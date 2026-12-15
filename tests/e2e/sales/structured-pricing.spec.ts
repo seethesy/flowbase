@@ -194,7 +194,7 @@ test("a custom section line needs no amount, and custom rows have column heading
   await form.getByLabel("Custom item notes").fill("Served at 10 PM");
   await form.getByRole("button", { name: "Add custom item" }).click();
   await expect(form).toBeHidden();
-  const headings = catering.locator(".priced-custom-columns span");
+  const headings = catering.locator(".priced-custom-columns > span");
   await expect(headings).toHaveText(["Item", "Details", "Price"]);
   // Locked: the words "No price", the label still naming the item.
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveText("No price");
@@ -212,7 +212,7 @@ test("a custom section line needs no amount, and custom rows have column heading
   await expect(name).toHaveValue("");
   await expect(amount).toHaveValue("");
   await expect(amount).toHaveAttribute("placeholder", "No price");
-  await expect(section.locator(".structured-custom-columns span")).toHaveText(["Item", "Amount"]);
+  await expect(section.locator(".structured-custom-columns > span")).toHaveText(["Item", "Amount"]);
   // A name alone; a second line left empty is dropped on save.
   await name.fill("Valet attendants");
   await section.getByRole("button", { name: "Add priced line" }).click();
@@ -232,7 +232,9 @@ test("a custom section line needs no amount, and custom rows have column heading
   const row = reopened.locator("li.priced-row-custom");
   await expect(row.getByLabel("Price of Late-night sliders")).toHaveText("No price");
   const left = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!.x;
-  const columns = reopened.locator(".priced-custom-columns span");
+  // The headings themselves: with the editor open, a heading's words sit in a
+  // span of their own inside it.
+  const columns = reopened.locator(".priced-custom-columns > span");
   expect(Math.abs(await left(columns.nth(0)) - await left(row.getByLabel("Custom item 1 name")))).toBeLessThanOrEqual(2);
   expect(Math.abs(await left(columns.nth(1)) - await left(row.getByLabel("Custom item 1 notes")))).toBeLessThanOrEqual(2);
   expect(Math.abs(await left(columns.nth(2)) - await left(row.getByLabel("Price of Late-night sliders")))).toBeLessThanOrEqual(2);

@@ -41,7 +41,7 @@ button.structured-beo-note:hover, button.structured-beo-note:focus-visible { bor
 .structured-beo-note-box { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .structured-beo-note-box textarea { width: 100%; min-height: 32px; font-size: 0.8125rem; font-style: italic; }
 .structured-beo-row-end { white-space: nowrap; text-align: right; }
-.structured-beo-row-end > * + * { margin-left: var(--space-1); }
+.structured-beo-row-end > * + * { margin-left: 6px; }
 .structured-beo-row-end > * { vertical-align: middle; }
 .structured-beo-note-row td { padding-top: 0; }
 /* A row and the note under it read as one line of the table. */

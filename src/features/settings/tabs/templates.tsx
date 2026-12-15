@@ -1,5 +1,5 @@
 import { buildInvoiceModel } from "../../sales/invoices/invoice-model";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, GripVertical, Plus, Star, Trash2, Upload } from "lucide-react";
 import {
   adjustmentTypes,
@@ -94,8 +94,20 @@ export const showsTemplatesTab = (can: (action: Action) => boolean) =>
 // On a wide page (1280-wide screens and up) the list is a column
 // about a quarter wide beside the selected template's builder; narrower, the
 // list is one dropdown above the builder, so the builder starts on the first
-// screen. Measured on the page's content, so the docked page editor counts.
+// screen. Measured on the page's content, so the docked page editor counts,
+// and on the screen, since a window under 1280 folds the sidebar and leaves
+// the page as much room as a 1280-wide one.
 const TWO_COLUMNS_MIN = 960;
+const TWO_COLUMNS_SCREEN = "(min-width: 1280px)";
+const screenQuery = () => (typeof window !== "undefined" && typeof window.matchMedia === "function"
+  ? window.matchMedia(TWO_COLUMNS_SCREEN) : null);
+const watchScreen = (change: () => void) => {
+  const list = screenQuery();
+  list?.addEventListener("change", change);
+  return () => list?.removeEventListener("change", change);
+};
+// No matchMedia (old test DOMs): the page's measured room alone decides.
+const wideScreen = () => screenQuery()?.matches ?? true;
 const twoColumns: CodeColumns = {
   columns: [["templates", "my-proposal-templates"], ["builder", "my-template-builder"]],
   weights: [2, 5],
@@ -116,7 +128,9 @@ export function TemplatesTab() {
   const [selected, setSelected] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
-  const wide = useWiderThan(frame, TWO_COLUMNS_MIN);
+  const roomy = useWiderThan(frame, TWO_COLUMNS_MIN);
+  const screenWide = useSyncExternalStore(watchScreen, wideScreen, () => true);
+  const wide = roomy && screenWide;
   const personalHeading = useCopy("templates.list.personal", "Personal proposal templates");
   const company = inListOrder((list.data ?? []).filter((one) => !one.owner));
   const owned = inListOrder((list.data ?? []).filter((one) => one.owner));
