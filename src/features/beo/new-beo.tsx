@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
 import { beoApi } from "../../services/beo";
 import { useResource } from "../../app/useResource";
-import { Button, FormDrawer } from "../../components/shared";
+import { Button, FormDrawer, MissingBanner, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
@@ -21,6 +21,7 @@ export function NewBeoButton() {
   );
 }
 
+// The event is the one required field; the one-BEO note sits behind its ⓘ.
 export function NewBeoDrawer({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const existing = useResource(["beos", "all", "events"], () => beoApi.list({ when: "all" }));
@@ -28,8 +29,9 @@ export function NewBeoDrawer({ onClose }: { onClose: () => void }) {
   const [event, setEvent] = useState<FlowEvent | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const required = useRequiredFields({ event: Boolean(event) });
   const save = async () => {
-    if (!event) return setError("Choose an event.");
+    if (!required.attempt() || !event) return document.getElementById("new-beo-event")?.focus();
     setSaving(true);
     setError("");
     try {
@@ -44,18 +46,27 @@ export function NewBeoDrawer({ onClose }: { onClose: () => void }) {
   };
   return (
     <FormDrawer
+      add
       onClose={onClose}
       title={<T id="beo-list.new-beo.title">New BEO</T>}
-      description={<T id="beo-list.new-beo.description">{"Builds the BEO from the event's menu, staff and timeline. An event has one BEO."}</T>}
       onSubmit={save}
       error={error || existing.error}
       saving={saving}
       saveDisabled={!existing.data}
+      // Nothing red until the first Create BEO.
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
       saveLabel={<T id="beo-list.new-beo.save">Create BEO</T>}
       cancelLabel={<T id="beo-list.new-beo.cancel">Cancel</T>}
     >
-      <EventPicker value={event} onChange={setEvent}
-        unavailable={(row) => (withBeo.has(row.id) ? "already has a BEO" : null)} />
+      <RequiredGroup>
+        <EventPicker id="new-beo-event" value={event} onChange={setEvent}
+          unavailable={(row) => (withBeo.has(row.id) ? "already has a BEO" : null)}
+          hint={<T id="beo-list.new-beo.description">{"Builds the BEO from the event's menu, staff and timeline. An event has one BEO."}</T>}
+          error={required.shows("event") ? <T id="beo-list.new-beo.event-missing">Choose an event.</T> : undefined} />
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="beo-list.new-beo.banner">Choose the event to create its BEO.</T>
+      </MissingBanner>}
     </FormDrawer>
   );
 }

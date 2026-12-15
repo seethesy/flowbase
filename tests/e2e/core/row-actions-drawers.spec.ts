@@ -82,7 +82,7 @@ test("the create drawers share one footer, Cancel then the primary button", asyn
     { path: "/leads", open: "New lead", title: "New lead", primary: "Save lead" },
     { path: "/events/overview", open: "New event", title: "New event", primary: "Create event" },
     { path: "/sales/network", open: "New client", title: "New client", primary: "Save client" },
-    { path: "/proposals", open: "New proposal", title: "New proposal", primary: "Save proposal" },
+    { path: "/proposals", open: "New proposal", title: "New proposal", primary: "Create proposal" },
     { path: "/beos", open: "New BEO", title: "New BEO", primary: "Create BEO" },
     { path: "/inventory/order", open: "New order list", title: "New order list", primary: "Build list" },
   ];
