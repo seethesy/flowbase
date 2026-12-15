@@ -117,7 +117,8 @@ it("the Base default proposal gets the house layout as a draft; version 2 stays 
   });
   expect(draft).toEqual(templateContentSchema.parse({ style: { ...liveV2.style, menuLayout: "centred" }, blocks: expectedBlocks }));
   expect(draft.style.logo).toEqual(logo);
-  expect(draft.blocks.filter((block) => block.kind === "page_break")).toHaveLength(4);
+  // Breaks after the cover, the team, the menu, the photos and the breakdown.
+  expect(draft.blocks.filter((block) => block.kind === "page_break").map((block) => block.id)).toEqual(["break-cover", "break-team", "break-menu", "break-breakdown", "break-contract"]);
   expect(draft.blocks.find((block) => block.id === "contract")).toMatchObject({ signatureLines: true });
 
   // Personal copies are not changed.
