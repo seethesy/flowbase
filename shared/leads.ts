@@ -3,6 +3,7 @@ import { z } from "zod";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
+import type { ListValue } from "./settings.ts";
 import { eventStatusLabels, eventStatusSchema, eventStatuses, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
 
 // Leads (inbox, triage and status, conversion), shared by
@@ -57,6 +58,21 @@ export const defaultLeadSources = [
 ] as const;
 export const socialLeadSources = ["Instagram", "Facebook", "TikTok", "LinkedIn"] as const;
 export type SocialLeadSource = (typeof socialLeadSources)[number];
+// The Event types list's Internal value (any case) is the type of an
+// internal event. A lead is always a client event, so New lead never offers it.
+export const internalEventType = "Internal";
+export const isInternalEventType = (label: string) =>
+  label.trim().toLowerCase() === internalEventType.toLowerCase();
+
+// New lead's Event type choices: the Event types list's active values in
+// order, without Internal, and then a type the lead already holds that the
+// list lacks, as it is.
+export function leadEventTypeOptions(values: readonly ListValue[] | undefined, current = ""): string[] {
+  const offered = (values ?? [])
+    .filter((value) => !value.archived && !isInternalEventType(value.label))
+    .map((value) => value.label);
+  return current && !offered.includes(current) ? [...offered, current] : offered;
+}
 // A lead's social handle ("@name"), kept bare of the "@".
 export const SOCIAL_HANDLE_MAX = 120;
 

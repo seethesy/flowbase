@@ -128,6 +128,8 @@ export const liveEditRenames: LiveEditRenames = {
     "events.quick-client.name.placeholder": "events.quick-client.name",
     "events.quick-client.email.placeholder": "events.quick-client.email",
     "events.quick-client.phone.placeholder": "events.quick-client.phone",
+    // New lead's main button is Create lead.
+    "lead-entry.new-lead-form.save-lead": "lead-entry.new-lead-form.create-lead",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -1152,6 +1154,8 @@ export const liveEditRenames: LiveEditRenames = {
       "heading-overview.notes.title",
       // New venue's Jurisdiction has no hint.
       "venues.venue-form-fields.stored-for-future-tax-use",
+      // New lead has no line under the title.
+      "lead-entry.new-lead-form.log-a-lead-that-didn",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.
