@@ -103,3 +103,27 @@ test("the header and Event details don't crowd at 1280×800, in Edit and with th
   await select(page, page.locator('[data-block-id="event-details"]').first(), "Event details");
   await expectNoCrowding(page.locator('[data-block-id="event-details"]').first());
 });
+
+// FLOW-844 AC4: in Edit, "+ New client" beside the client picker is one line
+// (the icon and the words share it) and as tall as the picker.
+test("in Edit, New client beside the client picker is one line, as tall as the picker, at 1280×800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await editEvent(page);
+  const details = page.locator('[data-block-id="event-details"]').first();
+  const button = details.getByRole("button", { name: "New client", exact: true });
+  const picker = details.getByRole("combobox", { name: "Client" });
+  const [buttonBox, pickerBox] = [(await button.boundingBox())!, (await picker.boundingBox())!];
+  expect(Math.abs(buttonBox.height - pickerBox.height)).toBeLessThanOrEqual(1);
+  const middles = await button.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0).map((rect) => rect.top + rect.height / 2);
+  });
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
+  // On the picker's line, or under it at its left edge; never squeezed into it.
+  expect(buttonBox.y >= pickerBox.y + pickerBox.height - 1 ? Math.abs(buttonBox.x - pickerBox.x) <= 1 : buttonBox.x >= pickerBox.x + pickerBox.width + 4).toBe(true);
+  await expectNoCrowding(details);
+  await cancelEvent(page);
+});

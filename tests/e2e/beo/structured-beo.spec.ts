@@ -142,9 +142,9 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(toolbar.getByRole("button", { name: "Preview" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Request approval" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Save as new version" })).toBeVisible();
-  const key = page.getByRole("list", { name: "Colour key" });
-  for (const label of ["Field (saves to the event)", "From the proposal", "Overridden", "Custom section (this event only)", "Photos", "Locked text"])
-    await expect(key).toContainText(label);
+  // FLOW-844: the proposal editor's order and words.
+  await expect(page.getByRole("list", { name: "Colour key" }).getByRole("listitem"))
+    .toHaveText(["Locked text", "Field", "From the proposal", "Overridden", "Custom section", "Photos"]);
   const rail = page.getByRole("navigation", { name: "Sections" });
   await expect(rail.getByRole("link")).toHaveText(["Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Photos", "Custom sections", "Synthetic parking note"]);
   await expect(page.getByRole("region", { name: "BEO document" }).getByRole("region", { name: "Event summary" })).toContainText("Field");
@@ -529,4 +529,131 @@ test("overridden Drinks keep a package's controls on its name row and each drink
   await expectNoCrowding(card.locator(".drink-card-head"));
   await expectNoCrowding(lemonade);
   await expectNoCrowding(row);
+});
+
+// FLOW-844: the BEO editor in the proposal editor's look: soft cards with a
+// kind bar and a state chip, one header block, plain-text lines for the parts
+// that follow the proposal.
+test("each BEO card has a kind bar and a state chip at its top right, and no coloured outline (FLOW-844 AC1)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  const chips: Record<string, string> = {
+    "Event summary": "Field", Menu: "From the proposal", Drinks: "From the proposal", Staff: "From the proposal",
+    "Setup & decor": "From the proposal", Timeline: "Field", Photos: "Photos", "Custom sections": "Custom section",
+  };
+  const looks: Record<string, { sides: string[]; width: string; bar: string }> = {};
+  for (const [name, chip] of Object.entries(chips)) {
+    const card = section(page, name);
+    await expect(card.locator(".doc-card-aside .doc-chip").first()).toHaveText(chip);
+    // The chip is at the card's top right, on the title's line.
+    const [title, tag] = await sameRow(card.getByRole("heading", { name, exact: true }), card.locator(".doc-card-aside .doc-chip").first());
+    expect(tag.x).toBeGreaterThan(title.x + title.width);
+    looks[name] = await card.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return { sides: [style.borderTopColor, style.borderRightColor, style.borderBottomColor, style.borderLeftColor], width: style.borderLeftWidth, bar: style.boxShadow };
+    });
+  }
+  // One hairline colour on every side of every card; the kind is a 4 px bar.
+  expect(new Set(Object.values(looks).flatMap((look) => look.sides)).size).toBe(1);
+  for (const [name, look] of Object.entries(looks)) {
+    expect(look.width, name).toBe("1px");
+    expect(look.bar, name).toMatch(/4px 0px 0px 0px inset/);
+  }
+  expect(new Set([looks["Event summary"].bar, looks.Menu.bar, looks.Photos.bar, looks["Custom sections"].bar]).size).toBe(4);
+  // Overriding a part changes its chip.
+  await section(page, "Staff").getByRole("button", { name: "Override Staff" }).click();
+  await expect(section(page, "Staff").locator(".doc-card-aside .doc-chip").first()).toHaveText("Overridden");
+});
+
+test("the header is one block: title, Built from and status, then the actions and the save state; Approve is the one filled button (FLOW-844 AC2)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  await page.goto(beoPage());
+  const head = page.locator(".structured-editor-head");
+  const title = head.getByRole("navigation", { name: "BEO and version" });
+  await expect(title).toContainText("BEO");
+  await sameRow(title, head.getByText("Built from Proposal v1", { exact: true }));
+  await sameRow(title, head.locator(".badge"));
+  const preview = head.getByRole("button", { name: "Preview" });
+  expect((await boxOf(preview)).y).toBeGreaterThan(middle(await boxOf(title)));
+  for (const control of [head.getByLabel("Download Fall gala BEO"), head.getByRole("button", { name: "Request approval" }),
+    head.getByRole("button", { name: "Save as new version" }), head.getByRole("button", { name: "Approve" }), head.getByText("No unsaved changes", { exact: true })])
+    await sameRow(preview, control);
+  // Approve is the one filled button.
+  await expect(head.locator(".btn-primary")).toHaveCount(1);
+  await expect(head.locator(".btn-primary")).toHaveAccessibleName("Approve");
+  // No card around the editor or inside its header.
+  await expect(page.getByText("Banquet event order", { exact: true })).toHaveCount(0);
+  const boxed = await head.evaluate((element) => {
+    const framed = (node: Element) => {
+      const style = getComputedStyle(node);
+      return ["top", "right", "bottom", "left"].every((side) => style.getPropertyValue(`border-${side}-style`) !== "none" && style.getPropertyValue(`border-${side}-width`) !== "0px");
+    };
+    const around: string[] = [];
+    for (let node = element.parentElement; node && node.id !== "main-content"; node = node.parentElement) if (framed(node)) around.push(node.className);
+    const inside = [...element.querySelectorAll("*")]
+      .filter((node) => framed(node) && !node.matches("button, a, input, select, summary, .btn, .badge, .pill, .fb-select"))
+      .map((node) => node.className);
+    return { around, inside };
+  });
+  expect(boxed).toEqual({ around: [], inside: [] });
+});
+
+test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal are plain-text lines with Override at the top right (FLOW-844 AC5)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  for (const name of ["Menu", "Drinks"]) {
+    const part = section(page, name);
+    const [heading, override] = await sameRow(part.getByRole("heading", { name, exact: true }), part.getByRole("button", { name: `Override ${name}` }));
+    const card = await boxOf(part);
+    expect(override.x).toBeGreaterThan(heading.x + heading.width);
+    expect(card.x + card.width - (override.x + override.width)).toBeLessThanOrEqual(24);
+    // Each line is one line of plain text: no box, no input.
+    const lines = part.locator(".structured-beo-line");
+    expect(await lines.count()).toBeGreaterThan(1);
+    await expect(part.locator(".structured-beo-line.doc-row")).toHaveCount(0);
+    await expect(lines.locator("input")).toHaveCount(0);
+    for (const line of await lines.all()) {
+      expect((await boxOf(line)).height, name).toBeLessThanOrEqual(26);
+      expect(await line.evaluate((element) => getComputedStyle(element).borderTopStyle), name).toBe("none");
+    }
+  }
+  // The whole BEO document fits a budget well under the old card-in-card look.
+  const height = await page.getByRole("region", { name: "BEO document" }).evaluate((element) => element.getBoundingClientRect().height);
+  expect(height).toBeLessThanOrEqual(2_400);
+});
+
+test("the header, Event summary and Menu are not crowded at 1280×800 with the editor open (FLOW-844)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  await expect(page.getByRole("status").filter({ hasText: "Proposal changed" })).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".structured-editor-head"));
+  await expectNoCrowding(page.getByRole("status").filter({ hasText: "Proposal changed" }));
+  await expectNoCrowding(section(page, "Event summary"));
+  await expectNoCrowding(section(page, "Menu"));
+});
+
+test("New client beside the BEO's client picker is one line, as tall as the picker (FLOW-844 AC4)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  await page.goto(beoPage());
+  const summary = section(page, "Event summary");
+  const button = summary.getByRole("button", { name: "New client", exact: true });
+  const picker = summary.getByRole("combobox", { name: "Client" });
+  expect(Math.abs((await boxOf(button)).height - (await boxOf(picker)).height)).toBeLessThanOrEqual(1);
+  const middles = await button.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0).map((rect) => rect.top + rect.height / 2);
+  });
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
 });

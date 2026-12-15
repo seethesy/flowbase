@@ -70,7 +70,7 @@ Every lead source writes the same record (FLOW-100); the inbox, triage queue and
 - **A2:** the one match is linked only when the client has no salesperson, the record has none yet, or both have the same one. Another salesperson's client isn't linked; the match stays open in the Duplicates tab, flagged "Different salespeople", for Admin and the Sales Manager.
 - **At Finished** (any path through `changeStatus`: closeout, a manual change, the import): a record with no client is matched again and linked, or else gets a new **Person** client from its contact (name, email, phone as Primary POC; the record's salesperson), flagged as a possible duplicate of any match left unlinked. A record with no contact name, email or phone gets none, with a history row saying why. Moving to Finished again makes nothing.
 - **Deleting a lead** is refused when the record has a client, whatever its status.
-- Create client and choosing the client in the event's Edit mode (FLOW-370/335) still work at any status.
+- New client and choosing the client in the event's Edit mode (FLOW-370/335) still work at any status.
 
 ## Proposal reading rules (FLOW-509)
 

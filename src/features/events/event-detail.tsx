@@ -139,10 +139,10 @@ export function EventClientInput({
   );
   if (only === "contact") return contactBox;
   return (
-    <span className="info-item-inputs">
+    <span className="info-item-inputs client-inputs">
       {clientBox}
       {only !== "client" && contactBox}
-      {!isInternal && <QuickClient link onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />}
+      {!isInternal && <QuickClient onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />}
       <ErrorText message={clients.error ?? ""} />
     </span>
   );

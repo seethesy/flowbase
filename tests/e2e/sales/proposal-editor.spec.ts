@@ -233,3 +233,31 @@ test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor
   await expect(catering.getByLabel("Price per guest")).toHaveValue("45.00");
   await expectNoCrowding(catering);
 });
+
+// FLOW-844 AC4: "+ New client" beside the client picker is one line (the
+// icon and the words share it) and as tall as the picker.
+async function expectOneLineNewClient(scope: ReturnType<Page["locator"]>) {
+  const button = scope.getByRole("button", { name: "New client", exact: true });
+  const picker = scope.getByRole("combobox", { name: "Client" });
+  const [buttonBox, pickerBox] = [(await button.boundingBox())!, (await picker.boundingBox())!];
+  expect(Math.abs(buttonBox.height - pickerBox.height)).toBeLessThanOrEqual(1);
+  const middles = await button.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0).map((rect) => rect.top + rect.height / 2);
+  });
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
+}
+
+test("New client beside the proposal's client picker is one line, as tall as the picker, also with the page editor open (FLOW-844 AC4)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await openSmallProposal(page, 1280, 800);
+  const details = page.getByRole("region", { name: "Event details", exact: true });
+  await expectOneLineNewClient(details);
+  await startEditing(page);
+  await expectOneLineNewClient(details);
+  await expectNoCrowding(details);
+  // Opened, the form takes the row under the pickers.
+  await details.getByRole("button", { name: "New client", exact: true }).click();
+  await expect(details.getByRole("group", { name: "Create client" })).toBeVisible();
+});

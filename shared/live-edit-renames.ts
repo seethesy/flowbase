@@ -136,6 +136,9 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // FLOW-844: "+ New client" beside the client picker everywhere; the
+      // Create client opener's own wording is gone.
+      "events.quick-client.create-client",
       // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",

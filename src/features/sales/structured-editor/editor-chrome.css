@@ -29,6 +29,7 @@
 .structured-key > li { gap: 6px; }
 .structured-key-swatch { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--kind-color, var(--border-dark)); }
 .structured-key-swatch.structured-kind-locked { background: none; border: 1.5px dashed var(--kind-color); }
+.structured-key-swatch.structured-kind-proposal { background: none; border: 1.5px solid var(--kind-color); }
 
 .structured-editor-body { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .structured-editor-body.has-summary-rail { grid-template-columns: minmax(150px, 180px) minmax(0, 1fr) 240px; }
@@ -72,6 +73,8 @@
 .doc-chip { gap: var(--space-1); --pill-bg: color-mix(in srgb, var(--kind-color, var(--muted)) 12%, var(--surface)); --pill-fg: color-mix(in srgb, var(--kind-color, var(--muted)) 60%, var(--text)); }
 .doc-chip--neutral { --pill-bg: var(--pill-neutral-bg); --pill-fg: var(--pill-neutral-fg); }
 .doc-chip--warning { --pill-bg: var(--tone-warning-bg); --pill-fg: var(--warning); }
+/* Overridden (the BEO): filled, so it reads apart from From the proposal. */
+.doc-chip.structured-kind-overridden { --pill-bg: var(--kind-color); --pill-fg: var(--surface); }
 .doc-chip > svg { flex: none; }
 button.doc-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 
@@ -105,6 +108,8 @@ button.doc-chip:focus-visible { outline: 2px solid var(--primary); outline-offse
 /* A tinted strip: a formula with its total, or a notice. */
 .doc-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: 6px 10px; border-radius: 7px; background: var(--soft); font-size: 0.8125rem; }
 .doc-strip-end { margin-left: auto; white-space: nowrap; }
+/* A notice strip tinted in a kind's colour (the BEO's Proposal changed). */
+.doc-strip--kind { background: color-mix(in srgb, var(--kind-color) 10%, var(--surface)); }
 .doc-strip strong { font-variant-numeric: tabular-nums; }
 
 /* A summary card (How Food is totalled, How Drinks print). */

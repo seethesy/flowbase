@@ -1,4 +1,6 @@
 [
   { "kind": "Improved", "text": "The proposal editor is shorter and calmer: soft section cards, one-line dish rows you can drag, and a strip with the per-guest price and the food total.", "area": "Documents", "keys": ["FLOW-843"] },
-  { "kind": "New", "text": "The proposal editor explains its totals in two cards, How Food is totalled and How Drinks print, beside the sections on wide screens.", "area": "Documents", "keys": ["FLOW-843"] }
+  { "kind": "New", "text": "The proposal editor explains its totals in two cards, How Food is totalled and How Drinks print, beside the sections on wide screens.", "area": "Documents", "keys": ["FLOW-843"] },
+  { "kind": "Improved", "text": "The BEO editor looks like the proposal editor: soft section cards with a state chip, one header with Approve as the main button, and the menu and drinks as plain lines until you override them.", "area": "Documents", "keys": ["FLOW-844"] },
+  { "kind": "Fixed", "text": "New client beside the client picker is one tidy button in the proposal editor, the BEO editor and the event page's Edit.", "area": "Events", "keys": ["FLOW-844"] }
 ]
