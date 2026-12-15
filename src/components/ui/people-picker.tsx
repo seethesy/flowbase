@@ -1,6 +1,5 @@
 import { roleIn, taskManagerRoles } from "../../../shared/access";
 import type { StaffMember } from "../../../shared/staff";
-import { T } from "../../app/copy";
 import { Dropdown } from "./Dropdown";
 
 type Person = Pick<StaffMember, "id" | "name" | "active" | "hasAccount" | "role">;
@@ -23,7 +22,7 @@ export function PeoplePicker({ staff, kind, value, onChange, label }: {
     options={peopleOptions(staff, kind).map((person) => ({
       value: person.id,
       text: person.name,
-      label: <>{person.name}{!person.hasAccount && <small> <T id="shared.people-picker.no-account">No account</T></small>}</>,
+      label: person.name,
     }))}
   />;
 }
