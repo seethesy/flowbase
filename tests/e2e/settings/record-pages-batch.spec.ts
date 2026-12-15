@@ -316,7 +316,7 @@ const tile = (page: Page, key: string) => glance(page).locator(`[data-glance="${
 
 test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavailable", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
   // The status beside the number; View PDF and Send under More.
   await expect(heading(page).locator(".record-title-line .status-pill")).toHaveText("Pending");
@@ -341,22 +341,22 @@ test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavaila
   await expectRoomyWhileEditing(page);
 });
 
-test("FLOW-610 AC2: Line items' Edit adds a line; Save updates the figures and stores it", async ({ page }) => {
+test("FLOW-610 AC2: the page-wide Edit adds a line; Save changes updates the figures and stores it", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const lines = block(page, "document");
-  await expect(editButton(block(page, "adjustments"))).toBeVisible();
-  await editButton(lines).click();
-  await expect(lines.locator('form[aria-label="Edit line items"]')).toBeVisible();
+  for (const card of ["document", "adjustments", "payment-instructions"]) await expect(editButton(block(page, card))).toHaveCount(0);
+  await expect(lines.getByRole("button", { name: "Add line" })).toHaveCount(0);
+  // FLOW-833: the header's Edit makes all three cards editable together.
+  await editRecord(page, "sales.invoice");
   await expect(lines).toContainText("The stored PDF refreshes after saving.");
-  for (const other of ["adjustments", "payment-instructions"]) await expect(editButton(block(page, other))).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toBeVisible();
   await lines.getByRole("button", { name: "Add line" }).click();
   await lines.getByRole("textbox", { name: "Description", exact: true }).last().fill("Synthetic dessert table");
   await lines.getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("250");
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
-  await lines.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(lines.locator('form[aria-label="Edit line items"]')).toHaveCount(0);
+  await saveRecord(page, "sales.invoice");
+  await expect(lines.getByRole("textbox", { name: "Description", exact: true })).toHaveCount(0);
   await expect(lines.getByRole("cell", { name: "Synthetic dessert table" })).toBeVisible();
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
   await expect(figure(page, "total")).toHaveText("$1,250.00");
@@ -372,7 +372,7 @@ test("FLOW-610 AC2: Line items' Edit adds a line; Save updates the figures and s
 
 test("FLOW-610 AC4: Mark paid records a payment in Payments recorded and History", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   await expect(figure(page, "balance")).toHaveText("$1,000.00");
   await heading(page).getByRole("button", { name: "Mark paid" }).click();
   const dialog = page.getByRole("dialog");

@@ -3,7 +3,7 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { invoiceBalance, invoiceEditSchema, invoiceNumber, invoiceSchema, invoiceTotal, type InvoiceStatement } from "../../shared/invoices";
 import { baseInvoiceContent, templateContentSchema } from "../../shared/document-template";
 import { companyProfileSchema } from "../../shared/settings";
-import { buildInvoiceModel, imageSize, invoiceFigures, statementRows, withInvoicePart } from "../../src/features/sales/invoices/invoice-model";
+import { buildInvoiceModel, imageSize, invoiceChecks, invoiceContentOf, invoiceDraftOf, invoiceFigures, statementRows } from "../../src/features/sales/invoices/invoice-model";
 import { plainText } from "../../src/features/documents/export/doc-model";
 import { renderPdf } from "../../src/features/documents/render/pdf";
 import { nodeFonts } from "../fixtures/proposals/structured-sample";
@@ -160,22 +160,42 @@ describe("invoice statement PDF", () => {
   });
 });
 
-// FLOW-610: the Invoice page's Line items and Fees cards each save only their
-// part; Subtotal, Total and Balance due follow the edit.
-describe("Invoice page totals after card edits", () => {
-  it("adds a line: Subtotal, Total and Balance due go up by its amount", () => {
-    const draft = { ...content, lines: [...content.lines, { id: "bar", section: "Bar", description: "Full bar, 5 hours", amountCents: 29400 }] };
-    expect(invoiceFigures(content, 50000)).toEqual({ subtotal: 100000, total: 116000, balanceDue: 66000 });
-    expect(invoiceFigures(withInvoicePart(content, "lines", draft), 50000)).toEqual({ subtotal: 129400, total: 145400, balanceDue: 95400 });
+// FLOW-833: the Invoice page's Edit keeps Line items, Fees, discounts and
+// taxes and Payment instructions in one draft, amounts as typed; Subtotal,
+// Total and Balance due follow it, and Save changes sends all of it at once.
+describe("Invoice page draft and totals", () => {
+  it("adds a line and a fee: Subtotal, Total and Balance due follow the draft as it is typed", () => {
+    const draft = invoiceDraftOf(content);
+    expect(invoiceFigures(invoiceContentOf(draft), 50000)).toEqual({ subtotal: 100000, total: 116000, balanceDue: 66000 });
+    draft.lines.push({ id: "bar", section: "Bar", description: "Full bar, 5 hours", amount: "294" });
+    draft.adjustments.push({ key: "delivery", label: "Delivery fee", amount: "75.50" });
+    expect(invoiceFigures(invoiceContentOf(draft), 50000)).toEqual({ subtotal: 129400, total: 152950, balanceDue: 102950 });
+    // An amount still being typed counts as $0 in the totals.
+    draft.lines[1].amount = "";
+    expect(invoiceFigures(invoiceContentOf(draft), 50000).subtotal).toBe(100000);
   });
-  it("edits fees: Subtotal stays, Total and Balance due follow, and a discount lowers them", () => {
-    const draft = { ...content, adjustments: [...content.adjustments, { label: "Discount", amountCents: -20000 }] };
-    expect(invoiceFigures(withInvoicePart(content, "adjustments", draft), 50000)).toEqual({ subtotal: 100000, total: 96000, balanceDue: 46000 });
-  });
-  it("saves only the edited card's part, and never shows a negative balance", () => {
-    const draft = { lines: [], adjustments: [], paymentText: "Changed" };
-    expect(withInvoicePart(content, "paymentText", draft)).toEqual({ ...content, paymentText: "Changed" });
-    expect(withInvoicePart(content, "lines", draft).adjustments).toEqual(content.adjustments);
+  it("saves every card's part in one content, keeping each fee's type", () => {
+    const draft = invoiceDraftOf(content);
+    expect(draft.lines[0].amount).toBe("1000.00");
+    expect(invoiceContentOf(draft)).toEqual(content);
+    draft.adjustments.push({ key: "discount", label: "Discount", amount: "-200" });
+    draft.paymentText = "Changed";
+    expect(invoiceContentOf(draft)).toEqual({ ...content, adjustments: [...content.adjustments, { label: "Discount", amountCents: -20000 }], paymentText: "Changed" });
+    expect(invoiceFigures(invoiceContentOf(draft), 50000)).toEqual({ subtotal: 100000, total: 96000, balanceDue: 46000 });
     expect(invoiceFigures(content, 200000).balanceDue).toBe(0);
+  });
+  it("names the first line or fee that stops Save changes", () => {
+    const problem = (draft: ReturnType<typeof invoiceDraftOf>) => invoiceChecks.map((check) => check(draft)).find(Boolean) ?? null;
+    const draft = invoiceDraftOf(content);
+    expect(problem(draft)).toBeNull();
+    draft.lines.push({ id: "new", section: "", description: " ", amount: "" });
+    expect(problem(draft)).toEqual({ field: "lines.new.description", message: "Line items › Line 2: enter a description." });
+    draft.lines[1].description = "Dessert table";
+    expect(problem(draft)).toEqual({ field: "lines.new.amount", message: "Line items › Line 2: enter an amount of $0 or more." });
+    draft.lines[1].amount = "-5";
+    expect(problem(draft)?.field).toBe("lines.new.amount");
+    draft.lines[1].amount = "250";
+    draft.adjustments.push({ key: "blank", label: "", amount: "10" });
+    expect(problem(draft)).toEqual({ field: "adjustments.blank.label", message: "Fees, discounts and taxes › Row 3: enter what it is." });
   });
 });

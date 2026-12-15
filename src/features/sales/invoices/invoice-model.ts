@@ -173,10 +173,49 @@ export function buildInvoiceModel(invoice: Invoice, statement: InvoiceStatement 
   };
 }
 
-// FLOW-610: the Invoice page edits one card's part of the content at a time.
-export type InvoicePart = "lines" | "adjustments" | "paymentText";
-export const withInvoicePart = (content: InvoiceContent, part: InvoicePart, draft: InvoiceContent): InvoiceContent =>
-  ({ ...content, [part]: draft[part] });
+// The Invoice page's Edit (FLOW-833): Line items, Fees, discounts and taxes
+// and Payment instructions in one draft, each amount as typed ("12.50"), saved
+// together in one update.
+export type InvoiceDraftLine = { id: string; section: string; description: string; amount: string };
+export type InvoiceDraftAdjustment = { key: string; label: string; amount: string; type?: "fee" | "discount" | "tax" };
+export type InvoiceDraft = { lines: InvoiceDraftLine[]; adjustments: InvoiceDraftAdjustment[]; paymentText: string };
+const dollarsOf = (cents: number) => (cents / 100).toFixed(2);
+const isAmount = (amount: string) => amount.trim() !== "" && Number.isFinite(Number(amount));
+const centsOf = (amount: string) => (isAmount(amount) ? Math.round(Number(amount) * 100) : 0);
+export const invoiceDraftOf = (content: InvoiceContent): InvoiceDraft => ({
+  lines: content.lines.map(({ id, section, description, amountCents }) => ({ id, section, description, amount: dollarsOf(amountCents) })),
+  adjustments: content.adjustments.map(({ label, amountCents, type }, index) => ({ key: `adjustment-${index}`, label, amount: dollarsOf(amountCents), ...(type && { type }) })),
+  paymentText: content.paymentText,
+});
+// The content the draft saves, and the page's totals while typing: an amount
+// that isn't a number yet counts as $0 (the checks stop it being saved).
+export const invoiceContentOf = (draft: InvoiceDraft): InvoiceContent => ({
+  lines: draft.lines.map(({ id, section, description, amount }) => ({ id, section, description, amountCents: centsOf(amount) })),
+  adjustments: draft.adjustments.map(({ label, amount, type }) => ({ label, amountCents: centsOf(amount), ...(type && { type }) })),
+  paymentText: draft.paymentText,
+});
+// What Save changes checks, in reading order: each line (a description, an
+// amount of $0 or more), then each fee, discount or tax (what it is, an
+// amount). The field is the input's data-edit-field.
+export type InvoiceProblem = { field: string; message: string };
+export const invoiceChecks: readonly ((draft: InvoiceDraft) => InvoiceProblem | null)[] = [
+  (draft) => {
+    for (const [index, line] of draft.lines.entries()) {
+      const where = `Line items › Line ${index + 1}`;
+      if (!line.description.trim()) return { field: `lines.${line.id}.description`, message: `${where}: enter a description.` };
+      if (!isAmount(line.amount) || Number(line.amount) < 0) return { field: `lines.${line.id}.amount`, message: `${where}: enter an amount of $0 or more.` };
+    }
+    return null;
+  },
+  (draft) => {
+    for (const [index, line] of draft.adjustments.entries()) {
+      const where = `Fees, discounts and taxes › Row ${index + 1}`;
+      if (!line.label.trim()) return { field: `adjustments.${line.key}.label`, message: `${where}: enter what it is.` };
+      if (!isAmount(line.amount)) return { field: `adjustments.${line.key}.amount`, message: `${where}: enter an amount (a discount is below $0).` };
+    }
+    return null;
+  },
+];
 // Subtotal (the lines), Total (with fees, discounts and taxes) and Balance due
 // (after what was paid), as the page's cards and At a glance show them.
 export function invoiceFigures(content: InvoiceContent, paidToDate: number) {

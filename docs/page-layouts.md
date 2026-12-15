@@ -464,8 +464,8 @@ in cards.
   The card's canvas has no Add menus. One press on a field box selects that
   box (`data-select-direct`, below); a press on the card's frame or header
   selects the card.
-- **Page-wide Edit** (the event, client, venue, vendor, task and order list
-  pages; every record page moves to it): one **Edit** in the header (layout item
+- **Page-wide Edit** (the event, client, venue, vendor, task, order list and
+  invoice pages; every record page moves to it): one **Edit** in the header (layout item
   `<page key>.edit`, shown only to whoever may change the record) turns every
   stored field on every card into its input in place, under the same label;
   cards keep their place and size as far as the inputs allow, and no dialog
@@ -501,13 +501,13 @@ in cards.
   column) each input takes its own line; a partner's handle rows do the same
   (platform and Remove on one line, the handle on the next). The event page
   keeps its own draft state for the same behaviour.
-- **Card edit** (the inventory item, recipe, SOP, staff and invoice pages,
-  until they move to page-wide Edit): these record pages have no
+- **Card edit** (the inventory item, recipe, SOP and staff pages, until they
+  move to page-wide Edit): these record pages have no
   page-wide Edit in their header. Each fact card has its
   own **Edit** in its heading (shown only to whoever may change that card);
   it turns only that card into a form, with **Cancel** and **Save** in the
-  card's heading (`CardEditActions`; the recipe, SOP and invoice cards put
-  them at the card's foot, `.card-edit-actions`). While one card is a form
+  card's heading (`CardEditActions`; the recipe and SOP cards put them at
+  the card's foot, `.card-edit-actions`). While one card is a form
   the other cards hide their Edit. The card keeps its layout: every field box
   it shows becomes that field's input where it shows, and a field shown
   nowhere in it has no input. Save sends one request through the record's own
@@ -516,9 +516,8 @@ in cards.
   `useRecordEdit` (`start(card)`, `editingCard(card)`), and so do the
   proposal facts: a stale save reloads and says so, Cancel asks before
   dropping changes, and leaving the page with unsaved changes asks first
-  (`UnsavedLeaveGuard`). The recipe, SOP and invoice pages keep their
-  own form state (the invoice asks the same way and refuses a stale save
-  with 409). On the item page, Item facts' Edit also shows the kind's details in "More details" under the card, and
+  (`UnsavedLeaveGuard`). The recipe and SOP pages keep their own form
+  state. On the item page, Item facts' Edit also shows the kind's details in "More details" under the card, and
   Purchasing's Edit its buying facts; a non-Admin's change to a Master item
   is submitted for approval.
 
