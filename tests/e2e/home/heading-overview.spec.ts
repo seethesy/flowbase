@@ -294,8 +294,9 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await expect(edit).toHaveCount(0);
   // Recording a post takes the person off Tagged, not posted yet.
   await page.goto(`/#/events/${events[0].id}`);
+  // Add post is in the person's ⋯ menu.
   const influencers = page.getByRole("list", { name: "Influencers" });
-  await influencers.getByRole("button", { name: "Add post" }).click();
+  await choose(influencers.getByRole("combobox", { name: "More for Synthetic Sunny" }), "add-post");
   const post = page.getByRole("dialog", { name: /Add a post by Synthetic Sunny/ });
   await post.getByRole("textbox", { name: "Views" }).fill("900");
   await post.getByRole("button", { name: "Save post" }).click();
