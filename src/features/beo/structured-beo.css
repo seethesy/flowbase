@@ -41,7 +41,9 @@ button.structured-beo-note:hover, button.structured-beo-note:focus-visible { bor
 .structured-beo-note-box { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .structured-beo-note-box textarea { width: 100%; min-height: 32px; font-size: 0.8125rem; font-style: italic; }
 .structured-beo-row-end { white-space: nowrap; text-align: right; }
-.structured-beo-row-end > * + * { margin-left: 6px; }
+/* The cell's td keeps this ahead of the tools' own margin-left: auto (0 in a
+   line of text), whichever stylesheet loads last. */
+td.structured-beo-row-end > * + * { margin-left: 6px; }
 .structured-beo-row-end > * { vertical-align: middle; }
 .structured-beo-note-row td { padding-top: 0; }
 /* A row and the note under it read as one line of the table. */
