@@ -1,2 +1,4 @@
 /* The chosen event in an add form: its bubble, on the line a list would use. */
 .event-picker__picked { display: flex; align-items: center; min-height: 40px; min-width: 0; }
+/* Missing after the first press of an add form's main button. */
+.add-field.is-invalid .event-picker__list { border-color: var(--error); box-shadow: 0 0 0 3px var(--invalid-field-tint); }

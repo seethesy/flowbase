@@ -49,6 +49,7 @@ export function EventPicker({
   const list = (
     <Dropdown
       id={id}
+      className="event-picker__list"
       aria-label="Event"
       aria-invalid={error ? true : undefined}
       aria-describedby={error ? errorId : undefined}

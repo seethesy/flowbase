@@ -153,6 +153,7 @@ export const liveEditRenames: LiveEditRenames = {
       // Add forms have no line under the title, and a chosen venue is
       // cleared with its bubble's ×; people pickers say nothing after a name.
       "events.new-event.description",
+      "proposals.new-proposal.description",
       "events.new-event.no-venue",
       "shared.people-picker.no-account",
       // New task is Quick add: chips for Manager, Assignee, Due, Event and
