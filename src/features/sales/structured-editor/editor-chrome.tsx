@@ -155,14 +155,16 @@ export function useReorder<Item>(items: Item[], editable: boolean, onMove: (next
 
 // Whether an element is at least `min` px wide (the proposal editor's summary
 // rail, Settings › Templates' columns and preview). Pass the element from a
-// callback ref, so it is watched once it mounts.
+// callback ref, so it is watched once it mounts. Layout px: live edit lays the
+// page out at the width staff see and draws it scaled, so the page keeps its
+// layout while an Admin edits.
 export function useWiderThan(element: HTMLElement | null, min: number) {
   const [wide, setWide] = useState(false);
   // Measured before the browser paints, so a wide page never shows its narrow
   // layout first.
   useLayoutEffect(() => {
     if (!element || typeof ResizeObserver === "undefined") return;
-    const check = () => setWide(element.getBoundingClientRect().width >= min);
+    const check = () => setWide(element.offsetWidth >= min);
     check();
     const observer = new ResizeObserver(check);
     observer.observe(element);

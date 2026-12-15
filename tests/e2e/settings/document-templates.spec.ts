@@ -5,6 +5,21 @@ import { mockAttachmentsApi } from "../mock-api";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 
+// Opens the page editor on Settings › Templates. The editor lays the page
+// out again in its own grid, the builder's card with it, so the keys go to
+// the builder once it is in that grid. The page keeps its columns while an
+// Admin edits: the list stays beside the builder, not a dropdown.
+async function editTemplates(page: Page) {
+  await startEditing(page);
+  const builder = page.locator(".layout-block-frame[data-block-id='builder'] .template-builder");
+  const list = page.locator(".layout-block-frame[data-block-id='templates'] section.template-list");
+  await expect(builder.getByRole("tab", { name: "Blocks" })).toBeVisible();
+  await expect(list.locator(".template-list-item").first()).toBeVisible();
+  await expect(list.getByRole("combobox", { name: "Template" })).toHaveCount(0);
+  const [listBox, builderBox] = [(await list.boundingBox())!, (await builder.boundingBox())!];
+  expect(builderBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+}
+
 // As the seeded Admin: the base default proposal is listed, a block
 // moves with the keyboard, Publish makes the draft the next live version, and
 // the sample preview renders the draft.
@@ -123,10 +138,7 @@ test("a proposal template's Style offers the Menu layout, uncrowded with the edi
   await expect(page.locator(".template-style").getByRole("combobox", { name: "Menu layout" })).toHaveCount(0);
 
   await list.getByRole("button", { name: /Base default proposal/ }).click();
-  await startEditing(page);
-  // With the editor docked the list turns into its dropdown and the builder
-  // is laid out again below it; the keys go to the builder from then on.
-  await expect(list.getByRole("combobox", { name: "Template" })).toContainText("Base default proposal");
+  await editTemplates(page);
   // The editor takes the page's clicks: the arrow key moves to the Style tab.
   const blocksTab = page.getByRole("tab", { name: "Blocks" });
   await blocksTab.focus();
@@ -193,9 +205,7 @@ test("the base proposal previews a cover page and ends with signature lines", as
   await page.getByRole("button", { name: "Back to builder" }).click();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
-  await startEditing(page);
-  // The builder is laid out again below the list's dropdown before the keys go to it.
-  await expect(page.locator("section.template-list").getByRole("combobox", { name: "Template" })).toContainText("Base default proposal");
+  await editTemplates(page);
   const contract = page.getByRole("listitem", { name: /^Contract, Locked text, block/ });
   await contract.focus();
   await expect(contract).toBeFocused();
@@ -260,9 +270,9 @@ test("the page opens on the default proposal template with the list beside its b
     expect(Math.abs(middle(box) - middle(nameBox))).toBeLessThan(24);
   }
 
-  // Editor open: the list is one dropdown above the builder; neither crowds.
-  await startEditing(page);
-  await expect(list.getByRole("combobox", { name: "Template" })).toContainText("Base default proposal");
+  // Editor open: the page keeps its columns, the list beside the builder;
+  // neither crowds.
+  await editTemplates(page);
   await expectNoCrowding(list);
   await expectNoCrowding(page.locator(".template-builder-head"));
 });
