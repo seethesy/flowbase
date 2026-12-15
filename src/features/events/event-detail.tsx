@@ -347,8 +347,10 @@ export function EventDetail() {
       setDraft(null);
       setLeads(null);
       // The client may have changed, so reload the whole hub, and the page's
-      // "This record" cards.
+      // "This record" cards. The Marketing flag decides which cards show
+      // (Poster, Influencers), so the event's cards reload too.
       hub.reload();
+      cards.reload();
       void refreshCards();
     } catch (cause) {
       if (isStale(cause)) {

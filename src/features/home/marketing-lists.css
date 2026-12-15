@@ -3,11 +3,13 @@
 .marketing-poster--none { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 .marketing-list__link { white-space: nowrap; }
 /* Events: the venue cut to one line so the table fits its card; on
-   a phone each event is a card with its status at the top right. */
+   a phone each event is a card, its status at the top right on the name's
+   line (a long name ends in "…" before it). */
 .marketing-events__venue { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .marketing-events__venue > .record-bubble { max-width: 100%; }
 .marketing-events__card-venue { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.marketing-events__card-status { flex: none; align-self: flex-start; }
+.marketing-events__card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.marketing-events__card-head > .status-pill { flex: none; }
 
 /* Partner handles: one chip per platform, opening the profile. */
 .handle-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }

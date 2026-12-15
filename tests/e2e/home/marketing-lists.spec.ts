@@ -123,11 +123,17 @@ const openHouse = () => ({
 });
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
 const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
-// How many lines a cell's text takes.
+// How many lines a cell's text takes: the line tops of its text, not of the
+// boxes around it (a name bubble's border sits above its text's line).
 const linesOf = (cell: Locator) => cell.evaluate((element) => {
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+  const tops = new Set<number>();
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) if (rect.width > 0) tops.add(Math.round(rect.top));
+  }
+  return tops.size;
 });
 
 // Every default heading inside the card, the table not scrolling
