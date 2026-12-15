@@ -294,8 +294,7 @@ export function structuredInvoiceContent(doc: StructuredDocument, breakdown: Est
     ...breakdown.sections.filter((section) => section.section && section.key !== "fees").map(sectionLine),
     ...feeLines,
     ...breakdown.sections.filter((section) => !section.section).map(sectionLine),
-  ].map((line) => ({ ...line, description: (describe[line.id]?.join("
-") || line.description).slice(0, 2000) }));
+  ].map((line) => ({ ...line, description: (describe[line.id]?.join("\n") || line.description).slice(0, 2000) }));
   const adjustments: InvoiceContent["adjustments"] = breakdown.adjustments.map((line) => ({ label: line.label, amountCents: line.cents, type: line.type }));
   for (const section of breakdown.sections.filter((section) => section.cents < 0 && section.key !== "fees")) adjustments.push({ label: section.label, amountCents: section.cents, type: "discount" });
   for (const line of doc.fees.filter((line) => line.amountCents < 0)) adjustments.push({ label: line.name.trim().slice(0, 100) || "Fee", amountCents: line.amountCents, type: "discount" });

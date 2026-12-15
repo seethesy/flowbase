@@ -183,8 +183,7 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
       ...(showCost && { enteredCostCents: toCents(line.cost) }),
     })),
     steps: draft.steps
-      .split("
-")
+      .split("\n")
       .map((step) => step.replace(/^\s*\d+[.)]\s*/, "").trim())
       .filter(Boolean),
     finishingNote: draft.finishingNote,
