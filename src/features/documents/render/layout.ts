@@ -385,7 +385,15 @@ class Flow {
   // block after them and two more before the first break (a package's name
   // and two drinks), and at least two blocks on each side of every break.
   private run(members: readonly DocBlock[]) {
+    const place = (from: number, to: number) => {
+      for (let at = from; at < to; at += 1) {
+        this.keptAbove = at > 0;
+        this.block(members[at]);
+      }
+      this.keptAbove = false;
+    };
     const count = members.length;
+    if (count === 1) return place(0, 1);
     const last = count - 1;
     const ends = !keepsWithNext(members[last]);
     // Each block's height after another block, and the space above it that
@@ -394,7 +402,7 @@ class Flow {
     const above = members.map(spaceAbove);
     const gaps = members.map((member, index) => gapAfter(member, ends && index === last));
     const tail = members[last];
-    if (ends && last > 0 && tail.kind === "table") {
+    if (ends && tail.kind === "table") {
       const whole = this.measure(tail);
       if (heights.slice(0, last).reduce((sum, height) => sum + height, 0) - above[0] + whole - gapAfter(tail) <= this.room) {
         heights[last] = whole;
@@ -404,14 +412,7 @@ class Flow {
     // The height of members from..to-1 printed from here (or from the top of a page).
     const height = (from: number, to: number, atTop = this.atTop) =>
       heights.slice(from, to).reduce((sum, one) => sum + one, 0) - (atTop ? above[from] : 0) - gaps[to - 1];
-    const place = (from: number, to: number) => {
-      for (let at = from; at < to; at += 1) {
-        this.keptAbove = at > 0;
-        this.block(members[at]);
-      }
-      this.keptAbove = false;
-    };
-    if (count === 1 || this.fits(height(0, count))) return place(0, count);
+    if (this.fits(height(0, count))) return place(0, count);
     if (!this.atTop && height(0, count, true) <= this.room) {
       this.newPage();
       return place(0, count);
