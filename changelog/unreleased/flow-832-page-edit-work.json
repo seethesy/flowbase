@@ -1,5 +1,6 @@
 [
   { "kind": "Improved", "text": "Task pages have one Edit at the top: change the details and notes together, then Save changes once. The status and Pick up still work without it.", "area": "Other", "link": "/tasks", "keys": ["FLOW-832"] },
   { "kind": "Improved", "text": "Order lists have one Edit at the top: change quantities, vendors and notes, add or remove items, then Save changes once. Submitting with unsaved changes asks to save first.", "area": "Inventory", "link": "/inventory/order", "keys": ["FLOW-832"] },
-  { "kind": "Improved", "text": "Invoices have one Edit at the top: change line items, fees, discounts, taxes and payment instructions together, then Save changes once. Mark paid still works without it.", "area": "Documents", "link": "/sales/invoices", "keys": ["FLOW-833"] }
+  { "kind": "Improved", "text": "Invoices have one Edit at the top: change line items, fees, discounts, taxes and payment instructions together, then Save changes once. Mark paid still works without it.", "area": "Documents", "link": "/sales/invoices", "keys": ["FLOW-833"] },
+  { "kind": "Improved", "text": "Influencer pages look like the other record pages, with At a glance at the top, and Edit changes their profile, channels, contact details and notes right on the page.", "area": "Marketing", "link": "/marketing/influencers", "keys": ["FLOW-834"] }
 ]

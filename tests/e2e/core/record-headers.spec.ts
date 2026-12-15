@@ -146,7 +146,7 @@ test("AC6: an influencer page shows the star, Edit and More, which lists Email t
   await browserDb((db) => db.insert(s.influencers).values({ id, name: "Synthetic Sunny Eats" }));
   await open(page, `/#/marketing/influencers/${id}`);
   await expect(header(page).locator(".record-title-line").getByRole("button", { name: "Star Synthetic Sunny Eats" })).toBeVisible();
-  await expectHeader(page, { title: "Synthetic Sunny Eats", ids: ["influencer-page.edit", "record-header.more"], items: ["Email", "Archive"] });
+  await expectHeader(page, { title: "Synthetic Sunny Eats", ids: ["marketing.influencer.edit", "record-header.more"], items: ["Email", "Archive"] });
 });
 
 test("AC8: an SOP page shows no header buttons", async ({ page }) => {

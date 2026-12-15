@@ -464,8 +464,8 @@ in cards.
   The card's canvas has no Add menus. One press on a field box selects that
   box (`data-select-direct`, below); a press on the card's frame or header
   selects the card.
-- **Page-wide Edit** (the event, client, venue, vendor, task, order list and
-  invoice pages; every record page moves to it): one **Edit** in the header (layout item
+- **Page-wide Edit** (the event, client, venue, vendor, task, order list,
+  invoice and influencer pages; every record page moves to it): one **Edit** in the header (layout item
   `<page key>.edit`, shown only to whoever may change the record) turns every
   stored field on every card into its input in place, under the same label;
   cards keep their place and size as far as the inputs allow, and no dialog

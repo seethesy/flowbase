@@ -147,8 +147,8 @@ describe("event tags and posts (FLOW-784)", () => {
     expect((await marketer.call("POST", `/api/events/${night}/influencers`, { influencerId: influencer.id })).status).toBe(409);
 
     const link = tagged[0].id;
-    await marketer.send("POST", `/api/events/${night}/influencers/${link}/posts`, { url: "https://www.instagram.com/p/one/", platform: "instagram", views: 2000, likes: 150, linkClicks: 12 }, 201);
-    const withPosts = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers/${link}/posts`, { platform: "tiktok", views: 1500, linkClicks: 8 }, 201);
+    await marketer.send("POST", `/api/events/${night}/influencers/${link}/posts`, { url: "https://www.instagram.com/p/one/", platform: "instagram", postedOn: "2026-11-01", views: 2000, likes: 150, linkClicks: 12 }, 201);
+    const withPosts = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers/${link}/posts`, { platform: "tiktok", postedOn: "2026-11-03", views: 1500, linkClicks: 8 }, 201);
     expect(withPosts[0].posts).toHaveLength(2);
 
     const edited = await marketer.send<EventInfluencer[]>("PATCH", `/api/events/${night}/influencers/${link}`, { roles: ["hosted"], note: "" });
@@ -157,7 +157,7 @@ describe("event tags and posts (FLOW-784)", () => {
     // The influencer's page: the event with its numbers; worked with us now.
     const events = await marketer.send<InfluencerEvent[]>("GET", `/api/influencers/${influencer.id}/events`);
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ eventId: night, title: "Synthetic movie night", guestCount: 80, roles: ["hosted"], postCount: 2, views: 3500, linkClicks: 20 });
+    expect(events[0]).toMatchObject({ eventId: night, title: "Synthetic movie night", guestCount: 80, roles: ["hosted"], postCount: 2, views: 3500, linkClicks: 20, lastPostedOn: "2026-11-03" });
     // No invoice yet, and Marketing may not see payments anyway.
     expect(events[0].revenueCents).toBeNull();
     const refreshed = await marketer.send<Influencer>("GET", `/api/influencers/${influencer.id}`);

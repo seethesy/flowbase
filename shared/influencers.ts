@@ -278,9 +278,21 @@ export const influencerEventSchema = z.object({
   postCount: z.number().int(),
   views: z.number().nullable(),
   linkClicks: z.number().nullable(),
+  // FLOW-834: the latest Posted on of its posts (null when none has a date).
+  lastPostedOn: localDate.nullable(),
 });
 export type InfluencerEvent = z.infer<typeof influencerEventSchema>;
 export const influencerEventListSchema = influencerEventSchema.array();
+
+// FLOW-834: the influencer page's At a glance. Followers adds up every channel
+// with a count (null when none has one); Last post is the latest Posted on
+// across the events they are tagged on.
+export function followerTotal(channels: readonly Pick<InfluencerChannel, "followers">[]): { total: number | null; counted: number } {
+  const counted = channels.filter((channel) => channel.followers !== null);
+  return { total: counted.length ? counted.reduce((sum, channel) => sum + (channel.followers ?? 0), 0) : null, counted: counted.length };
+}
+export const lastPostedOn = (events: readonly Pick<InfluencerEvent, "lastPostedOn">[]): string | null =>
+  events.reduce<string | null>((latest, event) => (event.lastPostedOn && (!latest || event.lastPostedOn > latest) ? event.lastPostedOn : latest), null);
 
 // ---- Activity ------------------------------------------------------------------
 

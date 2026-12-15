@@ -1979,10 +1979,7 @@
     "influencer-form.bio": [],
     "influencer-form.cancel": [],
     "influencer-form.channels": [],
-    "influencer-form.contact": [],
-    "influencer-form.contact-hidden": [],
     "influencer-form.description": [],
-    "influencer-form.edit": [],
     "influencer-form.email": [],
     "influencer-form.favorite": [],
     "influencer-form.followers": [],
@@ -2008,16 +2005,25 @@
     ],
     "influencer-page.archive-title": [],
     "influencer-page.archived": [],
-    "influencer-page.edit": [],
     "influencer-page.email": [],
     "influencer-page.events": [],
     "influencer-page.events-count": [],
     "influencer-page.events-label": [],
     "influencer-page.events.from": [],
     "influencer-page.events.to": [],
-    "influencer-page.eyebrow": [],
     "influencer-page.facts": [],
     "influencer-page.followers": [],
+    "influencer-page.glance.area": [],
+    "influencer-page.glance.channels.one": [
+      "count"
+    ],
+    "influencer-page.glance.channels.other": [
+      "count"
+    ],
+    "influencer-page.glance.events": [],
+    "influencer-page.glance.followers": [],
+    "influencer-page.glance.last-post": [],
+    "influencer-page.glance.niche": [],
     "influencer-page.hidden": [],
     "influencer-page.last": [],
     "influencer-page.no-access": [],
@@ -6009,6 +6015,7 @@
     "marketing.influencer": {
       "blocks": [
         "activity",
+        "at-a-glance",
         "events",
         "facts",
         "notes",

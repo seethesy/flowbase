@@ -7,6 +7,7 @@ import { browserDb, seedLeads, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 import { fallGala, juniper, lead } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
+import { block, editRecord, saveRecord } from "../record-page";
 
 // Batch influencers on the real Worker and database: the Influencers list and
 // page (FLOW-782), the Social leads view (FLOW-783), the event page's
@@ -79,12 +80,11 @@ test("FLOW-782 AC1-AC4: an influencer with two channels is listed with the large
   await expect(page.getByRole("button", { name: "Unstar Sunny Eats" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Channels" }).getByRole("link")).toHaveCount(2);
   await expect(page.getByText("Not tagged on an event yet")).toBeVisible();
-  // Edit from the page.
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit influencer" });
-  await dialog.getByRole("textbox", { name: "Area" }).fill("Queens");
-  await dialog.getByRole("button", { name: "Save influencer" }).click();
-  await expect(dialog).toHaveCount(0);
+  // Edit from the page: the page-wide Edit, no dialog (FLOW-834).
+  await editRecord(page, "marketing.influencer");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await block(page, "profile").getByRole("textbox", { name: "Area", exact: true }).fill("Queens");
+  await saveRecord(page, "marketing.influencer");
   await expect(page.getByText("Food · Queens")).toBeVisible();
 });
 
