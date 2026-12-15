@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { applyReceipt, estimatedTotalCents, isDeletableList, listStatusFromOrders, listVendors,
+import { applyReceipt, estimatedTotalCents, isDeletableList, listStatusFromOrders, listVendors, mergeOrderLines,
   orderListNotesSchema, orderListStatuses, outstanding, recordOrderInputSchema,
   suggestOrderLines } from "../../shared/order-lists";
 
@@ -114,4 +114,12 @@ it("lets only Draft, Rejected and Cancelled lists be deleted", () => {
 it("trims a list's notes and caps them at 2000 characters", () => {
   expect(orderListNotesSchema.parse({ notes: "  Back door  " }).notes).toBe("Back door");
   expect(orderListNotesSchema.safeParse({ notes: "x".repeat(2001) }).success).toBe(false);
+});
+
+// FLOW-832: Add items, on the server's draft list and in the page's unsaved Edit.
+it("adds lines after the list's own, replacing an item's line already there", () => {
+  const line = (itemId: string, quantity: number) => ({ itemId, quantity });
+  expect(mergeOrderLines([line("wine", 1), line("napkins", 3)], [line("wine", 2), line("limes", 4)]))
+    .toEqual([line("napkins", 3), line("wine", 2), line("limes", 4)]);
+  expect(mergeOrderLines([line("wine", 1)], [])).toEqual([line("wine", 1)]);
 });

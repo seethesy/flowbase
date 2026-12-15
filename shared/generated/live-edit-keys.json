@@ -2320,7 +2320,7 @@
     "inventory-order.order-tab.approvals": [],
     "inventory-order.reorder.add-to-order-list": [],
     "inventory-order.reorder.added": [],
-    "inventory-order.reorder.added-here": [],
+    "inventory-order.reorder.added-unsaved": [],
     "inventory-order.reorder.bar-inventory": [],
     "inventory-order.reorder.everything-is-above-par": [],
     "inventory-order.reorder.inventory": [],
@@ -3245,7 +3245,7 @@
     "operations.operations-page.failed-ingest-receipts": [],
     "operations.operations-page.ingest": [],
     "operations.operations-page.none": [],
-    "order-lists.add-items.description": [],
+    "order-lists.add-items.description-unsaved": [],
     "order-lists.add-items.title": [],
     "order-lists.approval.draft": [],
     "order-lists.approval.open-approvals": [],
@@ -3297,8 +3297,8 @@
     "order-lists.order-list-detail.print-list": [],
     "order-lists.order-list-detail.purchase-qty": [],
     "order-lists.order-list-detail.remove": [],
-    "order-lists.order-list-detail.save-edits": [],
     "order-lists.order-list-detail.submit-for-approval": [],
+    "order-lists.order-list-detail.vendor": [],
     "order-lists.order-lists.build-a-shopping-list-from": [],
     "order-lists.order-lists.build-list": [],
     "order-lists.order-lists.from": [],
@@ -3333,6 +3333,10 @@
     "order-lists.record-order-form.order-total": [],
     "order-lists.record-order-form.portal-order-number": [],
     "order-lists.record-order-form.record-the-portal-order": [],
+    "order-lists.submit-unsaved.body": [],
+    "order-lists.submit-unsaved.keep-editing": [],
+    "order-lists.submit-unsaved.save-and-submit": [],
+    "order-lists.submit-unsaved.title": [],
     "order-lists.vendor-order-panel.approved": [
       "approvedQuantity"
     ],
@@ -5132,9 +5136,6 @@
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
-    "tasks.reassign.assigned-to": [],
-    "tasks.reassign.overseer": [],
-    "tasks.reassign.pick-one-or-more-people": [],
     "tasks.task-detail.another-event": [],
     "tasks.task-detail.assigned": [],
     "tasks.task-detail.assigned-to": [],
@@ -5148,9 +5149,9 @@
     "tasks.task-detail.delete-confirm": [],
     "tasks.task-detail.delete-yes": [],
     "tasks.task-detail.deleted": [],
+    "tasks.task-detail.description": [],
     "tasks.task-detail.details": [],
     "tasks.task-detail.due": [],
-    "tasks.task-detail.due-date": [],
     "tasks.task-detail.due-days-ago.one": [
       "count"
     ],
@@ -5163,7 +5164,6 @@
     "tasks.task-detail.due-in-days.other": [
       "count"
     ],
-    "tasks.task-detail.due-time": [],
     "tasks.task-detail.due-today": [],
     "tasks.task-detail.event": [],
     "tasks.task-detail.history-by": [
@@ -5182,12 +5182,11 @@
     "tasks.task-detail.open-sop": [],
     "tasks.task-detail.overseer": [],
     "tasks.task-detail.removed": [],
-    "tasks.task-detail.status": [],
     "tasks.task-detail.status-since": [
       "date"
     ],
     "tasks.task-detail.system": [],
-    "tasks.task-detail.title": [],
+    "tasks.task-detail.type": [],
     "tasks.task-detail.undo": [],
     "tasks.task-detail.write-a-comment.placeholder": [],
     "templates.blocks.hint": [],
