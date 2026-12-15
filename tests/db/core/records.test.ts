@@ -687,6 +687,8 @@ describe("events", () => {
   });
 
   it("lists every tab note with text, in the tabs' order, for Marketing › Notes", async () => {
+    // The signed-in Admin as a user row, so the note can name who saved it.
+    await db.insert(schema.users).values({ id: people.admin, email: "admin@records-notes.example", name: "Avery Admin", role: "admin", mobile: "2025550704", status: "active" }).onConflictDoNothing();
     expect(await admin.get("/api/area-notes")).toEqual([]);
     await admin.call("PUT", "/api/area-notes/marketing.orders", { body: "Synthetic: reorder flyers." });
     await admin.call("PUT", "/api/area-notes/marketing.events", { body: "Synthetic: movie night popcorn." });

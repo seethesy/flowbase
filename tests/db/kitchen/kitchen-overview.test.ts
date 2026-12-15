@@ -42,7 +42,8 @@ const roles: Record<Who, Role> = {
 };
 const as = (who: Who) => {
   const actor: Actor = { userId: people[who], role: roles[who], employmentType: "full_time" };
-  const app = createApp({ withDb, resolveActor: async () => actor });
+  // The stored permissions matrix applies, so a test can change a role's levels.
+  const app = createApp({ withDb, resolveActor: async () => actor, loadPolicy: true, isolateCaches: false });
   return async <T>(method: string, path: string, body?: unknown, status = 200) => {
     const response = await app.request(
       path,
@@ -185,9 +186,10 @@ describe("Kitchen › Overview", () => {
     const rib = (await db.insert(schema.recipes).values({ name: "Short rib", category: "Mains", beoNote: "Sear hard" }).returning())[0];
     const tart = (await db.insert(schema.recipes).values({ name: "Pear tart", category: "Desserts", beoNote: "Dust with sugar" }).returning())[0];
     const { event, menu } = await eventWithMenu("Noted gala", 4);
+    // One course, so the sheet lists them by when they were added: the rib first.
     await db.insert(schema.kitchenMenuLines).values([
-      { menuId: menu.id, recipeId: rib.id, course: "Mains" },
-      { menuId: menu.id, recipeId: tart.id, course: "Mains" },
+      { menuId: menu.id, recipeId: rib.id, course: "Mains", createdAt: new Date("2026-01-01T12:00:00Z") },
+      { menuId: menu.id, recipeId: tart.id, course: "Mains", createdAt: new Date("2026-01-01T12:00:01Z") },
     ]);
     return { rib, tart, event };
   };
