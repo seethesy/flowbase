@@ -37,9 +37,12 @@ export function sampleDocument(template: Pick<PublishedTemplate, "id" | "templat
       menuItems: [{ id: "m1", name: "Mini crab cakes", group: "Appetizers" }, { id: "m2", name: "Herb chicken", group: "Entrées" }],
       customItems: [{ id: "c1", name: "Hot Cocoa Bar", priceCents: 25000, details: "Marshmallows and peppermint sticks" }],
     },
+    // Priced as packages are (FLOW-835 prints the formula): 45 guests, a 4 hour bar.
     drinks: [
-      { id: "d1", name: "Lemonade station", alcoholic: false, lines: ["Lemonade", "Iced tea"], priceCents: 18000 },
-      { id: "d2", name: "Beer and wine", alcoholic: true, lines: ["Two beers", "Red and white wine"], priceCents: 90000 },
+      { id: "d1", name: "Lemonade station", alcoholic: false, lines: ["Lemonade", "Iced tea"], priceCents: 18000, pricing: { mode: "per_guest", priceCents: 400 } },
+      { id: "d2", name: "Beer and wine", alcoholic: true, lines: ["Two beers", "Red and white wine"], priceCents: 135000,
+        pricing: { mode: "per_serving_hourly", priceCents: 500, servingsPerGuestPerHour: 1.5 }, barHours: 4 },
+      { id: "d3", name: "Signature cocktail", alcoholic: true, lines: ["Sample spritz"], priceCents: 30000, pricing: { mode: "single", priceCents: 30000 } },
     ],
     staffing: [{ id: "st1", position: "Server", hourlyRateCents: 3500, hours: 5, count: 3 }],
     rentals: [{ id: "r1", item: "Round table", details: "60 in", category: "Tables", unitPriceCents: 1200, quantity: 6 }],

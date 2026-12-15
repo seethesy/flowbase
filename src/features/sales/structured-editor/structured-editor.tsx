@@ -10,7 +10,7 @@ import {
 import { proposalPath } from "../../../../shared/proposals";
 import type { ProposalTemplateChoice } from "../../../../shared/document-template";
 import { formatCents, parseDollars } from "../../../../shared/proposal-pricing";
-import type { CustomSection, DocumentPhoto, ScheduleRow, StructuredContext, StructuredDocument } from "../../../../shared/structured-document";
+import { withoutBlankCustomLines, type CustomSection, type DocumentPhoto, type ScheduleRow, type StructuredContext, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import type { FlowEvent } from "../../../../shared/core-records";
 import { T, useCopy } from "../../../app/copy";
@@ -204,7 +204,8 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     setSaving(true);
     setError("");
     try {
-      const saved = { ...document, values: context.values };
+      // FLOW-838: a custom section line with no name and no amount is dropped.
+      const saved = withoutBlankCustomLines({ ...document, values: context.values });
       const { docx, pdf } = await structuredFiles({ ...input, document: saved });
       const name = proposalFileName(context.eventTitle, null, "docx").replace(/\.docx$/, "");
       await uploadProposalVersion(proposalId, [
@@ -545,27 +546,35 @@ export function CustomSections({ document, editable, onChange, priced = true }: 
 function CustomLines({ section, editable, onChange }: { section: CustomSection; editable: boolean; onChange: (lines: CustomSection["lines"]) => void }) {
   // Amounts stay as typed until they are dollars.
   const [typed, setTyped] = useState<Record<string, string>>({});
+  const noPrice = useCopy("structured-editor.priced.no-price", "No price");
   const label = section.title || "custom section";
   return (
     <div className="structured-custom-lines">
+      {/* FLOW-838: column headings; the amount is optional (empty: no amount). */}
+      {section.lines.length > 0 && (
+        <div className="structured-custom-line structured-custom-columns">
+          <span><T id="structured-editor.custom.column.item">Item</T></span>
+          <span><T id="structured-editor.custom.column.amount">Amount</T></span>
+        </div>
+      )}
       {section.lines.map((line, index) => (
         <div key={line.id} className="structured-custom-line">
           <input aria-label={`Priced line ${index + 1} name in ${label}`} value={line.name} maxLength={200} disabled={!editable}
             onChange={(event) => onChange(section.lines.map((one, at) => (at === index ? { ...one, name: event.target.value } : one)))} />
-          <input aria-label={`Priced line ${index + 1} amount in ${label}`} inputMode="decimal" disabled={!editable}
-            value={typed[line.id] ?? (line.amountCents / 100).toFixed(2)}
+          <input aria-label={`Priced line ${index + 1} amount in ${label}`} inputMode="decimal" disabled={!editable} placeholder={noPrice}
+            value={typed[line.id] ?? (line.amountCents === null ? "" : (line.amountCents / 100).toFixed(2))}
             onChange={(event) => {
               setTyped({ ...typed, [line.id]: event.target.value });
               const cents = parseDollars(event.target.value);
-              if (cents !== undefined) onChange(section.lines.map((one, at) => (at === index ? { ...one, amountCents: cents ?? 0 } : one)));
+              if (cents !== undefined) onChange(section.lines.map((one, at) => (at === index ? { ...one, amountCents: cents } : one)));
             }} />
-          <span className="muted">{formatCents(line.amountCents)}</span>
+          <span className="muted">{line.amountCents === null ? "" : formatCents(line.amountCents)}</span>
           <Button variant="destructive-ghost" size="icon" aria-label={`Remove priced line ${index + 1} in ${label}`} disabled={!editable}
             onClick={() => onChange(section.lines.filter((_, at) => at !== index))}><Trash2 size={14} aria-hidden /></Button>
         </div>
       ))}
       <Button variant="ghost" disabled={!editable || section.lines.length >= 50}
-        onClick={() => onChange([...section.lines, { id: newId("line"), name: "Item", amountCents: 0 }])}>
+        onClick={() => onChange([...section.lines, { id: newId("line"), name: "", amountCents: null }])}>
         <Plus size={14} aria-hidden /><T id="structured-editor.custom.add-line">Add priced line</T>
       </Button>
     </div>

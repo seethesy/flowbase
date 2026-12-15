@@ -48,6 +48,8 @@
 .structured-custom-head input { flex: 1 1 auto; font-weight: 600; }
 .structured-custom-lines { display: flex; flex-direction: column; gap: 4px; }
 .structured-custom-line { display: grid; grid-template-columns: 1fr 110px auto auto; gap: 6px; align-items: center; }
+/* FLOW-838: the column headings over custom section lines and custom items. */
+.structured-custom-columns, .priced-custom-columns { font-size: 0.8125rem; color: var(--muted); }
 .structured-photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
 .structured-photo { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--doc-photos); border-radius: var(--radius); padding: 6px; }
 .structured-photo img, .structured-photo-missing { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--soft); }
@@ -78,7 +80,9 @@
 .priced-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .priced-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .priced-row .priced-name { flex: 1 1 auto; }
-.priced-row-custom input { flex: 1 1 140px; }
+.priced-row-custom { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 96px auto; gap: 6px; align-items: center; }
+.priced-row-custom input { min-width: 0; }
+.priced-row-custom .price-text { min-width: 0; }
 .priced-row-tools { display: inline-flex; gap: 2px; margin-left: auto; }
 .priced-table { width: 100%; border-collapse: collapse; }
 .priced-table th, .priced-table td { padding: 3px 6px; text-align: left; vertical-align: middle; }

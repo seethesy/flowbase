@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { baseProposalContent, type PublishedTemplate } from "../../../shared/document-template";
+import { rich, templateContentSchema, type PublishedTemplate, type TemplateContent } from "../../../shared/document-template";
 import { structuredDocumentSchema, type StructuredDocumentInput } from "../../../shared/structured-document";
 import type { DocImage } from "../../../src/features/documents/export/doc-model";
 import type { RenderInput } from "../../../src/features/documents/render/proposal-model";
@@ -11,13 +11,61 @@ import { LOGO_PNG } from "./synthetic-proposal-template";
 // (45 guests, December 5, 2026, 7pm-11pm, three schedule rows). Every name,
 // number and address here is made up (ADR-27).
 
+// The base default proposal as seeded before the house format (FLOW-835/836):
+// no menu layout, page breaks or optional sections. Proposal versions made
+// from it print as they always did.
+export const legacyProposalContent = (): TemplateContent => templateContentSchema.parse({
+  blocks: [
+    {
+      id: "header", kind: "locked", name: "Header", repeat: true,
+      content: rich.doc(
+        rich.right({ text: "{salesperson} {salespersonTitle}", bold: true }),
+        rich.right({ text: "{salespersonEmail}", bold: true }),
+        rich.right({ text: "{salespersonPhone}", bold: true }),
+      ),
+    },
+    { id: "fields", kind: "fields", name: "Event details", fields: ["clientName", "phone", "email", "location", "guestCount", "date", "duration"], groupBreaks: ["email"], schedule: true },
+    {
+      id: "about", kind: "locked", name: "About Our Company",
+      content: rich.doc(
+        rich.h(2, "ABOUT OUR COMPANY", "center"),
+        rich.p("Replace this with a few sentences about the business: who you are, how long you have been catering, and what makes an event with you special."),
+      ),
+    },
+    { id: "team", kind: "team", heading: "THE TEAM" },
+    { id: "catering", kind: "priced", section: "catering_quote", heading: "CATERING QUOTE", aliases: ["FOOD", "MENU"] },
+    { id: "drinks", kind: "priced", section: "drinks", heading: "DRINKS" },
+    { id: "staffing", kind: "priced", section: "staffing", heading: "STAFFING" },
+    { id: "rentals", kind: "priced", section: "rentals", heading: "RENTALS", aliases: ["SET UP", "RENTALS"] },
+    { id: "custom", kind: "custom", name: "Custom sections" },
+    { id: "photos", kind: "photos", heading: "PHOTOS", maxPhotos: 12, perRow: 2 },
+    {
+      id: "breakdown", kind: "breakdown", heading: "ESTIMATED BREAKDOWN",
+      adjustments: [
+        { id: "service-fee", label: "Service fee", type: "fee", mode: "percent", amount: 20, appliesTo: "all" },
+        { id: "sales-tax", label: "Sales tax", type: "tax", mode: "percent", amount: 6, appliesTo: "all" },
+        { id: "meal-tax", label: "Meal tax", type: "tax", mode: "percent", amount: 4, appliesTo: ["catering_quote", "drinks", "staffing"] },
+      ],
+    },
+    {
+      id: "contract", kind: "locked", name: "Contract",
+      content: rich.doc(
+        rich.h(2, "CONTRACT", "center"),
+        rich.p("This agreement is between the caterer and {clientName} for {eventTitle} on {date} at {location} for {guestCount} guests."),
+        rich.p("Replace this with your terms: deposit, final guest count deadline, cancellation and payment schedule."),
+      ),
+    },
+  ],
+});
+
+// FLOW-516's sample renders use the template as it was then.
 export const SAMPLE_TEMPLATE: PublishedTemplate = {
   id: "5a5a0000-0000-4000-8000-000000000001",
   templateId: "5a5a0000-0000-4000-8000-000000000002",
   name: "Base default proposal",
   documentType: "proposal",
   number: 1,
-  content: baseProposalContent(),
+  content: legacyProposalContent(),
 };
 
 export const SAMPLE_VALUES = {

@@ -37,6 +37,9 @@ export type DocParagraph = {
   list?: { type: "bullet" | "number" | "arrow"; level: number };
   // Extra space above, in points (a gap between groups).
   spaceBefore?: number;
+  // FLOW-836/837: printed on the same page as the block after it (a heading
+  // and its first line, a line and its details, the signature lines).
+  keepWithNext?: boolean;
   content: DocInline[];
 };
 // Merged cells as in HTML: a cell spans columns and rows, and the cells it covers
@@ -64,6 +67,23 @@ export type DocPage = {
   // Page number at the bottom left; "of" (FLOW-704): "Page 1 of 2" at the bottom right.
   pageNumbers?: boolean | "of";
 };
+
+// FLOW-837: the one font a character prints in when the document's font has
+// no glyph for it, or only a poor one ("#" in Playfair Display is a faint
+// hairline), in the same weight, style and colour.
+export const FALLBACK_FONT = "Times New Roman" as const;
+export const POOR_GLYPHS: Partial<Record<DocPage["font"], string>> = { "Playfair Display": "#" };
+// A text cut into runs of characters that do or don't print in the fallback font.
+export function fallbackPieces(text: string, fallback: (char: string) => boolean) {
+  const pieces: { text: string; fallback: boolean }[] = [];
+  for (const char of text) {
+    const one = fallback(char);
+    const last = pieces.at(-1);
+    if (last && last.fallback === one) last.text += char;
+    else pieces.push({ text: char, fallback: one });
+  }
+  return pieces;
+}
 
 export type DocModel = {
   header: DocParagraph[];

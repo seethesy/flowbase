@@ -76,17 +76,20 @@ const defaultProposal = async () => {
 };
 
 describe("FLOW-515 document templates", () => {
-  it("seeds the base default proposal, BEO and invoice, blocks in order (AC1)", async () => {
+  it("seeds the base default proposal, BEO and invoice, blocks in order (AC1; FLOW-836 AC8: the house layout is live)", async () => {
     const list = await templates();
     expect(list.filter((one) => one.isDefault).map((one) => one.documentType).sort()).toEqual(["beo", "invoice", "proposal"]);
     const base = await defaultProposal();
     expect(base.name).toBe("Base default proposal");
     expect(base.liveVersion?.number).toBe(1);
+    expect(base.unpublished).toBe(false);
     expect(base.draft.blocks.map((block) => block.kind === "priced" ? `priced:${block.section}` : block.kind === "locked" ? `locked:${block.name}` : block.kind)).toEqual([
-      "locked:Header", "fields", "locked:About Our Company", "team",
-      "priced:catering_quote", "priced:drinks", "priced:staffing", "priced:rentals",
-      "custom", "photos", "breakdown", "locked:Contract",
+      "locked:Header", "fields", "page_break", "locked:About Our Company", "team", "page_break",
+      "priced:catering_quote", "priced:drinks", "page_break", "priced:staffing", "priced:rentals",
+      "custom", "photos", "page_break", "breakdown", "page_break", "locked:Contract",
     ]);
+    expect(base.draft.style.menuLayout).toBe("centred");
+    expect(base.draft.blocks.find((block) => block.id === "contract")).toMatchObject({ signatureLines: true });
     // Reading again seeds nothing more.
     expect((await templates()).length).toBe(list.length);
   });

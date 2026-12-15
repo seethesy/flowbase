@@ -6,7 +6,7 @@ import type { Actor } from "../../../shared/access";
 import { invoiceBalance, invoiceNumber, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceStatement, type invoiceEditSchema } from "../../../shared/invoices";
 import { can } from "../../policy";
 import { pricedSectionLabels } from "../../../shared/document-template";
-import { estimatedBreakdown, structuredDocumentSchema } from "../../../shared/structured-document";
+import { estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
 import { invoices, events, proposals, proposalVersions, payments, clients, clientContacts, venues, users } from "../../db/schema";
 import { paymentMethodLabels, paymentMethods } from "../../../shared/payments";
@@ -90,28 +90,7 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
     const sourceTemplate = await publishedTemplateVersion(db, doc.templateVersionId);
     const block = sourceTemplate.content.blocks.find((block) => block.kind === "breakdown");
     const breakdown = estimatedBreakdown(doc, doc.adjustments ?? (block?.kind === "breakdown" ? block.adjustments : []), pricedSectionLabels, doc.values.guestCount !== undefined && /^\d+$/.test(doc.values.guestCount) ? Number(doc.values.guestCount) : event.guestCount);
-    // Preserve section totals, including negative custom lines and discounts.
-    // FLOW-704: each fee is its own line (the PDF prints one row per fee); a
-    // negative fee is a discount.
-    const feeLines = doc.fees.filter((line) => line.amountCents > 0)
-      .map((line) => ({ id: `fees:${line.id}`, section: pricedSectionLabels.fees, description: line.name.trim() || "Fee", amountCents: line.amountCents }));
-    const sectionLine = (section: (typeof breakdown.sections)[number]) => ({ id: section.key, section: section.label, description: section.label, amountCents: Math.max(0, section.cents) });
-    content.lines = [
-      ...breakdown.sections.filter((section) => section.section && section.key !== "fees").map(sectionLine),
-      ...feeLines,
-      ...breakdown.sections.filter((section) => !section.section).map(sectionLine),
-    ];
-    const describe: Record<string, string[]> = {
-      catering_quote: [...doc.catering.menuItems.map((item) => item.name), ...doc.catering.customItems.map((item) => [item.name, item.details].filter(Boolean).join(" — "))],
-      drinks: doc.drinks.flatMap((pack) => [pack.name, ...pack.lines]),
-      staffing: doc.staffing.map((line) => `${line.position}: ${line.count} × ${line.hours} hours`),
-      rentals: doc.rentals.map((line) => `${line.item} × ${line.quantity}`),
-      ...Object.fromEntries(doc.customSections.map((section) => [`custom:${section.id}`, section.lines.map((line) => line.name)])),
-    };
-    content.lines = content.lines.map((line) => ({ ...line, description: (describe[line.id]?.join("\n") || line.description).slice(0, 2000) }));
-    content.adjustments = breakdown.adjustments.map((line) => ({ label: line.label, amountCents: line.cents, type: line.type }));
-    for (const section of breakdown.sections.filter((section) => section.cents < 0 && section.key !== "fees")) content.adjustments.push({ label: section.label, amountCents: section.cents, type: "discount" });
-    for (const line of doc.fees.filter((line) => line.amountCents < 0)) content.adjustments.push({ label: line.name.trim().slice(0, 100) || "Fee", amountCents: line.amountCents, type: "discount" });
+    Object.assign(content, structuredInvoiceContent(doc, breakdown));
   }
   const date = utcToBusinessTime(event.startsAt).date;
   let suffix = 1;
