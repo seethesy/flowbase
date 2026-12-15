@@ -309,8 +309,9 @@ test("a note on a dish of a Menu that follows the proposal shows in italics unde
   const reopened = section(page, "Menu").locator(".structured-beo-line").filter({ hasText: "Synthetic dish 2" }).getByText("Synthetic plating: on slate");
   await expect(reopened).toBeVisible();
   await expect(reopened).toHaveCSS("font-style", "italic");
-  // Pressing the note edits it; clearing it brings Add note back.
-  await reopened.click();
+  // Pressing the note edits it; clearing it brings Add note back. The note is
+  // a button once the editor holds the BEO (plain text until then).
+  await section(page, "Menu").getByRole("button", { name: /^Edit note for Synthetic dish 2/ }).click();
   await section(page, "Menu").getByRole("textbox", { name: "Note for Synthetic dish 2" }).fill("");
   await section(page, "Menu").getByRole("textbox", { name: "Note for Synthetic dish 2" }).blur();
   await expect(section(page, "Menu").getByRole("button", { name: "Add note to Synthetic dish 2", exact: true })).toBeVisible();
