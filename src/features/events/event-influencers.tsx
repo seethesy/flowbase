@@ -70,10 +70,11 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
               <li key={tag.id} className="event-influencer">
                 <div className="event-influencer__row">
                   <span className="event-influencer__who">
-                    <RecordBubble kind="influencer" id={tag.influencerId}>{tag.name}</RecordBubble>
+                    <RecordBubble kind="influencer" id={tag.influencerId} oneLine>{tag.name}</RecordBubble>
                     {tag.largest && (
                       <span className="channel-chip" title={influencerPlatformLabels[tag.largest.platform]}>
-                        <PlatformIcon platform={tag.largest.platform} /> {handleLabel(tag.largest.handle)}
+                        <PlatformIcon platform={tag.largest.platform} />
+                        <span className="event-influencer__handle" title={handleLabel(tag.largest.handle)}>{handleLabel(tag.largest.handle)}</span>
                         {tag.largest.followers !== null && <small>{formatFollowers(tag.largest.followers)}</small>}
                       </span>
                     )}
