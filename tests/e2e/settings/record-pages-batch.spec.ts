@@ -21,9 +21,10 @@ import { createNote } from "../../../worker/records/notes/notes-docs";
 
 // FLOW-607 to FLOW-610: the Option A record pages. The header holds the
 // record's title and its own actions; At a glance sits above a wide column and
-// a rail. The client, venue and vendor pages have one page-wide Edit in the
-// header; the others' fact cards each have their own Edit that turns only that
-// card into a form. Checked at 1280×800, with the editor open for crowding.
+// a rail. The client, venue, vendor, staff and SOP pages have one page-wide
+// Edit in the header; the others' fact cards each have their own Edit that
+// turns only that card into a form. Checked at 1280×800, with the editor open
+// for crowding.
 const admin = actorFor(signedInUser.id, seedUsers[0].role);
 const heading = (page: Page) => page.locator(".page-heading").first();
 const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
@@ -139,6 +140,21 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
     // (in Edit, Ordering facts has its input).
     saved: (page) => glance(page),
   },
+  {
+    name: "SOP",
+    pageKey: "sops.detail",
+    seed: async () => {
+      const sop = await browserDb((db) => createSop(db, admin, sopInputSchema.parse({ title: "Synthetic closing procedure", category: "Kitchen", content: sopDoc })));
+      return `/#/sops/${sop.id}`;
+    },
+    title: "Synthetic closing procedure",
+    glance: ["owner", "version", "updatedAt"],
+    card: "procedure",
+    input: (card) => card.getByRole("textbox", { name: "Category", exact: true }),
+    value: "Kitchen close",
+    // The category is Owner's line in At a glance.
+    saved: (page) => glance(page),
+  },
 ];
 
 for (const record of pageEdit)
@@ -173,20 +189,6 @@ const fact607: RecordCase[] = [
     input: (card) => card.locator('form[aria-label="Edit recipe"]').getByLabel(/^Description/),
     value: "Roasted with a synthetic herb crust",
   },
-  {
-    name: "SOP",
-    seed: async () => {
-      const sop = await browserDb((db) => createSop(db, admin, sopInputSchema.parse({ title: "Synthetic closing procedure", category: "Kitchen", content: sopDoc })));
-      return `/#/sops/${sop.id}`;
-    },
-    title: "Synthetic closing procedure",
-    glance: ["owner", "version", "updatedAt"],
-    card: "procedure",
-    input: (card) => card.getByLabel("Title", { exact: true }),
-    value: "Synthetic closing procedure v2",
-    save: "Save SOP",
-    saved: (page) => heading(page).locator("h1"),
-  },
 ];
 
 for (const record of fact607)
@@ -218,22 +220,21 @@ test("FLOW-607: the note page has no glance; the note, then links and history", 
   await expectRoomyWhileEditing(page, { withGlance: false });
 });
 
-test("FLOW-608: the staff page has Status and More in the header, a glance and card edit", async ({ page }) => {
+test("FLOW-608: the staff page has Status, Edit and More in the header, a glance and page-wide Edit", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
-  await openRecord(page, `/#/staff/${member.id}`, member.name);
+  await openRecord(page, `/#/staff/${member.id}`, member.name, { pageEdit: true });
   const status = heading(page).getByRole("combobox", { name: "Status", exact: true });
   await expect(status.locator(".status-pill")).toHaveText("Active");
   await expect(heading(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
   // FLOW-805: Skills in place of Status, which the header shows.
   await expectGlance(page, ["role", "positions", "skills", "mobile", "email", "drives"]);
   await expect(glance(page).locator('[data-glance="skills"]')).toContainText("0");
-  await editCard(page, {
-    card: "staff-facts", other: "staff-positions",
-    input: (card) => card.getByRole("textbox", { name: "Name", exact: true }),
-    value: "Jordan Example",
-    // FLOW-749: the name is the page title, so the read card leaves it out.
-    saved: heading(page).locator("h1"),
-  });
+  // FLOW-830: the name is the page title, an input in the page's Edit.
+  await editRecord(page, "staff.detail");
+  await expect(block(page, "staff-facts").getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
+  await heading(page).getByRole("textbox", { name: "Staff member name" }).fill("Jordan Example");
+  await saveRecord(page, "staff.detail");
+  await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Jordan Example");
   await expectRoomyWhileEditing(page);
 });

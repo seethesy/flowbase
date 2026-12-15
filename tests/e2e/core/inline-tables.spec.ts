@@ -132,10 +132,10 @@ test("task list opens the task from its title, which is renamed on the Task deta
 
 test("SOP library saves an inline title", async ({ page }) => {
   await page.goto("/#/sops/new");
-  await page.getByLabel("Title").fill("Set up tables");
+  await page.getByLabel("SOP title", { exact: true }).fill("Set up tables");
   await page.getByLabel("Category").fill("Production");
   await page.getByRole("textbox", { name: "SOP content" }).fill("Inspect each table.");
-  await page.getByRole("button", { name: "Save SOP" }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Set up tables", level: 1 })).toBeVisible();
   await page.goto("/#/sops");
   const row = page.getByRole("row", { name: /Set up tables/ });

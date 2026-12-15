@@ -136,6 +136,14 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // FLOW-830: the SOP page has the page-wide Edit; its own Edit SOP form
+      // (Title, Cancel, Save SOP, Saving…) and the loading title are gone.
+      "sops.sop-detail.cancel",
+      "sops.sop-detail.edit-sop",
+      "sops.sop-detail.save-sop",
+      "sops.sop-detail.saving",
+      "sops.sop-detail.sop",
+      "sops.sop-detail.title",
       // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",

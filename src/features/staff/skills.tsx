@@ -11,11 +11,9 @@ import {
 } from "../../../shared/skills";
 import type { StaffMember } from "../../../shared/staff";
 import { T, useCopy } from "../../app/copy";
-import { usePermissions } from "../../app/permissions";
 import { Button, ErrorText, Section } from "../../components/shared";
-import { recordEditActions } from "../../components/shared/record-edit";
 import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
-import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";
+import { skillsApi, useSkillCatalog } from "../../services/skills";
 import "./skills.css";
 
 // Staff skills (FLOW-805): the staff page's Skills card, the chips the
@@ -73,23 +71,24 @@ export function skillOptions(catalog: SkillCatalog | undefined, only?: (skill: S
     inCategory.map((skill) => ({ value: skill.id, label: skill.name, group: category.name })));
 }
 
-type Held = { skillId: string; note: string };
+// One skill the person holds in the page's draft, with its note.
+export type HeldSkill = { skillId: string; note: string };
+export const heldSkillsOf = (member: StaffMember): HeldSkill[] => member.skills.map(({ id, note }) => ({ skillId: id, note }));
 
 // The staff page's Skills card (block staff-skills): the person's skills as
-// chips grouped by category. Admins (staff.skills.write) press Edit to add
-// skills (the "+" chips, narrowed by the search box), remove them (✕), note
-// each one, and type a new skill with its category, which adds it to the list
-// too (AC5). Nobody else has Edit, on their own profile neither (Q18).
-export function StaffSkillsCard({ member, hidden, onChanged }: {
+// chips grouped by category. In the page's Edit, whoever may change skills
+// (staff.skills.write, Admin by default) adds skills (the "+" chips, narrowed
+// by the search box), removes them (✕), notes each one, and types a new skill
+// with its category, which adds it to the list at once and to the draft (AC5);
+// Save changes saves them with the rest of the page. Nobody else changes
+// skills, on their own profile neither (Q18): `draft` is null for them.
+export function StaffSkillsCard({ member, draft, onDraft }: {
   member: StaffMember;
-  // Another card of the page is being edited.
-  hidden?: boolean;
-  onChanged: (skills: StaffSkill[]) => void;
+  // The held skills while the page is in Edit and this viewer may change them.
+  draft: HeldSkill[] | null;
+  onDraft: (change: (rows: HeldSkill[]) => HeldSkill[]) => void;
 }) {
-  const { can } = usePermissions();
-  const writes = can("staff.skills.write");
   const catalog = useSkillCatalog();
-  const [draft, setDraft] = useState<Held[] | null>(null);
   const [query, setQuery] = useState("");
   const [newName, setNewName] = useState("");
   const [newCategory, setNewCategory] = useState("");
@@ -99,47 +98,30 @@ export function StaffSkillsCard({ member, hidden, onChanged }: {
   const newPlaceholder = useCopy("staff.skills.new.placeholder", "New skill, e.g. Photography");
   const notePlaceholder = useCopy("staff.skills.note.placeholder", "Note, e.g. certified until 2027-06");
   const held = member.skills;
-  const editing = draft !== null;
-  const dirty = editing && JSON.stringify(draft) !== JSON.stringify(held.map(({ id, note }) => ({ skillId: id, note })));
   const categories = catalog.data?.categories ?? [];
   const activeCategories = categories.filter((category) => !category.archived);
+  // The new skill's category: the first active one until another is picked.
+  const newSkillCategory = newCategory || activeCategories[0]?.id || "";
   const byId = new Map((catalog.data?.skills ?? []).map((skill) => [skill.id, skill]));
   const heldIds = new Set((draft ?? []).map((row) => row.skillId));
-  const start = () => {
-    setDraft(held.map(({ id, note }) => ({ skillId: id, note })));
-    setError(""); setQuery(""); setNewName("");
-    setNewCategory(activeCategories[0]?.id ?? "");
-  };
-  const save = async () => {
-    if (!draft) return;
-    setSaving(true); setError("");
-    try {
-      onChanged(await skillsApi.setStaffSkills(member.id, { skills: draft }));
-      setDraft(null);
-      void refreshSkills();
-    } catch (cause) { setError((cause as Error).message); } finally { setSaving(false); }
-  };
   const addNew = async () => {
     const name = newName.trim();
     if (!name) return setError("Enter a skill.");
-    if (!newCategory) return setError("Pick a category.");
+    if (!newSkillCategory) return setError("Pick a category.");
     setSaving(true); setError("");
     try {
-      const skill = await skillsApi.add(name, newCategory);
-      setDraft((rows) => [...(rows ?? []), { skillId: skill.id, note: "" }]);
+      const skill = await skillsApi.add(name, newSkillCategory);
+      onDraft((rows) => [...rows, { skillId: skill.id, note: "" }]);
       setNewName("");
       await catalog.refresh();
     } catch (cause) { setError((cause as Error).message); } finally { setSaving(false); }
   };
-  const action = writes && !hidden ? recordEditActions({
-    editing, dirty, saving, onEdit: start, onSave: () => void save(), onCancel: () => setDraft(null),
-  }) : null;
 
   // Read: the person's skills by category.
-  if (!editing) {
+  if (!draft) {
     const groups = groupSkills(categories, held.map((skill) => ({ ...skill, sortOrder: byId.get(skill.id)?.sortOrder ?? 0 })));
     return (
-      <Section title={<T id="staff.skills.title">Skills</T>} action={action}>
+      <Section title={<T id="staff.skills.title">Skills</T>}>
         {groups.length ? (
           <dl className="skill-groups">
             {groups.map(({ category, skills }) => (
@@ -167,9 +149,9 @@ export function StaffSkillsCard({ member, hidden, onChanged }: {
   const editGroups = groupSkills(categories, (catalog.data?.skills ?? []).filter((skill) =>
     heldIds.has(skill.id) || (!skill.archived && (!term || skill.name.toLowerCase().includes(term)))));
   const setNote = (skillId: string, note: string) =>
-    setDraft((rows) => (rows ?? []).map((row) => (row.skillId === skillId ? { ...row, note } : row)));
+    onDraft((rows) => rows.map((row) => (row.skillId === skillId ? { ...row, note } : row)));
   return (
-    <Section title={<T id="staff.skills.title">Skills</T>} action={action}>
+    <Section title={<T id="staff.skills.title">Skills</T>}>
       <input className="skill-find" type="search" aria-label="Find a skill" placeholder={findPlaceholder}
         data-copy-id="staff.skills.find.placeholder" value={query} onChange={(event) => setQuery(event.target.value)} />
       <ErrorText message={error || catalog.error} />
@@ -179,10 +161,10 @@ export function StaffSkillsCard({ member, hidden, onChanged }: {
             <dt>{category.name}</dt>
             <dd className="skill-chips">
               {skills.map((skill) => heldIds.has(skill.id) ? (
-                <SkillChip key={skill.id} skill={skill} onRemove={() => setDraft((rows) => (rows ?? []).filter((row) => row.skillId !== skill.id))} />
+                <SkillChip key={skill.id} skill={skill} onRemove={() => onDraft((rows) => rows.filter((row) => row.skillId !== skill.id))} />
               ) : (
                 <button key={skill.id} type="button" className="skill-chip is-add" aria-label={`Add ${skill.name}`}
-                  onClick={() => setDraft((rows) => [...(rows ?? []), { skillId: skill.id, note: "" }])}>
+                  onClick={() => onDraft((rows) => [...rows, { skillId: skill.id, note: "" }])}>
                   + {skill.name}
                 </button>
               ))}
@@ -209,7 +191,7 @@ export function StaffSkillsCard({ member, hidden, onChanged }: {
       <form className="skill-new" noValidate onSubmit={(event) => { event.preventDefault(); void addNew(); }}>
         <input aria-label="New skill" value={newName} maxLength={100} placeholder={newPlaceholder}
           data-copy-id="staff.skills.new.placeholder" onChange={(event) => setNewName(event.target.value)} />
-        <Dropdown variant="field" aria-label="Category" value={newCategory}
+        <Dropdown variant="field" aria-label="Category" value={newSkillCategory}
           options={activeCategories.map((category) => ({ value: category.id, label: category.name }))}
           onValueChange={setNewCategory} />
         <Button type="submit" variant="outline" disabled={saving}><Plus size={14} aria-hidden="true" /><T id="staff.skills.add-new">Add skill</T></Button>

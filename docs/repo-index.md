@@ -91,7 +91,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/staff/`: availability, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
 - Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`
-- Tests: `tests/staff/` (9), `tests/db/staff/` (8), `tests/e2e/staff/` (13)
+- Tests: `tests/staff/` (9), `tests/db/staff/` (8), `tests/e2e/staff/` (14)
 
 ### tasks
 
@@ -100,7 +100,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/tasks/`: sops, task-templates, task-views, tasks
 - Tables: `worker/db/schema/tasks.ts`
 - Also owns: `src/services/sops.ts`, `src/services/tasks.ts`, `shared/sops.ts`, `shared/tasks.ts`
-- Tests: `tests/tasks/` (3), `tests/db/tasks/` (3), `tests/e2e/tasks/` (3)
+- Tests: `tests/tasks/` (3), `tests/db/tasks/` (3), `tests/e2e/tasks/` (4)
 
 ### core (no area)
 
