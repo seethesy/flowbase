@@ -493,8 +493,7 @@ export function ChannelRows({ channels, onChange, field }: {
   );
 }
 
-// Add influencer. An influencer is changed on their page, with its Edit
-//.
+// Add influencer. An influencer is changed on their page, with its Edit.
 export function InfluencerForm({ onClose, onSaved }: { onClose: () => void; onSaved: (saved: Influencer) => void }) {
   const [fields, setFields] = useState({ name: "", niche: "", area: "", email: "", phone: "", photoUrl: "", bio: "", notes: "" });
   const [favorite, setFavorite] = useState(false);

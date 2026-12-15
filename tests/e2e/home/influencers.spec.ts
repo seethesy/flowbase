@@ -51,8 +51,8 @@ test("an influencer with two channels is listed with the largest channel, starre
 
   const table = influencersTable(page);
   const sunny = table.getByRole("row", { name: /Sunny Eats/ });
-  // The Followers column shows the largest channel's count, naming it on hover
-  //; both handles are chips.
+  // The Followers column shows the largest channel's count, naming it on hover;
+  // both handles are chips.
   await expect(sunny).toContainText("48.2k");
   await expect(sunny.locator(".followers-text")).toHaveAttribute("title", "Instagram · 48,200 followers");
   await expect(sunny.getByRole("link", { name: /@sunny.eats/ }).first()).toHaveAttribute("href", "https://www.instagram.com/sunny.eats/");

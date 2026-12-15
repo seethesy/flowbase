@@ -21,7 +21,7 @@ import {
 // element stretches to the row's height, so a row that grows
 // stretches every element in it, and a stack's sub-rows share the extra
 // space (on a record page a card in a column keeps its own height instead,
-// See record-columns.ts). The caller renders each element (and, in edit mode, each empty cell
+// see record-columns.ts). The caller renders each element (and, in edit mode, each empty cell
 // and each line's guides). A cell of free elements is a positioned
 // area holding them at their % places, in stacking order.
 //

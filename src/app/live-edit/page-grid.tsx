@@ -309,8 +309,8 @@ export function PageGrid({
 // View mode: no guides, labels or controls. A block the code didn't
 // render this time (another tab, a permission) or that this role can't see is
 // absent: a column, row or stack row holding only absent blocks collapses, the
-// others keep their shares and heights; tracks authored empty keep their space
-//. Each row is its height in px at least and
+// others keep their shares and heights; tracks authored empty keep their space.
+// Each row is its height in px at least and
 // grows to fit its cards; every card fills its cell, so a row that
 // grows stretches each card in it, except a record page's card in
 // a column, which keeps its own height (RecordColumns).
@@ -434,8 +434,8 @@ function GridView({
           className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
           // The card fills its cell; "Fill the whole space" off keeps
           // the older rule (its row's set height at least, then its own
-          // content), the default for a record page's card in a column
-          //. Folded: just its header.
+          // content), the default for a record page's card in a column.
+          // Folded: just its header.
           style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, folded, fillDefault), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
           data-block-id={block.id}
           {...(headingDeleted(pageKey, doc, block) && { role: "region", "aria-label": blockName(block, builtins) })}
