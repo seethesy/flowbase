@@ -138,7 +138,7 @@ export function MarketingSocials() {
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="socials" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.socials">
-        {/* one button per channel. */}
+        {/* One button per channel. */}
         <Block id="social-buttons" name="Social channels" h={6}><SocialButtons /></Block>
       </PageGrid>
     </>

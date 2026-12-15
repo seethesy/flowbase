@@ -117,7 +117,7 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
         </tr>;
       })}
     </tbody></table></div>
-    {/* the button wraps inside the card instead of running off it. */}
+    {/* The button wraps inside the card instead of running off it. */}
     {editing && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={() => onDraft((current) => [...current, emptyRow()])}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add associated item</T></Button></div>}
   </Section>;
 }
