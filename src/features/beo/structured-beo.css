@@ -58,6 +58,15 @@ button.structured-beo-note:hover, button.structured-beo-note:focus-visible { bor
 .structured-beo-row-end > * + * { margin-left: 4px; }
 .structured-beo-row-end > * { vertical-align: middle; }
 .structured-beo-note-row td { padding-top: 0; }
+/* FLOW-842: an overridden section's rows stay one line tall: a compact name
+   box with the row's controls at its end; a package's name row keeps its
+   controls beside the name. */
+.structured-beo-line-main input,
+.structured-beo .drink-card-head input,
+.structured-beo .priced-table input { min-height: 30px; padding: 4px 8px; }
+.structured-beo .drink-card-head { flex-wrap: nowrap; }
+.structured-beo .drink-card-head > input { flex: 1 1 auto; min-width: 0; }
+.structured-beo .drink-card-head .priced-row-tools { flex: none; }
 
 /* Timeline: the event's timeline (FLOW-126). */
 .structured-beo-timeline { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

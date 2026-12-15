@@ -21,7 +21,7 @@ import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
 import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
-import { layoutText, type TextItem } from "../../src/features/documents/render/layout";
+import { layoutDocument, layoutText, type Layout, type TextItem } from "../../src/features/documents/render/layout";
 import JSZip from "jszip";
 import { nodeFonts, SAMPLE_VALUES } from "../fixtures/proposals/structured-sample";
 
@@ -331,6 +331,103 @@ describe("FLOW-841 starting notes and printing", () => {
     const text = JSON.stringify(model.body);
     expect(text).not.toContain("Plate the jus last");
     expect(text).not.toContain("Mint sprig");
+  });
+});
+
+// FLOW-842: the printed BEO keeps a drink package's name and its drinks on
+// one page when they fit on one, a menu group's heading with its first dish
+// and a line with its note, in the preview/PDF layout and in Word.
+describe("FLOW-842 printed BEO keeps lines together", () => {
+  const pack = (number: number, count: number): StructuredDocument["drinks"][number] => ({
+    ...drinks[0], id: `drinks-p${number}`, name: `Synthetic package ${number}`,
+    lines: Array.from({ length: count }, (_, at) => `Synthetic package ${number} drink ${at + 1}`), lineRefs: Array.from({ length: count }, (_, at) => `custom:${at}`),
+  });
+  const packs = [pack(1, 6), pack(2, 8), pack(3, 5)];
+  // Notes on some dishes and drinks, and a staff line.
+  const lineNotes = {
+    "menu:m0": "Synthetic dish note 1\nsecond line", "menu:m5": "Synthetic dish note 6",
+    "drink:drinks-p1:custom:5": "Synthetic drink note 1-6", "drink:drinks-p2:custom:0": "Synthetic drink note 2-1\nsecond line", "drink:drinks-p3:custom:2": "Synthetic drink note 3-3",
+    "staff:s1": "Synthetic staff note",
+  };
+  // The seed BEO, with more or fewer dishes ahead of its drinks so the
+  // packages fall at every place on the page.
+  const model = (extraDishes: number, drinkPacks = packs) => {
+    const built = buildBeoDocument(input());
+    const menuItems = [
+      ...built.catering.menuItems,
+      ...Array.from({ length: extraDishes }, (_, at) => ({ id: `x${at}`, recipeId: null, name: `Synthetic extra dish ${at + 1}`, group: "Desserts" })),
+    ];
+    return buildProposalModel({
+      template: BEO_TEMPLATE, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+      document: { ...built, catering: { ...built.catering, menuItems }, drinks: drinkPacks, beo: { ...built.beo!, lineNotes } },
+    });
+  };
+  let metrics: Awaited<ReturnType<typeof prepare>>["fonts"]["metrics"];
+  const layoutOf = async (doc: DocModel): Promise<Layout> => {
+    metrics ??= (await prepare(doc, nodeFonts)).fonts.metrics;
+    return layoutDocument(doc, metrics);
+  };
+  const pageOf = (layout: Layout, text: string) =>
+    layout.pages.findIndex((page) => page.items.some((item) => item.kind === "text" && item.text === text));
+  const variants = Array.from({ length: 36 }, (_, at) => at * 2);
+
+  it("never prints a drink alone at the top of a page: a package that fits on a page moves to the next one whole (AC4)", async () => {
+    let moved = 0;
+    for (const extra of variants) {
+      const layout = await layoutOf(model(extra));
+      for (const one of packs) {
+        const head = pageOf(layout, one.name);
+        expect(head, `${extra} extra dishes`).toBeGreaterThanOrEqual(0);
+        for (const line of one.lines) expect(pageOf(layout, line), `${line} with ${extra} extra dishes`).toBe(head);
+        // The package starts a page when the page before had room for its name.
+        if (head > 0 && layoutText(layout)[head][0] === one.name) moved += 1;
+      }
+    }
+    expect(moved).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("keeps a line and its note on one page, and a group's heading with its first dish (AC5)", async () => {
+    for (const extra of variants) {
+      const layout = await layoutOf(model(extra));
+      for (const [line, note] of [
+        ["Synthetic dish 1", "Synthetic dish note 1"], ["Synthetic dish 1", "second line"], ["Synthetic dish 6", "Synthetic dish note 6"],
+        ["Synthetic package 1 drink 6", "Synthetic drink note 1-6"], ["Synthetic package 2 drink 1", "Synthetic drink note 2-1"], ["Synthetic package 3 drink 3", "Synthetic drink note 3-3"],
+      ]) expect(pageOf(layout, note), `${note} with ${extra} extra dishes`).toBe(pageOf(layout, line));
+      expect(pageOf(layout, "Synthetic staff note")).toBe(pageOf(layout, "Synthetic server"));
+      for (const [group, first] of [["Appetizers", "Synthetic dish 1"], ["Entrées", "Synthetic dish 4"], ["Desserts", "Synthetic dish 7"]])
+        expect(pageOf(layout, group), `${group} with ${extra} extra dishes`).toBe(pageOf(layout, first));
+    }
+  }, 30_000);
+
+  it("splits a package longer than a page with at least two drinks on each side of every break", async () => {
+    const long = pack(9, 70);
+    for (const extra of variants) {
+      const layout = await layoutOf(model(extra, [long]));
+      const pages = long.lines.map((line) => pageOf(layout, line));
+      expect(pages[0]).toBe(pageOf(layout, long.name));
+      const perPage = new Map<number, number>();
+      for (const page of pages) perPage.set(page, (perPage.get(page) ?? 0) + 1);
+      expect(perPage.size).toBeGreaterThan(1);
+      for (const [page, count] of perPage) expect(count, `page ${page + 1} with ${extra} extra dishes`).toBeGreaterThanOrEqual(2);
+      expect(pages).toEqual([...pages].sort((a, b) => a - b));
+    }
+  }, 30_000);
+
+  it("asks Word to keep them together too", async () => {
+    const doc = model(0);
+    const keeps = doc.body.filter((block) => block.kind === "paragraph" && (block.keepWithNext || block.keepLines)).map((block) => block.kind === "paragraph" && [plainText([block]).split("\n")[0], Boolean(block.keepWithNext), Boolean(block.keepLines)]);
+    expect(keeps).toEqual(expect.arrayContaining([
+      ["Appetizers", true, false],
+      ["Synthetic dish 1", false, true],
+      ["Synthetic package 1", true, false],
+      ["Synthetic package 1 drink 5", true, false],
+      ["Synthetic package 1 drink 6", false, true],
+    ]));
+    const xml = await (await JSZip.loadAsync(await writeDocxBytes(doc))).file("word/document.xml")!.async("string");
+    const paragraphOf = (text: string) => xml.split("</w:p>").find((one) => one.includes(`>${text}<`)) ?? "";
+    expect(paragraphOf("Synthetic package 1")).toContain("<w:keepNext/>");
+    expect(paragraphOf("Synthetic package 1 drink 6")).toContain("<w:keepLines/>");
+    expect(paragraphOf("Synthetic package 1 drink 6")).not.toContain("<w:keepNext/>");
   });
 });
 

@@ -596,6 +596,8 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
   if (part === "menu") {
     const catering = document.catering;
     const setMenu = (menuItems: StructuredDocument["catering"]["menuItems"]) => onChange({ ...document, catering: { ...catering, menuItems } });
+    // FLOW-842: a custom item's row has its controls too.
+    const setCustom = (customItems: StructuredDocument["catering"]["customItems"]) => onChange({ ...document, catering: { ...catering, customItems } });
     const groups = [...new Set(catering.menuItems.map((item) => item.group))];
     const guests = props.context.values.guestCount;
     // Each group's kitchen note, directly under its dishes (one for the whole
@@ -635,8 +637,9 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
         {catering.customItems.length > 0 && (
           <ol className="structured-beo-lines">
             {catering.customItems.map((item, index) => (
-              <LineRow key={item.id} note={noteOf({ key: beoLineKey.custom(item), name: item.name })}>
-                {text(`Custom item ${item.name}`, item.name, (name) => onChange({ ...document, catering: { ...catering, customItems: catering.customItems.map((one, at) => (at === index ? { ...one, name } : one)) } }))}
+              <LineRow key={item.id} note={noteOf({ key: beoLineKey.custom(item), name: item.name })}
+                tools={tools(item.name, index, catering.customItems.length, (by) => setCustom(move(catering.customItems, index, by)), () => setCustom(catering.customItems.filter((_, at) => at !== index)))}>
+                {text(`Custom item ${item.name}`, item.name, (name) => setCustom(catering.customItems.map((one, at) => (at === index ? { ...one, name } : one))))}
                 {item.details && <small className="muted">{item.details}</small>}
               </LineRow>
             ))}
@@ -688,7 +691,9 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
     );
   }
 
-  // Staff and Setup: a table, each line's note on a row of its own under it.
+  // Staff and Setup: a table, each line's note on a row of its own under it;
+  // FLOW-842: the note control before the row's controls, Setup's columns
+  // Item, Qty, Details.
   const tableRows = (cells: ReactNode[], note: LineNoteParts, end: ReactNode) => (
     <>
       <tr>
@@ -731,14 +736,14 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
   return (
     <div className="structured-beo-part">
       <table className="priced-table" aria-label="Setup / decor">
-        <thead><tr><th><T id="structured-beo.setup.item">Item</T></th><th><T id="structured-beo.setup.details">Details</T></th><th><T id="structured-beo.setup.qty">Qty</T></th><th /></tr></thead>
+        <thead><tr><th><T id="structured-beo.setup.item">Item</T></th><th><T id="structured-beo.setup.qty">Qty</T></th><th><T id="structured-beo.setup.details">Details</T></th><th /></tr></thead>
         <tbody>
           {document.rentals.map((line, index) => (
             <Fragment key={line.id}>
               {tableRows([
                 text(`Setup item ${index + 1}`, line.item, (item) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, item } : one)))),
-                text(`Details for ${line.item}`, line.details, (details) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, details } : one))), 500),
                 number(`Quantity of ${line.item}`, line.quantity, (quantity) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, quantity } : one)))),
+                text(`Details for ${line.item}`, line.details, (details) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, details } : one))), 500),
               ], noteOf({ key: beoLineKey.setup(line), name: line.item }),
               tools(line.item, index, document.rentals.length, (by) => setSetup(move(document.rentals, index, by)), () => setSetup(document.rentals.filter((_, at) => at !== index))))}
             </Fragment>

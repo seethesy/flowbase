@@ -133,6 +133,11 @@ class Builder {
   para(content: DocInline[] | string, options: Omit<DocParagraph, "kind" | "content"> = {}) {
     this.body.push(paragraph(content, options));
   }
+  // FLOW-842: the last paragraph prints on the same page as the next one.
+  keepLast() {
+    const last = this.body[this.body.length - 1];
+    if (last?.kind === "paragraph") last.keepWithNext = true;
+  }
 
   // Tables: header row with black borders, bold centered; body cells light grey
   // borders, centered; category rows light yellow; total rows darker yellow, bold.
@@ -246,14 +251,20 @@ class Builder {
         for (const item of menuItems)
           if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), { name: item.name.trim(), note: noteOf(beoLineKey.menu(item)) }]);
         for (const [group, dishes] of groups) {
-          if (group) this.sub(group);
-          for (const dish of dishes) this.para(withNote([text(dish.name)], dish.note), { list: { type: "bullet", level: 0 } });
+          // FLOW-842: a group's heading stays with its first dish, and a
+          // line with its note.
+          if (group) {
+            this.sub(group);
+            this.keepLast();
+          }
+          for (const dish of dishes) this.para(withNote([text(dish.name)], dish.note), { list: { type: "bullet", level: 0 }, ...(dish.note && { keepLines: true }) });
           const note = (beo.kitchenNotes[group] ?? "").trim();
           if (note) this.para([text("Kitchen notes: ", { bold: true }), text(note, { italic: true })]);
         }
         for (const item of customItems) {
           if (!item.name.trim()) continue;
-          this.para(withNote([text(item.name.trim(), { bold: true })], noteOf(beoLineKey.custom(item))), { spaceBefore: 4 });
+          const note = noteOf(beoLineKey.custom(item));
+          this.para(withNote([text(item.name.trim(), { bold: true })], note), { spaceBefore: 4, ...(note && { keepLines: true }) });
           if (item.details.trim()) this.para(item.details.trim(), { list: { type: "bullet", level: 0 } });
         }
         return;
@@ -263,10 +274,15 @@ class Builder {
         this.section(heading, "drinks");
         for (const pack of doc.drinks) {
           const keys = drinkLineKeys(pack);
-          this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4 });
-          pack.lines.forEach((line, at) => {
-            if (line.trim()) this.para(withNote([text(line.trim())], noteOf(keys[at])), { list: { type: "bullet", level: 0 } });
-          });
+          const drinks = pack.lines.flatMap((line, at) => (line.trim() ? [{ name: line.trim(), note: noteOf(keys[at]) }] : []));
+          // FLOW-842: a package's name and its drinks print as one run, each
+          // drink with its note.
+          this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4, ...(drinks.length > 0 && { keepWithNext: true }) });
+          drinks.forEach((drink, at) => this.para(withNote([text(drink.name)], drink.note), {
+            list: { type: "bullet", level: 0 },
+            ...(at < drinks.length - 1 && { keepWithNext: true }),
+            ...(drink.note && { keepLines: true }),
+          }));
         }
         return;
       case "staffing":

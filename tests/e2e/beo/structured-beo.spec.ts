@@ -428,3 +428,103 @@ test("a dish with no note whose recipe has one offers Use recipe note, which cop
   const [row] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote }).from(s.recipes).where(eq(s.recipes.id, recipes.rib.id)));
   expect(row.beoNote).toBe("Synthetic: sear hard");
 });
+
+// FLOW-842: an overridden section's rows are compact: the name, the note
+// control and the row's controls on one row, the note under it.
+type Box = { x: number; y: number; width: number; height: number };
+const boxOf = async (locator: { boundingBox: () => Promise<Box | null> }) => (await locator.boundingBox())!;
+const middle = (box: Box) => box.y + box.height / 2;
+const sameRow = async (a: { boundingBox: () => Promise<Box | null> }, b: { boundingBox: () => Promise<Box | null> }) => {
+  const [first, second] = [await boxOf(a), await boxOf(b)];
+  expect(Math.abs(middle(first) - middle(second))).toBeLessThan(6);
+  return [first, second];
+};
+
+test("an overridden Menu has one compact row per dish with its controls at the end, in reading order (FLOW-842 AC1, AC3)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  await page.goto(beoPage());
+  const menu = section(page, "Menu");
+  await menu.getByRole("button", { name: "Override Menu" }).click();
+  const rows = menu.locator(".structured-beo-line");
+  await expect(rows).toHaveCount(8);
+  // AC1: the name box, Add note and the controls share the row.
+  const dish = rows.filter({ has: page.getByLabel("Menu item Synthetic dish 2") });
+  const [name, remove] = await sameRow(dish.getByLabel("Menu item Synthetic dish 2"), dish.getByRole("button", { name: "Remove Synthetic dish 2" }));
+  expect(remove.x).toBeGreaterThan(name.x + name.width);
+  await sameRow(dish.getByLabel("Menu item Synthetic dish 2"), dish.getByRole("button", { name: "Add note to Synthetic dish 2" }));
+  // Five dishes take under half the 500 px they took with the controls on a line of their own.
+  const heights = await Promise.all([0, 1, 2, 3, 4].map(async (at) => (await boxOf(rows.nth(at))).height));
+  expect(heights.reduce((sum, height) => sum + height, 0)).toBeLessThan(250);
+  // AC3: Tab goes name, note, Move up, Move down, Remove.
+  await dish.getByLabel("Menu item Synthetic dish 2").focus();
+  for (const name of ["Add note to Synthetic dish 2", "Move Synthetic dish 2 up", "Move Synthetic dish 2 down", "Remove Synthetic dish 2"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.locator(":focus")).toHaveAccessibleName(name);
+  }
+  // A note sits under its row.
+  await addNote(page, "Synthetic dish 2", "Synthetic: plate on slate");
+  const note = dish.getByText("Synthetic: plate on slate");
+  expect((await boxOf(note)).y).toBeGreaterThan(middle(await boxOf(dish.getByLabel("Menu item Synthetic dish 2"))));
+  await startEditing(page);
+  await expectNoCrowding(dish);
+  await expectNoCrowding(rows.filter({ has: page.getByLabel("Menu item Synthetic dish 3") }));
+});
+
+test("moving and removing an overridden dish works as before and takes its note along (FLOW-842 AC6)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  await page.goto(beoPage());
+  const menu = section(page, "Menu");
+  await menu.getByRole("button", { name: "Override Menu" }).click();
+  await addNote(page, "Synthetic dish 2", "Synthetic: plate on slate");
+  await menu.getByRole("button", { name: "Move Synthetic dish 2 down" }).click();
+  const names = () => menu.locator(".structured-beo-line input").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  await expect.poll(names).toEqual(["Synthetic dish 1", "Synthetic dish 3", "Synthetic dish 2", "Synthetic dish 4", "Synthetic dish 5", "Synthetic dish 6", "Synthetic dish 7", "Synthetic dish 8"]);
+  await expect(menu.locator(".structured-beo-line").nth(2)).toContainText("Synthetic: plate on slate");
+  await menu.getByRole("button", { name: "Remove Synthetic dish 3" }).click();
+  await expect.poll(names).toEqual(["Synthetic dish 1", "Synthetic dish 2", "Synthetic dish 4", "Synthetic dish 5", "Synthetic dish 6", "Synthetic dish 7", "Synthetic dish 8"]);
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  const stored = await storedBeo();
+  expect(stored.catering.menuItems.map((item) => item.id)).toEqual(["m0", "m1", "m3", "m4", "m5", "m6", "m7"]);
+  expect(stored.beo).toMatchObject({ overridden: ["menu"], lineNotes: { "menu:m1": "Synthetic: plate on slate" } });
+});
+
+test("overridden Drinks keep a package's controls on its name row and each drink on one row; Staff rows keep their columns (FLOW-842 AC2)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  const drinks = section(page, "Drinks");
+  await drinks.getByRole("button", { name: "Override Drinks" }).click();
+  const card = drinks.locator(".drink-card").filter({ has: page.getByLabel("Drink package 1 name") });
+  for (const control of ["Move Synthetic soft drinks up", "Move Synthetic soft drinks down", "Remove Synthetic soft drinks"])
+    await sameRow(card.getByLabel("Drink package 1 name"), card.getByRole("button", { name: control }));
+  const list = card.getByRole("list", { name: "Synthetic soft drinks drinks" });
+  const lemonade = list.locator(".structured-beo-line").filter({ has: page.getByLabel("Synthetic soft drinks drink 1") });
+  await sameRow(lemonade.getByLabel("Synthetic soft drinks drink 1"), lemonade.getByRole("button", { name: "Add note to Synthetic lemonade" }));
+  await sameRow(lemonade.getByLabel("Synthetic soft drinks drink 1"), lemonade.getByRole("button", { name: "Remove Synthetic lemonade from Synthetic soft drinks" }));
+  // One column: the second drink is under the first.
+  const iced = list.locator(".structured-beo-line").nth(1);
+  expect((await boxOf(iced)).y).toBeGreaterThanOrEqual((await boxOf(lemonade)).y + (await boxOf(lemonade)).height - 1);
+  await expect(drinks.getByRole("button", { name: "Add drink" })).toBeVisible();
+
+  const staff = section(page, "Staff");
+  await staff.getByRole("button", { name: "Override Staff" }).click();
+  const table = staff.getByRole("table", { name: "Staff" });
+  await expect(table.getByRole("columnheader")).toHaveText(["Position", "# of staff", "Hours", ""]);
+  const row = table.getByRole("row").filter({ has: page.getByLabel("Position 1") });
+  // The note control comes before the row's controls.
+  const [noteControl, removeControl] = await sameRow(row.getByRole("button", { name: "Add note to Synthetic server" }), row.getByRole("button", { name: "Remove Synthetic server" }));
+  expect(noteControl.x).toBeLessThan(removeControl.x);
+  const setup = section(page, "Setup & decor");
+  await expect(setup.getByRole("columnheader")).toHaveText(["Item", "Qty", "Details", ""]);
+
+  await startEditing(page);
+  await expectNoCrowding(card.locator(".drink-card-head"));
+  await expectNoCrowding(lemonade);
+  await expectNoCrowding(row);
+});

@@ -190,13 +190,31 @@ class Flow {
     }
   }
 
-  paragraph(block: DocParagraph) {
+  get atTop() {
+    return this.y <= this.box.top + 0.01;
+  }
+  get room() {
+    return this.box.bottom - this.box.top;
+  }
+  private linesOf(block: DocParagraph) {
     const indent = block.list ? LIST_INDENT * (block.list.level + 1) : 0;
-    const width = this.width - indent;
-    const lines = this.lines(block, width);
+    return { indent, width: this.width - indent, lines: this.lines(block, this.width - indent) };
+  }
+  // FLOW-842: a paragraph's height where it would print: the space above it
+  // (none at the top of a page), its lines and the gap after it.
+  measure(block: DocParagraph, atTop: boolean) {
+    const before = atTop ? 0 : block.spaceBefore ?? (block.heading ? 6 : 0);
+    return before + this.linesOf(block).lines.reduce((sum, line) => sum + line.height, 0) + 3;
+  }
+
+  paragraph(block: DocParagraph) {
+    const { indent, width, lines } = this.linesOf(block);
     const before = block.spaceBefore ?? (block.heading ? 6 : 0);
     // A heading stays with the line after it: keep room for two lines.
-    const keep = lines[0].height + (block.heading ? this.settings.fontSize * LINE * 2 : 0);
+    // FLOW-842: a paragraph whose lines are kept together (a line with its
+    // note) moves whole to the next page, unless it is longer than a page.
+    const height = lines.reduce((sum, line) => sum + line.height, 0);
+    const keep = (block.keepLines && height <= this.room ? height : lines[0].height) + (block.heading ? this.settings.fontSize * LINE * 2 : 0);
     if (this.y > this.box.top + 0.01) {
       if (!this.fits(before + keep)) this.newPage();
       else this.y += before;
@@ -279,6 +297,73 @@ class Flow {
     else if (block.kind === "rule") this.rule(block);
     else this.paragraph(block);
   }
+
+  // FLOW-842: the blocks in order; paragraphs kept with the next one (a menu
+  // group's heading and its first dish, a drink package's name and its
+  // drinks) print as one run.
+  blocks(blocks: readonly DocBlock[]) {
+    for (let at = 0; at < blocks.length;) {
+      const run = keptRun(blocks, at);
+      if (run.length > 1) this.run(run);
+      else this.block(blocks[at]);
+      at += Math.max(1, run.length);
+    }
+  }
+
+  // A run prints where it is when it fits, else on a new page when it fits on
+  // one. A run longer than a page splits: at least three paragraphs (a
+  // package's name and two drinks) before the first break, and at least two
+  // on each side of every break.
+  run(members: DocParagraph[]) {
+    // Each paragraph's height at the top of a page and after another.
+    const top = members.map((member) => this.measure(member, true));
+    const after = members.map((member) => this.measure(member, false));
+    const height = (from: number, to: number) => {
+      let sum = this.atTop ? top[from] : after[from];
+      for (let at = from + 1; at < to; at += 1) sum += after[at];
+      return sum - 3;
+    };
+    const place = (from: number, to: number) => {
+      for (let at = from; at < to; at += 1) this.paragraph(members[at]);
+    };
+    if (this.fits(height(0, members.length))) return place(0, members.length);
+    if (!this.atTop && top[0] - after[0] + height(0, members.length) <= this.room) {
+      this.newPage();
+      return place(0, members.length);
+    }
+    for (let start = 0; start < members.length;) {
+      // How many fit on this page from here.
+      let count = 0;
+      let used = (this.atTop ? top[start] : after[start]) - 3;
+      while (start + count < members.length && this.fits(used)) {
+        count += 1;
+        used += after[start + count] ?? 0;
+      }
+      if (start + count >= members.length) return place(start, members.length);
+      const least = start === 0 ? 3 : 2;
+      if (count < least && !this.atTop) {
+        this.newPage();
+        continue;
+      }
+      const take = Math.max(Math.min(count, members.length - start - 2), Math.min(least, count), 1);
+      place(start, start + take);
+      start += take;
+      if (start < members.length) this.newPage();
+    }
+  }
+}
+
+// The paragraphs from `start` that are each kept with the next one, and the
+// one they are kept with.
+function keptRun(blocks: readonly DocBlock[], start: number): DocParagraph[] {
+  const run: DocParagraph[] = [];
+  for (let at = start; at < blocks.length; at += 1) {
+    const block = blocks[at];
+    if (block.kind !== "paragraph") break;
+    run.push(block);
+    if (!block.keepWithNext) break;
+  }
+  return run;
 }
 
 const cellParagraph = (inside: DocParagraph, one: DocCell): DocParagraph =>
@@ -304,7 +389,7 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
   const headerHeight = model.header.length ? scratch.y - scratch.box.top + 6 : 0;
 
   const flow = new Flow(metrics, settings, headerHeight, Boolean(model.headerFirstPageOnly));
-  for (const block of model.body) flow.block(block);
+  flow.blocks(model.body);
   flow.flushStrong();
 
   // Header, watermark and page number on every page (the header on page 1

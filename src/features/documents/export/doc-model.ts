@@ -37,6 +37,11 @@ export type DocParagraph = {
   list?: { type: "bullet" | "number" | "arrow"; level: number };
   // Extra space above, in points (a gap between groups).
   spaceBefore?: number;
+  // FLOW-842: keep-together, as Word's "Keep with next" and "Keep lines
+  // together": the paragraph prints on the same page as the next one, and
+  // its lines aren't split across a page break (layout.ts).
+  keepWithNext?: boolean;
+  keepLines?: boolean;
   content: DocInline[];
 };
 // Merged cells as in HTML: a cell spans columns and rows, and the cells it covers
