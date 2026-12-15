@@ -12,6 +12,13 @@ const cardRules: Record<string, ReactNode> = {
   poster: <T id="settings.event-cards.rule.poster">Shown on marketing events</T>,
   influencers: <T id="settings.event-cards.rule.influencers">Shown on marketing events and events with someone tagged</T>,
 };
+// Drawn by a component of its own: a card part takes its id from the first
+// wording inside it, so a rule written straight into a section's list would
+// make that list a movable part of the card named after the rule.
+function CardRule({ card }: { card: string }) {
+  const rule = cardRules[card];
+  return rule ? <small className="settings-event-cards__rule">{rule}</small> : null;
+}
 
 // Settings › Records › Event cards (Admin). Which cards a new event
 // shows, by section. An event's own choice (its Cards menu) wins over these.
@@ -58,7 +65,7 @@ export function EventCardsSettingsCard() {
                   onChange={(e) => toggle(card.id, e.target.checked)}
                 />
                 {card.name}
-                {cardRules[card.id] && <small className="settings-event-cards__rule">{cardRules[card.id]}</small>}
+                <CardRule card={card.id} />
               </label>
             ))}
           </fieldset>
