@@ -283,9 +283,11 @@ test("New task shows Title and Manager errors after the first press, and saves s
   await drawer.getByRole("button", { name: "Create task" }).click();
   await expect(drawer).toBeHidden();
   await page.getByRole("link", { name: "Book the tent" }).click();
-  const managers = page.locator('[data-glance="overseer"] .field-value');
+  // At a glance shows one manager, with "+ name" under it for the other.
+  const managers = page.locator('[data-glance="overseer"]');
   await expect(managers).toContainText("Test Admin");
   await expect(managers).toContainText(secondAdmin.name);
+  await expect(managers).toContainText("+ ");
 });
 
 // The Needs approval hint sits behind ⓘ.
