@@ -6,7 +6,7 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { RoundCheck } from "../../src/components/ui/round-check";
 
-// FLOW-245: one round checkbox, used everywhere.
+// One round checkbox, used everywhere.
 function Labelled({ initial = false }: { initial?: boolean }) {
   const [checked, setChecked] = useState(initial);
   return (
@@ -26,7 +26,7 @@ describe("RoundCheck", () => {
     expect(check).not.toBeChecked();
   });
 
-  it("toggles with Space and with a click on its label (AC3)", async () => {
+  it("toggles with Space and with a click on its label", async () => {
     const user = userEvent.setup();
     render(<Labelled />);
     const check = screen.getByRole("checkbox", { name: "Show archived" });
@@ -62,7 +62,7 @@ describe("RoundCheck", () => {
   });
 });
 
-// AC1: no screen renders a browser-default checkbox. The lint rule catches the
+// No screen renders a browser-default checkbox. The lint rule catches the
 // same thing in the editor; this keeps it true if the rule is ever bypassed.
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

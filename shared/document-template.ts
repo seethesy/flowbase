@@ -2,7 +2,7 @@ import { z } from "zod";
 import { draftValueKeys, placeholderKey, type DraftValueKey } from "./proposal-drafts";
 import { id } from "./schema-primitives";
 
-// FLOW-515: structured document templates. Proposals and BEOs made in Flowbase
+// Structured document templates. Proposals and BEOs made in Flowbase
 // are built from an ordered list of typed blocks (locked client text, fields
 // bound to the event, priced sections, The Team, a custom-section slot, photos,
 // the estimated breakdown, page breaks) and style settings. The Admin keeps the
@@ -42,7 +42,7 @@ export const blockKindLabels: Record<BlockKind, string> = {
 
 // The event values a template can show: the generator's keys (shared/proposal-drafts.ts),
 // so the old .docx generator and this model agree.
-// Plus the salesperson's profile details, for the page header (FLOW-516), and
+// Plus the salesperson's profile details, for the page header, and
 // the same details of the person who generates the version (Your fields).
 export const yourKeys = ["yourName", "yourTitle", "yourEmail", "yourPhone"] as const;
 export const profileKeys = ["salespersonTitle", "salespersonEmail", "salespersonPhone", ...yourKeys] as const;
@@ -92,7 +92,7 @@ export const fillTokens = (text: string, values: Partial<Record<FieldKey, string
 
 // --- Rich text -------------------------------------------------------------------
 
-// TipTap JSON (the FLOW-401 editor's schema): headings, paragraphs, bold, italic,
+// TipTap JSON (the editor's schema): headings, paragraphs, bold, italic,
 // underline, lists. Checked for shape only; the editor's schema is the rule.
 export type RichNode = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: { type: string; attrs?: Record<string, unknown> }[]; content?: RichNode[] };
 const richNode: z.ZodType<RichNode> = z.lazy(() =>
@@ -131,7 +131,7 @@ export const rich = {
 const blockId = z.string().trim().min(1).max(100);
 const heading = z.string().trim().max(120);
 
-// The unknown tokens in a rich document, for the field messages (AC6).
+// The unknown tokens in a rich document, for the field messages.
 export function unknownTokens(doc: RichDoc) {
   const found: string[] = [];
   const walk = (node: RichNode) => {
@@ -149,7 +149,7 @@ const lockedBlock = z.object({
   name: heading.default(""),
   content: richDocSchema,
   // Printed at the top of every page (right aligned, small) instead of in the
-  // body; on a BEO at the top of page 1 only (FLOW-683).
+  // body; on a BEO at the top of page 1 only.
   repeat: z.boolean().default(false),
 }).superRefine((block, ctx) => {
   for (const label of unknownTokens(block.content))

@@ -4,14 +4,14 @@ import { createRoot } from "react-dom/client";
 import { T } from "../../app/copy";
 import { Button } from "../ui/button";
 
-// FLOW-537: the app's one dialog. Centered on screen over a scrim that dims
+// The app's one dialog. Centered on screen over a scrim that dims
 // the page, portaled to document.body on the dialog layer (--z-dialog, above
 // the editor's dock and floating panels), sized to fit its content (sm 400px,
 // md 560px, lg 720px) up to 85% of the screen height, then the body scrolls.
 // Focus stays inside; Esc and a click on the scrim cancel (not for a
 // destructive dialog, whose scrim does nothing); focus goes back to whatever
 // opened it. Buttons sit on the right, a destructive action in the danger
-// color (FLOW-526).
+// color.
 
 export type DialogSize = "sm" | "md" | "lg";
 export type DialogTone = "default" | "danger";
@@ -91,7 +91,7 @@ export type ConfirmOptions = {
   cancelLabel?: ReactNode;
   // "danger" paints the confirm button in the danger color and ignores the scrim.
   tone?: DialogTone;
-  // FLOW-667: an optional text box under the body (promptDialog). Its label
+  // An optional text box under the body (promptDialog). Its label
   // names it; it may be left empty.
   input?: { label: ReactNode; ariaLabel: string; maxLength?: number };
 };
@@ -131,7 +131,7 @@ export function confirmDialog(options: Omit<ConfirmOptions, "input">): Promise<b
   return ask(options).then((result) => result.ok);
 }
 
-// FLOW-667: a confirm with a text box, in place of window.prompt: the trimmed
+// A confirm with a text box, in place of window.prompt: the trimmed
 // text (possibly "") for the confirm button, null for Cancel, Esc or the scrim.
 export function promptDialog(options: ConfirmOptions & { input: NonNullable<ConfirmOptions["input"]> }): Promise<string | null> {
   return ask(options).then((result) => (result.ok ? result.text.trim() : null));
@@ -198,7 +198,7 @@ export function ConfirmHost() {
   );
 }
 
-// "Discard your unsaved changes?" (Edit mode on a record or proposal, FLOW-415).
+// "Discard your unsaved changes?" (Edit mode on a record or proposal).
 export const discardChanges = () =>
   confirmDialog({
     title: <T id="shared.discard-changes.title">Discard your unsaved changes?</T>,

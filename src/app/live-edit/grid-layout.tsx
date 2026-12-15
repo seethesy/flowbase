@@ -14,17 +14,17 @@ import {
   type Slot,
 } from "../../../shared/page-grid";
 
-// Draws a version 5 grid (FLOW-454) the same way in view and edit mode
-// (FLOW-461): the rows one under another, each its own CSS grid with its own
+// Draws a version 5 grid the same way in view and edit mode:
+// the rows one under another, each its own CSS grid with its own
 // columns; a stack is a column of sub-rows, each again its own grid. A row is
-// its height in px at least (FLOW-528) and grows to fit; every cell's
-// element stretches to the row's height (FLOW-461), so a row that grows
+// its height in px at least and grows to fit; every cell's
+// element stretches to the row's height, so a row that grows
 // stretches every element in it, and a stack's sub-rows share the extra
 // space. The caller renders each element (and, in edit mode, each empty cell
-// and each line's guides). A cell of free elements (FLOW-462) is a positioned
+// and each line's guides). A cell of free elements is a positioned
 // area holding them at their % places, in stacking order.
 //
-// FLOW-590: a cell merged down sits in its top row, placed over the rows it
+// A cell merged down sits in its top row, placed over the rows it
 // spans (absolutely, in its grid area, so it never makes its own row taller):
 // as tall as from the top of its first row to the bottom of its last,
 // measured after each layout. The cells it covers below keep their space empty.
@@ -43,7 +43,7 @@ type Props<I extends GridItem> = {
   renderItem: (item: I, place: CellPlace) => ReactNode;
   // Edit mode: an empty cell or merged area.
   renderEmpty?: (slot: Slot, style: CSSProperties) => ReactNode;
-  // A line whose elements are all folded (FLOW-422) drops its set height.
+  // A line whose elements are all folded drops its set height.
   collapsed?: (ref: LineRef) => boolean;
   // A partly folded line keeps the height it had while all its cards were open.
   reservedHeight?: (ref: LineRef) => number;
@@ -55,7 +55,7 @@ type Props<I extends GridItem> = {
 
 const column = (slot: Slot): CSSProperties => ({ gridColumn: `${slot.x + 1} / span ${slot.w}` });
 const downKey = (y: number, x: number) => `${y}:${x}`;
-// FLOW-590: a merged-down cell's place over the rows it spans.
+// A merged-down cell's place over the rows it spans.
 const spanning = (slot: Slot, height: number): CSSProperties => ({ ...column(slot), position: "absolute", top: 0, left: 0, width: "100%", height });
 
 // The px height of each merged-down cell: from the top of its first row to the
@@ -121,7 +121,7 @@ export function GridLayout<I extends GridItem>({
   const cells = <H extends { x: number; w: number }>(line: GridLine, ref: LineRef, hosts: H[], renderHost?: (host: H) => ReactNode) => {
     const out: ReactNode[] = [];
     const topRow = ref.at === undefined;
-    // FLOW-590: cells a merged-down cell above covers stay empty space.
+    // Cells a merged-down cell above covers stay empty space.
     const covered = topRow ? coveredSpans(grid, ref.y) : [];
     for (let x = 0; x < line.cols.length; ) {
       const hidden = covered.find((span) => x >= span.x && x < span.x + span.w);
@@ -143,7 +143,7 @@ export function GridLayout<I extends GridItem>({
       const place = (style: CSSProperties) => (down ? { ...style, ...spanning(slot, downs.heights[downKey(ref.y, slot.x)] ?? fallback) } : style);
       const here = items.filter((i) => sameSlot(slotOf(i), slot));
       if (here.some((i) => i.free)) {
-        // FLOW-462: a cell of free elements, each at its % place, back to front.
+        // A cell of free elements, each at its % place, back to front.
         out.push(
           <div
             key={`free-${slotKey(slot)}`}
@@ -211,13 +211,13 @@ export function GridLayout<I extends GridItem>({
   );
 }
 
-// How a placed element sizes in its cell (FLOW-461): it stretches to fill it,
-// unless "Fill the whole space" is off (then its line's set height at least,
-// FLOW-389) or it is folded (just its header; the rest of the cell stays empty).
+// How a placed element sizes in its cell: it stretches to fill it,
+// unless "Fill the whole space" is off (then its line's set height at least)
+// or it is folded (just its header; the rest of the cell stays empty).
 // `fillDefault` is what an element without its own setting does: Settings
-// pages' cards don't fill (FLOW-534 Q2), every other page's do.
+// pages' cards don't fill, every other page's do.
 export function fillStyle(item: { fill?: boolean; free?: FreeRect }, grid: PageGridSpec, slot: LineRef, folded: boolean, fillDefault = true) {
-  // A free element (FLOW-462) keeps its own place and size.
+  // A free element keeps its own place and size.
   if (item.free) return {};
   if (folded) return { alignSelf: "start" } as const;
   if (item.fill ?? fillDefault) return { alignSelf: "stretch" } as const;
@@ -226,7 +226,7 @@ export function fillStyle(item: { fill?: boolean; free?: FreeRect }, grid: PageG
   return { alignSelf: "start", minHeight: line ? linePixels(line) : undefined } as const;
 }
 
-// A free element's place in its cell (FLOW-462): percentages of the cell's
+// A free element's place in its cell: percentages of the cell's
 // width and height, so it keeps them at every screen width; its stacking
 // order among the cell's free elements.
 export const freeStyle = (rect: FreeRect): CSSProperties => ({
@@ -238,6 +238,6 @@ export const freeStyle = (rect: FreeRect): CSSProperties => ({
   zIndex: rect.z + 1,
 });
 
-// FLOW-534 Q2: a Settings page's cards default to "Fill the whole space" off,
-// so a short card is only as tall as its content; elsewhere they fill (FLOW-461).
+// A Settings page's cards default to "Fill the whole space" off,
+// so a short card is only as tall as its content; elsewhere they fill.
 export const pageFillDefault = (pageKey: string) => !pageKey.startsWith("settings.");

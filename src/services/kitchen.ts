@@ -7,12 +7,12 @@ import {
 } from "../../shared/kitchen-overview";
 import { at, request } from "./core";
 
-// Kitchen › Overview (FLOW-293, FLOW-621): the next 14 days' events, and each
+// Kitchen › Overview: the next 14 days' events, and each
 // event's kitchen menu page. updateLine changes a menu line's Who, Progress or
-// Notes (FLOW-404).
+// Notes.
 export const kitchenApi = {
   overview: () => request(kitchenOverviewSchema, "/api/kitchen/overview"),
-  // FLOW-729: Kitchen › Menus' Event menus.
+  // Kitchen › Menus' Event menus.
   eventMenus: () => request(kitchenEventMenusSchema, "/api/kitchen/menus"),
   eventMenu: (eventId: string) => request(kitchenEventMenuSchema, at("kitchen/events", eventId)),
   updateLine: (lineId: string, input: KitchenLineInput) =>

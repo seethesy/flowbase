@@ -6,7 +6,7 @@ import { T } from "../../app/copy";
 import { EmptyBox } from "../../components/shared/empty-box";
 import { FileText } from "lucide-react";
 
-// The event's Notes card body (FLOW-678): one rich-text block with no built-in
+// The event's Notes card body: one rich-text block with no built-in
 // headings. View mode shows the formatted notes ("No notes yet" when empty);
 // the card's Edit shows the shared rich-text editor in its place. Used on the
 // event page and its Operations page.
@@ -16,7 +16,7 @@ export function EventNotesBody({ notes, editing, onChange }: {
   onChange: (notes: RichTextDoc) => void;
 }) {
   if (editing) return <RichTextEditor label="Event notes" value={notes ?? emptyRichText} onChange={onChange} />;
-  // FLOW-694: an empty Notes card says what goes here and how to add it.
+  // An empty Notes card says what goes here and how to add it.
   if (isRichTextEmpty(notes))
     return (
       <EmptyBox icon={<FileText size={18} />} title={<T id="events.event-detail.no-notes">No notes yet</T>}>

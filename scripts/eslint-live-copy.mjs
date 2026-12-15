@@ -1,6 +1,6 @@
-// ESLint rule live-copy/no-literal-text (FLOW-244): screen wording must be
+// ESLint rule live-copy/no-literal-text: screen wording must be
 // wrapped in <T id="…"> (or useCopy for an input placeholder) so the admin can
-// edit it live (FLOW-240). See docs/live-text-editing.md.
+// edit it live. See docs/live-text-editing.md.
 //
 // Flags, outside <T> and <Plural>:
 // - JSX text with a letter in it (punctuation and symbols such as · — / : … × are fine);
@@ -48,7 +48,7 @@ function leaves(node) {
 const rule = {
   meta: {
     type: "problem",
-    docs: { description: "Screen wording must be editable live (FLOW-240/244)." },
+    docs: { description: "Screen wording must be editable live." },
     schema: [],
     messages: { text: MESSAGE, placeholder: PLACEHOLDER_MESSAGE },
   },

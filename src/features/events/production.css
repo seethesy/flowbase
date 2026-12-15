@@ -8,7 +8,7 @@
 .production-question { border-top: 1px solid var(--border); padding: .5rem 0; }
 .production-question input { margin-right: .5rem; }
 .production-question button { margin-right: .5rem; }
-/* The Production tab (FLOW-265). */
+/* The Production tab. */
 .production-readiness-panel {
   margin: 0 0 16px;
   padding: 14px 16px;

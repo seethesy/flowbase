@@ -25,9 +25,9 @@ import {
   type DocTable,
 } from "../export/doc-model";
 
-// FLOW-516: the client output of a structured proposal. One pure function turns
-// a template version and a filled document into the shared document model
-// (FLOW-402), and the preview, the PDF and the Word file are all made from that
+// The client output of a structured proposal. One pure function turns
+// a template version and a filled document into the shared document model,
+// and the preview, the PDF and the Word file are all made from that
 // model, so the three agree. Same input, same output: a sent version renders
 // again exactly as sent.
 
@@ -48,7 +48,7 @@ export type RenderInput = {
   // Whoever generates the version: the Your fields.
   you?: { name: string; title: string; email: string; phone: string } | null;
   images?: RenderImages;
-  // FLOW-521: a BEO's parts changed since its approval (structured.* change
+  // A BEO's parts changed since its approval (structured.* change
   // keys without the prefix), marked on their headings.
   changedParts?: ReadonlySet<string>;
 };
@@ -64,7 +64,7 @@ export const breakdownLabels: Record<PricedSection, string> = {
 
 const PT_PER_IN = 72;
 const hex = (color: string) => color.replace(/^#/, "").toLowerCase();
-// FLOW-700: a custom menu item's notes print under its name, smaller and grey.
+// A custom menu item's notes print under its name, smaller and grey.
 export const CUSTOM_ITEM_NOTES_SIZE = 9;
 export const CUSTOM_ITEM_NOTES_COLOR = "6b7280";
 // Images are measured in CSS pixels; a point is 4/3 of a pixel.
@@ -105,7 +105,7 @@ class Builder {
   readonly header: DocParagraph[] = [];
   constructor(private readonly input: RenderInput, private readonly style: TemplateStyle, private readonly values: Partial<Record<string, string>>) {}
 
-  // Section headings: centered, bold capitals. FLOW-521: a BEO part changed
+  // Section headings: centered, bold capitals. A BEO part changed
   // since approval is marked, highlighted.
   section(title: string, ...parts: string[]) {
     if (!title.trim()) return;
@@ -201,7 +201,7 @@ class Builder {
     }
   }
 
-  // --- FLOW-521: a BEO's parts, never with a price --------------------------------
+  // --- a BEO's parts, never with a price --------------------------------
 
   beoFields(block: BlockOf<"fields">, beo: NonNullable<StructuredDocument["beo"]>) {
     const summary = block.fields.length > 0;
@@ -302,8 +302,8 @@ class Builder {
       if (group) this.sub(group);
       for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
     }
-    // Custom items: the name and its price (none when it has no price,
-    // FLOW-700), with the notes as a smaller grey subtitle on the item's own
+    // Custom items: the name and its price (none when it has no price),
+    // with the notes as a smaller grey subtitle on the item's own
     // line block.
     for (const item of customItems) {
       if (!item.name.trim()) continue;
@@ -317,7 +317,7 @@ class Builder {
   }
 
   drinks() {
-    // FLOW-519: grouped by each package's type.
+    // Grouped by each package's type.
     for (const group of drinkGroups(this.input.document.drinks)) {
       this.sub(group.label);
       for (const pack of group.packages) {
@@ -486,7 +486,7 @@ export function buildProposalModel(input: RenderInput): DocModel {
   const inch = (value: number) => Math.round(value * PT_PER_IN * 10) / 10;
   return {
     header: builder.header,
-    // FLOW-683: a BEO's page header prints on page 1 only; a proposal's repeats.
+    // A BEO's page header prints on page 1 only; a proposal's repeats.
     ...(builder.beo && { headerFirstPageOnly: true }),
     footer: [],
     body: builder.body,

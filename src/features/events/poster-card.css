@@ -1,4 +1,4 @@
-/* The event page's Poster card (FLOW-790). */
+/* The event page's Poster card. */
 .poster-card__input { display: none; }
 .poster-card__empty { margin: 0; }
 .poster-card__preview { display: grid; gap: 6px; margin: 0; }

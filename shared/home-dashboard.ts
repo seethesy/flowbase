@@ -5,7 +5,7 @@ import { taskSummarySchema } from "./tasks";
 import { leadWarningSchema } from "./leads";
 
 export const homeDashboardSchema = z.object({
-  // FLOW-777: client is the record's client's name (clientId set), else the
+  // Client is the record's client's name (clientId set), else the
   // contact's name, else ""; warnings are the ones not dismissed.
   myLeads: z.object({ id: z.uuid(), client: z.string(), clientId: z.uuid().nullable().optional(), event: z.string(), eventId: z.uuid().nullable(), date: z.string().nullable(), status: pipelineStatusSchema,
     warnings: leadWarningSchema.array().optional() }).array().nullable(),
@@ -15,7 +15,7 @@ export const homeDashboardSchema = z.object({
   allTasks: z.object({ task: taskSummarySchema, assigneeRoles: roleKeySchema.array() }).array().nullable(),
   roles: roleKeySchema.array(),
   hideCompletedTasksAfterDays: z.number().int(),
-  // FLOW-724: how many approval requests wait for this person's decision; null
+  // How many approval requests wait for this person's decision; null
   // for people who can't see approvals.
   approvalsWaiting: z.number().int().nullable().default(null),
 });

@@ -15,7 +15,7 @@ import { orderListsApi } from "../../services/order-lists";
 import { weekday } from "../events/calendar-entries";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 
-// The order lists table (FLOW-266), shown on the Order tab (FLOW-292): every order
+// The order lists table, shown on the Order tab: every order
 // list with its status, dates, events, lines and vendors, and how a list moves
 // through its statuses. A list opens at /inventory/orders/<id>, where its lines
 // are edited, submitted, approved and received.
@@ -50,7 +50,7 @@ function OrderListStatusPill({ status }: { status: OrderListStatus }) {
   );
 }
 
-// FLOW-725: "Dec 7 – Dec 21", month and day without the year.
+// "Dec 7 – Dec 21", month and day without the year.
 export const shortDate = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
 export const listDates = (list: Pick<OrderList, "from" | "to">) =>
   list.from === list.to ? shortDate(list.from) : `${shortDate(list.from)} – ${shortDate(list.to)}`;
@@ -76,7 +76,7 @@ export function OrderListsTable() {
     { id: "events", header: "Events", accessorFn: (list) => unique(list.lines.flatMap((line) => line.eventTitles)).join(", ") || "—" },
     { id: "lines", header: "Lines", accessorFn: (list) => list.lines.length },
     { id: "vendors", header: "Vendors", accessorFn: (list) => unique(list.lines.map((line) => line.vendorName)).length },
-    // FLOW-300: the estimated cost, its notes (edited in place) and who made it.
+    // The estimated cost, its notes (edited in place) and who made it.
     {
       id: "est-total",
       header: "Est. total",
@@ -149,7 +149,7 @@ export function OrderListsTable() {
   );
 }
 
-// The Order tab's "+ New order list" (FLOW-725: in the page header), opening
+// The Order tab's "+ New order list" (in the page header), opening
 // the date drawer; the built list opens for editing.
 export function NewOrderListButton() {
   const navigate = useNavigate();
@@ -163,7 +163,7 @@ export function NewOrderListButton() {
 }
 
 // "+ New order list": a date range; the list is built from the events and low
-// stock in it (FLOW-86) and opens for editing.
+// stock in it and opens for editing.
 function NewOrderList({ onClose, onCreated }: { onClose: () => void; onCreated: (list: OrderList) => void }) {
   const today = utcToBusinessTime(new Date()).date;
   const [from, setFrom] = useState(today);

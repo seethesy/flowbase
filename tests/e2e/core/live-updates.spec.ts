@@ -1,7 +1,7 @@
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId } from "../../../worker/db/seed";
 
-// FLOW-206 AC1/AC2: a venue page left open in one browser shows a change saved
+// A venue page left open in one browser shows a change saved
 // in another, with no reload or navigation. Realtime can't connect in the test
 // stack (no Supabase project), so this goes through the 30-second fallback.
 test("an open venue page shows another session's saved change", async ({
@@ -24,7 +24,7 @@ test("an open venue page shows another session's saved change", async ({
     const editor = await other.newPage();
     await mockBrowserAuth(editor);
     await editor.goto(`/#/venues/${seedId(5, 1)}`);
-    // Card edit (FLOW-607): Venue facts' own Edit turns only that card into a form.
+    // Card edit: Venue facts' own Edit turns only that card into a form.
     const venueFacts = editor.locator('[data-block-id="venue-facts"]');
     await venueFacts.getByRole("button", { name: "Edit", exact: true }).first().click();
     await venueFacts.getByLabel("Parking notes", { exact: true }).fill(note);

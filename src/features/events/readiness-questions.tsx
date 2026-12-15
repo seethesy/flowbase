@@ -23,7 +23,7 @@ export function readinessDue(dueAt: string | null | undefined, now = new Date())
 export function ReadinessQuestions({ questions, eventId, events = [], onChanged }: {
   questions: Question[]; eventId?: string; events?: { id: string; title: string }[]; onChanged: () => void;
 }) {
-  // FLOW-721: one set of chips, Open first; All shows every state.
+  // One set of chips, Open first; All shows every state.
   const [filter, setFilter] = useState<"all" | Question["state"]>("open");
   const [editing, setEditing] = useState<{ key: string; state: "answered" | "dismissed" } | null>(null);
   const [response, setResponse] = useState("");
@@ -34,7 +34,7 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const keyOf = (check: Question) => `${check.eventId}:${check.key}`;
-  // FLOW-721: the open "Who fills the … slot?" questions are one line per
+  // The open "Who fills the … slot?" questions are one line per
   // event, with Assign opening the event's Staffing card.
   const openSlots = [...questions.filter((check) => check.state === "open" && isSlot(check)).reduce((events, check) => {
     const current = events.get(check.eventId);

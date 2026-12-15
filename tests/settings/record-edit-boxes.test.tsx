@@ -8,7 +8,7 @@ import { recordFieldEditor, RecordEditing, registryInput } from "../../src/app/l
 import { BoxesView, FieldEditorContext } from "../../src/components/layout-boxes";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-388: in a record's Edit mode each shown field box becomes its input in
+// In a record's Edit mode each shown field box becomes its input in
 // the box where it shows; a field not shown has no input; a read-only field
 // shows its value; list cards never turn into inputs.
 
@@ -49,19 +49,19 @@ function Page({ other }: { other?: BoxGrid }) {
 const mount = (other?: BoxGrid) =>
   render(<TestAuth role="admin"><MemoryRouter><Page other={other} /></MemoryRouter></TestAuth>);
 
-describe("record Edit mode in field boxes (FLOW-388)", () => {
-  it("turns each shown field into its input in its box; a read-only one keeps its value (AC1, AC6)", () => {
+describe("record Edit mode in field boxes", () => {
+  it("turns each shown field into its input in its box; a read-only one keeps its value", () => {
     mount();
     const facts = screen.getByTestId("facts");
     expect(facts.querySelector('[data-box-id="field-1"] input')).not.toBeNull();
     expect(facts.querySelector('[data-box-id="field-2"] input[aria-label="Guests"]')).not.toBeNull();
     // Status changes in the page's own control: its value, no input.
     expect(facts.querySelector('[data-box-id="field-3"] input, [data-box-id="field-3"] button')).toBeNull();
-    // A field no box shows has no input anywhere (AC2).
+    // A field no box shows has no input anywhere.
     expect(screen.queryByRole("textbox", { name: "Event" })).toBeNull();
   });
 
-  it("edits one draft from every box that shows the field, and never in a list card (AC5)", () => {
+  it("edits one draft from every box that shows the field, and never in a list card", () => {
     mount({ grid: { rows: [newRow([10000], 600)] }, boxes: [{ id: "field-1", kind: "field", field: "guestCount", x: 0, y: 0, w: 1, h: 1 }] });
     const inputs = screen.getAllByRole("spinbutton", { name: "Guests" });
     expect(inputs).toHaveLength(2);

@@ -1,4 +1,4 @@
-// Nightly backup of uploaded files (FLOW-651): copies new and changed objects in
+// Nightly backup of uploaded files: copies new and changed objects in
 // the production files bucket to the off-site R2 bucket under files/<key>, and
 // never deletes. scripts/backup.sh runs it after the database backup; see
 // docs/restore.md. Needs Node 22.18 or newer, which runs the TypeScript modules

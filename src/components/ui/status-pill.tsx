@@ -11,21 +11,21 @@ export function StatusPill({ status, internal = false, ...props }: HTMLAttribute
   return <span {...props} className={["status-pill", `status-pill--${status}`, props.className].filter(Boolean).join(" ")}><StatusText status={status} internal={internal} /></span>;
 }
 
-// FLOW-775: an internal event's statuses read Scheduled, Done and Canceled.
+// An internal event's statuses read Scheduled, Done and Canceled.
 function StatusText({ status, internal }: { status: DisplayStatus; internal: boolean }) {
   return internal && isInternalStatus(status)
     ? <LabelT id="labels.internal-status" value={status}>{internalStatusLabels[status]}</LabelT>
     : <LabelT id="labels.pipeline-status" value={status}>{statusLabel(status)}</LabelT>;
 }
 
-// The status pill dropdown (FLOW-251 colors) on the shared Dropdown (FLOW-259).
+// The status pill dropdown (colors) on the shared Dropdown.
 export const statusPillClass = (status: string) => `status-pill status-pill--${status}`;
 export function statusLabel(status: DisplayStatus): string {
   return status in extraLabels ? extraLabels[status as keyof typeof extraLabels] : pipelineLabels[status as PipelineStatus];
 }
 export function StatusSelect({ value, onChange, includeEventStages = false, options, disabled = false, label = "Status", internal = false }: {
   value: DisplayStatus;
-  // FLOW-775: an internal event's own status words.
+  // An internal event's own status words.
   internal?: boolean;
   onChange: (value: DisplayStatus) => void;
   includeEventStages?: boolean;

@@ -12,21 +12,21 @@ import { defaultBoxGrid } from "../../../shared/page-grid";
 import { cancelEvent, editEvent, saveEvent } from "../event-page";
 
 // On the real Worker and database:
-// - FLOW-461 (replacing FLOW-389's own-height rule): a card fills its cell, as
+// - a card fills its cell, as
 //   tall as its row's tallest card; field boxes never overlap, clip their
 //   values or sit under the edit controls;
-// - FLOW-390 / FLOW-454 AC5: card boxes on the card's own version 5 grid (each
+// - card boxes on the card's own version 5 grid (each
 //   card row its own columns, merge within a row, stacks, exact cells,
 //   keyboard), older boxes converting, phones keeping columns;
-// - FLOW-388: record Edit mode turns each shown field box into its input where
+// - record Edit mode turns each shown field box into its input where
 //   it shows, and saves edits from two cards in one request;
-// - FLOW-392: record-list cards have a pencil; FLOW-531: a built-in card
+// - record-list cards have a pencil; a built-in card
 //   lists its parts.
 
 // Sees every lead, without layout.edit.
 const manager = seedUsers.find((user) => user.role === "sales_manager")!;
-// A lead is an Events record and opens the Event page (FLOW-375, FLOW-386),
-// so its cards are the Event page's. FLOW-718: the Event details card is on
+// A lead is an Events record and opens the Event page,
+// so its cards are the Event page's. The Event details card is on
 // the event page only (the ops page has none).
 const LEAD_KEY = "events.detail";
 
@@ -73,7 +73,7 @@ async function seedLead(page: Page, doc: unknown, overrides = {}) {
 }
 
 for (const width of [1280, 1920])
-  test(`a card fills its row, and boxes never overlap, clip or sit under controls at ${width}px (FLOW-461 AC1, FLOW-389 AC2–AC4, FLOW-390 AC2, AC3)`, async ({ page }) => {
+  test(`a card fills its row, and boxes never overlap, clip or sit under controls at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await seedLead(page, sideBySide(v3Boxes));
 
@@ -82,7 +82,7 @@ for (const width of [1280, 1920])
     const viewBoxes = card.locator("[data-box-id]");
     await expect(viewBoxes).toHaveCount(v3Boxes.length);
 
-    // FLOW-461: Notes is as tall as Event details beside it, measured at
+    // Notes is as tall as Event details beside it, measured at
     // one moment.
     const facts = viewBlock(page, LEAD_KEY, "event-details");
     const notes = viewBlock(page, LEAD_KEY, "event-notes");
@@ -119,9 +119,9 @@ for (const width of [1280, 1920])
       expect(await trash.evaluate((element) => Boolean(element.closest(".layout-mini-toolbar, .layout-header")))).toBe(true);
   });
 
-test("an Admin gives a card row its own columns, sets one to 30%, merges two cells, places a field there and moves a box by keyboard; every viewer sees it (FLOW-390 AC1, AC4, FLOW-454 AC5)", async ({ page, browser }) => {
+test("an Admin gives a card row its own columns, sets one to 30%, merges two cells, places a field there and moves a box by keyboard; every viewer sees it", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  // FLOW-718: the event page's card, given the ops card's old opening boxes
+  // The event page's card, given the ops card's old opening boxes
   // (the name first) so the moves below have the same start.
   const record = await seedLead(page, { ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]),
     fieldBoxes: { "event-facts": defaultBoxGrid(["title", "eventType", "date", "guestCount", "serviceType", "dressCode"]) } });
@@ -140,7 +140,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   // Row 2 keeps its two columns.
   await expect(panel.getByRole("textbox", { name: "Row 2, column 3 width (%)" })).toHaveCount(0);
 
-  // FLOW-770: Channel (not on the card yet) is added from the card's Content
+  // Channel (not on the card yet) is added from the card's Content
   // tab, at once, into its first empty cell: row 1's new one. The card's own
   // toolbar has no Add menus.
   await expect(toolbar.getByRole("combobox", { name: "Add field" })).toHaveCount(0);
@@ -186,7 +186,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   await context.close();
 });
 
-test("a phone keeps the card's columns (FLOW-390 AC5)", async ({ page }) => {
+test("a phone keeps the card's columns", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedLead(page, {
     ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]),
@@ -205,7 +205,7 @@ test("a phone keeps the card's columns (FLOW-390 AC5)", async ({ page }) => {
   expect(email.x).toBeGreaterThan(name.x + name.width - 1);
 });
 
-test("event Edit mode: a field moved into a This record card is edited there, a hidden one has no input, both cards save in one request (FLOW-388 AC1, AC2, AC5)", async ({ page }) => {
+test("event Edit mode: a field moved into a This record card is edited there, a hidden one has no input, both cards save in one request", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const doc = {
@@ -228,13 +228,13 @@ test("event Edit mode: a field moved into a This record card is edited there, a 
   await expect(clientCard).toBeVisible();
 
   await editEvent(page);
-  // AC1: Servings is edited in the Client Details card, not in Event details.
-  // (FLOW-694: Guests and Address are edited in the event page's header.)
+  // Servings is edited in the Client Details card, not in Event details.
+  // (Guests and Address are edited in the event page's header.)
   await expect(clientCard.getByRole("spinbutton", { name: "Servings" })).toBeVisible();
   await expect(facts.getByRole("spinbutton", { name: "Servings" })).toHaveCount(0);
-  // AC2: Arrival at venue isn't shown anywhere, so it has no input.
+  // Arrival at venue isn't shown anywhere, so it has no input.
   await expect(page.getByLabel("Arrival at venue")).toHaveCount(0);
-  // AC5: edits in two cards, one request.
+  // Edits in two cards, one request.
   const writes: string[] = [];
   page.on("request", (request) => {
     if (/\/api\/events\/[^/]+$/.test(request.url()) && ["PUT", "PATCH"].includes(request.method())) writes.push(request.url());
@@ -256,16 +256,16 @@ test("event Edit mode: a field moved into a This record card is edited there, a 
   await expect(facts.getByText("Synthetic black tie")).toBeVisible();
 });
 
-// The lead page's own Edit mode (FLOW-388 AC3 lead) was retired with the page
-// (FLOW-386): the event Edit mode test above covers the Event page.
+// The lead page's own Edit mode (lead) was retired with the page:
+// the event Edit mode test above covers the Event page.
 
 
-test("record-list cards have a pencil and save their setup; a built-in card lists its parts (FLOW-392 AC1, FLOW-531 AC3)", async ({ page }) => {
+test("record-list cards have a pencil and save their setup; a built-in card lists its parts", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/");
   await edit(page);
   await (await selectBlock(page, "dashboard.home", "My Tasks")).getByRole("button", { name: "Edit My Tasks", exact: true }).click();
-  // FLOW-459: the card's settings are its inspector's Content tab.
+  // The card's settings are its inspector's Content tab.
   const builder = inspector(page).getByRole("group", { name: "Card content" });
   await expect(builder.getByRole("spinbutton", { name: "Row limit" })).toHaveValue("10");
   await builder.getByRole("spinbutton", { name: "Row limit" }).fill("5");
@@ -276,22 +276,22 @@ test("record-list cards have a pencil and save their setup; a built-in card list
   await page.goto(`/#/clients/${juniper().id}`);
   await edit(page);
   await expect((await selectBlock(page, "clients.detail", "Events")).getByRole("button", { name: "Edit Events", exact: true })).toBeEnabled();
-  // FLOW-530 to 532: a built-in card lists its parts instead of saying it can't be changed.
+  // A built-in card lists its parts instead of saying it can't be changed.
   await (await selectBlock(page, "clients.detail", "Files")).getByRole("button", { name: "Edit Files", exact: true }).click();
   const parts = inspector(page).getByRole("list", { name: "Files parts" });
   await expect(parts.getByRole("button", { name: "Upload", exact: true })).toBeVisible();
   await expect(inspector(page)).not.toContainText("can't be changed here");
 });
 
-// FLOW-770: a record page's field card adds and selects fields like a Fields
+// A record page's field card adds and selects fields like a Fields
 // organizer: its Content tab lists the fields and adds them into the first
 // empty cell at once; one press on a field box selects that box.
-test("Event details: one press selects a field box, the Content tab adds Guests into the first empty cell, saved boxes stay put (FLOW-770 AC1–AC4)", async ({ page }) => {
+test("Event details: one press selects a field box, the Content tab adds Guests into the first empty cell, saved boxes stay put", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   // Three fields two to a row: row 2, column 2 is empty.
   await seedLead(page, { ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]), fieldBoxes: { "event-facts": defaultBoxGrid(["title", "eventType", "serviceType"]) } });
   const card = page.locator('[data-field-card="event-facts"]');
-  // AC4: the saved boxes show as saved, in their cells.
+  // The saved boxes show as saved, in their cells.
   const order = () => card.locator("[data-box-id]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-box-id")));
   await expect(card.locator("[data-box-id]")).toHaveCount(3);
   const saved = await order();
@@ -310,7 +310,7 @@ test("Event details: one press selects a field box, the Content tab adds Guests 
   await expect(list.getByText("Show label", { exact: true })).toHaveCount(3);
   await expectNoCrowding(content);
 
-  // AC1, AC2: "+ Add a field" puts Guests in the first empty cell at once.
+  // "+ Add a field" puts Guests in the first empty cell at once.
   await content.getByRole("button", { name: "+ Add a field" }).click();
   await content.getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Guests", exact: true }).click();
   const guests = editor.locator(".layout-card-box-frame").filter({ hasText: "Guests" });
@@ -318,7 +318,7 @@ test("Event details: one press selects a field box, the Content tab adds Guests 
   await expect(page.getByText(/Pick an empty cell/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New row at bottom" })).toHaveCount(0);
 
-  // AC3: one press on a field box selects that box, its toolbar and inspector.
+  // One press on a field box selects that box, its toolbar and inspector.
   const service = editor.locator(".layout-card-box-frame").filter({ hasText: "Service type" });
   await service.click();
   await expect(service).toHaveAttribute("data-selected", "true");

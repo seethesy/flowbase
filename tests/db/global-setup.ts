@@ -4,7 +4,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { assertTestDatabaseUrl, workerDatabaseName } from "./test-database";
 import { seedDatabase } from "../../worker/db/seed";
 
-// Runs once per `npm run test:db` (FLOW-182): every run starts from an empty
+// Runs once per `npm run test:db`: every run starts from an empty
 // public schema with the committed migrations applied once, so the suite passes
 // again on the same database.
 export default async function setup() {

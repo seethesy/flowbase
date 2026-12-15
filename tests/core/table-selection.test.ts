@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptySelection, selectionReducer, wasDrag, type Selection, type SelectionAction } from "../../src/components/shared/table-selection";
 
-// FLOW-260 AC1: Excel-style selection.
+// Excel-style selection.
 const ids = ["a", "b", "c", "d", "e", "f"];
 const run = (...actions: SelectionAction[]) => actions.reduce<Selection>(selectionReducer, emptySelection);
 const down = (index: number, keys: { shift?: boolean; ctrl?: boolean } = {}): SelectionAction => ({ type: "down", ids, index, shift: !!keys.shift, ctrl: !!keys.ctrl });

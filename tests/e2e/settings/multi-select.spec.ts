@@ -7,7 +7,7 @@ import type { LayoutDoc, LayoutDocV5 } from "../../../shared/layout";
 import { builtin, namedBlock, pressFrame, putLayout, row, rowsDoc } from "./page-grid-helpers";
 import { editorBar, inspector, inspectorTab, openPanel, saveAndExit, select, startEditing, tool } from "../live-edit";
 
-// FLOW-467 on the real Worker and database: Shift-click (or Ctrl/Cmd+A)
+// On the real Worker and database: Shift-click (or Ctrl/Cmd+A)
 // selects several elements; the mini toolbar and inspector act on them all
 // as one Undo step, and locked ones are skipped.
 const KEY = "events.detail";
@@ -30,7 +30,7 @@ async function open(page: Page, layout?: LayoutDocV5) {
   await startEditing(page);
 }
 
-test("a Style preset on Client and Notes changes both, and one Undo reverts both (AC1)", async ({ page }) => {
+test("a Style preset on Client and Notes changes both, and one Undo reverts both", async ({ page }) => {
   await open(page);
   await select(page, block(page, "Client"), "Client");
   await shiftSelect(page, "Notes");
@@ -40,7 +40,7 @@ test("a Style preset on Client and Notes changes both, and one Undo reverts both
   await expect(groupTools(page, 2).getByRole("button", { name: "Align 2 selected" })).toBeDisabled();
   await expect(groupTools(page, 2).getByRole("button", { name: "Align 2 selected" })).toHaveAttribute("title", /free elements only/);
   const style = await inspectorTab(page, "Style");
-  // FLOW-547: the four presets; Oreo gives both a title band.
+  // The four presets; Oreo gives both a title band.
   await style.getByRole("group", { name: "Presets" }).getByRole("button", { name: "Oreo", exact: true }).click();
   await expect(block(page, "Client")).toHaveClass(/layout-preset-oreo/);
   await expect(block(page, "Notes")).toHaveClass(/layout-preset-oreo/);
@@ -50,7 +50,7 @@ test("a Style preset on Client and Notes changes both, and one Undo reverts both
   await expect(block(page, "Notes")).not.toHaveClass(/layout-preset-oreo/);
 });
 
-test("three free cards aligned top line up exactly (AC2)", async ({ page }) => {
+test("three free cards aligned top line up exactly", async ({ page }) => {
   const free = (y: number, x: number) => ({ x, y, w: 3000, h: 3000, z: 0 });
   await open(page, rowsDoc([row([10000], 6000)], [
     builtin("event-details", 0, 0, 1, 1, { free: free(0, 0) }),
@@ -69,7 +69,7 @@ test("three free cards aligned top line up exactly (AC2)", async ({ page }) => {
   expect(tops).toEqual([0, 0, 0]);
 });
 
-test("deleting two selected cards asks once, and both go to Deleted items (AC3)", async ({ page }) => {
+test("deleting two selected cards asks once, and both go to Deleted items", async ({ page }) => {
   await open(page);
   await select(page, block(page, "Client"), "Client");
   await shiftSelect(page, "Notes");
@@ -79,7 +79,7 @@ test("deleting two selected cards asks once, and both go to Deleted items (AC3)"
   await expect(confirm).toContainText("Delete 2 items from this layout?");
   await confirm.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(status(page)).toContainText("Deleted 2 items.");
-  // FLOW-466: the Deleted panel lists them.
+  // The Deleted panel lists them.
   const panel = await openPanel(page, "Deleted");
   await expect(panel.getByRole("heading", { name: "Deleted (2)", exact: true })).toBeVisible();
   const tray = panel.getByRole("list", { name: "Deleted on this page" });
@@ -87,7 +87,7 @@ test("deleting two selected cards asks once, and both go to Deleted items (AC3)"
   await expect(tray).toContainText("Notes");
 });
 
-test("a locked card in the selection isn't deleted, and the message says 1 locked item skipped (AC4)", async ({ page }) => {
+test("a locked card in the selection isn't deleted, and the message says 1 locked item skipped", async ({ page }) => {
   await open(page);
   await (await tool(page, "Notes", "Lock Notes")).click();
   await select(page, block(page, "Client"), "Client");

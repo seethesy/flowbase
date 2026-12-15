@@ -1,6 +1,6 @@
 import { contrastRatio, MIN_CONTRAST, readableText } from "./contrast";
 
-// Dark mode (FLOW-816) for the colours an Admin picks in the live editor: a
+// Dark mode for the colours an Admin picks in the live editor: a
 // card's background, text, border, accent (Stripe's edge, Oreo's band), title,
 // table header, button colours and text highlight. Each keeps its hue: a pale
 // fill becomes a dark fill of the same hue, a strong colour stays as it is,

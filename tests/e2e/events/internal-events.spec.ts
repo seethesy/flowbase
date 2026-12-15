@@ -9,7 +9,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { editEvent, eventHeader } from "../event-page";
 import * as s from "../../../worker/db/schema";
 
-// Internal events (FLOW-775/776): training, staff meals and pickups. No client,
+// Internal events: training, staff meals and pickups. No client,
 // proposal or invoice; Scheduled, Done or Canceled; an Internal tag on the
 // page, the calendar and the Events table; off Leads, Pipeline and Sales.
 // Invented data only.
@@ -26,7 +26,7 @@ const training = () => ({
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
 const eventRow = async (id: string) => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, id))))[0];
 
-test("New event with Internal on shows Internal as the client and makes an internal event at Scheduled (FLOW-776 AC1, FLOW-795 AC2)", async ({ page }) => {
+test("New event with Internal on shows Internal as the client and makes an internal event at Scheduled", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -35,7 +35,7 @@ test("New event with Internal on shows Internal as the client and makes an inter
   await expect(internal).not.toBeChecked();
   await expect(form.getByRole("combobox", { name: "Client" })).toBeVisible();
   await internal.check();
-  // FLOW-795: the Client box stays and reads "Internal" (a client turns Internal off).
+  // The Client box stays and reads "Internal" (a client turns Internal off).
   await expect(form.getByRole("combobox", { name: "Client" })).toHaveText("Internal");
   await expect(form.getByText(/Status starts at Scheduled/)).toBeVisible();
 
@@ -54,7 +54,7 @@ test("New event with Internal on shows Internal as the client and makes an inter
   expect(row).toMatchObject({ internal: true, status: "closed", clientId: null });
 });
 
-test("an internal event's page: Internal event name, the tag, its three statuses and only the BEO in Documents (FLOW-775 AC2, FLOW-776 AC2)", async ({ page }) => {
+test("an internal event's page: Internal event name, the tag, its three statuses and only the BEO in Documents", async ({ page }) => {
   await seedRecords({ events: [training()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${training().id}`);
@@ -85,7 +85,7 @@ test("an internal event's page: Internal event name, the tag, its three statuses
   await cancelEditing(page);
 });
 
-test("turning Internal on in Edit asks first, then archives the sales records and clears the client (FLOW-775 AC5)", async ({ page }) => {
+test("turning Internal on in Edit asks first, then archives the sales records and clears the client", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await browserDb((db) => db.insert(s.payments).values({ eventId: gala().id, method: "check", amountCents: 25_000, receivedOn: "2026-09-01" }));
   await page.goto(`/#/events/${gala().id}`);
@@ -105,7 +105,7 @@ test("turning Internal on in Edit asks first, then archives the sales records an
   expect(payment.archivedAt).not.toBeNull();
 });
 
-test("the calendar and its table tag internal events, and Internal events hidden leaves them out (FLOW-776 AC3)", async ({ page }) => {
+test("the calendar and its table tag internal events, and Internal events hidden leaves them out", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), training()] });
   await page.goto("/#/events/overview?date=2026-09-17");
   const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
@@ -123,7 +123,7 @@ test("the calendar and its table tag internal events, and Internal events hidden
   await expect(table.getByRole("row", { name: /Server training/ })).toHaveCount(0);
 });
 
-test("an internal event stays off Leads and Pipeline (FLOW-775 AC3)", async ({ page }) => {
+test("an internal event stays off Leads and Pipeline", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...gala(), status: "negotiation" }, { ...training(), status: "closed" }] });
   await page.goto("/#/sales/pipeline");
   await expect(page.getByRole("row").filter({ hasText: "Fall gala" })).toBeVisible();

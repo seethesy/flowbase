@@ -21,13 +21,12 @@ import { Button } from "../../components/ui/button";
 import { Archive } from "lucide-react";
 import { SalespeopleNames, salespeopleText } from "./event-salesperson";
 
-// The shared events table (FLOW-25/265), with inline field saves. Events ›
+// The shared events table, with inline field saves. Events ›
 // Overview lists it under the calendar; the old events list page is gone
-// (FLOW-349).
 
 export const statusLabels = eventStatusLabels;
 
-// A record with no date yet (FLOW-375: a lead that gave none) says so.
+// A record with no date yet (a lead that gave none) says so.
 export const when = (event: FlowEvent) =>
   event.dateTbd ? "No date yet" : `${date(event.date)}, ${time(event.startTime)}${event.endTime ? `–${time(event.endTime)}` : ""}`;
 
@@ -52,7 +51,7 @@ export async function saveEventFields(eventId: string, change: EventFieldChange)
   });
 }
 
-// FLOW-776: an internal event has a small Internal tag beside its name.
+// An internal event has a small Internal tag beside its name.
 const eventBubble = (event: FlowEvent) => <>
   <RecordBubble kind="event" id={event.id}>{event.title}</RecordBubble>
   {event.internal && <>{" "}<InternalTag /></>}
@@ -75,22 +74,22 @@ export function EventTable({
 }: {
   events: FlowEvent[];
   error?: string;
-  // The Calendar tab's List view (FLOW-265): Status first, the date and time in
+  // The Calendar tab's List view: Status first, the date and time in
   // one column, and the owner.
   variant?: "list" | "calendar";
   // The people an event can be assigned to, for the Owner column.
   owners?: { id: string; name: string }[];
-  // FLOW-260: selection and bulk delete, on the events list.
+  // Selection and bulk delete, on the events list.
   selection?: TableSelection<FlowEvent>;
   exportName?: string;
-  // Every matching event when the list is paged (FLOW-216).
+  // Every matching event when the list is paged.
   exportAll?: (onProgress: (rows: number) => void) => Promise<FlowEvent[]>;
   onSaved?: () => void;
-  // An API-paged list (FLOW-424): the pager fetches more in place of Load more.
+  // An API-paged list: the pager fetches more in place of Load more.
   paging?: TablePaging;
-  // On a record page (a client's or venue's events): every row, no pager (FLOW-424 A1).
+  // On a record page (a client's or venue's events): every row, no pager.
   allRows?: boolean;
-  // FLOW-703: a paged list's Search box, sent to GET /api/events as `search`.
+  // A paged list's Search box, sent to GET /api/events as `search`.
   search?: TableSearch;
 }) {
   const navigate = useNavigate();
@@ -104,7 +103,7 @@ export function EventTable({
     onSaved?.();
   };
   if (error) return <ErrorText message={error} />;
-  // FLOW-667: an Archive button per row, left out until the Admin adds the
+  // An Archive button per row, left out until the Admin adds the
   // column from live edit's Columns list. It asks first; the archived row
   // leaves the list (restore it from the event page or Settings › History).
   const archiveColumn: ColumnDef<FlowEvent, unknown> = {
@@ -127,10 +126,10 @@ export function EventTable({
     meta: { defaultHidden: true, exportable: false, opensRecord: true },
   };
   const listColumns: ColumnDef<FlowEvent, unknown>[] = [
-    // FLOW-369: with no Open column the name opens the record; rename it there.
-    // FLOW-662: the name is the event's record bubble.
+    // With no Open column the name opens the record; rename it there.
+    // The name is the event's record bubble.
     { accessorKey: "title", header: "Event", cell: ({ row }) => eventBubble(row.original), meta: { opensRecord: true } },
-    // FLOW-296: the date with the start time beneath it, sorted by both and
+    // The date with the start time beneath it, sorted by both and
     // edited together.
     { id: "date", header: "Date", accessorFn: (row) => dateTimeSortKey(row.date, row.startTime),
       cell: ({ row }) => <DateTimeCell date={row.original.date} time={row.original.startTime} />,
@@ -141,13 +140,13 @@ export function EventTable({
           if (!date || !startTime) return Promise.reject(new Error("An event needs a date and a start time."));
           return edit(row, { date, startTime });
         } } },
-    // FLOW-749: shown as 6:00 PM, like the start time, not 18:00.
+    // Shown as 6:00 PM, like the start time, not 18:00.
     { accessorKey: "endTime", header: "End", cell: ({ row }) => row.original.endTime ? time(row.original.endTime) : "—", meta: { field: { source: "events", key: "endsAt" }, edit: "time", canEdit: () => can("events.write"), onEdit: (row, value) => edit(row, { endTime: value || null }) } },
     {
       id: "client",
       header: "Client",
       accessorFn: (event) => event.client?.name ?? "—",
-      // FLOW-662: a bubble for whoever can't edit it here.
+      // A bubble for whoever can't edit it here.
       cell: ({ row }) => clientBubble(row.original),
       meta: { field: { source: "events", key: "client" }, edit: "select", canEdit: () => can("events.write"), editValue: (row) => row.client?.id ?? "",
         editOptions: (clientOptions.data ?? []).map((row) => ({ value: row.id, label: row.name })),
@@ -172,7 +171,7 @@ export function EventTable({
       id: "status",
       header: "Status",
       accessorFn: (event) => eventStatusLabelFor(event),
-      // FLOW-275: the status pill dropdown, for whoever may change it by hand
+      // The status pill dropdown, for whoever may change it by hand
       // (Admin or the event's salesperson, as on the event page).
       cell: ({ row }) => actor && mayOverrideStatus(actor, row.original)
         ? <StatusSelect label={`Status for ${row.original.title}`} value={row.original.status} includeEventStages
@@ -180,16 +179,16 @@ export function EventTable({
           options={statusOptionsFor(row.original)}
           onChange={async (value) => {
             const status = eventStatusSchema.parse(value);
-            // FLOW-667: Lost asks to confirm, with an optional reason; an
-            // internal event's Canceled asks with none (FLOW-776).
+            // Lost asks to confirm, with an optional reason; an
+            // internal event's Canceled asks with none.
             const reason = await askStatusReason(row.original, status);
             if (reason === null) return;
             const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {
               try { await eventsApi.setStatus(row.original.id, { status, reason, paymentMethod }); onSaved?.(); }
               catch (cause) { setStatusError((cause as Error).message); }
             };
-            // FLOW-395: asks first when the proposal isn't sent or signed.
-            // FLOW-418: Closing asks for an optional payment method.
+            // Asks first when the proposal isn't sent or signed.
+            // Closing asks for an optional payment method.
             if (row.original.internal) await save({});
             else await unsent.check(row.original.id, status, save);
           }} />
@@ -197,14 +196,14 @@ export function EventTable({
     },
     archiveColumn,
   ];
-  // FLOW-793/794: every salesperson, named by the response (the owners list
+  // Every salesperson, named by the response (the owners list
   // names someone an older row only has by id).
   const salespeopleOf = (event: FlowEvent) => event.salespeople
     ?? (event.assignedSalespersonId ? owners.filter((person) => person.id === event.assignedSalespersonId) : []);
   const ownerName = (event: FlowEvent) => salespeopleText(salespeopleOf(event)) || "—";
-  // FLOW-662: each salesperson's bubble opens their staff page.
+  // Each salesperson's bubble opens their staff page.
   const ownerBubble = (event: FlowEvent) => <SalespeopleNames people={salespeopleOf(event)} oneLine empty="—" />;
-  // Events › Calendar's upcoming events (FLOW-373): read-only (edits happen on
+  // Events › Calendar's upcoming events: read-only (edits happen on
   // the event page), Status as the calendar's plain status, then Date & Time,
   // Event Type, the event, client, Address, guests and owner.
   const calendarStatus = (event: FlowEvent) => calendarStatusGroup(event.status);
@@ -219,7 +218,7 @@ export function EventTable({
       },
       cell: ({ row }) => {
         const group = calendarStatus(row.original);
-        // FLOW-776: an internal event reads Scheduled, Done or Canceled.
+        // An internal event reads Scheduled, Done or Canceled.
         if (row.original.internal && isInternalStatus(row.original.status) && group)
           return <span className={`status-pill status-pill--calendar-${group}`}>
             <LabelT id="labels.internal-status" value={row.original.status}>{internalStatusLabels[row.original.status]}</LabelT>
@@ -240,12 +239,12 @@ export function EventTable({
       meta: { csv: (row) => calendarWhen({ start: `${row.date}T${row.startTime}` }) },
     },
     { id: "eventType", header: "Event Type", accessorFn: (event) => event.eventType || "—", meta: { field: { source: "events", key: "eventType" } } },
-    // FLOW-662: the event, its client, venue and salesperson are record bubbles;
-    // a click elsewhere on the row still opens the event (FLOW-614).
+    // The event, its client, venue and salesperson are record bubbles;
+    // a click elsewhere on the row still opens the event.
     { accessorKey: "title", header: "Event", cell: ({ row }) => eventBubble(row.original) },
     { id: "client", header: "Client", accessorFn: (event) => event.client?.name ?? "—", cell: ({ row }) => clientBubble(row.original),
       meta: { field: { source: "events", key: "client" } } },
-    // FLOW-722: Venue only, its bubble (FLOW-662) or the address when there is
+    // Venue only, its bubble or the address when there is
     // no venue; the address shows on hover.
     { id: "venue", header: "Venue", accessorFn: (event) => event.venue?.name || event.address || "—",
       cell: ({ row }) => <span className="calendar-venue" title={row.original.address || undefined}>
@@ -264,7 +263,7 @@ export function EventTable({
     <DataTable copyKey="events.event-table"
       data={events}
       columns={columns}
-      /* FLOW-614: the calendar's rows are links to the event page (a new tab on
+      /* The calendar's rows are links to the event page (a new tab on
          Ctrl or middle-click); the events list keeps its Ctrl-click selection. */
       {...(variant === "calendar"
         ? { rowHref: (event: FlowEvent) => `/events/${event.id}` }

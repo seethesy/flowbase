@@ -19,9 +19,9 @@ import {
 import { getSocialLinks, saveSocialLinks } from "../../records/home/marketing-socials";
 import { listSocialLeads } from "../../records/home/influencers";
 
-// Marketing's own records (E19): the social channel links (FLOW-780), the
-// Canva design links (FLOW-781), the Events tab's rows (FLOW-790) and the UPS
-// orders (FLOW-792). marketing.read reads them; marketing.write changes them.
+// Marketing's own records (E19): the social channel links, the
+// Canva design links, the Events tab's rows and the UPS
+// orders. marketing.read reads them; marketing.write changes them.
 export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -34,7 +34,7 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     return c.json(await record(c, (db, actor) => saveSocialLinks(db, actor, input)));
   });
 
-  // Social leads (FLOW-783): leads whose source is a social channel, shown on
+  // Social leads: leads whose source is a social channel, shown on
   // the Influencers tab. Marketing roles see them all; lead-scoped roles see
   // the leads they may see anyway.
   routes.get("/social-leads", requirePermission("marketing.read"), async (c) =>
@@ -68,7 +68,7 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     set: setCanvaDesignArchived,
   });
 
-  // FLOW-790: the Events tab. ?past=true lists past events; status (several),
+  // The Events tab. ?past=true lists past events; status (several),
   // from, to and internal=shown|hidden|only narrow it.
   routes.get("/events", requirePermission("marketing.read"), async (c) => {
     const filter = marketingEventsFilterSchema.safeParse({
@@ -82,7 +82,7 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     return c.json({ rows: await record(c, (db, actor) => listMarketingEvents(db, actor, c.env ?? {}, filter.data)) });
   });
 
-  // FLOW-792: the Orders tab.
+  // The Orders tab.
   routes.get("/orders", requirePermission("marketing.read"), async (c) => {
     const pickupById = queryParam(c, "pickupBy");
     const eventId = queryParam(c, "eventId");

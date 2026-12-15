@@ -16,7 +16,7 @@ type Row = typeof attachments.$inferSelect;
 const accepted = [...DOCUMENT_TYPES, ...IMAGE_TYPES];
 
 // A document's uploaded versions, newest first. An upload that never reached
-// storage stays pending and is not a version (FLOW-331).
+// storage stays pending and is not a version.
 async function rowsFor(db: DbLike, id: string) {
   const rows = await db.select().from(attachments)
     .where(and(eq(attachments.documentId, id), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
@@ -34,7 +34,7 @@ async function authorize(db: DbLike, actor: Actor, row: Row, write: boolean) {
   }
 }
 
-// FLOW-443: which of these documents are proposals (a proposal's versions are
+// Which of these documents are proposals (a proposal's versions are
 // kept on its event's Documents under the proposal's id).
 async function proposalIds(db: DbLike, rows: Row[]) {
   const ids = [...new Set(rows.filter((row) => row.docType === "proposal" && row.documentId).map((row) => row.documentId!))];
@@ -65,7 +65,7 @@ async function toDocument(db: DbLike, env: Partial<Bindings>, rows: Row[], isPro
     invoiceStatus: latest.docType === "invoice" ? (await db.select({ status: invoices.status }).from(invoices).where(eq(invoices.documentId, id)))[0]?.status ?? null : null,
     versions: await Promise.all(rows.map(async (row) => {
       const variant = row.variants.find((item) => item.name === "original") ?? row.variants.find((item) => item.name === "display") ?? row.variants[0];
-      // FLOW-451: opened inline, downloaded under the stored file name.
+      // Opened inline, downloaded under the stored file name.
       const signed = (mode: "view" | "download") => storage && variant
         ? storage.downloadUrl(variant.key, 300, new Date(), { fileName: row.fileName, contentType: variant.contentType, mode })
         : null;
@@ -84,7 +84,7 @@ export async function listDocuments(db: Db, actor: Actor, env: Partial<Bindings>
   search?: string; docType?: string; recordType?: string; uploadedBy?: string; since?: Date;
 } = {}) {
   const rows = await db.select().from(attachments)
-    // A help guide's screenshots (FLOW-800) live on the guide, not in the library.
+    // A help guide's screenshots live on the guide, not in the library.
     .where(and(eq(attachments.status, "ready"), isNull(attachments.archivedAt), ne(attachments.recordType, "help_guide")))
     .orderBy(desc(attachments.updatedAt));
   const groups = new Map<string, Row[]>();
@@ -117,7 +117,7 @@ export async function getDocument(db: Db, actor: Actor, env: Partial<Bindings>, 
 export async function startDocumentUpload(db: Db, actor: Actor, env: Partial<Bindings>, input: z.output<typeof documentUploadSchema>) {
   if (!accepted.includes(input.contentType)) throw new ApiError(400, "FILE_TYPE", "This file type is not supported.");
   if (input.recordType === "document" && !can(actor, "attachments.write")) throw forbidden();
-  // FLOW-443: a Proposal is a proposal on an event, uploaded through
+  // A Proposal is a proposal on an event, uploaded through
   // /api/proposals (the Documents upload makes one there), never a loose file.
   if (input.docType === "proposal" || (input.documentId && (await proposalIds(db, await rowsFor(db, input.documentId))).size))
     throw new ApiError(400, "PROPOSAL_UPLOAD", "Upload a proposal to its event's proposal.");
@@ -160,7 +160,7 @@ export async function completeDocumentUpload(db: Db, actor: Actor, env: Partial<
   return getDocument(db, actor, env, row.documentId);
 }
 
-// The browser couldn't upload the file (FLOW-331): the pending upload is
+// The browser couldn't upload the file: the pending upload is
 // removed, so no half-created document or version is left behind.
 export async function cancelDocumentUpload(db: Db, actor: Actor, env: Partial<Bindings>, id: string) {
   const [row] = await db.select().from(attachments).where(and(eq(attachments.id, id), isNull(attachments.archivedAt)));
@@ -181,7 +181,7 @@ export async function changeDocument(db: Db, actor: Actor, env: Partial<Bindings
   const current = rows[0];
   await authorize(db, actor, current, true);
   if (current.protected && change.docType && !canChangeProtectedDocumentType(actor)) throw forbidden();
-  // FLOW-443: a proposal stays a Proposal, and only a proposal is one.
+  // A proposal stays a Proposal, and only a proposal is one.
   if (change.docType && change.docType !== current.docType && (change.docType === "proposal" || current.docType === "proposal"))
     throw new ApiError(400, "PROPOSAL_TYPE", "A proposal's type can't be changed, and a file becomes a proposal by uploading it to an event's proposal.");
   if ((await proposalIds(db, rows)).size && (change.recordType || change.recordId))
@@ -199,7 +199,7 @@ export async function changeDocument(db: Db, actor: Actor, env: Partial<Bindings
 }
 
 export async function archiveDocument(db: Db, actor: Actor, id: string, restore = false) {
-  // FLOW-443: deleting a proposal's file deletes the proposal (FLOW-400, with its
+  // Deleting a proposal's file deletes the proposal (with its
   // permissions and restorable), and Undo restores it.
   const [proposal] = await db.select({ id: proposals.id }).from(proposals).where(eq(proposals.id, id));
   if (proposal) {

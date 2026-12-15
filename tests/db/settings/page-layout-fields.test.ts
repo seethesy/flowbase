@@ -11,7 +11,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { Lead } from "../../../shared/leads";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 
-// Field boxes and the record's own data (FLOW-255, FLOW-273): hiding a box never
+// Field boxes and the record's own data: hiding a box never
 // changes stored data, and a field added as a box can be edited.
 
 const url = process.env.DATABASE_URL;
@@ -56,7 +56,7 @@ const box = (id: string, field: string, index: number) => ({
   h: 2,
 });
 // The Event page's facts without Source. A lead is an Events record and opens
-// the Event page (FLOW-375), so its layout is the Event page's.
+// the Event page, so its layout is the Event page's.
 const withoutSource: LayoutDoc = {
   ...emptyLayout(),
   fieldBoxes: {
@@ -97,7 +97,7 @@ const newLead = async () => {
   return (await response.json()) as Lead;
 };
 
-it("AC4: saving a layout that hides Source never changes the lead's stored data", async () => {
+it("saving a layout that hides Source never changes the lead's stored data", async () => {
   const lead = await newLead();
   const saved = await admin("PUT", "/api/layout/events.detail", withoutSource);
   expect(saved.status).toBe(200);
@@ -109,7 +109,7 @@ it("AC4: saving a layout that hides Source never changes the lead's stored data"
   expect((await (await admin("GET", `/api/leads/${lead.id}`)).json()) as Lead).toEqual(lead);
 });
 
-it("AC4: a field added as a box (Guests) can be changed through the lead update", async () => {
+it("a field added as a box (Guests) can be changed through the lead update", async () => {
   const lead = await newLead();
   const changed = await admin("PUT", `/api/leads/${lead.id}`, { guestCount: 75 });
   expect(changed.status).toBe(200);

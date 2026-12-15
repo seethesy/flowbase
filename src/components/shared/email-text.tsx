@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import "./email-text.css";
 
-// FLOW-749: an email address on a record page. It stays on one line, cut with
+// An email address on a record page. It stays on one line, cut with
 // "…" when it is too long for its box, so it never breaks mid-word; the whole
 // address shows on hover, and the copy button puts it on the clipboard.
 export function EmailText({ email }: { email: string | null | undefined }) {

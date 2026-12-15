@@ -1,4 +1,4 @@
-/* FLOW-612: a BEO's Status bubble, in the pipeline's colors. */
+/* A BEO's Status bubble, in the pipeline's colors. */
 .status-pill--beo-working_on { --status-bg: var(--status-p_creation-bg); --status-fg: var(--status-p_creation-fg); }
 .status-pill--beo-pending_approval { --status-bg: var(--status-negotiation-bg); --status-fg: var(--status-negotiation-fg); }
 .status-pill--beo-approved { --status-bg: var(--progress-done-bg); --status-fg: var(--progress-done-fg); }

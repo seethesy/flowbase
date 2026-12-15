@@ -34,14 +34,14 @@ import { setNavLayoutPreview, setNavShowingEverything } from "./navigation";
 import { record, redo as redoStep, resetHistory, startHistory, undo as undoStep, type History } from "./live-edit/edit-history";
 import { editorFitsWindow } from "./live-edit/editor-width";
 
-// Admin live text editing (FLOW-240). Every built-in string on a screen is a
+// Admin live text editing. Every built-in string on a screen is a
 // <T id="area.screen.element">Default text</T> (or useCopy for an input
 // placeholder). The admin's saved wording comes from GET /api/copy; with none,
 // or before it loads, or outside the providers (unit tests), the default shows.
 // Key convention: docs/live-text-editing.md.
 
 export const COPY_QUERY_KEY = ["ui-copy"] as const;
-// A page's saved layout (FLOW-253).
+// A page's saved layout.
 export const layoutQueryKey = (pageKey: string) => ["ui-layout", pageKey] as const;
 const COPY_STALE_MS = 30 * 60_000;
 
@@ -49,7 +49,7 @@ export const COPY_ORPHANS_QUERY_KEY = ["ui-copy-orphans"] as const;
 
 export const copyApi = {
   list: () => request(copyOverridesSchema, "/api/copy"),
-  // Saved edits that no longer match a screen (FLOW-277).
+  // Saved edits that no longer match a screen.
   orphans: () => request(orphansSchema, "/api/copy/orphans"),
   resolveOrphan: (action: OrphanAction) => request(z.null(), "/api/copy/orphans", "POST", action),
   save: (edits: { key: string; text: string; placeholders: string[] }[]) =>
@@ -60,7 +60,7 @@ export const copyApi = {
 
 // A pending edit: new text, or null to reset to the default on Save.
 export type PendingEdit = { text: string | null; defaultText: string; placeholders: string[] };
-// A plural's two keys (FLOW-457): the editor shows both forms side by side.
+// A plural's two keys: the editor shows both forms side by side.
 export type PluralForms = { one: { id: string; defaultText: string }; other: { id: string; defaultText: string } };
 export type EditorTarget = {
   id: string;
@@ -68,14 +68,14 @@ export type EditorTarget = {
   placeholders: string[];
   anchor: HTMLElement;
   plural?: PluralForms;
-  // FLOW-464: deletes this wording from the current page (static text on a
+  // Deletes this wording from the current page (static text on a
   // page grid, not a control's words); the editor offers "Delete text".
   remove?: (deleted: { at: string; by: string; name: string }) => void;
-  // FLOW-525: a key typed on the selected text, added at the end (Q2 A).
+  // A key typed on the selected text, added at the end.
   append?: string;
 };
 
-// FLOW-525: inside the page, a double click on words opens the wording editor
+// Inside the page, a double click on words opens the wording editor
 // (a single click selects); outside it (the sidebar, section tabs, a drawer)
 // a single click still does. The page is the live-edit zoom's content.
 export const EDIT_PAGE_SCOPE = ".page-zoom";
@@ -87,25 +87,25 @@ export const appendOnOpen = new WeakMap<Event, string>();
 type LiveEdit = {
   overrides: CopyOverrides;
   canEdit: boolean;
-  // Admin live layout editing (FLOW-253) shares the session: one pencil, one
+  // Admin live layout editing shares the session: one pencil, one
   // Save and Cancel, one leave-page guard.
   canEditLayout: boolean;
   // Unsaved page layouts by page key; null resets the page to its code default.
   layoutPending: Record<string, LayoutDoc | null>;
   stageLayout: (pageKey: string, layout: LayoutDoc | null | undefined) => void;
-  // Which roles see each sidebar heading and tab (FLOW-284), changed from the
+  // Which roles see each sidebar heading and tab, changed from the
   // "Who sees this" popovers; null when unchanged. Saved with the same Save.
   navPending: NavHidden | null;
   stageNav: (hidden: NavHidden | null) => void;
-  // The arrangement of headings and tabs (FLOW-405), changed in live edit;
+  // The arrangement of headings and tabs, changed in live edit;
   // null when unchanged. Saved with the same Save.
   navLayoutPending: NavLayoutDoc | null;
   stageNavLayout: (doc: NavLayoutDoc | null) => void;
-  // The Admin's saved colors (FLOW-456), changed from any color control; null
+  // The Admin's saved colors, changed from any color control; null
   // when unchanged. Saved with the same Save.
   palettePending: string[] | null;
   stagePalette: (colors: string[] | null) => void;
-  // FLOW-593: the app defaults every page's Page defaults start from, kept
+  // The app defaults every page's Page defaults start from, kept
   // with the saved colors; null when unchanged. Saved with the same Save.
   appDefaultsPending: PageDefaults | null;
   stageAppDefaults: (defaults: PageDefaults | null) => void;
@@ -118,16 +118,16 @@ type LiveEdit = {
   stage: (id: string, text: string | null, defaultText: string, placeholders: string[]) => void;
   save: () => Promise<void>;
   cancel: () => void;
-  // FLOW-455: every staged change above can be undone and redone until Save.
+  // Every staged change above can be undone and redone until Save.
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
   canRedo: boolean;
-  // FLOW-455 "Preview as…": the pages as this role sees them, edit chrome
+  // "Preview as…": the pages as this role sees them, edit chrome
   // off, until the Admin goes back to editing. Null while editing.
   previewRole: string | null;
   setPreviewRole: (role: string | null) => void;
-  // FLOW-468: everything staged now, and picking up a recovered draft.
+  // Everything staged now, and picking up a recovered draft.
   staged: Staged;
   restore: (staged: Staged) => void;
 };
@@ -175,14 +175,14 @@ export function pendingProblems(pending: Record<string, PendingEdit>) {
   });
 }
 
-// Pages with an organizer that has no title (FLOW-582 AC1): the server refuses them.
+// Pages with an organizer that has no title: the server refuses them.
 export function layoutTitleProblems(layouts: Record<string, LayoutDoc | null>) {
   return Object.entries(layouts).flatMap(([pageKey, doc]) =>
     doc?.blocks.some((block) => block.kind === "card" && !block.card.title.trim()) ? [{ pageKey }] : [],
   );
 }
 
-// Blocks and boxes whose text and background colors are too close (FLOW-253 AC8).
+// Blocks and boxes whose text and background colors are too close.
 export function layoutStyleProblems(layouts: Record<string, LayoutDoc | null>) {
   return Object.entries(layouts).flatMap(([pageKey, doc]) => {
     if (!doc) return [];
@@ -192,7 +192,7 @@ export function layoutStyleProblems(layouts: Record<string, LayoutDoc | null>) {
         block.kind === "card" && block.card.display.type === "boxes" ? block.card.display.boxes.map((box) => box.style) : [],
       ),
       ...Object.values(doc.fieldBoxes).flatMap((card) => card.boxes.map((box) => box.style)),
-      // Headings and row items (buttons, FLOW-460) too: the server refuses them.
+      // Headings and row items (buttons) too: the server refuses them.
       ...Object.values(doc.headers ?? {}).map((header) => header.style),
       ...Object.values(doc.rows ?? {}).flatMap((row) => [row.style, ...Object.values(row.items ?? {}).map((item) => item.style)]),
     ];
@@ -217,19 +217,19 @@ export const pendingCount = (
   (live.palettePending ? 1 : 0) +
   (live.appDefaultsPending ? 1 : 0);
 
-// Everything staged in a live-edit session (FLOW-455 undoes and redoes it).
+// Everything staged in a live-edit session (Undo and Redo walk it).
 export type Staged = {
   pending: Record<string, PendingEdit>;
   layoutPending: Record<string, LayoutDoc | null>;
   navPending: NavHidden | null;
   navLayoutPending: NavLayoutDoc | null;
   palettePending: string[] | null;
-  // FLOW-593 (absent in drafts kept before it).
+  // Page defaults (absent in older drafts).
   appDefaultsPending?: PageDefaults | null;
 };
 const noEdits: Staged = { pending: {}, layoutPending: {}, navPending: null, navLayoutPending: null, palettePending: null };
 
-// FLOW-468: where this device keeps an Admin's unsaved live edits
+// Where this device keeps an Admin's unsaved live edits
 // (live-edit/edit-draft.ts). Save and Cancel clear it.
 export const draftKey = (userId: string) => `flowbase.live-edit-draft.${userId}`;
 const clearDraft = (userId: string | null | undefined) => {
@@ -262,7 +262,7 @@ export function CopyProvider({
   const [editing, setEditingState] = useState(false);
   const [target, setTarget] = useState<EditorTarget | null>(null);
   const [previewRole, setPreviewRole] = useState<string | null>(null);
-  // Everything staged in this session, with its undo history (FLOW-455).
+  // Everything staged in this session, with its undo history.
   const [history, setHistory] = useState<History<Staged>>(() => startHistory(noEdits));
   const { pending, layoutPending, navPending, navLayoutPending, palettePending } = history.present;
   const appDefaultsPending = history.present.appDefaultsPending ?? null;
@@ -287,8 +287,8 @@ export function CopyProvider({
     change("palette", (staged) => (staged.palettePending === colors ? staged : { ...staged, palettePending: colors })), [change]);
   const stageAppDefaults = useCallback((defaults: PageDefaults | null) =>
     change("app-defaults", (staged) => ((staged.appDefaultsPending ?? null) === defaults ? staged : { ...staged, appDefaultsPending: defaults })), [change]);
-  // The sidebar and tabs preview a staged arrangement (FLOW-405); live edit
-  // shows every heading and tab, hidden ones dimmed (FLOW-406).
+  // The sidebar and tabs preview a staged arrangement; live edit
+  // shows every heading and tab, hidden ones dimmed.
   const showing = editing && canEdit && !previewRole;
   useEffect(() => setNavLayoutPreview(navLayoutPending ?? undefined), [navLayoutPending]);
   useEffect(() => setNavShowingEverything(showing), [showing]);
@@ -401,7 +401,7 @@ export function CopyProvider({
 }
 
 // A saved override written for an older default whose {placeholders} have
-// since changed (FLOW-277): it would show "{oldname}" or leave a value out, so
+// since changed: it would show "{oldname}" or leave a value out, so
 // the default shows until the Admin updates it.
 export function staleOverride(overrides: CopyOverrides, id: string, defaultText: string): boolean {
   const saved = overrides[id];
@@ -417,7 +417,7 @@ export function copyText(live: LiveEdit, id: string, defaultText: string) {
   return live.overrides[id] ?? defaultText;
 }
 
-// FLOW-731: the words a heading shows now, for comparing two headings (a page
+// The words a heading shows now, for comparing two headings (a page
 // name and its title): a <T> as currently worded, other nodes as their text.
 export function shownText(live: LiveEdit, node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -439,7 +439,7 @@ function interpolate(text: string, values?: Record<string, ReactNode>): ReactNod
   );
 }
 
-// Words that keep their own rules (FLOW-464): a control's words (buttons,
+// Words that keep their own rules: a control's words (buttons,
 // links, tabs, inputs and their labels), a status pill, a table's header row
 // (hidden from the table's inspector) and a heading with its own Delete heading.
 const NOT_DELETABLE =
@@ -456,19 +456,19 @@ export function T({
   id: string;
   values?: Record<string, ReactNode>;
   children: string;
-  // Set by <Plural>: the editor shows both forms (FLOW-457).
+  // Set by <Plural>: the editor shows both forms.
   plural?: PluralForms;
 }) {
   const live = useLiveEdit();
   const layout = usePageLayoutContext();
   const text = copyText(live, id, children);
-  // FLOW-464: wording the Admin deleted from this page shows nothing here.
+  // Wording the Admin deleted from this page shows nothing here.
   const gone = layout?.doc?.texts?.[id];
   if (gone && (gone.deleted || gone.removed)) return null;
   const content = interpolate(text, values);
-  // Previewing as a role (FLOW-455): the words read as they will, not editable.
+  // Previewing as a role: the words read as they will, not editable.
   if (!live.editing || live.previewRole) return <>{content}</>;
-  // The Words panel (FLOW-466) shows each changed text's original.
+  // The Words panel shows each changed text's original.
   copyDefaults.set(id, children);
   const edited = text !== children;
   const stale = !live.pending[id] && staleOverride(live.overrides, id, children);
@@ -491,7 +491,7 @@ export function T({
     });
   };
   const onClick = (event: MouseEvent<HTMLSpanElement>) => {
-    // On the page a click selects (FLOW-525); the editor opens on a double click.
+    // On the page a click selects; the editor opens on a double click.
     if (inPage(event.currentTarget)) return;
     open(event);
   };
@@ -554,7 +554,7 @@ export function useCopy(id: string, defaultText: string, values?: Record<string,
     .join("");
 }
 
-// A display label a screen takes from a constant map (FLOW-257), e.g. a status
+// A display label a screen takes from a constant map, e.g. a status
 // label. The key is `<id>.<value slug>`, so one map shares its keys on every
 // screen: <LabelT id="labels.task-status" value={task.status}>{taskStatusLabels[task.status]}</LabelT>.
 export function LabelT({ id, value, children }: { id: string; value: string; children: string }) {

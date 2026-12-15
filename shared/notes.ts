@@ -4,7 +4,7 @@ import { roleKeyOf, roleKeySchema, type Actor } from "./access";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
 
-// Notes docs (FLOW-355/356): one notes system. Every Note placed in live edit
+// Notes docs: one notes system. Every Note placed in live edit
 // (a page block or a card box) is a notes doc people read and edit from the
 // page in normal mode, and the Notes tab on Staffing, Marketing and Documents
 // lists them all. Everyone who can see the page reads a doc; its edit roles
@@ -28,7 +28,7 @@ export type NoteEditRoles = z.infer<typeof noteEditRolesSchema>;
 export const mayEditNote = (actor: Actor, editRoles: string[] | null) =>
   actor.role === "admin" || editRoles === null || editRoles.includes(roleKeyOf(actor));
 
-// Who may edit a new notes doc (Ash, 2026-12-01): Admin, Technical and Sales
+// Who may edit a new notes doc: Admin, Technical and Sales
 // Manager. Only an Admin changes a doc's edit roles, in live edit.
 export const defaultNoteEditRoles = ["admin", "technical", "sales_manager"];
 export const mayChangeNoteAccess = (actor: Actor) => actor.role === "admin";
@@ -51,7 +51,7 @@ export const noteDocSchema = noteDocSummarySchema.extend({ content: noteContentS
 export type NoteDoc = z.infer<typeof noteDocSchema>;
 
 export const noteCreateSchema = z.object({ title: noteTitleSchema }).strict();
-// A body save, version-checked (the stale-save warning, AC5). `force` saves
+// A body save, version-checked (the stale-save warning). `force` saves
 // over a newer version after the person chose Overwrite.
 export const noteSaveSchema = z
   .object({ content: noteContentSchema, updatedAt: timestamp, force: z.boolean().optional() })
@@ -66,7 +66,7 @@ export type NoteSource = z.infer<typeof noteSourceSchema>;
 export const noteSourceKey = (pageKey: string, itemId: string) => `${pageKey}:${itemId}`;
 
 export const emptyNote = (): JSONContent => ({ type: "doc", content: [{ type: "paragraph" }] });
-// A static note's text as a doc: one paragraph per line (AC3).
+// A static note's text as a doc: one paragraph per line.
 export const noteFromText = (value: string): JSONContent => ({
   type: "doc",
   content: value.split("\n").map((line) => (line ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" })),

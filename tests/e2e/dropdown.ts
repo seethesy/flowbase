@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-// FLOW-259: screens use the shared Dropdown, not a native select, so Playwright's
+// Screens use the shared Dropdown, not a native select, so Playwright's
 // selectOption doesn't apply. choose() opens the dropdown and clicks the option,
 // matched by value (data-value) or by its label, like selectOption. An array sets
 // exactly those options on a multiple dropdown. The list is in a portal on the page.

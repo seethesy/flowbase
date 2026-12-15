@@ -26,10 +26,10 @@ import { optimistic } from "../../app/optimistic";
 import { confirmInternalSwitch } from "../events/record-confirm";
 import { PersonPicker } from "./person-picker";
 
-// Staffing › Schedule's List view (FLOW-617): one row per event with Date, Event
+// Staffing › Schedule's List view: one row per event with Date, Event
 // (name and phases), Staff (roles: person and time) and Notes. It opens in a
-// read-only View (FLOW-663) where events and people are record bubbles; with a
-// person chosen, View shows only their shifts (FLOW-664). Edit is today's
+// read-only View where events and people are record bubbles; with a
+// person chosen, View shows only their shifts. Edit is today's
 // sheet: every change saves on its own, and rows are selected on their date
 // cells (click, drag, Shift-click) for Delete rows, which moves the events to
 // Deleted records.
@@ -38,7 +38,7 @@ const today = () => utcToBusinessTime(new Date()).date;
 const ALL = "all";
 
 // A text box that saves when it loses focus (or on Enter, for one line). A
-// growing box (FLOW-661) wraps its text and grows instead of cutting it off or
+// growing box wraps its text and grows instead of cutting it off or
 // scrolling; `fillRow` also makes it as tall as its row.
 export function SaveOnBlur({ value, onSave, multiline, grow, fillRow, autoFocus, ...props }: {
   value: string;
@@ -75,7 +75,7 @@ export function SaveOnBlur({ value, onSave, multiline, grow, fillRow, autoFocus,
       onChange={(event) => setText(event.target.value)} onBlur={save} onKeyDown={onKeyDown} />;
 }
 
-// FLOW-675: a role whose person can't work (all or part of) its time.
+// A role whose person can't work (all or part of) its time.
 export function UnavailableBadge({ availability, role, date }: {
   availability: AvailabilityData; role: Pick<SheetRole, "assigneeId" | "time">; date: string;
 }) {
@@ -86,10 +86,10 @@ export function UnavailableBadge({ availability, role, date }: {
 }
 
 // What a role line saves: its position, person (a staff member by id, or typed
-// text; "" is No one yet), time or note (FLOW-773).
+// text; "" is No one yet), time or note.
 export type RoleInput = { position?: string; person?: string; assigneeId?: string; time?: string; note?: string };
 
-// A role as the change leaves it, shown at once (FLOW-669); the server's row
+// A role as the change leaves it, shown at once; the server's row
 // then takes its place.
 export function roleAfter(role: SheetRole, input: RoleInput, staff: SchedulePerson[]): SheetRole {
   return {
@@ -105,7 +105,7 @@ export function roleAfter(role: SheetRole, input: RoleInput, staff: SchedulePers
   };
 }
 
-// FLOW-773: the position's note in Edit: + Note opens a one-line box under the
+// The position's note in Edit: + Note opens a one-line box under the
 // role, which saves on blur or Enter; a role with a note shows its box, and
 // emptying it removes the note.
 function RoleNote({ note, onSave }: { note: string; onSave: (note: string) => void }) {
@@ -128,11 +128,11 @@ function RoleNote({ note, onSave }: { note: string; onSave: (note: string) => vo
 
 export function RoleLine({ role, positions, roleChars, highlighted, people, onSave, onRemove }: {
   role: SheetRole;
-  // FLOW-774: who the person picker offers; with availability (FLOW-675) they
+  // Who the person picker offers; with availability they
   // come grouped by who can work the role.
   people: { staff: SchedulePerson[]; availability?: AvailabilityData; date: string };
   positions: { value: string; label: string }[];
-  // The longest role name, so every role box shows it in full (FLOW-661).
+  // The longest role name, so every role box shows it in full.
   roleChars: number;
   highlighted: boolean;
   onSave: (input: RoleInput) => void;
@@ -173,7 +173,7 @@ function SheetRow({ event, index, selected, focus, staff, availability, person, 
   roleChars: number;
   onSelect: (index: number, event: MouseEvent) => void;
   onDragSelect: (index: number) => void;
-  // FLOW-669: `shown` is the row as the change leaves it, shown at once.
+  // `shown` is the row as the change leaves it, shown at once.
   onChange: (save: () => Promise<SheetEvent>, shown?: (event: SheetEvent) => SheetEvent) => void;
 }) {
   const settings = useBusinessSettings();
@@ -190,7 +190,7 @@ function SheetRow({ event, index, selected, focus, staff, availability, person, 
     <tr className={selected ? "is-selected" : undefined} data-event-id={event.id} aria-selected={selected}>
       <td className="sheet-date" onMouseDown={(mouse) => { if ((mouse.target as HTMLElement).tagName !== "INPUT") onSelect(index, mouse); }}
         onMouseEnter={() => onDragSelect(index)}>
-        {/* FLOW-726: every row shows its own date, the same rule as View. */}
+        {/* every row shows its own date, the same rule as View. */}
         <span className="sheet-day">{formatBusinessWeekdayDate(event.date)}</span>
         <input type="date" aria-label="Date" value={event.date}
           onChange={(change) => change.target.value && change.target.value !== event.date &&
@@ -254,23 +254,23 @@ function SheetRow({ event, index, selected, focus, staff, availability, person, 
 }
 
 // ---------------------------------------------------------------------------
-// View (FLOW-663): the same rows with no inputs. Text wraps, notes show in full,
+// View: the same rows with no inputs. Text wraps, notes show in full,
 // phases are plain lines; events and people linked to a user are bubbles.
 
-// FLOW-772: the person stays on one line, cut off with "…" (whole on hover).
+// The person stays on one line, cut off with "…" (whole on hover).
 export function PersonOnRole({ role }: { role: SheetRole }) {
   if (role.assigneeId) return <RecordBubble kind="person" id={role.assigneeId} oneLine>{role.name}</RecordBubble>;
   if (role.personName) return <span className="sheet-view-typed" title={role.personName}>{role.personName}</span>;
   return <span className="sheet-no-one"><T id="staffing-sheet.role.no-one">No one yet</T></span>;
 }
 
-// FLOW-773: a position's note in View, a muted line under the role that wraps.
+// A position's note in View, a muted line under the role that wraps.
 export function RoleNoteLine({ note }: { note: string }) {
   if (!note) return null;
   return <span className="sheet-view-note"><span aria-hidden="true">↳ </span>{note}</span>;
 }
 
-// FLOW-772: a role's text on one line, cut off with "…" when it doesn't fit;
+// A role's text on one line, cut off with "…" when it doesn't fit;
 // the whole text shows on hover and stays in the page for screen readers.
 function OneLine({ className, text }: { className: string; text: string }) {
   return <span className={className} title={text || undefined}>{text}</span>;
@@ -310,7 +310,7 @@ function ViewRow({ event, focused, availability }: { event: SheetEvent; focused:
   );
 }
 
-// FLOW-726: the Staff column's header names its three parts, Role, Person and
+// The Staff column's header names its three parts, Role, Person and
 // Time, laid out like the role lines below them (`className` is their line's).
 function StaffHeads({ className, roleChars }: { className: string; roleChars?: number }) {
   return (
@@ -342,7 +342,7 @@ function ViewTable({ rows, focusedId, availability }: { rows: SheetEvent[]; focu
   );
 }
 
-// FLOW-664: one person's shifts, one row per event they work: Date, Event, their
+// One person's shifts, one row per event they work: Date, Event, their
 // Role and time (two roles on one event share the row) and the event's Notes.
 // No phases and no other staff.
 export function personShifts(events: SheetEvent[], person: SchedulePerson) {
@@ -387,7 +387,7 @@ function PersonTable({ shifts }: { shifts: ReturnType<typeof personShifts> }) {
   );
 }
 
-// The bar above the sheet while editing (FLOW-663), with + Add event and Delete rows.
+// The bar above the sheet while editing, with + Add event and Delete rows.
 function EditingBar({ children }: { children: ReactNode }) {
   return (
     <div className="schedule-editing-bar" role="region" aria-label="Editing the schedule">
@@ -398,7 +398,7 @@ function EditingBar({ children }: { children: ReactNode }) {
   );
 }
 
-// `focusEventId` (FLOW-668: the event page's Open in Schedule) scrolls that
+// `focusEventId` (the event page's Open in Schedule) scrolls that
 // event's row into view and marks it; a past event turns on Show past first.
 export function StaffingSheet({ editing = false, focusEventId }: { editing?: boolean; focusEventId?: string }) {
   const [past, setPast] = useState(false);
@@ -443,14 +443,14 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
   const person = data.staff.find((member) => member.id === personId) ?? null;
   const rows = person ? data.events.filter((event) => event.roles.some((role) => roleIsFor(role, person))) : data.events;
   const mine = person && !editing ? personShifts(data.events, person) : null;
-  // FLOW-661: every role box fits the longest role on the sheet.
+  // Every role box fits the longest role on the sheet.
   const roleChars = Math.max(0, ...data.events.flatMap((event) => event.roles.map((role) => role.position.length)));
   // View with a person: one shift per event they work; Edit: their roles.
   const shifts = mine ? mine.length
     : person ? rows.flatMap((event) => event.roles).filter((role) => roleIsFor(role, person)).length
     : data.events.reduce((sum, event) => sum + event.roles.length, 0);
   // The other schedule screens (My shifts, the Grid) load again when next shown;
-  // this sheet already holds the change, so it isn't fetched again (FLOW-669).
+  // this sheet already holds the change, so it isn't fetched again.
   const sheetKey = ["schedule", "sheet", past];
   const refresh = () => void queryClient.invalidateQueries({
     queryKey: ["schedule"],
@@ -460,7 +460,7 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
     const current = cached as Sheet;
     return { ...current, events: current.events.map((event) => (event.id === id ? change(event) : event)) };
   };
-  // FLOW-669: a change shows at once when `shown` says how; the server's row then
+  // A change shows at once when `shown` says how; the server's row then
   // takes its place. Saves for the same row wait for each other.
   const change = async (id: string, save: () => Promise<SheetEvent>, shown?: (event: SheetEvent) => SheetEvent) => {
     setError("");
@@ -559,7 +559,7 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
       ) : !editing ? (
         <ViewTable rows={rows} focusedId={focusedRow} availability={data} />
       ) : (
-        // FLOW-751: named Staffing sheet in Edit too, as in View.
+        // Named Staffing sheet in Edit too, as in View.
         <table className="sheet-table sheet-table--edit" aria-label="Staffing sheet">
           <thead>
             <tr>

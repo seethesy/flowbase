@@ -1,6 +1,6 @@
 ## Messages
 
-Staff chat inside the app (FLOW-802 server, FLOW-803 page, FLOW-804 announcements; `shared/messages.ts`, `worker/records/home/messages.ts`, `worker/routes/home/messages.ts`, `src/features/home/messages.tsx`). Every active user with an account may message any other (`messages.use`, in every role). Three kinds of conversation share the `conversations`, `conversation_members` and `chat_messages` tables (migration 0180):
+Staff chat inside the app (server, page, announcements; `shared/messages.ts`, `worker/records/home/messages.ts`, `worker/routes/home/messages.ts`, `src/features/home/messages.tsx`). Every active user with an account may message any other (`messages.use`, in every role). Three kinds of conversation share the `conversations`, `conversation_members` and `chat_messages` tables (migration 0180):
 
 - **Direct:** two people, found again by its `direct_key` (the two user ids sorted), so the same pair always lands in the same chat. A deactivated person or yourself is refused (400).
 - **Group:** a name and members. The creator or an Admin adds and removes people; anyone may leave. Someone added later sees only what is sent from then on (`joined_at`); someone who left or was removed keeps what they saw but gets nothing new (`left_at`). Quick picks by role, by position and "Working <weekday date>" (the people with a slot on a shift that business day, from the next day with shifts) are expanded when the group is created; the group does not follow later role changes.

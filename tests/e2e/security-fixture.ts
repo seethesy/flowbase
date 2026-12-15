@@ -2,7 +2,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 export { expect, chromium } from "@playwright/test";
 export type { Page } from "@playwright/test";
 
-// FLOW-640: covers the initial page, popups and pages opened by a spec.
+// Covers the initial page, popups and pages opened by a spec.
 export const test = base.extend<{ csp: void }>({
   csp: [async ({ context }, use) => {
     const failures: string[] = [];

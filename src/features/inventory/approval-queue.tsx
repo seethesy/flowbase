@@ -11,12 +11,12 @@ import { promptDialog } from "../../components/shared/dialog";
 import { T } from "../../app/copy";
 import { OrderTabs } from "./inventory-screen";
 
-// Inventory › Order › Approvals (FLOW-724): the requests waiting for the viewer's
+// Inventory › Order › Approvals: the requests waiting for the viewer's
 // decision as a table (Request, From, Sent, Record, Approve / Reject), with an
 // empty state when nothing waits. Reject asks why in a dialog.
 export function ApprovalQueue() {
   const queue = useResource(["approval-queue"], () => allPages(approvalsApi.list));
-  // FLOW-513: "Edit, then approve": the approver's values by request and field.
+  // "Edit, then approve": the approver's values by request and field.
   const [editing, setEditing] = useState<Record<string, Record<string, string>>>({});
   const [error, setError] = useState("");
   const decide = async (approval: ApprovalRequest, decision: "approve" | "reject") => {
@@ -102,7 +102,7 @@ function ApprovalRow({ approval, edited, onEdit, onDecide }: {
         <Button variant="outline" onClick={() => onDecide("reject")}><T id="approval-queue.approval-queue.reject">Reject</T></Button>
       </div>}</td>
     </tr>
-    {/* FLOW-513: a staff member's proposal title and bio, Now | Requested, under its row. */}
+    {/* a staff member's proposal title and bio, Now | Requested, under its row. */}
     {bio && <tr className="approval-queue-detail">
       <td colSpan={5}>
         <table className="approval-compare" aria-label={`Changes in ${approval.summary}`}>

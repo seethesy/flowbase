@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { STALE_CODE } from "../../shared/schema-primitives";
 import { ApiRequestError } from "../services/core";
 
-// A save refused because the record changed since the form loaded it (FLOW-186).
+// A save refused because the record changed since the form loaded it.
 export const isStale = (error: unknown) =>
   error instanceof ApiRequestError && error.code === STALE_CODE;
 

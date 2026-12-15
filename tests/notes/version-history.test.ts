@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupSittings, sittingTime, type VersionRow } from "../../shared/version-history";
 
-// Note History (FLOW-812): saves grouped into sittings. Rows come newest
+// Note History: saves grouped into sittings. Rows come newest
 // first, as the history reads them. Synthetic people only.
 
 const ana = "a8120000-0000-4000-8000-000000000001";
@@ -12,8 +12,8 @@ const row = (at: string, actorId: string, kind: VersionRow["kind"] = "edit", ext
   at, actorId, actorName: actorId === ana ? "Ana" : "Ben", kind, ...extra,
 });
 
-describe("groupSittings (FLOW-812)", () => {
-  it("joins one person's saves with gaps of 30 minutes or less into one entry (AC1)", () => {
+describe("groupSittings", () => {
+  it("joins one person's saves with gaps of 30 minutes or less into one entry", () => {
     const rows = [
       row("2026-12-11T16:50:00.000Z", ben),
       row("2026-12-11T16:40:00.000Z", ana),

@@ -1,4 +1,4 @@
-/* Availability card and its dialogs (FLOW-673/674). */
+/* Availability card and its dialogs. */
 .availability-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 /* Usual week and Unavailable sit side by side only when each gets room for its
    table; a narrower card stacks them, and a table that still doesn't fit

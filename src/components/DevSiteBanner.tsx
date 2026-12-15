@@ -4,7 +4,7 @@ import { queryClient } from "../app/queryClient";
 import { T } from "../app/copy";
 import "./dev-site-banner.css";
 
-// FLOW-797: a thin bar on the dev site (DEV_SITE var on the flowbase-dev
+// A thin bar on the dev site (DEV_SITE var on the flowbase-dev
 // Worker, read through /api/auth/config) so nobody mistakes it for production.
 // It shows on the sign-in screen too; production never shows it.
 export function DevSiteBanner() {

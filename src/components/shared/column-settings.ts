@@ -1,7 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { COLUMN_WIDTHS, type ColumnConfig } from "../../../shared/layout";
 
-// FLOW-766: a column's saved settings (its header, width, alignment and long
+// A column's saved settings (its header, width, alignment and long
 // text) applied to the column a table draws. A setting left out keeps the
 // code's own: a code column's default width stays its Auto.
 export function withColumnSettings<Row>(column: ColumnDef<Row, unknown>, config: ColumnConfig | undefined): ColumnDef<Row, unknown> {

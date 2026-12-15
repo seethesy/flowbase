@@ -2,7 +2,7 @@ import type { BeoArea } from "../../../shared/beo";
 import { useResource } from "../../app/useResource";
 import { attachmentsApi } from "../../services/attachments";
 
-// One BEO area's photos in the given attachment groups (FLOW-361): the Setup/Decor
+// One BEO area's photos in the given attachment groups: the Setup/Decor
 // list's reference photos, the Layout's annotated plan, Photos of space.
 export function AreaPhotos({ area, groups, className = "beo-print-image" }: { area: BeoArea; groups: readonly string[]; className?: string }) {
   const files = useResource(["attachments", "beo_area", area.id], () => attachmentsApi.list("beo_area", area.id));

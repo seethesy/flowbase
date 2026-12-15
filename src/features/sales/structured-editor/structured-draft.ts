@@ -1,7 +1,7 @@
 import { structuredDocumentSchema, type StructuredDocument } from "../../../../shared/structured-document";
 
-// FLOW-517: the structured editor's work kept on this device after each change
-// (as FLOW-401's local draft), per user, proposal and version ("new" for a
+// The structured editor's work kept on this device after each change
+// (like the Word editor's local draft), per user, proposal and version ("new" for a
 // fresh document). Storage can be full or blocked; then nothing is kept.
 export type StructuredDraft = { savedAt: string; document: StructuredDocument };
 

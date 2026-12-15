@@ -12,13 +12,13 @@ import { defaultBoxGrid } from "../../../shared/page-grid";
 import { editEvent, eventBasics, saveEvent } from "../event-page";
 import { pickSalespeople } from "../salespeople-picker";
 
-// batch-event-fixes on the real Worker and database:
-// - FLOW-666: Salesperson, Production Lead and Assistants change in Event
+// Event fixes on the real Worker and database:
+// - Salesperson, Production Lead and Assistants change in Event
 //   details' Edit (default and saved layouts); a Salesperson sees the
 //   salesperson read-only; the Operations lead section names the person.
-// - FLOW-667: Archive is back in the event page's More menu and as an Events
+// - Archive is back in the event page's More menu and as an Events
 //   table column; Archive and Lost ask first, and Lost needs no reason.
-// (FLOW-602/666's search, audit and clear: event-page-batch.spec.ts.)
+// (search, audit and clear: event-page-batch.spec.ts.)
 
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const kitchenLead = seedUsers.find((user) => user.role === "kitchen_lead")!;
@@ -27,7 +27,7 @@ const eventRow = async (id = fallGala().id) => (await browserDb((db) => db.selec
 // The seeded salesperson, renamed so the pickers can be searched by name.
 const nameSalesperson = () => browserDb((db) => db.update(s.users).set({ name: "Jordan Ellis" }).where(eq(s.users.id, salesperson.id)));
 
-test("FLOW-666 AC2, FLOW-694: with a saved Event details layout the page's Edit changes the salesperson, shown in its box", async ({ page }) => {
+test("with a saved Event details layout the page's Edit changes the salesperson, shown in its box", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await nameSalesperson();
@@ -41,10 +41,10 @@ test("FLOW-666 AC2, FLOW-694: with a saved Event details layout the page's Edit 
   await page.reload();
   const card = page.locator('[data-field-card="event-facts"]').first();
   await expect(card.locator('[data-box-id]')).toHaveCount(4);
-  // FLOW-694: no card Edit; the salesperson is picked in the line under the name.
+  // No card Edit; the salesperson is picked in the line under the name.
   await expect(viewBlock(page, "events.detail", "event-details").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await editEvent(page);
-  // FLOW-794: the Salespeople picker.
+  // The Salespeople picker.
   await pickSalespeople(eventBasics(page), ["Jordan Ellis"]);
   await saveEvent(page);
   await expect.poll(async () => (await eventRow()).assignedSalespersonId).toBe(salesperson.id);
@@ -52,7 +52,7 @@ test("FLOW-666 AC2, FLOW-694: with a saved Event details layout the page's Edit 
   await expect(card).toContainText("Jordan Ellis");
 });
 
-test("FLOW-666 AC6: Production Lead and Assistants change in Event details and show on the BEO", async ({ page }) => {
+test("Production Lead and Assistants change in Event details and show on the BEO", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const [beo] = await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }).returning());
@@ -72,12 +72,12 @@ test("FLOW-666 AC6: Production Lead and Assistants change in Event details and s
   }).toEqual([kitchenLead.id, [staffer.id]]);
   await expect(details).toContainText(kitchenLead.name);
   await expect(details).toContainText(staffer.name);
-  // The BEO reads the same data (unchanged by FLOW-666).
+  // The BEO reads the same data.
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   await expect(page.locator('[data-block-id="beo-facts"]')).toContainText(kitchenLead.name);
 });
 
-databaseTest("FLOW-666 AC3: a Salesperson sees their salesperson read-only in Edit", async ({ page }) => {
+databaseTest("a Salesperson sees their salesperson read-only in Edit", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: salesperson.id }] });
   await nameSalesperson();
   await mockBrowserAuth(page, { userId: salesperson.id });
@@ -88,7 +88,7 @@ databaseTest("FLOW-666 AC3: a Salesperson sees their salesperson read-only in Ed
   await expect(eventBasics(page)).toContainText("Jordan Ellis");
 });
 
-test("FLOW-666 AC5: the Operations lead section names the salesperson and assigns with the picker", async ({ page }) => {
+test("the Operations lead section names the salesperson and assigns with the picker", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await nameSalesperson();
@@ -102,7 +102,7 @@ test("FLOW-666 AC5: the Operations lead section names the salesperson and assign
   await expect.poll(async () => (await eventRow(maya.id)).assignedSalespersonId).toBe(salesperson.id);
 });
 
-test("FLOW-667 AC1: More › Archive on the event page asks first, archives, then offers Restore", async ({ page }) => {
+test("More › Archive on the event page asks first, archives, then offers Restore", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -125,7 +125,7 @@ test("FLOW-667 AC1: More › Archive on the event page asks first, archives, the
   await expectNoCrowding(page.locator('[data-page-header="events.detail"]').first());
 });
 
-test("FLOW-667 AC2: the Admin adds the Archive column to Events › Overview; a row's Archive asks, archives and can be restored", async ({ page }) => {
+test("the Admin adds the Archive column to Events › Overview; a row's Archive asks, archives and can be restored", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const event = { ...fallGala(), date: "2026-09-17", startsAt: "2026-09-17T22:00:00.000Z" };
   await seedRecords({ clients: [juniper()], events: [event] });
@@ -150,7 +150,7 @@ test("FLOW-667 AC2: the Admin adds the Archive column to Events › Overview; a 
   await expect.poll(async () => (await eventRow()).archivedAt).toBeNull();
 });
 
-test("FLOW-667 AC3: Lost from the event page and the Operations page asks first; no reason is needed", async ({ page }) => {
+test("Lost from the event page and the Operations page asks first; no reason is needed", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const second = { ...fallGala(), id: "e0000000-0000-4000-8000-000000000667", title: "Spring social", status: "pitching" as const };
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pitching" }, second] });
@@ -180,7 +180,7 @@ test("FLOW-667 AC3: Lost from the event page and the Operations page asks first;
   }).toEqual(["lost", "Chose a smaller venue"]);
 });
 
-test("FLOW-667 AC3, AC4: Lost from the lead inbox and a client's Events table asks first, with no reason", async ({ page }) => {
+test("Lost from the lead inbox and a client's Events table asks first, with no reason", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await page.goto("/#/leads");
@@ -201,7 +201,7 @@ test("FLOW-667 AC3, AC4: Lost from the lead inbox and a client's Events table as
 });
 
 // The Event details card's Edit with the page editor open at 1280×800.
-test("FLOW-666: Event details' Edit inputs don't crowd with the editor open", async ({ page }) => {
+test("Event details' Edit inputs don't crowd with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);

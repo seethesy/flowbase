@@ -1,4 +1,4 @@
-// The few Google OAuth and Calendar API calls Flowbase makes (FLOW-268). Every
+// The few Google OAuth and Calendar API calls Flowbase makes. Every
 // call goes through `googleFetch`, which tests replace with a fake Google.
 // The Calendar API is free at this volume; nothing here needs a paid service.
 

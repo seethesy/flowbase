@@ -39,7 +39,7 @@ import { setStaffArchived, staffDeleteBlocked, staffDeleteName } from "../staff/
 import { getVendor, setVendorArchived } from "../inventory/vendors";
 import { getVenue, setVenueArchived } from "../sales/venues";
 
-// Bulk delete with Undo (FLOW-260, A1). Deleting runs each record's own archive
+// Bulk delete with Undo. Deleting runs each record's own archive
 // (its visibility, locking, audit and domain events) and opens a deletions row
 // that hides it from the Show archived lists. A record with linked data is
 // skipped with the reason. Restore re-runs the record's restore and closes the
@@ -52,7 +52,7 @@ type Entity = {
   // Why the record can't be deleted, or null.
   blocked?: (db: DbLike, actor: Actor, id: string) => Promise<string | null>;
   archive: (db: Db, actor: Actor, id: string, archived: boolean) => Promise<unknown>;
-  // The table its row lives in, for Delete permanently (FLOW-475).
+  // The table its row lives in, for Delete permanently.
   table: string | ((db: Db, id: string) => Promise<string>);
   audit: AuditEntity;
 };
@@ -67,7 +67,7 @@ const entities: Record<DeletableEntity, Entity> = {
     name: async (db, actor, id) => (await findVisibleLead(db, actor, id)).name || "Unnamed lead",
     blocked: async (db, actor, id) => {
       const lead = await findVisibleLead(db, actor, id);
-      // FLOW-417: whether the record has a client, whatever its status.
+      // Whether the record has a client, whatever its status.
       return lead.clientId ? "already has a client record" : null;
     },
     archive: setLeadArchived,
@@ -137,13 +137,13 @@ const entities: Record<DeletableEntity, Entity> = {
   },
   recipe: {
     name: async (db, actor, id) => (await getRecipe(db, actor, id)).name,
-    // FLOW-301: recipes on upcoming event menus are skipped.
+    // Recipes on upcoming event menus are skipped.
     blocked: recipeDeleteBlocked,
     archive: setRecipeArchived,
     table: "recipes",
     audit: "recipe",
   },
-  // The staff directory (FLOW-270): your own account and people on upcoming
+  // The staff directory: your own account and people on upcoming
   // shifts are skipped.
   staff_member: {
     name: staffDeleteName,
@@ -158,7 +158,7 @@ const entities: Record<DeletableEntity, Entity> = {
     table: "sops",
     audit: "sop",
   },
-  // The BEOs tab (FLOW-288). The id is the BEO's; the event must be visible.
+  // The BEOs tab. The id is the BEO's; the event must be visible.
   beo: {
     name: beoDeleteName,
     blocked: beoDeleteBlocked,
@@ -166,7 +166,7 @@ const entities: Record<DeletableEntity, Entity> = {
     table: "beos",
     audit: "beo",
   },
-  // The Purchasing tab (FLOW-300): lists past Draft, Rejected or Cancelled are skipped.
+  // The Purchasing tab: lists past Draft, Rejected or Cancelled are skipped.
   order_list: {
     name: orderListDeleteName,
     blocked: orderListDeleteBlocked,
@@ -174,7 +174,7 @@ const entities: Record<DeletableEntity, Entity> = {
     table: "order_lists",
     audit: "order_list",
   },
-  // FLOW-400: a proposal with its versions; signed or BEO'd ones only by an Admin.
+  // A proposal with its versions; signed or BEO'd ones only by an Admin.
   proposal: {
     name: proposalDeleteName,
     blocked: proposalDeleteBlocked,
@@ -201,7 +201,7 @@ async function archiveAndRecord(db: Db, actor: Actor, entityType: DeletableEntit
   });
 }
 
-// One record's Delete (FLOW-400's proposal Delete): refused with 403 or 409 and
+// One record's Delete (proposal Delete): refused with 403 or 409 and
 // the reason instead of being skipped.
 export async function deleteRecord(db: Db, actor: Actor, entityType: DeletableEntity, id: string) {
   if (!can(actor, deletePermission[entityType])) throw forbidden();
@@ -270,7 +270,7 @@ const openDeletions = (db: DbLike, where?: SQL) =>
 type OpenDeletion = typeof deletions.$inferSelect;
 const STORAGE_BATCH = 1000;
 
-// Delete permanently (FLOW-400, every type since FLOW-475 A1): the deleted
+// Delete permanently (every type): the deleted
 // record's row goes for good with the rows it owns and their files, in one
 // transaction; it leaves Settings › History and can't be restored. A record
 // something else still uses is skipped with the reason. Returns that reason, or
@@ -332,7 +332,7 @@ export async function purgeRecords(db: Db, actor: Actor, env: Partial<Bindings>,
   };
 }
 
-// Settings › History's Clear history (FLOW-475): Delete permanently for every
+// Settings › History's Clear history: Delete permanently for every
 // deleted record at once, oldest first; what can't go stays, with the reason.
 export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>): Promise<ClearResult> {
   if (!isAdmin(actor)) throw forbidden();

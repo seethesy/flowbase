@@ -4,7 +4,7 @@ import {
 } from "../../shared/event-timeline";
 import { at, request } from "./core";
 
-// Event timeline and production schedule (FLOW-126). Every call answers with the
+// Event timeline and production schedule. Every call answers with the
 // whole timeline.
 const entry = (eventId: string, entryId: string, action = "") =>
   `${at("events", eventId, "timeline")}/${encodeURIComponent(entryId)}${action && `/${action}`}`;

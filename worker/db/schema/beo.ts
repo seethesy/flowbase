@@ -7,7 +7,7 @@ import { events } from "./events";
 import { proposals, proposalVersions } from "./sales";
 import type { StructuredDocument } from "../../../shared/structured-document";
 
-// The banquet event order (FLOW-143/144): one per event. Its content is assembled
+// The banquet event order: one per event. Its content is assembled
 // live from the event's records; the row keeps the approval state, the free-text
 // parts nothing else owns yet, and the field values as of the last check
 // (`snapshot`), which change tracking compares against.
@@ -16,7 +16,6 @@ export const beos = pgTable(
   {
     ...baseColumns(),
     // One live BEO per event; a deleted (archived) one can sit beside a new one
-    // (FLOW-288).
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id),
@@ -25,13 +24,13 @@ export const beos = pgTable(
     approvedAt: timestamptz("approved_at"),
     approvedBy: uuid("approved_by"),
     setupDetails: text("setup_details").notNull().default(""),
-    // FLOW-678: the BEO's own Setup & cleanup transportation notes. A new BEO
+    // The BEO's own Setup & cleanup transportation notes. A new BEO
     // starts empty (the event has no transportation field any more); BEOs made
     // before kept the event's text (migration 0154).
     transportationNotes: text("transportation_notes").notNull().default(""),
     cleanupChecklist: jsonb("cleanup_checklist").$type<string[]>().notNull().default([]),
     additionalNotes: text("additional_notes").notNull().default(""),
-    // FLOW-361: the Event summary's Components and the Set Up and Breakdown
+    // The Event summary's Components and the Set Up and Breakdown
     // times (New York wall clock, HH:MM).
     components: text("components").notNull().default(""),
     setupStart: text("setup_start"),
@@ -39,13 +38,13 @@ export const beos = pgTable(
     breakdownStart: text("breakdown_start"),
     breakdownEnd: text("breakdown_end"),
     snapshot: jsonb("snapshot").$type<Record<string, string>>().notNull().default({}),
-    // Whether the run of show is on: by guest count (auto) or by hand (FLOW-145).
+    // Whether the run of show is on: by guest count (auto) or by hand.
     runOfShowMode: text("run_of_show_mode", { enum: runOfShowModes }).notNull().default("auto"),
-    // The proposal and version it was last generated from (FLOW-337), shown on
+    // The proposal and version it was last generated from, shown on
     // the BEO page. Null for a BEO generated from the event alone.
     sourceProposalId: uuid("source_proposal_id").references(() => proposals.id),
     sourceVersionId: uuid("source_version_id").references(() => proposalVersions.id),
-    // FLOW-521: a BEO built from a structured proposal version keeps its
+    // A BEO built from a structured proposal version keeps its
     // structured document here (shared/structured-document.ts, documentType
     // "beo"); null for classic and imported BEOs, which keep today's screens.
     document: jsonb("document").$type<StructuredDocument>(),
@@ -56,7 +55,7 @@ export const beos = pgTable(
     oneOf("beos_run_of_show_mode_check", table.runOfShowMode, runOfShowModes),
   ],
 ).enableRLS();
-// The minute-by-minute run of show of a BEO (FLOW-145): time of day (New York),
+// The minute-by-minute run of show of a BEO: time of day (New York),
 // cue, owner (free text: a person, a role or a vendor) and notes.
 export const beoRunOfShow = pgTable(
   "beo_run_of_show",
@@ -76,7 +75,7 @@ export const beoRunOfShow = pgTable(
   },
   (table) => [index("beo_run_of_show_beo_idx").on(table.beoId, table.sortOrder)],
 ).enableRLS();
-// A setup area (FLOW-146) or layout area (FLOW-147) of a BEO. Its photos and plan
+// A setup area or layout area of a BEO. Its photos and plan
 // images are attachments on the area (record type beo_area). scene is the
 // Excalidraw JSON of an annotated layout image; the rendered PNG is an attachment.
 export const beoAreas = pgTable(
@@ -100,7 +99,7 @@ export const beoAreas = pgTable(
     oneOf("beo_areas_kind_check", table.kind, beoAreaKinds),
   ],
 ).enableRLS();
-// The cleanup/breakdown checklist of a BEO (FLOW-146): items grouped by section,
+// The cleanup/breakdown checklist of a BEO: items grouped by section,
 // checked off with who and when.
 export const beoChecklistItems = pgTable(
   "beo_checklist_items",
@@ -121,7 +120,7 @@ export const beoChecklistItems = pgTable(
   (table) => [index("beo_checklist_items_beo_idx").on(table.beoId, table.sortOrder)],
 ).enableRLS();
 // Every edit made once a BEO has been approved: field, old value, new value, who
-// and when (FLOW-144). `marked` is true until the next approval, which is how a
+// and when. `marked` is true until the next approval, which is how a
 // field shows "changed since approval".
 export const beoChanges = pgTable(
   "beo_changes",
@@ -146,8 +145,8 @@ export const beoChanges = pgTable(
     index("beo_changes_event_idx").on(table.eventId),
   ],
 ).enableRLS();
-// FLOW-615: who is editing a structured BEO in the BEO editor, like the
-// proposal editor's lock (FLOW-401). One row per BEO; the editor renews
+// Who is editing a structured BEO in the BEO editor, like the
+// proposal editor's lock. One row per BEO; the editor renews
 // heartbeat_at while open, and a lock not renewed for two minutes is free. No
 // foreign key, so clearing BEOs in tests and imports never trips on a lock.
 export const beoEditLocks = pgTable(

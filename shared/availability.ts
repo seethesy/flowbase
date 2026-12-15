@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, localDate, text } from "./schema-primitives";
 
-// Staff availability (FLOW-673..675): each person's usual week and their
+// Staff availability: each person's usual week and their
 // Unavailable entries. There is no separate time off and no approval: an entry
 // counts as soon as it is saved. Admin and Sales Manager set and change anyone's;
 // everyone else only their own. Dates are New York days; times are HH:mm
@@ -32,7 +32,7 @@ export const usualWeekSchema = z.object({
   userId: id,
   days: usualWeekDaysSchema,
   enteredBy: z.string(),
-  // Set once someone saves it again (FLOW-673 AC7).
+  // Set once someone saves it again.
   changedBy: z.string().nullable(),
 });
 export type UsualWeek = z.infer<typeof usualWeekSchema>;
@@ -202,7 +202,7 @@ export function usualDayLabel(day: UsualDay | undefined) {
 }
 
 // ---------------------------------------------------------------------------
-// Who can work a role (FLOW-675): the sheet's person field, the Grid's picker
+// Who can work a role: the sheet's person field, the Grid's picker
 // and the role's "unavailable" badge.
 
 export type AvailabilityData = { unavailable: EntryLike[]; usualWeeks: WeekLike[] };
@@ -215,7 +215,7 @@ export function workState(data: AvailabilityData, userId: string, date: string, 
   const day = dayState(data.unavailable, data.usualWeeks, userId, date);
   const state = stateDuring(day, window);
   const hint = state === "available" ? "" : state === "part" || day.state === "part" ? `Free ${freeLabel(day.free)}` : day.reasons.join(", ");
-  // FLOW-774: a part-day person's free hours, shown small in their bubble.
+  // A part-day person's free hours, shown small in their bubble.
   const free = state === "part" ? freeLabel(day.free) : "";
   return { state, hint, free };
 }

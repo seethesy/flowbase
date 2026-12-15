@@ -16,10 +16,10 @@ export type PageHeaderProps = {
   titleAside?: ReactNode;
   subtitle?: ReactNode;
   eyebrow?: ReactNode;
-  // FLOW-694: after the eyebrow's page name ("Event · Editing"), and a line
+  // After the eyebrow's page name ("Event · Editing"), and a line
   // under the title (the event's date, time, venue, guests and salesperson).
   eyebrowAside?: ReactNode;
-  // FLOW-776: the record's own kind in place of the page name ("Internal event").
+  // The record's own kind in place of the page name ("Internal event").
   recordName?: ReactNode;
   belowTitle?: ReactNode;
   children?: ReactNode;
@@ -64,7 +64,7 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   };
   const nameDefault = (layout && recordNames[layout.pageKey]) ?? headerText(title);
   const pageName = recordName ?? (layout ? <T id={`page-header.${layout.pageKey}.name`}>{nameDefault}</T> : eyebrow ?? title);
-  // FLOW-731: the page name starts hidden when it only repeats the title; the
+  // The page name starts hidden when it only repeats the title; the
   // Admin can show it. Tables on the page read the title to do the same.
   const live = useLiveEdit();
   const titleText = shownText(live, title).trim();
@@ -91,7 +91,7 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   </>;
   if (state?.hidden && !layout?.editing) return <>{guards}</>;
   const className = `page-heading fixed-page-header${state?.hidden ? " is-hidden" : ""}`;
-  // FLOW-712: on a phone the time tracking notice sits below the page title.
+  // On a phone the time tracking notice sits below the page title.
   if (!layout?.editing) return <>{guards}<div className={className} data-page-header={layout?.pageKey}>{body}</div><TrackingNotice placement="header" /></>;
   return <Selectable as="div" kind="header" label="Header" selectionKey={`header:${layout.pageKey}`} className={className}
     data={{ "data-page-header": layout.pageKey }}

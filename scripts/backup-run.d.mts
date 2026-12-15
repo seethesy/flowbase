@@ -1,4 +1,4 @@
-// Types for scripts/backup-run.mjs (FLOW-652), so tests can import it.
+// Types for scripts/backup-run.mjs, so tests can import it.
 type Env = Record<string, string | undefined>;
 export function expectedCounts(directory?: URL): { tables: number; migrations: number };
 export function reportBody(env: Env, now?: Date): {

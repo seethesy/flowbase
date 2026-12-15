@@ -24,8 +24,8 @@ const hold = (over: Partial<Hold> & { id: string }): Hold => ({
   ...over,
 });
 
-describe("FLOW-76 hold windows and status", () => {
-  it("widens a multi-day event by the item's buffers (AC1)", () => {
+describe("hold windows and status", () => {
+  it("widens a multi-day event by the item's buffers", () => {
     expect(
       holdWindow({ startDate: "2026-12-05", endDate: "2026-12-07" }, { before: 1, after: 2 }),
     ).toEqual({ start: "2026-12-04", end: "2026-12-09" });
@@ -38,7 +38,7 @@ describe("FLOW-76 hold windows and status", () => {
     expect(holdStatusForEvent("lost")).toBe("released");
   });
 
-  it("computes availability with and without tentative holds (AC2)", () => {
+  it("computes availability with and without tentative holds", () => {
     const holds = [
       hold({ id: "a", quantity: 30 }),
       hold({ id: "b", quantity: 20, status: "tentative" }),
@@ -61,8 +61,8 @@ describe("FLOW-76 hold windows and status", () => {
   });
 });
 
-describe("FLOW-77 conflict detection", () => {
-  it("gives the earlier-booked event the stock and shorts the later one (AC3)", () => {
+describe("conflict detection", () => {
+  it("gives the earlier-booked event the stock and shorts the later one", () => {
     const result = allocateHolds(100, [
       hold({ id: "b", quantity: 60, bookedAt: "2026-10-05T00:00:00Z" }),
       hold({ id: "a", quantity: 80, bookedAt: "2026-10-01T00:00:00Z" }),
@@ -121,15 +121,15 @@ const demand = (over: Partial<Demand> & { eventId: string }): Demand => ({
   ...over,
 });
 
-describe("FLOW-85 consumable allocation", () => {
-  it("scales per-guest requirements with the guest count (AC3)", () => {
+describe("consumable allocation", () => {
+  it("scales per-guest requirements with the guest count", () => {
     expect(requiredQuantity({ basis: "per_guest", quantity: 2 }, 150)).toBe(300);
     expect(requiredQuantity({ basis: "per_guest", quantity: 2 }, 175)).toBe(350);
     expect(requiredQuantity({ basis: "per_guest", quantity: 2 }, null)).toBe(0);
     expect(requiredQuantity({ basis: "fixed", quantity: 12 }, 175)).toBe(12);
   });
 
-  it("allocates in booking order and reports shortage and order-by date (AC1, AC2)", () => {
+  it("allocates in booking order and reports shortage and order-by date", () => {
     const rows = allocateConsumable(100, [], [
       demand({ eventId: "later", required: 60, bookedAt: "2026-10-05T00:00:00Z", eventDate: "2026-12-10" }),
       demand({ eventId: "first", required: 80 }),
@@ -144,7 +144,7 @@ describe("FLOW-85 consumable allocation", () => {
     });
   });
 
-  it("counts an order only when it arrives by the event date (AC4)", () => {
+  it("counts an order only when it arrives by the event date", () => {
     const rows = allocateConsumable(
       0,
       [

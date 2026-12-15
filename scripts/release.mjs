@@ -1,4 +1,4 @@
-// FLOW-797: the file changes of a Release (.github/workflows/release.yml).
+// The file changes of a Release (.github/workflows/release.yml).
 // Bumps the version in package.json and package-lock.json (shared/version.ts
 // reads package.json), moves every entry in changelog/unreleased/ under the new
 // version in shared/changelog.json with today's date, and deletes those files.

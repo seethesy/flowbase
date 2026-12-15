@@ -16,7 +16,7 @@ import type { DeleteResult } from "../../../shared/deletions";
 import { deliver } from "../../../worker/notifications/fanout";
 import { invalidatePolicy } from "../../../worker/records/settings/permissions";
 
-// Staff directory, staff without accounts and the Payroll tab (FLOW-270) through
+// Staff directory, staff without accounts and the Payroll tab through
 // the real API and database.
 
 const url = process.env.DATABASE_URL;
@@ -93,7 +93,7 @@ afterAll(async () => {
 const addNoAccount = (name = "Riley Runner") =>
   admin.send<StaffMember>("POST", "/api/staff", { name, mobile: "2025550199", positions: [] });
 
-describe("staff without accounts (AC4)", () => {
+describe("staff without accounts", () => {
   it("an Admin adds one: blank role, no email, listed in the directory but not in Settings › Users", async () => {
     const riley = await addNoAccount();
     expect(riley).toMatchObject({ name: "Riley Runner", role: null, hasAccount: false, email: "", status: "active", active: true });
@@ -131,7 +131,7 @@ describe("staff without accounts (AC4)", () => {
     const slot = roster.shifts[0].slots[0];
     roster = await admin.send<EventRoster>("PATCH", `/api/events/${event.id}/slots/${slot.id}`, { assigneeId: riley.id });
     expect(roster.shifts[0].slots[0].assignee).toEqual({ id: riley.id, name: "Riley Runner" });
-    // Delete skips people on upcoming shifts, and your own account (FLOW-260 rules).
+    // Delete skips people on upcoming shifts, and your own account (rules).
     const result = await admin.send<DeleteResult>("POST", "/api/deletions/staff_member", {
       ids: [riley.id, people.admin, people.manager],
     }, 200);
@@ -154,7 +154,7 @@ describe("staff without accounts (AC4)", () => {
   });
 });
 
-describe("pay (AC1, AC2)", () => {
+describe("pay", () => {
   it("Admin and Technical see and edit pay and exceptions; the changes persist", async () => {
     const saved = await tech.send<StaffPay>("PUT", "/api/staff-pay", {
       staffFullName: "Casey Crew", payType: "hourly", rateCents: 2500, secondRateCents: 2800, secondRateLabel: "bartender",
@@ -227,7 +227,7 @@ describe("pay (AC1, AC2)", () => {
   });
 });
 
-describe("roles in the directory (A5)", () => {
+describe("roles in the directory", () => {
   it("Technical changes roles but never grants or removes Admin; others can't", async () => {
     expect((await tech.send<StaffMember>("PATCH", `/api/staff/${people.casey}`, { role: "kitchen_staff" })).role).toBe("kitchen_staff");
     expect((await tech.call("PATCH", `/api/staff/${people.casey}`, { role: "admin" })).status).toBe(403);

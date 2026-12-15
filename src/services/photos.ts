@@ -6,7 +6,7 @@ import { query, request } from "./core";
 
 const archived = z.object({ id: z.string(), restored: z.boolean() });
 
-// Photo galleries (FLOW-271, FLOW-298).
+// Photo galleries.
 export const photosApi = {
   list: (area: PhotoArea) => request(photoSchema.array(), `/api/photos${query({ area })}`),
   update: (id: string, change: PhotoChange) => request(photoSchema, `/api/photos/${id}`, "PATCH", change),
@@ -17,8 +17,8 @@ export const photosApi = {
   renameFolder: (id: string, name: string) => request(photoFolderSchema, `/api/photos/folders/${id}`, "PATCH", { name }),
 };
 
-// Uploads one photo: resized in the browser to a thumbnail and a display size
-// (FLOW-42), linked to an event, or to the gallery itself when none is picked.
+// Uploads one photo: resized in the browser to a thumbnail and a display size,
+// linked to an event, or to the gallery itself when none is picked.
 export function uploadPhoto(
   file: File,
   target: { area: PhotoArea; eventId?: string; label?: string; date?: string; folderId?: string },

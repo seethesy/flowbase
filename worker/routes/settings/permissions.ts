@@ -13,23 +13,23 @@ import { navLayoutProblem, navLayoutSchema, navTabChangesSchema } from "../../..
 import { changeNavTabs, loadNavLayout, resetNavLayout, saveNavLayout } from "../../records/settings/navigation-layout";
 import type { DbLike } from "../../db/client";
 
-// Every sidebar heading and tab key (FLOW-284), from the live-edit manifest.
+// Every sidebar heading and tab key, from the live-edit manifest.
 const navKeys = new Set((manifestJson as { nav: string[] }).nav);
-// A saved key for a tab that was since removed (e.g. Inventory › Purchasing,
-// FLOW-291) is left out, so the Admin's next save isn't refused for it.
-// The Admin's custom headings and tabs (FLOW-405) are keys too.
+// A saved key for a tab that was since removed (e.g. Inventory ›
+// Purchasing) is left out, so the Admin's next save isn't refused for it.
+// The Admin's custom headings and tabs are keys too.
 const knownKeys = async (db: DbLike) => new Set([...navKeys, ...customNavKeys(await loadNavLayout(db))]);
 const onlyKnown = (hidden: NavHidden, known: ReadonlySet<string>): NavHidden =>
   normalizeNavHidden(Object.fromEntries(Object.entries(hidden).map(([role, keys]) => [role, keys.filter((key) => known.has(key))])));
 
-// Roles and permissions (FLOW-269). Everyone signed in reads the matrix, because
+// Roles and permissions. Everyone signed in reads the matrix, because
 // the browser evaluates the same policy to show or hide screens; only users.manage
 // (Admin) saves it. A saved matrix applies from the next request.
 export function permissionRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
-  // The browser's sidebar setting (FLOW-284), the stored roles (FLOW-393) and
-  // the navigation arrangement (FLOW-405) ride along, saving it requests.
+  // The browser's sidebar setting, the stored roles and
+  // the navigation arrangement ride along, saving it requests.
   routes.get("/", requirePermission("auth.read"), async (c) =>
     c.json(await record(c, async (db) => ({ matrix: await loadMatrix(db), navHidden: await loadNavHidden(db), roles: await readRoles(db), navLayout: await loadNavLayout(db) }))));
   routes.put("/", requirePermission("users.manage"), async (c) => {
@@ -40,7 +40,7 @@ export function permissionRoutes(options: { withDb?: RunWithDb }) {
     if (problem) throw new ApiError(400, "INVALID_PERMISSIONS", problem);
     return c.json({ matrix: await record(c, (db, actor) => saveMatrix(db, actor, matrix)) });
   });
-  // Which roles see each sidebar heading and tab (FLOW-284). Everyone signed in
+  // Which roles see each sidebar heading and tab. Everyone signed in
   // reads it, because the browser builds the sidebar from it; only Admin saves.
   // It only hides navigation: the API above still answers by area.
   routes.get("/navigation", requirePermission("auth.read"), async (c) =>
@@ -51,7 +51,7 @@ export function permissionRoutes(options: { withDb?: RunWithDb }) {
     if (problem) throw new ApiError(400, "INVALID_NAV_VISIBILITY", problem);
     return c.json({ hidden: await record(c, (db, actor) => saveNavHidden(db, actor, hidden)) });
   });
-  // The Admin's arrangement of headings and tabs (FLOW-405): everyone signed in
+  // The Admin's arrangement of headings and tabs: everyone signed in
   // reads it with the matrix above; layout.edit (Admin) saves or resets it, as
   // part of the live-edit Save.
   routes.get("/navigation-layout", requirePermission("auth.read"), async (c) =>
@@ -62,7 +62,7 @@ export function permissionRoutes(options: { withDb?: RunWithDb }) {
     if (problem) throw new ApiError(400, "INVALID_NAV_LAYOUT", problem);
     return c.json({ layout: await record(c, (db, actor) => saveNavLayout(db, actor, layout)) });
   });
-  // FLOW-672: delete and rename the Admin's own tabs (Settings › Navigation's
+  // Delete and rename the Admin's own tabs (Settings › Navigation's
   // Save, before the arrangement): their pages, wording and who-sees keys go
   // or move with them, in one transaction. Answers with both settings.
   routes.post("/navigation-layout/tabs", requirePermission("layout.edit"), async (c) => {

@@ -16,7 +16,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { fieldAvailabilityApi } from "../../services/field-availability";
 
-// Settings › Records › Fields (FLOW-387, Admin only; a card since FLOW-472): an
+// Settings › Records › Fields (Admin only; a card): an
 // Event | Client switch picks the record type (Event covers the former lead
 // fields too), then an Available toggle per field. An unavailable field isn't
 // offered in live edit's pickers and doesn't show in that type's field boxes,

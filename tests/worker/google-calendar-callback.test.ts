@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../../worker/app";
 import type { RunWithDb } from "../../worker/hono";
 
-// FLOW-814: Google's OAuth callback lands on Settings › My settings, where the
+// Google's OAuth callback lands on Settings › My settings, where the
 // Google Calendar card lives, not on the calendar. The full connect, replay and
 // cancel paths run against a database in tests/db/events/google-calendar.test.ts.
 describe("GET /api/google-calendar/callback", () => {

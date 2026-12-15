@@ -6,13 +6,13 @@ import { startEditing, saveAndExit, tool } from "../live-edit";
 for (const entry of [
   { path: "/#/documents", key: "documents.library", block: "documents-table", name: "Documents" },
   { path: "/#/profile", key: "notifications.settings", block: "preferences", name: "Notification preferences" },
-  // FLOW-607/609: the SOP and task pages open in columns under a full-width At a
+  // The SOP and task pages open in columns under a full-width At a
   // glance row (the other cards are stacked in the columns), so At a glance is
   // the block that sits alone in its row. The task page has no checklist now.
   { path: "sop", key: "sops.detail", block: "at-a-glance", name: "At a glance" },
   { path: "task", key: "tasks.detail", block: "at-a-glance", name: "At a glance" },
 ]) {
-  test(`FLOW-283: ${entry.key} moves, saves and keeps its record controls`, async ({ page, browser }) => {
+  test(`${entry.key} moves, saves and keeps its record controls`, async ({ page, browser }) => {
     let path = entry.path;
     if (path === "sop") {
       await page.goto("/#/sops/new");
@@ -33,11 +33,11 @@ for (const entry of [
       path = page.url();
     } else await page.goto(path);
     await startEditing(page);
-    // A second column in its row: the block is half width, then moves (FLOW-458).
+    // A second column in its row: the block is half width, then moves.
     await halfWidthAndMove(page, entry.key, entry.name);
     if (entry.path === "sop") {
       // A deleted card stays deleted for everyone and on every SOP. (SOP facts,
-      // deleted here before, became At a glance in FLOW-607.)
+      // are the At a glance tiles now.)
       await expect(editGrid(page, entry.key)).toBeVisible();
       await (await tool(page, "Attachments", "Delete Attachments")).click();
       await page.getByRole("dialog", { name: "Delete Attachments?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
@@ -57,7 +57,7 @@ for (const entry of [
     await context.close();
     if (entry.path === "sop") {
       await expect(page.getByText("Keep this record text intact.", { exact: true })).toBeVisible();
-      // FLOW-607: the Procedure card's own Edit (no "Edit SOP" in the header).
+      // The Procedure card's own Edit (no "Edit SOP" in the header).
       await expect(page.getByRole("button", { name: "Edit SOP", exact: true })).toHaveCount(0);
       await page.locator('[data-block-id="procedure"]').getByRole("button", { name: "Edit", exact: true }).click();
       await page.getByRole("textbox", { name: "SOP content" }).fill("Changed only through the SOP editor.");
@@ -74,7 +74,7 @@ for (const entry of [
       await expect(page.locator(selector)).toHaveCSS("grid-column-end", "span 1");
     }
     if (entry.path === "task") {
-      // The Notes card's own Edit still saves (FLOW-609 removed the checklist).
+      // The Notes card's own Edit still saves (there is no checklist).
       const notes = page.locator('[data-block-id="notes"]');
       await notes.getByRole("button", { name: "Edit", exact: true }).click();
       await notes.getByLabel("Task notes").fill("Check sample crate");

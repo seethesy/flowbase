@@ -16,7 +16,7 @@ import { rolesApi } from "../../services/roles";
 import { setRoles } from "../../../shared/access";
 import { SaveMessages } from "./tabs/common";
 
-// FLOW-296: the day with the time beneath it.
+// The day with the time beneath it.
 export const dateTimeOf = (iso: string) => {
   const at = utcToBusinessTime(new Date(iso));
   return <DateTimeCell date={at.date} time={at.time} />;
@@ -25,7 +25,7 @@ export const dateTimeOf = (iso: string) => {
 const skippedText = (skipped: { name: string; reason: string }[]) =>
   skipped.map((row) => `${row.name || "Untitled"}: ${row.reason}`).join("; ");
 
-// Settings › History › Deleted records (FLOW-260/475): records deleted from a
+// Settings › History › Deleted records: records deleted from a
 // table, newest first. The Admin restores one once its Undo toast has gone,
 // deletes one permanently, or clears them all (oldest first; a record still
 // used by a live record is kept and listed with the reason).
@@ -110,7 +110,7 @@ export function DeletedRecordsCard() {
         </FilterBar>
         <DataTable search={false} copyKey="settings.deleted-records" data={rows} columns={columns} label={<T id="settings.deleted-records.label">deleted records</T>} />
       </>}
-      {/* FLOW-738: Clear history at the bottom of the card, after the records it deletes. */}
+      {/* Clear history at the bottom of the card, after the records it deletes. */}
       <LayoutRow rowKey="deleted-records.clear"><div className="deleted-records__clear">
         <Button variant="destructive" disabled={!all.length} onClick={() => setClearing(true)}>
           <Trash2 size={16} /><T id="settings.deleted-records.clear">Clear history</T>
@@ -140,7 +140,7 @@ export function DeletedRecordsCard() {
   );
 }
 
-// Settings › History › Archived roles (FLOW-376).
+// Settings › History › Archived roles.
 export function ArchivedRolesCard() {
   const roles = useResource(["roles"], rolesApi.list);
   const [busy, setBusy] = useState("");

@@ -32,9 +32,9 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 
-// Influencers (FLOW-782): the list, the page, Add and edit, the favorite star;
-// their event tags and posts (FLOW-784); the Social leads view (FLOW-783);
-// what was done with them (FLOW-809). marketing.read reads everything here;
+// Influencers: the list, the page, Add and edit, the favorite star;
+// their event tags and posts; the Social leads view;
+// what was done with them. marketing.read reads everything here;
 // marketing.write changes it (the routes check both). Email and phone follow
 // the contact-details rule; revenue follows who may see an event's financials.
 
@@ -92,7 +92,7 @@ async function channelsOf(db: DbLike, ids: string[]) {
   return map;
 }
 
-// FLOW-784: per influencer, how many live events they are tagged on, the latest
+// Per influencer, how many live events they are tagged on, the latest
 // one's date, and the invoice total of those events (null for a viewer who may
 // not see financials company-wide).
 async function eventFacts(db: DbLike, actor: Actor, ids: string[]) {
@@ -247,7 +247,7 @@ export async function setInfluencerArchived(db: Db, actor: Actor, id: string, ar
   return { id };
 }
 
-// ---- Activity (FLOW-809) -------------------------------------------------------
+// ---- Activity -------------------------------------------------------
 
 // Writes one entry and answers it in the Activity list's shape, actor's name
 // included, so the Email card can show it straight away.
@@ -278,7 +278,7 @@ export async function listInfluencerActivity(db: DbLike, actor: Actor, id: strin
   return rows.map(({ entry, actorName }) => activityEntry(entry, actorName));
 }
 
-// ---- Event links (FLOW-784) ------------------------------------------------------
+// ---- Event links ------------------------------------------------------
 
 const linkSnapshot = (row: LinkRow) => ({
   eventId: row.eventId,
@@ -412,7 +412,7 @@ export async function removeInfluencerPost(db: Db, actor: Actor, eventId: string
 
 // The influencer page's Events table: one row per tagged event the viewer can
 // open. Revenue is the event's invoice total, for those who may see its
-// financials; Tickets sold stays "—" until FLOW-631.
+// financials; Tickets sold stays "—" until ticket sales are linked.
 export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string): Promise<InfluencerEvent[]> {
   await getInfluencer(db, actor, id);
   const rows = await db
@@ -449,7 +449,7 @@ export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string)
   });
 }
 
-// ---- Social leads (FLOW-783) -----------------------------------------------------
+// ---- Social leads -----------------------------------------------------
 
 // Every live, non-internal lead whose source is Instagram, Facebook, TikTok or
 // LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A

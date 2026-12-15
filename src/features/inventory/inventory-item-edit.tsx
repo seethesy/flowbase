@@ -20,9 +20,9 @@ import { buildItemInput, initialItemFields, type FieldName, type ItemFormState }
 import { ItemRentalSection } from "./inventory-item-rental";
 import { ItemServiceSection } from "./inventory-item-service";
 
-// The inventory item page's Edit mode (FLOW-415): Edit turns the page into its
-// own form, following the page layout like the client, venue and vendor pages
-// (FLOW-413). The fields the item's field card shows (name, code, category,
+// The inventory item page's Edit mode: Edit turns the page into its
+// own form, following the page layout like the client, venue and vendor pages.
+// The fields the item's field card shows (name, code, category,
 // group, unit, description, and any other registry field placed in a card)
 // are inputs in the box that shows them; the kind-specific details (rental,
 // service, consumable) are inputs in their own sections. A non-Admin's change
@@ -104,8 +104,8 @@ export function itemFormOf(draft: ItemDraft, setDraft: Dispatch<SetStateAction<I
   };
 }
 
-// The page's inputs by registry field key, for the field boxes (FLOW-415 AC1,
-// AC2). Calculated values (stock, below par, last updated) and the kind, which
+// The page's inputs by registry field key, for the field boxes.
+// Calculated values (stock, below par, last updated) and the kind, which
 // doesn't change, show as values.
 export function itemFieldInputs(draft: ItemDraft, form: ItemFieldsProps): Partial<Record<string, ReactNode | null>> {
   const { fields, set } = form;
@@ -118,7 +118,7 @@ export function itemFieldInputs(draft: ItemDraft, form: ItemFieldsProps): Partia
     item: text("item", "Item"),
     subitem: text("subitem", "Subitem"),
     code: text("code", "Code"),
-    // FLOW-728: outside Bar the old free-text category is no longer edited; it
+    // Outside Bar the old free-text category is no longer edited; it
     // follows the item's Category.
     category: isBar ? (
       <Dropdown aria-label="Bar category" variant="field" value={fields.category}
@@ -144,7 +144,7 @@ export function itemFieldInputs(draft: ItemDraft, form: ItemFieldsProps): Partia
   };
 }
 
-// Vendors for sub-rentals and preferred vendors (FLOW-84): active ones, plus
+// Vendors for sub-rentals and preferred vendors: active ones, plus
 // the item's own even when archived.
 function useVendorOptions(fields: ItemDraft["fields"]) {
   const vendors = useResource(["vendors", "options"], () => allPages((cursor) => vendorsApi.list({}, cursor)), { reference: true });
@@ -248,13 +248,12 @@ export function ItemPurchasingEdit({
   item: InventoryItem;
   draft: ItemDraft;
   setDraft: Dispatch<SetStateAction<ItemDraft | null>>;
-  // The card's Cancel and Save (card edit, FLOW-607).
+  // The card's Cancel and Save (card edit).
   action?: ReactNode;
 }) {
   const form = itemFormOf(draft, setDraft);
   const vendorOptions = useVendorOptions(draft.fields);
   // Ingredients are kept in kitchen storage, everything else at a location
-  // (FLOW-289).
   const storageKind = draft.subtype === "ingredient" ? "storage" : "location";
   const storage = useResource(
     ["sections", { kind: storageKind }],

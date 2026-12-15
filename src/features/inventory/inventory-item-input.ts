@@ -9,7 +9,7 @@ import {
 import type { Unit } from "../../../shared/units";
 
 // The inventory item form's state and the pure builder that turns it into the
-// API input (FLOW-317), kept apart from the form so each item kind's input can be
+// API input, kept apart from the form so each item kind's input can be
 // unit-tested.
 
 const dollars = (cents: number | null | undefined) =>
@@ -110,7 +110,7 @@ export const initialItemFields = (item: InventoryItem | undefined): ItemFields =
 });
 
 // What a consumable's purchase unit, pack and each size are, for the recipe-unit
-// check (FLOW-81) and the saved input.
+// check and the saved input.
 export const consumableDraft = (fields: ItemFields) => ({
   purchaseUnit: fields.purchaseUnit as Unit,
   packCount: toNumber(fields.packCount),
@@ -134,7 +134,7 @@ export type ItemFormState = {
   includes: IncludedLine[];
   addons: ServiceAddon[];
   housePick: boolean;
-  // Allergens are set on dishes, not ingredients (FLOW-95); an item keeps any it
+  // Allergens are set on dishes, not ingredients; an item keeps any it
   // already has.
   allergens: NonNullable<InventoryItem["consumable"]>["allergens"];
   // Who is saving: rental costs are sent only when the user can see them, and a
@@ -146,7 +146,7 @@ export type ItemFormState = {
 export function buildItemInput(state: ItemFormState): ItemInput {
   const { kind, subtype, fields, includes, addons, quoted, rentalCostsVisible } = state;
   const isBar = kind === "consumable" && subtype === "bar";
-  // Bar stock has no storage on screen (FLOW-291).
+  // Bar stock has no storage on screen.
   const storageSectionId = isBar ? "" : fields.storageSectionId;
   const ratioQuantity = toNumber(fields.ratioQuantity);
   return {
@@ -182,7 +182,7 @@ export function buildItemInput(state: ItemFormState): ItemInput {
         assemblyNotes: fields.assemblyNotes,
         bufferDaysBefore: Number(fields.bufferDaysBefore),
         bufferDaysAfter: Number(fields.bufferDaysAfter),
-        // Sub-rental (FLOW-75).
+        // Sub-rental.
         vendorId: fields.rentalVendorId || null,
         leadTimeDays: fields.rentalVendorId
           ? toNumber(fields.leadTimeDays)

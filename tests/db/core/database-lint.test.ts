@@ -4,8 +4,8 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 
-// FLOW-645: the Supabase security advisor fixes in drizzle/0143. Search results
-// themselves (AC2) are covered by tests/db/home/search.test.ts and the recipe
+// The Supabase security advisor fixes in drizzle/0143. Search results
+// themselves are covered by tests/db/home/search.test.ts and the recipe
 // name search in tests/db/kitchen/recipes.test.ts, which run on the moved pg_trgm.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -18,7 +18,7 @@ afterAll(async () => {
   await client.end();
 });
 
-it("pins the search path of the four trigger functions (AC1)", async () => {
+it("pins the search path of the four trigger functions", async () => {
   const rows = await client<{ name: string; config: string[] | null }[]>`
     select p.proname as name, p.proconfig as config from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname in ('flow_375_leads_read_only', 'proposals_follow_event', 'events_sync_proposals', 'lead_warning_dismissals_follow_event')
@@ -27,7 +27,7 @@ it("pins the search path of the four trigger functions (AC1)", async () => {
   for (const row of rows) expect(row.config).toEqual(["search_path=public, pg_temp"]);
 });
 
-it("keeps pg_trgm in the extensions schema, still usable unqualified (AC1, AC2)", async () => {
+it("keeps pg_trgm in the extensions schema, still usable unqualified", async () => {
   const [extension] = await client<{ schema: string }[]>`
     select n.nspname as schema from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pg_trgm'`;
   expect(extension.schema).toBe("extensions");
@@ -48,7 +48,7 @@ it("keeps pg_trgm in the extensions schema, still usable unqualified (AC1, AC2)"
   }
 });
 
-it("lets only Supabase Auth run the sign-up hook, never the API roles (AC4)", async () => {
+it("lets only Supabase Auth run the sign-up hook, never the API roles", async () => {
   const [hook] = await client<{ acl: string[] | null }[]>`
     select p.proacl::text[] as acl from pg_proc p where p.proname = 'flowbase_before_user_created'`;
   // No grant to PUBLIC ("=X/owner"), so no API role inherits EXECUTE.

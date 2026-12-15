@@ -1,7 +1,7 @@
 import { MIN_SHARE, SHARE_TOTAL, sum, type GridDoc, type GridResult, type Names, type PageGridSpec } from "./page-grid";
 import { addColumn, addRow, equalColumns, plainName, refuse, removeColumn, removeRow, withBlocks } from "./page-grid-edit";
 
-// An organizer's own grid, edited from its Layout tab (FLOW-533): how many
+// An organizer's own grid, edited from its Layout tab: how many
 // rows and columns it has, its column widths and its gap. It works on the
 // organizer's boxes as a grid document (boxGridDoc) with the page grid's
 // operations, so a box is never removed: taking away a row or column that

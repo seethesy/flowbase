@@ -5,8 +5,8 @@ import type { SheetEvent, StaffingSheet as Sheet } from "../../shared/schedule";
 import { autoGrowHeight } from "../../src/components/shared/auto-grow-textarea";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-663: the staffing sheet's read-only View; FLOW-664: one person's shifts;
-// FLOW-661: the auto-growing box's height rule. Invented names only.
+// The staffing sheet's read-only View; one person's shifts;
+// The auto-growing box's height rule. Invented names only.
 const ian = { id: "a1000000-0000-4000-8000-000000000001", name: "Ian Park" };
 const john = { id: "a1000000-0000-4000-8000-000000000002", name: "John Reyes" };
 const role = (id: string, eventId: string, position: string, person: { assigneeId?: string; personName?: string; name?: string }, time: string, note = "") => ({
@@ -34,8 +34,8 @@ const sheet: Sheet = { canEdit: true, staff: [ian, john], events: [gala, lunch],
 vi.mock("../../src/services/schedule", () => ({ scheduleApi: { sheet: async () => sheet } }));
 const { StaffingSheet, personShifts, roleAfter } = await import("../../src/features/staff/staffing-sheet");
 
-describe("View (FLOW-663)", () => {
-  it("shows the sheet with no inputs, notes in full, and records as bubbles (AC1, AC4)", async () => {
+describe("View", () => {
+  it("shows the sheet with no inputs, notes in full, and records as bubbles", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
     const table = await screen.findByRole("table", { name: "Staffing sheet" });
     expect(within(table).queryAllByRole("textbox")).toEqual([]);
@@ -50,7 +50,7 @@ describe("View (FLOW-663)", () => {
     expect(within(table).getAllByText("No one yet")[0]).toHaveClass("sheet-no-one");
     expect(within(table).getByText("2 of 4 roles filled")).toBeInTheDocument();
   });
-  it("keeps each role's text on one line with the whole text on hover (FLOW-772 AC1, AC2)", async () => {
+  it("keeps each role's text on one line with the whole text on hover", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
     const table = await screen.findByRole("table", { name: "Staffing sheet" });
     const line = table.querySelector<HTMLElement>('[data-role-id="r1000000-0000-4000-8000-000000000005"]')!;
@@ -61,7 +61,7 @@ describe("View (FLOW-663)", () => {
     expect(within(table).getByRole("link", { name: ian.name })).toHaveAttribute("title", ian.name);
     expect(within(table).getByText("Ian or John")).toHaveAttribute("title", "Ian or John");
   });
-  it("shows a position's note as a line under its role, and nothing for a role without one (FLOW-773 AC1)", async () => {
+  it("shows a position's note as a line under its role, and nothing for a role without one", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
     const table = await screen.findByRole("table", { name: "Staffing sheet" });
     const notes = [...table.querySelectorAll(".sheet-view-note")];
@@ -70,7 +70,7 @@ describe("View (FLOW-663)", () => {
   });
 });
 
-describe("a role's change shown at once (FLOW-669, FLOW-773, FLOW-774)", () => {
+describe("a role's change shown at once", () => {
   const open = gala.roles[2];
   it("shows a picked person by name, a typed one as typed, and a note", () => {
     expect(roleAfter(open, { assigneeId: john.id }, [ian, john])).toMatchObject({ assigneeId: john.id, personName: "", name: john.name });
@@ -80,21 +80,21 @@ describe("a role's change shown at once (FLOW-669, FLOW-773, FLOW-774)", () => {
   });
 });
 
-describe("one person's shifts (FLOW-664)", () => {
-  it("keeps only the events where the person has a role, with only their roles (AC1, AC2)", () => {
+describe("one person's shifts", () => {
+  it("keeps only the events where the person has a role, with only their roles", () => {
     const shifts = personShifts([gala, lunch], john);
     expect(shifts.map(({ event }) => event.title)).toEqual([gala.title, lunch.title]);
     // On the gala, John's only role is the typed "Ian or John" one.
     expect(shifts[0].roles.map((item) => item.position)).toEqual(["Server"]);
   });
-  it("puts two roles of one event in the same row (AC3) and counts a typed name (AC4)", () => {
+  it("puts two roles of one event in the same row and counts a typed name", () => {
     const shifts = personShifts([gala, lunch], ian);
     expect(shifts).toHaveLength(1);
     expect(shifts[0].roles.map((item) => [item.position, item.time])).toEqual([["Captain", "3PM–10PM"], ["Server", "4PM–10PM"]]);
   });
 });
 
-describe("AutoGrowTextarea's height (FLOW-661)", () => {
+describe("AutoGrowTextarea's height", () => {
   it("is the text's height, never less than the row's room", () => {
     expect(autoGrowHeight(40, 120)).toBe(120);
     expect(autoGrowHeight(300.2, 120)).toBe(301);

@@ -1,13 +1,13 @@
 import { and, asc, desc, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { ApiError } from "../../hono";
 
-// Cursor paging for list endpoints (FLOW-179). A page is the next `limit` rows in
+// Cursor paging for list endpoints. A page is the next `limit` rows in
 // the list's own order after the cursor; the cursor is the last row's sort values,
 // so paging returns every matching row exactly once even while rows are added.
 // Every key list ends with the id, which makes the order total.
-// `filter`: a table's picked filters (FLOW-391), added to every page's query.
+// `filter`: a table's picked filters, added to every page's query.
 export type PageRequest = { cursor?: string; limit?: number; card?: CardSql; filter?: SQL };
-// A custom card's query (FLOW-308, worker/fields.ts): conditions on the list's
+// A custom card's query (worker/fields.ts): conditions on the list's
 // own table, the order to read in before the list's own keys, and how many
 // rows to read. The list keeps its own row scope and adds these, in one query
 // with no cursor; the card's rows come back as one page.
@@ -141,7 +141,7 @@ export function keyset<R>(keys: SortKey<R>[], request: PageRequest = {}) {
 }
 
 // Detail rows keyed by their parent's id, for joining a page in one pass
-// (FLOW-180) instead of a .find or .filter per row.
+// instead of a .find or .filter per row.
 export function groupBy<T, K>(rows: T[], key: (row: T) => K): Map<K, T[]> {
   const groups = new Map<K, T[]>();
   for (const row of rows) {

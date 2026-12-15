@@ -16,7 +16,7 @@ import { can, eventScope, leadScope } from "../../shared/policy";
 import { completeMatrix, defaultMatrix, levelOf, matrixSchema, setPolicyMatrix } from "../../shared/role-permissions";
 import { emptyNavHidden, navHides } from "../../shared/nav-visibility";
 
-// Role resolution helpers (FLOW-393): a custom role acts as its based-on role.
+// Role resolution helpers: a custom role acts as its based-on role.
 const custom: RoleInfo[] = [
   { key: "account_rep", label: "Account Rep", builtIn: false, basedOn: "salesperson", sortOrder: 20, archived: false },
   { key: "old_role", label: "Old Role", builtIn: false, basedOn: "staff", sortOrder: 21, archived: true },

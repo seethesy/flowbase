@@ -1,4 +1,4 @@
-// A synthetic events export for the Event owners importer (FLOW-686), in the
+// A synthetic events export for the Event owners importer, in the
 // real file's layout: Status, Date & Time ("Mon D, YYYY, h:mm AM"), Event, an
 // unlabelled column D with the owner's first name(s), then columns the importer
 // ignores (Salesperson included). Invented titles and names only (ADR-27).

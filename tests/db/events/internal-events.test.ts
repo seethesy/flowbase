@@ -12,7 +12,7 @@ import type { Client, FlowEvent, InternalArchive } from "../../../shared/core-re
 import type { HistoryEntry } from "../../../shared/audit";
 import type { Lead } from "../../../shared/leads";
 
-// Internal events (FLOW-775): no client and no sales side, three statuses
+// Internal events: no client and no sales side, three statuses
 // (Scheduled, Done, Canceled stored as Closed, Finished, Lost), off Leads,
 // Pipeline and Sales and never flagged. Turning Internal on archives the
 // event's sales records after the app's confirm.
@@ -80,8 +80,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("creating an internal event (FLOW-775)", () => {
-  it("starts at Scheduled with no client, and refuses one (AC1)", async () => {
+describe("creating an internal event", () => {
+  it("starts at Scheduled with no client, and refuses one", async () => {
     const event = await newEvent({ internal: true, status: "inquiry" });
     expect(event).toMatchObject({ internal: true, status: "closed", client: null });
     const owner = await newClient();
@@ -89,7 +89,7 @@ describe("creating an internal event (FLOW-775)", () => {
     expect(refused.status).toBe(400);
   });
 
-  it("made Done, makes no client or invoice (AC4)", async () => {
+  it("made Done, makes no client or invoice", async () => {
     const event = await newEvent({ internal: true, status: "finished" });
     expect(event.status).toBe("finished");
     expect(await db.select().from(schema.invoices).where(eq(schema.invoices.eventId, event.id))).toEqual([]);
@@ -97,8 +97,8 @@ describe("creating an internal event (FLOW-775)", () => {
   });
 });
 
-describe("internal statuses (FLOW-775)", () => {
-  it("moves only between Scheduled, Done and Canceled (AC2)", async () => {
+describe("internal statuses", () => {
+  it("moves only between Scheduled, Done and Canceled", async () => {
     const event = await newEvent({ internal: true });
     expect((await call("POST", `/api/events/${event.id}/status`, { status: "negotiation" })).status).toBe(400);
     expect((await json<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "finished" }, 200)).status).toBe("finished");
@@ -107,8 +107,8 @@ describe("internal statuses (FLOW-775)", () => {
   });
 });
 
-describe("off Leads, Pipeline and Sales (FLOW-775)", () => {
-  it("leaves the Leads list, the Needs review filter and has no warnings (AC3)", async () => {
+describe("off Leads, Pipeline and Sales", () => {
+  it("leaves the Leads list, the Needs review filter and has no warnings", async () => {
     const lead = await createLead(db, {
       channel: "webhook",
       source: "Bark",
@@ -122,16 +122,16 @@ describe("off Leads, Pipeline and Sales (FLOW-775)", () => {
     const plain = await newEvent({ title: "Plain party", status: "closed" });
     expect((await save(lead.id, { internal: true })).status).toBe(200);
     expect(await leadIds()).toEqual([plain.id]);
-    // The internal one left the filter; the plain event was added in the app
-    // (FLOW-810), so it isn't flagged although it has no email or phone.
+    // The internal one left the filter; the plain event was added in the app,
+    // so it isn't flagged although it has no email or phone.
     expect(await leadIds("?needsReview=true")).toEqual([]);
     // The record itself still opens (the Operations page's lead cards).
     expect((await json<Lead>("GET", `/api/leads/${lead.id}`)).warnings).toEqual([]);
   });
 });
 
-describe("turning Internal on (FLOW-775)", () => {
-  it("clears the client, moves to Scheduled and archives the sales records, in History (AC5)", async () => {
+describe("turning Internal on", () => {
+  it("clears the client, moves to Scheduled and archives the sales records, in History", async () => {
     const owner = await newClient();
     const event = await newEvent({ title: "Juniper party", clientId: owner.id, status: "negotiation" });
     await json("POST", `/api/events/${event.id}/payments/schedule`, { kind: "balance", label: "Balance", amountCents: 50_000, dueDate: "2026-12-01" });

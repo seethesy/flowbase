@@ -3,16 +3,16 @@ import { seedUsers } from "../../../worker/db/seed";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Settings › Connections (FLOW-627). The test Worker has none of the services'
+// Settings › Connections. The test Worker has none of the services'
 // secrets, so every card reads Not set up.
 // In page order: three columns, read top to bottom.
 const services = ["DocuSign", "Bark", "Gmail lead mailbox", "Square", "Eventective", "Eventbrite", "ZoomInfo"];
 
-test("FLOW-627 AC1, AC2: an Admin sees a card per service with its status and setup steps", async ({ page }) => {
+test("an Admin sees a card per service with its status and setup steps", async ({ page }) => {
   await page.goto("/#/settings?view=connections");
   await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
   const panel = page.locator("#record-panel");
-  // FLOW-748: System status, Collector, SMS outbox and Usage are sub-tabs.
+  // System status, Collector, SMS outbox and Usage are sub-tabs.
   await expect(panel.getByRole("tab")).toHaveText(["Integrations", "System status", "Collector", "SMS outbox", "Usage"]);
   await expect(panel.locator("section.panel h2")).toHaveText(services);
   await expect(panel.locator("[data-status='not_set_up']")).toHaveCount(7);
@@ -21,14 +21,14 @@ test("FLOW-627 AC1, AC2: an Admin sees a card per service with its status and se
   await expect(square).toContainText("No webhooks received yet.");
   await square.getByRole("button", { name: "Show setup steps" }).click();
   await expect(square).toContainText("Worker secrets: SQUARE_ACCESS_TOKEN, SQUARE_LOCATION_ID, SQUARE_WEBHOOK_SIGNATURE_KEY, SQUARE_ENV");
-  await expect(square.getByRole("link", { name: "Setup instructions (FLOW-543)" })).toHaveAttribute("href", /FLOW-543$/);
+  await expect(square.getByRole("link", { name: "Setup instructions" })).toHaveAttribute("href", /\/issue\/FLOW-\d+$/);
   await expectNoCrowding(square);
   await expect(panel.locator("[data-connection='lead-mailbox']")).toContainText("No lead collector runs yet.");
   // No connect or disconnect buttons: setup stays in Cloudflare and GitHub.
   await expect(panel.getByRole("button", { name: /^(Dis)?connect/i })).toHaveCount(0);
 });
 
-test("FLOW-627: the Connections cards fit at 1280×800 with the editor open", async ({ page }) => {
+test("the Connections cards fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=connections");
   const panel = page.locator("#record-panel");
@@ -42,7 +42,7 @@ test("FLOW-627: the Connections cards fit at 1280×800 with the editor open", as
   }
 });
 
-test("FLOW-627 AC1: a Sales Manager has no Connections tab and the API refuses them", async ({ browser }) => {
+test("a Sales Manager has no Connections tab and the API refuses them", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
@@ -51,7 +51,7 @@ test("FLOW-627 AC1: a Sales Manager has no Connections tab and the API refuses t
     const anyApi = page.waitForRequest((request) => request.url().includes("/api/") && Boolean(request.headers().authorization));
     await page.goto("/#/settings?view=connections");
     const authorization = (await anyApi).headers().authorization ?? "";
-    // FLOW-745/814: their Settings opens on My settings.
+    // Their Settings opens on My settings.
     await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("tab", { name: "Connections" })).toHaveCount(0);
     const refused = await page.request.get("/api/admin/connections", { headers: { authorization } });

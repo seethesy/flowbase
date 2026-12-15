@@ -23,14 +23,14 @@ const tuscanCatalogItems = () =>
     }),
   );
 
-// FLOW-93/94/95/98: enter Tuscan Chicken with its allergens, see its cost, scale
+// Enter Tuscan Chicken with its allergens, see its cost, scale
 // it, then edit it.
 test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => {
   await seedInventory({ items: tuscanCatalogItems() });
   await page.goto("/");
   if (isMobile)
     await page.getByRole("button", { name: "Open navigation" }).click();
-  // Kitchen opens its first tab, Overview (FLOW-246, FLOW-293); Recipes is next.
+  // Kitchen opens its first tab, Overview; Recipes is next.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Kitchen", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Kitchen overview", exact: true, level: 1 }),
@@ -69,7 +69,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     .getByLabel(/^Steps/)
     .fill("1. Sear the chicken.\n2. Simmer the sauce.");
   await dialog.getByLabel(/^Finishing note/).fill("garnish with basil");
-  // FLOW-95: allergens and dietary tags are set on the dish.
+  // Allergens and dietary tags are set on the dish.
   await dialog
     .getByRole("group", { name: "Allergens" })
     .getByLabel("Milk", { exact: true })
@@ -80,7 +80,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   await expect(
     page.getByRole("heading", { name: "Tuscan Chicken", level: 1 }),
   ).toBeVisible();
-  // FLOW-94 AC1/AC2: $54.15, $0.54 a serving, two lines with no cost.
+  // $54.15, $0.54 a serving, two lines with no cost.
   await expect(page.getByRole("row", { name: /^Batch cost \$54\.15/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /^Per serving \$0\.54/ })).toBeVisible();
   await expect(page.getByText("2 lines have no cost and count as $0.")).toBeVisible();
@@ -97,7 +97,6 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     "Simmer the sauce.",
   ]);
 
-  // FLOW-98 AC1.
   await page.getByLabel("Servings", { exact: true }).fill("120");
   await page.getByRole("button", { name: "Scale", exact: true }).click();
   const scaled = page.getByRole("table", { name: "Scaled ingredients" });
@@ -108,7 +107,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     scaled.getByRole("row", { name: "Heavy Cream 1.2 cup 0.05 case" }),
   ).toBeVisible();
 
-  // FLOW-607: each card has its own Edit, which turns only that card into an
+  // Each card has its own Edit, which turns only that card into an
   // inline form with Cancel and Save.
   const tagsBlock = page.locator('[data-block-id="tags"]');
   await tagsBlock.getByRole("button", { name: "Edit", exact: true }).click();
@@ -125,7 +124,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   await expect(tags).toContainText("Milk, Tree nuts");
   await expect(tags).toContainText("Gluten-free");
 
-  // FLOW-93 AC2: a recipe saves without a yield.
+  // A recipe saves without a yield.
   const dishBlock = page.locator('[data-block-id="dish"]');
   await dishBlock.getByRole("button", { name: "Edit", exact: true }).click();
   const dishForm = dishBlock.locator('form[aria-label="Edit recipe"]');
@@ -135,7 +134,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   await expect(tags).toContainText("Milk, Tree nuts");
   await expect(page.getByRole("row", { name: /^Per serving Needs a yield/ })).toBeVisible();
 
-  // FLOW-98 AC2: no yield, no quantities.
+  // No yield, no quantities.
   await page.getByLabel("Servings", { exact: true }).fill("120");
   await page.getByRole("button", { name: "Scale", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "no yield" })).toBeVisible();
@@ -147,7 +146,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   ).toContainText("No yield");
 });
 
-// FLOW-218 AC1/AC2: an allergen and a category Admin adds in Settings are offered on
+// An allergen and a category Admin adds in Settings are offered on
 // the recipe form and shown on the recipe, with no deploy.
 test("an allergen and a category added in Settings are used on a recipe", async ({ page }) => {
   await page.goto("/#/settings?view=lists");
@@ -176,14 +175,14 @@ test("an allergen and a category added in Settings are used on a recipe", async 
   await expect(
     page.getByRole("heading", { name: "Coconut Pancakes", level: 1 }),
   ).toBeVisible();
-  // The category shows in the header and in At a glance (FLOW-607).
+  // The category shows in the header and in At a glance.
   await expect(page.locator(".badge.neutral", { hasText: "Brunch" }).first()).toBeVisible();
   const tags = page.locator("section", {
     has: page.getByRole("heading", { name: "Allergens and dietary tags" }),
   });
   await expect(tags.getByText("Coconut", { exact: true })).toBeVisible();
 
-  // The back arrow names the page the recipe was opened from (FLOW-397).
+  // The back arrow names the page the recipe was opened from.
   await page.getByRole("link", { name: "← Recipes" }).click();
   await choose(page.getByLabel("Category", { exact: true }), ["Brunch"]);
   await expect(page.getByRole("button", { name: "Coconut Pancakes" })).toBeVisible();
@@ -220,7 +219,7 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
     .getByLabel("Nut-free", { exact: true })).toHaveCount(0);
 });
 
-// FLOW-426: a dish's subcategory, the other menu categories it is listed under
+// A dish's subcategory, the other menu categories it is listed under
 // and its allergen note are fields of their own, shown on the list, the recipe
 // page and the kitchen card.
 test("shows a dish's subcategory, every menu category and its allergen note", async ({ page }) => {
@@ -248,10 +247,10 @@ test("shows a dish's subcategory, every menu category and its allergen note", as
   await expect(page.getByText(/^Subcategory:/)).toHaveCount(0);
 });
 
-// FLOW-730: a dish with no costed ingredient reads "Not costed" in the list and
+// A dish with no costed ingredient reads "Not costed" in the list and
 // on its page, and Associated items' buttons stay inside their card at 1280px
 // with the editor open.
-test("a recipe with no ingredient costs reads Not costed; Associated items' buttons stay in the card (FLOW-730)", async ({ page, isMobile }) => {
+test("a recipe with no ingredient costs reads Not costed; Associated items' buttons stay in the card", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const basil = consumable("Synthetic basil", { unit: "oz", details: { unitCostCents: null } });

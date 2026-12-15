@@ -15,10 +15,10 @@ import { proposalsApi } from "../../../services/proposals";
 import { CustomDrinkPackageForm } from "../../events/event-drinks-custom";
 import { NumberInput, Price, PriceLock, SearchAdd, useCatalog, type PricedProps, type SearchOption } from "./priced-sections";
 
-// FLOW-519: the structured editor's Drinks section. It reads and writes the
-// event's drinks (the Drinks card, FLOW-487): the packages picked from Settings
-// with this event's changes, and custom packages made for this event
-// (FLOW-514). Each change is worked out by the server as the card does it
+// The structured editor's Drinks section. It reads and writes the
+// event's drinks (the Drinks card): the packages picked from Settings
+// with this event's changes, and custom packages made for this event.
+// Each change is worked out by the server as the card does it
 // (POST …/structured/drinks); saving the version writes the event's drinks,
 // and the version keeps its own copy (document.drinks). Prices sit behind the
 // section's price lock; a package's price comes from the shared price function.
@@ -201,7 +201,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError }:
 }
 
 // The pricing formula in words with its numbers; the price is an input only
-// while the section's prices are unlocked (AC6).
+// while the section's prices are unlocked.
 function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
   pack: DrinkPackageCopy;
   pricing: DrinkPricing;

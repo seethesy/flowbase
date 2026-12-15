@@ -19,7 +19,7 @@ import { applyTransformsWithNotes, autoMap, headingIndex, mapRows } from "../../
 import { parseCsv } from "../../src/services/import-files";
 import { recipeBookCsv } from "../fixtures/recipe-book";
 
-// The Recipes importer's row parsing (FLOW-99), run the way the Imports screen
+// The Recipes importer's row parsing, run the way the Imports screen
 // runs it, on a synthetic Menu tab (ADR-27).
 const sheet = parseCsv(recipeBookCsv);
 const mapping = autoMap(sheet[headingIndex(sheet)], recipeImportFields);
@@ -52,7 +52,7 @@ describe("splitting the ingredients list", () => {
   });
 });
 
-describe("allergens (A2)", () => {
+describe("allergens", () => {
   it("maps Dairy to Milk and Gluten to Wheat, the rest by name, None to nothing", () => {
     expect(mapAllergens("Dairy, Gluten, Egg, Tree Nuts, Peanuts, Shellfish, Fish, Soy, Sesame").tags)
       .toEqual(["Milk", "Wheat", "Eggs", "Tree nuts", "Peanuts", "Shellfish", "Fish", "Soy", "Sesame"]);
@@ -67,7 +67,7 @@ describe("allergens (A2)", () => {
     });
   });
 
-  it("lists values that map to no tag (AC3)", () => {
+  it("lists values that map to no tag", () => {
     expect(mapAllergens("Dairy, Mustard, Celery (stalks)").unmapped).toEqual(["Mustard", "Celery (stalks)"]);
   });
 });
@@ -83,7 +83,7 @@ describe("the method", () => {
   });
 });
 
-describe("a dry run of the synthetic Menu tab (AC1)", () => {
+describe("a dry run of the synthetic Menu tab", () => {
   it("maps the named columns and reads the unheaded column G as the method", () => {
     expect(mapping).toMatchObject({ category: 0, subcategory: 1, name: 3, ingredients: 4, allergens: 5, method: null });
     expect(at(5)).toMatchObject({ steps: ["Season the chicken", "Sear and roast"], finishingNote: "garnish with microgreens" });
@@ -105,25 +105,25 @@ describe("a dry run of the synthetic Menu tab (AC1)", () => {
     expect(at(3)).toMatchObject({ category: "Appetizers", subcategory: "Skewers" });
     expect(at(10)).toMatchObject({ name: "Invented Garden Salad", subcategory: "Vegetarian", allergens: [] });
     expect(at(11).unmappedAllergens).toEqual(["Mustard"]);
-    // FLOW-426: the subcategory and allergen note are fields of their own.
+    // The subcategory and allergen note are fields of their own.
     expect(at(5)).toMatchObject({ subcategory: "Proteins" });
     expect(importedAllergenNote(at(5))).toBe("Fish (Worcestershire)");
     expect(importedOtherCategories(at(5))).toEqual([]);
   });
 
-  it("A3: a repeated name with the same ingredients is one dish listed under both categories", () => {
+  it("a repeated name with the same ingredients is one dish listed under both categories", () => {
     const [first, second] = [at(6), at(7)];
     expect(first.duplicate).toMatchObject({ first: true, sameIngredients: true, rows: "6, 7", otherCategories: "Sides › Pasta" });
     // The second row writes the first row's dish, so a re-run changes nothing.
     expect(second).toMatchObject({ name: "Sample Baked Ziti", category: "Entrées", subcategory: "Pasta" });
     expect(recipeExternalKey(first)).toBe(recipeExternalKey(second));
-    // FLOW-426 A2: the dish is listed under every menu category.
+    // The dish is listed under every menu category.
     expect(importedOtherCategories(second)).toEqual(importedOtherCategories(first));
     expect(importedOtherCategories(first)).toEqual([{ category: "Sides", subcategory: "Pasta" }]);
     expect(importedAllergenNote(first)).toBe("Gluten (if regular pasta)");
   });
 
-  it("A3: with different ingredients they are two dishes, the second named for its category, unless the review merges them", () => {
+  it("with different ingredients they are two dishes, the second named for its category, unless the review merges them", () => {
     const [first, second] = [at(8), at(9)];
     expect(first.duplicate).toMatchObject({ sameIngredients: false });
     expect(importedRecipeName(first)).toBe("Example Penne");
@@ -137,7 +137,7 @@ describe("a dry run of the synthetic Menu tab (AC1)", () => {
     expect(merged.lines.map((line) => line.name)).toEqual(["penne", "vodka sauce"]);
   });
 
-  it("carries the review's ingredient choices with the row (AC2)", () => {
+  it("carries the review's ingredient choices with the row", () => {
     const row = at(2, { [ingredientChoiceKey("Fig Jam")]: "new" });
     expect(row.ingredientChoices).toEqual({ "fig jam": "new" });
     expect(choiceValue({ "choice:ingredient:basil": "x" }, ingredientChoiceKey("Basil"))).toBe("x");
@@ -148,9 +148,9 @@ describe("a dry run of the synthetic Menu tab (AC1)", () => {
   });
 });
 
-// FLOW-426: earlier imports wrote these lines into the description; they move to
+// Earlier imports wrote these lines into the description; they move to
 // their own fields and anything else typed there stays.
-describe("withoutImportedLines (FLOW-426)", () => {
+describe("withoutImportedLines", () => {
   it("drops the stopgap lines and keeps the rest", () => {
     expect(withoutImportedLines("Subcategory: Pasta\nAlso on the menu under: Sides › Pasta\nAllergen note: Gluten (if regular pasta)")).toBe("");
     expect(withoutImportedLines("Served warm.\nSubcategory: Pasta")).toBe("Served warm.");

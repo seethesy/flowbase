@@ -4,7 +4,7 @@
 }
 .role-manager-actions { display: flex; gap: 6px; }
 .role-manager-actions .btn { min-height: 28px; padding-block: 3px; }
-/* FLOW-746: compact rows, so Settings › Staff › Roles & access (Roles, Areas
+/* Compact rows, so Settings › Staff › Roles & access (Roles, Areas
    and Dashboard cards on one page) stays under 2,000px. */
 .perm-grid th,
 .perm-grid td {
@@ -38,7 +38,7 @@
   font-size: 12px;
   padding: 2px 0;
 }
-/* Navigation by role (FLOW-284). */
+/* Navigation by role. */
 .perm-nav-heading th {
   font-weight: 600;
 }
@@ -53,7 +53,7 @@
 .perm-nav-cell small {
   font-size: 10px;
 }
-/* FLOW-746: the grid fits 1280px: role names wrap, cells stay narrow and the
+/* The grid fits 1280px: role names wrap, cells stay narrow and the
    first column stays in view (with its background) when it does scroll. */
 .perm-nav-grid thead th:not(:first-child) {
   white-space: normal;
@@ -66,8 +66,8 @@
   text-align: center;
 }
 /* One heading or tab per row at 20px (the 16px box keeps 2px around it), so
-   Staff › Navigation stays under 2,000px with every tab listed (FLOW-779 added
-   Marketing tabs, FLOW-803 the Messages heading). */
+   Staff › Navigation stays under 2,000px with every tab listed (including the
+   Marketing tabs, the Messages heading). */
 .perm-nav-grid tbody th,
 .perm-nav-grid tbody td {
   padding-block: 1px;

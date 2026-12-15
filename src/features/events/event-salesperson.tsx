@@ -13,7 +13,7 @@ import "./salespeople-picker.css";
 export function SalespersonName({ id, name, empty }: { id: string | null; name?: string | null; empty?: ReactNode }) {
   const people = useResource(["staff", "directory"], staffApi.list, { reference: true, enabled: Boolean(id && !name) });
   const resolved = name || people.data?.find((person) => person.id === id)?.name;
-  // FLOW-662: a known salesperson is a person bubble to their staff page.
+  // A known salesperson is a person bubble to their staff page.
   if (resolved && id) return <span className="event-salesperson-name"><RecordBubble kind="person" id={id}>{resolved}</RecordBubble></span>;
   return <span className="event-salesperson-name">
     {resolved && <span className="avatar" aria-hidden="true">{initials(resolved)}</span>}
@@ -21,10 +21,10 @@ export function SalespersonName({ id, name, empty }: { id: string | null; name?:
   </span>;
 }
 
-// How many salespeople show by name before "+N" (FLOW-794).
+// How many salespeople show by name before "+N".
 export const SHOWN_SALESPEOPLE = 2;
 
-// FLOW-794: an event's salespeople as person bubbles, the first two by name and
+// An event's salespeople as person bubbles, the first two by name and
 // the rest as "+N" with every further name on hover. `empty` shows when there
 // are none (default "Unassigned"; null shows nothing).
 export function SalespeopleNames({ people, empty, oneLine = false }: {
@@ -63,13 +63,13 @@ function nextTabStop(from: HTMLElement, back: boolean, inside: HTMLElement | nul
   return stops[at + (back ? -1 : 1)] ?? null;
 }
 
-// FLOW-794: the Salespeople picker (FLOW-793's list), used in the event page's
+// The Salespeople picker (list), used in the event page's
 // Edit, New event, New lead, the Operations page's lead section and the lead
 // tables' Assign. The box holds the chosen people as bubbles, the first marked
 // Lead, each with a remove ×; a bubble can be dragged in front of another, or
 // made lead with its star. Typing in the box searches the eligible people
 // (active Admin, Sales Manager, Salesperson and Marketing accounts, custom
-// roles included, FLOW-793) and opens them under it with a check on each
+// roles included) and opens them under it with a check on each
 // chosen one. Keys: ↑↓ move, Enter toggles, Backspace in an empty search
 // removes the last bubble, Escape closes.
 export function SalespeoplePicker({ value, onChange, disabled = false, label = "Salespeople", className, autoFocus = false }: {

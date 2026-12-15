@@ -26,13 +26,13 @@ export async function receivedForInvoice(db: DbLike, eventId: string) {
     .where(and(eq(payments.eventId, eventId), isNull(payments.archivedAt)));
   return Number(row?.amount ?? 0);
 }
-// FLOW-707: the one balance every screen shows (the Invoices list, the invoice
+// The one balance every screen shows (the Invoices list, the invoice
 // page and Mark paid): the total minus the payments recorded now, never a
 // stored figure that may be out of date.
 export function presentInvoice(row: Row, received: number): Invoice {
   return { ...row, paidToDate: received, balanceDue: invoiceBalance(row.amountTotal, received), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), sentAt: row.sentAt?.toISOString() ?? null, paidAt: row.paidAt?.toISOString() ?? null };
 }
-// FLOW-704: the statement PDF's customer, event details, accepted payment
+// The statement PDF's customer, event details, accepted payment
 // methods and payments, read fresh at each render.
 export async function invoiceStatement(db: DbLike, eventId: string): Promise<InvoiceStatement> {
   const poc = alias(clientContacts, "poc");
@@ -70,7 +70,7 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
   if (existing) return existing;
   const [event] = await db.select().from(events).where(eq(events.id, eventId));
   if (!event) throw notFound("Event");
-  // FLOW-775: an internal event has no invoice.
+  // An internal event has no invoice.
   if (event.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no invoice.");
   const [active] = await db.select({ version: proposalVersions }).from(proposals)
     .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
@@ -91,7 +91,7 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
     const block = sourceTemplate.content.blocks.find((block) => block.kind === "breakdown");
     const breakdown = estimatedBreakdown(doc, doc.adjustments ?? (block?.kind === "breakdown" ? block.adjustments : []), pricedSectionLabels, doc.values.guestCount !== undefined && /^\d+$/.test(doc.values.guestCount) ? Number(doc.values.guestCount) : event.guestCount);
     // Preserve section totals, including negative custom lines and discounts.
-    // FLOW-704: each fee is its own line (the PDF prints one row per fee); a
+    // Each fee is its own line (the PDF prints one row per fee); a
     // negative fee is a discount.
     const feeLines = doc.fees.filter((line) => line.amountCents > 0)
       .map((line) => ({ id: `fees:${line.id}`, section: pricedSectionLabels.fees, description: line.name.trim() || "Fee", amountCents: line.amountCents }));
@@ -139,7 +139,7 @@ export async function getInvoice(db: DbLike, actor: Actor, id: string) {
   await authorize(db, actor, row.eventId);
   return presentInvoice(row, await receivedForInvoice(db, row.eventId));
 }
-// The invoice's own history (FLOW-610): made, and each edit of its lines, fees
+// The invoice's own history: made, and each edit of its lines, fees
 // and payment instructions. Same access as the invoice.
 export async function invoiceHistory(db: DbLike, actor: Actor, id: string, page: PageRequest = {}) {
   await getInvoice(db, actor, id);

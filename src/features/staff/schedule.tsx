@@ -14,7 +14,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { StatusPill } from "../../components/ui/status-pill";
 import { scheduleApi } from "../../services/schedule";
 import { PinnedNoteBlock } from "../notes/notes-pages";
-// The task tables' row colors (FLOW-345).
+// The task tables' row colors.
 import "../tasks/tasks.css";
 import "./schedule.css";
 import { LayoutItem } from "../../app/live-edit/layout-row";
@@ -24,27 +24,27 @@ import { ScheduleGrid } from "./schedule-grid";
 import { StaffingSheet } from "./staffing-sheet";
 
 // Staffing › Schedule. Admin and Sales Manager plan the crew in the staffing
-// sheet (List, FLOW-617: a read-only View until Edit, FLOW-663) or the week Grid
-// (FLOW-618), and see who can work in the Availability view (FLOW-675). An
-// assignment is live once saved, and the person is told automatically
-// (FLOW-665). Everyone has My shifts (FLOW-410; a row opens the event's Staff
-// section), My availability (FLOW-673: usual week and Unavailable entries) and
-// the pinned Notes card (FLOW-355).
+// sheet (List, a read-only View until Edit) or the week Grid,
+// and see who can work in the Availability view. An
+// assignment is live once saved, and the person is told automatically.
+// Everyone has My shifts (a row opens the event's Staff
+// section), My availability (usual week and Unavailable entries) and
+// the pinned Notes card.
 
 const dateLabel = formatBusinessDate;
 const today = () => utcToBusinessTime(new Date()).date;
-// Today's shifts and past ones get the task tables' row colors (FLOW-345).
+// Today's shifts and past ones get the task tables' row colors.
 const rowState = (shift: ShiftRow, now: string) => (shift.date === now ? "today" : shift.date < now ? "done" : undefined);
 
 function shiftColumns(): ColumnDef<ShiftRow, unknown>[] {
   return [
     { id: "date", header: "Date", accessorFn: (shift) => shift.date, cell: ({ row }) => dateLabel(row.original.date),
       meta: { csv: (shift) => formatBusinessDate(shift.date) } },
-    // FLOW-662: the event is a record bubble; the rest of the row opens its Staff section.
+    // The event is a record bubble; the rest of the row opens its Staff section.
     { id: "event", header: "Event", accessorFn: (shift) => shift.eventName,
       cell: ({ row }) => <RecordBubble kind="event" id={row.original.eventId}>{row.original.eventName}</RecordBubble> },
     { id: "position", header: "Position", accessorFn: (shift) => shift.position },
-    // FLOW-617: the role's time as typed on the staffing sheet.
+    // The role's time as typed on the staffing sheet.
     { id: "time", header: "Time", accessorFn: (shift) => shift.time, cell: ({ row }) => row.original.time || "—" },
     { id: "start", header: "Start", accessorFn: (shift) => shift.startsAt, cell: ({ row }) => formatBusinessInstant(row.original.startsAt),
       meta: { csv: (shift) => formatBusinessInstant(shift.startsAt) } },
@@ -60,7 +60,7 @@ function shiftColumns(): ColumnDef<ShiftRow, unknown>[] {
   ];
 }
 
-// The event's Staff section, with the trail (FLOW-397).
+// The event's Staff section, with the trail.
 const useOpenShift = () => {
   const navigate = useNavigate();
   return (shift: ShiftRow) => navigate(`/events/${shift.eventId}?tab=staff`);
@@ -93,14 +93,14 @@ export function StaffingSchedulePage() {
   const { actor } = usePermissions();
   const editor = editsSchedule(actor);
   const [view, setView] = useState<View>("list");
-  // FLOW-663: the List opens in View every time; Edit isn't remembered.
+  // The List opens in View every time; Edit isn't remembered.
   const [editing, setEditing] = useState(false);
   const listLabel = useCopy("schedule.view.list", "List");
   const gridLabel = useCopy("schedule.view.grid", "Grid");
   const availabilityLabel = useCopy("schedule.view.availability", "Availability");
   const editLabel = useCopy("schedule.edit.label", "Edit the schedule");
   const doneLabel = useCopy("schedule.edit.done-label", "Done editing the schedule");
-  // FLOW-668: ?event= comes from an event page's Open in Schedule.
+  // ?event= comes from an event page's Open in Schedule.
   const [params] = useSearchParams();
   const focusEventId = params.get("event") ?? undefined;
   return (

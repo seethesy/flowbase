@@ -6,7 +6,7 @@ import { DRAFT_MAX_AGE, draftChanges, readDraft, writeDraft, type LiveEditDraft 
 import { EditorControls, startEditing } from "./editor-controls";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-468: unsaved live-edit changes are kept on this device while the Admin
+// Unsaved live-edit changes are kept on this device while the Admin
 // edits and offered back on the next Edit page: Pick up applies them as
 // pending edits, Throw them away clears them; Save and Cancel clear them too;
 // drafts older than 7 days are dropped; pages another Admin saved since are
@@ -70,7 +70,7 @@ describe("keeping and reading drafts", () => {
     expect(readDraft(USER)).toBeNull();
   });
 
-  it("names the pages another Admin saved since, then Wording and Menu (AC4)", () => {
+  it("names the pages another Admin saved since, then Wording and Menu", () => {
     const made = draft(
       { layoutPending: { "events.detail": null, "venues.list": null }, pending: titleEdit, navLayoutPending: { version: 1, groups: [] } as never },
       {
@@ -86,7 +86,7 @@ describe("keeping and reading drafts", () => {
 });
 
 describe("the notice on Edit page", () => {
-  it("offers a draft; Pick up shows its changes as unsaved, nothing saved (AC1)", async () => {
+  it("offers a draft; Pick up shows its changes as unsaved, nothing saved", async () => {
     writeDraft(USER, draft({ pending: titleEdit }));
     mount();
     expect(screen.getByRole("heading")).toHaveTextContent("Inbox");
@@ -100,7 +100,7 @@ describe("the notice on Edit page", () => {
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => init?.method === "PUT")).toBe(false);
   });
 
-  it("Throw them away clears the draft; the next Edit page shows no notice (AC2)", async () => {
+  it("Throw them away clears the draft; the next Edit page shows no notice", async () => {
     writeDraft(USER, draft({ pending: titleEdit }));
     mount();
     startEditing();

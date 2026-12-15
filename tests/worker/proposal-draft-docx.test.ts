@@ -4,7 +4,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { addPricingTable, fillDocxTemplate, fillWordXml, isPricingPlaceholder, pricingTableXml } from "../../worker/records/sales/proposal-draft-docx";
 import { draftMissing, draftUnfinished, fillPlaceholders, placeholderKey } from "../../shared/proposal-drafts";
 
-// FLOW-376's generator as FLOW-377 uses it, on a synthetic template.
+// The proposal draft generator, on a synthetic template.
 const run = (text: string) => `<w:r><w:rPr><w:b/></w:rPr><w:t>${text}</w:t></w:r>`;
 const values = { eventTitle: "Fall gala", clientName: "Olivia & Co.", guestCount: "120", date: "November 14, 2026" };
 
@@ -14,7 +14,7 @@ describe("proposal template placeholders", () => {
     expect(placeholderKey("Client Name:")).toBe("clientName");
     expect(placeholderKey("EVENT DATE")).toBe("date");
     expect(placeholderKey("Menu option")).toBeUndefined();
-    // FLOW-398: the record's event type, budget and salesperson too.
+    // The record's event type, budget and salesperson too.
     expect(placeholderKey("Event Type")).toBe("eventType");
     expect(placeholderKey("Budget:")).toBe("budget");
     expect(placeholderKey("Sales Rep")).toBe("salesperson");
@@ -52,7 +52,7 @@ describe("proposal template placeholders", () => {
     expect(() => fillDocxTemplate(new Uint8Array([1, 2, 3]), values)).toThrow(/Word/);
   });
 
-  it("is Unfinished while a detail or a placeholder is missing (FLOW-376 AC3)", () => {
+  it("is Unfinished while a detail or a placeholder is missing", () => {
     const complete = { clientName: "O", phone: "1", email: "e", location: "l", date: "d", duration: "4 hours", guestCount: "120" };
     expect(draftMissing(values)).toEqual(["phone", "email", "location", "duration"]);
     expect(draftUnfinished({ values: complete, unfilled: [] })).toBe(false);
@@ -61,7 +61,7 @@ describe("proposal template placeholders", () => {
   });
 });
 
-// FLOW-420: the pricing table a saved version carries.
+// The pricing table a saved version carries.
 describe("proposal pricing table", () => {
   const pricing = {
     lines: [

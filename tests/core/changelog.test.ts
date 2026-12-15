@@ -13,7 +13,7 @@ import {
   type Changelog,
 } from "../../shared/changelog";
 
-// FLOW-796 (the changelog file and its schema) and FLOW-798 (What's new).
+// The changelog file and its schema, and What's new.
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const entry = { kind: "New", text: "Tables have a Search box.", area: "Settings" };
 
@@ -32,7 +32,7 @@ const log: Changelog = changelogSchema.parse({
   ],
 });
 
-describe("changelog schema (FLOW-796 AC2)", () => {
+describe("changelog schema", () => {
   it("validates the released file", () => {
     const parsed = changelogSchema.safeParse(readJson("shared/changelog.json"));
     expect(parsed.error?.issues ?? []).toEqual([]);
@@ -94,13 +94,13 @@ describe("versions", () => {
   });
 });
 
-describe("What's new (FLOW-798)", () => {
-  it("AC1: groups a version's entries New, Improved, Fixed", () => {
+describe("What's new", () => {
+  it("groups a version's entries New, Improved, Fixed", () => {
     expect(groupByKind(log.versions[0].entries).map((group) => group.kind)).toEqual(["New", "Improved", "Fixed"]);
     expect(groupByKind([changeEntrySchema.parse(entry)]).map((group) => group.kind)).toEqual(["New"]);
   });
 
-  it("AC2: searching narrows the entries and drops versions with none left; keys never match", () => {
+  it("searching narrows the entries and drops versions with none left; keys never match", () => {
     const found = filterChangelog(log, { search: "invoice" });
     expect(found.map((release) => release.version)).toEqual(["0.2.0", "0.1.0"]);
     expect(found[0].entries.map((item) => item.text)).toEqual(["Invoice totals add up again."]);
@@ -110,7 +110,7 @@ describe("What's new (FLOW-798)", () => {
     expect(filterChangelog(log, {})).toEqual(log.versions);
   });
 
-  it("AC3: the note shows when the version is newer than the one the person saw, once", () => {
+  it("the note shows when the version is newer than the one the person saw, once", () => {
     expect(shouldShowUpdateNote("0.1.0", "0.2.0", log)).toBe(true);
     expect(shouldShowUpdateNote("0.2.0", "0.2.0", log)).toBe(false);
     // Never recorded: recorded quietly, no note.

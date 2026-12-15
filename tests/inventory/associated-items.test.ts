@@ -31,9 +31,9 @@ describe("associated items", () => {
   });
 });
 
-// FLOW-493: pull list generation adds up each Item's needs across sources, then
+// Pull list generation adds up each Item's needs across sources, then
 // buffers and rounds up once.
-describe("associated items on the pull list (FLOW-493)", () => {
+describe("associated items on the pull list", () => {
   const need = (overrides: Partial<AssociatedNeed> = {}): AssociatedNeed => ({
     item: "Heat Lamp", subitem: null, raw: 1, countOnce: false, bufferPercent: 0, source: "Coconut Shrimp", ...overrides,
   });
@@ -49,13 +49,13 @@ describe("associated items on the pull list (FLOW-493)", () => {
     expect(associatedBufferPercent(row({ buffer: { mode: "custom", percent: 20 } }), 10)).toBe(20);
   });
 
-  it("gives 108 wine glasses for 18 bottles at 5 per bottle with a 20% buffer (AC1)", () => {
+  it("gives 108 wine glasses for 18 bottles at 5 per bottle with a 20% buffer", () => {
     const raw = associatedRawQuantity(row({ item: "Wine Glass", subitem: "Stemless", quantity: 5, basis: "source_unit" }), { guests: 120, sourceUnits: 18 });
     expect(combineAssociatedNeeds([need({ item: "Wine Glass", subitem: "Stemless", raw, bufferPercent: 20, source: "House red" })]))
       .toEqual([{ item: "Wine Glass", subitem: "Stemless", quantity: 108, sources: ["House red"] }]);
   });
 
-  it("adds up the same Item from two sources and notes both; Count once takes the largest (AC2)", () => {
+  it("adds up the same Item from two sources and notes both; Count once takes the largest", () => {
     expect(combineAssociatedNeeds([need(), need({ item: "heat lamp", source: "Wings", bufferPercent: 10 })]))
       .toEqual([{ item: "Heat Lamp", subitem: null, quantity: 3, sources: ["Coconut Shrimp", "Wings"] }]);
     expect(combineAssociatedNeeds([need({ countOnce: true, raw: 2 }), need({ countOnce: true, raw: 3, source: "Wings" })]))

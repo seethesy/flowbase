@@ -18,10 +18,10 @@ import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
 import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";
 import "./skills.css";
 
-// Staff skills (FLOW-805): the staff page's Skills card, the chips the
+// Staff skills: the staff page's Skills card, the chips the
 // directory and the person picker show, and the skill filter's options.
 
-// One skill as a chip; archived skills are greyed (AC4).
+// One skill as a chip; archived skills are greyed.
 export function SkillChip({ skill, title, onRemove, removeLabel }: {
   skill: { name: string; archived?: boolean };
   title?: string;
@@ -79,7 +79,7 @@ type Held = { skillId: string; note: string };
 // chips grouped by category. Admins (staff.skills.write) press Edit to add
 // skills (the "+" chips, narrowed by the search box), remove them (✕), note
 // each one, and type a new skill with its category, which adds it to the list
-// too (AC5). Nobody else has Edit, on their own profile neither (Q18).
+// too. Nobody else has Edit, on their own profile neither.
 export function StaffSkillsCard({ member, hidden, onChanged }: {
   member: StaffMember;
   // Another card of the page is being edited.

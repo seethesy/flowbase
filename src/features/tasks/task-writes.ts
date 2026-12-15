@@ -4,10 +4,10 @@ import { mapRecords, optimistic } from "../../app/optimistic";
 import { queryClient } from "../../app/queryClient";
 import { tasksApi } from "../../services/tasks";
 
-// Task clicks that show their result at once (FLOW-669): ticking done, a status
+// Task clicks that show their result at once: ticking done, a status
 // or another field edited in a task table or list, and Delete. Every cached task
 // screen (keys starting "tasks": All tasks, the Tasks cards, an event's tasks, a
-// task's page) shows the change; the server's answer (a task summary, FLOW-670)
+// task's page) shows the change; the server's answer (a task summary)
 // then takes its place, and the lists on view load once more, since a change
 // can move a task in or out of a filtered list.
 
@@ -47,8 +47,8 @@ export function saveTask(task: Pick<TaskSummary, "id">, change: TaskUpdate) {
   });
 }
 
-// Delete in a task table: the rows leave at once, one request archives them all
-// (FLOW-670); a task the server skips comes back with the next load.
+// Delete in a task table: the rows leave at once, one request archives them all;
+// a task the server skips comes back with the next load.
 export function archiveTasks(ids: string[]): Promise<TaskBulkArchiveResult> {
   const gone = new Set(ids);
   return optimistic({

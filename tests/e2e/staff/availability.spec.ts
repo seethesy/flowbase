@@ -9,9 +9,9 @@ import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 
 // Staff availability on the real Worker and database: My availability and its
-// dialogs (FLOW-673), the Availability card on staff pages and the notice when
-// someone becomes unavailable for a shift (FLOW-674), and the Schedule's
-// Availability view, grouped person picker and "unavailable" badge (FLOW-675).
+// dialogs, the Availability card on staff pages and the notice when
+// someone becomes unavailable for a shift, and the Schedule's
+// Availability view, grouped person picker and "unavailable" badge.
 const kitchenStaff = seedUsers.find((user) => user.role === "kitchen_staff")!;
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const dana = "c4300000-0000-4000-8000-0000000000d1";
@@ -24,7 +24,7 @@ const monday = addLocalDays(today, -((new Date(`${today}T12:00:00Z`).getUTCDay()
 const sectionOf = (page: Page, title: string) =>
   page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) }).last();
 
-// A staff member with no sign-in (FLOW-270 A3) and a booked event whose 3PM–12AM
+// A staff member with no sign-in and a booked event whose 3PM–12AM
 // Server role is open.
 async function seed() {
   await browserDb(async (db) => {
@@ -37,7 +37,7 @@ async function seed() {
   });
 }
 
-test("My availability: Add unavailable opens on today and All day; the usual week saves; no Request time off (FLOW-673 AC1, AC3, AC4, FLOW-675 AC5)", async ({ page, browser }) => {
+test("My availability: Add unavailable opens on today and All day; the usual week saves; no Request time off", async ({ page, browser }) => {
   await seed();
   const context = await browser.newContext();
   const staff = await context.newPage();
@@ -46,10 +46,10 @@ test("My availability: Add unavailable opens on today and All day; the usual wee
   const card = sectionOf(staff, "My availability");
   await expect(card.getByRole("table", { name: "Usual week" })).toBeVisible();
   await expect(staff.getByRole("button", { name: "Request time off" })).toHaveCount(0);
-  // No Availability view (or any view switch) for Staff (FLOW-675 AC5).
+  // No Availability view (or any view switch) for Staff.
   await expect(staff.getByRole("radio", { name: "Availability" })).toHaveCount(0);
 
-  // AC1: the dialog opens on today and All day; Save adds a whole day for today.
+  // The dialog opens on today and All day; Save adds a whole day for today.
   await card.getByRole("button", { name: "Add unavailable", exact: true }).click();
   const dialog = staff.getByRole("dialog", { name: "Add unavailable" });
   await expect(dialog.getByLabel("Unavailable from", { exact: true })).toHaveValue(today);
@@ -62,7 +62,7 @@ test("My availability: Add unavailable opens on today and All day; the usual wee
   const entries = card.getByRole("table", { name: "Unavailable" });
   await expect(entries.getByRole("row", { name: new RegExp(formatBusinessWeekdayDate(today)) })).toContainText("All day");
 
-  // AC3: Monday Not available and Tuesday 5PM–11PM survive a reload.
+  // Monday Not available and Tuesday 5PM–11PM survive a reload.
   await card.getByRole("button", { name: "Edit usual week" }).click();
   const week = staff.getByRole("dialog", { name: "Usual week" });
   await week.getByRole("radiogroup", { name: "Monday" }).getByRole("radio", { name: "Not available" }).click();
@@ -78,13 +78,13 @@ test("My availability: Add unavailable opens on today and All day; the usual wee
   await expect(usual.locator('tr[data-day="Wednesday"]')).toContainText("All day");
   await context.close();
 
-  // The Grid greys their Monday (AC3).
+  // The Grid greys their Monday.
   await page.goto("/#/staffing/schedule");
   await page.getByRole("radio", { name: "Grid" }).click();
   await expect(page.locator(`tr[data-person="${kitchenStaff.id}"] td[data-day="${monday}"]`)).toHaveClass(/is-off/);
 });
 
-test("Admin adds part of a day for staff with no sign-in and edits a staff member's own entry; Entered by and Changed by show (FLOW-673 AC2, AC7)", async ({ page }) => {
+test("Admin adds part of a day for staff with no sign-in and edits a staff member's own entry; Entered by and Changed by show", async ({ page }) => {
   await seed();
   const day = addLocalDays(today, 9);
   await browserDb(async (db) => {
@@ -113,7 +113,7 @@ test("Admin adds part of a day for staff with no sign-in and edits a staff membe
   await expect(row).toContainText("Until 4PM");
   await expect(row).toContainText(/Entered by /);
 
-  // AC7: the Admin changes the hours of the staff member's own entry.
+  // The Admin changes the hours of the staff member's own entry.
   await page.goto(`/#/staff/${kitchenStaff.id}`);
   const theirs = sectionOf(page, "Availability").getByRole("table", { name: "Unavailable" }).getByRole("row", { name: /Exam/ });
   await expect(theirs).toContainText(`Entered by ${kitchenStaff.name}`);
@@ -132,7 +132,7 @@ test("Admin adds part of a day for staff with no sign-in and edits a staff membe
   await expectNoCrowding(page.locator(".availability-card .availability-columns"));
 });
 
-test("staff pages: Admin sets a no-sign-in person's usual week and an entry, both on the Grid; Staff see no card on others' pages (FLOW-674 AC1, AC2)", async ({ page, browser }) => {
+test("staff pages: Admin sets a no-sign-in person's usual week and an entry, both on the Grid; Staff see no card on others' pages", async ({ page, browser }) => {
   await seed();
   await page.goto(`/#/staff/${dana}`);
   const card = sectionOf(page, "Availability");
@@ -154,7 +154,7 @@ test("staff pages: Admin sets a no-sign-in person's usual week and an entry, bot
   await expect(page.locator(`tr[data-person="${dana}"] td[data-day="${monday}"]`)).toHaveClass(/is-off/);
   await expect(page.locator(`tr[data-person="${dana}"] td[data-day="${today}"]`)).toHaveClass(/is-off/);
 
-  // AC2: a Staff user sees no Availability card on someone else's page, only on their own.
+  // A Staff user sees no Availability card on someone else's page, only on their own.
   const context = await browser.newContext();
   const staff = await context.newPage();
   await mockBrowserAuth(staff, { userId: staffUser.id });
@@ -166,7 +166,7 @@ test("staff pages: Admin sets a no-sign-in person's usual week and an entry, bot
   await context.close();
 });
 
-test("a staff member marking a day they hold a role tells Admin and Sales Manager once; a free day tells nobody (FLOW-674 AC3)", async ({ browser }) => {
+test("a staff member marking a day they hold a role tells Admin and Sales Manager once; a free day tells nobody", async ({ browser }) => {
   await seed();
   await browserDb(async (db) => {
     await db.update(s.eventStaffSlots).set({ assigneeId: kitchenStaff.id }).where(eq(s.eventStaffSlots.position, "Server"));
@@ -194,7 +194,7 @@ test("a staff member marking a day they hold a role tells Admin and Sales Manage
   await context.close();
 });
 
-test("the Availability view shows each person's day; a cell opens Add unavailable; the picker groups people and an unavailable person gets a badge (FLOW-675 AC1-AC4)", async ({ page }) => {
+test("the Availability view shows each person's day; a cell opens Add unavailable; the picker groups people and an unavailable person gets a badge", async ({ page }) => {
   await seed();
   const galaDay = addLocalDays(today, 3);
   await browserDb(async (db) => {
@@ -211,22 +211,22 @@ test("the Availability view shows each person's day; a cell opens Add unavailabl
   await expect(page.getByTestId("availability-week")).toBeVisible();
   const cell = (person: string, day: string) => view.locator(`tr[data-person="${person}"] td[data-day="${day}"]`);
   if (!(await cell(dana, galaDay).count())) await page.getByRole("button", { name: "Next week" }).click();
-  // AC1: part of the day, unavailable and available.
+  // Part of the day, unavailable and available.
   await expect(cell(kitchenStaff.id, galaDay)).toHaveAttribute("data-state", "part");
   await expect(cell(kitchenStaff.id, galaDay)).toContainText("Free from 4PM");
   await expect(cell(dana, galaDay)).toHaveAttribute("data-state", "off");
   await expect(cell(dana, galaDay)).toContainText("Wedding");
   await expect(cell(staffUser.id, galaDay)).toHaveAttribute("data-state", "available");
 
-  // AC2: an Available cell opens Add unavailable for that person and day; saving greys it.
+  // An Available cell opens Add unavailable for that person and day; saving greys it.
   await cell(staffUser.id, galaDay).getByRole("button").click();
   const dialog = page.getByRole("dialog", { name: "Add unavailable" });
   await expect(dialog.getByLabel("Unavailable from", { exact: true })).toHaveValue(galaDay);
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(cell(staffUser.id, galaDay)).toHaveAttribute("data-state", "off");
 
-  // AC3: the List's person picker for the 3PM–12AM role shows kitchen staff
-  // under Part of the day (FLOW-774: amber, with their free hours), Dana red
+  // The List's person picker for the 3PM–12AM role shows kitchen staff
+  // under Part of the day (amber, with their free hours), Dana red
   // with the reason on hover, and everyone else green.
   await page.getByRole("radio", { name: "List" }).click();
   await page.getByRole("button", { name: "Edit the schedule" }).click();
@@ -241,7 +241,7 @@ test("the Availability view shows each person's day; a cell opens Add unavailabl
   // The seeded Admin is renamed "Test Admin" (tests/e2e/database.ts).
   await expect(bubble("Test Admin")).toHaveClass(/is-available/);
 
-  // AC4: assigning someone unavailable is allowed with no dialog; the role shows the badge.
+  // Assigning someone unavailable is allowed with no dialog; the role shows the badge.
   await bubble("Dana Brooks").click();
   await expect(picker).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);

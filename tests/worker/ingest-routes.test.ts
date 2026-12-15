@@ -148,7 +148,7 @@ it("answers 404 for an unknown source", async () => {
   );
   expect(response.status).toBe(404);
 });
-it("no longer accepts Shopify webhooks (FLOW-109 A1)", async () => {
+it("no longer accepts Shopify webhooks", async () => {
   const response = await app.request(
     "/api/ingest/shopify",
     { method: "POST", body: "{}" },
@@ -156,7 +156,7 @@ it("no longer accepts Shopify webhooks (FLOW-109 A1)", async () => {
   );
   expect(response.status).toBe(404);
 });
-it("stores a website inquiry without credentials (FLOW-109)", async () => {
+it("stores a website inquiry without credentials", async () => {
   const response = await postWebsite(inquiry);
   expect(response.status).toBe(202);
   expect(withDb).toHaveBeenCalledTimes(1);
@@ -189,7 +189,7 @@ it("answers 429 and stores nothing when the rate limit is reached", async () => 
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(["collector-runs", "actions-usage"])("separates %s credentials, with fallback and rotation (FLOW-641)", async (source) => {
+it.each(["collector-runs", "actions-usage"])("separates %s credentials, with fallback and rotation", async (source) => {
   const key = source === "collector-runs" ? "INGEST_TOKEN_COLLECTOR" : "INGEST_TOKEN_USAGE";
   const post = (token: string, separate = false) => app.request(`/api/ingest/${source}`, {
     method: "POST", body: lead, headers: { Authorization: `Bearer ${token}` },
@@ -203,7 +203,7 @@ it.each(["collector-runs", "actions-usage"])("separates %s credentials, with fal
   expect((await post("guessed", true)).status).toBe(401);
 });
 
-it.each([undefined, "", "bad", "good", "unavailable"])("verifies Turnstile %s before touching storage (FLOW-641)", async (token) => {
+it.each([undefined, "", "bad", "good", "unavailable"])("verifies Turnstile %s before touching storage", async (token) => {
   const verify = vi.fn(async () => {
     if (token === "unavailable") throw new Error("network");
     return Response.json({ success: token === "good" });

@@ -1,4 +1,4 @@
-// FLOW-315: chooses the Playwright specs a PR runs.
+// Chooses the Playwright specs a PR runs.
 //
 // A draft PR runs the smoke specs plus the specs for the areas its changed
 // files belong to (tests/e2e/areas.json). A PR that is ready for review, and a
@@ -6,7 +6,7 @@
 // docs, unit and DB tests) run none. A changed file that maps to no area, or to
 // a shared foundation, runs the full suite: when in doubt, test everything.
 //
-// FLOW-496: the full suite runs on eight shards, and a selection on as many as
+// The full suite runs on eight shards, and a selection on as many as
 // it needs for about three minutes of Playwright each (one to eight). Each
 // shard gets its own list of spec files from the time-balanced splitter
 // (scripts/e2e-shards.mjs) instead of Playwright's count-based --shard=k/N.

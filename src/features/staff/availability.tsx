@@ -22,7 +22,7 @@ import { SegmentedControl } from "../../components/ui/segmented-control";
 import { scheduleApi } from "../../services/schedule";
 import "./availability.css";
 
-// Availability (FLOW-673/674): a person's usual week and their Unavailable
+// Availability: a person's usual week and their Unavailable
 // entries, on Staffing › Schedule (My availability) and on staff pages
 // (Availability). Admin and Sales Manager see and change anyone's, staff with no
 // sign-in included; everyone else only their own. An entry counts at once.
@@ -47,8 +47,8 @@ function Who({ entered, changed }: { entered: string; changed: string | null }) 
 }
 
 // ---------------------------------------------------------------------------
-// Add unavailable / edit an entry. Opens on today and All day (Art,
-// 2026-12-07) unless a day is given (the Availability view's cell, FLOW-675).
+// Add unavailable / edit an entry. Opens on today and All day
+// unless a day is given (the Availability view's cell).
 
 export function UnavailableDialog({ people, userId, date, entry, onClose, onSaved }: {
   // The Who picker (Admin and Sales Manager); empty: the entry is for userId.

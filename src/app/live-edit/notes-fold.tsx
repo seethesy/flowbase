@@ -3,13 +3,13 @@ import { BlockFoldClaimContext } from "../../components/shared/card-fold";
 import { useCardFolding } from "../../components/shared";
 import { Plural } from "../copy";
 
-// FLOW-595 (generalizing FLOW-535's Notes fold): every organizer on a page grid
+// Every organizer on a page grid
 // folds. A block whose content has a card that folds (a Section, a custom
 // organizer) lets that card fold it: the card claims the block. A block with
 // nothing that folds (a table under its filter row, a Note's doc, a row of
 // tiles) folds here instead: the fold arrow at the top right ("Fold <title>")
-// and, while folded, the organizer's title and a one-line summary. Remembered per person
-// (FLOW-347/422); the Admin's "Starts" setting (FLOW-463) says how it starts.
+// and, while folded, the organizer's title and a one-line summary. Remembered per person;
+// the Admin's "Starts" setting says how it starts.
 // A card that mounts later (after its data loads) still claims the block: the
 // head goes away and the wrapper stays, so nothing in the block remounts.
 export function OrganizerFold({ label, foldKey, children }: { label: string; foldKey: string; children: ReactNode }) {
@@ -26,7 +26,7 @@ export function OrganizerFold({ label, foldKey, children }: { label: string; fol
   useLayoutEffect(() => {
     if (own) setWrapped(true);
   }, [own]);
-  // FLOW-583: an organizer is as tall in the editor as on the page, folded
+  // An organizer is as tall in the editor as on the page, folded
   // too, so it doesn't keep its folded body's space while editing.
   const fold = { ...useCardFolding({ label, cardKey: foldKey, own }), keepSpace: false };
   const body = useRef<HTMLDivElement>(null);
@@ -49,10 +49,10 @@ export function OrganizerFold({ label, foldKey, children }: { label: string; fol
   );
 }
 
-// Kept for the Notes callers (FLOW-535): a Notes block folds like every other.
+// Kept for the Notes callers: a Notes block folds like every other.
 export const NotesFold = OrganizerFold;
 
-// FLOW-595: what a folded organizer says beside its title: how many rows its
+// What a folded organizer says beside its title: how many rows its
 // table has, else its first line of text (80 characters at most).
 export function foldSummaryOf(element: HTMLElement | null): { rows: number } | { text: string } | null {
   if (!element) return null;

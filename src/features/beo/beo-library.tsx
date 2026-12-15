@@ -6,8 +6,8 @@ import { BeoList } from "./beo-list";
 import { ImportBeoButton } from "./import-beo";
 import { NewBeoButton } from "./new-beo";
 
-// Events › BEOs and Documents › BEOs (FLOW-521 A1), one layout for both tabs.
-// FLOW-744: the same BEO list, columns and actions as Leads › BEOs.
+// Events › BEOs and Documents › BEOs, one layout for both tabs.
+// The same BEO list, columns and actions as Leads › BEOs.
 export function BeoLibrary() {
   return (
     <>

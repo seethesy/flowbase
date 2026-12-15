@@ -4,7 +4,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { emitDomainEvent } from "../../jobs/queue";
 
-// Archive and restore for every record that archives (FLOW-192). In one
+// Archive and restore for every record that archives. In one
 // transaction: set archived_at, write the audit row when the record is audited,
 // and emit <event>.archived or <event>.restored when the record has lifecycle
 // events. Checks that must pass first (visibility, stock, unique names) stay with
@@ -27,7 +27,7 @@ export async function setArchived(
     // Domain event prefix, e.g. "client" for client.archived / client.restored.
     event?: string;
     // Runs first in the transaction: locks the record and re-checks that the
-    // actor may still change it (FLOW-199), so a concurrent reassignment can't be
+    // actor may still change it, so a concurrent reassignment can't be
     // overtaken by a change authorized against the old owner.
     lock?: (tx: DbLike) => Promise<unknown>;
   },

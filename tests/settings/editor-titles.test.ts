@@ -12,7 +12,7 @@ import { sharedTableBlocks } from "../../shared/layout-editability";
 import { organizerTitleBase } from "../../shared/organizers";
 import { textBox } from "../../src/app/live-edit/box-editor";
 
-// FLOW-763 to FLOW-765 (batch-editor-titles): a Note's one name, and each
+// A Note's one name, and each
 // Tasks dashboard card's own table settings.
 
 const doc = (input: Record<string, unknown>): LayoutDoc => layoutDocSchema.parse({ version: 1, ...input });
@@ -20,8 +20,8 @@ const PAGE = "tasks.dashboard";
 const TABLE = "tasks.dashboard.table";
 const columns = [{ key: "done" }, { key: "title" }, { key: "status" }, { key: "actions" }];
 
-describe("FLOW-763: a new Note is named once", () => {
-  it("a new Note organizer is titled Note, and its note box saves no title of its own (AC2)", () => {
+describe("a new Note is named once", () => {
+  it("a new Note organizer is titled Note, and its note box saves no title of its own", () => {
     expect(organizerTitleBase.note).toBe("Note");
     const box = textBox([], "note");
     expect(box.noteTitle).toBeUndefined();
@@ -29,7 +29,7 @@ describe("FLOW-763: a new Note is named once", () => {
   });
 });
 
-describe("FLOW-765: one table in several blocks", () => {
+describe("one table in several blocks", () => {
   it("the Tasks dashboard's five cards share one table; a table one block holds is not shared", () => {
     expect(sharedTableBlocks(PAGE, TABLE)).toEqual(["all-tasks", "my-tasks", "needs-approval", "needs-delegation", "overseeing"]);
     expect(sharedTableBlocks("staff.list", "staff.staff-directory")).toEqual([]);
@@ -46,12 +46,12 @@ describe("FLOW-765: one table in several blocks", () => {
     expect(tableOfKey(PAGE, "nope.table")).toBeNull();
   });
 
-  it("settings saved before FLOW-765 still apply to every card until one changes (AC3)", () => {
+  it("settings saved in the older shared form still apply to every card until one changes", () => {
     const saved = doc({ tables: { [TABLE]: { columns, title: "Shared" } } });
     for (const block of sharedTableBlocks(PAGE, TABLE)) expect(tableConfigOf(saved, PAGE, TABLE, block)?.title).toBe("Shared");
   });
 
-  it("the first change splits the shared settings: every card keeps them, the changed one alone moves (AC1, AC2)", () => {
+  it("the first change splits the shared settings: every card keeps them, the changed one alone moves", () => {
     const saved = doc({ tables: { [TABLE]: { columns, title: "Shared" } } });
     const split = splitSharedTable(saved, PAGE, TABLE);
     expect(split.tables[TABLE]).toBeUndefined();

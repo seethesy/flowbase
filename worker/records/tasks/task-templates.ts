@@ -16,11 +16,11 @@ import { createTask } from "./tasks";
 import { findSop } from "./sops";
 import { eventProposalLines } from "../events/pull-list";
 
-// Task templates (FLOW-62): reusable sets of tasks with due dates relative to an
-// event, used by production schedules (FLOW-138). Applying one creates a task per
-// item through the task service, at its real due date (AC1). Each task remembers
+// Task templates: reusable sets of tasks with due dates relative to an
+// event, used by production schedules. Applying one creates a task per
+// item through the task service, at its real due date. Each task remembers
 // its item, and (event, item) is unique on tasks, so applying again only adds
-// tasks for items the event doesn't have yet (AC2).
+// tasks for items the event doesn't have yet.
 
 type TemplateInput = z.output<typeof taskTemplateInputSchema>;
 type TemplateRow = typeof taskTemplates.$inferSelect;
@@ -262,10 +262,10 @@ export async function archiveTaskTemplate(db: DbLike, actor: Actor, id: string) 
   });
 }
 
-// Applies a template to an event in the caller's transaction (AC1, AC2). actor
+// Applies a template to an event in the caller's transaction. actor
 // null is the system (production schedules); a person must be able to open the
 // event. The event row is locked so two applies at once can't both add a task.
-// Tasks are created unassigned, to be delegated from the dashboard (FLOW-61).
+// Tasks are created unassigned, to be delegated from the dashboard.
 export async function applyTaskTemplate(
   db: DbLike,
   actor: Actor | null,

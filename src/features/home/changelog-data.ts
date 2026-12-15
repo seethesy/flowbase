@@ -3,7 +3,7 @@ import { APP_VERSION } from "../../../shared/version";
 import { formatBusinessDate } from "../../../shared/time";
 import released from "../../../shared/changelog.json";
 
-// The released versions (FLOW-796), bundled with the app: no request needed.
+// The released versions, bundled with the app: no request needed.
 // Unreleased entries (changelog/unreleased/) are never imported, so they never show.
 export const changelog = changelogSchema.parse(released);
 export const appVersion = APP_VERSION;

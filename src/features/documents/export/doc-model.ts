@@ -1,5 +1,5 @@
-// FLOW-402: the one document model behind every Word export (proposals saved from
-// the editor, FLOW-401; BEOs). The .docx reader turns a Word file into it, the
+// The one document model behind every Word export (proposals saved from
+// the editor; BEOs). The .docx reader turns a Word file into it, the
 // writer turns it back into one, the BEO maps its data into it, and the proposal
 // editor converts it to and from its own document. Sizes are in points, colours
 // are six-digit hex without "#", image sizes are in CSS pixels.
@@ -12,7 +12,7 @@ export type DocRun = {
   underline?: boolean;
   size?: number;
   color?: string;
-  // FLOW-516: a highlighted run (the template's sub-heading pink).
+  // A highlighted run (the template's sub-heading pink).
   highlight?: string;
 };
 export type DocLineBreak = { kind: "lineBreak" };
@@ -33,7 +33,7 @@ export type DocParagraph = {
   heading?: 1 | 2 | 3 | 4 | 5 | 6;
   align?: DocAlign;
   // A list item: its kind and nesting level (0 = top).
-  // FLOW-516: "arrow" is the ➢ bullet of the structured proposal's fields.
+  // "arrow" is the ➢ bullet of the structured proposal's fields.
   list?: { type: "bullet" | "number" | "arrow"; level: number };
   // Extra space above, in points (a gap between groups).
   spaceBefore?: number;
@@ -41,17 +41,17 @@ export type DocParagraph = {
 };
 // Merged cells as in HTML: a cell spans columns and rows, and the cells it covers
 // are left out of the rows below and beside it.
-// FLOW-516: a cell's fill (hex) and black ("strong") borders.
+// A cell's fill (hex) and black ("strong") borders.
 export type DocCell = { blocks: DocParagraph[]; colSpan?: number; rowSpan?: number; header?: boolean; fill?: string; strong?: boolean };
-// widths: each column's share of the table width (FLOW-516); equal otherwise.
+// widths: each column's share of the table width; equal otherwise.
 export type DocTable = { kind: "table"; borders: boolean; rows: { cells: DocCell[] }[]; widths?: number[] };
 export type DocPageBreak = { kind: "pageBreak" };
-// FLOW-704: a horizontal line across the text width (the invoice statement's
+// A horizontal line across the text width (the invoice statement's
 // accent bar and dividers). Points; space above and below defaults to 6.
 export type DocRule = { kind: "rule"; color: string; width: number; spaceBefore?: number; spaceAfter?: number };
 export type DocBlock = DocParagraph | DocTable | DocPageBreak | DocRule;
 
-// FLOW-516: page settings of a structured document (the template's style).
+// Page settings of a structured document (the template's style).
 // Sizes in points. Without it, the writer's defaults (US Letter, one inch).
 export type DocPage = {
   margins: { top: number; right: number; bottom: number; left: number };
@@ -61,13 +61,13 @@ export type DocPage = {
   color?: string;
   // Centered on every page, behind the content.
   watermark?: { image: DocImage; opacity: number } | null;
-  // Page number at the bottom left; "of" (FLOW-704): "Page 1 of 2" at the bottom right.
+  // Page number at the bottom left; "of": "Page 1 of 2" at the bottom right.
   pageNumbers?: boolean | "of";
 };
 
 export type DocModel = {
   header: DocParagraph[];
-  // FLOW-683: the header on page 1 only (BEOs); otherwise on every page.
+  // The header on page 1 only (BEOs); otherwise on every page.
   headerFirstPageOnly?: boolean;
   footer: DocParagraph[];
   body: DocBlock[];

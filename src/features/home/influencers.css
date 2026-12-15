@@ -1,7 +1,7 @@
-/* Marketing › Influencers (FLOW-782/783/784/809). Shared tokens and components
+/* Marketing › Influencers. Shared tokens and components
    stay in src/styles/globals.css. */
 
-/* The favorite star: a big, easy target (Art, Q20), yellow when set. */
+/* The favorite star: a big, easy target, yellow when set. */
 .influencer-star { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .influencer-star:hover { background: var(--soft); color: var(--text); }
 .influencer-star[aria-pressed="true"] { color: var(--influencer-star-on); }
@@ -52,7 +52,7 @@
   .channel-row, .channel-row--link { grid-template-columns: 1fr 1fr; }
 }
 
-/* The event page's Influencers card (FLOW-784). */
+/* The event page's Influencers card. */
 .event-influencers { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .event-influencer { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .event-influencer:last-child { border-bottom: 0; }

@@ -8,8 +8,8 @@ import { roleSeesNothing } from "../../src/app/live-edit/page-grid";
 import { setNavLayout, visibleGroups } from "../../src/app/navigation";
 import { RecordLoadError } from "../../src/components/shared";
 
-// FLOW-716: a page with nothing for the viewer's role says so, and a heading
-// with no tab for the role (its Overview aside) is hidden. FLOW-717: a 403 on
+// A page with nothing for the viewer's role says so, and a heading
+// with no tab for the role (its Overview aside) is hidden. A 403 on
 // a record page is a no-access page, not a red error line.
 
 const actor = (role: Actor["role"]): Actor => ({ userId: "71600000-0000-4000-8000-000000000001", role });
@@ -24,7 +24,7 @@ afterEach(() => {
   setNavHidden(emptyNavHidden());
 });
 
-describe("Nothing here for your role (FLOW-716 AC1)", () => {
+describe("Nothing here for your role", () => {
   const rendered = new Set(["table", "notes"]);
   it("shows when every part is hidden from the role", () => {
     expect(roleSeesNothing("sales.overview", [builtin("table", ["admin"]), builtin("notes", ["admin"])], rendered, "staff")).toBe(true);
@@ -43,7 +43,7 @@ describe("Nothing here for your role (FLOW-716 AC1)", () => {
   });
 });
 
-describe("headings with no tab for the role (FLOW-716 AC2)", () => {
+describe("headings with no tab for the role", () => {
   it("hides a heading left with only its Overview, e.g. when its tabs moved under another heading", () => {
     expect(headings(partTime)).toContain("sales");
     setNavLayout({
@@ -66,7 +66,7 @@ describe("headings with no tab for the role (FLOW-716 AC2)", () => {
   });
 });
 
-describe("no-access record page (FLOW-717)", () => {
+describe("no-access record page", () => {
   const reference = "7f3a91c2-0000-4000-8000-000000000717";
   const show = (load: { error?: string; errorStatus?: number; errorReference?: string }) =>
     render(
@@ -74,7 +74,7 @@ describe("no-access record page (FLOW-717)", () => {
         <RecordLoadError load={load} backTo="/sales/network" title="You can't open this client" trail={<a href="/back">All clients</a>} />
       </MemoryRouter>,
     );
-  it("AC1: a 403 shows the message, Back and the reference in a small line, not an alert", () => {
+  it("a 403 shows the message, Back and the reference in a small line, not an alert", () => {
     show({ error: `You don't have access to this. Reference: ${reference}`, errorStatus: 403, errorReference: reference });
     expect(screen.getByRole("heading", { name: "You can't open this client" })).toBeTruthy();
     expect(screen.getByText("Ask an Admin if you need it.")).toBeTruthy();
@@ -82,7 +82,7 @@ describe("no-access record page (FLOW-717)", () => {
     expect(screen.getByText(`Reference ${reference}`).className).toContain("no-access__reference");
     expect(screen.queryByRole("alert")).toBeNull();
   });
-  it("AC2: a 500 still shows the error text", () => {
+  it("a 500 still shows the error text", () => {
     show({ error: `Something went wrong. Reference: ${reference}`, errorStatus: 500, errorReference: reference });
     expect(screen.getByRole("alert").textContent).toBe(`Something went wrong. Reference: ${reference}`);
     expect(screen.getByRole("link", { name: "All clients" })).toBeTruthy();

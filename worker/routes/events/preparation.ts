@@ -44,14 +44,14 @@ import {
   updatePullLine,
 } from "../../records/events/pull-list";
 
-// Preparation steps, the pull list and the kitchen menu (FLOW-133/134/137), mounted at
+// Preparation steps, the pull list and the kitchen menu, mounted at
 // /api/events. Anyone who can open the event reads; the records check who may edit.
 export function preparationRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   const read = requirePermission("events.read");
 
-  // Post-event closeout and returns (FLOW-157).
+  // Post-event closeout and returns.
   routes.get("/:id/closeout", read, async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getCloseout(db, actor, id)));
@@ -111,7 +111,7 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getPlanningProgress(db, actor, id)));
   });
-  // FLOW-606: the steps start on their own when the event reaches Closed; the
+  // The steps start on their own when the event reaches Closed; the
   // Admin retries one that failed (from the event's History).
   routes.post("/:id/planning/steps/:step/retry", read, async (c) => {
     const id = idParam(c, "Event");
@@ -130,7 +130,7 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, (db, actor) => regeneratePlanningOutput(db, actor, id, kind, input.expectedStaleAt)));
   });
 
-  // Pull list. FLOW-479: adding a line, checking one off and removing one's own
+  // Pull list. Adding a line, checking one off and removing one's own
   // unchecked line need only the event; everything else is the Admin's (the
   // records return 403).
   routes.get("/:id/pull-list", read, async (c) => {
@@ -146,12 +146,12 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Event");
     const lineId = idParam(c, "Pull list line", "lineId");
     const input = await parseBody(c, pullLineUpdateSchema);
-    // FLOW-670: the line's own area (worker/realtime.ts); a quantity or list
+    // The line's own area (worker/realtime.ts); a quantity or list
     // change also changes the event's supply requirements.
     if (affectsSupplies(input)) touches(c, "inventory");
     return c.json(await record(c, (db, actor) => updatePullLine(db, actor, id, lineId, input)));
   });
-  // FLOW-493: the Subitem for an "Each event picks" line (Admin).
+  // The Subitem for an "Each event picks" line (Admin).
   routes.put("/:id/pull-list/lines/:lineId/subitem", read, async (c) => {
     const id = idParam(c, "Event");
     const lineId = idParam(c, "Pull list line", "lineId");
@@ -176,7 +176,7 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, pullScheduleInputSchema);
     return c.json(await record(c, (db, actor) => setPullSchedule(db, actor, id, input)));
   });
-  // FLOW-489: one list's pullers (Admin).
+  // One list's pullers (Admin).
   routes.put("/:id/pull-list/pullers", read, async (c) => {
     const id = idParam(c, "Event");
     const input = await parseBody(c, pullPullersInputSchema);

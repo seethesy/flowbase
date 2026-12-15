@@ -66,7 +66,7 @@ it("provides timestamptz and integer-cent column helpers", () => {
   });
 });
 
-// FLOW-187: every enum-like text column has a CHECK constraint listing exactly its
+// Every enum-like text column has a CHECK constraint listing exactly its
 // enum values, so a new value can't be added in code without the database knowing.
 const dialect = new PgDialect();
 for (const table of tables) {

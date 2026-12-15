@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { originSourceLabels, type LeadChannel } from "../../../shared/leads";
 import { LabelT, useCopy } from "../../app/copy";
 
-// FLOW-701: a lead's Source as a bubble. With a link back to the source site it
+// A lead's Source as a bubble. With a link back to the source site it
 // is a coloured link that opens that page in a new tab (and, being a link, never
 // opens the lead's row); without one it is a grey bubble that does nothing.
 export function safeSourceUrl(url: string | null | undefined): string | null {

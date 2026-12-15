@@ -3,7 +3,7 @@ import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { boxOf } from "../settings/page-grid-helpers";
 
-// FLOW-421: the fold-all control is plain "Expand ⌄" / "Collapse ⌃" text at
+// The fold-all control is plain "Expand ⌄" / "Collapse ⌃" text at
 // the right end of the back arrow's row, adding no line of its own.
 test.use({ openCards: false });
 
@@ -14,15 +14,15 @@ const collapse = (page: Page) => page.getByRole("button", { name: "Collapse", ex
 async function openEvent(page: Page) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  // FLOW-694: Notes starts open, so it shows Fold.
+  // Notes starts open, so it shows Fold.
   await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Unfold Venue", exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
 }
 
-test("on an Event page it sits at the right end of the back arrow's row and switches its label (AC1, AC2)", async ({ page }) => {
+test("on an Event page it sits at the right end of the back arrow's row and switches its label", async ({ page }) => {
   await openEvent(page);
-  // Some event cards start folded (FLOW-350), so it reads Expand.
+  // Some event cards start folded, so it reads Expand.
   const control = expand(page);
   await expect(control).toBeVisible();
   await expect(control.locator("svg")).toHaveCount(1);
@@ -62,9 +62,9 @@ test("on an Event page it sits at the right end of the back arrow's row and swit
   await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toHaveCount(0);
 });
 
-test("it is reachable and operable by keyboard with a visible focus ring (AC4)", async ({ page }) => {
+test("it is reachable and operable by keyboard with a visible focus ring", async ({ page }) => {
   await openEvent(page);
-  // FLOW-720: the back row holds only "← All events" (Operations moved to the
+  // The back row holds only "← All events" (Operations moved to the
   // title row), then the control.
   await page.locator("#main-content .page-top-row").getByRole("link", { name: "← All events", exact: true }).focus();
   await page.keyboard.press("Tab");
@@ -82,13 +82,13 @@ test("it is reachable and operable by keyboard with a visible focus ring (AC4)",
   await expect(page.getByRole("button", { name: "Unfold Notes", exact: true })).toHaveAttribute("aria-expanded", "false");
 });
 
-test("without a back arrow it is right-aligned on the top row; without folding cards it is absent (AC3)", async ({ page }) => {
+test("without a back arrow it is right-aligned on the top row; without folding cards it is absent", async ({ page }) => {
   await page.goto("/#/settings");
   const control = collapse(page);
   await expect(control).toBeVisible();
   const headingBox = page.locator("#main-content .page-heading");
   const heading = await boxOf(headingBox);
-  // FLOW-587: the page header has inner padding; the control sits at its content edge.
+  // The page header has inner padding; the control sits at its content edge.
   const inset = await headingBox.evaluate((element) => parseFloat(getComputedStyle(element).paddingRight));
   const own = await boxOf(control);
   expect(Math.abs(own.x + own.width - (heading.x + heading.width - inset))).toBeLessThanOrEqual(1);

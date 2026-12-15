@@ -9,7 +9,7 @@ import { barInventoryItems, drinkPackages, recipes } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
-// Settings › Records › Drink packages (FLOW-484). Anyone who plans events
+// Settings › Records › Drink packages. Anyone who plans events
 // (events.write) reads the packages to pick them on an event's Drinks card;
 // only the Admin (settings.manage) changes them. Every change is audited.
 type PackageRow = typeof drinkPackages.$inferSelect;
@@ -19,7 +19,7 @@ type BarItem = { id: string; name: string; unit: string; archived: boolean };
 export const mayReadDrinkPackages = (actor: Actor) => can(actor, "events.write") || can(actor, "settings.manage");
 
 // The Bar Inventory items the packages name, archived ones included (their
-// lines show a warning, AC5).
+// lines show a warning).
 export async function barItemsById(db: DbLike, ids: Iterable<string>): Promise<Map<string, BarItem>> {
   const wanted = [...new Set(ids)];
   if (!wanted.length) return new Map();
@@ -30,7 +30,7 @@ export async function barItemsById(db: DbLike, ids: Iterable<string>): Promise<M
   return new Map(rows.map((row) => [row.id, { id: row.id, name: row.name, unit: row.unit, archived: row.archivedAt !== null }]));
 }
 
-// FLOW-514: live menu items labeled as a drink (recipes whose category or other
+// Live menu items labeled as a drink (recipes whose category or other
 // categories include "Drinks") among these ids, by id.
 export async function drinkMenuItems(db: DbLike, ids: Iterable<string>): Promise<Map<string, string>> {
   const wanted = [...new Set(ids)];
@@ -102,7 +102,7 @@ async function findPackage(db: DbLike, id: string): Promise<DrinkPackage> {
   return (await toPackages(db, [row]))[0];
 }
 
-// A new or changed line may only name live Bar Inventory items (AC1). A line
+// A new or changed line may only name live Bar Inventory items. A line
 // the package already had keeps an item archived since; it shows a warning.
 async function assertItems(db: DbLike, input: PackageInput, before: DrinkPackageLines, beforeMenu: string[] = []) {
   const kept = new Set(lineItemIds(before));
@@ -112,7 +112,7 @@ async function assertItems(db: DbLike, input: PackageInput, before: DrinkPackage
     if (!item || (item.archived && !kept.has(id)))
       throw new ApiError(400, "INVALID_REQUEST", "Choose items from the current Bar Inventory.");
   }
-  // FLOW-514: new menu items must be live drink menu items.
+  // New menu items must be live drink menu items.
   const keptMenu = new Set(beforeMenu);
   const menu = await drinkMenuItems(db, input.menuItems);
   if (input.menuItems.some((id) => !menu.has(id) && !keptMenu.has(id)))
@@ -162,7 +162,7 @@ export async function setDrinkPackageArchived(db: Db, actor: Actor, id: string, 
   return findPackage(db, id);
 }
 
-// Live packages by id, for the Drinks card (FLOW-487).
+// Live packages by id, for the Drinks card.
 export async function packageRows(db: DbLike, ids: string[]): Promise<PackageRow[]> {
   if (!ids.length) return [];
   return db.select().from(drinkPackages).where(inArray(drinkPackages.id, ids));

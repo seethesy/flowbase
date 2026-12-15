@@ -3,12 +3,12 @@ import { calendarStatusGroup, type Calendar, type CalendarLayer } from "../../..
 import { shiftKindLabels } from "../../../shared/event-staff";
 import { addLocalDays, formatBusinessDate, formatBusinessMonth, formatBusinessTime, formatBusinessWeekdayDate } from "../../../shared/time";
 
-// The calendar API's events and task due dates as FullCalendar entries (FLOW-63).
+// The calendar API's events and task due dates as FullCalendar entries.
 // Times stay New York wall-clock strings; the calendar runs in UTC so it draws
 // them unchanged. Each entry carries the page it opens.
 
-// Negotiation and Closing aren't confirmed yet (FLOW-294): the calendar shows
-// both as Pending (FLOW-354). Closed and Finished are.
+// Negotiation and Closing aren't confirmed yet: the calendar shows
+// both as Pending. Closed and Finished are.
 export const isPendingStatus = (status: string) => calendarStatusGroup(status) === "pending";
 
 const plural = (count: number, one: string, many = `${one}s`) =>
@@ -17,22 +17,20 @@ const plural = (count: number, one: string, many = `${one}s`) =>
 const clock = (wallClock: string) => {
   return formatBusinessTime(wallClock.slice(11, 16));
 };
-// "Nov 28, 2026" for a New York date (FLOW-433).
+// "Nov 28, 2026" for a New York date.
 export const weekday = (date: string) => formatBusinessDate(date);
 
 // "Nov 28, 2026" and "4:30 PM": a table cell's date with the time beneath it
-// (FLOW-296).
 export function calendarWhenParts(event: { start: string }): { date: string; time: string } {
   return { date: weekday(event.start.slice(0, 10)), time: clock(event.start) };
 }
 
-// "Nov 28, 2026, 4:30 PM", the side panel's and list's date and time (FLOW-265,
-// FLOW-433).
+// "Nov 28, 2026, 4:30 PM", the side panel's and list's date and time.
 export function calendarWhen(event: { start: string }): string {
   return `${weekday(event.start.slice(0, 10))}, ${clock(event.start)}`;
 }
 
-// Schedule (FLOW-821) lists the month's entries by day, so it shows, fetches and
+// Schedule lists the month's entries by day, so it shows, fetches and
 // steps like Month.
 export type CalendarView = "month" | "week" | "day" | "schedule";
 const monthTitle = formatBusinessMonth;
@@ -43,15 +41,15 @@ const shiftMonth = (month: string, by: number) => {
 };
 const sundayOf = (date: string) => addLocalDays(date, -new Date(`${date}T12:00:00Z`).getUTCDay());
 // The weeks the month grid shows, Sunday first: only those holding a day of the
-// month, so 4 to 6 rows (FLOW-438).
+// month, so 4 to 6 rows.
 const gridOf = (month: string) => {
   const last = addLocalDays(`${shiftMonth(month, 1)}-01`, -1);
   return { from: sundayOf(`${month}-01`), to: addLocalDays(sundayOf(last), 6) };
 };
 
-// What a view shows (FLOW-294): the days fetched for the calendar, the days the
-// events table lists (the same days the calendar shows, FLOW-348: a month view
-// lists every week of its grid, FLOW-438), its title, and the dates the previous
+// What a view shows: the days fetched for the calendar, the days the
+// events table lists (the same days the calendar shows, a month view
+// lists every week of its grid), its title, and the dates the previous
 // and next buttons go to.
 export function calendarRange(view: CalendarView, date: string) {
   if (view === "day")
@@ -83,10 +81,10 @@ export function calendarRange(view: CalendarView, date: string) {
   };
 }
 
-// A calendar entry's hover text (FLOW-437): its full name, then its time ("5:00
+// A calendar entry's hover text: its full name, then its time ("5:00
 // PM – 10:00 PM"; none for an all-day entry). The calendar runs in UTC, so an
 // entry's ISO start and end hold New York's wall clock.
-// FLOW-794: an event's salespeople follow on a third line, two by name then
+// An event's salespeople follow on a third line, two by name then
 // "+N" (`extendedProps.salespeople`, built below).
 export function entryTooltip(entry: { title: string; allDay: boolean; startStr: string; endStr: string; extendedProps?: { salespeople?: string } }): string {
   const people = entry.extendedProps?.salespeople ? `\n${entry.extendedProps.salespeople}` : "";
@@ -104,7 +102,7 @@ export function salespeopleLine(people: readonly { name: string }[] | null | und
   return list.length > shown ? `${named} +${list.length - shown}` : named;
 }
 
-// Where Week and Day open (FLOW-722): the hour of the earliest timed entry in
+// Where Week and Day open: the hour of the earliest timed entry in
 // the days shown, else 8 AM. All-day entries sit above the time grid, so they
 // don't count.
 export function calendarScrollTime(entries: readonly EventInput[], range: { from: string; to: string }): string {
@@ -122,7 +120,7 @@ export function toCalendarEntries(
   calendar: Calendar,
   layers: ReadonlySet<CalendarLayer> = new Set(),
 ): EventInput[] {
-  // FLOW-408: the viewer's tasks are the Tasks layer. A production task already
+  // The viewer's tasks are the Tasks layer. A production task already
   // on it isn't drawn twice.
   const own = new Set(layers.has("tasks") ? calendar.layers.tasks.map((task) => task.id) : []);
   return [
@@ -131,12 +129,12 @@ export function toCalendarEntries(
       title: event.title,
       start: event.start,
       end: event.end ?? undefined,
-      // FLOW-614: a real link to the event page (the app's hash address), so
+      // A real link to the event page (the app's hash address), so
       // Ctrl/Cmd-click and a middle-click open it in a new tab.
       url: `#/events/${event.id}`,
-      // A chip in the status color (FLOW-251), with its time and name (FLOW-265):
-      // filled when confirmed, a dot and no fill while pending (FLOW-294). The
-      // color is the calendar status's (FLOW-354: Pending, Confirmed,
+      // A chip in the status color, with its time and name:
+      // filled when confirmed, a dot and no fill while pending. The
+      // color is the calendar status's (Pending, Confirmed,
       // Done).
       display: "block",
       classNames: [
@@ -151,13 +149,13 @@ export function toCalendarEntries(
         status: event.status,
         group: calendarStatusGroup(event.status),
         pending: isPendingStatus(event.status),
-        // FLOW-776: the chip's Internal tag.
+        // The chip's Internal tag.
         internal: Boolean(event.internal),
-        // FLOW-794: the tooltip's salespeople line.
+        // The tooltip's salespeople line.
         salespeople: salespeopleLine(event.salespeople),
       },
     })),
-    // Layers (FLOW-67, FLOW-408).
+    // Layers.
     ...(layers.has("tasks")
       ? calendar.layers.tasks.map((task) => ({
           id: `task:${task.id}`,

@@ -4,7 +4,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { ApiError, archiveRoutes, idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { archivePhoto, changePhoto, createPhotoFolder, listPhotoFolders, listPhotos, renamePhotoFolder } from "../../records/documents/photos";
 
-// /api/photos (FLOW-271, FLOW-298). Each gallery checks its own area (Marketing
+// /api/photos. Each gallery checks its own area (Marketing
 // photos, Kitchen, Inventory) in worker/records/documents/photos.ts, so the route guard is
 // only the signed-in check every user passes.
 export function photoRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {

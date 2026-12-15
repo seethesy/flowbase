@@ -16,9 +16,9 @@ import "../leads/leads.css";
 const when = formatBusinessDateTime;
 const day = formatBusinessDate;
 
-// The communication log of a lead, client or event (FLOW-120): newest first with
+// The communication log of a lead, client or event: newest first with
 // who logged each entry, and a form to log a call, email, text, meeting or note. A
-// next follow-up date creates a task for the salesperson. FLOW-749: the form
+// next follow-up date creates a task for the salesperson. The form
 // stays folded behind "Log a conversation" until it is wanted, and folds again
 // once the entry is saved.
 export function CommunicationLog({ target }: { target: CommunicationTarget }) {

@@ -7,12 +7,12 @@ import {
   splitAcrossBackups,
 } from "../../shared/drinks";
 
-// FLOW-484 drink packages and FLOW-487 the event's Drinks card. Synthetic ids.
+// drink packages and the event's Drinks card. Synthetic ids.
 const a = "a0000000-0000-4000-8000-000000000484";
 const b = "b0000000-0000-4000-8000-000000000484";
 const c = "c0000000-0000-4000-8000-000000000484";
 
-describe("drink amounts (FLOW-484)", () => {
+describe("drink amounts", () => {
   it("works out fixed, per guest and 1 per N guests, rounded up to whole units", () => {
     expect(drinkQuantity({ type: "fixed", value: 2.2 }, 100)).toBe(3);
     expect(drinkQuantity({ type: "per_guest", value: 0.5 }, 31)).toBe(16);
@@ -23,7 +23,7 @@ describe("drink amounts (FLOW-484)", () => {
   });
 });
 
-describe("package input (FLOW-484)", () => {
+describe("package input", () => {
   const line = (itemId: string, backups: string[] = []) => ({ itemId, backups, amount: { type: "fixed" as const, value: 1 } });
 
   it("takes a named package with lines and ordered backups", () => {
@@ -45,8 +45,8 @@ describe("package input (FLOW-484)", () => {
   });
 });
 
-describe("the event's Drinks card (FLOW-487)", () => {
-  it("takes a primary's shortfall from backup 1, then 2, and names what is still short (AC3)", () => {
+describe("the event's Drinks card", () => {
+  it("takes a primary's shortfall from backup 1, then 2, and names what is still short", () => {
     expect(splitAcrossBackups(10, [4, 3, 10])).toEqual({ parts: [4, 3, 3], shortfall: 0 });
     expect(splitAcrossBackups(10, [4, 3])).toEqual({ parts: [4, 3], shortfall: 3 });
     expect(splitAcrossBackups(5, [10, 10])).toEqual({ parts: [5, 0], shortfall: 0 });
@@ -54,7 +54,7 @@ describe("the event's Drinks card (FLOW-487)", () => {
     expect(splitAcrossBackups(5, [2.5, 10])).toEqual({ parts: [2, 3], shortfall: 0 });
   });
 
-  it("uses the amount rule for the guests unless changed by hand, and leaves removed items out (AC2, AC4)", () => {
+  it("uses the amount rule for the guests unless changed by hand, and leaves removed items out", () => {
     const lines = [{ itemId: a, amount: { type: "per_guests" as const, value: 10 } }, { itemId: b, amount: { type: "fixed" as const, value: 4 } }];
     expect(packageNeeds(lines, { quantities: {}, removed: [] }, 95)).toEqual([
       { itemId: a, quantity: 10, handChanged: false },

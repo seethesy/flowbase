@@ -1,7 +1,7 @@
 import { structuredDocumentSchema, type StructuredDocument } from "../../../../shared/structured-document";
 import type { PublishedTemplate } from "../../../../shared/document-template";
 
-// FLOW-515: Preview with a sample event in Settings › Templates. Invented
+// Preview with a sample event in Settings › Templates. Invented
 // values only (ADR-27).
 export const SAMPLE_EVENT_VALUES: Record<string, string> = {
   eventTitle: "Sample Winter Gala",

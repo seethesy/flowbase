@@ -4,14 +4,14 @@ import { id, text, timestamp } from "./schema-primitives";
 import { cleanupSectionSchema } from "./settings";
 import { formatBusinessTime } from "./time";
 
-// The Banquet Event Order (FLOW-143/144/148, F-15): the one document the whole
+// The Banquet Event Order (F-15): the one document the whole
 // team works from on an event. It is assembled live from the event's own records
 // (details, kitchen menu, staff roster, timeline, pull list), so it never holds a
 // second copy of them. The BEO row only stores its approval state, the free-text
 // parts nothing else owns yet, and a snapshot to compare against.
 //
-// A BEO never carries a price, cost or payment: no section has such a field
-// (FLOW-143 AC2), and the data object is what the tests check.
+// A BEO never carries a price, cost or payment: no section has such a field,
+// and the data object is what the tests check.
 
 export const beoStatuses = ["working_on", "pending_approval", "approved"] as const;
 export const beoStatusSchema = z.enum(beoStatuses);
@@ -22,7 +22,7 @@ export const beoStatusLabels: Record<BeoStatus, string> = {
   approved: "Approved",
 };
 
-// The ten sections, in the order they print (FLOW-143 AC1).
+// The ten sections, in the order they print.
 export const beoSections = [
   "header",
   "event",
@@ -52,22 +52,22 @@ export const beoSectionLabels: Record<BeoSection, string> = {
 
 // PATCH /api/events/<id>/beo: the free text of a BEO that no other record owns.
 // The cleanup checklist, setup areas, layouts and run of show have their own
-// routes below (FLOW-145, 146, 147).
+// routes below (146, 147).
 export const beoNotesInputSchema = z
   .object({
-    // Room for a whole imported BEO's notes (FLOW-338).
+    // Room for a whole imported BEO's notes.
     setupDetails: text(20_000),
-    // FLOW-678: the BEO's own transportation notes. Omitted keeps them.
+    // The BEO's own transportation notes. Omitted keeps them.
     transportationNotes: text(5000).optional(),
     additionalNotes: text(20_000),
-    // FLOW-361: the Event summary's Components (e.g. food, drinks, staffing,
+    // The Event summary's Components (e.g. food, drinks, staffing,
     // rentals) and the Set Up and Breakdown times around the event's own times.
     components: text(500),
     setupStart: localTime.nullable(),
     setupEnd: localTime.nullable(),
     breakdownStart: localTime.nullable(),
     breakdownEnd: localTime.nullable(),
-    // FLOW-395: the guest count is the event's; editing it here writes the
+    // The guest count is the event's; editing it here writes the
     // Events record, so the Lead and Event pages and proposals show it too.
     guestCount: z.number().int().min(0).max(100_000).nullable(),
   })
@@ -75,7 +75,7 @@ export const beoNotesInputSchema = z
   .strict();
 export type BeoNotesInput = z.input<typeof beoNotesInputSchema>;
 
-// --- Run of show (FLOW-145) -----------------------------------------------------
+// --- Run of show -----------------------------------------------------
 
 // auto: on once the guest count reaches the settings threshold; on/off: by hand.
 export const runOfShowModes = ["auto", "on", "off"] as const;
@@ -100,7 +100,7 @@ export const runOfShowInputSchema = z
   .strict();
 export type RunOfShowInput = z.input<typeof runOfShowInputSchema>;
 
-// --- Setup and layout areas (FLOW-146, 147) -------------------------------------
+// --- Setup and layout areas (147) -------------------------------------
 
 // A setup area holds notes and reference/actual photos; a layout area holds notes,
 // images and an optional annotation. Photos are attachments on the area
@@ -115,7 +115,7 @@ export const areaPhotoGroups = {
   ],
   layout: [{ group: "image", label: "Floor plan, aerial photo or sketch" }],
 } as const;
-// The PNG an annotation renders (FLOW-147); it is what the BEO and print show.
+// The PNG an annotation renders; it is what the BEO and print show.
 export const ANNOTATED_GROUP = "annotated";
 
 export const beoAreaInputSchema = z
@@ -158,7 +158,7 @@ export type LayoutCopyInput = z.input<typeof layoutCopyInputSchema>;
 const areaSchema = z.object({ id, name: z.string(), notes: z.string(), hasScene: z.boolean() });
 export type BeoArea = z.infer<typeof areaSchema>;
 
-// --- Cleanup checklist (FLOW-146) -----------------------------------------------
+// --- Cleanup checklist -----------------------------------------------
 
 // PUT /api/events/<id>/beo/cleanup replaces the sections and items. Items that
 // keep their section and label keep their check-off.
@@ -168,7 +168,7 @@ export type CleanupInput = z.input<typeof cleanupInputSchema>;
 export const checkItemInputSchema = z.object({ checked: z.boolean() }).strict();
 
 // A contact on the BEO. The phone and email are filled for full-time staff and
-// up and left empty for everyone else (FLOW-148); `contactHidden` says so, so the
+// up and left empty for everyone else; `contactHidden` says so, so the
 // screen can show names and roles only.
 const contactSchema = z.object({
   name: z.string(),
@@ -182,7 +182,7 @@ const slotSchema = z.object({
   label: z.string(),
   department: z.string(),
   assignee: z.string().nullable(),
-  // No one is assigned yet; the BEO marks it (FLOW-143 AC3).
+  // No one is assigned yet; the BEO marks it.
   open: z.boolean(),
 });
 const shiftSchema = z.object({
@@ -197,7 +197,7 @@ const shiftSchema = z.object({
 const foodLineSchema = z.object({
   name: z.string(),
   quantity: z.number().nullable(),
-  // The quantity is not planned yet; the BEO shows "TBD" (FLOW-143 AC3).
+  // The quantity is not planned yet; the BEO shows "TBD".
   tbd: z.boolean(),
   allergens: z.array(z.string()),
   dietaryTags: z.array(z.string()),
@@ -238,7 +238,7 @@ export const beoContentSchema = z.object({
     servings: z.number().nullable(),
     dressCode: z.string(),
     salesperson: z.string().nullable(),
-    // FLOW-361. Defaults let a BEO saved offline before them still read.
+    // Defaults let a BEO saved offline before these fields existed still read.
     components: z.string().default(""),
     // The event's assigned trucks, by name.
     transportation: z.array(z.string()).default([]),
@@ -322,7 +322,7 @@ export const beoContentSchema = z.object({
     ),
   }),
   notes: z.object({ additionalNotes: z.string() }),
-  // FLOW-491: the Drinks card in use (packages or event-only items), in place of
+  // The Drinks card in use (packages or event-only items), in place of
   // drink courses: each package with its items and quantities (a backup in use
   // names its primary), then event-only items. shown is false when Drinks is
   // hidden on the event: the BEO leaves the section out. Null when the card isn't
@@ -331,12 +331,12 @@ export const beoContentSchema = z.object({
     shown: z.boolean(),
     packages: z.array(z.object({
       name: z.string(),
-      // FLOW-514: drink menu items and custom drink names have no quantity.
+      // Drink menu items and custom drink names have no quantity.
       items: z.array(z.object({ name: z.string(), quantity: z.number().nullable(), unit: z.string(), backupFor: z.string().nullable() })),
     })),
     others: z.array(z.object({ name: z.string(), quantity: z.number(), unit: z.string() })),
   }).nullable().default(null),
-  // FLOW-361: the pull list by storage location, as the team's sample BEO
+  // The pull list by storage location, as the team's sample BEO
   // prints it (Left / Arrived / Qty / Item / Unload). Left is ticked once the
   // line is loaded; Arrived is ticked by hand on the printout.
   pullLists: z.array(z.object({
@@ -352,7 +352,7 @@ export const beoContentSchema = z.object({
 });
 export type BeoContent = z.infer<typeof beoContentSchema>;
 
-// --- The team's BEO layout (FLOW-361) ---------------------------------------------
+// --- The team's BEO layout ---------------------------------------------
 
 // The order the BEO page and the printout show the BEO in, after the team's
 // sample BEO. Each part draws on one or more of the stored sections, whose
@@ -400,7 +400,7 @@ export const beoPartSections: Record<BeoPart, readonly BeoSection[]> = {
 // A kitchen menu course that is drinks rather than food prints under Drinks.
 export const isDrinkCourse = (course: string) =>
   /\b(drinks?|bar|beverages?|cocktails|mocktails?|wines?|beers?|alcohol|sodas?)\b/i.test(course);
-// FLOW-491: the BEO's parts as shown: Drinks is left out when the Drinks card is
+// The BEO's parts as shown: Drinks is left out when the Drinks card is
 // in use but hidden on the event.
 export const shownBeoParts = (content: Pick<BeoContent, "drinks">) =>
   beoParts.filter((part) => part !== "drinks" || !content.drinks || content.drinks.shown);
@@ -426,11 +426,11 @@ export const staffLine = (slot: { label: string; assignee: string | null }) => `
 export type BeoField = { key: string; label: string; section: BeoSection; value: string };
 
 // The fields that, when changed after approval, send the BEO back to "working on"
-// unless business settings name others (FLOW-144 AC2).
+// unless business settings name others.
 export const defaultBeoKeyFields = ["date_time", "location", "guest_count", "menu"] as const;
 
 // Every BEO field, as beoFields names them, in their order: Settings › Company
-// › Defaults' BEO key fields checklist (FLOW-745). tests/beo/beo.test.ts keeps
+// › Defaults' BEO key fields checklist. tests/beo/beo.test.ts keeps
 // it in step with beoFields.
 export const beoFieldChoices: readonly { key: string; label: string }[] = [
   ["event_title", "Event title"], ["client", "Client"], ["point_of_contact", "Point of contact"],
@@ -478,7 +478,7 @@ export function beoFields(content: BeoContent): BeoField[] {
     field("service_type", "Service type", "summary", summary.serviceType),
     field("food_service_style", "Food service style", "summary", summary.foodServiceStyle),
     field("dress_code", "Dress code", "summary", summary.dressCode),
-    // FLOW-361: empty until filled, so BEOs from before them show no change.
+    // Empty until filled, so BEOs from before them show no change.
     field("components", "Components", "summary", summary.components ?? ""),
     field("setup_time", "Set up time", "summary", timeRange(summary.setupStart ?? null, summary.setupEnd ?? null)),
     field("breakdown_time", "Breakdown time", "summary", timeRange(summary.breakdownStart ?? null, summary.breakdownEnd ?? null)),
@@ -489,7 +489,7 @@ export function beoFields(content: BeoContent): BeoField[] {
       list(foodSetup.courses.flatMap((c) => c.lines.map((l) => `${c.course}: ${l.name} × ${qty(l.quantity)}`))),
     ),
     field("leaves_kitchen", "Food leaves the kitchen", "food_setup", foodSetup.leavesKitchenTime ?? ""),
-    // FLOW-491: empty while the Drinks card isn't in use, so earlier BEOs show no change.
+    // Empty while the Drinks card isn't in use, so earlier BEOs show no change.
     field("drinks", "Drinks", "food_setup", list([
       ...(content.drinks?.packages ?? []).flatMap((p) => p.items.map((item) => `${p.name}: ${beoDrinkItemLine(item)}`)),
       ...(content.drinks?.others ?? []).map((item) => `Other drinks: ${beoDrinkItemLine(item)}`),
@@ -576,7 +576,7 @@ export function diffBeoFields(
 export const snapshotOfFields = (fields: BeoField[]): Record<string, string> =>
   Object.fromEntries(fields.map((field) => [field.key, field.value]));
 
-// A key-field change sends an approved BEO back to "working on" (FLOW-144 AC2).
+// A key-field change sends an approved BEO back to "working on".
 export const touchesKeyField = (changes: { key: string }[], keyFields: readonly string[]) =>
   changes.some((change) => keyFields.includes(change.key));
 
@@ -605,7 +605,7 @@ export const beoViewSchema = z.object({
   approvedAt: timestamp.nullable(),
   approvedBy: z.object({ id, name: z.string() }).nullable(),
   content: beoContentSchema,
-  // Fields marked "changed since approval" (FLOW-144).
+  // Fields marked "changed since approval".
   changedFields: z.array(z.object({ key: z.string(), label: z.string(), section: beoSectionSchema })),
   changes: z.array(beoChangeSchema),
   keyFields: z.array(z.string()),
@@ -614,20 +614,20 @@ export const beoViewSchema = z.object({
   canRequestApproval: z.boolean(),
   // Anyone who can open the event checks cleanup items off during breakdown.
   canCheckOff: z.boolean(),
-  // The proposal and version it was generated from (FLOW-337), for readers who
+  // The proposal and version it was generated from, for readers who
   // may see proposals. Older cached copies have none.
   source: z.object({ proposalId: id, title: z.string(), version: z.number().int().nullable() }).nullable().default(null),
-  // FLOW-521: built from a structured proposal (the structured BEO editor), and
+  // Built from a structured proposal (the structured BEO editor), and
   // its last saved PDF (Print and offline reading open it).
   structured: z.boolean().default(false),
   savedPdf: z.object({ attachmentId: id, fileName: z.string(), url: z.string().nullable(), versionNumber: z.number().int() }).nullable().default(null),
 });
 export type BeoView = z.infer<typeof beoViewSchema>;
 
-// --- Offline access (FLOW-150, ADR-18) ---------------------------------------------
+// --- Offline access (ADR-18) ---------------------------------------------
 
 // How many days ahead the approved BEOs of a person's assigned events are kept for
-// offline reading (Q-30: default 7).
+// offline reading (default 7).
 export const OFFLINE_BEO_DAYS = 7;
 
 // GET /api/events/offline-beos: the approved BEOs, as this role may see them, of

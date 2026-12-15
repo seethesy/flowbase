@@ -15,9 +15,9 @@ import { createTask, emitDueTaskEvents, updateTask } from "../../../worker/recor
 import { defaultBusinessDefaults } from "../../../shared/settings";
 import { updateSetting } from "../../../worker/records/settings/settings";
 
-// Task engine (FLOW-58) through the real API and database: one task model for
-// every module (AC1), the service API, status rules, and auditing with
-// task.assigned on assignee changes (AC2).
+// Task engine through the real API and database: one task model for
+// every module, the service API, status rules, and auditing with
+// task.assigned on assignee changes.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -114,7 +114,7 @@ const assignedEvents = () =>
     .where(eq(schema.jobs.type, "event:task.assigned"));
 
 describe("service API", () => {
-  it("FLOW-344: rejects a non-Admin manager and lets an assignee edit separate Notes", async () => {
+  it("rejects a non-Admin manager and lets an assignee edit separate Notes", async () => {
     expect((await admin.call("POST", "/api/tasks", { title: "Invalid manager", managerIds: [people.casey] })).status).toBe(400);
     const task = await newTask({ title: "Prepare room", description: "Follow the setup plan", assigneeIds: [people.pat], managerIds: [people.lead] });
     const edited = await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { notes: "Bring spare linens" }, 200);
@@ -123,10 +123,10 @@ describe("service API", () => {
     expect((await admin.send<Task>("GET", `/api/tasks/${task.id}`)).notes).toBe("Bring spare linens");
   });
 
-  // FLOW-365: Salesperson (and Technical, Sales Manager, Marketing) accounts
+  // Salesperson (and Technical, Sales Manager, Marketing) accounts
   // may manage tasks; a "needs approval" task its assignee finishes waits for a
   // manager, who approves it into done.
-  it("FLOW-365: a needs-approval task waits for its manager", async () => {
+  it("a needs-approval task waits for its manager", async () => {
     const task = await newTask({ title: "Polish the urns", assigneeIds: [people.casey], managerIds: [people.sam], needsApproval: true });
     expect(task.needsApproval).toBe(true);
     const finished = await casey.send<Task>("PATCH", `/api/tasks/${task.id}`, { status: "done" }, 200);
@@ -145,7 +145,7 @@ describe("service API", () => {
     expect((await casey.send<Task>("PATCH", `/api/tasks/${plain.id}`, { status: "done" }, 200)).status).toBe("done");
   });
 
-  it("FLOW-344: archive and restore retain assignees", async () => {
+  it("archive and restore retain assignees", async () => {
     const task = await newTask({ title: "Count plates", assigneeIds: [people.pat], managerIds: [people.lead] });
     expect((await pat.call("POST", `/api/tasks/${task.id}/archive`)).status).toBe(403);
     expect((await lead.call("POST", `/api/tasks/${task.id}/archive`)).status).toBe(200);
@@ -153,8 +153,8 @@ describe("service API", () => {
     expect((await lead.call("POST", `/api/tasks/${task.id}/restore`)).status).toBe(200);
     expect((await admin.send<Task>("GET", `/api/tasks/${task.id}`)).assignees.map((person) => person.id)).toEqual([people.pat]);
   });
-  // FLOW-670: a table's Delete is one request and one transaction; Undo too.
-  it("FLOW-670: archives and restores many tasks in one request, skipping those the caller may not delete", async () => {
+  // A table's Delete is one request and one transaction; Undo too.
+  it("archives and restores many tasks in one request, skipping those the caller may not delete", async () => {
     // Pat (part-time, no tasks.delegate) may delete only tasks Pat created or manages.
     const mine = await newTask({ title: "Fold napkins", assigneeIds: [people.pat] }, pat);
     const also = await newTask({ title: "Count forks", assigneeIds: [people.pat] }, pat);
@@ -176,8 +176,8 @@ describe("service API", () => {
     expect((await lead.call("POST", "/api/tasks/archive", { ids: [] })).status).toBe(400);
   });
 
-  // FLOW-670: a list's edit answers with the row it shows, not the whole task.
-  it("FLOW-670: answers a list's edit with the task summary, and audits the change once", async () => {
+  // A list's edit answers with the row it shows, not the whole task.
+  it("answers a list's edit with the task summary, and audits the change once", async () => {
     const task = await newTask({ title: "Stack chairs", assigneeIds: [people.casey], checklist: ["Rows of ten"] });
     await casey.send<Task>("POST", `/api/tasks/${task.id}/comments`, { body: "On it." });
     const summary = await casey.send<TaskSummary & { comments?: unknown }>("PATCH", `/api/tasks/${task.id}?view=summary`, { status: "done" }, 200);
@@ -196,7 +196,7 @@ describe("service API", () => {
     });
   });
 
-  it("FLOW-324: copies active Admins or configured people onto each new task", async () => {
+  it("copies active Admins or configured people onto each new task", async () => {
     const first = await pat.send<Task>("POST", "/api/tasks", { title: "Set out glasses" });
     expect(first.managers.map((person) => person.id).sort()).toEqual([people.admin, people.lead].sort());
     await updateSetting(db, actorOf("admin"), "defaults", {
@@ -208,7 +208,7 @@ describe("service API", () => {
     expect(first.managers.map((person) => person.id).sort()).toEqual([people.admin, people.lead].sort());
   });
 
-  it("FLOW-324: every manager may edit and reassign, while a non-manager cannot", async () => {
+  it("every manager may edit and reassign, while a non-manager cannot", async () => {
     const task = await newTask({ title: "Lay tablecloths", assigneeIds: [people.alex], managerIds: [people.admin, people.lead] });
     expect((await alex.call("PATCH", `/api/tasks/${task.id}`, { title: "Changed" })).status).toBe(403);
     await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { assigneeIds: [people.sam] }, 200);
@@ -288,7 +288,7 @@ describe("service API", () => {
   });
 });
 
-describe("AC1: one task list for every module", () => {
+describe("one task list for every module", () => {
   it("lists kitchen, production and truck-loading tasks created by modules with tasks created in the app", async () => {
     const base = {
       description: "",
@@ -375,7 +375,7 @@ describe("status rules", () => {
     expect(reopened).toMatchObject({ status: "blocked", completedAt: null, completedBy: null });
   });
 
-  it("FLOW-609: keeps when the status last changed, and only a status change moves it", async () => {
+  it("keeps when the status last changed, and only a status change moves it", async () => {
     const task = await newTask({ title: "Fold napkins", assigneeIds: [people.pat] });
     expect(Math.abs(Date.parse(task.statusChangedAt) - Date.parse(task.createdAt))).toBeLessThan(60_000);
     const started = await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { status: "in_progress" });
@@ -419,7 +419,7 @@ describe("visibility and delegation", () => {
   it("shows part-time staff only the tasks they're on, and full-time staff every task", async () => {
     const theirs = await newTask({ title: "Pat's task", assigneeIds: [people.pat] });
     const other = await newTask({ title: "Casey's task", assigneeIds: [people.casey] });
-    // Part-time staff get their own tasks plus open unassigned ones (FLOW-272), none here.
+    // Part-time staff get their own tasks plus open unassigned ones, none here.
     expect((await pat.send<TaskSummary[]>("GET", "/api/tasks")).map((t) => t.id)).toEqual([theirs.id]);
     expect((await pat.send<TaskSummary[]>("GET", "/api/tasks?mine=true")).map((t) => t.id)).toEqual([theirs.id]);
     expect((await pat.call("GET", `/api/tasks/${other.id}`)).status).toBe(404);
@@ -453,7 +453,7 @@ describe("visibility and delegation", () => {
   });
 });
 
-describe("AC2: audited changes and task.assigned", () => {
+describe("audited changes and task.assigned", () => {
   it("emits task.assigned with the people added and removed, and nothing for other changes", async () => {
     const task = await newTask({ title: "Set tables", assigneeIds: [people.casey] }, lead);
     let emitted = await assignedEvents();

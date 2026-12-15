@@ -27,7 +27,7 @@ import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3 } from "../../worker/fake-s3";
 
 // Proposals through the real API and database: the record and its stages
-// (FLOW-122) and immutable file versions (FLOW-123).
+// and immutable file versions.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -132,7 +132,7 @@ const jobTypes = async () =>
     (row) => row.type,
   );
 
-describe("proposal record and stages (FLOW-122)", () => {
+describe("proposal record and stages", () => {
   it("creates a proposal in Client communication for the event's salesperson", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -195,7 +195,6 @@ describe("proposal record and stages (FLOW-122)", () => {
     expect(changed).toHaveLength(3);
   });
 
-  // AC1
   it("keeps Inquiry, Pitching, P Sent and Closed out of manual changes", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -207,7 +206,6 @@ describe("proposal record and stages (FLOW-122)", () => {
     expect(row.stage).toBe("p_creation");
   });
 
-  // AC2
   it("needs a reason to mark a proposal lost and keeps Lost final", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -226,7 +224,6 @@ describe("proposal record and stages (FLOW-122)", () => {
     expect((await move(proposal, "closing")).status).toBe(409);
   });
 
-  // AC2
   it("does not move the event when its proposals are lost", async () => {
     const event = await newEvent();
     const first = await newProposal(event, "Plated");
@@ -335,7 +332,7 @@ const upload = async (
   );
 };
 
-describe("proposal approval, revision, booking and addendum (FLOW-127–130)", () => {
+describe("proposal approval, revision, booking and addendum", () => {
   const mapping = (versionId: string, guestCount: string, rentalId: string) => ({
     versionId, totalCents: 100_000, fields: { guestCount: { value: guestCount, sourceBlockId: null } },
     lines: [{ id: "chairs", kind: "rental", section: "", name: "Chairs", notes: "", quantity: 20, sourceBlockId: null, catalogId: rentalId, notTracked: false }],
@@ -417,8 +414,7 @@ describe("proposal approval, revision, booking and addendum (FLOW-127–130)", (
   });
 });
 
-describe("proposal file upload and versions (FLOW-123)", () => {
-  // AC1
+describe("proposal file upload and versions", () => {
   it("numbers each upload, marks the newest current and keeps older ones downloadable", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -439,7 +435,7 @@ describe("proposal file upload and versions (FLOW-123)", () => {
     expect(v1.docx?.fileName).toBe("Gala proposal.docx");
     expect(v1.pdf?.fileName).toBe("Gala proposal.pdf");
     expect(new URL(v1.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
-    // FLOW-451: the view link opens inline and the download link saves, both
+    // The view link opens inline and the download link saves, both
     // under the uploaded file's name.
     expect(new URL(v1.pdf!.url).searchParams.get("response-content-disposition")).toMatch(/^inline; filename="Gala proposal\.pdf"/);
     expect(new URL(v1.pdf!.downloadUrl).searchParams.get("response-content-disposition")).toMatch(/^attachment; filename="Gala proposal\.pdf"/);
@@ -471,7 +467,6 @@ describe("proposal file upload and versions (FLOW-123)", () => {
     expect(detail.versions.map((version) => version.number)).toEqual([1]);
   });
 
-  // FLOW-381 AC3
   it("removes a pending version whose files never reached storage, and never a ready one", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -490,7 +485,6 @@ describe("proposal file upload and versions (FLOW-123)", () => {
     expect(await db.select().from(schema.proposalVersions)).toHaveLength(1);
   });
 
-  // AC2
   it("has no API that changes or deletes a version's files", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -514,7 +508,7 @@ describe("proposal file upload and versions (FLOW-123)", () => {
     expect(row).toMatchObject({ number: 1, status: "ready" });
   });
 
-  // AC3 (FLOW-443: a PDF alone is a version now).
+  // A PDF alone is a version.
   it("rejects an upload with no usable file with the export hint", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -537,7 +531,7 @@ describe("proposal file upload and versions (FLOW-123)", () => {
     expect(await db.select().from(schema.proposalVersions)).toHaveLength(0);
   });
 
-  // FLOW-443 AC1: a PDF-only version is a real version, listed in Leads ›
+  // A PDF-only version is a real version, listed in Leads ›
   // Proposals and once in Documents, where it opens its proposal page.
   it("takes a PDF-only version and lists it once in Proposals and Documents", async () => {
     const event = await newEvent();
@@ -575,7 +569,7 @@ describe("proposal file upload and versions (FLOW-123)", () => {
   });
 });
 
-describe("proposal review and mapping (FLOW-125)", () => {
+describe("proposal review and mapping", () => {
   it("blocks an unmatched rental by name, then saves staffing without duplicating or clearing assignments", async () => {
     const event = await newEvent();
     await db.update(schema.events).set({ endsAt: new Date("2026-11-15T03:00:00.000Z") }).where(eq(schema.events.id, event.id));
@@ -603,14 +597,14 @@ describe("proposal review and mapping (FLOW-125)", () => {
   });
 });
 
-describe("Proposals library (FLOW-276)", () => {
+describe("Proposals library", () => {
   const files = (as = sam) => as.send<ProposalLibraryFile[]>("GET", "/api/proposals/files");
   const age = (versionId: string, completedAt: string) =>
     db.update(schema.proposalVersions).set({ completedAt: new Date(completedAt) })
       .where(eq(schema.proposalVersions.id, versionId));
 
-  // AC1, FLOW-360: every proposal, each with its latest uploaded version.
-  it("lists every proposal with its latest uploaded version, and those with none yet (FLOW-360)", async () => {
+  // Every proposal, each with its latest uploaded version.
+  it("lists every proposal with its latest uploaded version, and those with none yet", async () => {
     const gala = await newEvent();
     const brunch = await newEvent("Spring brunch");
     const dinner = await newProposal(gala, "Gala dinner");
@@ -648,7 +642,6 @@ describe("Proposals library (FLOW-276)", () => {
     expect((await files()).map((row) => row.proposalId).sort()).toEqual([dinner.id, never.id].sort());
   });
 
-  // AC2
   it("shows no label by default, Approved once approved and Final once its contract is signed", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -671,7 +664,6 @@ describe("Proposals library (FLOW-276)", () => {
     expect((await files())[0]).toMatchObject({ versionId: next.versions[0].id, approved: false, final: false });
   });
 
-  // AC8
   it("shows only files for events the person can open", async () => {
     const event = await newEvent();
     await upload(await newProposal(event), { docx: docx() });
@@ -691,10 +683,10 @@ describe("Proposals library (FLOW-276)", () => {
   });
 });
 
-// FLOW-377 with FLOW-376's generator: a proposal with no uploaded file gets a
+// With the draft generator: a proposal with no uploaded file gets a
 // draft filled in from the Admin's proposal template, tagged "Unfinished" until
 // the details are complete; an event with two proposals is counted on each row.
-describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
+describe("Generated proposal drafts and duplicate proposals", () => {
   const objects = new Map<string, Uint8Array>();
   const files = env.FILES as typeof env.FILES & Record<string, unknown>;
   const run = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
@@ -728,7 +720,7 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
   };
 
   it("drafts a file-less proposal from the template and tags it Unfinished until it is complete", async () => {
-    // Made before the template existed (FLOW-377: existing proposals too).
+    // Made before the template existed (existing proposals too).
     const event = await newEvent();
     const proposal = await newProposal(event);
     await uploadTemplate();
@@ -756,13 +748,13 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
       .where(eq(schema.proposalVersions.proposalId, proposal.id)).orderBy(schema.proposalVersions.number);
     expect(unzipText(objects.get(latest.docx!.key)!)).toContain("Olivia Park · 555-0100 · olivia@juniper.example");
     expect(latest.draft?.unfilled).toEqual(["Menu option"]);
-    // AC3: a salesperson's own upload replaces the draft and the tag clears.
+    // A salesperson's own upload replaces the draft and the tag clears.
     await upload(proposal, { docx: docx() });
     const [uploaded] = await library();
     expect(uploaded).toMatchObject({ versionNumber: 3, unfinished: false });
   });
 
-  // FLOW-499 AC4: the same regeneration with the Supabase backend in FILES.
+  // The same regeneration with the Supabase backend in FILES.
   it("drafts and regenerates through Supabase Storage", async () => {
     const s3 = fakeS3({
       get: (key) => objects.has(key) ? { body: objects.get(key)!.slice().buffer, contentType: "" } : undefined,
@@ -799,12 +791,12 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
     expect(await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).toMatchObject({ unfinished: false, currentVersion: 1 });
   });
 
-  // FLOW-376 AC1–AC3, moved to P Creation by FLOW-398: an event reaching P
+  // An event reaching P
   // Creation starts with one proposal drafted from the template.
   it("moving an event to P Creation drafts its one proposal from the template, shown Unfinished", async () => {
     await uploadTemplate();
     const event = await newEvent();
-    // Created at Inquiry, a lead stage: no proposal yet (FLOW-398).
+    // Created at Inquiry, a lead stage: no proposal yet.
     expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toHaveLength(0);
     await sam.send("POST", `/api/events/${event.id}/status`, { status: "p_creation" }, 200);
     const made = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id));
@@ -817,7 +809,7 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
     expect((await library())).toHaveLength(1);
   });
 
-  // FLOW-376 AC4: no template, no proposal; the Admin's page asks for one.
+  // No template, no proposal; the Admin's page asks for one.
   it("makes no proposal without a template and reports the template missing", async () => {
     const event = await newEvent();
     expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toEqual([]);
@@ -826,7 +818,7 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: true });
   });
 
-  // FLOW-742: the Proposals list's notice follows the structured default
+  // The Proposals list's notice follows the structured default
   // template (Settings › Templates), seeded as the base default.
   it("reports whether a default structured proposal template exists", async () => {
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ structured: true });
@@ -847,7 +839,7 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
     expect((await library())[0]).toMatchObject({ docx: null, unfinished: false });
   });
 
-  // FLOW-443 AC2: no duplicate warning; exactly one Active proposal per event.
+  // No duplicate warning; exactly one Active proposal per event.
   it("marks one Active proposal per event", async () => {
     const gala = await newEvent();
     const brunch = await newEvent("Spring brunch");
@@ -859,7 +851,7 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
       .toEqual({ "Gala dinner": false, "Gala cocktails": true, Brunch: true });
     expect(rows[0]).not.toHaveProperty("eventProposalCount");
   });
-  // FLOW-420: Save on the proposal page's Edit fields.
+  // Save on the proposal page's Edit fields.
   const line = (id: string, name: string, quantity: number | null, unitPriceCents: number | null) =>
     ({ id, kind: "menu", section: "Mains", name, notes: "", quantity, unitPriceCents });
   it("saves priced lines as a new version from the template, with the totals and a pricing table", async () => {
@@ -891,7 +883,7 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
     expect(after.pricing?.totalCents).toBe(19250);
   });
 
-  it("asks before replacing an uploaded version (Q1 C), and refuses at a stage that takes no versions (AC4)", async () => {
+  it("asks before replacing an uploaded version, and refuses at a stage that takes no versions", async () => {
     await uploadTemplate();
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -918,14 +910,14 @@ describe("Generated proposal drafts and duplicate proposals (FLOW-377)", () => {
   });
 });
 
-// FLOW-418: a move to Closing may name the payment method, kept on the event.
-describe("Active proposal (FLOW-443)", () => {
+// A move to Closing may name the payment method, kept on the event.
+describe("Active proposal", () => {
   const active = async (eventId: string) =>
     (await db.select({ id: schema.proposals.id }).from(schema.proposals)
       .where(sql`${schema.proposals.eventId} = ${eventId} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
       .map((row) => row.id);
 
-  it("makes the first proposal Active and each new one Active (A2 B)", async () => {
+  it("makes the first proposal Active and each new one Active", async () => {
     const event = await newEvent();
     const first = await newProposal(event, "Plated");
     expect(first.active).toBe(true);
@@ -935,7 +927,7 @@ describe("Active proposal (FLOW-443)", () => {
     expect((await sam.send<ProposalDetail>("GET", `/api/proposals/${first.id}`)).active).toBe(false);
   });
 
-  // AC3: Make active moves the mark, and the event's status sync and Event
+  // Make active moves the mark, and the event's status sync and Event
   // details Proposal link follow it.
   it("moves Active to another proposal, which the event then uses", async () => {
     const event = await newEvent();
@@ -944,12 +936,12 @@ describe("Active proposal (FLOW-443)", () => {
     const buffet = await newProposal(event, "Buffet");
     await upload(buffet, { pdf: pdf("Buffet.pdf") });
     const docs = async () => (await sam.send<{ proposal: { url: string | null } }>("GET", `/api/events/${event.id}/docs`)).proposal.url;
-    // FLOW-447 AC4: the Event details Proposal button opens the Active proposal's page.
+    // The Event details Proposal button opens the Active proposal's page.
     expect(await docs()).toBe(`/proposals/${buffet.id}`);
     const made = await sam.send<ProposalDetail>("POST", `/api/proposals/${plated.id}/activate`, {}, 200);
     expect(made.active).toBe(true);
     expect(await active(event.id)).toEqual([plated.id]);
-    // An app page, never a file download (FLOW-447, FLOW-451).
+    // An app page, never a file download.
     expect(await docs()).toBe(`/proposals/${plated.id}`);
     const status = await admin.call("POST", `/api/events/${event.id}/status`, { status: "negotiation", reason: "" });
     expect(status.status, await status.clone().text()).toBe(200);
@@ -962,7 +954,7 @@ describe("Active proposal (FLOW-443)", () => {
     expect((await sue.call("POST", `/api/proposals/${buffet.id}/activate`, {})).status).toBe(404);
   });
 
-  // AC4: deleting the Active proposal makes the newest remaining one Active;
+  // Deleting the Active proposal makes the newest remaining one Active;
   // restoring it doesn't take the mark back.
   it("passes Active on when the Active proposal is deleted", async () => {
     const event = await newEvent();
@@ -996,7 +988,7 @@ describe("Active proposal (FLOW-443)", () => {
   });
 });
 
-describe("Payment method at Closing (FLOW-418)", () => {
+describe("Payment method at Closing", () => {
   it("saves the method with the event's move to Closing, and none leaves it empty", async () => {
     const event = await newEvent();
     const moved = await sam.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "closing", paymentMethod: "zelle" }, 200);
@@ -1008,7 +1000,7 @@ describe("Payment method at Closing (FLOW-418)", () => {
     expect(bad.status).toBe(400);
   });
 
-  it("saves the method when a proposal moves to Closing (AC5) and in the event's Edit mode", async () => {
+  it("saves the method when a proposal moves to Closing and in the event's Edit mode", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
     await sam.send("POST", `/api/proposals/${proposal.id}/stage`, { stage: "closing", reason: "", paymentMethod: "check" }, 200);
@@ -1027,11 +1019,11 @@ describe("Payment method at Closing (FLOW-418)", () => {
   });
 });
 
-describe("bulk-imported proposals (FLOW-403)", () => {
+describe("bulk-imported proposals", () => {
   const importStage = (proposal: { id: string }, stage: string, as = admin) =>
     as.call("POST", `/api/proposals/${proposal.id}/import-stage`, { stage });
 
-  it("takes the event's status as its stage, or the row's choice, without moving the event (A1)", async () => {
+  it("takes the event's status as its stage, or the row's choice, without moving the event", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event, "Imported proposal", admin);
     await upload(proposal, { docx: docx(), pdf: pdf() });

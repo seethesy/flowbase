@@ -8,7 +8,7 @@ import {
 } from "../../shared/email-templates";
 import { request, requestOrNone } from "./core";
 
-// Email templates and drafting from an event (FLOW-807).
+// Email templates and drafting from an event.
 const path = (...parts: string[]) => ["/api/email-templates", ...parts.map(encodeURIComponent)].join("/");
 export const emailTemplatesApi = {
   list: (audience?: EmailAudience) =>
@@ -22,6 +22,6 @@ export const emailTemplatesApi = {
     ? `/api/email-templates/fill?influencerId=${encodeURIComponent(target.influencerId)}`
     : `/api/email-templates/fill?eventId=${encodeURIComponent(target.eventId ?? "")}`),
   // An event's draft comes back as the communication logged; an influencer's as
-  // the activity entry (FLOW-809).
+  // the activity entry.
   used: (id: string, target: EmailTarget) => request(z.unknown(), path(id, "used"), "POST", target),
 };

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Address autofill (FLOW-696): the Worker proxies Google Places API (New), so the
+// Address autofill: the Worker proxies Google Places API (New), so the
 // browser only ever calls /api/places and the key stays a Worker secret.
 
 // Fewer characters match too much to be worth a billed request.

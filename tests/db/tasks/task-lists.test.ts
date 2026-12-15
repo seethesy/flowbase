@@ -22,7 +22,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import { emitDueSoonTaskEvents, emitDueTaskEvents } from "../../../worker/records/tasks/tasks";
 
-// Task lists, delegation, the dashboard and templates (FLOW-59/60/61/62) through
+// Task lists, delegation, the dashboard and templates through
 // the real API, jobs system and database.
 
 const url = process.env.DATABASE_URL;
@@ -154,8 +154,8 @@ beforeEach(() => {
   clientId = "";
 });
 
-describe("FLOW-59 communal task list", () => {
-  it("FLOW-344: active staff without accounts may be assigned but receive no notification", async () => {
+describe("communal task list", () => {
+  it("active staff without accounts may be assigned but receive no notification", async () => {
     const id = "c5900000-0000-4000-8000-000000000099";
     await db.insert(schema.users).values({ id, name: "Offline staff", email: "", mobile: "", role: "part_time_staff", status: "active", hasAccount: false });
     const task = await newTask({ title: "Prepare chairs", assigneeIds: [id] });
@@ -163,14 +163,14 @@ describe("FLOW-59 communal task list", () => {
     await drain();
     expect((await db.select().from(schema.notifications)).filter((notice) => notice.userId === id)).toEqual([]);
   });
-  it("FLOW-324: a manager filter finds a task with several managers", async () => {
+  it("a manager filter finds a task with several managers", async () => {
     const task = await newTask({ title: "Check linens", managerIds: [people.manager, people.lead] });
     expect(ids(await list(manager, `?mine=true&overseerId=${people.manager}`))).toContain(task.id);
     expect(ids(await list(lead, `?mine=true&overseerId=${people.lead}`))).toContain(task.id);
     expect(ids(await list(pat, `?mine=true&overseerId=${people.pat}`))).not.toContain(task.id);
   });
 
-  it("FLOW-324: completion tells every active manager except the completer", async () => {
+  it("completion tells every active manager except the completer", async () => {
     const task = await newTask({ title: "Polish glasses", assigneeIds: [people.pat], managerIds: [people.manager, people.lead] });
     await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { status: "done" });
     await drain();
@@ -179,7 +179,7 @@ describe("FLOW-59 communal task list", () => {
     expect(await titlesOf("pat")).not.toContain("Task completed: Polish glasses");
   });
 
-  it("FLOW-324: deactivated managers stay on the task but stop receiving notifications", async () => {
+  it("deactivated managers stay on the task but stop receiving notifications", async () => {
     const task = await newTask({ title: "Count linens", assigneeIds: [people.pat], managerIds: [people.lead, people.manager] });
     await db.update(schema.users).set({ status: "deactivated" }).where(eq(schema.users.id, people.lead));
     await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { status: "done" });
@@ -189,7 +189,7 @@ describe("FLOW-59 communal task list", () => {
     expect((await admin.send<Task>("GET", `/api/tasks/${task.id}`)).managers.map((person) => person.id)).toContain(people.lead);
   });
 
-  it("AC1: part-time staff see their own tasks and the open unassigned ones, not others' (FLOW-272)", async () => {
+  it("part-time staff see their own tasks and the open unassigned ones, not others'", async () => {
     const theirs = await newTask({ title: "Restock gloves", assigneeIds: [people.pat] });
     await newTask({ title: "Polish trays", assigneeIds: [people.casey] });
     const open = await newTask({ title: "Sweep the dock" });
@@ -202,7 +202,7 @@ describe("FLOW-59 communal task list", () => {
     expect(await list(casey)).toHaveLength(3);
   });
 
-  it("AC2: claiming makes the user an assignee and tells the overseer", async () => {
+  it("claiming makes the user an assignee and tells the overseer", async () => {
     const task = await newTask({ title: "Fold 200 napkins", overseerId: people.lead });
     await drain();
     const claimed = await casey.send<Task>("POST", `/api/tasks/${task.id}/claim`, {}, 200);
@@ -220,7 +220,7 @@ describe("FLOW-59 communal task list", () => {
     expect(row).toMatchObject({ type: "task_claimed", body: "Casey took this task." });
   });
 
-  it("FLOW-344: a viewer joins an assigned task without displacing its assignee", async () => {
+  it("a viewer joins an assigned task without displacing its assignee", async () => {
     const task = await newTask({ title: "Hold the door", assigneeIds: [people.casey] });
     await drain();
     // Part-time staff can't even see it, and can't take it by id.
@@ -231,7 +231,7 @@ describe("FLOW-59 communal task list", () => {
     expect(await titlesOf("casey")).toEqual(["Task assigned: Hold the door"]);
   });
 
-  it("FLOW-272 AC1: part-time staff pick up an unassigned task and it joins their My tasks", async () => {
+  it("part-time staff pick up an unassigned task and it joins their My tasks", async () => {
     const task = await newTask({ title: "Stack chairs", overseerId: people.lead });
     const picked = await pat.send<Task>(
       "POST",
@@ -245,7 +245,7 @@ describe("FLOW-59 communal task list", () => {
     expect(await titlesOf("lead")).toEqual(["Task claimed: Stack chairs"]);
   });
 
-  it("FLOW-344: two people may pick up together, and Drop removes only the caller", async () => {
+  it("two people may pick up together, and Drop removes only the caller", async () => {
     const task = await newTask({ title: "Carry ice" });
     const results = await Promise.all([
       manager.call("POST", `/api/tasks/${task.id}/claim`, { unassignedOnly: true }),
@@ -260,13 +260,13 @@ describe("FLOW-59 communal task list", () => {
     expect(history.at(-1)?.actor?.id).toBe(people.casey);
   });
 
-  it("FLOW-346: Drop answers 204 when the caller can no longer see the task, and still drops", async () => {
+  it("Drop answers 204 when the caller can no longer see the task, and still drops", async () => {
     const task = await newTask({ title: "Wipe tables", assigneeIds: [people.pat, people.casey] });
     expect((await pat.call("POST", `/api/tasks/${task.id}/drop`, {})).status).toBe(204);
     expect((await admin.send<Task>("GET", `/api/tasks/${task.id}`)).assignees.map((person) => person.id)).toEqual([people.casey]);
   });
 
-  it("AC2: refuses claims on done tasks and tasks the user can't see; no overseer, nobody told", async () => {
+  it("refuses claims on done tasks and tasks the user can't see; no overseer, nobody told", async () => {
     const done = await newTask({ title: "Done already", status: "done" });
     expect((await casey.call("POST", `/api/tasks/${done.id}/claim`, {})).status).toBe(409);
     const other = await newTask({ title: "Casey's", assigneeIds: [people.casey] });
@@ -279,7 +279,7 @@ describe("FLOW-59 communal task list", () => {
     ).toEqual([]);
   });
 
-  it("AC1/AC2: completing a task works for the assignee and tells the overseer and creator", async () => {
+  it("completing a task works for the assignee and tells the overseer and creator", async () => {
     const task = await newTask(
       { title: "Wipe menus", assigneeIds: [people.pat], overseerId: people.lead },
       manager,
@@ -293,7 +293,7 @@ describe("FLOW-59 communal task list", () => {
     expect((await notificationsOf("lead"))[0].body).toBe("Marked done by Pat.");
   });
 
-  it("AC3: combines filters", async () => {
+  it("combines filters", async () => {
     const gala = await newEvent("Autumn gala", addLocalDays(today(), 10));
     const match = await newTask({
       title: "Gala centerpieces",
@@ -315,7 +315,7 @@ describe("FLOW-59 communal task list", () => {
     expect((await casey.call("GET", "/api/tasks?due=someday")).status).toBe(400);
   });
 
-  it("FLOW-750: sort=due lists overdue first and no due date last, page by page", async () => {
+  it("sort=due lists overdue first and no due date last, page by page", async () => {
     const later = await newTask({ title: "Iron tablecloths", dueAt: at(5) });
     const none = await newTask({ title: "Sort the spice shelf" });
     const overdue = await newTask({ title: "Return the van", dueAt: at(-2) });
@@ -331,7 +331,7 @@ describe("FLOW-59 communal task list", () => {
     expect(titles(second)).toEqual([later.title, none.title]);
   });
 
-  it("AC3: saves views per user", async () => {
+  it("saves views per user", async () => {
     const view = await casey.send<TaskView>("POST", "/api/tasks/views", {
       name: "My production",
       filter: { type: "production", mine: "true", due: "today" },
@@ -358,7 +358,7 @@ describe("FLOW-59 communal task list", () => {
   });
 });
 
-describe("FLOW-703 All tasks search", () => {
+describe("All tasks search", () => {
   it("searches the task, its event, people, status, priority and type, case and accent insensitive", async () => {
     const event = await newEvent("Zoë's Garden Party", addLocalDays(today(), 5));
     const chairs = await newTask({ title: "Stack chairs", assigneeIds: [people.casey] });
@@ -378,7 +378,7 @@ describe("FLOW-703 All tasks search", () => {
     expect(ids(await list(admin, "?search=chairs&unassigned=true"))).toEqual([]);
   });
 
-  it("AC3: a Salesperson's search gets only tasks their role can see", async () => {
+  it("a Salesperson's search gets only tasks their role can see", async () => {
     const sam = signedInAs("sam");
     const event = await newEvent("Marigold gala", addLocalDays(today(), 5));
     const linens = await newTask({ title: "Iron linens", eventId: event.id });
@@ -394,8 +394,8 @@ describe("FLOW-703 All tasks search", () => {
   });
 });
 
-describe("FLOW-60 task delegation", () => {
-  it("AC1: a delegated task shows on the assignee's and the overseer's lists", async () => {
+describe("task delegation", () => {
+  it("a delegated task shows on the assignee's and the overseer's lists", async () => {
     const task = await newTask(
       {
         title: "Iron tablecloths",
@@ -420,7 +420,7 @@ describe("FLOW-60 task delegation", () => {
     ).toBe(403);
   });
 
-  it("AC2: an overdue task tells the assignee and the overseer once", async () => {
+  it("an overdue task tells the assignee and the overseer once", async () => {
     await newTask(
       { title: "Return linens", assigneeIds: [people.pat], overseerId: people.lead, dueAt: at(-1) },
       lead,
@@ -452,7 +452,7 @@ describe("FLOW-60 task delegation", () => {
     expect(dueSoon.map((n) => n.userId)).toEqual(emitted ? [people.casey] : []);
   });
 
-  it("AC3: reassigning tells both the old and the new assignees", async () => {
+  it("reassigning tells both the old and the new assignees", async () => {
     const task = await newTask(
       { title: "Count chairs", assigneeIds: [people.pat], overseerId: people.lead },
       lead,
@@ -470,8 +470,8 @@ describe("FLOW-60 task delegation", () => {
   });
 });
 
-describe("FLOW-61 task dashboard", () => {
-  it("sorts my tasks into overdue, today and upcoming, and counts match the lists (AC2)", async () => {
+describe("task dashboard", () => {
+  it("sorts my tasks into overdue, today and upcoming, and counts match the lists", async () => {
     const overdue = await newTask({ title: "Late", assigneeIds: [people.casey], dueAt: at(-2) });
     const later = await newTask({ title: "Later", assigneeIds: [people.casey], dueAt: at(5) });
     const undated = await newTask({ title: "Someday", assigneeIds: [people.casey] });
@@ -494,7 +494,7 @@ describe("FLOW-61 task dashboard", () => {
     expect(dashboard.overseeing.count).toBe(overseeing.length);
   });
 
-  it("FLOW-344: keeps completed tasks for the configured dashboard window", async () => {
+  it("keeps completed tasks for the configured dashboard window", async () => {
     const recent = await newTask({ title: "Recent", assigneeIds: [people.casey], status: "done" });
     const old = await newTask({ title: "Old", assigneeIds: [people.casey], status: "done" });
     await db.update(schema.tasks).set({ completedAt: new Date(Date.now() - 8 * 86_400_000) }).where(eq(schema.tasks.id, old.id));
@@ -506,7 +506,7 @@ describe("FLOW-61 task dashboard", () => {
     expect(ids(dashboard.all.tasks)).not.toContain(old.id);
   });
 
-  it("AC1: lists unassigned tasks on events in the next 14 days under Needs delegation for managers", async () => {
+  it("lists unassigned tasks on events in the next 14 days under Needs delegation for managers", async () => {
     const soon = await newEvent("Harvest dinner", addLocalDays(today(), 5));
     const far = await newEvent("Winter ball", addLocalDays(today(), 20));
     const past = await newEvent("Last week's lunch", addLocalDays(today(), -7));
@@ -531,7 +531,7 @@ describe("FLOW-61 task dashboard", () => {
     await manager.send<Task>("PATCH", `/api/tasks/${kitchen.id}`, { assigneeIds: [people.casey] }, 200);
     const after = await manager.send<TaskDashboard>("GET", "/api/tasks/dashboard");
     expect(after.needsDelegation!.count).toBe(2);
-    // The unassigned list holds at least what the section counts (AC2).
+    // The unassigned list holds at least what the section counts.
     const unassigned = await list(manager, "?unassigned=true");
     expect(ids(unassigned)).toEqual(expect.arrayContaining(ids(after.needsDelegation!.tasks)));
   });
@@ -547,8 +547,8 @@ const balloonArch = {
   ],
 };
 
-describe("FLOW-62 task templates", () => {
-  it("carries a library SOP into tasks created from a template (FLOW-139)", async () => {
+describe("task templates", () => {
+  it("carries a library SOP into tasks created from a template", async () => {
     const sop = await manager.send<{ id: string }>("POST", "/api/sops", {
       title: "Load vehicles", category: "Production", content: { type: "doc", content: [{ type: "paragraph" }] },
     });
@@ -588,7 +588,7 @@ describe("FLOW-62 task templates", () => {
     expect(audit).toMatchObject({ entityType: "task_template", action: "create" });
   });
 
-  it("AC1: applying Balloon arch (Large) to an event on 9/17 creates tasks with the right due dates", async () => {
+  it("applying Balloon arch (Large) to an event on 9/17 creates tasks with the right due dates", async () => {
     const template = await manager.send<TaskTemplate>("POST", "/api/tasks/templates", balloonArch);
     const wedding = await newEvent("Garden wedding", "2026-09-17", "18:00");
     const result = await manager.send<ApplyTemplateResult>(
@@ -611,7 +611,7 @@ describe("FLOW-62 task templates", () => {
     expect(task).toMatchObject({ type: "production", description: `SOP: ${balloonArch.sopUrl}` });
   });
 
-  it("AC2: re-applying adds nothing that exists, even archived, and only what's new", async () => {
+  it("re-applying adds nothing that exists, even archived, and only what's new", async () => {
     const template = await manager.send<TaskTemplate>("POST", "/api/tasks/templates", balloonArch);
     const wedding = await newEvent("Garden wedding", "2026-09-17");
     const apply = () =>

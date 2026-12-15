@@ -1,4 +1,4 @@
-// Table search (FLOW-702/703): any part of a value, case and accent insensitive,
+// Table search: any part of a value, case and accent insensitive,
 // alike in the browser and in list routes. "cafe" finds "Café", "zoe" "Zoë".
 
 // The accented letters folded to plain ones, also in SQL (translate()).

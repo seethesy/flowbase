@@ -102,7 +102,7 @@ export const useNavigationTrail = () => useContext(Context);
 export function TrailBackLink({ to, children, actions, className = "back-link" }: { to: string; children: ReactNode; actions?: ReactNode; className?: string }) {
   const trail = useNavigationTrail();
   const previous = trail.at(-1);
-  // FLOW-421: the back arrow's row also holds the fold-all control, at its right end.
+  // The back arrow's row also holds the fold-all control, at its right end.
   return <div className="page-top-row">
     <Link className={className} to={previous?.to ?? to}>{previous ? `← ${previous.label}` : children}</Link>
     {actions && <span className="page-top-row-actions">{actions}</span>}

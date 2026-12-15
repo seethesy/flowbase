@@ -5,7 +5,7 @@ import type { DbLike } from "../../db/client";
 import { clients, clientSalespeople, events, eventSalespeople, users } from "../../db/schema";
 import { ApiError } from "../../hono";
 
-// Who may be picked as a client's, lead's or event's salesperson (FLOW-793):
+// Who may be picked as a client's, lead's or event's salesperson:
 // active people with an account whose role may be a salesperson
 // (salespersonRoleKeys in shared/role-permissions.ts: Admin, Sales Manager,
 // Salesperson, Marketing, and custom roles based on them).
@@ -15,7 +15,7 @@ export const salespersonUsers = () =>
 
 export type SalespersonRef = { id: string; name: string };
 
-// FLOW-793: an event (a lead is an event) has a list of salespeople, in order
+// An event (a lead is an event) has a list of salespeople, in order
 // (event_salespeople); the first is the lead salesperson, which
 // events.assigned_salesperson_id mirrors. These helpers read and write the
 // list; a row written only through the column is brought in step by the
@@ -107,14 +107,14 @@ export async function writeEventSalespeople(
 }
 
 // Makes this person the lead salesperson, keeping the others after them
-// (a proposal's Salesperson, FLOW-395); null leaves no one.
+// (a proposal's Salesperson); null leaves no one.
 export async function setLeadSalesperson(tx: DbLike, actor: Actor | null, eventId: string, userId: string | null) {
   const current = await salespersonIdsOf(tx, eventId);
   const next = userId === null ? [] : [userId, ...current.filter((id) => id !== userId)];
   return writeEventSalespeople(tx, actor, eventId, next);
 }
 
-// FLOW-811: a client has a list of salespeople too (client_salespeople), in
+// A client has a list of salespeople too (client_salespeople), in
 // order; the first is the lead salesperson, which clients.assigned_salesperson_id
 // mirrors for one release (migration 0192's clients_sync_salespeople trigger
 // keeps a row written only through the column in step). Everyone listed counts

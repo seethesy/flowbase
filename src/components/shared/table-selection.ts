@@ -1,4 +1,4 @@
-// Excel-style row selection for data tables (FLOW-260). A pure reducer over the
+// Excel-style row selection for data tables. A pure reducer over the
 // row ids in their on-screen order, so it is testable without a DOM:
 // - drag across rows selects that range (a plain click with no drag selects
 //   nothing: it edits the cell or opens the row);

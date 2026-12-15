@@ -4,9 +4,9 @@ import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { DOCX_TYPE, docxExportHint } from "../../../shared/proposals";
 
-// Proposals on the event hub (FLOW-122/123), as the seeded Admin on the real Worker
-// and database: create one, move its manual stages, refuse a file that isn't a
-// .docx or PDF before anything is sent, and lose it without losing the event.
+// Proposals on the event hub, as the seeded Admin on the real Worker
+// and database: create one, move its manual stages, refuse a file that isn't a.
+// Docx or PDF before anything is sent, and lose it without losing the event.
 
 test("tracks proposal stages independently of the event", async ({
   page,
@@ -24,11 +24,11 @@ test("tracks proposal stages independently of the event", async ({
   await form.getByLabel("Title *").fill("Gala dinner");
   await form.getByRole("button", { name: "Save proposal" }).click();
 
-  // FLOW-419: a new proposal opens on its own page.
+  // A new proposal opens on its own page.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const drawer = page.locator("#main-content");
   await expect(drawer.getByRole("heading", { name: "Gala dinner", level: 1 })).toBeVisible();
-  // FLOW-611: Stage history is part of the Change log; Status is the header's bubble.
+  // Stage history is part of the Change log; Status is the header's bubble.
   const history = drawer.getByRole("list", { name: "Change log" });
   await expect(history).toContainText("Created in P Creation");
 
@@ -38,7 +38,7 @@ test("tracks proposal stages independently of the event", async ({
   for (const name of ["Inquiry", "Pitching"]) expect(stages).not.toContain(name);
   await choose(stage, { label: "Negotiation" });
   await expect(history).toContainText("P Creation → Negotiation");
-  // FLOW-418 AC5: Closing asks only for an optional payment method.
+  // Closing asks only for an optional payment method.
   await choose(stage, { label: "Closing" });
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Move to Closing?");
@@ -46,8 +46,8 @@ test("tracks proposal stages independently of the event", async ({
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(history).toContainText("Negotiation → Closing");
 
-  // FLOW-123 AC3: a file that is neither a .docx nor a PDF is refused with the
-  // export hint; nothing uploads (FLOW-443: a PDF alone is a version now).
+  // A file that is neither a .docx nor a PDF is refused with the
+  // export hint; nothing uploads (a PDF alone is a version now).
   let versionRequests = 0;
   page.on("request", (request) => {
     if (/\/api\/proposals\/[^/]+\/versions/.test(request.url()))
@@ -80,13 +80,13 @@ test("tracks proposal stages independently of the event", async ({
   await expect(row).toContainText("Lost");
   await expect(row).toContainText("No version yet");
   // A lost proposal never moves the event, and an event already Closed stays
-  // there as its proposal moves forward (FLOW-252).
+  // there as its proposal moves forward.
   await expect(
     page.locator(".record-heading").getByText("Closed", { exact: true }),
   ).toBeVisible();
 });
 
-// FLOW-381 AC4: a new version that can't reach storage shows the storage message
+// A new version that can't reach storage shows the storage message
 // on the event's Proposals, and its pending version is cancelled. E2E has no file
 // storage, so the version routes and the storage PUT are mocked.
 test("a version upload that can't reach storage shows the storage message", async ({ page }) => {

@@ -2,8 +2,8 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pd
 import type { DocImage, DocModel, DocPage } from "../export/doc-model";
 import { LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./layout";
 
-// FLOW-516: the PDF of a structured document, drawn from its page layout with
-// real text (a text layer, AC6) in the template's font: Playfair Display is
+// The PDF of a structured document, drawn from its page layout with
+// real text (a text layer) in the template's font: Playfair Display is
 // embedded from the app's own font files; Times and Helvetica are PDF standard
 // fonts. The preview measures with the same fonts, so its pages are the PDF's.
 

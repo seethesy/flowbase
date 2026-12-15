@@ -6,7 +6,7 @@ import { TestAuth } from "../auth-provider";
 import { DataTable, type DeleteResult } from "../../src/components/shared";
 import { DataTableRowDelete } from "../../src/components/shared/row-delete";
 
-// FLOW-425: a row's trash button asks first, deletes through the table's own
+// A row's trash button asks first, deletes through the table's own
 // delete, and never opens the row.
 type Row = { id: string; name: string };
 const rows: Row[] = [{ id: "r1", name: "Flour" }, { id: "r2", name: "Sugar" }];

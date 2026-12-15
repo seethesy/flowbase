@@ -18,17 +18,17 @@ import { z } from "zod";
 import { structuredDocumentSchema } from "../../shared/structured-document";
 import { at, query, request } from "./core";
 
-// The banquet event order (FLOW-143, 144, 148). Every call answers with the whole
+// The banquet event order (144, 148). Every call answers with the whole
 // BEO as the signed-in role may see it.
 const beo = (eventId: string, rest = "") => at("events", eventId, `beo${rest}`);
 const view = (path: string, method: "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown) =>
   request(beoViewSchema, path, method, body ?? {});
 
 export const beoApi = {
-  // The BEOs tab (FLOW-265): every BEO the viewer may open.
+  // The BEOs tab: every BEO the viewer may open.
   list: (filter: Partial<BeoListQuery> = {}) =>
     request(beoListRowSchema.array(), `/api/beos${query({ when: filter.when, status: filter.status, owner: filter.owner })}`),
-  // With no signal, the copy kept for offline use (FLOW-150): read-only, whatever
+  // With no signal, the copy kept for offline use: read-only, whatever
   // the person could do online.
   get: async (eventId: string) => {
     try {
@@ -40,7 +40,7 @@ export const beoApi = {
     }
   },
   generate: (eventId: string) => view(beo(eventId), "POST"),
-  // FLOW-521: a BEO built from a structured proposal: the editor's data,
+  // A BEO built from a structured proposal: the editor's data,
   // Review changes (nothing written), and Save (the PDF's upload, then the document).
   structured: (eventId: string) => request(structuredBeoSchema, beo(eventId, "/structured")),
   resync: (eventId: string, document: StructuredDocument) =>
@@ -49,18 +49,18 @@ export const beoApi = {
     request(structuredBeoSaveTicketSchema, beo(eventId, "/structured/save"), "POST", file),
   saveComplete: (eventId: string, attachmentId: string, document: StructuredDocument) =>
     request(structuredBeoSchema, beo(eventId, "/structured/save/complete"), "POST", { attachmentId, document }),
-  // FLOW-615: the BEO editor's lock, one editor at a time.
+  // The BEO editor's lock, one editor at a time.
   editLock: (eventId: string, takeOver = false) =>
     request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "POST", { takeOver }),
   releaseEditLock: (eventId: string) => request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "DELETE"),
-  // Import BEO (FLOW-338): the reviewed values of a Word or PDF BEO.
+  // Import BEO: the reviewed values of a Word or PDF BEO.
   importFile: (input: BeoImportInput) => request(beoImportResultSchema, "/api/beos/import", "POST", input),
   saveNotes: (eventId: string, input: BeoNotesInput) => view(beo(eventId), "PATCH", input),
   requestApproval: (eventId: string) => view(beo(eventId, "/request-approval"), "POST"),
   approve: (eventId: string) => view(beo(eventId, "/approve"), "POST"),
-  // Run of show (FLOW-145).
+  // Run of show.
   saveRunOfShow: (eventId: string, input: RunOfShowInput) => view(beo(eventId, "/run-of-show"), "PUT", input),
-  // Setup and layout areas (FLOW-146, 147).
+  // Setup and layout areas (147).
   createArea: (eventId: string, input: BeoAreaInput) => view(beo(eventId, "/areas"), "POST", input),
   updateArea: (eventId: string, areaId: string, input: BeoAreaUpdate) =>
     view(beo(eventId, `/areas/${areaId}`), "PATCH", input),
@@ -70,7 +70,7 @@ export const beoApi = {
   saveScene: (eventId: string, areaId: string, scene: Record<string, unknown> | null) =>
     view(beo(eventId, `/areas/${areaId}/scene`), "PUT", { scene }),
   copyLayout: (eventId: string, input: LayoutCopyInput) => view(beo(eventId, "/layout/copy"), "POST", input),
-  // Cleanup checklist (FLOW-146).
+  // Cleanup checklist.
   saveCleanup: (eventId: string, input: CleanupInput) => view(beo(eventId, "/cleanup"), "PUT", input),
   checkItem: (eventId: string, itemId: string, checked: boolean) =>
     view(beo(eventId, `/cleanup/${itemId}`), "PATCH", { checked }),

@@ -26,7 +26,7 @@ import { visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { phoneDigits } from "../core/sync";
 
-// Global search (FLOW-46, ADR-24): Postgres full-text search plus pg_trgm, so a
+// Global search (ADR-24): Postgres full-text search plus pg_trgm, so a
 // name with a typo still matches. Each record type is queried with the caller's
 // own visibility rule, and contact email and phone are matched only for users who
 // may see them (FT+), so a result never reveals a record or field the caller can't
@@ -103,7 +103,7 @@ async function searchClients(db: DbLike, actor: Actor, q: Query) {
     .limit(PER_TYPE);
 }
 
-// FLOW-375: leads are Events records; a lead result is the record found by the
+// Leads are Events records; a lead result is the record found by the
 // name or contact of the person who inquired (it opens the Event page).
 async function searchLeads(db: DbLike, actor: Actor, q: Query) {
   if (leadScope(actor) === "none") return [];
@@ -196,7 +196,7 @@ async function searchItems(db: DbLike, q: Query) {
     .limit(PER_TYPE);
 }
 
-// Vendors (FLOW-84) are visible to every signed-in user; their contacts are
+// Vendors are visible to every signed-in user; their contacts are
 // FT+ only, so only FT+ users match a vendor by a contact's name, email or phone.
 async function searchVendors(db: DbLike, actor: Actor, q: Query) {
   const contactScore = best(
@@ -233,7 +233,7 @@ async function searchVendors(db: DbLike, actor: Actor, q: Query) {
     .limit(PER_TYPE);
 }
 
-// Recipes (FLOW-217): fuzzy dish names for anyone with recipes.read, live and
+// Recipes: fuzzy dish names for anyone with recipes.read, live and
 // active ones only, like inventory items. The category is the subtitle; no cost
 // fields are returned.
 async function searchRecipes(db: DbLike, actor: Actor, q: Query) {
@@ -276,7 +276,7 @@ export async function globalSearch(
     like: `%${escapeLike(text)}%`,
     digits: /\d/.test(text) && !/[a-z@]/i.test(text) ? phoneDigits(text) : "",
   };
-  // FLOW-375: a lead is an Events record, so one record can match as both; it
+  // A lead is an Events record, so one record can match as both; it
   // shows once, as the lead (both open the same Event page).
   const leadRows = await searchLeads(db, actor, q);
   const leadIds = new Set(leadRows.map((row) => row.id));

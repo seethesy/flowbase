@@ -5,12 +5,12 @@ import { seedRecords } from "../database";
 import { navigationGroups } from "../../../src/app/navigation";
 import { isRemovedAddress, removedAddresses, removedItemAddresses } from "../../fixtures/removed-addresses";
 
-// FLOW-616: the old addresses that only forwarded to a newer page are gone.
+// The old addresses that only forwarded to a newer page are gone.
 const tabs = (page: Page, heading: string) =>
   page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
 const escaped = (path: string) => path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
-test("AC1: every removed address shows Not found and stays where it is", async ({ page }) => {
+test("every removed address shows Not found and stays where it is", async ({ page }) => {
   for (const path of removedAddresses) {
     await page.goto(`/#${path}`);
     await expect(page, path).toHaveURL(new RegExp(`#${escaped(path)}$`));
@@ -18,13 +18,13 @@ test("AC1: every removed address shows Not found and stays where it is", async (
       // Below /inventory an old address reads as an item id: "Item not found."
       await expect(page.getByRole("alert"), path).toContainText("not found");
     } else {
-      // The router's catch-all: Page not found (FLOW-710).
+      // The router's catch-all: Page not found.
       await expect(page.getByRole("heading", { name: "Page not found", level: 1 }), path).toBeVisible();
     }
   }
 });
 
-test("AC2: no link on a page in the nav goes to a removed address", async ({ page }) => {
+test("no link on a page in the nav goes to a removed address", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const pages = [...new Set([
     ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
@@ -44,7 +44,7 @@ test("AC2: no link on a page in the nav goes to a removed address", async ({ pag
   expect(found).toEqual([]);
 });
 
-test("AC3: Network and Overview stay highlighted on their record pages", async ({ page }) => {
+test("Network and Overview stay highlighted on their record pages", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();

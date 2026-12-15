@@ -1,4 +1,4 @@
-/* stock-counts styles, moved from globals.css (FLOW-193). Shared tokens and
+/* stock-counts styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
 .count-sections,
 .count-lines {
@@ -38,7 +38,7 @@
   gap: 6px;
   margin: 8px 0 0;
 }
-/* FLOW-622: a large − / number / + stepper per item, thumb-sized on a phone. */
+/* A large − / number / + stepper per item, thumb-sized on a phone. */
 .count-entry {
   display: flex;
   flex-wrap: wrap;

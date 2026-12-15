@@ -4,7 +4,7 @@ import { LabelT } from "../../app/copy";
 import { Dropdown } from "../../components/ui/Dropdown";
 import "./beo-status.css";
 
-// FLOW-612: a BEO's Status as the colored bubble (FLOW-597): Working on,
+// A BEO's Status as the colored bubble: Working on,
 // Waiting for approval, Approved.
 const pillClass = (status: string) => `status-pill status-pill--beo-${status}`;
 
@@ -15,7 +15,7 @@ export function BeoStatusPill({ status, ...props }: HTMLAttributes<HTMLSpanEleme
 }
 
 // The header's Status dropdown. A choice the viewer can't make is greyed out:
-// Waiting for approval asks for approval (FLOW-144), Approved approves.
+// Waiting for approval asks for approval, Approved approves.
 export function BeoStatusSelect({ value, choices, onChange }: {
   value: BeoStatus;
   choices: readonly BeoStatus[];

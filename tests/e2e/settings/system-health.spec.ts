@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-test("FLOW-655: status, failed-job retry and Check now on the real Worker", async ({ page }) => {
+test("status, failed-job retry and Check now on the real Worker", async ({ page }) => {
   const jobId = await browserDb(async (db) => {
     await db.insert(systemHealth).values({ key: "cron", lastCompletedAt: new Date() }).onConflictDoUpdate({ target: systemHealth.key, set: { lastCompletedAt: new Date() } });
     const [job] = await db.insert(jobs).values({ type: "example.work", payload: {}, status: "failed", attempts: 5, lastError: "The service could not be reached.", idempotencyKey: crypto.randomUUID() }).returning();
@@ -37,7 +37,7 @@ test("FLOW-655: status, failed-job retry and Check now on the real Worker", asyn
   await expect(card.getByText("Failed", { exact: true })).toBeVisible();
 });
 
-test("FLOW-655: all status rows and controls fit at 1280×800 with the editor open", async ({ page }) => {
+test("all status rows and controls fit at 1280×800 with the editor open", async ({ page }) => {
   await browserDb(async (db) => {
     await db.insert(jobs).values({ type: "example.layout", payload: {}, status: "failed", attempts: 5, lastError: "The service could not be reached.", idempotencyKey: crypto.randomUUID() });
   });
@@ -60,7 +60,7 @@ test("FLOW-655: all status rows and controls fit at 1280×800 with the editor op
   }
 });
 
-test("FLOW-655: healthy configured services show no attention warning", async ({ page }) => {
+test("healthy configured services show no attention warning", async ({ page }) => {
   let checks = 0;
   await browserDb(async (db) => {
     await db.insert(systemHealth).values({ key: "cron", lastCompletedAt: new Date() }).onConflictDoUpdate({ target: systemHealth.key, set: { lastCompletedAt: new Date() } });

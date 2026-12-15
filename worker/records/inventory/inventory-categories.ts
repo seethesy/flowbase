@@ -61,7 +61,7 @@ export async function updateInventoryCategory(db: Db, actor: Actor, id: string, 
   });
 }
 
-// FLOW-747: puts a kind's active categories in the order of `ids`, which must
+// Puts a kind's active categories in the order of `ids`, which must
 // name each of them once (400 otherwise, e.g. after another change meanwhile).
 export async function orderInventoryCategories(db: Db, actor: Actor, kind: string, ids: string[]) {
   await db.transaction(async (tx) => {

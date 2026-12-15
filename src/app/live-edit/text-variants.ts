@@ -2,7 +2,7 @@ import { elementKinds, elementName } from "./element-kinds";
 import type { pageTextVariants } from "../../../shared/layout";
 import type { AddWhat } from "./editor-context";
 
-// The free-text boxes' names (FLOW-255), for view and edit mode. Kept apart
+// The free-text boxes' names, for view and edit mode. Kept apart
 // from the box editor so viewing a page doesn't load it. Edit chrome: not
 // wrapped in <T>.
 export const variantNames: Record<(typeof pageTextVariants)[number], string> = {
@@ -14,8 +14,8 @@ export const variantNames: Record<(typeof pageTextVariants)[number], string> = {
   list: elementKinds.list.name,
 };
 
-// An Add panel tile's name (FLOW-465), in its tile and in messages: the four
-// organizers (FLOW-580) and the content kinds.
+// An Add panel tile's name, in its tile and in messages: the four
+// organizers and the content kinds.
 export const addName = (what: AddWhat) =>
   what.kind === "card" ? elementName("card-organizer")
   : what.kind === "note" ? elementName("note-organizer")

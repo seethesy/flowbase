@@ -1,12 +1,12 @@
 import { strToU8, zipSync } from "fflate";
 
-// FLOW-401/402: a proposal in the shape of the team's template, written as raw
+// A proposal in the shape of the team's template, written as raw
 // Word XML with invented values only (ADR-27; the real template stays in
 // Flowbase-Data): a logo in the header, a title, a menu table, a pricing table
 // with merged cells and borders, totals, bulleted and numbered lists, run styles
 // (bold, italic, underline, size, colour), centred text, a page break and footer
 // text. `withTextBox` adds a text box and two-column section, which the editor
-// can't represent (Q1: it opens with a warning).
+// can't represent (it opens with a warning).
 
 // A 2×1 PNG.
 export const LOGO_PNG = Uint8Array.from(atob(

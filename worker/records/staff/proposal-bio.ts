@@ -9,7 +9,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { registerApprovalSubject, requestApproval, withdrawApproval } from "../inventory/approvals";
 import { getStaffMember, PROPOSAL_BIO_SUBJECT, toStaffMember } from "./staff";
 
-// FLOW-513: a person's proposal title and bio. The Admin edits anyone's through
+// A person's proposal title and bio. The Admin edits anyone's through
 // PATCH /api/staff/<id>; anyone else submits their own for Admin approval. The
 // request proposes { proposalTitle, proposalBio: { from, to } }; approving
 // writes the values (or the Admin's edited ones, "Edit, then approve"), and

@@ -10,7 +10,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import { projectRecord } from "../../../shared/fields";
 
-// FLOW-308: a custom card runs as one list query with its filters, sort and
+// A custom card runs as one list query with its filters, sort and
 // LIMIT in SQL, and returns the rows the in-memory card query returned before.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -58,7 +58,7 @@ beforeEach(async () => {
     })),
   );
   // 36 leads: three statuses, guest counts with ties, half of them Sam's. A lead
-  // is an Events record (FLOW-375); its event date is the record's start.
+  // is an Events record; its event date is the record's start.
   await db.insert(schema.events).values(
     Array.from({ length: 36 }, (_, i) => ({
       channel: "manual" as const,
@@ -89,10 +89,10 @@ async function expected(actor: Actor, params: Record<string, string>) {
 }
 const cardPath = (params: Record<string, string>) => `/api/leads?${new URLSearchParams(params)}`;
 // Selects that read leads rows with a row limit: the card's own list query
-// (leads are Events records, FLOW-375).
+// (leads are Events records).
 const leadReads = () => queries.filter((query) => /from "events"/.test(query.sql) && /\blimit \$\d+/i.test(query.sql));
 
-it("AC1: filters, a sort and take 10 run as one query with LIMIT 10", async () => {
+it("filters, a sort and take 10 run as one query with LIMIT 10", async () => {
   const params = {
     fields: "name,status,guestCount",
     where: JSON.stringify([
@@ -107,11 +107,11 @@ it("AC1: filters, a sort and take 10 run as one query with LIMIT 10", async () =
   expect(reads).toHaveLength(1);
   expect(reads[0].params.at(-1)).toBe(10);
   expect(rows).toHaveLength(10);
-  // AC2: the same rows in the same order as reading every lead and filtering here.
+  // The same rows in the same order as reading every lead and filtering here.
   expect(rows).toEqual(await expected(actors.admin, params));
 });
 
-it("AC2: text, date and person filters and sorts return the same rows as before", async () => {
+it("text, date and person filters and sorts return the same rows as before", async () => {
   const cases: Record<string, string>[] = [
     { fields: "name", orderBy: "name:asc", take: "7" },
     { fields: "name", orderBy: "name:desc", take: "7" },
@@ -130,7 +130,7 @@ it("AC2: text, date and person filters and sorts return the same rows as before"
   }
 });
 
-it("AC3: a field the viewer can't read filters and sorts as empty, as before", async () => {
+it("a field the viewer can't read filters and sorts as empty, as before", async () => {
   // A salesperson reads the budget on their own leads only.
   const params = { fields: "name,budget", orderBy: "budget:desc", take: "5" };
   const rows = await as(actors.sam)(cardPath(params));

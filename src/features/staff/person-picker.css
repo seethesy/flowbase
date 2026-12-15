@@ -1,4 +1,4 @@
-/* FLOW-774: the staffing sheet's Person box and its popover of people. */
+/* The staffing sheet's Person box and its popover of people. */
 .person-picker {
   display: inline-flex;
   min-width: 0;

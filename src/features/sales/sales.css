@@ -3,4 +3,4 @@
 .sales-table th,.sales-table td{padding:.6rem;white-space:nowrap}
 .sales-client-event{padding:.75rem 0;border-top:1px solid var(--border)}
 
-/* FLOW-709: the "Include finished and lost events" checkbox with its label beside it. */
+/* The "Include finished and lost events" checkbox with its label beside it. */

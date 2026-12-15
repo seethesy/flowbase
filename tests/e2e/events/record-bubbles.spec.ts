@@ -6,7 +6,7 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-662: a linked record (event, client, venue, person) shows as a pale
+// A linked record (event, client, venue, person) shows as a pale
 // green bubble with its type's icon. A bubble opens its own record; a click
 // elsewhere on a table row still opens the row's record. The browser runs in
 // Los Angeles, like the calendar spec, to show New York dates.
@@ -17,7 +17,7 @@ const client = juniper();
 const bubble = (scope: Locator | Page, kind: string) =>
   scope.locator(`.record-bubble[data-record-kind="${kind}"]`);
 
-test("the events table shows the event and client as bubbles; a bubble opens its record, the rest of the row opens the event (AC1-AC3)", async ({ page }) => {
+test("the events table shows the event and client as bubbles; a bubble opens its record, the rest of the row opens the event", async ({ page }) => {
   await seedRecords({ clients: [client], events: [event] });
   await page.goto(`/#/events/overview?date=${event.date}`);
   const row = page.locator(".calendar-events-table").getByRole("row", { name: /Fall gala/ });
@@ -43,7 +43,7 @@ test("the events table shows the event and client as bubbles; a bubble opens its
   await expect(page).toHaveURL(new RegExp(`#/events/${event.id}`));
 });
 
-test("the event page shows its client as a bubble, reachable from the keyboard (AC2, AC4)", async ({ page }) => {
+test("the event page shows its client as a bubble, reachable from the keyboard", async ({ page }) => {
   await seedRecords({ clients: [client], events: [event] });
   await page.goto(`/#/events/${event.id}`);
   const clientBubble = bubble(page, "client").first();
@@ -56,7 +56,7 @@ test("the event page shows its client as a bubble, reachable from the keyboard (
   await expect(page).toHaveURL(new RegExp(`#/clients/${client.id}`));
 });
 
-test("the staff directory shows each name as a person bubble that opens the profile (AC2)", async ({ page }) => {
+test("the staff directory shows each name as a person bubble that opens the profile", async ({ page }) => {
   const person = seedUsers.find((user) => user.role === "staff")!;
   await page.goto("/#/staff");
   const row = page.getByRole("row", { name: new RegExp(person.name.replace(/[()]/g, "\\$&")) });
@@ -66,7 +66,7 @@ test("the staff directory shows each name as a person bubble that opens the prof
   await expect(page).toHaveURL(new RegExp(`#/staff/${person.id}`));
 });
 
-test("a long name wraps inside a narrow bubble instead of spilling over (AC5)", async ({ page }) => {
+test("a long name wraps inside a narrow bubble instead of spilling over", async ({ page }) => {
   await seedRecords({ clients: [{ ...client, name: "Juniper & Co. Garden Restoration Society of the Northern Valley" }], events: [event] });
   await page.goto(`/#/events/overview?date=${event.date}`);
   const clientBubble = bubble(page.locator(".calendar-events-table"), "client").first();

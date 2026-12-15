@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-// FLOW-537: the app asks with its own centered dialog, not the browser's
+// The app asks with its own centered dialog, not the browser's
 // confirm(). answerDialog clicks one of the open question's buttons and waits
 // for it to close.
 export async function answerDialog(page: Page, button: string | RegExp) {

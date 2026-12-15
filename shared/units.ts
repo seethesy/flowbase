@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Units of measure (FLOW-51). One helper converts recipe, stock and purchase units
+// Units of measure. One helper converts recipe, stock and purchase units
 // for costing and ordering. Each standard unit is defined by its size in its
 // dimension's base unit (each, gram, millilitre). "case" has no standard size: an
 // item's pack count defines it. Count ↔ weight or volume needs the item's "one each
@@ -107,7 +107,7 @@ export function convert(
   return { ok: true, value: tidy(base / toBase) };
 }
 
-// Whole purchase units to order to cover `quantity` (FLOW-51 AC3): always rounds up,
+// Whole purchase units to order to cover `quantity`: always rounds up,
 // so 30 oz of something sold by the pound is 2 lb, never 1.
 export function orderQuantity(
   quantity: number,

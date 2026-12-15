@@ -8,9 +8,9 @@ import { builtinCards, layoutTables, settingsFieldCards } from "../../../shared/
 import { edit } from "./page-grid-helpers";
 import { editPage, cardContent, inspectorTab, saveAndExit, tool } from "../live-edit";
 
-// FLOW-414 (A1: "all of them"): in live edit, every built-in card's pencil
-// opens the card builder (AC2), and every layout-aware table with a source
-// opens its Columns editor (AC1), on the real Worker and database.
+// In live edit, every built-in card's pencil
+// opens the card builder, and every layout-aware table with a source
+// opens its Columns editor, on the real Worker and database.
 const venueId = "d0000000-0000-4000-8000-000000000414";
 const vendorId = "e0000000-0000-4000-8000-000000000414";
 const taskId = "f0000000-0000-4000-8000-000000000414";
@@ -41,7 +41,7 @@ const cardPages: Record<string, { path: () => string; name: string }> = {
   "events.operations/tasks": { path: () => `/#/events/${fallGala().id}/operations`, name: "Tasks" },
   "events.detail/proposal": { path: () => `/#/events/${fallGala().id}`, name: "Proposals" },
   "clients.detail/events": { path: () => `/#/clients/${juniper().id}`, name: "Events" },
-  // FLOW-753: Documents › Overview's default card.
+  // Documents › Overview's default card.
   "documents.overview/recent-documents": { path: () => "/#/documents/overview", name: "Recent documents" },
 };
 
@@ -49,12 +49,12 @@ const cardPages: Record<string, { path: () => string; name: string }> = {
 const tablePages: Record<string, string> = {
   "leads.inbox.table": "/#/leads",
   "events.event-table": "/#/events/overview",
-  // FLOW-719: the ops page's Tasks card is the shared task table.
+  // The ops page's Tasks card is the shared task table.
   "events.operations.tasks": `/#/events/${fallGala().id}/operations`,
   "clients.client-list": "/#/sales/network",
   "venues.venue-list": "/#/sales/network?view=venues",
   "vendors.vendor-list": "/#/vendors",
-  // FLOW-791: Marketing › Partners lists partner-type vendors.
+  // Marketing › Partners lists partner-type vendors.
   "marketing.partners-table": "/#/marketing/partners",
   "staff.staff-directory": "/#/staff",
   "inventory-lists.inventory-list": "/#/inventory",
@@ -98,7 +98,7 @@ const opened = async (page: Page, path: string) => {
 };
 
 for (const [key, { path, name }] of Object.entries(cardPages))
-  test(`${key}: the pencil opens the card's Content tab (FLOW-414 AC2, FLOW-459)`, async ({ page, isMobile }) => {
+  test(`${key}: the pencil opens the card's Content tab`, async ({ page, isMobile }) => {
     test.skip(isMobile, "Live edit is a desktop tool.");
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedEverything();
@@ -110,7 +110,7 @@ for (const [key, { path, name }] of Object.entries(cardPages))
   });
 
 for (const [key, path] of Object.entries(tablePages))
-  test(`${key}: selecting the table opens its Columns (FLOW-414 AC1, FLOW-460)`, async ({ page, isMobile }) => {
+  test(`${key}: selecting the table opens its Columns`, async ({ page, isMobile }) => {
     test.skip(isMobile, "Live edit is a desktop tool.");
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedEverything();
@@ -124,7 +124,7 @@ for (const [key, path] of Object.entries(tablePages))
   });
 
 for (const [key, path] of Object.entries(fieldCardPages))
-  test(`${key}: Settings form fields open their own grid (FLOW-474)`, async ({ page, isMobile }) => {
+  test(`${key}: Settings form fields open their own grid`, async ({ page, isMobile }) => {
     test.skip(isMobile, "Live edit is a desktop tool.");
     await page.setViewportSize({ width: 1440, height: 900 });
     await opened(page, path);
@@ -135,7 +135,7 @@ for (const [key, path] of Object.entries(fieldCardPages))
     await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: layout` })).toBeVisible();
   });
 
-test("FLOW-474: hiding Logo keeps its saved value when Company profile is saved", async ({ page, isMobile }) => {
+test("hiding Logo keeps its saved value when Company profile is saved", async ({ page, isMobile }) => {
   test.skip(isMobile, "Live edit is a desktop tool.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/settings?view=company");

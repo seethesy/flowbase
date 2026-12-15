@@ -2,6 +2,8 @@
 
 `docs/agents-workflow.md` is the single source of truth for implementing FLOW tickets, creating or updating Linear issues, branches, PRs, and testing. Read it in full before you implement a ticket, change the repo or touch Linear, and follow it exactly. A question you can answer without doing any of those needs no read. Do not add workflow rules to this file; change that document instead.
 
+**Hard rule:** code, comments, test names, docs and skills describe how the app works now and never cite FLOW keys, AC or Q numbers, PR numbers, batch names or dated decisions (`docs/agents-workflow.md` §4.3, "No tracking history in the repository"). `npm run verify` and CI fail on a FLOW key.
+
 To find a feature's code, docs and tests, start at `REPO_MAP.md`; read only the docs it points you to.
 
 To write, split or audit FLOW issues in Linear, use the `create-issues` skill (`.claude/skills/create-issues/`, `.agents/skills/create-issues/` for Codex).

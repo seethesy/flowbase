@@ -1,4 +1,4 @@
-/* FLOW-515: Settings › Templates. */
+/* Settings › Templates. */
 .template-list { display: flex; flex-direction: column; gap: 8px; }
 .template-list h2 { margin: 0; font-size: 1rem; }
 .template-list h3 { margin: 6px 0 2px; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }

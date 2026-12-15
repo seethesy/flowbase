@@ -3,13 +3,13 @@ import { test, expect, type Page } from "../auth-fixture";
 import { lead } from "../fixtures";
 import { seedLeads } from "../database";
 
-// FLOW-399: each heading lists its own statuses. Leads › Overview is Inquiry and
+// Each heading lists its own statuses. Leads › Overview is Inquiry and
 // Pitching only; Sales › Overview is every later status, with Lost behind the
-// status filter (Q1 A). Every record opens the Event page (FLOW-386).
+// status filter. Every record opens the Event page.
 const leadRow = (page: Page, name: string) =>
   page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
 
-test("Leads › Overview lists Inquiry and Pitching, Sales › Pipeline the rest (FLOW-399 AC1, AC2)", async ({ page }) => {
+test("Leads › Overview lists Inquiry and Pitching, Sales › Pipeline the rest", async ({ page }) => {
   await seedLeads([
     lead({ name: "Iris Inquiry", status: "inquiry" }),
     lead({ name: "Pia Pitching", status: "pitching" }),
@@ -24,7 +24,7 @@ test("Leads › Overview lists Inquiry and Pitching, Sales › Pipeline the rest
   await expect(leadRow(page, "Pia Pitching")).toBeVisible();
   for (const name of ["Sol Sent", "Nia Negotiation", "Cal Closed", "Lou Lost"])
     await expect(leadRow(page, name)).toHaveCount(0);
-  // The status filter offers only the heading's statuses (AC4).
+  // The status filter offers only the heading's statuses.
   const leadStatuses = await optionTexts(page.getByLabel("Statuses", { exact: true }));
   expect(leadStatuses).toEqual(expect.arrayContaining(["Inquiry", "Pitching"]));
   for (const other of ["P Sent", "Negotiation", "Closed", "Lost"]) expect(leadStatuses).not.toContain(other);

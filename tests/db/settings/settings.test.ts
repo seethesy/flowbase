@@ -76,7 +76,7 @@ it("makes an added value available at once and keeps archived values off new cho
   const gala = await addListValue(db, admin, scratch, "Gala");
   const brunch = await addListValue(db, admin, scratch, "Brunch");
   expect([gala.sortOrder, brunch.sortOrder]).toEqual([0, 1]);
-  // AC1: available to forms on the next read, no deploy.
+  // Available to forms on the next read, no deploy.
   expect((await getSettings(db)).lists[scratch].map((v) => v.label)).toEqual([
     "Gala",
     "Brunch",
@@ -87,7 +87,7 @@ it("makes an added value available at once and keeps archived values off new cho
   });
   const archived = await setListValueArchived(db, admin, gala.id, true);
   expect(archived.archived).toBe(true);
-  // AC2: an old record keeps its archived value; new picks can't use it.
+  // An old record keeps its archived value; new picks can't use it.
   const lists = (await getSettings(db)).lists[scratch];
   expect(listOptions(lists, "Gala")).toEqual([
     { label: "Brunch", archived: false },
@@ -183,7 +183,7 @@ it("falls back to the defaults for a stored value the schema no longer accepts",
   expect(rows).toHaveLength(1);
 });
 
-// FLOW-306 AC3: the isolate's copy shows a save at once where it was saved, and
+// The isolate's copy shows a save at once where it was saved, and
 // any other change within SETTINGS_TTL_MS everywhere else.
 it("serves the isolate's copy, drops it on save and re-reads it after a minute", async () => {
   invalidateSettings();

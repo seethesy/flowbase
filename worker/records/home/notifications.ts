@@ -17,7 +17,7 @@ import { notFound } from "../../hono";
 // The proposed value in an upsert's ON CONFLICT DO UPDATE.
 const excluded = (column: string) => sql.raw(`excluded."${column}"`);
 
-// The signed-in user's notification center and email preferences (FLOW-43).
+// The signed-in user's notification center and email preferences.
 // Everyone sees only their own notifications.
 
 type NotificationRow = typeof notifications.$inferSelect;
@@ -71,7 +71,7 @@ export async function markAllRead(db: DbLike, actor: Actor) {
   return getInbox(db, actor);
 }
 
-// Types marked urgent in business settings (FLOW-45 defaults).
+// Types marked urgent in business settings (defaults).
 async function urgentTypes(db: DbLike) {
   const [row] = await db
     .select({ value: settings.value })

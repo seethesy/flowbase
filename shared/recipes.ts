@@ -3,15 +3,15 @@ import { conversionsOf, type InventoryItem } from "./inventory";
 import { id, text, timestamp } from "./schema-primitives";
 import { convert, unitSchema, units, type Unit } from "./units";
 
-// Recipe book (FLOW-93 dish record, FLOW-94 costing, FLOW-95 allergens and
-// dietary tags, FLOW-98 scaling), shared by the API and the app. Costs and scaled
+// Recipe book (dish record, costing, allergens and
+// dietary tags, scaling), shared by the API and the app. Costs and scaled
 // quantities are worked out from the ingredients each time a recipe is read, so a
 // changed ingredient cost shows on every dish at once. Allergens and dietary tags
 // are set on the dish itself, not on its ingredients.
 const cents = z.number().int().min(0).max(100_000_000);
 
 // Categories, allergens and dietary tags are the settings lists recipe_category,
-// allergen and dietary_tag (FLOW-218), changed in Settings without a deploy. A dish
+// allergen and dietary_tag, changed in Settings without a deploy. A dish
 // stores the label it was saved with, so archiving a value never changes an old dish.
 export const defaultRecipeCategories = [
   "Appetizers",
@@ -38,7 +38,7 @@ export const dietaryTagHints: Readonly<Record<string, string>> = {
 
 // One value from a settings list. The API checks it against the list.
 const listLabel = text(100).min(1, "Pick a value.");
-// The Master Recipe Book is "based off 100 servings"; its import (FLOW-99) gives
+// The Master Recipe Book is "based off 100 servings"; its import gives
 // recipes this yield.
 export const IMPORTED_RECIPE_SERVINGS = 100;
 
@@ -46,13 +46,13 @@ export const recipeLineInputSchema = z
   .object({
     // A stored line's id keeps it (and its entered cost) on update.
     id: id.optional(),
-    // An ingredient from the catalog (FLOW-81).
+    // An ingredient from the catalog.
     itemId: id,
     // Optional: the recipe book has lines like "Italian Seasoning" with no amount.
     quantity: z.number().finite().positive().max(1_000_000).nullable().default(null),
     unit: unitSchema.nullable().default(null),
     prepNote: text(500).default(""),
-    // The typed line cost (FLOW-94). FT+ only (F-01-04): omitted keeps the stored
+    // The typed line cost. FT+ only: omitted keeps the stored
     // cost.
     enteredCostCents: cents.nullable().optional(),
   })
@@ -68,7 +68,7 @@ const yieldSchema = z.object({
   portionSize: text(100).default(""),
 });
 
-// FLOW-426: another menu category (and subcategory) a dish is listed under,
+// Another menu category (and subcategory) a dish is listed under,
 // besides its own category.
 export const menuCategorySchema = z.object({
   category: listLabel,
@@ -81,9 +81,9 @@ export const menuCategoryLabel = (entry: { category: string; subcategory: string
 export const recipeInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required.").max(200),
   category: listLabel,
-  // FLOW-426: the menu's subcategory under the category, e.g. "Hot" under Appetizers.
+  // The menu's subcategory under the category, e.g. "Hot" under Appetizers.
   subcategory: text(100).default(""),
-  // Every other menu category the dish is listed under (FLOW-426 A2).
+  // Every other menu category the dish is listed under.
   otherCategories: z.array(menuCategorySchema).max(20).default([]),
   description: text(5000).default(""),
   lines: z.array(recipeLineInputSchema).max(200).default([]),
@@ -91,11 +91,11 @@ export const recipeInputSchema = z.object({
   steps: z.array(z.string().trim().min(1).max(2000)).max(100).default([]),
   // e.g. "garnish with microgreens".
   finishingNote: text(1000).default(""),
-  // Optional (FLOW-93 AC2); a dish with no yield can't be scaled (FLOW-98).
+  // Optional; a dish with no yield can't be scaled.
   yield: yieldSchema.nullable().default(null),
-  // Set by hand on the dish (FLOW-95).
+  // Set by hand on the dish.
   allergens: z.array(listLabel).max(20).default([]),
-  // FLOW-426: shown beside the allergen tags, e.g. "Dairy (in the dressing)".
+  // Shown beside the allergen tags, e.g. "Dairy (in the dressing)".
   allergenNote: text(1000).default(""),
   dietaryTags: z.array(listLabel).max(20).default([]),
   active: z.boolean().default(true),
@@ -103,7 +103,7 @@ export const recipeInputSchema = z.object({
 export type RecipeInput = z.input<typeof recipeInputSchema>;
 export type RecipeInputParsed = z.output<typeof recipeInputSchema>;
 
-// ---- Costing (FLOW-94) ----
+// ---- Costing ----
 
 export const costSourceSchema = z.enum(["calculated", "entered", "none"]);
 export type LineCostSource = z.infer<typeof costSourceSchema>;
@@ -210,10 +210,10 @@ export const recipeSchema = z.object({
   allergens: z.array(z.string()),
   allergenNote: z.string(),
   dietaryTags: z.array(z.string()),
-  // null, with costHidden, when the caller isn't FT+ (F-01-04).
+  // null, with costHidden, when the caller isn't FT+.
   cost: recipeCostSchema.nullable(),
   costHidden: z.boolean(),
-  // Live recipes with the same name in the same category (FLOW-93): flagged, not
+  // Live recipes with the same name in the same category: flagged, not
   // blocked.
   duplicates: z.array(z.object({ id, name: z.string() })),
   active: z.boolean(),
@@ -223,12 +223,12 @@ export const recipeSchema = z.object({
 });
 export type Recipe = z.infer<typeof recipeSchema>;
 
-// FLOW-730: a dish none of whose lines has a cost (or with no lines) is "Not
+// A dish none of whose lines has a cost (or with no lines) is "Not
 // costed" rather than $0.00. False when the viewer can't see costs.
 export const recipeNotCosted = (recipe: Pick<Recipe, "lines" | "cost">) =>
   recipe.cost !== null && recipe.cost.noCostLines === recipe.lines.length;
 
-// FLOW-97: an allowlist, shared by the client view and printed book. Never
+// An allowlist, shared by the client view and printed book. Never
 // spread a recipe into this projection: new internal fields must stay internal.
 export const clientRecipeSchema = recipeSchema.pick({
   id: true, name: true, category: true, description: true,
@@ -238,7 +238,7 @@ export const clientRecipeSchema = recipeSchema.pick({
   photo: z.string().url().nullable(),
 }).strict();
 export type ClientRecipe = z.infer<typeof clientRecipeSchema>;
-// POST /api/recipes/client-book (FLOW-301): store the client recipe book as a PDF
+// POST /api/recipes/client-book: store the client recipe book as a PDF
 // on the Menus tab. All dishes, one category, or the chosen dishes.
 export const clientRecipeBookInputSchema = z.object({
   category: z.string().trim().max(100).optional(),
@@ -255,7 +255,7 @@ export function clientRecipe(recipe: Recipe, photo: string | null = null): Clien
   };
 }
 
-// ---- Scaling (FLOW-98) ----
+// ---- Scaling ----
 
 export const scaledLineSchema = z.object({
   lineId: id.optional(),
@@ -268,7 +268,7 @@ export const scaledLineSchema = z.object({
   quantity: z.number().nullable(),
   unit: unitSchema.nullable(),
   // The same amount in the ingredient's purchase unit, not rounded to packs (that
-  // happens on the order list, F-07-07).
+  // happens on the order list).
   purchaseQuantity: z.number().nullable(),
   purchaseUnit: unitSchema.nullable(),
   problem: z.string().nullable(),
@@ -395,7 +395,7 @@ export function scaleRecipe(
   };
 }
 
-// The kitchen card's "Scale to N servings" (FLOW-267): each line's quantity times
+// The kitchen card's "Scale to N servings": each line's quantity times
 // N over the recipe's yield. Lines without a quantity stay as they are; a recipe
 // without a yield (or a non-positive N) isn't scaled.
 export function scaleQuantity(quantity: number | null, yieldServings: number | null, servings: number): number | null {

@@ -32,7 +32,7 @@ import "./pricing.css";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
-// Sales › Pricing (FLOW-329): the price list salespeople quote from, grouped
+// Sales › Pricing: the price list salespeople quote from, grouped
 // into packages, per-guest rates, minimums and fees. Everyone who reads
 // proposals sees it; the Admin adds, edits and archives prices here.
 

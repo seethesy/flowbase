@@ -1,4 +1,4 @@
-/* FLOW-516: the client preview's pages, Letter-sized sheets on a grey desk. */
+/* The client preview's pages, Letter-sized sheets on a grey desk. */
 .document-preview-pages {
   display: flex;
   flex-direction: column;

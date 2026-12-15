@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ALLOWLIST, checkAudit, validateAllowlist, type AllowlistEntry } from "../../scripts/check-audit.mjs";
 
-// FLOW-648: CI's static job fails on a high or critical advisory in a
+// CI's static job fails on a high or critical advisory in a
 // production dependency unless the allowlist covers it with a reason.
 const advisory = (severity: string, id = "GHSA-aaaa-bbbb-cccc") => ({
   source: 1,
@@ -24,7 +24,7 @@ const entry = (overrides: Partial<AllowlistEntry> = {}): AllowlistEntry => ({
 });
 
 describe("dependency audit check", () => {
-  it("blocks a high or critical advisory that is not allowlisted (AC2)", () => {
+  it("blocks a high or critical advisory that is not allowlisted", () => {
     for (const severity of ["high", "critical"]) {
       const result = checkAudit(report([advisory(severity)]), [], "2026-12-07");
       expect(result.blocking.map((a) => a.id)).toEqual(["GHSA-aaaa-bbbb-cccc"]);
@@ -52,7 +52,7 @@ describe("dependency audit check", () => {
     expect(result.expired).toHaveLength(1);
   });
 
-  it("rejects an allowlist entry without a reason or review date (AC1)", () => {
+  it("rejects an allowlist entry without a reason or review date", () => {
     expect(() => validateAllowlist([entry({ reason: " " })])).toThrow(/reason/);
     expect(() => validateAllowlist([entry({ review: "soon" })])).toThrow(/YYYY-MM-DD/);
   });

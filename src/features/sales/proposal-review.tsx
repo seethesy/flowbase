@@ -13,7 +13,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { T, useCopy } from "../../app/copy";
 
 const fieldLabels: Record<string, string> = {
-  // FLOW-509: the client's name, phone and email, and the price per guest (cents).
+  // The client's name, phone and email, and the price per guest (cents).
   client: "Client", phone: "Phone", email: "Email",
   eventDate: "Event date", startTime: "Start time", endTime: "End time",
   venue: "Venue", address: "Address", guestCount: "Guest count",
@@ -26,8 +26,8 @@ const newLine = (guestCount: number | null): ProposalLine => ({
 });
 
 export function ProposalReview({ id, version, canWrite, guestCount, onSubmitted }: { id: string; version: ProposalVersion; canWrite: boolean; guestCount: number | null; onSubmitted?: () => void }) {
-  // FLOW-509: a version with a Word file is read from it; a PDF-only version
-  // (FLOW-443) through the shared PDF layout reader (FLOW-508).
+  // A version with a Word file is read from it; a PDF-only version
+  // through the shared PDF layout reader.
   const source = version.docx ? { url: version.docx.url, parse: parseProposalDocx } : version.pdf ? { url: version.pdf.url, parse: parseProposalPdf } : null;
   const downloadUrl = useRef(source);
   downloadUrl.current = source;
@@ -75,7 +75,7 @@ export function ProposalReview({ id, version, canWrite, guestCount, onSubmitted 
   </ProposalReviewFields>;
 }
 
-// The blocks a value points at (FLOW-509: shown as Mapped, the rest Not extracted).
+// The blocks a value points at (shown as Mapped, the rest Not extracted).
 export function pointedBlocks(draft: ProposalMapping) {
   return new Set([
     ...Object.values(draft.fields).map((field) => field.sourceBlockId),
@@ -89,7 +89,7 @@ export function pointedBlocks(draft: ProposalMapping) {
 
 // The document beside the values read from it, each value editable and pointing
 // at its source block. The review screen saves it for approval; the bulk
-// proposal import (FLOW-511) shows it per file and saves it with the import.
+// proposal import shows it per file and saves it with the import.
 export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalog, canWrite, guestCount, children }: {
   blocks: ProposalBlock[];
   draft: ProposalMapping;

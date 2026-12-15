@@ -35,12 +35,12 @@ import { assertListLabels } from "../settings/settings";
 import { unavailableBetween, usualWeeksOf } from "./availability";
 import { staffSkillsByUser } from "./skills";
 
-// Staffing › Schedule. My shifts (FLOW-410) for everyone; the staffing sheet
-// (FLOW-617) and the week Grid (FLOW-618) for Admin and Sales Manager, with
-// everyone's availability (FLOW-673/675; ./availability.ts). Roles are the
+// Staffing › Schedule. My shifts for everyone; the staffing sheet
+// and the week Grid for Admin and Sales Manager, with
+// everyone's availability (./availability.ts). Roles are the
 // events' roster slots (event_staff_slots), so the event's Staff section, the
 // sheet, the Grid and My shifts all show the same assignments. An assignment is
-// live once saved (FLOW-665): the notice sweep tells each person later.
+// live once saved: the notice sweep tells each person later.
 
 const startOfDay = (date: string) => businessTimeToUtc(date, "00:00");
 const today = () => utcToBusinessTime(new Date()).date;
@@ -48,7 +48,7 @@ const dateOf = (instant: Date) => utcToBusinessTime(instant).date;
 const clock = (instant: Date) => formatBusinessTime(utcToBusinessTime(instant).time).replace(":00 ", "").replace(" ", "");
 
 // The sheet shows booked events (Closed onward) and internal shifts, plus any
-// other event that already has roles (FLOW-617: the staffing plan of booked jobs).
+// other event that already has roles (the staffing plan of booked jobs).
 const BOOKED = ["closed", "finished"] as const;
 // How far back "Show past" reaches.
 const PAST_DAYS = 90;
@@ -58,7 +58,7 @@ function requireEditor(actor: Actor) {
 }
 
 // ---------------------------------------------------------------------------
-// My shifts (FLOW-410): the signed-in person's shifts, as assigned now (FLOW-665).
+// My shifts: the signed-in person's shifts, as assigned now.
 
 async function shiftRows(db: DbLike, where: SQL | undefined, newestFirst = false): Promise<ShiftRow[]> {
   const rows = await db
@@ -108,7 +108,7 @@ export function listMyShifts(db: DbLike, actor: Actor, options: { past?: boolean
 }
 
 // ---------------------------------------------------------------------------
-// Roles: read, with what their person was last told (FLOW-665).
+// Roles: read, with what their person was last told.
 
 type RoleRow = {
   slot: typeof eventStaffSlots.$inferSelect;
@@ -145,7 +145,7 @@ async function staffList(db: DbLike): Promise<SchedulePerson[]> {
   const rows = await db.select({ id: users.id, name: users.name, email: users.email, positions: users.positions }).from(users)
     .where(and(eq(users.status, "active"), isNull(users.archivedAt)))
     .orderBy(asc(users.name));
-  // FLOW-806: their skill ids, for the person picker's Skill filter.
+  // Their skill ids, for the person picker's Skill filter.
   const skills = await staffSkillsByUser(db, rows.map((row) => row.id));
   return rows.map((row) => ({ id: row.id, name: row.name || row.email, positions: row.positions,
     skills: (skills.get(row.id) ?? []).map((skill) => skill.id) }));
@@ -187,7 +187,7 @@ async function noticeCandidates(db: DbLike, forUpdate = false) {
 }
 
 // ---------------------------------------------------------------------------
-// The staffing sheet (FLOW-617).
+// The staffing sheet.
 
 export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: boolean } = {}): Promise<StaffingSheet> {
   requireEditor(actor);
@@ -241,7 +241,7 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
 // with no phases or roles (Developer, 2026-12-06). Internal shifts are events too.
 export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
   requireEditor(actor);
-  // FLOW-775: Closed is an internal event's Scheduled.
+  // Closed is an internal event's Scheduled.
   const created = await createEvent(db, actor, eventInputSchema.parse({
     title: input.title, date: input.date, startTime: "09:00", status: "closed", internal: input.internal,
   }));
@@ -262,7 +262,7 @@ export function eventInputOf(event: FlowEvent) {
 }
 
 // The sheet's own event fields (Internal, phases, Notes), saved with an audit
-// entry. The event page's Staffing card saves Notes through it too (FLOW-668).
+// entry. The event page's Staffing card saves Notes through it too.
 async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pick<SheetEventUpdate, "internal" | "phases" | "notes">) {
   const sheetFields = {
     ...(input.internal !== undefined && { internal: input.internal }),
@@ -273,7 +273,7 @@ async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pic
   await db.transaction(async (tx) => {
     const before = await lockVisibleEvent(tx, actor, eventId);
     await tx.update(events).set({ ...sheetFields, updatedBy: actor.userId }).where(eq(events.id, eventId));
-    // FLOW-775: the sheet's Internal check turns Internal on as the event page
+    // The sheet's Internal check turns Internal on as the event page
     // does: the client is cleared, sales records archived (the sheet asks first)
     // and the status moves to the nearest internal one.
     const made = input.internal && !before.internal ? await makeInternal(tx, actor, eventId) : null;
@@ -345,7 +345,7 @@ async function sheetShift(tx: DbLike, actor: Actor, eventId: string) {
 
 // + Add role: an open role whose time runs from the first phase's first time to
 // the last phase's last time (blank when none can be read). The event page's
-// Staffing card adds it to the day it was asked on (FLOW-668).
+// Staffing card adds it to the day it was asked on.
 async function insertRole(tx: DbLike, actor: Actor, eventId: string, position: string, shiftId?: string) {
   const event = await lockVisibleEvent(tx, actor, eventId);
   await assertListLabels(tx, "staff_position", [position]);
@@ -383,8 +383,8 @@ async function lockRole(tx: DbLike, roleId: string) {
 }
 
 // Edits a role from the sheet, the Grid or the event's Staffing card. No
-// double-booking check (Art, 2026-12-06); the person hears about it from the
-// notice sweep (FLOW-665). `onEvent` keeps the card to its own event's roles.
+// double-booking check; the person hears about it from the
+// notice sweep. `onEvent` keeps the card to its own event's roles.
 async function changeRole(tx: DbLike, actor: Actor, roleId: string, input: SheetRoleUpdate, onEvent?: string) {
   const { slot: before, eventId } = await lockRole(tx, roleId);
   if (onEvent && onEvent !== eventId) throw notFound("Role");
@@ -438,14 +438,14 @@ export async function removeRole(db: Db, actor: Actor, roleId: string) {
 }
 
 // ---------------------------------------------------------------------------
-// The event page's Staffing card (FLOW-668): the same roles and Notes as the
+// The event page's Staffing card: the same roles and Notes as the
 // sheet, edited by anyone who may change the event (the routes require
 // events.write). Each answers with the event's roster.
 
 export async function addEventRole(db: Db, actor: Actor, eventId: string, input: EventRoleCreate) {
   await db.transaction(async (tx) => {
     const roleId = await insertRole(tx, actor, eventId, input.position, input.shiftId);
-    // FLOW-694: the add row's person and note (FLOW-773), saved with the role.
+    // The add row's person and note, saved with the role.
     const person = input.person?.trim() ?? "";
     const time = input.time?.trim() ?? "";
     const note = input.note?.trim() ?? "";
@@ -471,7 +471,7 @@ export async function setEventStaffingNotes(db: Db, actor: Actor, eventId: strin
 }
 
 // ---------------------------------------------------------------------------
-// The week Grid (FLOW-618): Monday to Sunday.
+// The week Grid: Monday to Sunday.
 
 export const weekStart = (date: string) => {
   const day = new Date(`${date}T12:00:00Z`).getUTCDay();
@@ -501,7 +501,7 @@ export async function scheduleWeek(db: DbLike, actor: Actor, from?: string): Pro
 }
 
 // ---------------------------------------------------------------------------
-// Schedule notices (FLOW-665). Run by the cron every 5 minutes: each person
+// Schedule notices. Run by the cron every 5 minutes: each person
 // whose roles changed, and have stayed unchanged for 10 minutes, gets one
 // event.staff_assigned listing their new, changed and removed shifts; then what
 // they were told is the roles' notified state. A change undone in the meantime

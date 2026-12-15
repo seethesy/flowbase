@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { assertTestDatabaseUrl, dbTestWorkers, workerDatabaseName, workerDatabaseUrl } from "../test-database";
 
-it("accepts only local or CI test databases (FLOW-182 AC3)", () => {
+it("accepts only local or CI test databases", () => {
   for (const url of [
     "postgres://flowbase:flowbase@localhost:5432/flowbase_ci",
     "postgres://u:p@127.0.0.1:5432/test",

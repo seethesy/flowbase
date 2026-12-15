@@ -21,7 +21,7 @@ import { VendorForm } from "../inventory/vendors";
 import { HandleChips } from "../inventory/vendor-handles";
 import "./marketing-lists.css";
 
-// Marketing › Partners (FLOW-791): the vendors of the partner types
+// Marketing › Partners: the vendors of the partner types
 // (photographers, videographers, event partners) with their handles, contact
 // and where Marketing stands with each. A partner is a vendor: its row opens
 // the vendor page, and Add partner is the vendor form limited to those types.

@@ -18,7 +18,7 @@ import { auditLog, listValues, settings, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { setArchived } from "./archive";
 
-// Business settings and configurable lists (FLOW-45). Everyone signed in reads them
+// Business settings and configurable lists. Everyone signed in reads them
 // (forms need the lists); routes limit writes to Admin. Every write is audited.
 
 const defaults: { [K in SettingKey]: BusinessSettings[K] } = {
@@ -62,7 +62,7 @@ export async function getSettings(db: DbLike): Promise<BusinessSettings> {
   };
 }
 
-// Per-isolate copy of the settings and lists (FLOW-306), the same way as the
+// Per-isolate copy of the settings and lists, the same way as the
 // roles and permissions matrix: a save in this isolate drops it at once, other
 // isolates re-read it after SETTINGS_TTL_MS, so they can show an Admin's change
 // up to a minute late. Reads inside a write transaction use getSettings.

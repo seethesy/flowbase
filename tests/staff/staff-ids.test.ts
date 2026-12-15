@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { staffIds } from "../../shared/staff";
 
-// FLOW-333 A1: the staff ID is the phone number's last 4 digits, lengthened
+// The staff ID is the phone number's last 4 digits, lengthened
 // one digit at a time while another listed number ends the same way.
 it("uses the last 4 digits, adding digits only where numbers collide", () => {
   const ids = staffIds([

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { beoFileName, proposalFileName, safeFileName } from "../../src/features/documents/export/file-names";
 
-// FLOW-402: download names, and proposal downloads that fetch only the stored
-// file (no paid or server-side conversion, AC4).
+// Download names, and proposal downloads that fetch only the stored
+// file (no paid or server-side conversion).
 
 vi.mock("../../src/features/documents/export/html-pdf", () => ({
   docxToPdf: vi.fn(async () => new Blob(["%PDF-made-in-browser"], { type: "application/pdf" })),
@@ -19,7 +19,7 @@ const textOf = (blob: Blob) => typeof blob.text === "function" ? blob.text() : n
 const DOCX_URL = "https://project.storage.supabase.co/storage/v1/s3/files/proposal/p/v/proposal.docx?X-Amz-Signature=1";
 const PDF_URL = "https://project.storage.supabase.co/storage/v1/s3/files/proposal/p/v/proposal.pdf?X-Amz-Signature=2";
 
-describe("FLOW-402 file names (AC3)", () => {
+describe("file names", () => {
   it("follows the pattern with unsafe characters removed", () => {
     expect(proposalFileName("Fall gala", 2, "docx")).toBe("Fall gala - Proposal v2.docx");
     expect(proposalFileName("Fall gala", 3, "pdf")).toBe("Fall gala - Proposal v3.pdf");
@@ -30,7 +30,7 @@ describe("FLOW-402 file names (AC3)", () => {
   });
 });
 
-describe("FLOW-402 proposal downloads", () => {
+describe("proposal downloads", () => {
   const fetched: string[] = [];
   afterEach(() => {
     fetched.length = 0;
@@ -59,7 +59,7 @@ describe("FLOW-402 proposal downloads", () => {
     expect(docxToPdf).not.toHaveBeenCalled();
   });
 
-  it("a .docx-only version is made into a PDF in the browser, with no other request (AC1, AC4)", async () => {
+  it("a .docx-only version is made into a PDF in the browser, with no other request", async () => {
     stubFetch();
     const made = await proposalExport({ eventTitle: "Fall gala", version: 1, docx: { url: DOCX_URL }, pdf: null }, "pdf");
     expect(made.fileName).toBe("Fall gala - Proposal v1.pdf");
@@ -69,7 +69,7 @@ describe("FLOW-402 proposal downloads", () => {
     expect(fetched).toEqual([DOCX_URL]);
   });
 
-  // FLOW-443: a PDF-only version downloads as its PDF and has no Word file.
+  // A PDF-only version downloads as its PDF and has no Word file.
   it("a PDF-only version downloads its PDF and offers no Word file", async () => {
     stubFetch();
     const made = await proposalExport({ eventTitle: "Fall gala", version: 1, docx: null, pdf: { url: PDF_URL } }, "pdf");

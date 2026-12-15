@@ -2,8 +2,8 @@ import { expect, it } from "vitest";
 import { allocatePool, reorderItem, type PoolDemand, type PoolItem } from "../../shared/allocation";
 import { suggestOrderLines } from "../../shared/order-lists";
 
-// Bar plan (FLOW-170): tiers are allocated as a pool (A1); a tier's shortage is
-// ordered as its house pick (A2).
+// Bar plan: tiers are allocated as a pool; a tier's shortage is
+// ordered as its house pick.
 const titos: PoolItem = { itemId: "titos", name: "Tito's", onHand: 6, onOrder: [], leadTimeDays: 3, housePick: false };
 const smirnoff: PoolItem = { itemId: "smirnoff", name: "Smirnoff", onHand: 10, onOrder: [], leadTimeDays: 2, housePick: true };
 const demand = (eventId: string, bookedAt: string, extra: Partial<PoolDemand>): PoolDemand => ({
@@ -11,7 +11,7 @@ const demand = (eventId: string, bookedAt: string, extra: Partial<PoolDemand>): 
 });
 const rail = (lineId: string, required: number) => ({ lineId, required, candidates: ["titos", "smirnoff"] });
 
-it("allocates a tier line against every item of the tier, most stock first (AC2)", () => {
+it("allocates a tier line against every item of the tier, most stock first", () => {
   const result = allocatePool([titos, smirnoff], [demand("gala", "2026-10-01T00:00:00Z", { tiers: [rail("t1", 12)] })]);
   expect(result.tiers).toEqual([{ eventId: "gala", lineId: "t1", required: 12, allocated: 12, shortage: 0,
     reorderItemId: "smirnoff", orderBy: null }]);

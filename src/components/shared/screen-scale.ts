@@ -1,4 +1,4 @@
-// The live-edit zoom (FLOW-490): while an Admin edits, the page's content is
+// The live-edit zoom: while an Admin edits, the page's content is
 // laid out at the width staff see and drawn scaled (`.page-zoom`). Pointer
 // math that turns screen pixels into layout pixels divides by this. The editor
 // shell keeps it current; outside the zoomed page it is always 1.

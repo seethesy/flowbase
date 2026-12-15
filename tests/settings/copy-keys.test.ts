@@ -3,12 +3,12 @@ import { expect, it } from "vitest";
 import { copyUsages } from "../../scripts/live-edit-keys.mjs";
 import { copyKeySchema } from "../../shared/copy";
 
-// Live text editing (FLOW-240): one key per distinct string, so a key must have
+// Live text editing: one key per distinct string, so a key must have
 // the same default everywhere it is used, and every key follows the convention
 // in docs/live-text-editing.md. Scans every <T id="…">, <Plural id="…"> and
 // useCopy("…", "…") with literal arguments under src/, and each nav copyId.
 
-// The scan is shared with the key manifest (FLOW-277, scripts/live-edit-keys.mjs).
+// The scan is shared with the key manifest (scripts/live-edit-keys.mjs).
 const usages = () => copyUsages(".");
 
 it("finds the wrapped wording", () => {

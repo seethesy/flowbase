@@ -12,7 +12,7 @@ import { DataTableRowDelete } from "./shared/row-delete";
 import { useTableLayout } from "../app/live-edit/table-layout";
 import { registryColumn } from "./layout-fields";
 
-// A layout-aware table's columns (FLOW-254), loaded only when the page has a
+// A layout-aware table's columns, loaded only when the page has a
 // saved column set or is in edit mode, so the field registry and the Columns
 // editor stay out of the first load. The code's columns as they are until a
 // column set is saved for the table; then the saved set in its order, the
@@ -32,8 +32,8 @@ export default function LayoutColumns<Row>({
     columns: ColumnDef<Row, unknown>[],
     editor: ReactNode,
     resize?: (key: string, width: number) => void,
-    // FLOW-460: the saved rows per page default and the header row hidden.
-    // FLOW-766: in live edit, a header's content made selectable as its column.
+    // The saved rows per page default and the header row hidden.
+    // In live edit, a header's content made selectable as its column.
     options?: { pageSize?: number; headerHidden: boolean; columnHeader?: ColumnHeaderWrap },
   ) => ReactNode;
 }) {
@@ -42,36 +42,36 @@ export default function LayoutColumns<Row>({
   const codeColumns = columns.map((column) => ({
     key: columnKey(column),
     // A control column with no header text (a task's Done check) is named by its
-    // key; a header's text as worded now (FLOW-767: the Columns list reads as the table).
+    // key; a header's text as worded now (the Columns list reads as the table).
     header: typeof column.header === "string" && column.header
       ? copyText(live, `${copyKey}.column.${copySlug(column.header)}`, column.header)
       : pickerName(columnKey(column)),
     hidden: Boolean(column.meta?.defaultHidden),
-    // FLOW-767: the registry field it shows, so the Columns list offers it once.
+    // The registry field it shows, so the Columns list offers it once.
     field: column.meta?.field && column.meta.field.source === target?.source ? column.meta.field.key : undefined,
   }));
   const layout = useTableLayout(copyKey, codeColumns, true);
-  // FLOW-425 AC3: no Delete column for a viewer who can't delete these records.
+  // No Delete column for a viewer who can't delete these records.
   const { can } = usePermissions();
   const canDelete = target?.deletable ? can(deletePermission[target.deletable]) : false;
   const configKey = JSON.stringify(layout.custom ? layout.columns : null);
   const shown = useMemo(() => {
-    // Columns left out by default (FLOW-404) stay out until a column set is saved.
+    // Columns left out by default stay out until a column set is saved.
     if (!target || !layout.custom) return columns.filter((column) => !column.meta?.defaultHidden);
     const source = target.source;
-    // A sourceless table whose code columns can be picked (FLOW-404): the saved
+    // A sourceless table whose code columns can be picked: the saved
     // set, in its order, with its widths.
     if (!source && target.codePicker)
       return layout.columns.flatMap((config) => {
         const existing = columns.find((column) => columnKey(column) === config.key);
         return existing ? [withColumnSettings(existing, config)] : [];
       });
-    // A table with no source (FLOW-296) keeps its code's columns in their order;
+    // A table with no source keeps its code's columns in their order;
     // only the saved widths apply.
     if (!source)
       return columns.map((column) => withColumnSettings(column, layout.columns.find((config) => config.key === columnKey(column))));
     return layout.columns.flatMap((config): ColumnDef<Row, unknown>[] => {
-      // FLOW-425: a trash button per row; never sorted, exported or opening the row.
+      // A trash button per row; never sorted, exported or opening the row.
       if (config.key === DELETE_COLUMN) {
         if (!canDelete) return [];
         const titleField = fieldRegistry[source].titleField;

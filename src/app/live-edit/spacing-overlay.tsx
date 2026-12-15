@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-// FLOW-534: the selected element's box model on the canvas while its spacing
+// The selected element's box model on the canvas while its spacing
 // control is in use, like a browser's box-model view: margin tinted orange,
 // the border as an indigo line and padding tinted green, each band with its
 // px values. Measured every frame while shown, so it follows each − / + step
@@ -14,7 +14,7 @@ const sides = (style: CSSStyleDeclaration, prefix: "margin" | "padding" | "borde
   (["Top", "Right", "Bottom", "Left"] as const).map((side) => px(style.getPropertyValue(`${prefix}-${side.toLowerCase()}${prefix === "border" ? "-width" : ""}`)));
 
 // The element carrying the style's margin, and the card surface inside it
-// carrying its border and padding (FLOW-430's CSS puts them there).
+// carrying its border and padding (the spacing CSS puts them there).
 export function spacingParts(target: HTMLElement) {
   const outer = target.matches(".layout-box") ? target : (target.querySelector<HTMLElement>(":scope > .layout-box") ?? target);
   const inner = outer.matches(".layout-box") ? outer : (outer.querySelector<HTMLElement>(":is(.panel, .dashboard-card, section)") ?? outer);
@@ -24,7 +24,7 @@ export function spacingParts(target: HTMLElement) {
 function measure(target: HTMLElement): Bands {
   const { outer, inner } = spacingParts(target);
   const outerRect = outer.getBoundingClientRect();
-  // The live-edit zoom (FLOW-490): CSS px to screen px.
+  // The live-edit zoom: CSS px to screen px.
   const scale = outer.offsetWidth ? outerRect.width / outer.offsetWidth : 1;
   const innerStyle = getComputedStyle(inner);
   return {

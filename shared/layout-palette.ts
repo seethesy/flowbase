@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { pageDefaultsSchema, type PageDefaults } from "./page-defaults";
 
-// The live-edit color palette (FLOW-456): the Flowbase colors every color
+// The live-edit color palette: the Flowbase colors every color
 // control offers, in this order, then the Admin's saved colors ("Your colors"),
 // shared by all Admins. The saved colors are one document stored with the page
 // layouts under a reserved key (no table of their own, like app.navigation),
@@ -11,7 +11,7 @@ export const PALETTE_KEY = "app.palette";
 export const PALETTE_VERSION = 1;
 export const MAX_CUSTOM_COLORS = 24;
 
-// The app's red (FLOW-456): delete buttons, error text, live-edit trash icons.
+// The app's red: delete buttons, error text, live-edit trash icons.
 export const APP_RED = "#a91e34";
 export const APP_RED_HOVER = "#8a1829";
 
@@ -28,7 +28,7 @@ export const flowbaseColors: readonly PaletteColor[] = [
   { name: "Blue", hex: "#1d4ed8" },
   { name: "Amber", hex: "#92400e" },
   { name: "Red", hex: APP_RED },
-  // Pipeline status backgrounds (FLOW-251).
+  // Pipeline status backgrounds.
   { name: "Inquiry", hex: "#e8e7e7" },
   { name: "Pitching", hex: "#f8d5cc" },
   { name: "P Creation", hex: "#c9d9df" },
@@ -37,7 +37,7 @@ export const flowbaseColors: readonly PaletteColor[] = [
   { name: "Closing", hex: "#f7d0c9" },
   { name: "Closed", hex: "#a1261d" },
   { name: "Lost", hex: "#3f3f3f" },
-  // Task table pastels (FLOW-345). No swatch name may contain a Style
+  // Task table pastels. No swatch name may contain a Style
   // popover button's name ("Done", "Default"), or tests and screen readers
   // searching by name find both.
   { name: "Overdue pastel", hex: "#fde4e1" },
@@ -45,7 +45,7 @@ export const flowbaseColors: readonly PaletteColor[] = [
   { name: "Complete pastel", hex: "#e0f2e4" },
 ];
 
-// FLOW-635 (option A, Art 2026-12-06): the picker shows the Flowbase colors in
+// The picker shows the Flowbase colors in
 // these named groups, in this order. Same colors and values as above; each is
 // in exactly one group (tests/settings/layout-palette.test.ts).
 export type PaletteGroup = { name: string; colors: readonly PaletteColor[] };
@@ -66,8 +66,8 @@ export const flowbaseColorGroups: readonly PaletteGroup[] = [
 const hexPattern = /^#[0-9a-fA-F]{6}$/;
 export const isHexColor = (value: string) => hexPattern.test(value);
 
-// FLOW-593: the app defaults every page's Page defaults start from, kept
-// beside the saved colors (Art, 2026-12-05).
+// The app defaults every page's Page defaults start from, kept
+// beside the saved colors.
 export type PaletteDoc = { version: typeof PALETTE_VERSION; colors: string[]; pageDefaults?: PageDefaults };
 export const emptyPalette = (): PaletteDoc => ({ version: PALETTE_VERSION, colors: [] });
 

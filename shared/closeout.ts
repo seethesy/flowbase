@@ -2,7 +2,7 @@ import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 import { rentalRequestStatusSchema } from "./rental-requests";
 
-// Post-event closeout and returns (FLOW-157). One closeout per event, submitted
+// Post-event closeout and returns. One closeout per event, submitted
 // once the event is over: it checks the pulled items back in, records consumables
 // used and left over, marks sub-rented items returned to their vendors and moves
 // the event to Finished.
@@ -39,7 +39,7 @@ export const closeoutLineSchema = z.object({
   lineId: id,
   itemId: id.nullable(),
   name: z.string(),
-  // The pull list the line is on: rental, bar or misc (FLOW-489).
+  // The pull list the line is on: rental, bar or misc.
   list: z.string(),
   consumable: z.boolean(),
   // Null while the line has no quantity yet.

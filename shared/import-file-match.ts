@@ -3,7 +3,7 @@ import { localDate, text } from "./schema-primitives";
 import { localTime } from "./core-records";
 import { pipelineStatusSchema } from "./pipeline";
 
-// Bulk file imports (FLOW-403): which event a proposal or BEO file belongs to,
+// Bulk file imports: which event a proposal or BEO file belongs to,
 // read from its file name and, failing that, from its text. Runs in the browser;
 // nothing is stored until the import is confirmed.
 
@@ -111,7 +111,7 @@ export function matchEvent(events: MatchableEvent[], hint: FileHint, text = ""):
 }
 
 // Files with the same base name are one proposal version: the .docx with its
-// optional PDF (FLOW-123).
+// optional PDF.
 export function pairFiles<F extends { name: string }>(files: F[]): { base: string; files: F[] }[] {
   const groups = new Map<string, F[]>();
   for (const file of files) {
@@ -121,10 +121,10 @@ export function pairFiles<F extends { name: string }>(files: F[]): { base: strin
   return [...groups.values()].map((group) => ({ base: fileBaseName(group[0].name), files: group }));
 }
 
-// The summary after Confirm (AC4), one row per file, downloadable as CSV.
+// The summary after Confirm, one row per file, downloadable as CSV.
 export type ImportOutcome = "created_lead" | "created" | "version_added" | "replaced" | "skipped" | "failed";
 export const importOutcomeLabels: Record<ImportOutcome, string> = {
-  // FLOW-511: the file's event wasn't in Flowbase, so the import made it.
+  // The file's event wasn't in Flowbase, so the import made it.
   created_lead: "Created lead",
   created: "Created",
   version_added: "Version added",
@@ -141,8 +141,8 @@ export function outcomesCsv(rows: FileOutcome[]) {
     .join("\r\n");
 }
 
-// FLOW-511: the client read from a file: linked to the one client whose contact
-// has this email or phone (as lead intake does, FLOW-417), else made from it.
+// The client read from a file: linked to the one client whose contact
+// has this email or phone (as lead intake does), else made from it.
 export const importClientSchema = z.object({
   name: text(200).default(""),
   phone: text(50).default(""),
@@ -150,7 +150,7 @@ export const importClientSchema = z.object({
 }).strict();
 export type ImportClient = z.input<typeof importClientSchema>;
 
-// FLOW-511: "Create new lead" for a proposal file whose event isn't in Flowbase.
+// "Create new lead" for a proposal file whose event isn't in Flowbase.
 // Title and date are required; a file with no start time keeps noon with a note.
 export const importLeadInputSchema = z.object({
   title: text(200).min(1, "The new lead needs a title."),
@@ -167,7 +167,7 @@ export const importLeadInputSchema = z.object({
 export type ImportLeadInput = z.input<typeof importLeadInputSchema>;
 export const importLeadResultSchema = z.object({ eventId: z.string().uuid(), clientId: z.string().uuid().nullable(), linked: z.boolean() });
 
-// The new-lead fields of a review row, and what a row needs before Confirm (AC4).
+// The new-lead fields of a review row, and what a row needs before Confirm.
 export type NewLeadDraft = {
   title: string; client: string; phone: string; email: string; date: string;
   startTime: string; endTime: string; guests: string; address: string; eventType: string;

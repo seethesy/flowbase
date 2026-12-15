@@ -24,7 +24,7 @@ async function clientKeyOf(headers: Headers) {
   return Array.from(digest.slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-// POST /api/ingest/<source> (FLOW-28). Nothing is stored unless the sender
+// POST /api/ingest/<source>. Nothing is stored unless the sender
 // authenticates, the payload fits the size limit, and it names its record.
 export function ingestRoutes(options: {
   withDb?: RunWithDb;

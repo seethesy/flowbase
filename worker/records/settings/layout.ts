@@ -11,9 +11,9 @@ import type { Db, DbLike } from "../../db/client";
 import { uiLayout } from "../../db/schema";
 import { syncLayoutNotes } from "../notes/notes-docs";
 
-// Saved page layouts (FLOW-253): one row per page, shared by everyone. No row
+// Saved page layouts: one row per page, shared by everyone. No row
 // means the page's code default. Save and reset are audit-logged. A row saved
-// as version 1 to 5 reads as version 6 (FLOW-321, FLOW-357, FLOW-454, FLOW-528); its next Save stores version 6.
+// as version 1 to 5 reads as version 6; its next Save stores version 6.
 
 type Row = typeof uiLayout.$inferSelect;
 const saved = (row: Row): NonNullable<SavedLayout> => ({
@@ -28,9 +28,9 @@ export async function getLayout(db: DbLike, pageKey: string): Promise<SavedLayou
   return row ? saved(row) : null;
 }
 
-// Every saved page layout (FLOW-277 orphan report).
+// Every saved page layout (orphan report).
 export async function listLayouts(db: DbLike): Promise<{ pageKey: string; layout: StoredLayoutDoc }[]> {
-  // The navigation arrangement (FLOW-405) and the saved colors (FLOW-456)
+  // The navigation arrangement and the saved colors
   // share the table but aren't page layouts.
   return db
     .select({ pageKey: uiLayout.pageKey, layout: uiLayout.layout })
@@ -56,14 +56,14 @@ export async function saveLayout(db: Db, actor: Actor, pageKey: string, layout: 
       before: before ? { pageKey, layout: before.layout } : null,
       after: { pageKey, layout, lifecycle: layoutLifecycleChanges(before?.layout ?? emptyLayout(), layout) },
     });
-    // FLOW-355: the page's Notes keep their notes docs in step.
+    // The page's Notes keep their notes docs in step.
     await syncLayoutNotes(tx, actor, pageKey, layout);
     return saved(row);
   });
 }
 
 // Back to the code default, colors included. Resetting a page with no saved
-// layout is a no-op: false (FLOW-304 sends no ping for it).
+// layout is a no-op: false (no ping is sent for it).
 export async function resetLayout(db: Db, actor: Actor, pageKey: string): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [row] = await tx.delete(uiLayout).where(eq(uiLayout.pageKey, pageKey)).returning();

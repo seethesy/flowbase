@@ -8,7 +8,7 @@ import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
 
 // Batch marketing-tabs on the real Worker and database: Socials buttons
-// (FLOW-780) and Canva designs (FLOW-781). Synthetic links only.
+// and Canva designs. Synthetic links only.
 const staffUser = () => seedUsers.find((user) => user.role === "staff")!;
 const channels = (page: Page) => page.getByRole("list", { name: "Social channels" });
 const designs = (page: Page) => page.getByRole("list", { name: "Canva designs" });
@@ -20,7 +20,7 @@ async function editLinks(page: Page) {
   return page.getByRole("dialog", { name: "Edit social links" });
 }
 
-test("FLOW-780 AC1/AC3/AC4: saved channels open in a new tab, an added one comes last, http is refused", async ({ page }) => {
+test("saved channels open in a new tab, an added one comes last, http is refused", async ({ page }) => {
   await page.goto("/#/marketing/socials");
   // No link yet: writers see each channel greyed with Add link.
   await expect(channels(page).getByRole("button", { name: "Instagram: Add link" })).toBeVisible();
@@ -53,7 +53,7 @@ test("FLOW-780 AC1/AC3/AC4: saved channels open in a new tab, an added one comes
   await expect(channels(page).getByRole("link")).toHaveText(["Instagram", "Fever"]);
 });
 
-test("FLOW-780 AC2: a marketing.read-only user sees the buttons but no Edit links", async ({ page, browser }) => {
+test("a marketing.read-only user sees the buttons but no Edit links", async ({ page, browser }) => {
   await page.goto("/#/marketing/socials");
   const dialog = await editLinks(page);
   await dialog.getByRole("textbox", { name: "TikTok link" }).fill("https://tiktok.com/@example");
@@ -70,7 +70,7 @@ test("FLOW-780 AC2: a marketing.read-only user sees the buttons but no Edit link
   await context.close();
 });
 
-test("FLOW-780: Socials at 1280×800 with the editor open", async ({ page }) => {
+test("Socials at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/socials");
   await expect(channels(page)).toBeVisible();
@@ -80,7 +80,7 @@ test("FLOW-780: Socials at 1280×800 with the editor open", async ({ page }) => 
   await cancelEditing(page);
 });
 
-test("FLOW-781 AC1/AC3/AC4: a design added on Overview shows as a tile that opens Canva", async ({ page }) => {
+test("a design added on Overview shows as a tile that opens Canva", async ({ page }) => {
   await page.goto("/#/marketing/overview");
   await page.getByRole("button", { name: "Add design" }).click();
   let dialog = page.getByRole("dialog", { name: "Add design" });
@@ -112,7 +112,7 @@ test("FLOW-781 AC1/AC3/AC4: a design added on Overview shows as a tile that open
   await expect(page.getByText("No Canva designs yet")).toBeVisible();
 });
 
-test("FLOW-781: Canva designs on Overview at 1280×800 with the editor open", async ({ page }) => {
+test("Canva designs on Overview at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/overview");
   await page.getByRole("button", { name: "Add design" }).click();
@@ -127,7 +127,7 @@ test("FLOW-781: Canva designs on Overview at 1280×800 with the editor open", as
   await cancelEditing(page);
 });
 
-test("FLOW-781 AC2: a design tagged to an event shows on that event's page", async ({ page }) => {
+test("a design tagged to an event shows on that event's page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/marketing/events");
   await page.getByRole("button", { name: "Add design" }).click();

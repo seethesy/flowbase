@@ -26,7 +26,7 @@ const changeSchema = z.object({
   sortOrder: z.number().int().min(0).max(10_000).optional(),
 });
 
-// /api/attachments (FLOW-42). The Worker issues short-lived signed Supabase
+// /api/attachments. The Worker issues short-lived signed Supabase
 // Storage URLs and records metadata; file bytes go straight between the browser
 // and storage.
 export function attachmentRoutes(options: {

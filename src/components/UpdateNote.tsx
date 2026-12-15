@@ -24,7 +24,7 @@ function recordVersion() {
   void versionNoticeApi.dismiss(appVersion).catch(() => undefined);
 }
 
-// FLOW-798: the first time someone opens the app on a new version, a note in
+// The first time someone opens the app on a new version, a note in
 // the bottom corner says so, with the top three changes and See what's new.
 // Closing it (or opening What's new) is saved on their user, so it shows once
 // per version on every device. Someone never recorded (a new user, or everyone

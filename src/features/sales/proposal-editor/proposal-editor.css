@@ -1,4 +1,4 @@
-/* FLOW-401: a Word version on a Letter-width page; read-only since FLOW-523. */
+/* A Word version on a Letter-width page; read-only. */
 .doc-editor { display: flex; flex-direction: column; gap: 10px; }
 .doc-editor-lock, .doc-editor-draft { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .doc-editor-draft { padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; }

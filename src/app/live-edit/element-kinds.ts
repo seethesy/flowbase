@@ -14,13 +14,13 @@ type ElementDescription = Profile & {
   name: string;
   style: StyleKind;
   styles: readonly string[];
-  // FLOW-525: the kind of text it is, for its S/M/L sizes (shared/text-style.ts).
+  // The kind of text it is, for its S/M/L sizes (shared/text-style.ts).
   text?: TextKind;
   page?: Profile;
   box?: Profile;
 };
 const full: InspectorTabId[] = ["content", "layout", "style", "visibility"];
-// FLOW-589: an organizer with an inner grid edits it in its own Grid tab.
+// An organizer with an inner grid edits it in its own Grid tab.
 const organizer: InspectorTabId[] = ["content", "layout", "grid", "style", "visibility"];
 const inline: InspectorTabId[] = ["content", "style", "visibility"];
 const gridActions = ["edit", "move", "lock", "hide", "forward", "back", "delete"];
@@ -31,12 +31,12 @@ const page = { tabs: full, actions: gridActions, style: "card" as const, styles:
 const box = { tabs: full, actions: ["edit", "move", "lock", "forward", "back", "delete"], style: "box" as const, styles: boxStyles };
 const entry = (name: string, style: StyleKind, tabs: readonly InspectorTabId[], actions: readonly string[], text?: TextKind): ElementDescription =>
   ({ name, style, tabs, actions, styles: style === "card" ? cardStyles : style === "box" ? boxStyles : style === "button" ? [...surface.filter((option) => option !== "accent"), "buttonShape", "buttonSize", "buttonColors"] : surface, text });
-// FLOW-525: S, M and L on the mini toolbar of every text.
+// S, M and L on the mini toolbar of every text.
 const sized = (actions: readonly string[]) => [...actions.slice(0, -1), "small", "normal", "large", ...actions.slice(-1)];
 export const elementKinds = {
   header: { ...entry("Header", "inline", ["content", "layout", "visibility"], ["edit", "hide"]), styles: [] },
   block: entry("Card", "card", organizer, gridActions),
-  // FLOW-580: custom cards are the four organizers: Card (content), Note (a
+  // Custom cards are the four organizers: Card (content), Note (a
   // notes doc), Fields (one record's fields as boxes) and Table (a list's
   // rows, the `card` kind); content can be added into Card, Note and Fields.
   card: entry("Table", "card", full, gridActions),
@@ -54,9 +54,9 @@ export const elementKinds = {
   divider: { ...entry("Divider", "box", full, gridActions), page },
   button: { ...entry("Button", "button", inline, sized(["edit", "left", "right", "into-card", "to-heading", "hide", "delete"]), "label"), page: { ...page, actions: sized(gridActions) }, box: { ...box, actions: sized(box.actions) } },
   filters: entry("Filter bar", "inline", inline, ["edit", "hide"]),
-  // FLOW-698: its Style tab holds the header bar's Show header switch.
+  // Its Style tab holds the header bar's Show header switch.
   table: { ...entry("Table", "inline", ["content", "style", "visibility"], ["edit", "hide", "delete"]), styles: [] },
-  // FLOW-766: a table's column, selected by its header: its settings in Content.
+  // A table's column, selected by its header: its settings in Content.
   column: { ...entry("Column", "inline", ["content"], ["left", "right", "hide"]), styles: [] },
   hint: entry("Hint text", "inline", ["content", "visibility"], sized(["words", "delete"]), "label"),
   list: { ...entry("List", "inline", inline, ["edit", "hide"], "body"), page: { ...page, actions: sized(gridActions) }, box: { ...box, actions: sized(box.actions) } },
@@ -70,7 +70,7 @@ export function describeElement(kind: ElementKind, context?: ElementContext): El
   const description: ElementDescription = elementKinds[kind];
   return { ...description, ...(context && description[context]) };
 }
-// FLOW-751: a wording key ("proposals.library.search.placeholder") is never a
+// A wording key ("proposals.library.search.placeholder") is never a
 // name the Admin reads: an element labelled with one is named by its kind.
 export const isCopyKey = (label: string) => /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i.test(label.trim());
 export const elementName = (kind: ElementKind, label?: string) =>
@@ -79,12 +79,12 @@ export const blockElementKind = (block: LayoutBlock): ElementKind =>
   block.kind === "builtin" && block.id === "at-a-glance" ? "glance" : block.kind === "text" ? block.variant
   : block.kind === "card" ? (block.card.organizer === "card" ? "card-organizer" : block.card.organizer === "note" ? "note-organizer" : block.card.display.type === "boxes" ? "fields" : "card")
   : "block";
-// The kind of text an element is (FLOW-525), or undefined when it has none.
+// The kind of text an element is, or undefined when it has none.
 export const textKindOf = (kind: ElementKind) => describeElement(kind).text;
 export const boxElementKind = (box: LayoutBox): ElementKind => box.kind;
-// FLOW-584: which organizer a page block is, so its Style tab and its look on
-// the page draw the presets for that kind: a custom card by its organizer kind
-// (FLOW-580), a built-in by what it holds (a card config's display, or the
+// Which organizer a page block is, so its Style tab and its look on
+// the page draw the presets for that kind: a custom card by its organizer kind,
+// a built-in by what it holds (a card config's display, or the
 // layout-aware tables and field cards in blockParts). Other built-ins are
 // Cards; a Divider is none.
 export function blockOrganizerKind(pageKey: string, block: LayoutBlock): OrganizerKind | null {

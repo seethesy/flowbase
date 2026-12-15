@@ -11,7 +11,7 @@ import { request } from "./core";
 import { useResource } from "../app/useResource";
 import { queryClient } from "../app/queryClient";
 
-// Staff skills (FLOW-805, FLOW-806).
+// Staff skills.
 const skillRow = skillSchema.omit({ people: true }).extend({ people: z.number().int().optional() });
 export const skillsApi = {
   catalog: () => request(skillCatalogSchema, "/api/skills"),

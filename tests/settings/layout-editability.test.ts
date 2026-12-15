@@ -5,10 +5,10 @@ import { builtinCards, layoutTables, recordPages, settingsFieldCards } from "../
 import { blockFixedReason, blockPartKind, blockParts, fixedBlocks, fixedReasons, fixedTables, partBlocks, partKinds } from "../../shared/layout-editability";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// FLOW-392: every block on a page grid is editable in live edit (a built-in
+// Every block on a page grid is editable in live edit (a built-in
 // card, a field card, or layout-aware tables) or says why it isn't, and every
 // DataTable on a routed page offers Columns or is listed with a reason.
-// FLOW-530 to 532: every other built-in card is a card of parts. FLOW-710: no
+// Every other built-in card is a card of parts. no
 // block is fixed since the placeholder page went.
 
 type Manifest = Record<string, { blocks: string[]; fieldCards: string[] }>;
@@ -58,8 +58,8 @@ function dataTableKeys(): string[] {
   return [...keys].sort();
 }
 
-describe("live-edit editability coverage (FLOW-392)", () => {
-  it("registers every Settings form and record table as editable (FLOW-474/476)", () => {
+describe("live-edit editability coverage", () => {
+  it("registers every Settings form and record table as editable", () => {
     for (const [page, block, card] of [
       ["settings.company", "company", "company"], ["settings.defaults", "defaults", "defaults"],
       ["settings.sms", "sms-settings", "sms-settings"], ["settings.staff", "invite", "invite"],
@@ -84,11 +84,11 @@ describe("live-edit editability coverage (FLOW-392)", () => {
       for (const block of page.blocks)
         expect(Boolean(partBlocks[`${pageKey}/${block}`] || blockParts[`${pageKey}/${block}`]), `${pageKey}/${block}`).toBe(true);
   });
-  it("lists every block on a page grid as editable or fixed with a reason (AC1, AC3)", () => {
+  it("lists every block on a page grid as editable or fixed with a reason", () => {
     expect(unlistedBlocks(pages)).toEqual([]);
   });
 
-  it("fails for a new block that is neither editable nor listed (AC4)", () => {
+  it("fails for a new block that is neither editable nor listed", () => {
     expect(unlistedBlocks({ ...pages, "dashboard.home": { blocks: [...pages["dashboard.home"].blocks, "new-card"], fieldCards: [] } }))
       .toEqual(["dashboard.home/new-card"]);
   });
@@ -108,13 +108,13 @@ describe("live-edit editability coverage (FLOW-392)", () => {
     for (const parts of Object.values(blockParts)) for (const table of parts.tables ?? []) expect(table in layoutTables, table).toBe(true);
   });
 
-  it("gives every DataTable Columns in live edit, or a reason (AC2)", () => {
+  it("gives every DataTable Columns in live edit, or a reason", () => {
     const keys = dataTableKeys();
     expect(keys.length).toBeGreaterThan(20);
     expect(keys.filter((key) => !(key in layoutTables) && !(key in fixedTables))).toEqual([]);
   });
 
-  it("makes the record-list cards on the dashboard, an event and a client editable (AC1, AC5)", () => {
+  it("makes the record-list cards on the dashboard, an event and a client editable", () => {
     for (const key of ["dashboard.home/my-leads", "dashboard.home/my-tasks", "dashboard.home/all-tasks", "dashboard.home/upcoming-events",
       "dashboard.home/working-staff", "clients.detail/events", "events.operations/tasks", "events.detail/proposal"])
       expect(key in builtinCards, key).toBe(true);
@@ -122,24 +122,24 @@ describe("live-edit editability coverage (FLOW-392)", () => {
     expect(blockParts["sales.pipeline/lead-table"].tables).toEqual(["leads.inbox.table"]);
   });
 
-  it("no card says its content can't be changed (FLOW-532 AC3)", () => {
+  it("no card says its content can't be changed", () => {
     expect(blockFixedReason("clients.detail", "files")).toBeNull();
     expect(blockFixedReason("dashboard.home", "my-leads")).toBeNull();
     expect(blockFixedReason("not-found.page", "content")).toBeNull();
     for (const reason of Object.values(fixedReasons) as string[]) expect(reason).not.toMatch(/can't be changed here/);
   });
 
-  it("holds no block in fixedBlocks; any block added there fails (FLOW-532 AC3, FLOW-710)", () => {
+  it("holds no block in fixedBlocks; any block added there fails", () => {
     expect(Object.keys(fixedBlocks)).toEqual([]);
     expect(Object.keys(fixedReasons)).toEqual([]);
   });
 
-  it("makes Help & resources and Page not found cards of parts (FLOW-710)", () => {
+  it("makes Help & resources and Page not found cards of parts", () => {
     for (const key of ["help.page/how-to", "help.page/contact", "help.page/shortcuts", "not-found.page/content"])
       expect(partBlocks[key], key).toBeTruthy();
   });
 
-  it("makes the Settings, list, library and report cards cards of parts (FLOW-530 AC3)", () => {
+  it("makes the Settings, list, library and report cards cards of parts", () => {
     for (const key of ["settings.notifications/email-settings", "settings.roles/roles", "settings.events/event-cards", "settings.lists/lists",
       "settings.history/roles", "settings.usage/limits", "settings.collector/sites", "settings.operations/receipts", "notifications.settings/preferences",
       "imports.detail/columns", "imports.files/files", "documents.detail/preview",
@@ -151,7 +151,7 @@ describe("live-edit editability coverage (FLOW-392)", () => {
       expect(partBlocks[key], key).toBeTruthy();
   });
 
-  it("makes the record pages' cards cards of parts (FLOW-531 AC3)", () => {
+  it("makes the record pages' cards cards of parts", () => {
     for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/history", "events.operations/lead-assignment",
       "events.activity/history", "clients.detail/files", "venues.detail/floor-plans", "staff.detail/staff-notes", "tasks.detail/notes",
       "sops.detail/procedure", "recipes.detail/method", "inventory.detail/photos", "proposals.detail/document", "proposals.editor/document",
@@ -163,7 +163,7 @@ describe("live-edit editability coverage (FLOW-392)", () => {
     expect(blockPartKind("notes.doc", "note")).toBe("notes");
   });
 
-  it("makes the BEO, closeout and payments cards cards of parts (FLOW-532 AC3)", () => {
+  it("makes the BEO, closeout and payments cards cards of parts", () => {
     for (const key of ["events.detail/rental-pull-list", "events.detail/bar-pull-list", "events.operations/trucks",
       "events.beo/summary", "events.beo/timeline", "events.closeout/finish", "events.closeout/pull-list",
       "events.timeline/timeline", "events.trucks/assignments", "events.payments/summary", "events.payments/received",

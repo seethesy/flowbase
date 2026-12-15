@@ -27,8 +27,8 @@ const actor = (role: Actor["role"]): Actor => ({
   role,
 });
 // Columns: Admin, Technical, Sales Manager, Salesperson, Kitchen Lead,
-// Kitchen Staff, Staff, Marketing (FLOW-362). F = every role but Part Time
-// Staff (its seeded levels, FLOW-688); absent entries are denied. Part Time
+// Kitchen Staff, Staff, Marketing. F = every role but Part Time
+// Staff (its seeded levels); absent entries are denied. Part Time
 // Staff reads the Staff column.
 const expected: Record<Action, string> = {
   "auth.read": "11111111",
@@ -46,7 +46,7 @@ const expected: Record<Action, string> = {
   "tasks.read": "11111111",
   "tasks.write": "11111111",
   "sops.read": "11111111",
-  // FLOW-688: the Contact details and Costs areas.
+  // The Contact details and Costs areas.
   "contacts.read": "FFFFFFFF",
   "costs.read": "FFFFFFFF",
   "tasks.delegate": "111F1FF1",
@@ -103,24 +103,24 @@ const expected: Record<Action, string> = {
   "inventory.consumables.count": "111FFFFF",
   "attachments.write": "11111000",
   "sops.write": "10101000",
-  // Areas of the roles editor (FLOW-269) that were guarded by other actions.
+  // Areas of the roles editor that were guarded by other actions.
   "production.read": "11111111",
   "beos.read": "11111111",
   "vendors.read": "11111111",
   "vendors.write": "11101000",
-  // Staff pay (FLOW-270 A1): Admin and Technical read and edit it.
+  // Staff pay: Admin and Technical read and edit it.
   "staff.pay.read": "11000000",
   "staff.pay.write": "11000000",
-  // Changing staff roles from the directory (FLOW-270 A5): Admin and Technical.
+  // Changing staff roles from the directory: Admin and Technical.
   "staff.roles": "11000000",
   "staff.skills.write": "10000000",
-  // Marketing photos (FLOW-271): everyone reads, Sales roles and Admin write.
+  // Marketing photos: everyone reads, Sales roles and Admin write.
   "marketing.read": "11111111",
   "marketing.write": "11110001",
-  // FLOW-807: Clients email templates (Admin, Sales Manager).
+  // Clients email templates (Admin, Sales Manager).
   "email_templates.manage": "10100000",
 };
-// Every Admin has live editing, wording and layout (FLOW-253 comment, FLOW-269).
+// Every Admin has live editing, wording and layout (comment).
 it("gives every Admin both live-edit permissions", () => {
   expect(can(actor("admin"), "copy.edit")).toBe(true);
   expect(can(actor("admin"), "layout.edit")).toBe(true);
@@ -142,7 +142,7 @@ for (const [index, role] of roles.entries()) {
     const owned = role === "salesperson";
     expect([clientScope(who), leadScope(who), eventScope(who)]).toEqual(
       all ? ["all", "all", "all"] : owned ? ["own", "own", "own"]
-        // FLOW-689: Marketing reads every event.
+        // Marketing reads every event.
         : role === "marketing" ? ["none", "none", "all"] : ["none", "none", "staffed"],
     );
     expect(taskScope(who)).toBe(role === "part_time_staff" ? "own" : "all");
@@ -197,7 +197,7 @@ function unguarded(app: ReturnType<typeof createApp>) {
       continue;
     if (
       // The Google OAuth callback is Google's browser redirect: it trusts only
-      // the signed state (FLOW-268, tests/db/events/google-calendar.test.ts).
+      // the signed state (tests/db/events/google-calendar.test.ts).
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback"].includes(route.path) ||
       /^\/api\/(demo|dev|ingest)\//.test(route.path)
     )
@@ -220,7 +220,7 @@ it("detects an unguarded route added beneath an existing signed-in resource", ()
   expect(unguarded(app)).toContain("POST /api/events/unprotected");
 });
 it("keeps field decisions out of record modules", () => {
-  // Record modules sit in area folders (FLOW-312).
+  // Record modules sit in area folders.
   const files = readdirSync("worker/records", { recursive: true, encoding: "utf8" });
   expect(files.length).toBeGreaterThan(50);
   for (const file of files.filter((file) => file.endsWith(".ts"))) {

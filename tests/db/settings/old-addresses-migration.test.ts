@@ -4,7 +4,7 @@ import postgres from "postgres";
 import { notificationEmail } from "../../../worker/notifications/email";
 import { isRemovedAddress } from "../../fixtures/removed-addresses";
 
-// FLOW-616 AC4: migration 0149 points stored links that still use a removed
+// Migration 0149 points stored links that still use a removed
 // old address at the page it forwarded to. It runs against a scratch schema
 // holding the three tables it touches (synthetic rows only), so the real,
 // already-migrated tables are untouched.
@@ -46,7 +46,7 @@ const links: [string, string][] = [
 // Pages that stay, including record pages below an old list address.
 const kept = ["/events/e-1", "/clients/cli-1", "/inventory/orders/o-1", "/inventory/counts/c-1", "/settings/usage", "/tasks/t-1"];
 
-describe("stored links to removed addresses (FLOW-616 AC4)", () => {
+describe("stored links to removed addresses", () => {
   it("moves notification, approval and Button page links to the current page", async () => {
     const layout = {
       version: 8,

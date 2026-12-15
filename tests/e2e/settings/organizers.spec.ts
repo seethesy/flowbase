@@ -7,12 +7,12 @@ import { boxOf, builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock
 import { addCard, cancelEditing, editorBar, inspector, openPanel, saveAndExit, saveChanges, select, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-580 (organizers are Card, Note, Fields and Table), FLOW-581 (content
-// goes into an organizer), FLOW-582 (every organizer has a required title)
-// and FLOW-583 (a Note is as tall in the editor as in view mode) on the real
-// Worker and database, at 1280 × 800 with the editor open (FLOW-546).
+// Organizers (Card, Note, Fields and Table), content going into an organizer,
+// every organizer's required title, and a Note as tall in the editor as in
+// view mode, on the real
+// Worker and database, at 1280 × 800 with the editor open.
 
-// Inventory › Photos: Photo filters and Photo gallery (FLOW-586 folded
+// Inventory › Photos: Photo filters and Photo gallery (folded
 // Inventory › Bar's Filters block into its List).
 const KEY = "inventory.photos";
 const PATH = "/#/inventory/photos";
@@ -34,7 +34,7 @@ async function seed(page: Page, extra: LayoutBlock[] = [], second = row([5000, 5
 }
 const emptyCell = (page: Page, where: string) => editGrid(page, KEY).locator("[data-empty-cell]").and(page.getByLabel(new RegExp(`Empty cell, ${where}$`)));
 
-test("FLOW-580 AC1, AC4, AC5: the Add tab lists the four organizers, a Card holds Heading, Text, Button and List, and nothing says Display as", async ({ page }) => {
+test("the Add tab lists the four organizers, a Card holds Heading, Text, Button and List, and nothing says Display as", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const add = await openPanel(page, "Add");
@@ -46,7 +46,7 @@ test("FLOW-580 AC1, AC4, AC5: the Add tab lists the four organizers, a Card hold
   await expect(add.getByRole("button", { name: /^Rows/ })).toHaveCount(0);
 
   await addCard(page, "Card");
-  // FLOW-581 AC1: with the Card selected, each content tile goes into it at once.
+  // With the Card selected, each content tile goes into it at once.
   for (const tile of ["Heading", "Text", "Button", "List"]) {
     await (await openPanel(page, "Add")).getByRole("button", { name: tile, exact: true }).click();
     await expect(editorBar(page).getByRole("status")).toContainText(`${tile} goes into`);
@@ -66,8 +66,8 @@ async function cardId(page: Page, nth = 0) {
   return (await editGrid(page, KEY).locator("[data-block-id^=card-], [data-block-id^=note-]").nth(nth).getAttribute("data-block-id"))!;
 }
 
-test("FLOW-581 AC2, AC3: Text dragged onto a Fields organizer goes in at the line; Heading dropped on an empty cell makes Card 2 in that cell", async ({ page }) => {
-  // A saved loose heading in row 2, column 2 opens in a Card titled "Card" (AC4).
+test("Text dragged onto a Fields organizer goes in at the line; Heading dropped on an empty cell makes Card 2 in that cell", async ({ page }) => {
+  // A saved loose heading in row 2, column 2 opens in a Card titled "Card".
   const heading = { kind: "text", id: "heading-1", variant: "heading", text: "Bar team", x: 1, y: 1, w: 1, h: 1 } as unknown as LayoutBlock;
   await seed(page, [heading], row([3333, 3333, 3334], 3000));
   await startEditing(page);
@@ -89,7 +89,7 @@ test("FLOW-581 AC2, AC3: Text dragged onto a Fields organizer goes in at the lin
   await fields.dispatchEvent("drop", at);
   await expect(editorBar(page).getByRole("status")).toContainText("Text goes into Fields.");
 
-  // Dropped on an empty cell: a new Card in that cell (FLOW-591 AC1).
+  // Dropped on an empty cell: a new Card in that cell.
   await (await openPanel(page, "Add")).getByRole("button", { name: "Heading", exact: true }).dragTo(emptyCell(page, "row 2, column 3"));
   await expect(editorBar(page).getByRole("status")).toContainText(/Card 2/);
   const rows = (await stored())?.grid.rows.length;
@@ -106,7 +106,7 @@ test("FLOW-581 AC2, AC3: Text dragged onto a Fields organizer goes in at the lin
   await expectNoCrowding(viewBlock(page, KEY, wrapper.id));
 });
 
-test("FLOW-582 AC1–AC3: an empty title refuses Save, a hidden title keeps its name in the editor, and a second Note is Note 2 and asks for a name", async ({ page }) => {
+test("an empty title refuses Save, a hidden title keeps its name in the editor, and a second Note is Note 2 and asks for a name", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await (await openPanel(page, "Add")).getByRole("button", { name: "Note", exact: true }).click();
@@ -116,18 +116,18 @@ test("FLOW-582 AC1–AC3: an empty title refuses Save, a hidden title keeps its 
   await expect(title).toHaveValue("Note");
   await expectNoCrowding(content.locator(".organizer-title, fieldset").first());
 
-  // AC1: empty → an error, and Save is refused.
+  // Empty → an error, and Save is refused.
   await title.fill("");
   await expect(content.getByRole("alert")).toContainText("Enter a title");
   await expect(saveChanges(page)).toBeDisabled();
   await title.fill("Note");
   await expect(saveChanges(page)).toBeEnabled();
 
-  // AC2: hidden on the page, still named in the editor.
+  // Hidden on the page, still named in the editor.
   await content.getByRole("checkbox", { name: "Show header" }).uncheck();
   await expect(editBlock(page, KEY, await cardId(page))).toHaveAttribute("aria-label", /^Note, row 2/);
 
-  // AC3: a second Note is "Note 2", and the editor asks for a name.
+  // A second Note is "Note 2", and the editor asks for a name.
   await page.keyboard.press("Escape");
   await (await openPanel(page, "Add")).getByRole("button", { name: "Note", exact: true }).click();
   await emptyCell(page, "row 2, column 2").click();
@@ -142,14 +142,14 @@ test("FLOW-582 AC1–AC3: an empty title refuses Save, a hidden title keeps its 
   await expect(page.getByRole("heading", { name: "Note 2", exact: true })).toBeVisible();
 });
 
-test("FLOW-583: a Note is as tall in the editor as in view mode, folded and unfolded, and its row keeps its height", async ({ page }) => {
+test("a Note is as tall in the editor as in view mode, folded and unfolded, and its row keeps its height", async ({ page }) => {
   const note = {
     kind: "text", id: "note-bar", variant: "note", text: "Restock limes on Fridays", noteTitle: "Bar notes", x: 0, y: 1, w: 1, h: 1,
     fold: { allowed: true, start: "open", stamp: "s1" },
   } as unknown as LayoutBlock;
   await seed(page, [note]);
   const card = (where: ReturnType<typeof viewBlock>) => where.locator(".layout-card--note").first();
-  // In CSS px: the editor draws the page at its fit-to-screen zoom (FLOW-490).
+  // In CSS px: the editor draws the page at its fit-to-screen zoom.
   const measure = async (editing: boolean, folded: boolean) => {
     const block = editing ? editBlock(page, KEY, "note-bar") : viewBlock(page, KEY, "note-bar");
     const fold = block.locator(".organizer-fold").first();

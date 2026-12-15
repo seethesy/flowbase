@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-// A time (FLOW-691) is a group: an hour box, a minute box and AM | PM. "18:30"
+// A time is a group: an hour box, a minute box and AM | PM. "18:30"
 // is entered as 6, 30, PM.
 export const timeGroup = (scope: Locator | Page, label: string) =>
   scope.getByRole("group", { name: label, exact: true });

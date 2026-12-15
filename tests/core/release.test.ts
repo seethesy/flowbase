@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { release } from "../../scripts/release.mjs";
 import { judge, SKIP_LABEL } from "../../scripts/check-changelog.mjs";
 
-// FLOW-797: the Release's file changes. FLOW-796: the PR changelog check.
+// The Release's file changes, and the PR changelog check.
 let dir = "";
 const json = (path: string) => JSON.parse(readFileSync(join(dir, path), "utf8"));
 
@@ -29,7 +29,7 @@ afterEach(() => {
   dir = "";
 });
 
-describe("Release (FLOW-797 AC2)", () => {
+describe("Release", () => {
   it("minor on 0.1.0 makes 0.2.0, stamps the changelog with the date and empties unreleased", () => {
     copyRepo([
       { kind: "New", text: "Help shows what's new.", area: "Help", keys: ["FLOW-798"] },
@@ -61,7 +61,7 @@ describe("Release (FLOW-797 AC2)", () => {
   });
 });
 
-describe("changelog check on PRs (FLOW-796 AC1)", () => {
+describe("changelog check on PRs", () => {
   const files = (...names: string[]) => names.map((filename) => ({ filename, status: "modified" }));
 
   it("fails a PR changing src/ or worker/routes/ without an entry", () => {

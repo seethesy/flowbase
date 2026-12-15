@@ -14,12 +14,12 @@ import { MESSAGE_EVENT, messagesTopic, type MessagePing } from "../shared/messag
 
 const READS = ["GET", "HEAD", "OPTIONS"];
 // Writes that change no shared record: demo echoes, the dev check, sign-in,
-// a person's own notification read state and email preferences (FLOW-43), and
-// messages (FLOW-802), whose pings go only to each conversation's members on
+// a person's own notification read state and email preferences, and
+// messages, whose pings go only to each conversation's members on
 // their own topics (publishMessagePings), never to everyone.
 const UNSHARED = /^\/api\/(demo|dev|auth|notifications|messages)\//;
-// Writes that change nothing anyone else sees (FLOW-304): the activity
-// tracker's minute-by-minute session posts (FLOW-119) and the read-only
+// Writes that change nothing anyone else sees: the activity
+// tracker's minute-by-minute session posts and the read-only
 // regeneration previews, which only compute what a regeneration would do.
 const NO_PING = [
   /^\/api\/time\/sessions\/?$/,
@@ -27,7 +27,7 @@ const NO_PING = [
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];
 
-// The areas a write changes (FLOW-304), by the router's mount path: the first
+// The areas a write changes, by the router's mount path: the first
 // matching rule wins, so sub-paths that also change other areas come first. A
 // handler adds more with `touches`. A path no rule covers pings without areas,
 // which refetches everything, as before areas existed.
@@ -40,7 +40,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/ingest(\/|$)/, ["leads", "communications"]],
   [/^\/api\/communications(\/|$)/, ["communications"]],
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],
-  // FLOW-670: checking a pull list line or editing its details changes only the
+  // Checking a pull list line or editing its details changes only the
   // screens that show pull lines (a quantity or list change also touches
   // inventory, in the route).
   [/^\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+(\/status)?\/?$/, ["pull-lists"]],
@@ -51,7 +51,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // production scan.
   [/^\/api\/(events|reservations|beos|offline-beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],
-  // FLOW-484: drink packages feed events' Drinks cards.
+  // Drink packages feed events' Drinks cards.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],
   [/^\/api\/proposals(\/|$)/, ["proposals", "events", "sales"]],
   [/^\/api\/approvals(\/|$)/, ["approvals", "proposals", "events"]],
@@ -73,7 +73,7 @@ export function routeAreas(path: string): ChangeArea[] | null {
   return ROUTE_AREAS.find(([pattern]) => pattern.test(path))?.[1] ?? null;
 }
 
-// A handler's write also changes these areas (FLOW-304).
+// A handler's write also changes these areas.
 export function touches(c: Context<AppEnv>, ...areas: ChangeArea[]) {
   c.set("areas", [...(c.get("areas") ?? []), ...areas]);
 }
@@ -83,7 +83,7 @@ export function unchanged(c: Context<AppEnv>) {
   c.set("unchanged", true);
 }
 
-// Sends the "changed" ping (FLOW-206) through Supabase Realtime's broadcast REST
+// Sends the "changed" ping through Supabase Realtime's broadcast REST
 // endpoint. Without Supabase configured it does nothing; clients then rely on
 // the 30-second polling fallback.
 export async function publishChanged(
@@ -112,7 +112,7 @@ export async function publishChanged(
         }),
       },
       body: JSON.stringify({
-        // A private channel (FLOW-644): only signed-in staff may listen, and only
+        // A private channel: only signed-in staff may listen, and only
         // this secret-key call may send.
         messages: [{ topic: CHANGES_CHANNEL, event: CHANGED_EVENT, payload, private: true }],
       }),
@@ -122,7 +122,7 @@ export async function publishChanged(
     throw new Error(`Realtime broadcast failed (${response.status}).`);
 }
 
-// FLOW-802: tells each of `userIds` that a conversation changed, on their own
+// Tells each of `userIds` that a conversation changed, on their own
 // private topic (flowbase-messages:<user id>; drizzle/0181 lets a session join
 // only its own). The ping names the conversation, never a message's text. One
 // request carries up to 100 people.
@@ -193,7 +193,7 @@ export function announceChanges(
     const declared = routeAreas(c.req.path);
     const areas = declared ? [...new Set([...declared, ...(c.get("areas") ?? [])])] : null;
     if (areas) setAreasHeader(c, areas);
-    // FLOW-669: the tab that saved, so it skips refetching its own change.
+    // The tab that saved, so it skips refetching its own change.
     const origin = c.req.header(CLIENT_HEADER);
     const sent = (isClientId(origin) ? publish(c.env, areas, origin) : publish(c.env, areas)).catch((error: unknown) =>
       console.error(

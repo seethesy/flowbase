@@ -14,7 +14,7 @@ export default defineConfig({
     include: ["tests/db/**/*.test.ts"],
     fileParallelism: workers > 1,
     maxWorkers: workers,
-    // Drops and re-creates the schemas, then migrates once (FLOW-182).
+    // Drops and re-creates the schemas, then migrates once.
     globalSetup: ["./tests/db/global-setup.ts"],
     setupFiles: ["./tests/db/worker-database.ts"],
     // Postgres notices and request logs from passing tests filled ~60,000 log

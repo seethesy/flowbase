@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { email, id, text, timestamp } from "./schema-primitives";
 
-// Vendor and distributor directory (FLOW-84): the businesses Flowbase deals with.
-// Contacts and the business's account number are FT+ only (F-01-04). Portal
+// Vendor and distributor directory: the businesses Flowbase deals with.
+// Contacts and the business's account number are FT+ only. Portal
 // passwords are never stored: there is no field for one, and the API rejects any
 // field named like a password.
 export const vendorTypes = [
@@ -11,7 +11,7 @@ export const vendorTypes = [
   "rental_vendor",
   // e.g. a DJ who appears on a BEO timeline.
   "event_partner",
-  // FLOW-791: Marketing's partners (Art's Q9 A: partners are vendors).
+  // Marketing's partners (partners are vendors).
   "photographer",
   "videographer",
 ] as const;
@@ -25,14 +25,14 @@ export const vendorTypeLabels: Record<VendorType, string> = {
   photographer: "Photographer",
   videographer: "Videographer",
 };
-// FLOW-791: the types Marketing › Partners lists. They have no ordering
+// The types Marketing › Partners lists. They have no ordering
 // (portal, cutoff, minimum order, delivery days, lead time, instructions).
 export const partnerVendorTypes = ["photographer", "videographer", "event_partner"] as const satisfies readonly VendorType[];
 export type PartnerVendorType = (typeof partnerVendorTypes)[number];
 export const isPartnerType = (type: string): type is PartnerVendorType =>
   (partnerVendorTypes as readonly string[]).includes(type);
 
-// FLOW-791: where Marketing stands with a partner. Every vendor carries it;
+// Where Marketing stands with a partner. Every vendor carries it;
 // it shows for the partner types.
 export const vendorMarketingStatuses = ["potential", "worked_with", "not_a_fit"] as const;
 export const vendorMarketingStatusSchema = z.enum(vendorMarketingStatuses);
@@ -43,7 +43,7 @@ export const vendorMarketingStatusLabels: Record<VendorMarketingStatus, string> 
   not_a_fit: "Not a fit",
 };
 
-// FLOW-791: a vendor's social handles: any number of rows, a platform and the
+// A vendor's social handles: any number of rows, a platform and the
 // handle or link as typed ("@example", "example" or a full address).
 export const handlePlatforms = ["instagram", "tiktok", "facebook", "youtube", "linkedin", "website", "other"] as const;
 export const handlePlatformSchema = z.enum(handlePlatforms);
@@ -104,7 +104,7 @@ export const weekdayLabels: Record<Weekday, string> = {
   sun: "Sun",
 };
 
-// Key names that look like a password, a passcode or another secret (FLOW-84 AC1).
+// Key names that look like a password, a passcode or another secret.
 const passwordKey = /pass(word|wd|code|phrase)?|pwd|secret/i;
 // The path of the first key in the value named like a password, or null.
 export function passwordFieldPath(value: unknown, path: string[] = []): string | null {
@@ -162,7 +162,7 @@ export const vendorFieldsSchema = z.object({
   leadTimeDays: z.number().int().min(0).max(365).nullable().default(null),
   orderingInstructions: text(5000).default(""),
   notes: text(5000).default(""),
-  // FLOW-791: social handles and Marketing's status. Omitted keeps the stored
+  // Social handles and Marketing's status. Omitted keeps the stored
   // handles; the status defaults to Potential.
   handles: z.array(vendorHandleSchema).max(MAX_HANDLES, "Add at most 20 handles.").optional(),
   marketingStatus: vendorMarketingStatusSchema.default("potential"),
@@ -182,8 +182,8 @@ export const vendorInputSchema = z
   })
   .pipe(vendorFieldsSchema);
 
-// What the vendor supplies (AC2): consumables they're the preferred vendor for,
-// and rentals sub-rented from them (FLOW-75).
+// What the vendor supplies: consumables they're the preferred vendor for,
+// and rentals sub-rented from them.
 export const vendorItemSchema = z.object({
   id,
   name: z.string(),
@@ -215,7 +215,6 @@ export const vendorSchema = z.object({
   leadTimeDays: z.number().int().nullable(),
   orderingInstructions: z.string(),
   notes: z.string(),
-  // FLOW-791
   handles: z.array(vendorHandleSchema),
   marketingStatus: vendorMarketingStatusSchema,
   archivedAt: timestamp.nullable(),

@@ -27,8 +27,8 @@ export const leadTitle = (lead: Lead) => lead.name || "Unnamed lead";
 export const valueOf = <T extends string>(labels: Record<T, string>, label: string) =>
   (Object.keys(labels) as T[]).find((key) => labels[key] === label);
 
-// FLOW-794: the selected leads' salespeople, chosen with the Salespeople
-// picker (FLOW-793's list, the first being the lead salesperson); the API
+// The selected leads' salespeople, chosen with the Salespeople
+// picker (list, the first being the lead salesperson); the API
 // answers 403 for anyone but Admin.
 export function AssignForm({
   label,

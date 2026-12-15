@@ -11,7 +11,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import type { LinkedInventory } from "../../../shared/linked-inventory";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-512: an event's linked inventory items (a hidden field) against
+// An event's linked inventory items (a hidden field) against
 // Postgres: read with the event, replaced as a whole, validated, permissions
 // and rental costs. Synthetic names only.
 const url = process.env.DATABASE_URL;
@@ -80,8 +80,8 @@ async function newEvent() {
 }
 const path = (eventId: string) => `/api/events/${eventId}/linked-inventory`;
 
-describe("linked inventory items (FLOW-512)", () => {
-  it("saves two items and reads them back in order, with the event and on its History (AC1, AC2)", async () => {
+describe("linked inventory items", () => {
+  it("saves two items and reads them back in order, with the event and on its History", async () => {
     const chafing = await rental("Synthetic chafing dish", 2000, 900);
     const lamp = await rental("Synthetic heat lamp", 3500);
     const event = await newEvent();
@@ -104,7 +104,7 @@ describe("linked inventory items (FLOW-512)", () => {
     expect(replaced.lines.map((line) => [line.itemId, line.quantity])).toEqual([[chafing.id, 4]]);
   });
 
-  it("refuses the same item twice, a quantity of 0 and an archived item with 400 (AC3)", async () => {
+  it("refuses the same item twice, a quantity of 0 and an archived item with 400", async () => {
     const chafing = await rental("Synthetic chafing dish", 2000);
     const old = await rental("Synthetic old urn", 500);
     await db.update(schema.masterInventoryItems).set({ archivedAt: new Date() }).where(eq(schema.masterInventoryItems.id, old.id));
@@ -120,7 +120,7 @@ describe("linked inventory items (FLOW-512)", () => {
     expect(await db.select().from(schema.eventInventoryLinks)).toEqual([]);
   });
 
-  it("refuses a user without proposal or event edit rights (403), and hides internal costs from them (AC4, AC7)", async () => {
+  it("refuses a user without proposal or event edit rights (403), and hides internal costs from them", async () => {
     const chafing = await rental("Synthetic chafing dish", 2000, 900);
     const event = await newEvent();
     await admin.send("PUT", path(event.id), { lines: [{ itemId: chafing.id, quantity: 2 }] });

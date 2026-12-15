@@ -1,10 +1,10 @@
-/* Staffing › Schedule (FLOW-410). */
+/* Staffing › Schedule. */
 .shift-open {
   font-weight: 600;
   color: var(--muted);
 }
 
-/* The staffing sheet (FLOW-617). */
+/* The staffing sheet. */
 .sheet-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -37,7 +37,7 @@
   text-align: left;
   vertical-align: top;
 }
-/* FLOW-661: text wraps inside its cell instead of spilling into the next. */
+/* Text wraps inside its cell instead of spilling into the next. */
 .sheet-table td {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -56,7 +56,7 @@
   color: var(--muted);
 }
 .sheet-date input { width: 100%; }
-/* FLOW-661: the event name wraps onto more lines instead of being cut off. */
+/* The event name wraps onto more lines instead of being cut off. */
 .sheet-title { width: 100%; font-weight: 600; }
 .sheet-internal {
   display: inline-flex;
@@ -83,7 +83,7 @@
 .sheet-role { flex-wrap: wrap; }
 .sheet-phases input { flex: 1; min-width: 0; }
 .sheet-role > * { min-width: 0; }
-/* FLOW-661: every role box is wide enough for the longest role name; the
+/* Every role box is wide enough for the longest role name; the
    person box takes the rest and the time box keeps its size. */
 .sheet-role > .sheet-role-pick {
   flex: none;
@@ -91,7 +91,7 @@
   font-size: 12px;
 }
 .sheet-role-pick .fb-select { width: 100%; }
-/* FLOW-773: + Note and the note box sit under the role, starting under the
+/* + Note and the note box sit under the role, starting under the
    Person box (the role box is --role-chars wide at 12px, plus the gap). */
 .sheet-role > .sheet-role-note,
 .sheet-role > .sheet-role-note-add {
@@ -108,12 +108,12 @@
   font-size: 0.8rem;
 }
 .sheet-role-note input { width: 100%; }
-/* FLOW-772: the person box never shrinks below room for "No one yet"; the
+/* The person box never shrinks below room for "No one yet"; the
    row wraps first. */
 .sheet-person { flex: 1 1 6rem; }
 .sheet-role > .sheet-person { min-width: 7rem; }
 .sheet-time { flex: 0 0 7rem; }
-/* FLOW-726: the Staff column's Role, Person and Time headings; the end
+/* The Staff column's Role, Person and Time headings; the end
    leaves room for each role's remove button. */
 .sheet-staff-heads { font-weight: 600; }
 .sheet-staff-heads.sheet-role { flex-wrap: nowrap; padding-right: 26px; }
@@ -133,11 +133,11 @@
   align-items: center;
   gap: 8px;
 }
-/* FLOW-661: Notes fills its row and grows with its text (AutoGrowTextarea). */
+/* Notes fills its row and grows with its text (AutoGrowTextarea). */
 .sheet-notes textarea { width: 100%; min-height: 4.5rem; }
 .sheet-delete-list { margin: 8px 0 0; padding-left: 1.2rem; }
 
-/* View (FLOW-663): the same rows, read-only, like a printed staffing sheet. */
+/* View: the same rows, read-only, like a printed staffing sheet. */
 .sheet-view-date { font-weight: 600; }
 .sheet-table--view .sheet-event > .record-bubble { margin-bottom: 4px; }
 .sheet-view-internal { margin-left: 6px; }
@@ -156,8 +156,8 @@
   display: grid;
   gap: 4px;
 }
-/* FLOW-726: fixed Role and Time widths, so the Role, Person and Time
-   headings sit over their parts on every row. FLOW-772: Person keeps room for
+/* Fixed Role and Time widths, so the Role, Person and Time
+   headings sit over their parts on every row. Person keeps room for
    "No one yet" or a short name; Time is at most 9rem and gives way first.
    Each part stays on one line and ends in "…" (the whole text is its title). */
 .sheet-view-role {
@@ -186,7 +186,7 @@
   min-width: 0;
 }
 .sheet-view-person > .unavailable-badge { flex: none; }
-/* FLOW-773: a position's note, a muted line under the role starting under the
+/* A position's note, a muted line under the role starting under the
    Person column; it wraps, and never moves Role, Person or Time. */
 .sheet-view-note {
   color: var(--muted);
@@ -197,17 +197,17 @@
 }
 .sheet-view-role > .sheet-view-note { grid-column: 2 / -1; }
 .sheet-view-notes { margin: 0; white-space: pre-wrap; }
-/* FLOW-668: the row an event page's Open in Schedule points at. */
+/* The row an event page's Open in Schedule points at. */
 .sheet-table tr.is-focused td { background: var(--table-row-hover); }
 .sheet-table tr.is-focused td:first-child { box-shadow: inset 3px 0 0 var(--primary); }
-/* FLOW-664: one person's shifts. */
+/* One person's shifts. */
 .sheet-table--person th:nth-child(3) { width: 22%; }
 .sheet-person-role {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-/* The bar above the sheet while editing (FLOW-663). */
+/* The bar above the sheet while editing. */
 .schedule-editing-bar {
   display: flex;
   flex-wrap: wrap;
@@ -238,7 +238,7 @@
   }
   .sheet-table td { border-bottom: 0; }
   .sheet-role { flex-wrap: wrap; }
-  /* FLOW-772: the card layout keeps wrapping instead of cutting text off. */
+  /* The card layout keeps wrapping instead of cutting text off. */
   .sheet-view-role > .sheet-view-position,
   .sheet-view-role > .sheet-view-time,
   .sheet-person-role > strong,
@@ -252,7 +252,7 @@
   .sheet-view-person { flex-wrap: wrap; }
 }
 
-/* The week Grid (FLOW-618). */
+/* The week Grid. */
 .grid-scroll { overflow-x: auto; }
 .grid-table {
   width: 100%;
@@ -267,7 +267,7 @@
   vertical-align: top;
   text-align: left;
 }
-/* FLOW-661: names, event names and role lines wrap inside their column; the
+/* Names, event names and role lines wrap inside their column; the
    card and its row grow taller instead of drawing over the next day. */
 .grid-table tbody th,
 .grid-table td {
@@ -320,7 +320,7 @@
   margin-bottom: 8px;
 }
 
-/* FLOW-673/675: part-day hours on the Grid, the picker's hints, and a role whose
+/* part-day hours on the Grid, the picker's hints, and a role whose
    person can't work it. */
 .grid-table td.is-part { background: color-mix(in srgb, var(--success) 6%, transparent); }
 .grid-part { display: block; font-size: 0.75rem; color: var(--muted); }
@@ -338,7 +338,7 @@
   white-space: nowrap;
 }
 
-/* The Availability view (FLOW-675). */
+/* The Availability view. */
 .availability-legend {
   display: inline-flex;
   flex-wrap: wrap;

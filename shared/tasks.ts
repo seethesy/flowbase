@@ -2,13 +2,13 @@ import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, isBusinessTime, utcToBusinessTime } from "./time";
 
-// Task engine (FLOW-58): one task model that every module uses (design principle
+// Task engine: one task model that every module uses (design principle
 // 3). Kitchen, production and truck-loading tasks are rows of the same table with
 // their own type, so they appear in the same task lists. Other modules create and
 // update tasks through the service in worker/records/tasks/tasks.ts, never through
 // tables of their own.
 
-// FLOW-366: none (shown "-") is the default; General, Delegated and Truck
+// None (shown "-") is the default; General, Delegated and Truck
 // loading were retired and their tasks became none.
 export const taskTypes = [
   "none",
@@ -33,7 +33,7 @@ export const taskTypeLabels: Record<TaskType, string> = {
 // The types the production overview and the production alerts read.
 export const productionTaskTypes = ["production", "kitchen", "prep"] as const satisfies readonly TaskType[];
 
-// awaiting_approval (FLOW-365): a "needs approval" task its assignee finished,
+// awaiting_approval: a "needs approval" task its assignee finished,
 // waiting for one of its managers (or an Admin) to approve it into done.
 export const taskStatuses = ["todo", "in_progress", "blocked", "awaiting_approval", "done"] as const;
 export const taskStatusSchema = z.enum(taskStatuses);
@@ -79,7 +79,7 @@ export const taskInputSchema = z.object({
   notes: text(5000).default(""),
   type: taskTypeSchema.default("none"),
   status: taskStatusSchema.default("todo"),
-  // FLOW-365: finishing it takes a manager's approval.
+  // Finishing it takes a manager's approval.
   needsApproval: z.boolean().default(false),
   priority: taskPrioritySchema.default("normal"),
   dueAt: timestamp.nullable().default(null),
@@ -91,7 +91,7 @@ export const taskInputSchema = z.object({
   inventoryItemId: id.nullable().default(null),
   beoId: id.nullable().default(null),
   sopId: id.nullable().default(null),
-  // The staff position expected to do it (FLOW-62 template default), e.g. "Server".
+  // The staff position expected to do it (template default), e.g. "Server".
   position: text(100).nullable().default(null),
   checklist: z.array(checklistLabel).max(100).default([]),
 });
@@ -133,7 +133,7 @@ export const taskCommentInputSchema = z.object({
   body: text(5000).min(1, "Write a comment."),
 });
 
-// When a task is due, in business time (FLOW-59 filter, FLOW-61 dashboard):
+// When a task is due, in business time (filter, dashboard):
 // overdue = past its due time; today = later today; upcoming = after today, or no
 // due date at all.
 export const taskDueBuckets = ["overdue", "today", "upcoming"] as const;
@@ -158,7 +158,7 @@ export function dueBucket(dueAt: string | null, now: Date): TaskDueBucket {
   return due < tomorrow.getTime() ? "today" : "upcoming";
 }
 
-// How a task row looks in the task tables (FLOW-345): done (pastel green, title
+// How a task row looks in the task tables: done (pastel green, title
 // struck through) wins over overdue (pastel red) and due today (pastel yellow).
 export type TaskRowState = "done" | "overdue" | "today" | null;
 export function taskRowState(task: { status: TaskStatus; dueAt: string | null }, now: Date): TaskRowState {
@@ -167,9 +167,9 @@ export function taskRowState(task: { status: TaskStatus; dueAt: string | null },
   return bucket === "upcoming" ? null : bucket;
 }
 
-// The task tables' and task page's Pick up / Drop button (FLOW-345/346): an
+// The task tables' and task page's Pick up / Drop button: an
 // assignee may drop an open task; anyone else who may write tasks picks it up
-// (joining the other assignees, FLOW-344). A done task offers neither.
+// (joining the other assignees). A done task offers neither.
 export function claimButton(
   task: { status: TaskStatus; assignees: { id: string }[] },
   userId: string | null,
@@ -181,9 +181,9 @@ export function claimButton(
 }
 
 // GET /api/tasks filters. Every given filter applies. Without mine=true this is
-// the communal list (FLOW-59); roles limited to their own tasks also see the open
-// unassigned ones (FLOW-272).
-// FLOW-586: type, status, assignee, manager and event take several values,
+// the communal list; roles limited to their own tasks also see the open
+// unassigned ones.
+// Type, status, assignee, manager and event take several values,
 // "a,b", any of which matches; one value is still one value.
 const anyOf = (schema: z.ZodType<string>) =>
   z.string().refine((value) => value.split(",").every((each) => schema.safeParse(each).success), "Invalid filter value.");
@@ -205,13 +205,13 @@ export const taskFilterSchema = z.object({
 export type TaskFilter = z.infer<typeof taskFilterSchema>;
 
 // POST /api/tasks/:id/claim. unassignedOnly is what Pick up sends: fail with 409
-// if someone holds the task by then, instead of taking it over (FLOW-272).
+// if someone holds the task by then, instead of taking it over.
 export const claimInputSchema = z.object({
   unassignedOnly: z.boolean().optional(),
 });
 export type ClaimInput = z.infer<typeof claimInputSchema>;
 
-// FLOW-670: POST /api/tasks/archive and /api/tasks/restore, many tasks in one
+// POST /api/tasks/archive and /api/tasks/restore, many tasks in one
 // request (a table's Delete and its Undo; at most a table's bulk limit). The
 // answer names the tasks now archived (or restored) and those skipped, with why.
 export const taskBulkArchiveInputSchema = z.object({ ids: z.array(id).min(1).max(100) }).strict();
@@ -221,7 +221,7 @@ export const taskBulkArchiveResultSchema = z.object({
 });
 export type TaskBulkArchiveResult = z.infer<typeof taskBulkArchiveResultSchema>;
 
-// Saved views (FLOW-59 AC3): a name and a set of filters, kept per user.
+// Saved views: a name and a set of filters, kept per user.
 export const taskViewFilterSchema = taskFilterSchema.strict();
 export const taskViewInputSchema = z.object({
   name: text(80).min(1, "Name the view."),
@@ -271,21 +271,21 @@ export const taskSummarySchema = z.object({
   eventId: id.nullable(),
   // Null when the event is gone or the viewer can't open it.
   eventTitle: z.string().nullable(),
-  // The event's business date, when it has one (FLOW-609 glance sub-line).
+  // The event's business date, when it has one (glance sub-line).
   eventDate: z.string().nullable(),
   clientId: id.nullable(),
   inventoryItemId: id.nullable(),
   beoId: id.nullable(),
   sopId: id.nullable(),
   position: z.string().nullable(),
-  // The template item it was created from (FLOW-62), if any.
+  // The template item it was created from, if any.
   templateItemId: id.nullable(),
   checklistDone: z.number().int(),
   checklistTotal: z.number().int(),
   // Who marked the task done, and when (null until it is done).
   completedAt: timestamp.nullable(),
   completedBy: person.nullable(),
-  // When the status last changed (FLOW-609).
+  // When the status last changed.
   statusChangedAt: timestamp,
   createdAt: timestamp,
   updatedAt: timestamp,
@@ -319,10 +319,10 @@ export function completion(
   return { completedAt: now, completedBy: by };
 }
 
-// Task dashboard (FLOW-61): each section's count is the number of tasks matching
+// Task dashboard: each section's count is the number of tasks matching
 // it, and its tasks are the first DASHBOARD_SECTION_SIZE of them, soonest due first.
 export const DASHBOARD_SECTION_SIZE = 50;
-// "Needs delegation" covers events starting in the next 14 days (AC1).
+// "Needs delegation" covers events starting in the next 14 days.
 export const NEEDS_DELEGATION_DAYS = 14;
 const dashboardSection = z.object({
   count: z.number().int().min(0),
@@ -339,12 +339,12 @@ export const taskDashboardSchema = z.object({
   overseeing: dashboardSection,
   // Null for people who don't delegate from the dashboard (mayTriageTasks).
   needsDelegation: dashboardSection.nullable(),
-  // FLOW-365: finished "needs approval" tasks this person approves (Admin: all).
+  // Finished "needs approval" tasks this person approves (Admin: all).
   needsApproval: dashboardSection,
 });
 export type TaskDashboard = z.infer<typeof taskDashboardSchema>;
 
-// Task templates (FLOW-62): reusable sets of tasks with due dates relative to the
+// Task templates: reusable sets of tasks with due dates relative to the
 // event. An item is due offsetDays from the event's date (negative = before), at
 // its own time of day, or at the event's start time when it has none. "T-14 days"
 // is offsetDays -14 with no time; "day before 4:00 PM" is -1 at 16:00.
@@ -366,7 +366,7 @@ export const taskTemplateItemInputSchema = z.object({
   position: text(100).nullable().default(null),
 });
 export type TaskTemplateItemInput = z.input<typeof taskTemplateItemInputSchema>;
-// The proposal line kinds a task template can match (FLOW-509's drink lines
+// The proposal line kinds a task template can match (drink lines
 // aren't among them).
 export const taskTemplateLineKinds = ["menu", "rental", "decor", "service", "supply"] as const;
 export const taskTemplateInputSchema = z.object({
@@ -417,7 +417,7 @@ export function matchesProductionTemplate(
 export const applyTemplateInputSchema = z.object({ eventId: id });
 export const applyTemplateResultSchema = z.object({
   created: z.array(taskSummarySchema),
-  // Items that already had a task on this event (AC2).
+  // Items that already had a task on this event.
   skipped: z.number().int().min(0),
 });
 export type ApplyTemplateResult = z.infer<typeof applyTemplateResultSchema>;
@@ -439,7 +439,7 @@ export function offsetLabel(item: { offsetDays: number; time: string | null }) {
   return `${day} ${formatBusinessTime(item.time)}`;
 }
 
-// When an item is due for an event starting at eventStartsAt (AC1). A time that
+// When an item is due for an event starting at eventStartsAt. A time that
 // doesn't happen on that date (clocks spring forward) moves to the next hour.
 export function templateDueAt(
   eventStartsAt: Date,

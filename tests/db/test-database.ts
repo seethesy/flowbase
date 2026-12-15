@@ -1,4 +1,4 @@
-// The DB suite drops and re-creates the public and drizzle schemas (FLOW-182), so
+// The DB suite drops and re-creates the public and drizzle schemas, so
 // it may only ever run against a local or CI test database.
 const testHosts = new Set(["localhost", "127.0.0.1", "[::1]", "postgres"]);
 

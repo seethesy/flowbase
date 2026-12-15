@@ -31,7 +31,7 @@ describe("registry consumers", () => {
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Content", "Visibility"]);
     expect(screen.queryByRole("tab", { name: "Style" })).toBeNull();
   });
-  it("gives a table a Style tab for its header bar's Show header (FLOW-698)", () => {
+  it("gives a table a Style tab for its header bar's Show header", () => {
     expect(describeElement("table").tabs).toEqual(["content", "style", "visibility"]);
   });
   it("preserves all tabs for page text while inline text has only its existing tabs", () => {

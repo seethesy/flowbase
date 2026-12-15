@@ -1,16 +1,16 @@
 import { QueryClient } from "@tanstack/react-query";
 
-// Server data for every screen goes through TanStack Query (ADR-01, FLOW-189).
+// Server data for every screen goes through TanStack Query (ADR-01).
 // One client for the app, so screens and forms that ask for the same data
 // share one request and one cached copy.
 //
-// Data is reused for 30 seconds before a screen that opens it fetches it again
-// (FLOW-304): another user's change reaches open screens through the "changed"
+// Data is reused for 30 seconds before a screen that opens it fetches it again:
+// another user's change reaches open screens through the "changed"
 // ping (liveUpdates.ts), and a save in this browser marks the areas it changed
 // stale at once (`send` in services/core.ts). Failures show at once (no
 // retries), and switching back to the browser tab doesn't refetch. Queries run
 // with no signal too, so a screen shows the saved offline copy or an error
-// instead of waiting for the network to return (FLOW-150).
+// instead of waiting for the network to return.
 export const DEFAULT_STALE_MS = 30_000;
 export const queryClient = new QueryClient({
   defaultOptions: {

@@ -4,10 +4,10 @@ import { test, expect } from "../auth-fixture";
 import { browserDb } from "../database";
 import { sops, tasks } from "../../../worker/db/schema";
 
-test("creates, links, and opens an SOP from a task (FLOW-139)", async ({ page }) => {
+test("creates, links, and opens an SOP from a task", async ({ page }) => {
   await page.goto("/#/sops");
   await page.getByRole("link", { name: "New SOP" }).click();
-  // The form's fields, not the SOP table's column headers (FLOW-735: the
+  // The form's fields, not the SOP table's column headers (the
   // table shows even with no SOPs).
   await page.getByRole("textbox", { name: "Title" }).fill("Truck loading procedure");
   await page.getByRole("textbox", { name: "Category" }).fill("Production");
@@ -19,11 +19,11 @@ test("creates, links, and opens an SOP from a task (FLOW-139)", async ({ page })
   await page.getByRole("button", { name: "New task" }).click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title").fill("Load the truck");
-  // FLOW-366: the New task form has no SOP field.
+  // The New task form has no SOP field.
   await expect(form.getByLabel("SOP")).toHaveCount(0);
   await form.getByRole("button", { name: "Add task" }).click();
   await page.getByRole("link", { name: "Load the truck" }).click();
-  // FLOW-609: the task page has no Linked SOP picker any more, so the link is
+  // The task page has no Linked SOP picker any more, so the link is
   // stored directly; the page's More menu offers Open SOP.
   await expect(page.getByLabel("Linked SOP")).toHaveCount(0);
   await browserDb(async (db) => {
@@ -34,7 +34,7 @@ test("creates, links, and opens an SOP from a task (FLOW-139)", async ({ page })
   await choose(page.getByRole("combobox", { name: "More", exact: true }), { label: "Open SOP" });
   await expect(page.getByRole("heading", { name: "Truck loading procedure" })).toBeVisible();
   await expect(page.getByText("Verify every crate against the manifest.")).toBeVisible();
-  // FLOW-607: no "Edit SOP" in the header; the Procedure card has its own Edit.
+  // No "Edit SOP" in the header; the Procedure card has its own Edit.
   await expect(page.getByRole("button", { name: "Edit SOP" })).toHaveCount(0);
   await expect(page.locator('[data-block-id="procedure"]').getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });

@@ -10,7 +10,7 @@ import { leadRecordId, type Ingest } from "../ingest.ts";
 import { GmailAuthError, type Mailbox } from "./gmail.ts";
 import { defaultGmailQuery, parseNotification } from "./parse.ts";
 
-// One pass over the lead mailbox (FLOW-427): find recent notification emails from
+// One pass over the lead mailbox: find recent notification emails from
 // the lead sites, turn each into a lead and post it, then post one CollectorRun with
 // site "gmail". Re-reading an email gives the same record id, which the Worker
 // ignores, so every run can simply look back a few days.
@@ -88,7 +88,7 @@ export const emptyTally = (): EmailTally => ({
 
 // Reads and parses each email; returns its leads oldest first. The record id is
 // computed from the lead's details alone, so the scheduled run and the past-email
-// import (FLOW-625) give the same email the same id, and the Worker keeps one.
+// import give the same email the same id, and the Worker keeps one.
 export async function readLeads(
   mailbox: Mailbox,
   ids: string[],

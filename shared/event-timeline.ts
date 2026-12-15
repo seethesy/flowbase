@@ -2,12 +2,11 @@ import { z } from "zod";
 import { localTime } from "./core-records";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// The event timeline and production schedule (FLOW-126, Q-03): the event's
+// The event timeline and production schedule: the event's
 // schedule across every day it involves, matching the timeline on today's BEO.
 // An entry is a time range on one day with an activity, who does it and where.
 // `production` entries are pre-event milestones (build the arch, pull the rentals)
 // and `event` entries the event schedule; both carry through to the BEO
-// (FLOW-143).
 
 export const timelineKinds = ["production", "event"] as const;
 export const timelineKindSchema = z.enum(timelineKinds);
@@ -19,7 +18,7 @@ export const timelineKindLabels: Record<TimelineKind, string> = {
 
 // Who does it: a staff member, a role from the staff position list ("Servers"),
 // or an outside party from the vendor directory (a DJ, a videographer). The
-// outside party is a vendor record, not a Flowbase user (AC2).
+// outside party is a vendor record, not a Flowbase user.
 export const timelineWhoKinds = ["staff", "role", "vendor"] as const;
 export const timelineWhoInputSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("staff"), userId: id }),
@@ -42,9 +41,9 @@ export const timelineEntryInputSchema = z.object({
   who: timelineWhoInputSchema.nullable().default(null),
   // One of the event's areas (copied from the venue, or added on the event).
   where: text(100).default(""),
-  // FLOW-615: the BEO editor's "Who / notes" free text.
+  // The BEO editor's "Who / notes" free text.
   notes: text(300).default(""),
-  // Set when the entry was added from a mapped proposal line (F-11-04), so the
+  // Set when the entry was added from a mapped proposal line, so the
   // line stops being suggested.
   source: z
     .object({ proposalId: id, sourceKey: text(200).min(1) })
@@ -80,7 +79,7 @@ export const timelineEntrySchema = z.object({
 });
 export type TimelineEntry = z.infer<typeof timelineEntrySchema>;
 
-// The staff shift (FLOW-140) on a day: the team, working hours and activities
+// The staff shift on a day: the team, working hours and activities
 // the BEO's day-before setup shows. Read-only here; the Staff section edits it.
 export const timelineShiftSchema = z.object({
   id,
@@ -101,7 +100,7 @@ export const timelineDaySchema = z.object({
 });
 export type TimelineDay = z.infer<typeof timelineDaySchema>;
 
-// A line of a mapped proposal's timeline (F-11-04) not yet added as an entry.
+// A line of a mapped proposal's timeline not yet added as an entry.
 // startTime/endTime are filled when the line begins with a time ("4:00 pm –
 // 5:30 pm Guest arrival").
 export const timelineSuggestionSchema = z.object({
@@ -126,7 +125,7 @@ export const eventTimelineSchema = z.object({
 export type EventTimeline = z.infer<typeof eventTimelineSchema>;
 
 // Groups entries (and the shifts that happen on the same days) by New York date,
-// days in date order, entries in start order (AC1). The event's own date is always
+// days in date order, entries in start order. The event's own date is always
 // a day, so an event with no entries yet still shows where its schedule will go.
 export function groupTimeline<
   E extends { date: string; startsAt: string; id: string },

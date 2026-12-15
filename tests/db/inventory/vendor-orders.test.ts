@@ -11,7 +11,7 @@ import { recomputeItem, requestRecompute } from "../../../worker/records/invento
 import type { RunWithDb } from "../../../worker/hono";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Ordering record (FLOW-87) and receiving (FLOW-88).
+// Ordering record and receiving.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -34,7 +34,7 @@ const as = (who: keyof typeof people) => {
 };
 const admin = as("admin");
 const lead = as("lead");
-const sectionName = "FLOW-88 walk-in";
+const sectionName = "walk-in";
 const tables = sql`truncate table marketing_orders, vendor_orders, order_lists, approval_requests, audit_log, jobs, consumable_allocations, event_requirements, event_bar_tiers, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, clients, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
@@ -75,7 +75,7 @@ const stockOf = async (itemId: string) =>
   Number((await db.select({ total: sql<string>`coalesce(sum(${schema.inventoryStock.quantity}), 0)` })
     .from(schema.inventoryStock).where(eq(schema.inventoryStock.itemId, itemId)))[0].total);
 
-it("records a portal order only for Admin, with the order number and expected delivery (FLOW-87 AC1)", async () => {
+it("records a portal order only for Admin, with the order number and expected delivery", async () => {
   const { listId } = await approvedList();
   expect((await lead("POST", `/api/order-lists/${listId}/orders`, order)).status).toBe(403);
   expect((await admin("POST", `/api/order-lists/${listId}/orders`, { ...order, portalOrderNumber: "" })).status).toBe(400);
@@ -97,7 +97,7 @@ it("records changes from the approved lines", async () => {
   expect(recorded.body.orders[0]).toMatchObject({ notes: "Portal capped at 2", lines: [{ approvedQuantity: 3, ordered: 2 }] });
 });
 
-it("counts ordered quantities as on order in projected stock from the expected delivery date (FLOW-87 AC2)", async () => {
+it("counts ordered quantities as on order in projected stock from the expected delivery date", async () => {
   const { listId, itemId } = await approvedList();
   const [clientRow] = await db.insert(schema.clients).values({ name: "Gala client", kind: "organization" }).returning();
   const event = async (title: string, startsAt: string, bookedAt: string) => (await db.insert(schema.events).values({
@@ -119,7 +119,7 @@ it("counts ordered quantities as on order in projected stock from the expected d
   expect(recompute.length).toBeGreaterThan(0);
 });
 
-it("receives 2 of 3 cases into storage as a partial delivery with the actual cost (FLOW-88 AC1, AC2)", async () => {
+it("receives 2 of 3 cases into storage as a partial delivery with the actual cost", async () => {
   const { listId, itemId, sectionId } = await approvedList();
   const recorded = await admin("POST", `/api/order-lists/${listId}/orders`, order);
   const orderId = recorded.body.orders[0].id as string;
@@ -184,7 +184,7 @@ it("cancels an order nothing has arrived for, and the list when every vendor's o
   expect(cancelled.body.status).toBe("cancelled");
 });
 
-// Orders on the way in projected stock (FLOW-222). Order changes queue the recompute
+// Orders on the way in projected stock. Order changes queue the recompute
 // in their own transaction (worker/records/inventory/vendor-orders.ts); these run the queued
 // jobs the way the cron does and read what the allocation says.
 const drain = async () => {
@@ -208,7 +208,7 @@ const shortageOf = async (eventId: string, itemId: string) => {
   return row?.shortage;
 };
 
-it("counts an order due by the event date, and stops counting it when it is cancelled (FLOW-222 AC1, AC2)", async () => {
+it("counts an order due by the event date, and stops counting it when it is cancelled", async () => {
   const { listId, itemId } = await approvedList();
   // 3 cases = 36 bottles due Nov 10; the event is on Nov 14 and needs all 36.
   const eventId = await needing(itemId, 36, "2026-11-14T23:00:00.000Z");
@@ -219,7 +219,7 @@ it("counts an order due by the event date, and stops counting it when it is canc
   expect(await shortageOf(eventId, itemId)).toBe(36);
 });
 
-it("does not count an order due after the event, and counts the stock once it is received (FLOW-222 AC1, AC2)", async () => {
+it("does not count an order due after the event, and counts the stock once it is received", async () => {
   const { listId, itemId } = await approvedList();
   const eventId = await needing(itemId, 24, "2026-11-08T23:00:00.000Z");
   const orderId = (await admin("POST", `/api/order-lists/${listId}/orders`, order)).body.orders[0].id;
@@ -230,7 +230,7 @@ it("does not count an order due after the event, and counts the stock once it is
   expect(await shortageOf(eventId, itemId)).toBe(0);
 });
 
-it("recomputes when an order is closed short, since what never arrived is no longer on order (FLOW-222 AC2)", async () => {
+it("recomputes when an order is closed short, since what never arrived is no longer on order", async () => {
   const { listId, itemId } = await approvedList();
   const eventId = await needing(itemId, 36, "2026-11-14T23:00:00.000Z");
   const orderId = (await admin("POST", `/api/order-lists/${listId}/orders`, order)).body.orders[0].id;

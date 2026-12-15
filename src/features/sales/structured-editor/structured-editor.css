@@ -1,4 +1,4 @@
-/* FLOW-517: the structured proposal editor. */
+/* The structured proposal editor. */
 .structured-editor { display: flex; flex-direction: column; gap: 12px; }
 .structured-editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .structured-editor-crumbs { flex: 1 1 auto; }
@@ -33,7 +33,7 @@
 .structured-lock-label { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 6px; color: var(--muted); font-size: 0.8125rem; }
 .structured-fields { display: grid; grid-template-columns: minmax(110px, max-content) 1fr; gap: 6px 12px; margin: 8px 0; }
 .structured-field { display: contents; }
-/* A document's own fields keep the document's text (not FLOW-599's labels). */
+/* A document's own fields keep the document's text (not the default label styling). */
 .structured-field dt { font-weight: 600; align-self: center; font-size: inherit; text-transform: none; letter-spacing: normal; color: inherit; }
 .structured-field dd { font-size: inherit; font-weight: inherit; color: inherit; }
 .structured-field dd { margin: 0; }
@@ -66,7 +66,7 @@
 .rich-field-content:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 .rich-field-content table td, .rich-field-content table th { border: 1px solid var(--border); padding: 2px 6px; min-width: 40px; }
 .template-token { display: inline-block; padding: 0 4px; border-radius: 4px; background: var(--soft); color: var(--doc-field); font-weight: 600; }
-/* FLOW-518: priced sections, price lock, searches and the estimated breakdown. */
+/* Priced sections, price lock, searches and the estimated breakdown. */
 .priced-section { display: flex; flex-direction: column; gap: 8px; }
 .priced-section h4 { margin: 6px 0 0; }
 .priced-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -96,7 +96,7 @@
 .applies-to summary { cursor: pointer; font-size: 0.8125rem; }
 .applies-to label { display: flex; align-items: center; gap: 4px; font-size: 0.8125rem; }
 
-/* FLOW-519: Drinks, one card per package. */
+/* Drinks, one card per package. */
 .drink-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .drink-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
 .drink-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -107,7 +107,7 @@
 .drink-lines li { display: inline-flex; align-items: center; gap: 2px; }
 .drinks-custom h4 { margin: 4px 0; }
 
-/* FLOW-520: The Team. */
+/* The Team. */
 .team-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .team-member { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
 .team-member-head { display: flex; align-items: center; gap: 4px; }

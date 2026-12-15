@@ -10,7 +10,7 @@ import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { reportBlocks, reportElements, reportTables, saveCodeLayout, sweepScreens } from "./default-styling-helpers";
 
-// batch-default-styling (FLOW-594 to FLOW-599) on the real Worker and
+// Default styling on the real Worker and
 // database: one default look across every page grid.
 
 const desktop = { width: 1280, height: 800 };
@@ -20,11 +20,11 @@ async function blockAndCard(_page: Page, block: ReturnType<Page["locator"]>, car
   return { block: outer!, card: inner! };
 }
 
-// FLOW-596: the Data table look.
+// The Data table look.
 const tableLook = { headerFill: "rgb(242, 247, 243)", headerPx: "11px", cellPx: "12px", divider: "1px solid rgb(238, 242, 236)" };
 
 test.describe("every routed page (sweep)", () => {
-  test("organizers fill their cells (FLOW-594 AC3), every organizer folds (FLOW-595 AC1), every table has one look (FLOW-596 AC1), every element kind one look (FLOW-597 AC1) and no card's content is wider than the card (FLOW-598 AC2)", async ({ page }) => {
+  test("organizers fill their cells, every organizer folds, every table has one look, every element kind one look and no card's content is wider than the card", async ({ page }) => {
     test.setTimeout(15 * 60_000);
     // One page that never settles fails its own step within a minute, naming
     // the page, instead of using up the whole sweep's (and the shard's) time.
@@ -34,7 +34,7 @@ test.describe("every routed page (sweep)", () => {
     const record = lead({ name: "Sweep lead" });
     await seedLeads([record]);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
-    // FLOW-597: every look seen per element kind (and its shared variant).
+    // Every look seen per element kind (and its shared variant).
     const looks = new Map<string, Map<string, string>>();
     for (const path of [...sweepScreens, `/leads/${record.id}`, `/clients/${juniper().id}`, `/events/${fallGala().id}`]) await test.step(path, async () => {
       await saveCodeLayout(page, path);
@@ -62,8 +62,8 @@ test.describe("every routed page (sweep)", () => {
   });
 });
 
-test.describe("FLOW-594: organizers fill their row", () => {
-  test("on Tasks each card is as tall as its row, with the editor closed and open (AC1)", async ({ page }) => {
+test.describe("organizers fill their row", () => {
+  test("on Tasks each card is as tall as its row, with the editor closed and open", async ({ page }) => {
     await page.setViewportSize(desktop);
     await saveCodeLayout(page, "/tasks");
     const blocks = page.locator('.page-grid[data-page-layout="tasks.dashboard"] .page-grid-block');
@@ -84,12 +84,12 @@ test.describe("FLOW-594: organizers fill their row", () => {
     await expectNoCrowding(page.locator('[data-grid-key="page:tasks.dashboard"][data-block-id]').first());
   });
 
-  test("an empty table in a 450 px row is 450 px tall with its message centered (AC2)", async ({ page }) => {
+  test("an empty table in a 450 px row is 450 px tall with its message centered", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/#/sales/network?view=venues");
     await expect(page.getByRole("heading", { name: "Venues" }).first()).toBeVisible();
     // 50% of the 900 px reference screen: a 450 px row (room for the filter
-    // row, the table's header bar (FLOW-698) and the empty message).
+    // row, the table's header bar and the empty message).
     expect((await putLayout(page, "venues.list", rowsDoc([row([10000], 5000)], [builtin("list", 0, 0)]))).status).toBe(200);
     await page.reload();
     const block = viewBlock(page, "venues.list", "list");
@@ -109,10 +109,10 @@ test.describe("FLOW-594: organizers fill their row", () => {
   });
 });
 
-test.describe("FLOW-595: every organizer folds", () => {
+test.describe("every organizer folds", () => {
   test.use({ openCards: false });
 
-  test("a fold is kept across a reload, for that person only (AC2)", async ({ page, browser }) => {
+  test("a fold is kept across a reload, for that person only", async ({ page, browser }) => {
     await page.setViewportSize(desktop);
     // A table under its filter row (the organizer folds as a whole) and a
     // card that folds itself (a Section).
@@ -141,7 +141,7 @@ test.describe("FLOW-595: every organizer folds", () => {
     await context.close();
   });
 
-  test("an organizer the Admin set to start folded starts folded for someone who never touched it (AC3)", async ({ page }) => {
+  test("an organizer the Admin set to start folded starts folded for someone who never touched it", async ({ page }) => {
     await page.setViewportSize(desktop);
     for (const [path, key, name] of [["/sales/network?view=venues", "venues.list", "List"], ["/tasks", "tasks.dashboard", "Managing"]] as const) {
       await saveCodeLayout(page, path);
@@ -166,8 +166,8 @@ test.describe("FLOW-595: every organizer folds", () => {
   });
 });
 
-test.describe("FLOW-596: one table look", () => {
-  test("the Sales tracker renders through DataTable, with sorting and the pager (AC2)", async ({ page }) => {
+test.describe("one table look", () => {
+  test("the Sales tracker renders through DataTable, with sorting and the pager", async ({ page }) => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
@@ -187,7 +187,7 @@ test.describe("FLOW-596: one table look", () => {
     expect(await types()).toEqual([...ascending].sort().reverse());
   });
 
-  test("Invoices render through DataTable, with sorting and the pager, uncrowded with the editor open (AC2)", async ({ page }) => {
+  test("Invoices render through DataTable, with sorting and the pager, uncrowded with the editor open", async ({ page }) => {
     await page.setViewportSize(desktop);
     const second = { ...fallGala(), id: "e0000000-0000-4000-8000-000000000002", title: "Winter gala", status: "finished" as const };
     await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }, second] });
@@ -219,7 +219,7 @@ test.describe("FLOW-596: one table look", () => {
     await expectNoCrowding(page.locator(".invoice-actions").first());
   });
 
-  test("the permission grid keeps its sticky first column and its checkboxes (AC3)", async ({ page }) => {
+  test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/#/settings?view=staff&tab=roles");
     const grid = page.getByRole("table", { name: "Area permissions by role" });
@@ -230,12 +230,12 @@ test.describe("FLOW-596: one table look", () => {
   });
 });
 
-test.describe("FLOW-597: one look per element", () => {
-  test("an event's status is the same bubble in its header, At a glance, the Events table and the calendar's legend (AC2), uncrowded with the editor open", async ({ page }) => {
+test.describe("one look per element", () => {
+  test("an event's status is the same bubble in its header, At a glance, the Events table and the calendar's legend, uncrowded with the editor open", async ({ page }) => {
     await page.setViewportSize(desktop);
     const event = { ...fallGala(), status: "negotiation" as const };
     await seedRecords({ clients: [juniper()], events: [event] });
-    // The event page's At a glance shows Status (FLOW-600; not a default tile).
+    // The event page's At a glance shows Status (not a default tile).
     await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["status", "date"] } }));
     // The bubble's shape (corners, text, the dot).
     const bubbleShape = (locator: ReturnType<Page["locator"]>) =>
@@ -249,7 +249,7 @@ test.describe("FLOW-597: one look per element", () => {
     await expect(header).toContainText("Negotiation");
     const headerShape = await bubbleShape(header);
     expect(headerShape).toMatch(/ 6px$/);
-    // Its At a glance tile (FLOW-600).
+    // Its At a glance tile.
     const tile = page.locator(".at-a-glance .glance-tile .status-pill").first();
     await expect(tile).toContainText("Negotiation");
     expect(await bubbleShape(tile)).toBe(headerShape);
@@ -259,21 +259,21 @@ test.describe("FLOW-597: one look per element", () => {
     await expectNoCrowding(page.locator(".record-heading-meta"));
     // The Events table under the calendar, on the event's month.
     await page.goto(`/#/events/overview?date=${event.date}`);
-    // It lists the calendar's status (FLOW-373), in the same bubble.
+    // It lists the calendar's status, in the same bubble.
     const row = page.locator(".calendar-events-table").getByRole("row").filter({ hasText: event.title }).first();
     const inTable = row.locator(".status-pill").first();
     await expect(inTable).toBeVisible();
     expect(await bubbleShape(inTable)).toBe(headerShape);
-    // The calendar shows statuses in its legend under the month (FLOW-613).
+    // The calendar shows statuses in its legend under the month.
     const legend = page.getByTestId("calendar-legend").locator(".status-pill").first();
     await expect(legend).toBeVisible();
     expect(await bubbleShape(legend)).toBe(headerShape);
   });
 });
 
-test.describe("FLOW-599: field labels and values", () => {
+test.describe("field labels and values", () => {
   const label = { fontSize: "10.5px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.6px", color: "rgb(122, 135, 127)" };
-  // FLOW-694: the Event page's own default: sentence case, 12px grey.
+  // The Event page's own default: sentence case, 12px grey.
   const eventLabel = { fontSize: "12px", fontWeight: "500", textTransform: "none", letterSpacing: "normal", color: "rgb(122, 135, 127)" };
   const value = { fontSize: "14px", fontWeight: "500", color: "rgb(32, 44, 39)" };
   const labels = "main :is(.layout-box > small, .layout-box-input > small, .form-field > span, dl > dt, dl > div > dt, .field-label):not(.sr-only)";
@@ -295,13 +295,13 @@ test.describe("FLOW-599: field labels and values", () => {
     for (const gap of gaps) expect(gap, where).toBe(4);
   }
 
-  test("the Event, Staff member and Invoice pages' labels and values have the contrast look (AC1), and card edit's labels too (AC2)", async ({ page }) => {
+  test("the Event, Staff member and Invoice pages' labels and values have the contrast look, and card edit's labels too", async ({ page }) => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await expect(page.locator("main :is(.layout-box > strong, .field-value)").first()).toBeVisible();
     await expectLabelsAndValues(page, "event", true, eventLabel);
-    // AC2: the record's Edit mode, labels above the inputs (FLOW-694: the page's one Edit).
+    // The record's Edit mode, labels above the inputs (the page's one Edit).
     await page.getByRole("button", { name: "Edit", exact: true }).first().click();
     await expect(page.locator("main :is(.layout-box-input, .info-item--editing)").first()).toBeVisible();
     await expectLabelsAndValues(page, "event in Edit mode", false, eventLabel);
@@ -320,19 +320,19 @@ test.describe("FLOW-599: field labels and values", () => {
       });
     });
     await page.goto(`/#/sales/invoices/${id}`);
-    // FLOW-610: Line items read until the card's own Edit; At a glance labels
+    // Line items read until the card's own Edit; At a glance labels
     // show from the start.
     const lines = page.locator('[data-block-id="document"]');
     await expect(lines.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
     await expect(page.locator('.at-a-glance [data-glance="total"]')).toBeVisible();
     await expectLabelsAndValues(page, "invoice", false);
-    // AC2: the Line items card in card edit.
+    // The Line items card in card edit.
     await lines.getByRole("button", { name: "Edit", exact: true }).click();
     await expect(lines.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
     await expectLabelsAndValues(page, "invoice in card edit", false);
   });
 
-  test("Field labels Plain in Page defaults changes every label on that page only (AC3), uncrowded with the editor open", async ({ page }) => {
+  test("Field labels Plain in Page defaults changes every label on that page only, uncrowded with the editor open", async ({ page }) => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
@@ -358,8 +358,8 @@ test.describe("FLOW-599: field labels and values", () => {
   });
 });
 
-test.describe("FLOW-598: rows and card heads wrap inside the card", () => {
-  test("the Event page's Proposals card shows every pill inside the card with the editor open at 1280×800 (AC1), and card heads aren't crowded (AC3)", async ({ page }) => {
+test.describe("rows and card heads wrap inside the card", () => {
+  test("the Event page's Proposals card shows every pill inside the card with the editor open at 1280×800, and card heads aren't crowded", async ({ page }) => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
@@ -376,7 +376,7 @@ test.describe("FLOW-598: rows and card heads wrap inside the card", () => {
       expect(inner.x + inner.width, await item.innerText()).toBeLessThanOrEqual(box.x + box.width + 1);
     }
     await expectNoCrowding(card.locator(".proposal-row").first());
-    // AC3: every card head on the event, client and lead pages.
+    // Every card head on the event, client and lead pages.
     for (const head of await page.locator('[data-grid-key="page:events.detail"] .section-heading').all())
       if (await head.isVisible()) await expectNoCrowding(head);
   });

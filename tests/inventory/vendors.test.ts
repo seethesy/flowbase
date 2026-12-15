@@ -15,8 +15,8 @@ import {
 
 const vendorId = "e1000000-0000-4000-8000-000000000001";
 
-describe("vendor schema (FLOW-84)", () => {
-  it("AC1: has no password field and refuses one anywhere in the body", () => {
+describe("vendor schema", () => {
+  it("has no password field and refuses one anywhere in the body", () => {
     expect(
       Object.keys(vendorFieldsSchema.shape).filter((key) =>
         /pass|pwd|secret/i.test(key),
@@ -52,7 +52,7 @@ describe("vendor schema (FLOW-84)", () => {
       leadTimeDays: null,
       orderingInstructions: "",
       notes: "",
-      // FLOW-791: every vendor carries a status for Marketing.
+      // Every vendor carries a status for Marketing.
       marketingStatus: "potential",
     });
     for (const bad of [
@@ -97,7 +97,7 @@ const level = (sectionName: string, quantity: number) => ({
   quantity,
 });
 
-describe("vendor (sub-rental) items (FLOW-75)", () => {
+describe("vendor (sub-rental) items", () => {
   it("needs a vendor for a lead time or vendor cost", () => {
     const base = { kind: "rental", subtype: "equipment", name: "Tent" };
     expect(
@@ -116,7 +116,7 @@ describe("vendor (sub-rental) items (FLOW-75)", () => {
     ).toMatchObject({ vendorId, vendorCostCents: 100, leadTimeDays: 7 });
   });
 
-  it("AC1: reserving a vendor item never reduces owned availability", () => {
+  it("reserving a vendor item never reduces owned availability", () => {
     const tent = rental({ vendorId, leadTimeDays: 7 }, [level("Vendor", 4)]);
     const chairs = {
       ...rental({}, [level("Warehouse", 40), level("Vendor", 10)]),
@@ -137,7 +137,7 @@ describe("vendor (sub-rental) items (FLOW-75)", () => {
     ).toBe(40);
   });
 
-  it("AC2: an event 3 days out with a 7-day lead-time item shows a warning", () => {
+  it("an event 3 days out with a 7-day lead-time item shows a warning", () => {
     const tent = rental({
       vendorId,
       vendorName: "Capital Party Rentals",

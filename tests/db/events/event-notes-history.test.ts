@@ -12,7 +12,7 @@ import type { HistoryEntry } from "../../../shared/audit";
 import type { VersionContent, VersionEntry } from "../../../shared/version-history";
 import { noteFromText } from "../../../shared/notes";
 
-// The event Notes card's History (FLOW-813): only the event's changes to its
+// The event Notes card's History: only the event's changes to its
 // notes, grouped into sittings; View for whoever can open the event, Restore
 // for whoever may edit it, saved as an edit of the event. Synthetic people and
 // text only.
@@ -26,7 +26,7 @@ const env = { ASSETS: { fetch } };
 const people = {
   admin: { id: "a8130000-0000-4000-8000-000000000001", role: "admin", name: "Avery Admin" },
   manager: { id: "a8130000-0000-4000-8000-000000000002", role: "sales_manager", name: "Morgan Manager" },
-  // Marketing opens every event but doesn't edit it (FLOW-689).
+  // Marketing opens every event but doesn't edit it.
   marketer: { id: "a8130000-0000-4000-8000-000000000003", role: "marketing", name: "Riley Reader" },
 } as const;
 const as = (who: keyof typeof people) => {
@@ -74,8 +74,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("event notes history (FLOW-813)", () => {
-  it("lists two people's edits to the notes as two entries with their authors (AC1)", async () => {
+describe("event notes history", () => {
+  it("lists two people's edits to the notes as two entries with their authors", async () => {
     const event = await newEvent();
     await save(admin, event.id, { eventNotes: notes("Gate code 4411") });
     await save(manager, event.id, { eventNotes: notes("Gate code 4412") });
@@ -83,7 +83,7 @@ describe("event notes history (FLOW-813)", () => {
     expect(entries.map((entry) => [entry.kind, entry.actorName])).toEqual([["edit", "Morgan Manager"], ["edit", "Avery Admin"]]);
   });
 
-  it("restores the older entry as an edit of the event, shown in its History (AC2)", async () => {
+  it("restores the older entry as an edit of the event, shown in its History", async () => {
     const event = await newEvent();
     await save(admin, event.id, { eventNotes: notes("Two vans") });
     const current = await save(manager, event.id, { eventNotes: notes("Three vans") });
@@ -101,7 +101,7 @@ describe("event notes history (FLOW-813)", () => {
     expect(stale.status).toBe(409);
   });
 
-  it("shows History and View to someone who can open the event but refuses their Restore (AC3)", async () => {
+  it("shows History and View to someone who can open the event but refuses their Restore", async () => {
     const event = await newEvent();
     const saved = await save(admin, event.id, { eventNotes: notes("Nut allergy at table 4") });
     const [entry] = await history(marketer, event.id);
@@ -109,7 +109,7 @@ describe("event notes history (FLOW-813)", () => {
     expect((await marketer.call("POST", `/api/events/${event.id}/notes-versions/${entry.id}/restore`, { updatedAt: saved.updatedAt })).status).toBe(403);
   });
 
-  it("leaves the notes history out of other changes to the event (AC4)", async () => {
+  it("leaves the notes history out of other changes to the event", async () => {
     const event = await newEvent();
     await save(admin, event.id, { eventNotes: notes("Set up by 4") });
     await save(manager, event.id, { guestCount: 120 });

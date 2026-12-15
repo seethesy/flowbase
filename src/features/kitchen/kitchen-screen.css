@@ -1,4 +1,4 @@
-/* The Kitchen screen (FLOW-267): the Menus tab. */
+/* The Kitchen screen: the Menus tab. */
 .menu-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -36,7 +36,7 @@
 .menu-card-cover--event { background: var(--menu-card-cover-event-bg); }
 .menu-card-cover--seasonal { background: var(--menu-card-cover-seasonal-bg); }
 .menu-card-cover--recipe_book { background: var(--menu-card-cover-recipe-book-bg); }
-/* FLOW-301: the PDF's first page as the cover. */
+/* The PDF's first page as the cover. */
 .menu-card-cover--page {
   height: 180px;
   min-height: 0;
@@ -61,6 +61,6 @@
 }
 .recipe-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .bulk-vendor-form { display: inline-flex; gap: 6px; align-items: center; }
-/* Kitchen › Overview (FLOW-621): today's events are marked, and the search box. */
+/* Kitchen › Overview: today's events are marked, and the search box. */
 .kitchen-overview-date { display: inline-flex; align-items: center; gap: 6px; }
 .kitchen-overview-search { margin-bottom: 8px; max-width: 320px; }

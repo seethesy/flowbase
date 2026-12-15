@@ -27,8 +27,8 @@ import type {
 } from "../../../shared/imports";
 import type { InventoryItem, Section } from "../../../shared/inventory";
 
-// Data import framework (FLOW-47) and imported stock and movement
-// auditing (FLOW-168), against the CI Postgres service, with a test importer.
+// Data import framework and imported stock and movement
+// auditing, against the CI Postgres service, with a test importer.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -187,8 +187,8 @@ describe("importers", () => {
   });
 });
 
-describe("Admin only (FLOW-290 AC1)", () => {
-  // Technical and Kitchen Lead could import under FLOW-47 (inventory.write).
+describe("Admin only", () => {
+  // Technical and Kitchen Lead once could import (inventory.write).
   for (const role of ["technical", "kitchen_lead", "sales_manager"] as const)
     it(`refuses every import endpoint to ${role}`, async () => {
       const user = signedInAs(people.staff, role);
@@ -254,7 +254,7 @@ describe("dry run", () => {
   });
 });
 
-describe("commit (FLOW-47)", () => {
+describe("commit", () => {
   it("logs who imported which file, when, and the counts", async () => {
     const { log, results } = await runImport([chairs(), tables()], "Master.xlsx");
     expect(log).toMatchObject({
@@ -285,7 +285,7 @@ describe("commit (FLOW-47)", () => {
     ).toBe(409);
   });
 
-  it("AC1: re-importing the same file creates no duplicates", async () => {
+  it("re-importing the same file creates no duplicates", async () => {
     const first = await runImport([chairs(), tables()]);
     const again = await runImport([chairs(), tables()]);
     expect((await items()).length).toBe(2);
@@ -308,7 +308,7 @@ describe("commit (FLOW-47)", () => {
     expect(chair.name).toBe("Chiavari Chair, gold");
   });
 
-  it("AC1: rows sharing a key in one file update the first row's record", async () => {
+  it("rows sharing a key in one file update the first row's record", async () => {
     const { results } = await runImport([
       chairs(),
       { ...chairs({ name: "Chiavari Chair, silver" }), rowNumber: 3 },
@@ -320,7 +320,7 @@ describe("commit (FLOW-47)", () => {
     expect((await items()).length).toBe(1);
   });
 
-  it("AC2: a row with an error is reported and skipped without blocking the other rows", async () => {
+  it("a row with an error is reported and skipped without blocking the other rows", async () => {
     // An item outside the import already uses TB-060, so creating it fails in
     // the database step, after the row's own checks passed.
     await admin.send(
@@ -355,7 +355,7 @@ describe("commit (FLOW-47)", () => {
     ).toEqual(["BR-1", "CH-001"]);
   });
 
-  it("AC3: a batch request takes at most 100 rows", async () => {
+  it("a batch request takes at most 100 rows", async () => {
     const log = await admin.send<ImportLog>(
       "POST",
       "/api/imports",
@@ -386,8 +386,8 @@ describe("commit (FLOW-47)", () => {
   });
 });
 
-describe("imported stock (FLOW-168)", () => {
-  it("AC1: starting quantities arrive as count movements linked to the import log", async () => {
+describe("imported stock", () => {
+  it("starting quantities arrive as count movements linked to the import log", async () => {
     const { log, results } = await runImport([chairs(), tables()]);
     const chairId = results[0].recordId!;
     const [movement] = await movementsOf(chairId);
@@ -452,7 +452,7 @@ describe("imported stock (FLOW-168)", () => {
     expect(await movementsOf(chairId)).toHaveLength(3);
   });
 
-  it("AC2: each stock movement has one audit row, written in its transaction", async () => {
+  it("each stock movement has one audit row, written in its transaction", async () => {
     const { results } = await runImport([chairs()]);
     const chairId = results[0].recordId!;
     const [count] = await movementsOf(chairId);

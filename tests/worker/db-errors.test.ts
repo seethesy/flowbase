@@ -26,7 +26,7 @@ const request = async (error: Error) => {
   return { status: response.status, body: (await response.json()) as { error: { code: string } } };
 };
 
-it("finds the SQLSTATE on a Postgres error and through wrapping causes (FLOW-187)", () => {
+it("finds the SQLSTATE on a Postgres error and through wrapping causes", () => {
   expect(postgresErrorCode(postgresError("23505"))).toBe("23505");
   expect(postgresErrorCode(wrapped("23514"))).toBe("23514");
   expect(postgresErrorCode(new Error("plain"))).toBeUndefined();

@@ -20,8 +20,8 @@ import { useMenuCover } from "./menu-cover";
 import "./kitchen-screen.css";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 
-// The Kitchen screen's heading (FLOW-267), the same on its tabs (Overview from
-// FLOW-293, Recipes, Ingredients, Menus), each with its own line under it and
+// The Kitchen screen's heading, the same on its tabs (Overview,
+// Recipes, Ingredients, Menus), each with its own line under it and
 // actions.
 const subtitles = {
   overview: <T id="kitchen-screen.overview.menu-items-for-the-next">The events of the next 14 days: open one for its kitchen menu, guest allergies and drinks.</T>,
@@ -29,7 +29,7 @@ const subtitles = {
   ingredients: <T id="kitchen-screen.ingredients.kitchen-ingredients-what-is">Kitchen ingredients: what is on hand, par levels, costs and who supplies them.</T>,
   menus: <T id="kitchen-screen.menus.every-menu-pdf-in">{"Every menu in one place: each upcoming event's kitchen menu, then the uploaded menu files (the same files as Documents › Menus)."}</T>,
 };
-// Each tab's page layout, so its heading lines can be edited there (FLOW-282).
+// Each tab's page layout, so its heading lines can be edited there.
 const pageKeys: Record<keyof typeof subtitles, string> = {
   overview: "kitchen.overview",
   recipes: "recipes.list",
@@ -50,10 +50,10 @@ export function KitchenHeading({ tab, children }: { tab: keyof typeof subtitles;
   );
 }
 
-// The Menus tab (FLOW-267, FLOW-729) in two groups. Event menus: each upcoming
+// The Menus tab in two groups. Event menus: each upcoming
 // event's kitchen menu, opening its kitchen menu page. Uploaded files: every
-// Document of type Menu (FLOW-263); one linked to an event is an event menu, a
-// stored client recipe book (FLOW-301, group "recipe_book") is a recipe book,
+// Document of type Menu; one linked to an event is an event menu, a
+// stored client recipe book (group "recipe_book") is a recipe book,
 // any other is a seasonal menu. Open PDF opens the file; In Documents opens its
 // preview there. The Type filter picks the kinds; Event menus show with Event
 // (or none).
@@ -78,7 +78,7 @@ export function MenusPage() {
   const shown = cards.filter((card) => !kind.length || kind.includes(card.kind));
   const booksOnly = kind.length === 1 && kind[0] === "recipe_book";
   const showEventMenus = !kind.length || kind.includes("event");
-  // FLOW-301: the client recipe book (all dishes) is generated and stored as a PDF.
+  // The client recipe book (all dishes) is generated and stored as a PDF.
   const generateBook = async () => {
     setGenerating(true);
     setError("");
@@ -178,7 +178,7 @@ export function MenusPage() {
   );
 }
 
-// FLOW-729: Event, Date, Dishes and Updated; a row opens the kitchen menu page.
+// Event, Date, Dishes and Updated; a row opens the kitchen menu page.
 const eventMenuColumns: ColumnDef<KitchenEventMenuRow, unknown>[] = [
   { id: "event", header: "Event", accessorFn: (row) => row.eventTitle, cell: ({ row }) => <RecordBubble kind="event" id={row.original.eventId} to={`/kitchen/events/${row.original.eventId}`}>{row.original.eventTitle}</RecordBubble> },
   { id: "date", header: "Date", accessorFn: (row) => row.date, cell: ({ row }) => formatBusinessWeekdayDate(row.original.date) },
@@ -202,7 +202,7 @@ function EventKicker({ eventId }: { eventId: string }) {
   );
 }
 
-// FLOW-301 AC1: the cover is the PDF's first page with its page count; until it
+// The cover is the PDF's first page with its page count; until it
 // renders (or when the file can't be read) the card draws a cover from the title.
 function MenuCard({ title, kicker, detail, version, documentId, tone }: {
   title: ReactNode;
@@ -252,7 +252,7 @@ function MenuCard({ title, kicker, detail, version, documentId, tone }: {
   );
 }
 
-// The Ingredients tab's Stock pill (FLOW-267): out with nothing on hand, low under
+// The Ingredients tab's Stock pill: out with nothing on hand, low under
 // par, otherwise in stock.
 export function IngredientStockPill({ item }: { item: { totalQuantity: number; belowPar: boolean | null } }) {
   if (item.totalQuantity <= 0) return <span className="badge error"><T id="kitchen-screen.stock.out">Out</T></span>;
@@ -262,7 +262,7 @@ export function IngredientStockPill({ item }: { item: { totalQuantity: number; b
 export const ingredientStockText = (item: { totalQuantity: number; belowPar: boolean | null }) =>
   item.totalQuantity <= 0 ? "Out" : item.belowPar ? "Low" : "In stock";
 
-// The Ingredients tab's bulk actions (FLOW-267): Move to storage and Set vendor,
+// The Ingredients tab's bulk actions: Move to storage and Set vendor,
 // saved item by item through the inline endpoint.
 export function IngredientBulkActions({ sections, onApply }: {
   sections: { id: string; name: string }[];

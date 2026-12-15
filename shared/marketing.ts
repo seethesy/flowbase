@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { text } from "./schema-primitives";
 
-// Marketing's own records (E19): the social channel links (FLOW-780) and the
-// Canva design links (FLOW-781).
+// Marketing's own records (E19): the social channel links and the
+// Canva design links.
 
 // A link must be an https:// address with a host. Anything else is refused.
 export function isHttpsLink(value: string): boolean {
@@ -18,7 +18,7 @@ export const httpsLinkSchema = text(1000).refine(isHttpsLink, HTTPS_MESSAGE);
 // A built-in channel's link, or "" for none.
 const channelLinkSchema = text(1000).refine((value) => value === "" || isHttpsLink(value), HTTPS_MESSAGE).default("");
 
-// ---- Socials (FLOW-780) -----------------------------------------------------
+// ---- Socials -----------------------------------------------------
 
 // The built-in channels, in the order their buttons show.
 export const socialChannels = [
@@ -64,7 +64,7 @@ export type SocialLinksInput = z.infer<typeof socialLinksInputSchema>;
 export const emptySocialLinks = (): SocialLinksInput => socialLinksInputSchema.parse({ links: {} });
 
 // GET /api/marketing/socials, and PUT's answer. `navHidden` comes back when the
-// save showed Socials to every role (the first link saved, FLOW-752 rule).
+// save showed Socials to every role (the first link saved, rule).
 export const socialLinksSchema = socialLinksInputSchema.extend({
   updatedAt: z.string().nullable(),
   updatedByName: z.string().nullable(),
@@ -76,7 +76,7 @@ export type SocialLinks = z.infer<typeof socialLinksSchema>;
 export const savedLinkCount = (value: Pick<SocialLinksInput, "links" | "custom">) =>
   Object.values(value.links).filter(Boolean).length + value.custom.length;
 
-// ---- Canva designs (FLOW-781) ------------------------------------------------
+// ---- Canva designs ------------------------------------------------
 
 // The Marketing tabs a design can belong to (every tab with its own page but
 // Notes). Overview is the default.
@@ -98,7 +98,7 @@ export const designTabNames: Record<DesignTab, string> = {
   analytics: "Analytics",
 };
 
-// Art's choice (Q13 A): no Canva sign-in, so a design is a saved Canva link.
+// No Canva sign-in, so a design is a saved Canva link.
 export function isCanvaLink(value: string): boolean {
   if (!isHttpsLink(value)) return false;
   const host = new URL(value).hostname.toLowerCase();

@@ -1,12 +1,12 @@
 import { useCallback, useRef, useState } from "react";
 import type { CalendarView } from "./calendar-entries";
 
-// The month grid's 4:3 day cells (FLOW-613; square before, FLOW-412). The grid
+// The month grid's 4:3 day cells (square before). The grid
 // takes its block's full width and calendar.css makes each day cell three
 // quarters as tall as a column is wide; this measures the width to say how
 // many entries fit in a cell before "+N more". Week view keeps its taller time
 // grid and Day view is unchanged: neither limits entries. Below SMALL_CELL
-// month entries collapse to dots and the link to "+N". On a phone (FLOW-821) a
+// month entries collapse to dots and the link to "+N". On a phone a
 // cell at least NAMES_CELL wide shows up to two one-line names, then "+N", in
 // a taller cell; narrower ones show dots.
 

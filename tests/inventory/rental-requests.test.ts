@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupRentalRequests, rentalRequestText } from "../../shared/rental-requests";
 
-describe("vendor rental requests (FLOW-136)", () => {
+describe("vendor rental requests", () => {
   it("groups two rented items from one vendor into one request with two lines", () => {
     const groups = groupRentalRequests([
       { vendorId: "vendor-a", vendorName: "Atlas", itemId: "chair", name: "Chair", quantity: 20,

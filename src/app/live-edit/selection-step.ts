@@ -1,4 +1,4 @@
-// FLOW-578: selection goes from the outside in. On the page, the organizers
+// Selection goes from the outside in. On the page, the organizers
 // are the elements drawn in a grid's cells (page blocks and an organizer's
 // boxes, each a frame); the elements inside them are what Selectable draws (a
 // heading, a field, a button, a filter bar, a table).
@@ -13,7 +13,7 @@
 // selects its first element, Tab and Shift+Tab move between its elements, and
 // Esc steps back out (editor-shell.tsx).
 //
-// FLOW-770: the boxes of a record page's field card (Event details) take a
+// The boxes of a record page's field card (Event details) take a
 // press at once: one press on a field box selects that box; a press on the
 // card's frame or header selects the card.
 

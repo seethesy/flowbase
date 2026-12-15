@@ -8,7 +8,7 @@ import { businessTimeToUtc } from "../../../shared/time";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Events › Overview on a phone (FLOW-820): a tap on a month day selects it and
+// Events › Overview on a phone: a tap on a month day selects it and
 // lists its entries in the day panel under the grid; a row opens the entry.
 // Desktop chips still open the event at once.
 test.use({ timezoneId: "America/Los_Angeles" });
@@ -27,7 +27,7 @@ const breakfast = () => at("e0000000-0000-4000-8000-000000008201", "Board breakf
 const lunch = () => at("e0000000-0000-4000-8000-000000008202", "Sponsor lunch", "12:00");
 const day = (page: import("@playwright/test").Page, date: string) => page.locator(`.fc-daygrid-day[data-date="${date}"]`);
 
-test("tapping a day opens the day panel with its events in full; no event page opens (FLOW-820 AC1)", async ({ page }) => {
+test("tapping a day opens the day panel with its events in full; no event page opens", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), breakfast(), lunch()] });
   await page.setViewportSize(phone);
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -60,7 +60,7 @@ test("tapping a day opens the day panel with its events in full; no event page o
   expect(box.y + box.height).toBeLessThanOrEqual(thisWeek.y);
 });
 
-test("a row opens the event's page and Back returns to the same day (FLOW-820 AC2)", async ({ page }) => {
+test("a row opens the event's page and Back returns to the same day", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), breakfast()] });
   await page.setViewportSize(phone);
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -76,7 +76,7 @@ test("a row opens the event's page and Back returns to the same day (FLOW-820 AC
   await expect(page.getByTestId("calendar-day-panel").getByRole("link", { name: /Fall gala/ })).toBeVisible();
 });
 
-test("an empty day says Nothing on this day; the panel closes with ✕ or a second tap, and changing month clears it (FLOW-820 AC3)", async ({ page }) => {
+test("an empty day says Nothing on this day; the panel closes with ✕ or a second tap, and changing month clears it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await page.setViewportSize(phone);
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -117,7 +117,7 @@ test("today is selected when the month shown holds it", async ({ page }) => {
   await expect(page.getByTestId("calendar-day-panel")).toBeVisible();
 });
 
-test("turning off the Tasks layer removes tasks from the day panel (FLOW-820 AC5)", async ({ page }) => {
+test("turning off the Tasks layer removes tasks from the day panel", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await browserDb(async (db) => {
     const [task] = await db.insert(s.tasks).values({
@@ -138,7 +138,7 @@ test("turning off the Tasks layer removes tasks from the day panel (FLOW-820 AC5
   await expect(panel.getByRole("link", { name: /Fall gala/ })).toBeVisible();
 });
 
-test("at 1280px an event chip still opens the event at once, uncrowded with the editor open (FLOW-820 AC4)", async ({ page, isMobile }) => {
+test("at 1280px an event chip still opens the event at once, uncrowded with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "A desktop width.");
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -153,12 +153,12 @@ test("at 1280px an event chip still opens the event at once, uncrowded with the 
   await expectNoCrowding(page.locator(".calendar-toolbar"));
 });
 
-// FLOW-821: a Schedule view beside Month, Week and Day, and names instead of
+// A Schedule view beside Month, Week and Day, and names instead of
 // dots in a phone's month cells when they fit.
 const on = (id: string, title: string, date: string, startTime: string) => ({ ...at(id, title, startTime), date });
 const longName = (n: number) => `Harvest celebration dinner number ${n} for the whole family`;
 
-test("Schedule lists the month's entries by day, stays on reload, and Next moves a month (FLOW-821 AC1, AC2)", async ({ page }) => {
+test("Schedule lists the month's entries by day, stays on reload, and Next moves a month", async ({ page }) => {
   await seedRecords({
     clients: [juniper()],
     events: [
@@ -188,7 +188,7 @@ test("Schedule lists the month's entries by day, stays on reload, and Next moves
   await page.reload();
   await expect(views.getByRole("button", { name: "Schedule" })).toHaveAttribute("aria-pressed", "true");
   await expect(schedule.getByRole("heading")).toHaveText(["Thu, Sep 17, 2026", "Sun, Sep 20, 2026"]);
-  // AC2: Next shows the next month's entries.
+  // Next shows the next month's entries.
   await page.getByRole("button", { name: "Next month" }).click();
   await expect(page.getByRole("heading", { name: "October 2026" })).toBeVisible();
   await expect(page).toHaveURL(/view=schedule/);
@@ -200,7 +200,7 @@ test("Schedule lists the month's entries by day, stays on reload, and Next moves
   await expect(page).toHaveURL(/#\/events\/e0000000-0000-4000-8000-000000008212$/);
 });
 
-test("Schedule's toolbar is uncrowded with the editor open (FLOW-821)", async ({ page, isMobile }) => {
+test("Schedule's toolbar is uncrowded with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is a desktop tool.");
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -211,7 +211,7 @@ test("Schedule's toolbar is uncrowded with the editor open (FLOW-821)", async ({
   await expectNoCrowding(page.locator(".calendar-toolbar"));
 });
 
-test("at 390px a month cell shows two names cut with …, then +N (FLOW-821 AC3)", async ({ page }) => {
+test("at 390px a month cell shows two names cut with …, then +N", async ({ page }) => {
   await seedRecords({
     clients: [juniper()],
     events: [
@@ -236,7 +236,7 @@ test("at 390px a month cell shows two names cut with …, then +N (FLOW-821 AC3)
   await expect(four.locator(".fc-daygrid-more-link")).toHaveText("+2");
 });
 
-test("at 320px month cells show dots (FLOW-821 AC4)", async ({ page }) => {
+test("at 320px month cells show dots", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), breakfast()] });
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -248,7 +248,7 @@ test("at 320px month cells show dots (FLOW-821 AC4)", async ({ page }) => {
   await expect(day(page, "2026-09-17").locator(".fc-event-title:visible")).toHaveCount(0);
 });
 
-test("at 390px Month, Week, Day and Schedule sit on one row clear of the date title (FLOW-821 AC5)", async ({ page }) => {
+test("at 390px Month, Week, Day and Schedule sit on one row clear of the date title", async ({ page }) => {
   await page.setViewportSize(phone);
   await page.goto("/#/events/overview?date=2026-09-17");
   const buttons = page.getByRole("group", { name: "View" }).getByRole("button");

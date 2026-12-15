@@ -9,7 +9,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Role } from "../../../shared/access";
 
-// The Kitchen screen's follow-ups (FLOW-301): the client recipe book stored as a
+// The Kitchen screen's follow-ups: the client recipe book stored as a
 // Menu PDF, and recipes on upcoming event menus can't be deleted.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -64,7 +64,7 @@ afterAll(async () => {
 const dish = async (name: string, category = "Mains") =>
   (await db.insert(schema.recipes).values({ name, category, description: `${name}, synthetic.` }).returning())[0];
 
-it("stores the client recipe book as a Menu PDF in the recipe book group, versioned per book (AC2)", async () => {
+it("stores the client recipe book as a Menu PDF in the recipe book group, versioned per book", async () => {
   await dish("Synthetic short rib");
   await dish("Synthetic tart", "Desserts");
 
@@ -93,7 +93,7 @@ it("stores the client recipe book as a Menu PDF in the recipe book group, versio
   expect((await admin("POST", "/api/recipes/client-book", { category: "Nothing here" })).status).toBe(400);
 });
 
-it("refuses to delete a recipe on an upcoming event's menu, single and bulk, and allows it once the event is finished (AC4)", async () => {
+it("refuses to delete a recipe on an upcoming event's menu, single and bulk, and allows it once the event is finished", async () => {
   const rib = await dish("Synthetic short rib");
   const tart = await dish("Synthetic tart", "Desserts");
   const [owner] = await db.insert(schema.clients).values({ name: "Synthetic client", kind: "organization" }).returning();

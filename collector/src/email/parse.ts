@@ -1,7 +1,7 @@
 import { budgetFrom, clean, emailFrom, firstNumber, phoneFrom } from "../sites/fields.ts";
 import type { ReadLead } from "../types.ts";
 
-// Turns a lead site's new-lead notification email into a lead (FLOW-427). The lead
+// Turns a lead site's new-lead notification email into a lead. The lead
 // sites email every new lead to the business mailbox, so reading those emails
 // replaces signing in to each site. Only layouts seen in the real mailbox are
 // parsed; anything else from a lead site is reported as unrecognized (by count, never
@@ -35,7 +35,7 @@ type LeadSite = {
   source: string;
   // Sender domains that mark an email as this site's.
   domains: string[];
-  // Domains a lead link may point at (FLOW-624): the site's own, and the mail
+  // Domains a lead link may point at: the site's own, and the mail
   // tracking domain its notifications wrap links in.
   linkDomains: string[];
   // The label of the link that opens the lead on the site ("View / Respond").
@@ -84,7 +84,7 @@ const hostMatches = (host: string, domain: string) =>
 const domainMatches = (address: string, domain: string) =>
   hostMatches(address.split("@")[1] ?? "", domain);
 
-// FLOW-624: the link that opens the lead on its site, read from the body before
+// The link that opens the lead on its site, read from the body before
 // the field parsers drop links. A link counts when the text just before it (same
 // line or the line above, as plain-text bodies put it) matches the site's label
 // and it points at the site or its mail-tracking domain. Tracking redirects are
@@ -258,9 +258,9 @@ function parseWeddingPro(email: NotificationEmail, address: string): ParsedEmail
   };
 }
 
-// Bark and Eventective (FLOW-623). No real sample of either site's new-lead
-// email was available when these were written (Ash chose best-guess parsers,
-// 2026-12-07), so they read the fields both sites ask for on their lead pages in
+// Bark and Eventective. No real sample of either site's new-lead
+// email was available when these were written (these are best-guess
+// parsers), so they read the fields both sites ask for on their lead pages in
 // whichever of the two common plain-text shapes the email uses: "Label: value"
 // lines, or a question line followed by its answer ("How many guests?" then
 // "50 - 100"). An email whose subject names a lead but has none of those fields

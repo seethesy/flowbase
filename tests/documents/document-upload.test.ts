@@ -2,13 +2,13 @@ import { afterEach, expect, it, vi } from "vitest";
 import { putToStorage, STORAGE_UNREACHABLE, StorageUnreachableError } from "../../src/services/attachments";
 import { uploadDocument } from "../../src/services/documents";
 
-// Documents › Upload (FLOW-331): the storage PUT and its failures.
+// Documents › Upload: the storage PUT and its failures.
 const ticket = { id: "00000000-0000-4000-8000-0000000000a1", url: "https://project.storage.supabase.co/storage/v1/s3/files/documents/x/original.pdf?X-Amz-Signature=s", headers: { "Content-Type": "application/pdf" } };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("PUTs with only the method and header the bucket's CORS rule allows (AC3)", async () => {
+it("PUTs with only the method and header the bucket's CORS rule allows", async () => {
   const fetch = vi.fn(async () => new Response(null, { status: 200 }));
   vi.stubGlobal("fetch", fetch);
   await putToStorage(ticket.url, ticket.headers, new Blob(["%PDF"]));
@@ -19,14 +19,14 @@ it("PUTs with only the method and header the bucket's CORS rule allows (AC3)", a
   expect(init.credentials).toBe("omit");
 });
 
-it("a network or CORS failure shows the storage message (AC2)", async () => {
+it("a network or CORS failure shows the storage message", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
   const error = await putToStorage(ticket.url, ticket.headers, new Blob(["x"])).catch((cause: unknown) => cause);
   expect(error).toBeInstanceOf(StorageUnreachableError);
   expect((error as Error).message).toBe(STORAGE_UNREACHABLE);
 });
 
-it("removes the pending upload when the file can't reach storage, so no document is left (AC2)", async () => {
+it("removes the pending upload when the file can't reach storage, so no document is left", async () => {
   const calls: string[] = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);

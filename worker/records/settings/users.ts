@@ -21,13 +21,12 @@ export const toUser = (row: typeof users.$inferSelect) =>
     invitedAt: row.invitedAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
   });
-// Settings › Users lists accounts; staff without one live only in the directory
-// (FLOW-270 A3).
+// Settings › Users lists accounts; staff without one live only in the directory.
 export const listUsers = async (db: Db) =>
   (await db.select().from(users).where(eq(users.hasAccount, true)).orderBy(desc(users.createdAt))).map(toUser);
 
 export async function inviteUser(db: Db, actor: Actor, input: InviteInput) {
-  // Only a stored, active role can be given (FLOW-393).
+  // Only a stored, active role can be given.
   if (!activeRoleKeys().includes(input.role)) throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
   // Only revoked invitations may be reissued. Preserve their stable staff id.
   return db.transaction(async (tx) => {
@@ -78,7 +77,7 @@ export async function changeUser(
       .from(users)
       .where(eq(users.id, id))
       .for("update");
-    // Staff without an account have no invite or sign-in to change (FLOW-270 A3).
+    // Staff without an account have no invite or sign-in to change.
     if (!row || !row.hasAccount) throw notFound("User");
     const status = nextUserStatus(row.status, action);
     if (!status)
@@ -136,8 +135,8 @@ export async function resolveUser(
   db: Db,
   identity: GoogleIdentity,
 ): Promise<Actor | null> {
-  // Every request of an active, linked account: one plain select, no lock
-  // (FLOW-306). Anything else (first sign-in, an invitation to activate, an
+  // Every request of an active, linked account: one plain select, no lock.
+  // Anything else (first sign-in, an invitation to activate, an
   // inactive account or a mismatched identity) takes the locked path below.
   const [linked] = await db.select({ id: users.id, role: users.role, basedOn: roleRecords.basedOn, status: users.status, authId: users.authId })
     .from(users)
@@ -149,7 +148,7 @@ export async function resolveUser(
   return db.transaction(async (tx) => {
     // Lock the invitation: concurrent first requests cannot claim it twice, and
     // revocation/deactivation cannot be overwritten by a sign-in.
-    // Staff without a Flowbase account never sign in (FLOW-270 A3).
+    // Staff without a Flowbase account never sign in.
     const [byIdentity] = await tx.select().from(users)
       .where(and(eq(users.authId, identity.sub), eq(users.hasAccount, true), isNull(users.archivedAt))).for("update");
     const [byEmail] = byIdentity ? [] : await tx
@@ -173,7 +172,7 @@ export async function resolveUser(
           authId: identity.sub,
           status: "active",
           activatedAt: new Date(),
-          // A name Admin set in the staff directory (FLOW-40) wins.
+          // A name Admin set in the staff directory wins.
           name: row.name || identity.name || row.email,
           updatedBy: row.id,
         })
@@ -186,7 +185,7 @@ export async function resolveUser(
   });
 }
 
-// A user's actor (FLOW-393): a custom role acts as its based-on built-in role,
+// A user's actor: a custom role acts as its based-on built-in role,
 // keeping its own key for the permissions matrix.
 function actorOf(userId: string, role: string, basedOn: string | null): Actor {
   if (isBuiltinRole(role)) return { userId, role };
@@ -194,7 +193,7 @@ function actorOf(userId: string, role: string, basedOn: string | null): Actor {
   return { userId, role: base, roleKey: role };
 }
 
-// The time tracking notice (FLOW-712): whether the signed-in person dismissed
+// The time tracking notice: whether the signed-in person dismissed
 // it, kept on their user so it stays dismissed on every device and browser.
 // Their own flag only; it leaves updated_at alone so no staff edit goes stale.
 export async function trackingNoticeSeen(db: Db, actor: Actor): Promise<{ seen: boolean }> {
@@ -205,7 +204,7 @@ export async function trackingNoticeSeen(db: Db, actor: Actor): Promise<{ seen: 
   return { seen: Boolean(row?.seenAt) };
 }
 
-// The after-update note (FLOW-798): the version the signed-in person last saw
+// The after-update note: the version the signed-in person last saw
 // it for, on their user so closing it holds on every device and browser.
 export async function versionNoticeSeen(db: Db, actor: Actor): Promise<{ seenVersion: string | null }> {
   const [row] = await db.select({ seenVersion: users.seenVersion }).from(users).where(eq(users.id, actor.userId));
@@ -221,7 +220,7 @@ export async function dismissVersionNotice(db: Db, actor: Actor, version: string
   return { seenVersion: version };
 }
 
-// How Flowbase looks for the signed-in person (FLOW-816): Light, Dark or
+// How Flowbase looks for the signed-in person: Light, Dark or
 // Match my device, on their user so it follows them to every device. Their own
 // record only; it leaves updated_at alone so no staff edit goes stale.
 export async function userAppearance(db: Db, actor: Actor): Promise<AppearanceSetting> {

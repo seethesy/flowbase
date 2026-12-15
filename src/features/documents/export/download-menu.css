@@ -1,4 +1,4 @@
-/* FLOW-402: the Download menu (Word or PDF). */
+/* The Download menu (Word or PDF). */
 .download-menu { position: relative; display: inline-block; }
 .download-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
 .download-menu > summary::-webkit-details-marker { display: none; }

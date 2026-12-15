@@ -1,7 +1,7 @@
 import { toCanvas } from "html-to-image";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
-// FLOW-402: PDFs made in the browser, at no cost and with no server: the page is
+// PDFs made in the browser, at no cost and with no server: the page is
 // laid out by the browser, each page is drawn to an image (html-to-image) and the
 // images are put on US Letter pages (pdf-lib). Text in these PDFs is an image, and
 // a complex Word layout can differ slightly from Word (the screen says so).
@@ -107,7 +107,7 @@ export type PagedSource = {
   // Repeated at the top and bottom of every page, as in the print view.
   header?: HTMLElement | null;
   footer?: HTMLElement | null;
-  // FLOW-683: the header on page 1 only; pages 2+ use its room for the body.
+  // The header on page 1 only; pages 2+ use its room for the body.
   headerOnce?: boolean;
   // Page margin in points.
   margin?: number;

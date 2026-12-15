@@ -27,14 +27,14 @@ import { useUploadError } from "../common/upload-error";
 import "../sales/structured-editor/structured-editor.css";
 import "./structured-beo.css";
 
-// FLOW-521: the BEO in the structured editor. Built from the proposal and the
+// The BEO in the structured editor. Built from the proposal and the
 // event (Generate BEO on a structured proposal), with three kinds of values:
 // Fields save to the event as in the proposal editor; Menu, Drinks, Staff and
 // Setup come from the proposal, read-only until Override; custom sections,
 // photos, the timeline and kitchen notes belong to this BEO. A newer proposal
 // version shows "Proposal changed" and Review changes applies it (overrides
-// kept). Save renders the PDF (FLOW-516's renderer, the BEO template's styles)
-// into Documents with the document. Never a price (FLOW-143 AC2).
+// kept). Save renders the PDF (renderer, the BEO template's styles)
+// into Documents with the document. Never a price.
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const move = <Item,>(list: Item[], index: number, by: number) => {
@@ -90,7 +90,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  // FLOW-615 AC5: one editor at a time; anyone else reads it until Take over.
+  // One editor at a time; anyone else reads it until Take over.
   const canEdit = Boolean(data?.canEdit);
   const { lock, mine, takeOver } = useEditLock(
     (takeOver) => beoApi.editLock(eventId, takeOver),
@@ -143,7 +143,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
       setSaving(false);
     }
   };
-  // Review changes (AC2): the changes listed, then the newer version applied
+  // Review changes: the changes listed, then the newer version applied
   // here (overridden parts, the timeline and custom sections kept), saved with
   // Save as new version.
   const apply = async () => {
@@ -322,7 +322,7 @@ const beoKey: ColorKeyEntry[] = [
   { kind: "locked", label: <T id="structured-beo.key.locked">Locked text</T> },
 ];
 
-// --- The document canvas (FLOW-615) -----------------------------------------------------
+// --- The document canvas -----------------------------------------------------
 
 type SectionKey = "summary" | BeoProposalPart | "timeline" | "kitchen" | "photos" | "custom";
 type BeoSection = { key: SectionKey; part?: BeoProposalPart; blocks: TemplateBlock[] };
@@ -473,7 +473,7 @@ function LockedHeader({ blocks, values }: { blocks: TemplateBlock[]; values: Rec
   );
 }
 
-// --- From the proposal (AC1, AC2) ----------------------------------------------------
+// --- From the proposal ----------------------------------------------------
 
 function ProposalPart({ part, props, open }: {
   part: BeoProposalPart;
@@ -619,9 +619,9 @@ function ProposalPart({ part, props, open }: {
   );
 }
 
-// --- Timeline (FLOW-615) -----------------------------------------------------------------
+// --- Timeline -----------------------------------------------------------------
 
-// The event's timeline (FLOW-126), edited here and nowhere else: each row saves
+// The event's timeline, edited here and nowhere else: each row saves
 // to the event when it is left, like the Event summary's fields, and the BEO's
 // Schedule is built from it. A new row is saved once it has a time and what
 // happens. An event with no timeline yet offers the rows the BEO was built with

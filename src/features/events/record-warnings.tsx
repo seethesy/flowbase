@@ -17,7 +17,7 @@ import { leadsApi } from "../../services/leads";
 import { businessDate } from "../leads/lead-shared";
 import "../leads/leads.css";
 
-// A record's warnings (FLOW-436). FLOW-778: a small amber triangle right of
+// A record's warnings. A small amber triangle right of
 // the Status dropdown (or pill) on the event and Operations pages. Hovering or
 // focusing it lists each warning and its causes; clicking it opens the list
 // with links and a Dismiss button for whoever may edit the lead. A dismissal is
@@ -74,7 +74,7 @@ export function RecordWarnings({ lead, onChanged }: { lead: Lead; onChanged: (le
 export const warningsName = (warnings: readonly LeadWarning[]) =>
   warnings.length === 1 ? leadWarningLabels[warnings[0].kind] : `${warnings.length} warnings`;
 
-// FLOW-777/778: the warning triangle, the same in the Leads, Pipeline and
+// The warning triangle, the same in the Leads, Pipeline and
 // Dashboard rows and beside a record's status. Hover or keyboard focus shows
 // each warning and its causes in plain words; the tip is drawn on the page's
 // top layer so a table's scroll box never cuts it. With onClick it is a button

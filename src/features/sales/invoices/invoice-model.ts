@@ -5,7 +5,7 @@ import { formatLongDate } from "../../../../shared/time";
 import { cell, paragraph, rule, text, type DocBlock, type DocCell, type DocImage, type DocModel, type DocParagraph, type DocTable } from "../../documents/export/doc-model";
 import { imageFromSrc, tiptapToModel } from "../proposal-editor/tiptap-doc";
 
-// FLOW-704: the invoice PDF is a fixed statement, like a payment processor's:
+// The invoice PDF is a fixed statement, like a payment processor's:
 // company header, the event as title, Customer / Invoice details / Payment
 // columns, one item row per section and per fee, the totals, the payments and
 // "Page X of Y". The template gives only its style (fonts, accent colour) and
@@ -29,7 +29,7 @@ export function statementRows(content: InvoiceContent) {
   const bySection = new Map<string, StatementRow>();
   for (const line of content.lines) {
     if (isFeeSection(line.section)) {
-      // An invoice made before FLOW-704 has one "fees" line for all of them.
+      // An older invoice has one "fees" line for all of them.
       items.push({ label: line.id === "fees" ? pricedSectionLabels.fees : line.description.split("\n")[0].trim() || "Fee", amountCents: line.amountCents });
       continue;
     }
@@ -92,7 +92,7 @@ export function imageSize(data: Uint8Array, type: DocImage["type"]): { width: nu
   return null;
 }
 
-// FLOW-540: the preview and stored PDF share FLOW-516's model/layout/renderer.
+// The preview and stored PDF share the document model/layout/renderer.
 export function buildInvoiceModel(invoice: Invoice, statement: InvoiceStatement = statementFrom(invoice)): DocModel {
   const { content, template, company } = invoice;
   const style = template.style;
@@ -118,7 +118,7 @@ export function buildInvoiceModel(invoice: Invoice, statement: InvoiceStatement 
   body.push(grid([[cell([paragraph([text(invoice.eventTitle || "Invoice", { bold: true, size: 20 })], { heading: 1 }), para(formatLongDate(invoice.eventDate), { color: MUTED })])]], [1]));
   body.push(rule(DIVIDER, 1, { spaceBefore: 10, spaceAfter: 4 }));
 
-  // Customer, Invoice details and Payment. No due date (FLOW-704).
+  // Customer, Invoice details and Payment. No due date.
   const { customer, details } = statement;
   const column = (title: string, values: string[]) => cell([para(title, { bold: true }), ...values.map((value) => para(value))]);
   body.push(grid([[
@@ -173,7 +173,7 @@ export function buildInvoiceModel(invoice: Invoice, statement: InvoiceStatement 
   };
 }
 
-// FLOW-610: the Invoice page edits one card's part of the content at a time.
+// The Invoice page edits one card's part of the content at a time.
 export type InvoicePart = "lines" | "adjustments" | "paymentText";
 export const withInvoicePart = (content: InvoiceContent, part: InvoicePart, draft: InvoiceContent): InvoiceContent =>
   ({ ...content, [part]: draft[part] });

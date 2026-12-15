@@ -9,7 +9,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import { businessTimeToUtc } from "../../../shared/time";
 
-// Cursor paging (FLOW-179) and the SQL item filters (FLOW-180) against Postgres.
+// Cursor paging and the SQL item filters against Postgres.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -73,7 +73,7 @@ describe("clients", () => {
     `);
   });
 
-  it("returns every client exactly once, in order, across pages (AC3)", async () => {
+  it("returns every client exactly once, in order, across pages", async () => {
     const pages = await everyPage<{ name: string }>("/api/clients", 50);
     expect(pages).toHaveLength(12);
     const names = pages.flat().map((row) => row.name);
@@ -89,7 +89,7 @@ describe("clients", () => {
     expect(response.headers.get("X-Has-More")).toBe("true");
   });
 
-  it("finds the client past the first page by searching (AC1)", async () => {
+  it("finds the client past the first page by searching", async () => {
     const response = await get("/api/clients?search=zinnia");
     expect(((await response.json()) as { name: string }[]).map((c) => c.name)).toEqual([
       "Zinnia Hall",
@@ -127,7 +127,7 @@ describe("events", () => {
     `);
   });
 
-  it("pages through every event soonest first (AC3)", async () => {
+  it("pages through every event soonest first", async () => {
     const pages = await everyPage<{ title: string; startsAt: string }>("/api/events", 70);
     const rows = pages.flat();
     expect(rows).toHaveLength(600);
@@ -136,7 +136,7 @@ describe("events", () => {
     expect(starts).toEqual([...starts].sort((a, b) => a - b));
   });
 
-  it("limits to a date window, and reaches any other range (AC2)", async () => {
+  it("limits to a date window, and reaches any other range", async () => {
     const today = new Date().toISOString().slice(0, 10);
     const inWindow = await everyPage<{ startsAt: string }>(
       `/api/events?from=2025-01-01&to=${today}`,
@@ -150,7 +150,7 @@ describe("events", () => {
   });
 });
 
-// A lead is an Events record at Inquiry (FLOW-375).
+// A lead is an Events record at Inquiry.
 describe("leads with the same received time", () => {
   it("pages through rows that share a millisecond exactly once", async () => {
     // Microseconds apart: the cursor works at millisecond precision, so these
@@ -219,13 +219,13 @@ describe("inventory items", () => {
   const all = async <T>(query: string) =>
     (await everyPage<T>(`/api/inventory/items${query}`, 25)).flat();
 
-  it("pages through every item exactly once (AC3)", async () => {
+  it("pages through every item exactly once", async () => {
     const rows = await all<{ id: string }>("");
     expect(rows).toHaveLength(321);
     expect(new Set(rows.map((row) => row.id)).size).toBe(321);
   });
 
-  // FLOW-289 AC2: each list shows only its own items.
+  // Each list shows only its own items.
   it("lists each of the three lists on its own", async () => {
     const kitchen = await all<{ list: string }>("?list=kitchen");
     expect(kitchen).toHaveLength(300);
@@ -244,7 +244,7 @@ describe("inventory items", () => {
   });
 
   it("filters below par and by vendor in SQL", async () => {
-    // At or below par (Ash, 2026-11-23): odd ones (no stock) and even ones up to 100.
+    // At or below par: odd ones (no stock) and even ones up to 100.
     const below = await all<{ belowPar: boolean }>("?belowPar=true&subtype=ingredient");
     expect(below).toHaveLength(150 + 50);
     expect(below.every((row) => row.belowPar)).toBe(true);

@@ -1,4 +1,4 @@
-// FLOW-432: every button, toggle or filter in a page's action row, a card
+// Every button, toggle or filter in a page's action row, a card
 // heading's actions (<Section action>) or a filter bar must be a layout item
 // the Admin can move, style and delete in live edit. LayoutRow (src/app/
 // live-edit/layout-row.tsx) finds an item's id in a <LayoutItem id>, a
@@ -6,7 +6,7 @@
 // those can't be edited, so this scan reports it.
 //
 // Containers: <PageHeader> children, <FilterBar> children (a FilterBar with a
-// `table` uses FilterItems, FLOW-391), <Section action={…}>, and any component
+// `table` uses FilterItems), <Section action={…}>, and any component
 // that passes its own `children` into a PageHeader (EventsHeading and the like).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";

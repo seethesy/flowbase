@@ -3,11 +3,11 @@ import { Button } from "../../components/ui/button";
 import { ColumnPicker } from "./column-picker";
 import type { CodeColumn } from "./table-layout";
 
-// A table's Columns section in its inspector (FLOW-460; the Columns popover
-// of FLOW-254 is gone): its shown columns to hide, drag into place or move,
-// locked columns marked, then "Not shown" to add one (FLOW-767: the one way
-// to add a column), the Delete column (FLOW-425) and Reset columns. A
-// column's own settings are in its inspector: click its header (FLOW-766).
+// A table's Columns section in its inspector (the old Columns popover is
+// gone): its shown columns to hide, drag into place or move,
+// locked columns marked, then "Not shown" to add one (the one way
+// to add a column), the Delete column and Reset columns. A
+// column's own settings are in its inspector: click its header.
 // Edit chrome, not wrapped in <T>.
 export function ColumnsSection({
   tableKey,
@@ -30,8 +30,8 @@ export function ColumnsSection({
       Reset columns
     </Button>
   );
-  // A table with no source has no fields to pick (FLOW-296): only its columns'
-  // own settings change, and Reset clears them. One with codePicker (FLOW-404)
+  // A table with no source has no fields to pick: only its columns'
+  // own settings change, and Reset clears them. One with codePicker
   // picks among its code columns.
   if (!target.source && !target.codePicker)
     return (
@@ -42,14 +42,14 @@ export function ColumnsSection({
     );
   const source = target.source;
   // Code-only and control columns are named by their header; every column of
-  // a sourceless table is a code column. FLOW-767: so is a code column that
+  // a sourceless table is a code column. So is a code column that
   // shows a registry field under its own key (Events' Guests, Owner).
   const controls: Record<string, string> = Object.fromEntries(
     codeColumns
       .filter((column) => !source || controlColumns.has(column.key) || target.code.includes(column.key) || (column.field && column.field !== column.key))
       .map((column) => [column.key, column.header]),
   );
-  // FLOW-425: a trash button per row, on a table whose records can be deleted.
+  // A trash button per row, on a table whose records can be deleted.
   if (target.deletable) controls[DELETE_COLUMN] = "Delete";
   const extra = [
     ...codeColumns.filter((column) => controls[column.key] && !target.locked.includes(column.key)).map((column) => column.key),

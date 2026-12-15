@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 
-// FLOW-773: migration 0168 moves Time text with no clock time in it into the
+// Migration 0168 moves Time text with no clock time in it into the
 // role's new note, and keeps times in Time. Its statement runs against a
 // scratch table shaped like event_staff_slots' two columns (invented text
 // only), so the real, already-migrated table is untouched.
@@ -16,8 +16,8 @@ const statements = readFileSync(new URL("../../../drizzle/0168_flow_773_time_tex
   .map((one) => one.trim())
   .filter(Boolean);
 
-describe("Time text → position note migration (FLOW-773)", () => {
-  it("moves notes out of Time and keeps clock times (AC2)", async () => {
+describe("Time text → position note migration", () => {
+  it("moves notes out of Time and keeps clock times", async () => {
     const texts = ["float", "4PM–8:30PM", "3:30 pm", "10a–2p", "lead server", "1 more bartender needed", "7–10", "", "  set 2 tables  "];
     const rows = await client.begin(async (tx) => {
       await tx.unsafe("create schema flow773_migration");

@@ -2,15 +2,15 @@ import { and, eq, inArray, isNotNull, lt, ne, sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { backupRuns, ingestReceipts, jobs } from "../db/schema";
 
-// Retention for the jobs outbox and ingest bodies (FLOW-184), so they don't fill
+// Retention for the jobs outbox and ingest bodies, so they don't fill
 // Supabase Free's 500 MB. Each run handles one bounded batch; the cron's next run
 // continues where it stopped.
 export const JOB_RETENTION_DAYS = 30;
 // Raw payloads hold client contact details: long enough to debug a bad import,
-// short enough to limit stored personal data (Q1 answer).
+// short enough to limit stored personal data.
 export const RECEIPT_BODY_RETENTION_DAYS = 90;
-// Nightly backup results (FLOW-652): three months of history for the alerts and
-// the System status card (FLOW-654, FLOW-655).
+// Nightly backup results: three months of history for the alerts and
+// the System status card.
 export const BACKUP_RUN_RETENTION_DAYS = 90;
 export const CLEANUP_BATCH_SIZE = 500;
 
@@ -89,7 +89,7 @@ export async function clearProcessedReceiptBodies(
   return cleared.length;
 }
 
-// Deletes backup runs that finished more than BACKUP_RUN_RETENTION_DAYS ago (FLOW-652).
+// Deletes backup runs that finished more than BACKUP_RUN_RETENTION_DAYS ago.
 export async function pruneBackupRuns(db: Db, now = new Date()): Promise<number> {
   const cutoff = daysBefore(now, BACKUP_RUN_RETENTION_DAYS);
   const pruned = await db

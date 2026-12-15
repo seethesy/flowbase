@@ -7,12 +7,12 @@ import { matchNavigation, secondaryPages, useNavigationVersion, visibleGroups } 
 import { usePermissions } from "../permissions";
 import { allowEditorMove } from "./edit-navigation";
 
-// FLOW-538: the editor top bar's Page menu. The sidebar's headings and pages
-// (only those this person may see, FLOW-284 hiding included), Settings and
+// The editor top bar's Page menu. The sidebar's headings and pages
+// (only those this person may see, hidden ones left out), Settings and
 // Help, and the record pages, each opening a sample record: the last one
-// viewed on this device, else the newest (Q1). Choosing one switches the
-// canvas to it and stays in edit mode; staged changes stay staged. FLOW-577:
-// its button shows the page being edited ("Staffing › Notes"), cut with "…"
+// viewed on this device, else the newest. Choosing one switches the
+// canvas to it and stays in edit mode; staged changes stay staged.
+// Its button shows the page being edited ("Staffing › Notes"), cut with "…"
 // when long, the full name on hover. Edit chrome: its wording isn't wrapped
 // in <T>.
 

@@ -25,8 +25,8 @@ import {
   type CalendarLayer,
 } from "../../shared/calendar";
 
-// Basic calendar (FLOW-63), overview mode (FLOW-64), layers (FLOW-67,
-// FLOW-408), filters and default views (FLOW-66) and the 4:3 month (FLOW-613).
+// Basic calendar, overview mode, layers,
+// filters and default views and the 4:3 month.
 
 const noLayers = { production: [], shifts: [], kitchen: [], tasks: [] };
 const galaId = "e0000000-0000-4000-8000-000000000001";
@@ -50,7 +50,7 @@ const gala = {
   staffIds: [] as string[],
 };
 
-// AC3: FullCalendar's free standard packages only (ADR-19). Premium plugins
+// FullCalendar's free standard packages only (ADR-19). Premium plugins
 // (resource views, timeline, scheduler, …) need a paid licence.
 const free = new Set([
   "@fullcalendar/core",
@@ -60,7 +60,7 @@ const free = new Set([
   "@fullcalendar/list",
   "@fullcalendar/interaction",
 ]);
-it("uses no FullCalendar premium plugins (AC3)", () => {
+it("uses no FullCalendar premium plugins", () => {
   const manifest = JSON.parse(readFileSync("package.json", "utf8")) as Record<
     string,
     Record<string, string> | undefined
@@ -107,13 +107,13 @@ it("draws events by their New York wall-clock times and opens their pages", () =
   ]);
 });
 
-describe("event chips and the side panel (FLOW-265)", () => {
+describe("event chips and the side panel", () => {
   it("draws each event as a status-colored chip and reads its date and time", () => {
     const [entry] = toCalendarEntries({ events: [gala], staff: [], layers: noLayers });
     expect(entry).toMatchObject({
       title: "Fall gala",
       display: "block",
-      // Closed is confirmed: a filled chip (FLOW-294).
+      // Closed is confirmed: a filled chip.
       classNames: ["calendar-event", "calendar-status-closed", "calendar-group-confirmed", "calendar-confirmed"],
       extendedProps: { eventId: galaId, status: "closed", group: "confirmed", pending: false },
     });
@@ -150,7 +150,7 @@ describe("event chips and the side panel (FLOW-265)", () => {
   });
 });
 
-describe("calendar layers (FLOW-67, FLOW-408)", () => {
+describe("calendar layers", () => {
   const taskId = "d0000000-0000-4000-8000-000000000001";
   const menuId = "a0000000-0000-4000-8000-000000000001";
   const calendar: Calendar = {
@@ -187,7 +187,7 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
   const ids = (layers: Set<CalendarLayer>) =>
     toCalendarEntries(calendar, layers).map((entry) => entry.id);
 
-  it("shows only the layers that are on (AC1)", () => {
+  it("shows only the layers that are on", () => {
     expect(ids(on())).toEqual([`event:${galaId}`]);
     expect(ids(on("production"))).toEqual([`event:${galaId}`, `production:${taskId}`]);
     expect(ids(on("shifts", "kitchen"))).toEqual([
@@ -197,13 +197,13 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
     ]);
   });
 
-  it("lists Production tasks, Staff shifts, Kitchen and Tasks; no Tentative holds (FLOW-408 AC1)", () => {
+  it("lists Production tasks, Staff shifts, Kitchen and Tasks; no Tentative holds", () => {
     expect(calendarLayers.map((layer) => calendarLayerLabels[layer])).toEqual([
       "Production tasks", "Staff shifts", "Kitchen", "Tasks",
     ]);
   });
 
-  it("puts a kitchen menu on its event's day at the food-ready time (FLOW-408 AC2)", () => {
+  it("puts a kitchen menu on its event's day at the food-ready time", () => {
     expect(toCalendarEntries(calendar, on("kitchen")).at(-1)).toMatchObject({
       title: "Kitchen: Fall gala · 3 items",
       start: "2026-09-17T16:30",
@@ -211,14 +211,14 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
     });
   });
 
-  it("hides every task entry when Tasks is off (FLOW-408 AC4)", () => {
+  it("hides every task entry when Tasks is off", () => {
     const withTasks = { ...calendar, layers: { ...calendar.layers, tasks: calendar.layers.production } };
     expect(ids(on()).some((id) => id?.startsWith("task:"))).toBe(false);
     expect(toCalendarEntries(withTasks, on("production")).map((entry) => entry.id)).not.toContain(`task:${taskId}`);
     expect(toCalendarEntries(withTasks, on("tasks")).map((entry) => entry.id)).toContain(`task:${taskId}`);
   });
 
-  it("puts a day-before setup shift on its own date, at New York times (AC2)", () => {
+  it("puts a day-before setup shift on its own date, at New York times", () => {
     const shift = toCalendarEntries(calendar, on("shifts")).at(-1);
     expect(shift).toMatchObject({
       title: "Setup day: Fall gala · 3/4 staffed",
@@ -236,10 +236,10 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
   });
 });
 
-// FLOW-348: the events table under the calendar lists the days the calendar
-// shows. FLOW-438: a month view shows only the weeks holding a day of the month.
-describe("the range the calendar and its events table show (FLOW-348, FLOW-438)", () => {
-  it("lists the month grid's trailing days in a month view (FLOW-348 AC1)", () => {
+// The events table under the calendar lists the days the calendar
+// shows. A month view shows only the weeks holding a day of the month.
+describe("the range the calendar and its events table show", () => {
+  it("lists the month grid's trailing days in a month view", () => {
     const range = calendarRange("month", "2026-11-15");
     // November 2026 starts on a Sunday and ends on a Monday: five weeks to Dec 5.
     expect(range.fetch).toEqual({ from: "2026-11-01", to: "2026-12-05" });
@@ -247,19 +247,19 @@ describe("the range the calendar and its events table show (FLOW-348, FLOW-438)"
     expect(range.table.from <= "2026-12-05" && "2026-12-05" <= range.table.to).toBe(true);
   });
 
-  it("leaves out days outside the visible weeks (FLOW-348 AC2)", () => {
+  it("leaves out days outside the visible weeks", () => {
     const range = calendarRange("month", "2026-11-15");
     expect("2026-12-06" > range.table.to).toBe(true);
     expect("2026-10-31" < range.table.from).toBe(true);
   });
 
-  it("ends December 2026 with the week of Jan 2, five rows, no Jan 3–9 row (FLOW-438 AC1, AC3)", () => {
+  it("ends December 2026 with the week of Jan 2, five rows, no Jan 3–9 row", () => {
     const range = calendarRange("month", "2026-12-01");
     expect(range.table).toEqual({ from: "2026-11-29", to: "2027-01-02" });
     expect(range.fetch).toEqual(range.table);
   });
 
-  it("shows four rows for February 2026 and six for a month that needs them (FLOW-438 AC2)", () => {
+  it("shows four rows for February 2026 and six for a month that needs them", () => {
     const weeks = (date: string) => {
       const { from, to } = calendarRange("month", date).fetch;
       return (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 / 7 + 1 / 7;
@@ -279,16 +279,16 @@ describe("the range the calendar and its events table show (FLOW-348, FLOW-438)"
     }
   });
 
-  it("keeps Week and Day views as they were (AC3)", () => {
+  it("keeps Week and Day views as they were", () => {
     expect(calendarRange("week", "2026-11-18").table).toEqual({ from: "2026-11-15", to: "2026-11-21" });
     expect(calendarRange("day", "2026-11-18").table).toEqual({ from: "2026-11-18", to: "2026-11-18" });
   });
 });
 
-// FLOW-354: the calendar's four statuses group the pipeline statuses it shows.
-describe("where Week and Day open (FLOW-722)", () => {
+// The calendar's four statuses group the pipeline statuses it shows.
+describe("where Week and Day open", () => {
   const week = { from: "2026-12-06", to: "2026-12-12" };
-  it("opens at the hour of the earliest timed entry in the days shown (AC1)", () => {
+  it("opens at the hour of the earliest timed entry in the days shown", () => {
     expect(calendarScrollTime([
       { title: "Holiday party", start: "2026-12-10T18:30:00", end: "2026-12-10T22:00:00" },
       { title: "Task: Call venue", start: "2026-12-11T19:00:00" },
@@ -306,27 +306,27 @@ describe("where Week and Day open (FLOW-722)", () => {
   });
 });
 
-describe("calendar statuses (FLOW-354, FLOW-373)", () => {
-  it("are Pending, Closed, Done and Lost, in that order (FLOW-373 AC1, FLOW-692, FLOW-737 AC1)", () => {
+describe("calendar statuses", () => {
+  it("are Pending, Closed, Done and Lost, in that order", () => {
     expect(calendarStatusGroups.map((group) => calendarStatusGroupLabels[group])).toEqual([
       "Pending", "Closed", "Done", "Lost",
     ]);
   });
 
-  it("groups Negotiation and Closing as Pending, then Closed, Done and Lost (FLOW-380)", () => {
+  it("groups Negotiation and Closing as Pending, then Closed, Done and Lost", () => {
     for (const status of ["negotiation", "closing"])
       expect(calendarStatusGroup(status), status).toBe("pending");
     expect(calendarGroupStatuses.pending).toEqual(["negotiation", "closing"]);
     expect(calendarStatusGroup("closed")).toBe("confirmed");
     expect(calendarStatusGroup("preparation")).toBeNull();
-    // FLOW-692 AC5: a link or saved view with the old Prep group shows Closed (the confirmed group).
+    // A link or saved view with the old Prep group shows Closed (the confirmed group).
     expect(calendarFilterFromParams(new URLSearchParams("status=preparation,done")).status).toEqual(["confirmed", "done"]);
     expect(calendarFilterSchema.parse({ status: ["preparation", "confirmed"] }).status).toEqual(["confirmed"]);
     expect(calendarStatusGroup("finished")).toBe("done");
     expect(calendarStatusGroup("lost")).toBe("lost");
   });
 
-  it("leaves Inquiry to Proposal Sent out of every calendar status (FLOW-380 AC2)", () => {
+  it("leaves Inquiry to Proposal Sent out of every calendar status", () => {
     for (const status of ["inquiry", "pitching", "p_creation", "p_sent"]) {
       expect(calendarStatusGroup(status), status).toBeNull();
       expect(calendarListStatuses as readonly string[]).not.toContain(status);
@@ -348,8 +348,8 @@ describe("calendar statuses (FLOW-354, FLOW-373)", () => {
   });
 });
 
-// FLOW-66: every filter is a list; OR within a filter, AND across filters.
-describe("calendar filters (FLOW-66)", () => {
+// Every filter is a list; OR within a filter, AND across filters.
+describe("calendar filters", () => {
   const me = "c0000000-0000-4000-8000-000000000001";
   const other = "c0000000-0000-4000-8000-000000000002";
   const venue = "b0000000-0000-4000-8000-000000000001";
@@ -358,7 +358,7 @@ describe("calendar filters (FLOW-66)", () => {
   });
   const filter = (changes: Partial<ReturnType<typeof emptyCalendarFilter>>) => ({ ...emptyCalendarFilter(), ...changes });
 
-  it("shows Negotiation and Closing for Pending, then narrows to mine with Owner = me (AC1)", () => {
+  it("shows Negotiation and Closing for Pending, then narrows to mine with Owner = me", () => {
     const events = [at("negotiation", me), at("closing", other), at("closed", me)];
     const pending = filter({ status: ["pending"] });
     expect(events.filter((event) => matchesCalendarFilter(event, pending, me)).map((event) => event.status)).toEqual(["negotiation", "closing"]);
@@ -378,7 +378,7 @@ describe("calendar filters (FLOW-66)", () => {
     expect(matchesCalendarFilter(event, filter({ owner: [other] }), me)).toBe(false);
   });
 
-  it("round-trips through the address (AC2)", () => {
+  it("round-trips through the address", () => {
     const chosen = filter({ status: ["pending", "done"], type: ["Wedding"], owner: ["me", other], staff: [other], venue: [venue], layers: ["kitchen", "tasks"] });
     const params = new URLSearchParams(calendarFilterToParams(chosen));
     expect(hasCalendarFilterParams(params)).toBe(true);
@@ -396,7 +396,7 @@ describe("calendar filters (FLOW-66)", () => {
     expect(hasCalendarFilterParams(new URLSearchParams("date=2026-11-01"))).toBe(false);
   });
 
-  it("shows internal events by default and hides them with Internal events hidden (FLOW-776)", () => {
+  it("shows internal events by default and hides them with Internal events hidden", () => {
     const internal = { ...at("closed", me), internal: true };
     const plain = at("closed", me);
     expect(matchesCalendarFilter(internal, emptyCalendarFilter(), me)).toBe(true);
@@ -409,16 +409,16 @@ describe("calendar filters (FLOW-66)", () => {
     expect(calendarFilterFromParams(new URLSearchParams("")).internal).toBe("shown");
   });
 
-  it("starts the kitchen with its menus and everyone with their tasks (AC3)", () => {
+  it("starts the kitchen with its menus and everyone with their tasks", () => {
     expect(builtInCalendarView("kitchen_staff").layers).toEqual(["kitchen", "tasks"]);
     expect(builtInCalendarView("kitchen_lead").layers).toEqual(["kitchen", "tasks"]);
     expect(builtInCalendarView("salesperson").layers).toEqual(["tasks"]);
   });
 });
 
-// FLOW-613: 4:3 month cells (square before, FLOW-412) show what fits, then
+// 4:3 month cells (square before) show what fits, then
 // "+N more"; Week and Day show every entry in their time grid.
-describe("the month grid's 4:3 cells (FLOW-613)", () => {
+describe("the month grid's 4:3 cells", () => {
   it("fits more entries in taller cells and always at least one", () => {
     expect(entriesThatFit(40)).toBe(1);
     expect(entriesThatFit(150)).toBe(5);
@@ -430,7 +430,7 @@ describe("the month grid's 4:3 cells (FLOW-613)", () => {
     expect(monthCellHeight(200)).toBe(150);
   });
 
-  it("limits entries in Month only (AC3, AC4)", () => {
+  it("limits entries in Month only", () => {
     // A 1120 px grid: 160 px columns, 120 px cells.
     expect(maxEntries("month", 1120)).toBe(entriesThatFit(120));
     expect(maxEntries("month", 1120)).toBeLessThan(entriesThatFit(160));
@@ -440,8 +440,8 @@ describe("the month grid's 4:3 cells (FLOW-613)", () => {
   });
 });
 
-// FLOW-437: hovering an entry shows its full name and time.
-describe("an entry's hover text (FLOW-437)", () => {
+// Hovering an entry shows its full name and time.
+describe("an entry's hover text", () => {
   it("is the full name, then the start and end in New York time", () => {
     expect(
       entryTooltip({ title: "A very long anniversary dinner name", allDay: false, startStr: "2026-09-17T17:00:00Z", endStr: "2026-09-17T22:00:00Z" }),

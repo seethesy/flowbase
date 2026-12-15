@@ -10,7 +10,7 @@ import { userDeliverySchema } from "../../../shared/users";
 import { signedInUser } from "../auth-fixture";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Staffing › Staff directory (FLOW-727): Invite staff is the main button, Add
+// Staffing › Staff directory: Invite staff is the main button, Add
 // without an account sits in its More menu, and Positions shows what someone is
 // scheduled as when their profile has no positions.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
@@ -18,7 +18,7 @@ const gala = "c4100000-0000-4000-8000-0000000000e1";
 const today = utcToBusinessTime(new Date()).date;
 const on = (time: string) => businessTimeToUtc(addLocalDays(today, 3), time);
 
-test("AC1: Invite staff sends an invite from the directory; More holds Add without an account", async ({ page }) => {
+test("Invite staff sends an invite from the directory; More holds Add without an account", async ({ page }) => {
   // Invitation delivery depends on Supabase mail, so the invite call is answered here.
   let sent: unknown = null;
   await page.route("**/api/admin/users", async (route) => {
@@ -47,7 +47,7 @@ test("AC1: Invite staff sends an invite from the directory; More holds Add witho
   await expectNoCrowding(page.getByRole("button", { name: "Invite staff" }).locator(".."));
 });
 
-test("AC2: someone scheduled as a Server with no profile positions shows Server in Positions", async ({ page }) => {
+test("someone scheduled as a Server with no profile positions shows Server in Positions", async ({ page }) => {
   await browserDb(async (db) => {
     await db.update(s.users).set({ positions: [] }).where(eq(s.users.id, staffUser.id));
     await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on("17:00"), status: "closed" });

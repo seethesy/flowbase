@@ -4,7 +4,7 @@
 //   node scripts/backup-run.mjs expected
 //     Prints "<tables> <migrations>": the public tables in the committed Drizzle
 //     snapshot and the migrations in drizzle/meta/_journal.json of this checkout,
-//     which the restore check compares the restored dump with (FLOW-652).
+//     which the restore check compares the restored dump with.
 //   node scripts/backup-run.mjs report
 //     Posts this run to Flowbase (POST /api/ingest/backup-runs) from the RUN_*
 //     variables backup.sh sets. Never fails the backup: a missing setting or a
@@ -52,7 +52,7 @@ export function reportBody(env, now = new Date()) {
 export async function sendReport(env, fetcher = fetch) {
   const token = env.INGEST_TOKEN_BACKUP?.trim();
   if (!token) return "INGEST_TOKEN_BACKUP is not set; this run was not reported to Flowbase.";
-  // The production address (FLOW-638) unless FLOWBASE_URL overrides it.
+  // The production address unless FLOWBASE_URL overrides it.
   const base = (env.FLOWBASE_URL?.trim() || "https://acecrm.cloud").replace(/\/+$/, "");
   try {
     const response = await fetcher(`${base}/api/ingest/backup-runs`, {

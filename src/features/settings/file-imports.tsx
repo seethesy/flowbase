@@ -46,17 +46,17 @@ import { date as eventDay } from "../events/event-format";
 import "../inventory/inventory.css";
 import "./imports.css";
 
-// Bulk file imports on Settings › Imports (FLOW-403), Admin only: many proposal
+// Bulk file imports on Settings › Imports, Admin only: many proposal
 // files or many BEO files at once. Each file is read in the browser (Word, or a
-// PDF through the PDF layout reader, FLOW-508) and matched to its event from its
+// PDF through the PDF layout reader) and matched to its event from its
 // name ("Luana_ Holiday Party 12.5.docx") and, failing that, its text; a review
 // lists every file with its event (searchable, or Skip) and the fields read
-// from it. FLOW-511: a file whose event isn't in Flowbase defaults to "Create
+// from it. A file whose event isn't in Flowbase defaults to "Create
 // new lead", its details filled from the file and editable; it needs a title
-// and a date. Every file must be matched, created or skipped before Confirm
-// (AC3). Nothing is stored until then; Confirm goes through the usual upload and
+// and a date. Every file must be matched, created or skipped before Confirm.
+// Nothing is stored until then; Confirm goes through the usual upload and
 // import paths (and saves a proposal's reviewed mapping), and a summary lists
-// each file's outcome, downloadable as CSV (AC4).
+// each file's outcome, downloadable as CSV.
 
 const SKIP = "skip";
 const NEW = "new";
@@ -68,7 +68,7 @@ function useAllEvents() {
 
 const eventText = (event: FlowEvent) => `${event.title} · ${eventDay(event.date)}`;
 
-// The searchable event choice of a row: an event, Create new lead (FLOW-511), or Skip.
+// The searchable event choice of a row: an event, Create new lead, or Skip.
 type Choice = { eventId: string | null; skip: boolean; createNew: boolean };
 function EventChoice({ label, events, eventId, skip, createNew, onChange }: {
   label: string;
@@ -96,7 +96,7 @@ function EventChoice({ label, events, eventId, skip, createNew, onChange }: {
   );
 }
 
-// FLOW-511: how reading a file went, and how many of the expected fields it gave.
+// How reading a file went, and how many of the expected fields it gave.
 type ReadStatus = "reading" | "read" | "unreadable";
 function ReadNote({ status, found, expected }: { status: ReadStatus; found: number; expected: number }) {
   if (status === "reading") return <small role="status" className="muted"><T id="imports.files.status-reading">Reading…</T></small>;
@@ -104,7 +104,7 @@ function ReadNote({ status, found, expected }: { status: ReadStatus; found: numb
   return <small className="muted"><T id="imports.files.status-read" values={{ found, expected }}>{"Read ({found} of {expected} fields found)"}</T></small>;
 }
 
-// FLOW-511: a new lead's details, read from the file and editable before Confirm.
+// A new lead's details, read from the file and editable before Confirm.
 const leadFields: [keyof NewLeadDraft, string][] = [
   ["title", "Title"], ["client", "Client"], ["phone", "Phone"], ["email", "Email"], ["date", "Date"],
   ["startTime", "Start time"], ["endTime", "End time"], ["guests", "Guests"], ["address", "Location"], ["eventType", "Event type"],
@@ -160,7 +160,7 @@ function FilePicker({ label, onFiles, busy }: { label: string; onFiles: (files: 
   );
 }
 
-// AC4: every file's outcome, and the same as a CSV file.
+// Every file's outcome, and the same as a CSV file.
 function OutcomeSummary({ outcomes, name }: { outcomes: FileOutcome[]; name: string }) {
   const counts = useMemo(() => {
     const count = (outcome: FileOutcome["outcome"]) => outcomes.filter((row) => row.outcome === outcome).length;
@@ -223,12 +223,12 @@ function Page({ title, subtitle, children }: { title: ReactNode; subtitle: React
 const blockText = (blocks: { text: string; rows?: string[][] }[]) => blocks.map((block) => [block.text, ...(block.rows ?? []).flat()].join(" ")).join("\n");
 const unmatchedMessage = "Choose the event for every file, or skip it, before importing.";
 const newLeadMessage = "Give every new lead a title and a date before importing.";
-// The venues Flowbase knows, so a file's location can name one (FLOW-509).
+// The venues Flowbase knows, so a file's location can name one.
 const loadVenues = () => allPages((cursor) => venuesApi.list({}, cursor)).then((rows) => rows.map((venue) => venue.name)).catch(() => [] as string[]);
 
 // ---------- Proposals ----------
 
-// The fields a proposal file is expected to give (FLOW-511's "found vs expected").
+// The fields a proposal file is expected to give (the import's "found vs expected").
 const proposalExpected = ["client", "phone", "email", "eventDate", "startTime", "endTime", "guestCount", "address", "eventType"] as const;
 const PENDING_VERSION = "00000000-0000-4000-8000-000000000000";
 
@@ -240,10 +240,10 @@ type ProposalRow = {
   eventId: string | null;
   how: How;
   skip: boolean;
-  // FLOW-511: no event matched, so Confirm creates one from `lead`.
+  // No event matched, so Confirm creates one from `lead`.
   createNew: boolean;
   lead: NewLeadDraft;
-  // "" takes the event's status (A1).
+  // "" takes the event's status.
   stage: ProposalStage | "";
   // add: a version on the event's proposal (or the one this import made);
   // new: a proposal of its own.
@@ -261,7 +261,7 @@ function proposalFound(mapping: ProposalMapping | null) {
   return proposalExpected.filter((key) => key === "address" ? mapping.fields.address || mapping.fields.venue : mapping.fields[key]).length + (mapping.totalCents !== null ? 1 : 0);
 }
 
-// A new lead's details from what the proposal file says (FLOW-511).
+// A new lead's details from what the proposal file says.
 export function leadFromProposal(mapping: ProposalMapping | null, hintTitle: string, blocks: ProposalBlock[]): NewLeadDraft {
   const value = (key: string) => mapping?.fields[key]?.value ?? "";
   const heading = blocks.find((block) => block.kind === "heading")?.text ?? "";
@@ -544,8 +544,8 @@ function beoFound(draft: BeoImportDraft | null) {
   if (!draft) return 0;
   return beoExpected.filter((key) => draft.summary[key]).length + (draft.menu.length ? 1 : 0) + (draft.schedule.length ? 1 : 0);
 }
-// A new lead's details from what the BEO says (FLOW-511). Its contacts aren't
-// the client (FLOW-510), so the client's phone and email start empty.
+// A new lead's details from what the BEO says. Its contacts aren't
+// the client, so the client's phone and email start empty.
 export function leadFromBeo(draft: BeoImportDraft | null, hintTitle: string): NewLeadDraft {
   const summary = draft ? eventFromSummary(draft) : null;
   return {
@@ -648,7 +648,7 @@ function BeoFileImportPage() {
       if (row.skip) { done.push({ ...base, outcome: "skipped", detail: "Skipped in the review." }); continue; }
       if (row.readError || !row.review) { done.push({ ...base, outcome: "failed", detail: row.readError || "The file couldn't be read." }); continue; }
       if (row.createNew) {
-        // FLOW-511/692: the record starts at Closed, with the client read from the file.
+        // The record starts at Closed, with the client read from the file.
         const input = leadInput(row.lead);
         try {
           const result = await beoApi.importFile({

@@ -94,7 +94,7 @@ export async function mockBrowserAuth(
 }
 
 export const databaseTest = base.extend<{ database: void; contracts: void; openCards: boolean; cardFolds: void }>({
-  // Folding cards (FLOW-347, FLOW-350): many event cards start folded. Specs of
+  // Folding cards: many event cards start folded. Specs of
   // other features see every card open unless they fold one themselves; specs
   // of the folding defaults set `test.use({ openCards: false })`.
   openCards: [true, { option: true }],
@@ -133,7 +133,7 @@ export const databaseTest = base.extend<{ database: void; contracts: void; openC
           const response = await route.fetch({ timeout: 10_000 });
           if (response.status() !== 204) {
             const url = new URL(request.url());
-            // A card asks for some of a record's fields (fields=, FLOW-253): the
+            // A card asks for some of a record's fields (fields=): the
             // answer is a row or rows holding only those fields.
             const projected = response.status() < 400 && url.searchParams.has("fields");
             const rows = z.object({ id: z.string() }).passthrough();

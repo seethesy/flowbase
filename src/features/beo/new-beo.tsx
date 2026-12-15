@@ -8,8 +8,8 @@ import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
 
-// New BEO on the BEOs tab (FLOW-336): pick an event without a live BEO and
-// generate it as the event's BEO page does (Generate BEO, FLOW-143), then open it.
+// New BEO on the BEOs tab: pick an event without a live BEO and
+// generate it as the event's BEO page does (Generate BEO), then open it.
 // Events that already have one are listed but can't be picked.
 export function NewBeoButton() {
   const [open, setOpen] = useState(false);

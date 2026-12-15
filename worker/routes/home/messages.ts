@@ -41,7 +41,7 @@ import {
 } from "../../records/home/messages";
 
 
-// Messages (FLOW-802..804), mounted at /api/messages. Every signed-in user may
+// Messages, mounted at /api/messages. Every signed-in user may
 // message any other; the record functions check who is in each conversation.
 // A write pings the conversation's members on their own Realtime topics after
 // the response (the general "changed" ping skips /api/messages, see

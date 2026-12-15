@@ -5,7 +5,7 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-493: Regenerate brings the Drinks card's items (Bar Pull List) and the
+// Regenerate brings the Drinks card's items (Bar Pull List) and the
 // associated items of the menu and the drinks (Rental Pull List). Synthetic
 // names only.
 const master = (item: string, subitem = "") => ({
@@ -16,7 +16,7 @@ const row = (item: string, subitem: string | null, extra: object = {}) => ({
   item, subitem, quantity: 1, basis: "event" as const, perGuests: null, countOnce: false, buffer: { mode: "none" as const }, ...extra,
 });
 
-test("regenerating adds drinks and associated items, asks for a Subitem and offers to show a hidden list (AC1, AC4, AC6)", async ({ page }) => {
+test("regenerating adds drinks and associated items, asks for a Subitem and offers to show a hidden list", async ({ page }) => {
   const red = consumable("Synthetic house red", { subtype: "bar", unit: "each", onHand: 40 });
   const stemless = master("Wine Glass", "Stemless");
   const six = master("Chafing Dish", "6 foot");
@@ -43,9 +43,9 @@ test("regenerating adds drinks and associated items, asks for a Subitem and offe
   await expect(rental.getByRole("region", { name: "Regeneration preview" })).toContainText("Wine Glass – Stemless");
   await rental.getByRole("region", { name: "Regeneration preview" }).getByRole("button", { name: "Regenerate", exact: true }).click();
 
-  // AC1: 18 bottles × 5 glasses + 20% = 108.
+  // 18 bottles × 5 glasses + 20% = 108.
   await expect(rental.getByLabel("Quantity of Wine Glass – Stemless")).toHaveValue("108");
-  // AC6: the drink went to the Bar Pull List, hidden on this event.
+  // The drink went to the Bar Pull List, hidden on this event.
   const notice = rental.getByRole("status").filter({ hasText: "hidden on this event" });
   await expect(notice).toHaveText(/1 line added to Bar Pull List \(hidden on this event\)/);
   await notice.getByRole("button", { name: "Show" }).click();
@@ -53,7 +53,7 @@ test("regenerating adds drinks and associated items, asks for a Subitem and offe
   await expect(bar.getByRole("heading", { name: "Bar Pull List" })).toBeVisible();
   await expect(bar.getByLabel("Quantity of Synthetic house red")).toHaveValue("18");
 
-  // AC4: Each event picks: a warning until a Subitem is picked in the ⋯ menu,
+  // Each event picks: a warning until a Subitem is picked in the ⋯ menu,
   // and the pick stays on Regenerate.
   await expect(rental.locator(".pull-lines > li", { hasText: "Chafing Dish" }).locator('[data-warning="subitem"]')).toHaveCount(1);
   await rental.getByRole("button", { name: "More for Chafing Dish" }).click();

@@ -7,7 +7,7 @@ import * as s from "../../../worker/db/schema";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Leads › BEOs (FLOW-265 AC4).
+// Leads › BEOs.
 test("lists BEOs with working filters", async ({ page }) => {
   const event = { ...fallGala(), date: addLocalDays(utcToBusinessTime(new Date()).date, 10) };
   await seedRecords({ clients: [juniper()], events: [event] });
@@ -19,7 +19,7 @@ test("lists BEOs with working filters", async ({ page }) => {
   const row = page.getByRole("row", { name: /Fall gala/ });
   await expect(row).toContainText("Approved");
 
-  // FLOW-586 AC2: Status picks any number; two read "Status · 2" and show either.
+  // Status picks any number; two read "Status · 2" and show either.
   const status = page.getByRole("combobox", { name: "Status", exact: true });
   await choose(status, ["draft"]);
   await expect(page.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
@@ -32,7 +32,7 @@ test("lists BEOs with working filters", async ({ page }) => {
   await expect(row).toBeVisible();
 });
 
-// FLOW-744 AC1: Leads › BEOs, Events › BEOs and Documents › BEOs show the one
+// Leads › BEOs, Events › BEOs and Documents › BEOs show the one
 // BEO list: the same columns, filters and actions, and a row opens the BEO page.
 test("the three BEOs tabs show the same list, columns and actions", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -64,7 +64,7 @@ test("the three BEOs tabs show the same list, columns and actions", async ({ pag
   await expect(page).toHaveURL(new RegExp(`#/events/${event.id}/beo/${beo.id}$`));
 });
 
-// FLOW-288: select BEOs, Delete skips the approved one with its reason, and
+// Select BEOs, Delete skips the approved one with its reason, and
 // Ctrl+Z brings the deleted one back.
 test("deletes BEOs that aren't approved, and Ctrl+Z restores them", async ({ page }) => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
@@ -83,7 +83,7 @@ test("deletes BEOs that aren't approved, and Ctrl+Z restores them", async ({ pag
   await expect(draftRow).toBeVisible();
   await expect(signedRow).toBeVisible();
 
-  // FLOW-614: Ctrl-click opens a row in a new tab here, so Shift-click selects.
+  // Ctrl-click opens a row in a new tab here, so Shift-click selects.
   await draftRow.getByRole("cell").nth(1).click({ modifiers: ["Shift"] });
   await signedRow.getByRole("cell").nth(1).click({ modifiers: ["Shift"] });
   const bar = page.getByRole("region", { name: "Selected rows" });
@@ -101,10 +101,10 @@ test("deletes BEOs that aren't approved, and Ctrl+Z restores them", async ({ pag
   await expect(draftRow).toContainText("Draft");
 });
 
-// FLOW-614: a BEO row opens the BEO page (no side preview), Ctrl or
+// A BEO row opens the BEO page (no side preview), Ctrl or
 // middle-click opens a new tab, and Back restores the list's filters, sort
 // and scroll.
-test("a BEO row opens the BEO page and Back restores filters, sort and scroll (FLOW-614 AC2-AC4)", async ({ page, isMobile }) => {
+test("a BEO row opens the BEO page and Back restores filters, sort and scroll", async ({ page, isMobile }) => {
   test.skip(isMobile, "Modifier clicks and the editor are desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
@@ -120,7 +120,7 @@ test("a BEO row opens the BEO page and Back restores filters, sort and scroll (F
   }))).returning());
   const beoOf = (title: string) => beos.find((beo) => beo.eventId === events.find((event) => event.title === title)!.id)!;
   await page.goto("/#/beos");
-  // FLOW-733: the hint is the table's info tip, its text shown on hover.
+  // The hint is the table's info tip, its text shown on hover.
   await page.getByRole("button", { name: "About this table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
@@ -135,7 +135,7 @@ test("a BEO row opens the BEO page and Back restores filters, sort and scroll (F
   await target.scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 200);
 
-  // AC3: Ctrl-click and a middle-click open a new tab and leave the list.
+  // Ctrl-click and a middle-click open a new tab and leave the list.
   for (const click of [{ modifiers: ["ControlOrMeta" as const] }, { button: "middle" as const }]) {
     const opened = page.context().waitForEvent("page");
     await target.getByRole("cell").nth(3).click(click);
@@ -145,7 +145,7 @@ test("a BEO row opens the BEO page and Back restores filters, sort and scroll (F
   }
   await expect(page).toHaveURL(/#\/beos$/);
 
-  // AC2: a click opens the BEO page; AC4: Back restores the list.
+  // A click opens the BEO page; Back restores the list.
   // (The clicks above can scroll the page: measure where it is now, once the
   // position is saved.)
   await target.getByRole("cell").nth(3).scrollIntoViewIfNeeded();

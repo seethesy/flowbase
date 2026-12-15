@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 import { describe, it } from "vitest";
 import liveCopy from "../../scripts/eslint-live-copy.mjs";
 
-// The lint guard (FLOW-244): unwrapped screen text fails, wrapped text passes.
+// The lint guard: unwrapped screen text fails, wrapped text passes.
 RuleTester.describe = describe;
 RuleTester.it = it;
 RuleTester.itOnly = it.only;

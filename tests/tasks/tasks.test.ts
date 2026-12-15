@@ -26,8 +26,8 @@ it("lets any listed manager manage a task", () => {
   expect(mayManageTask(actor("other"), task)).toBe(false);
 });
 
-// The pure rules behind the task dashboard (FLOW-61), saved views (FLOW-59) and
-// task templates (FLOW-62). Times are New York business time.
+// The pure rules behind the task dashboard, saved views and
+// task templates. Times are New York business time.
 
 describe("dueBucket", () => {
   // 10:00 EDT on Oct 29, 2026.
@@ -42,7 +42,7 @@ describe("dueBucket", () => {
   });
 });
 
-describe("templateDueAt (FLOW-62 AC1)", () => {
+describe("templateDueAt", () => {
   // Sept 17, 2026 at 6:00 PM EDT.
   const event = new Date("2026-09-17T22:00:00.000Z");
   it("uses the event's start time when the item has none", () => {
@@ -75,7 +75,7 @@ describe("templateDueAt (FLOW-62 AC1)", () => {
 });
 
 describe("offsetLabel", () => {
-  it("reads like the ticket's examples", () => {
+  it("reads like the examples", () => {
     expect(offsetLabel({ offsetDays: -14, time: null })).toBe("T-14 days");
     expect(offsetLabel({ offsetDays: -1, time: "16:00" })).toBe("Day before 4:00 PM");
     expect(offsetLabel({ offsetDays: 0, time: "00:15" })).toBe("Event day 12:15 AM");

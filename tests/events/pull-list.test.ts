@@ -17,8 +17,8 @@ import {
 
 const itemId = "e0000000-0000-4000-8000-000000000378";
 
-// FLOW-378: a pull line is an Inventory List item or a free-text name.
-describe("pull line input (FLOW-378)", () => {
+// A pull line is an Inventory List item or a free-text name.
+describe("pull line input", () => {
   it("takes an inventory item", () => {
     expect(pullLineInputSchema.safeParse({ list: "misc", itemId }).success).toBe(true);
   });
@@ -33,8 +33,8 @@ describe("pull line input (FLOW-378)", () => {
   });
 });
 
-// FLOW-489: three lists, each its own card, with pullers per list.
-describe("pull lists (FLOW-489)", () => {
+// Three lists, each its own card, with pullers per list.
+describe("pull lists", () => {
   it("takes a line only on Rental, Bar or Misc", () => {
     expect(pullLineInputSchema.safeParse({ list: "bar", name: "Ice bin" }).success).toBe(true);
     expect(pullLineInputSchema.safeParse({ list: "decor", name: "Ice bin" }).success).toBe(false);
@@ -53,8 +53,8 @@ describe("pull lists (FLOW-489)", () => {
   });
 });
 
-// FLOW-478: the card's search, check and add-row suggestions.
-describe("pull list card (FLOW-478)", () => {
+// The card's search, check and add-row suggestions.
+describe("pull list card", () => {
   const lines = [{ name: "Chafing dish", notes: "" }, { name: "Sheet pan", notes: "for the chafer" }, { name: "Vase", notes: "" }];
 
   it("filters lines by item name or notes, case-insensitive", () => {
@@ -68,7 +68,7 @@ describe("pull list card (FLOW-478)", () => {
     expect(searchPullLines(lines, "   ")).toBe(lines);
   });
 
-  it("checks a line to Pulled and unchecks it to To pull; Loaded and Returned show checked (Q11 = A)", () => {
+  it("checks a line to Pulled and unchecks it to To pull; Loaded and Returned show checked", () => {
     expect(isPullLineChecked("to_pull")).toBe(false);
     expect(["pulled", "loaded", "returned"].every((s) => isPullLineChecked(s as never))).toBe(true);
     expect(toggledPullStatus("to_pull")).toBe("pulled");
@@ -85,9 +85,9 @@ describe("pull list card (FLOW-478)", () => {
   });
 });
 
-// FLOW-670: a line's edit or check answers with that line; the browser puts it
+// A line's edit or check answers with that line; the browser puts it
 // into the list it shows and works out the list's flags the way the API does.
-describe("withPullLine (FLOW-670)", () => {
+describe("withPullLine", () => {
   const line = (id: string, name: string, list: "rental" | "bar" | "misc", extra: Partial<PullLine> = {}): PullLine => ({
     id, truckId: null, list, itemId: null, name, sectionId: null, sectionName: null, quantity: 1, tbd: false, notes: "",
     unload: "", status: "to_pull", setupDay: false, generated: false, edited: false, addedBy: null, statusBy: null,

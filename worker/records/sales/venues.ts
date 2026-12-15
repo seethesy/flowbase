@@ -18,7 +18,7 @@ import { keyset, type Page, type PageRequest } from "../core/paging";
 import { syncChildren } from "../core/sync";
 import { notDeleted } from "../settings/deleted";
 
-// Venues (FLOW-54) are shared reference data every signed-in user can read. Venue
+// Venues are shared reference data every signed-in user can read. Venue
 // contacts are FT+ only: hidden from part-time users, who also can't change them.
 type VenueRow = typeof venues.$inferSelect;
 type VenueInput = z.output<typeof venueInputSchema>;
@@ -84,7 +84,7 @@ export async function listVenues(
     ],
     page,
   );
-  // Search matches the name or the address, as the Venues screen did (FLOW-179).
+  // Search matches the name or the address, as the Venues screen did.
   const term = filter.search ? `%${filter.search}%` : undefined;
   const rows = await db
     .select()
@@ -116,7 +116,7 @@ export async function getVenue(db: Db, actor: Actor, id: string) {
   return venue;
 }
 
-// The venue as an audit snapshot (FLOW-41): every field, whoever is writing.
+// The venue as an audit snapshot: every field, whoever is writing.
 async function venueSnapshot(db: DbLike, id: string) {
   const [venue] = await toVenues(db, fullView, [await findVenue(db, id)]);
   return venue;
@@ -242,7 +242,7 @@ export async function updateVenue(
   input: VenueInput & Partial<Version>,
 ): Promise<Venue> {
   await db.transaction(async (tx) => {
-    // Version-checked against the row, locked until this save commits (FLOW-186).
+    // Version-checked against the row, locked until this save commits.
     const [current] = await tx
       .select({ updatedAt: venues.updatedAt })
       .from(venues)
@@ -268,7 +268,7 @@ export async function updateVenue(
   return getVenue(db, actor, id);
 }
 
-// Venue archive and restore emit venue.archived / venue.restored (FLOW-192 R09).
+// Venue archive and restore emit venue.archived / venue.restored.
 export async function setVenueArchived(
   db: Db,
   actor: Actor,

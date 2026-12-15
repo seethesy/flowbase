@@ -2,7 +2,7 @@ import type { ImportField, ImportRow } from "./imports";
 import type { ImportNote } from "./import-inventory";
 import { allergenLabels } from "./inventory";
 
-// Row parsing for the Recipes importer (FLOW-99): the recipe book's Menu tab,
+// Row parsing for the Recipes importer: the recipe book's Menu tab,
 // one dish per row. Pure, so the browser, the Worker and the tests share it.
 // Flowbase is public (ADR-27): nothing here or in the tests holds a dish of the
 // real sheet.
@@ -56,7 +56,7 @@ export function splitIngredients(text: string): IngredientLine[] {
   }).filter((line) => line.name);
 }
 
-// ---- Allergens (A2) ----
+// ---- Allergens ----
 
 // Dairy → Milk, Gluten → Wheat, the rest by name; "None (top 9)" → none. A
 // bracketed condition still sets the tag (over-warning is safer), and the value
@@ -127,7 +127,7 @@ const menuCategory = (category: string, subcategory: string) => (subcategory ? `
 // Trims every value; fills Category and Subcategory down a group (the
 // Subcategory resets when the Category changes); reads column G as the method
 // when no column is mapped to it; skips rows with no dish name (blank rows, the
-// dots of column C); and marks dishes whose name repeats (A3) with the group's
+// dots of column C); and marks dishes whose name repeats with the group's
 // rows, whether their ingredients match, and the first row's menu category.
 export function recipeRows(rows: Cells[]): { rows: Cells[]; notes: ImportNote[] } {
   const notes: ImportNote[] = [];
@@ -195,7 +195,7 @@ export type RecipeImportRow = {
   unmappedAllergens: string[];
   steps: string[];
   finishingNote: string;
-  // A3: set when the name repeats in the file.
+  // Set when the name repeats in the file.
   duplicate: null | {
     first: boolean;
     sameIngredients: boolean;
@@ -210,7 +210,7 @@ export type RecipeImportRow = {
 
 export function parseRecipeRow(values: Record<string, string>): { row: RecipeImportRow } | { errors: string[] } {
   // A merged duplicate imports as its group's first row, so every row of the
-  // group writes the same dish and a re-run changes nothing (AC4).
+  // group writes the same dish and a re-run changes nothing.
   const duplicate = values[DUP.first] ? {
     first: values[DUP.first] === "yes",
     sameIngredients: values[DUP.same] === "yes",
@@ -258,7 +258,7 @@ export function parseRecipeRow(values: Record<string, string>): { row: RecipeImp
   };
 }
 
-// A3: one dish in both categories, or a second dish named for its category.
+// One dish in both categories, or a second dish named for its category.
 export const resolvedDuplicate = (row: RecipeImportRow): DuplicateChoice | null =>
   row.duplicate ? (row.duplicate.choice ?? (row.duplicate.sameIngredients ? "merge" : "separate")) : null;
 export const importedRecipeName = (row: RecipeImportRow) =>
@@ -270,7 +270,7 @@ export const recipeExternalKey = (row: RecipeImportRow) =>
     ? `${normalName(row.name)}|${normalName(row.category)}`
     : normalName(row.name);
 
-// FLOW-426: the other menu categories of a merged dish (A3 option A), as
+// The other menu categories of a merged dish , as
 // category and subcategory pairs, in file order.
 export function importedOtherCategories(row: RecipeImportRow): { category: string; subcategory: string }[] {
   if (!row.duplicate || resolvedDuplicate(row) !== "merge" || !row.duplicate.otherCategories) return [];
@@ -286,10 +286,10 @@ export function importedOtherCategories(row: RecipeImportRow): { category: strin
   });
 }
 
-// FLOW-426: the allergen note, from the file's conditional allergens (A2).
+// The allergen note, from the file's conditional allergens.
 export const importedAllergenNote = (row: RecipeImportRow) => row.allergenNotes.join("; ").slice(0, 1000);
 
-// Before FLOW-426 the import wrote the subcategory, the other menu categories and
+// Older imports wrote the subcategory, the other menu categories and
 // the allergen note into the description. Those lines are dropped now that each
 // has its own field; anything else in the description stays.
 const stopgapLine = /^(Subcategory|Also on the menu under|Allergen note): /;

@@ -1,12 +1,12 @@
 import type { Page } from "@playwright/test";
 import type { CollectedLead, CollectorRunStatus } from "../../shared/collector.ts";
 
-// The lead collector framework (FLOW-102, ADR-14). Each lead site is a module with
-// this interface (FLOW-103 to FLOW-106 add Bark, Perfect Venue, WeddingPro and
+// The lead collector framework (ADR-14). Each lead site is a module with
+// this interface (add Bark, Perfect Venue, WeddingPro and
 // Eventective); the framework drives them one page at a time and posts what they
 // read to the Worker.
 
-// A lead as a module reads it: the normalized lead fields (F-09-01) without
+// A lead as a module reads it: the normalized lead fields without
 // the record id and source, which the framework fills in. A module may return
 // the detail page's sourceLeadId when the list exposes only an in-page row.
 export type ReadLead = Omit<CollectedLead, "sourceRecordId" | "site" | "source">;

@@ -14,7 +14,7 @@ import { CHANGED_EVENT, CHANGES_CHANNEL, POLL_FALLBACK_MS, type ChangeArea } fro
 import { affectedBy, markStale } from "../../src/app/queryAreas";
 import { queryClient } from "../../src/app/queryClient";
 
-// FLOW-206: one shared "changed" ping subscription (ADR-11) makes visible
+// One shared "changed" ping subscription (ADR-11) makes visible
 // screens refetch through the API; a 30-second poll covers Realtime outages.
 let visibility: DocumentVisibilityState = "visible";
 const setVisibility = (state: DocumentVisibilityState) => {
@@ -227,8 +227,8 @@ it("keeps showing data when a refetch fails for another reason", async () => {
   expect(hook.result.current.data).toBe("Loaded");
 });
 
-// FLOW-304: a ping refetches only the screens its areas cover.
-it("refetches only the screens a ping's areas cover (AC1)", async () => {
+// A ping refetches only the screens its areas cover.
+it("refetches only the screens a ping's areas cover", async () => {
   const { state, transport } = fakeTransport();
   const stop = startLiveUpdates(transport);
   const leads = screen("leads", "inbox");
@@ -258,7 +258,7 @@ it("refetches only the screens a ping's areas cover (AC1)", async () => {
   stop();
 });
 
-it("refetches everything for a ping without areas (AC4)", async () => {
+it("refetches everything for a ping without areas", async () => {
   const { state, transport } = fakeTransport();
   const stop = startLiveUpdates(transport);
   const leads = screen("leads");
@@ -273,7 +273,7 @@ it("refetches everything for a ping without areas (AC4)", async () => {
   stop();
 });
 
-it("reuses a screen's data for 30 seconds unless a ping covers it (AC5)", async () => {
+it("reuses a screen's data for 30 seconds unless a ping covers it", async () => {
   const { state, transport } = fakeTransport();
   const stop = startLiveUpdates(transport);
   act(() => state.connect(true));
@@ -309,7 +309,7 @@ it("reuses a screen's data for 30 seconds unless a ping covers it (AC5)", async 
   stop();
 });
 
-it("tells listeners which areas changed, so a session re-reads only what they cover (AC3)", async () => {
+it("tells listeners which areas changed, so a session re-reads only what they cover", async () => {
   const { state, transport } = fakeTransport();
   const stop = startLiveUpdates(transport);
   act(() => state.connect(true));
@@ -342,7 +342,7 @@ it("maps query keys to areas, refetching unknown keys on any change", () => {
   expect(affectedBy(["layout-card", "leads", "card-1", "/api/leads"], ["kitchen"])).toBe(false);
 });
 
-// FLOW-644: the changes channel is private, so the socket takes the session's
+// The changes channel is private, so the socket takes the session's
 // access token before joining, and a refused join leaves polling on.
 function fakeSupabase(subscribeStatus: string) {
   const order: string[] = [];
@@ -369,7 +369,7 @@ function fakeSupabase(subscribeStatus: string) {
   return { client: client as unknown as SupabaseClient, raw: client, order, ping: (message: unknown) => ping?.(message) };
 }
 
-it("joins the private changes channel with the session's token (FLOW-644 AC1)", async () => {
+it("joins the private changes channel with the session's token", async () => {
   const fake = fakeSupabase("SUBSCRIBED");
   const onPing = vi.fn();
   const onConnected = vi.fn();
@@ -384,7 +384,7 @@ it("joins the private changes channel with the session's token (FLOW-644 AC1)", 
   expect(onConnected).toHaveBeenLastCalledWith(false);
 });
 
-it("reports a refused join as not connected, so screens keep polling (FLOW-644 AC3, AC4)", async () => {
+it("reports a refused join as not connected, so screens keep polling", async () => {
   const fake = fakeSupabase("CHANNEL_ERROR");
   const onConnected = vi.fn();
   const stop = supabaseTransport(fake.client)({ onPing: vi.fn(), onConnected });
@@ -402,7 +402,7 @@ it("never joins when stopped before the token is set", async () => {
   expect(fake.raw.channel).not.toHaveBeenCalled();
 });
 
-// FLOW-669: a write's own ping (it names this tab) doesn't load again what the
+// A write's own ping (it names this tab) doesn't load again what the
 // screen already shows after its save; a ping from anyone else still does.
 it("skips refetching what this tab's own save already reloaded, and still refetches for other tabs", async () => {
   const { state, transport } = fakeTransport();

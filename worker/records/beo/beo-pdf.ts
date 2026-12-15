@@ -3,7 +3,7 @@ import { beoDrinkItemLine, isDrinkCourse, type BeoContent } from "../../../share
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 
 // A fixed, role-safe PDF is produced on the Worker at approval time. It uses
-// the same assembled BEO and part order as the browser print view (FLOW-361).
+// the same assembled BEO and part order as the browser print view.
 export async function renderBeoPdf(content: BeoContent): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
@@ -38,7 +38,7 @@ export async function renderBeoPdf(content: BeoContent): Promise<Uint8Array> {
   };
   const section = (title: string) => { y -= 10; line(title, true); };
   const pair = (label: string, value: unknown) => { if (value !== null && value !== undefined && value !== "") line(`${label}: ${value}`); };
-  // FLOW-361: the team's sample BEO layout, as the browser print view.
+  // The team's sample BEO layout, as the browser print view.
   const summary = content.summary;
   const range = (start: string | null | undefined, end: string | null | undefined) => (start && end ? `${formatBusinessTime(start)}-${formatBusinessTime(end)}` : "");
   const drink = (course: string) => isDrinkCourse(course);
@@ -71,7 +71,7 @@ export async function renderBeoPdf(content: BeoContent): Promise<Uint8Array> {
   section("MENU");
   pair("Leaves kitchen", formatBusinessTime(content.foodSetup.leavesKitchenTime));
   courses(false);
-  // FLOW-491: the Drinks card's packages once it is in use; left out when
+  // The Drinks card's packages once it is in use; left out when
   // Drinks is hidden on the event.
   if (content.drinks) {
     if (content.drinks.shown) {

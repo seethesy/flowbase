@@ -11,7 +11,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { Lead, LeadIntake } from "../../../shared/leads";
 
-// FLOW-417: a new lead is linked to the one client its contact matches; a
+// A new lead is linked to the one client its contact matches; a
 // person who isn't a client becomes one when their record reaches Finished.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -86,8 +86,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("match at intake (FLOW-417)", () => {
-  it("AC1: links the one client whose contact has the lead's email (any case), with that contact, in the history", async () => {
+describe("match at intake", () => {
+  it("links the one client whose contact has the lead's email (any case), with that contact, in the history", async () => {
     const known = await addClient("Maya Ortiz", { email: "MAYA@Example.com" });
     const id = await seed(intake({ phone: "" }));
     expect(await recordOf(id)).toMatchObject({ clientId: known.id, pocContactId: known.contactId });
@@ -97,13 +97,13 @@ describe("match at intake (FLOW-417)", () => {
     expect(await db.select().from(leadDuplicates).where(eq(leadDuplicates.status, "open"))).toEqual([]);
   });
 
-  it("AC1: links by phone in any formatting", async () => {
+  it("links by phone in any formatting", async () => {
     const known = await addClient("Maya Ortiz", { phone: "202.555.0142" });
     const id = await seed(intake({ email: "" }));
     expect((await recordOf(id)).clientId).toBe(known.id);
   });
 
-  it("AC6 (A1): links nothing when the contact matches two clients, and Link client links the chosen one", async () => {
+  it(": links nothing when the contact matches two clients, and Link client links the chosen one", async () => {
     const byEmail = await addClient("Maya Ortiz", { email: "maya@example.com" });
     await addClient("M. Ortiz", { phone: "2025550142" });
     const id = await seed(intake());
@@ -120,7 +120,7 @@ describe("match at intake (FLOW-417)", () => {
     await admin("POST", `/api/leads/duplicates/${other.duplicateId}/link-client`, undefined, 409);
   });
 
-  it("A2: doesn't link another salesperson's client; the match stays flagged for Admin (AC7)", async () => {
+  it("doesn't link another salesperson's client; the match stays flagged for Admin", async () => {
     await addClient("Maya Ortiz", { email: "maya@example.com" }, people.sue);
     const id = await seed(intake(), people.sam);
     expect((await recordOf(id)).clientId).toBeNull();
@@ -132,7 +132,7 @@ describe("match at intake (FLOW-417)", () => {
     expect(seen.convertedClientId).toBeNull();
   });
 
-  it("FLOW-811: links a client that lists the record's salesperson second", async () => {
+  it("links a client that lists the record's salesperson second", async () => {
     const shared = await addClient("Maya Ortiz", { email: "maya@example.com" }, people.sue);
     await db.insert(schema.clientSalespeople).values({ clientId: shared.id, userId: people.sam, position: 1 });
     const id = await seed(intake(), people.sam);
@@ -141,8 +141,8 @@ describe("match at intake (FLOW-417)", () => {
   });
 });
 
-describe("no client until Finished (FLOW-417)", () => {
-  it("AC2, AC3: no client through Closing and Closed; Finished creates one Person client from the contact, once", async () => {
+describe("no client until Finished", () => {
+  it("no client through Closing and Closed; Finished creates one Person client from the contact, once", async () => {
     const id = await seed(intake(), people.sam);
     for (const status of ["closing", "closed"]) {
       await moveTo(id, status);
@@ -163,7 +163,7 @@ describe("no client until Finished (FLOW-417)", () => {
     expect(await db.select().from(clients)).toHaveLength(1);
   });
 
-  it("AC3: at Finished, a client added since is linked instead of a new one", async () => {
+  it("at Finished, a client added since is linked instead of a new one", async () => {
     const id = await seed(intake());
     const later = await addClient("Maya Ortiz", { email: "maya@example.com" });
     await moveTo(id, "finished");
@@ -179,7 +179,7 @@ describe("no client until Finished (FLOW-417)", () => {
     expect(JSON.stringify(audit)).toContain("No client was created at Finished");
   });
 
-  it("AC4: a proposal on a record with no client moves to Closing", async () => {
+  it("a proposal on a record with no client moves to Closing", async () => {
     const id = await seed(intake(), people.sam);
     const proposal = await sam<{ id: string }>("POST", "/api/proposals", { eventId: id, title: "Dinner" }, 201);
     await sam("POST", `/api/proposals/${proposal.id}/stage`, { stage: "negotiation" });

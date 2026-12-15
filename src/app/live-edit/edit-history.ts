@@ -1,4 +1,4 @@
-// Undo and Redo for the live-edit session (FLOW-455): every staged change
+// Undo and Redo for the live-edit session: every staged change
 // (wording, layout, navigation) records the state before it, until Save or
 // Cancel. Typing into one field (the same key within a short time) is one
 // step, not one per keystroke. Pure: CopyProvider keeps a History of its

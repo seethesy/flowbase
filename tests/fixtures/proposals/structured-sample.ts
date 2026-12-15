@@ -7,7 +7,7 @@ import type { RenderInput } from "../../../src/features/documents/render/proposa
 import type { FontLoader } from "../../../src/features/documents/render/pdf";
 import { LOGO_PNG } from "./synthetic-proposal-template";
 
-// FLOW-516: an invented sample event for the structured proposal renderer
+// An invented sample event for the structured proposal renderer
 // (45 guests, December 5, 2026, 7pm-11pm, three schedule rows). Every name,
 // number and address here is made up (ADR-27).
 

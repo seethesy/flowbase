@@ -1,6 +1,6 @@
 name: Platform quality
 on:
-  # FLOW-548: a PR push runs the tests that cover its changes (or the essentials,
+  # A PR push runs the tests that cover its changes (or the essentials,
   # when it only merges `main` in); the full suite runs when the PR merges.
   pull_request:
     types: [opened, synchronize, reopened]
@@ -13,9 +13,9 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   # Superseded PR runs are cancelled; every merge to `main` gets its full run.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-# FLOW-285: independent jobs run in parallel and Playwright is sharded, so a PR
+# Independent jobs run in parallel and Playwright is sharded, so a PR
 # takes about as long as its slowest job. `ci-ok` is the single required check.
-# FLOW-496: the full suite runs on eight shards balanced by recorded duration.
+# The full suite runs on eight shards balanced by recorded duration.
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # FLOW-548: a push that only merges other branches in runs the essentials
+      # A push that only merges other branches in runs the essentials
       # only when the head it replaces passed `ci-ok`.
       - name: Did the previous head pass?
         id: previous
@@ -48,10 +48,10 @@ jobs:
           passed=$(gh api "repos/${{ github.repository }}/commits/$BEFORE_SHA/check-runs?check_name=ci-ok" \
             --jq '[.check_runs[] | select(.conclusion == "success")] | length' || echo 0)
           echo "ok=$([ "${passed:-0}" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      # FLOW-548 (scripts/select-tests.mjs): tier `full` on `main` and manual
+      # scripts/select-tests.mjs: tier `full` on `main` and manual
       # runs, `affected` on PR pushes, `merge-sync` for merge-only pushes. It
       # picks Vitest's mode per suite (full, related, skip) and, through
-      # FLOW-315's area map, the Playwright specs; FLOW-496: `shards` is the
+      # the area map (tests/e2e/areas.json), the Playwright specs; `shards` is the
       # e2e matrix from the time-balanced splitter. The job summary says what
       # runs and why.
       - name: Choose the tests
@@ -78,7 +78,7 @@ jobs:
           cache: npm
       - run: npm ci
         id: install
-      # FLOW-551: every check runs even when an earlier one failed, so one run
+      # Every check runs even when an earlier one failed, so one run
       # reports lint, link, drift and type errors together. The job still fails
       # when any step fails.
       - run: npm run lint
@@ -89,7 +89,11 @@ jobs:
       # names every area and links every doc (`npm run repo-map` regenerates).
       - run: node scripts/repo-map.mjs --check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-      # FLOW-796: a PR touching src/ or worker/routes/ adds a changelog entry
+      # Code, docs and skills cite no FLOW issue keys (docs/agents-workflow.md
+      # §4.3); keys stay in branches, commits, PRs and Linear.
+      - run: npm run check:keys
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      # A PR touching src/ or worker/routes/ adds a changelog entry
       # (changelog/README.md) or carries the `no-changelog` label. Labels are
       # read now, so after adding the label re-run this job.
       - name: Changelog entry
@@ -98,12 +102,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/check-changelog.mjs
-      # FLOW-648: a high or critical advisory in a production dependency fails
+      # A high or critical advisory in a production dependency fails
       # the job unless scripts/audit-allowlist.json covers it with a reason.
       - name: Audit production dependencies
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: node scripts/check-audit.mjs
-      # FLOW-507: the migration drift check needs no database, so it runs here
+      # The migration drift check needs no database, so it runs here
       # instead of lengthening a DB job.
       - run: npm run db:check
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -135,17 +139,17 @@ jobs:
         run: |
           if [ "${{ needs.changes.outputs.unit }}" = full ]; then npm test
           else npx vitest related --run --passWithNoTests $RELATED; fi
-      # FLOW-551: runs even when frontend Vitest failed, so both report at once.
+      # Runs even when frontend Vitest failed, so both report at once.
       - name: Worker Vitest (${{ needs.changes.outputs.unit }})
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           if [ "${{ needs.changes.outputs.unit }}" = full ]; then npm run test:worker
           else npx vitest related --run --passWithNoTests --config vitest.worker.config.ts $RELATED; fi
 
-  # FLOW-507: the full DB suite runs in two parallel jobs, each with its own
+  # The full DB suite runs in two parallel jobs, each with its own
   # Postgres. scripts/db-shards.mjs splits tests/db by recorded seconds
   # (tests/db/timings.json): every file runs in exactly one job, and a new file
-  # needs no workflow edit. FLOW-548: on a PR push only the DB tests related to
+  # needs no workflow edit. On a PR push only the DB tests related to
   # the changed files run, in one job; none for a screen-only change. Inside a
   # job the files run four at a time, each worker on its own database copy.
   db:
@@ -205,13 +209,13 @@ jobs:
             echo 'EOF'
           } >> "$GITHUB_ENV"
           node scripts/db-shards.mjs --shards ${{ matrix.total }}
-      # FLOW-182: a second run on the same database, in shuffled file order, keeps
+      # A second run on the same database, in shuffled file order, keeps
       # the suite re-runnable and order-independent. It runs the same files.
       - name: DB tests (${{ needs.changes.outputs.db }})
         run: |
           if [ "$DB_MODE" = full ]; then npm run test:db -- $FILES
           else npx vitest related --run --passWithNoTests --config vitest.db.config.ts $RELATED; fi
-      # FLOW-551: the shuffled pass and the seed check run even when the first
+      # The shuffled pass and the seed check run even when the first
       # pass failed, so an order-only failure and a seed failure show in one run.
       - name: DB tests again, shuffled
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
@@ -224,7 +228,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 2 }}
         run: npm run db:seed
 
-  # FLOW-552: the SPA the test Worker serves (`dist/`) is built once per run,
+  # The SPA the test Worker serves (`dist/`) is built once per run,
   # from this commit, and handed to every e2e shard as an artifact. It needs no
   # `changes` output, so it builds while the tests are chosen. Type checks run
   # in `static`.
@@ -255,7 +259,7 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # FLOW-552: the shards run in the Playwright image that matches the locked
+  # The shards run in the Playwright image that matches the locked
   # @playwright/test (tests/core/playwright-image.test.ts fails when they
   # drift), so Chromium, WebKit and their system packages need no install;
   # node_modules comes from a cache keyed on the lockfile and Node version, and
@@ -308,19 +312,19 @@ jobs:
         with:
           name: spa-dist
           path: dist
-      # FLOW-286: the `mobile` project is not run in CI for now. FLOW-496: each
+      # The `mobile` project is not run in CI for now. each
       # shard runs its own spec files; --pass-with-no-tests covers a project
       # (webkit-offline) with no spec on this shard.
       - name: Playwright desktop and webkit-offline, shard ${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           SPECS: ${{ matrix.specs }}
-          # FLOW-494: tests/e2e/timing-reporter.ts labels its duration record with these.
+          # tests/e2e/timing-reporter.ts labels its duration record with these.
           E2E_MODE: ${{ needs.changes.outputs.mode }}
           E2E_SHARD: ${{ matrix.shard }}
           E2E_SHARD_TOTAL: ${{ strategy.job-total }}
           E2E_PREDICTED_SECONDS: ${{ matrix.predicted }}
         run: npm run test:e2e:ci -- --pass-with-no-tests $SPECS
-      # FLOW-494: per-spec durations, on success and failure, one artifact per
+      # per-spec durations, on success and failure, one artifact per
       # shard and run. Aggregate with `node scripts/e2e-timings.mjs summary`.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -344,7 +348,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      # FLOW-497: after a full-suite run, each shard's predicted and actual
+      # After a full-suite run, each shard's predicted and actual
       # minutes go to the job summary, with a warning annotation (never a
       # failure) when the slowest shard is more than 25% slower than the fastest.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -374,12 +378,12 @@ jobs:
           }
           JS
 
-  # FLOW-797: after a green full run on `main`, the dev site (Worker
+  # After a green full run on `main`, the dev site (Worker
   # `flowbase-dev`, https://dev.acecrm.cloud, dev database and storage) gets
   # this commit: dev migrations, deploy, health check. Production no longer
   # follows main: it moves only when the Release workflow runs
   # (docs/development.md, Deploy). The secrets are the `dev` environment's,
-  # which only `main` may use (FLOW-799); until they are set the job says so
+  # which only `main` may use; until they are set the job says so
   # and passes.
   deploy-dev:
     needs: ci-ok
@@ -404,7 +408,7 @@ jobs:
           if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$DEV_DATABASE_URL" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::The dev site is not set up yet (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DEV_DATABASE_URL; FLOW-799), so nothing was deployed."
+            echo "::notice::The dev site is not set up yet (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DEV_DATABASE_URL), so nothing was deployed."
             echo "ok=false" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -436,8 +440,8 @@ jobs:
           HEALTH_URL: https://dev.acecrm.cloud
         run: node scripts/check-health.mjs
 
-  # FLOW-548: a red full run on `main` opens an issue (or comments on the open
-  # one) so the failure is not missed. FLOW-797: so does a failed dev deploy.
+  # A red full run on `main` opens an issue (or comments on the open
+  # one) so the failure is not missed. So does a failed dev deploy.
   main-red:
     needs: [ci-ok, deploy-dev]
     if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.ci-ok.result == 'failure' || needs.deploy-dev.result == 'failure')

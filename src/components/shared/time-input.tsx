@@ -12,7 +12,7 @@ type TimeProps = Omit<ComponentProps<"input">, "type" | "value" | "onChange" | "
 
 const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
 
-// FLOW-434/691: a time with a missing or wrong part blocks Save. Returns true
+// A time with a missing or wrong part blocks Save. Returns true
 // (and focuses the first missing part, showing its message) when root holds one.
 export function focusInvalidTime(root: ParentNode = document): boolean {
   const time = root.querySelector<HTMLElement>('.time-input[data-invalid="true"]');
@@ -38,8 +38,8 @@ function emit(onChange: TimeProps["onChange"], value: string) {
   onChange?.({ target: { value }, currentTarget: { value } } as ChangeEvent<HTMLInputElement>);
 }
 
-// FLOW-691: an hour box (1-12, a short list), a colon, a minute box (any
-// minute 00-59; suggests the business's interval, FLOW-453) and an AM | PM
+// An hour box (1-12, a short list), a colon, a minute box (any
+// minute 00-59; suggests the business's interval) and an AM | PM
 // toggle. Typing works without the mouse: "7", Tab, "30", Tab, "P" ("A" or
 // "P" picks AM or PM from any part). Pasting "7:30 PM" into the hour box fills
 // all three. The parent still receives the stored HH:mm value; a time with a

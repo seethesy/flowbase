@@ -5,7 +5,7 @@ import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Staff directory, staff without accounts and the Payroll tab (FLOW-270) on the
+// Staff directory, staff without accounts and the Payroll tab on the
 // real Worker and database: as Admin (the default sign-in), Technical and
 // Sales Manager.
 
@@ -21,7 +21,7 @@ async function asUser(browser: import("@playwright/test").Browser, userId: strin
 const headers = async (page: Page) =>
   (await page.locator("thead th").allTextContents()).map((text) => text.replace(/[↑↓]/g, "").trim()).filter(Boolean);
 
-test("the directory shows Name, Positions, Role, Phone, Email and Status, and a row click opens the profile (AC3, AC5)", async ({ page }) => {
+test("the directory shows Name, Positions, Role, Phone, Email and Status, and a row click opens the profile", async ({ page }) => {
   const [server] = seedUsers.filter((user) => user.role === "staff");
   await browserDb((db) => db.update(s.users).set({ positions: ["Server"] }).where(eq(s.users.id, server.id)));
   await page.goto("/#/staff");
@@ -37,9 +37,9 @@ test("the directory shows Name, Positions, Role, Phone, Email and Status, and a 
   await expect(page).toHaveURL(new RegExp(`#/staff/${server.id}$`));
 });
 
-test("an Admin adds a staff member without an account: no email and a blank role (AC4)", async ({ page }) => {
+test("an Admin adds a staff member without an account: no email and a blank role", async ({ page }) => {
   await page.goto("/#/staff");
-  // FLOW-727: Add without an account sits in Invite staff's More menu.
+  // Add without an account sits in Invite staff's More menu.
   await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name").fill("Robin Runner");
@@ -62,7 +62,7 @@ test("an Admin adds a staff member without an account: no email and a blank role
   await expect(page.getByText("1 staff", { exact: true })).toBeVisible();
 });
 
-test("Admin edits pay type and rate on Payroll and the change persists (AC1)", async ({ page }) => {
+test("Admin edits pay type and rate on Payroll and the change persists", async ({ page }) => {
   const [server] = seedUsers.filter((user) => user.role === "staff");
   await page.goto("/#/staffing/payroll");
   await expect(page.getByRole("heading", { name: "Payroll", level: 1 })).toBeVisible();
@@ -85,7 +85,7 @@ test("Admin edits pay type and rate on Payroll and the change persists (AC1)", a
   await expect(page.getByRole("row", { name: new RegExp(server.name.replace(/[()]/g, "\\$&")) })).toContainText("$28.00 / hr");
 });
 
-test("Technical sees Payroll and the Role column; a Sales Manager sees neither and gets no pay (AC1, AC2)", async ({ browser }) => {
+test("Technical sees Payroll and the Role column; a Sales Manager sees neither and gets no pay", async ({ browser }) => {
   const tech = await asUser(browser, technical.id);
   await tech.page.goto("/#/staff");
   await expect(tech.page.getByRole("columnheader", { name: "Role" })).toBeVisible();

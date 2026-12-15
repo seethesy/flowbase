@@ -11,92 +11,90 @@ export const historyEntrySchema = z.object({
     z.object({ before: z.unknown(), after: z.unknown() }),
   ),
 });
-// Record history (FLOW-41), returned by GET /api/{clients,venues,events}/<id>/history,
-// GET /api/inventory/items/<id>/history, GET /api/leads/<id>/history (FLOW-185),
-// GET /api/recipes/<id>/history (FLOW-93) and GET /api/vendors/<id>/history
-// (FLOW-84).
+// Record history, returned by GET /api/{clients,venues,events}/<id>/history,
+// GET /api/inventory/items/<id>/history, GET /api/leads/<id>/history,
+// GET /api/recipes/<id>/history and GET /api/vendors/<id>/history
 export type AuditEntity =
   | "client"
   | "venue"
   | "event"
-  // The event's staff roster (FLOW-140).
+  // The event's staff roster.
   | "event_shift"
   | "event_staff_slot"
-  // Staff availability (FLOW-619, FLOW-673): Unavailable entries and the usual week.
+  // Staff availability: Unavailable entries and the usual week.
   | "staff_time_off"
   | "staff_usual_week"
-  // Staff skills (FLOW-805): categories, skills, a person's skills, and a
-  // position's suggested skills (FLOW-806).
+  // Staff skills: categories, skills, a person's skills, and a
+  // position's suggested skills.
   | "skill_category"
   | "skill"
   | "staff_skill"
   | "position_skills"
-  // The event timeline (FLOW-126), its payment schedule and the payments
-  // recorded against it (FLOW-131).
+  // The event timeline, its payment schedule and the payments
+  // recorded against it.
   | "event_timeline_entry"
   | "payment_schedule_item"
   | "payment"
   | "invoice"
   | "user"
-  // Staff pay and per-event / per-project pay exceptions (FLOW-270).
+  // Staff pay and per-event / per-project pay exceptions.
   | "staff_pay"
   | "staff_pay_exception"
   | "sop"
-  // A BEO deleted from the BEOs tab and restored (FLOW-288).
+  // A BEO deleted from the BEOs tab and restored.
   | "beo"
-  // An order list deleted from the Purchasing tab and restored (FLOW-300).
+  // An order list deleted from the Purchasing tab and restored.
   | "order_list"
   | "setting"
   | "list_value"
   | "recipe"
   | "inventory_item"
   | "inventory_section"
-  // The vendor directory (FLOW-84).
+  // The vendor directory.
   | "vendor"
   | "lead"
-  // Saved page layouts (FLOW-253): save and reset.
+  // Saved page layouts: save and reset.
   | "ui_layout"
-  // The roles and permissions matrix (FLOW-269): one row per save, before and after.
+  // The roles and permissions matrix: one row per save, before and after.
   | "role_permissions"
-  // Which roles see each sidebar heading and tab (FLOW-284): one row per save.
+  // Which roles see each sidebar heading and tab: one row per save.
   | "role_nav_hidden"
-  // Stored roles (FLOW-393): created, renamed, archived and restored.
+  // Stored roles: created, renamed, archived and restored.
   | "role"
-  // Which registry fields each record type offers (FLOW-387): one row per save.
+  // Which registry fields each record type offers: one row per save.
   | "field_availability"
-  // Notes docs (FLOW-355): created, edited, archived, restored, pinned.
+  // Notes docs: created, edited, archived, restored, pinned.
   | "notes_doc"
-  // Sales › Pricing's price list (FLOW-329).
+  // Sales › Pricing's price list.
   | "price_list_item"
-  // Settings › Records › Drink packages (FLOW-484).
+  // Settings › Records › Drink packages.
   | "drink_package"
-  // Settings › Templates (FLOW-515): created, draft saved, published, made default.
+  // Settings › Templates: created, draft saved, published, made default.
   | "document_template"
-  // Settings › Templates › Email templates (FLOW-807): created, edited, deleted.
+  // Settings › Templates › Email templates: created, edited, deleted.
   | "email_template"
-  // Proposals and their stage changes and versions (FLOW-122/123).
+  // Proposals and their stage changes and versions.
   | "proposal"
   | "contract"
   | "addendum"
-  // One create row per stock movement (FLOW-168).
+  // One create row per stock movement.
   | "stock_movement"
-  // Tasks and their comments (FLOW-58); checklist changes are task updates.
+  // Tasks and their comments; checklist changes are task updates.
   | "task"
   | "task_comment"
-  // Task templates and their items (FLOW-62).
+  // Task templates and their items.
   | "task_template"
-  // Approval requests (FLOW-44): created, then decided or withdrawn.
+  // Approval requests: created, then decided or withdrawn.
   | "approval_request"
-  // Equipment holds, their conflicts and resolutions (FLOW-76, FLOW-77), and
-  // the consumables an event needs (FLOW-85).
+  // Equipment holds, their conflicts and resolutions, and
+  // the consumables an event needs.
   | "reservation"
   | "reservation_conflict"
   | "event_requirements"
   // Vendor orders recorded from an approved order list and their deliveries
-  // (FLOW-87, FLOW-88).
   | "vendor_order"
-  // The pull list and its lines (FLOW-134), the kitchen menu and its lines
-  // (FLOW-137), and an event's planning run (FLOW-133).
+  // The pull list and its lines, the kitchen menu and its lines,
+  // and an event's planning run.
   | "pull_list"
   | "pull_list_line"
   | "kitchen_menu"
@@ -104,10 +102,10 @@ export type AuditEntity =
   | "event_planning"
   | "truck"
   | "truck_assignment"
-  // Marketing's Canva design links (FLOW-781) and UPS orders (FLOW-792).
+  // Marketing's Canva design links and UPS orders.
   | "canva_design"
   | "marketing_order"
-  // Influencers (FLOW-782), their event tags and posts (FLOW-784).
+  // Influencers, their event tags and posts.
   | "influencer"
   | "event_influencer"
   | "influencer_post";

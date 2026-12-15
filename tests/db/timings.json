@@ -1,5 +1,5 @@
 {
-  "$comment": "FLOW-507: seconds per DB test file (mean of the normal and shuffled pass, full run 47283585388 on main, 2026-12-04). scripts/db-shards.mjs splits tests/db across the two CI jobs by these; a file not listed is weighted at the median.",
+  "$comment": "seconds per DB test file (mean of the normal and shuffled pass, full run 47283585388 on main, 2026-12-04). scripts/db-shards.mjs splits tests/db across the two CI jobs by these; a file not listed is weighted at the median.",
   "seconds": {
     "tests/db/beo/beo.test.ts": 20.9,
     "tests/db/core/concurrency.test.ts": 7.3,

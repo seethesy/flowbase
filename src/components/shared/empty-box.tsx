@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// FLOW-694: an empty card's dashed box, saying what is missing and what to do
+// An empty card's dashed box, saying what is missing and what to do
 // ("No notes yet. Press Edit to add some.").
 export function EmptyBox({ icon, title, children }: { icon?: ReactNode; title: ReactNode; children?: ReactNode }) {
   return (

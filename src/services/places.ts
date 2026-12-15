@@ -1,7 +1,7 @@
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { query, request } from "./core";
 
-// Client for address autofill (FLOW-696): the Worker's Google Places proxy.
+// Client for address autofill: the Worker's Google Places proxy.
 export const placesApi = {
   autocomplete: (q: string, session: string) =>
     request(placeSuggestionsSchema, `/api/places/autocomplete${query({ q, session })}`),

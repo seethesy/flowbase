@@ -4,7 +4,7 @@ import { queryClient } from "../../app/queryClient";
 import { T } from "../../app/copy";
 import "./loading.css";
 
-// FLOW-450 (Q1 D): one loading indicator for the whole app. A thin bar across
+// One loading indicator for the whole app. A thin bar across
 // the top of the content area moves while anything on the page is loading
 // (a lazy page, a record's data, a table, a document), and the part that is
 // still loading shows a spinner with a short line ("Loading…", "Loading
@@ -47,7 +47,7 @@ function useLoadingSignal() {
 }
 
 // The in-place indicator: a spinner and a line saying what is loading. Its
-// accessible name stays "Loading records" (FLOW-450: a stable name); it is a
+// accessible name stays "Loading records" (a stable name); it is a
 // live region, so screen readers hear its text, "Loading…" by default, which is
 // in the page from the start and shown after the delay.
 export function LoadingIndicator({ label, compact = false }: { label?: ReactNode; compact?: boolean }) {
@@ -91,7 +91,7 @@ function TopLoadingBarShown() {
   );
 }
 
-// FLOW-636: a table loading again with rows on screen (another sort, filter or
+// A table loading again with rows on screen (another sort, filter or
 // search) keeps its rows, dimmed (the table's aria-busy, loading.css), under
 // this thin bar across its top, instead of the spinner. After the delay, so a
 // fast refetch doesn't flash.

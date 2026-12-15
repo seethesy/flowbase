@@ -3,7 +3,7 @@ import { copyDefaults } from "../copy";
 import { WordingField } from "./copy-editor";
 import { InspectorCheck } from "./inspector-tabs";
 
-// FLOW-764: a built-in card's Content tab starts with Title and Show header,
+// A built-in card's Content tab starts with Title and Show header,
 // like an organizer's. Its title is the words of the heading the page draws,
 // so Title edits that heading's own wording key (staged and saved with the
 // page like any wording, so translations and Use original keep working); no

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "../auth-fixture";
 
-// Documents › Templates (FLOW-330): the library limited to Template documents.
+// Documents › Templates: the library limited to Template documents.
 // Storage is mocked as in documents.spec.ts.
 type Doc = {
   id: string; name: string; docType: string; recordType: string; recordId: string; protected: boolean; updatedAt: string;
@@ -40,7 +40,7 @@ async function mockLibrary(page: Page, documents: Doc[]) {
   });
 }
 
-test("lists only templates, and an upload from the tab is a template (AC1, AC2)", async ({ page }) => {
+test("lists only templates, and an upload from the tab is a template", async ({ page }) => {
   const documents = [doc("Proposal template", "template"), doc("Signed contract", "contract")];
   await mockLibrary(page, documents);
   await page.goto("/#/documents/templates");

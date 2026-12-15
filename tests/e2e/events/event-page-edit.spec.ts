@@ -10,7 +10,7 @@ import { answerDialog } from "../dialog";
 import { cancelEvent, editEvent, eventBasics, eventHeader, saveEvent } from "../event-page";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-694: the event page has one Edit, left of Documents, instead of an Edit
+// The event page has one Edit, left of Documents, instead of an Edit
 // on each card. It edits the name, the line under it and Event details (and
 // Notes); Save changes saves them together. Invented data only.
 const venueId = "a6940000-0000-4000-8000-000000000001";
@@ -23,14 +23,14 @@ async function seed() {
   await browserDb((db) => db.insert(s.venues).values({ id: venueId, name: "Maple Hall", address: "120 Oak St, Springfield" }));
 }
 
-test("AC1: no card has its own Edit; the page has one Edit, left of Documents, then More", async ({ page }) => {
+test("no card has its own Edit; the page has one Edit, left of Documents, then More", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(page.locator(".eyebrow").first()).toHaveText("Event");
   const actions = await eventHeader(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
-  // FLOW-720: the Operations link joins the title row, before Edit.
-  // FLOW-807: Email sits after Documents. FLOW-789: the Photos and videos link
+  // The Operations link joins the title row, before Edit.
+  // Email sits after Documents. The Photos and videos link
   // to the event's album sits between Documents and Email.
   expect(actions).toEqual(["events.detail.operations", "events.detail.edit", "events.docs.menu", "events.detail.content-album", "events.detail.email", "events.detail.more"]);
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
@@ -43,7 +43,7 @@ test("AC1: no card has its own Edit; the page has one Edit, left of Documents, t
   await cancelEvent(page);
 });
 
-test("AC2: Edit, change the name, start time, venue and food service style, Save: all four persist after a reload", async ({ page }) => {
+test("Edit, change the name, start time, venue and food service style, Save: all four persist after a reload", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
@@ -64,7 +64,7 @@ test("AC2: Edit, change the name, start time, venue and food service style, Save
   await expect(card(page, "Event details")).toContainText("Plated");
 });
 
-test("AC4: an empty Notes card shows the dashed No notes yet box; an empty field shows Not set", async ({ page }) => {
+test("an empty Notes card shows the dashed No notes yet box; an empty field shows Not set", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const empty = card(page, "Notes").locator(".empty-box");
@@ -76,7 +76,7 @@ test("AC4: an empty Notes card shows the dashed No notes yet box; an empty field
   await expect(details).not.toContainText("—");
 });
 
-test("AC5: Cancel after edits restores the page with nothing saved", async ({ page }) => {
+test("Cancel after edits restores the page with nothing saved", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const before = await eventRow();

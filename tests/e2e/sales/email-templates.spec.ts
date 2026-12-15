@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-807: email templates with fill-in fields. Drafting from the event page
+// Email templates with fill-in fields. Drafting from the event page
 // fills the fields, highlights the empty ones and opens Gmail's compose
 // window; Settings › Templates keeps the templates. Invented data only.
 
@@ -24,7 +24,7 @@ async function captureOpens(page: import("@playwright/test").Page) {
   });
 }
 
-test("AC1, AC2, AC4: Email › Proposal sent fills the event, highlights the empty field and opens Gmail", async ({ page }) => {
+test("Email › Proposal sent fills the event, highlights the empty field and opens Gmail", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
@@ -33,21 +33,21 @@ test("AC1, AC2, AC4: Email › Proposal sent fills the event, highlights the emp
   const card = page.getByRole("dialog", { name: "Draft an email" });
   await expect(card).toHaveClass(/form-card/);
   await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
-  // AC1: first name, event date and salesperson name in the preview.
+  // First name, event date and salesperson name in the preview.
   const preview = card.getByRole("region", { name: "Preview" });
   await expect(preview).toContainText("Your proposal for Fall gala");
   await expect(preview).toContainText("Hi Olivia,");
   await expect(preview).toContainText("Nov 14, 2026");
   await expect(preview).toContainText("Test Admin");
   await expect(preview).not.toContainText("{{");
-  // AC4: there's no proposal link to fill, so it's highlighted.
+  // there's no proposal link to fill, so it's highlighted.
   await expect(preview.locator("mark.email-missing", { hasText: "[Proposal link]" })).toBeVisible();
   await expect(preview.getByRole("note")).toContainText("have no value");
   // Typing the value in clears the highlight.
   const message = card.getByRole("textbox", { name: "Message" });
   await message.fill((await message.inputValue()).replace("[Proposal link]", "https://example.com/p/1"));
   await expect(preview.locator("mark.email-missing")).toHaveCount(0);
-  // AC2: Gmail's compose window with To, Subject and Body filled.
+  // Gmail's compose window with To, Subject and Body filled.
   await card.getByRole("button", { name: "Open in Gmail" }).click();
   const [opened] = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
   const url = new URL(opened);
@@ -105,7 +105,7 @@ test("Settings › Templates: a new email template with a field from the menu, t
   await expect(draft.getByRole("region", { name: "Preview" })).toContainText("Hi Olivia");
 });
 
-databaseTest("AC5: Staff get no Templates tab and no email templates to edit", async ({ page }) => {
+databaseTest("Staff get no Templates tab and no email templates to edit", async ({ page }) => {
   await seed();
   const staff = seedUsers.find((user) => user.role === "staff")!;
   await mockBrowserAuth(page, { userId: staff.id });

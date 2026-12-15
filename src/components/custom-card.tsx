@@ -18,7 +18,7 @@ import { OrganizerTable } from "./organizer-table";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
 import { ErrorText, FoldBody, LoadingIndicator, rowOpenProps, useCardFolding } from "./shared";
 
-// A custom card (FLOW-256): a title, a source (this record, a related list or a
+// A custom card: a title, a source (this record, a related list or a
 // main list), and a table or boxes. The config is the same for everyone; the
 // rows and fields come from the source's own API as the viewer, one request per
 // card, so each viewer sees only what their role may.
@@ -36,7 +36,7 @@ function cardTarget(card: CardConfig, record: Record_): { source: SourceKey; rel
   return relation ? { source: relation.source, relationPath: relation.path(record.id) } : null;
 }
 
-// Why a card with rows would render nothing (FLOW-326), or null when it shows
+// Why a card with rows would render nothing, or null when it shows
 // something: no source on this page, or none of its columns or boxes can be
 // shown to this viewer (unknown or unreadable fields, and no text boxes).
 export function cardProblem(
@@ -52,11 +52,11 @@ export function cardProblem(
   return shown.some((box) => box.kind !== "field" || readable(box.field!)) ? null : "no-fields";
 }
 
-// Reloads every card's rows: after a record page saves its Edit mode
-// (FLOW-388), its "This record" cards show the saved values.
+// Reloads every card's rows: after a record page saves its Edit mode,
+// its "This record" cards show the saved values.
 export const refreshCards = () => queryClient.invalidateQueries({ queryKey: ["layout-card"] });
 
-// FLOW-769: the rows a card loads, as CustomCard and the editor's canvas
+// The rows a card loads, as CustomCard and the editor's canvas
 // (OrganizerCanvas) both show them, from the same query. A Fields organizer
 // over a main list shows one record: the page's own on its source's record
 // page, the Admin's (Always the same one) or the viewer's pick (People pick
@@ -64,7 +64,7 @@ export const refreshCards = () => queryClient.invalidateQueries({ queryKey: ["la
 // pick or, with none, the source's first record as an example, so its boxes
 // show real values.
 export function useCardRows(card: CardConfig, cardId: string, pageKey: string, record: Record_, editing = false) {
-  // FLOW-580: a Card or Note organizer shows its content and reads no rows.
+  // A Card or Note organizer shows its content and reads no rows.
   const contentOnly = Boolean(card.organizer);
   const recordSource = record?.source ?? null;
   const target = contentOnly ? null : cardTarget(card, record);
@@ -94,7 +94,7 @@ export function useCardRows(card: CardConfig, cardId: string, pageKey: string, r
   return { target, picker, fixed, pick, setPick, path, rows, lost, editingName };
 }
 
-// FLOW-769: the small line above an organizer's boxes while editing.
+// The small line above an organizer's boxes while editing.
 export function EditingExample({ name }: { name: string }) {
   return (
     <p className="layout-card-example muted" role="note">
@@ -103,8 +103,8 @@ export function EditingExample({ name }: { name: string }) {
   );
 }
 
-// preview (FLOW-327): the card builder's live preview, without the header's
-// layout controls. pageKey keeps a record picker's pick per page (FLOW-585).
+// preview: the card builder's live preview, without the header's
+// layout controls. pageKey keeps a record picker's pick per page.
 export function CustomCard({ card, cardId, record, pageKey = "preview", preview = false, titleHidden = false, organizer = false }: { card: CardConfig; cardId: string; record: Record_; pageKey?: string; preview?: boolean; titleHidden?: boolean; organizer?: boolean }) {
   const { actor } = usePermissions();
   const navigate = useNavigate();
@@ -113,11 +113,11 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
   const { target, picker, fixed, pick, setPick, path, rows, lost: pickLost, editingName } = useCardRows(card, cardId, pageKey, record, editing);
   const source = target?.source;
   const problem = cardProblem(card, source ?? null, actor);
-  // FLOW-463: a custom card folds when the Admin lets people collapse it. A
+  // A custom card folds when the Admin lets people collapse it. A
   // card without a heading has nowhere for the arrow, so it stays open.
-  // FLOW-464: the old placeholder title "Heading" counts as none.
+  // The old placeholder title "Heading" counts as none.
   const title = cardTitle(card);
-  // FLOW-582: an organizer's title can be hidden (its block's style); a card
+  // An organizer's title can be hidden (its block's style); a card
   // with its title hidden has nowhere for the fold arrow.
   const titled = Boolean(title);
   const folding = useCardFolding({ label: title, cardKey: `${cardId}.title`, collapsible: false });
@@ -131,7 +131,7 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
   );
   return (
     <section className={`panel layout-card${contentOnly ? ` layout-card--${card.organizer}` : ""}${fold.folded && !fold.keepSpace ? " panel--folded" : ""}`} data-card-id={cardId} aria-label={titled && !titleHidden ? undefined : title || (card.display.type === "boxes" ? "Fields" : "Table")}>
-      {/* FLOW-459: a card whose heading was deleted shows none. FLOW-582: an
+      {/* a card whose heading was deleted shows none. an
           organizer's title is hidden, never deleted, so it has no Delete. */}
       {!titled ? null : preview || organizer ? (
         heading
@@ -175,18 +175,18 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
           <T id="layout.custom-card.no-fields">None of this card's fields can be shown. Edit the card and choose its fields again.</T>
         </p>
       ) : card.display.type === "table" ? (
-        // FLOW-768: the full table: sorting, widths, rows per page, Search and Export.
+        // The full table: sorting, widths, rows per page, Search and Export.
         <OrganizerTable source={source} cardId={cardId} title={title} columns={card.display.columns} rows={rows.data} preview={preview} />
       ) : (
         <div className="layout-card-scroll">
           {rows.data.map((row, index) => {
             const href = card.source.type === "record" ? null : fieldRegistry[source].recordRoute(row);
             return (
-              // FLOW-369: no Open link; the row itself opens the record.
+              // No Open link; the row itself opens the record.
               <div key={typeof row.id === "string" ? row.id : index}
                 className={href ? "layout-card-row table-row-openable" : "layout-card-row"}
                 {...(href ? { role: "link", tabIndex: 0, ...rowOpenProps(() => navigate(href)) } : {})}>
-                {/* Record Edit mode (FLOW-388) reaches only "This record" boxes. */}
+                {/* Record Edit mode reaches only "This record" boxes. */}
                 {card.display.type === "boxes" && (card.source.type === "record"
                   ? <BoxesView boxes={card.display} source={source} row={row} />
                   : <FieldEditorContext.Provider value={null}><BoxesView boxes={card.display} source={source} row={row} /></FieldEditorContext.Provider>)}

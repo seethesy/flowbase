@@ -12,7 +12,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { EventStatus } from "../../../shared/core-records";
 import type { LeadDashboard, LeadIntake, LeadStatus } from "../../../shared/leads";
 
-// Lead dashboard (FLOW-113): the numbers match the lead records of a seeded data set.
+// Lead dashboard: the numbers match the lead records of a seeded data set.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -53,7 +53,7 @@ async function seed(
     eventStatus?: EventStatus;
     respondedAfterHours?: number;
     salesperson?: string;
-    // FLOW-435: the record's proposals, each with a current version priced at
+    // The record's proposals, each with a current version priced at
     // this total (null: an uploaded version, no pricing); lost ones too.
     proposalTotals?: (number | null)[];
     lostProposalTotal?: number;
@@ -75,7 +75,7 @@ async function seed(
     },
     { assignedSalespersonId: salesperson },
   );
-  // A lead is an Events record (FLOW-375): one that went on to be an event has
+  // A lead is an Events record: one that went on to be an event has
   // a client and that event's status.
   let clientId: string | null = null;
   if (eventStatus) {
@@ -117,18 +117,18 @@ async function seed(
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
-  // FLOW-705: By salesperson shows names, so Sam and Sue are real users.
+  // By salesperson shows names, so Sam and Sue are real users.
   await db.insert(users).values([
     { id: people.sam, email: "sam@flow705.example", name: "Sam Seller", role: "salesperson", mobile: "2025550705", status: "active" as const },
     { id: people.sue, email: "sue@flow705.example", name: "Sue Seller", role: "salesperson", mobile: "2025550706", status: "active" as const },
   ]).onConflictDoNothing();
 });
-// FLOW-550: cleared before each test and again when the file ends, so no
-// rows it wrote reach the next file on this database (FLOW-182).
+// Cleared before each test and again when the file ends, so no
+// rows it wrote reach the next file on this database.
 const clearTables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`;
 beforeEach(async () => {
   await db.execute(clearTables);
-  // Budgets no longer count (FLOW-435 Q1 B): closed value is proposal totals.
+  // Budgets no longer count: closed value is proposal totals.
   await seed({ purchased: true, budget: "$50k", eventStatus: "closed", respondedAfterHours: 1, salesperson: people.sam,
     proposalTotals: [1_000_000], lostProposalTotal: 999_999 });
   await seed({ eventStatus: "finished", respondedAfterHours: 3, salesperson: people.sue, proposalTotals: [500_000, 250_000, null] });
@@ -144,8 +144,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("lead dashboard (FLOW-113)", () => {
-  it("matches the underlying lead records (AC1)", async () => {
+describe("lead dashboard", () => {
+  it("matches the underlying lead records", async () => {
     const dashboard = await admin.dashboard();
     expect(dashboard).toMatchObject({ from: "2026-10-01", to: "2026-10-31", scope: "all" });
     expect(dashboard).not.toHaveProperty("averageBudgetCents");
@@ -154,7 +154,7 @@ describe("lead dashboard (FLOW-113)", () => {
       converted: 2,
       conversionRate: 0.4,
       closed: 2,
-      // FLOW-435 AC4 (Q1 B): the closed records' proposal totals, $10,000 and
+      // The closed records' proposal totals, $10,000 and
       // $5,000 + $2,500; not their budgets, a lost proposal, an uploaded
       // version or an open record's proposal.
       estimatedClosedCents: 1_750_000,
@@ -205,22 +205,22 @@ describe("lead dashboard (FLOW-113)", () => {
     expect(await manager.dashboard()).toEqual(dashboard);
   });
 
-  it("names salespeople, groups blank sources and gives each status its closed value (FLOW-705)", async () => {
+  it("names salespeople, groups blank sources and gives each status its closed value", async () => {
     // Two more leads with no source: one empty, one only spaces.
     for (const blank of ["", "   "]) {
       const id = await seed({ salesperson: people.sue });
       await db.update(events).set({ source: blank }).where(eq(events.id, id));
     }
     const dashboard = await admin.dashboard();
-    // AC2: one row for both, which the page shows as "Unknown".
+    // One row for both, which the page shows as "Unknown".
     const blank = dashboard.bySource.filter((row) => row.source.trim() === "");
     expect(blank).toHaveLength(1);
     expect(blank[0]).toMatchObject({ source: "", leads: 2 });
-    // AC1: names, not ids; the unassigned lead has no name.
+    // Names, not ids; the unassigned lead has no name.
     expect(
       Object.fromEntries(dashboard.bySalesperson.map((row) => [String(row.salespersonId), row.salespersonName])),
     ).toEqual({ [people.sam]: "Sam Seller", [people.sue]: "Sue Seller", null: null });
-    // AC3: By status keeps today's counts and adds each status's closed value.
+    // By status keeps today's counts and adds each status's closed value.
     expect(
       Object.fromEntries(dashboard.byStatus.map((row) => [row.status, [row.leads, row.estimatedClosedCents]])),
     ).toEqual({
@@ -232,7 +232,7 @@ describe("lead dashboard (FLOW-113)", () => {
     });
   });
 
-  it("shows a salesperson only their own leads (AC2)", async () => {
+  it("shows a salesperson only their own leads", async () => {
     const dashboard = await sam.dashboard();
     expect(dashboard.scope).toBe("own");
     expect(dashboard.totals).toMatchObject({

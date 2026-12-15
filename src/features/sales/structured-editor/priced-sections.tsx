@@ -26,7 +26,7 @@ import { proposalsApi } from "../../../services/proposals";
 import { ListSuggestions } from "../../common/list-fields";
 import { breakdownLabels } from "../../documents/render/proposal-model";
 
-// FLOW-518: the structured editor's priced sections. Every section adds,
+// The structured editor's priced sections. Every section adds,
 // removes and reorders its lines. Prices sit behind a lock per section, locked
 // each time the editor opens: locked prices are text Tab skips; unlocking makes
 // them inputs. Totals come from the shared pure functions
@@ -109,9 +109,9 @@ export function RowTools({ label, index, count, editable, onMove, onRemove }: {
   );
 }
 
-// Keyboard-driven search: arrows move, Enter picks, Escape closes (AC7).
+// Keyboard-driven search: arrows move, Enter picks, Escape closes.
 export type SearchOption = { id: string; label: string; hint?: string; added?: boolean };
-// FLOW-519: `browse` lists the options before anything is typed (opened by
+// `browse` lists the options before anything is typed (opened by
 // focus or Down), with the create entry always last.
 export function SearchAdd({ label, placeholder, options, disabled, onPick, createLabel, onCreate, browse = false }: {
   label: string;
@@ -177,7 +177,7 @@ export function SearchAdd({ label, placeholder, options, disabled, onPick, creat
 export const useCatalog = (proposalId: string) =>
   useResource(["structured-catalog", proposalId], () => proposalsApi.structuredCatalog(proposalId), { reference: true });
 
-// --- Catering quote (AC1, AC7, AC9) ----------------------------------------------------
+// --- Catering quote ----------------------------------------------------
 
 export function CateringEditor({ context, document, editable, onChange, onError }: PricedProps) {
   const [locked, setLocked] = useState(true);
@@ -192,7 +192,7 @@ export function CateringEditor({ context, document, editable, onChange, onError 
   const setCatering = (change: Partial<StructuredDocument["catering"]>, next: StructuredDocument = document) =>
     onChange({ ...next, catering: { ...next.catering, ...change } });
 
-  // A menu item's associated rentals go to Rentals, never to the quote (AC9).
+  // A menu item's associated rentals go to Rentals, never to the quote.
   const syncRentals = async (menuItems: StructuredDocument["catering"]["menuItems"]) => {
     const withMenu = { ...document, catering: { ...catering, menuItems } };
     onChange(withMenu);
@@ -215,7 +215,7 @@ export function CateringEditor({ context, document, editable, onChange, onError 
     if (!form) return;
     const price = parseDollars(form.price);
     if (!form.name.trim()) return setFormError("Enter a name.");
-    // FLOW-700: the price is optional; a blank one is stored as no price.
+    // The price is optional; a blank one is stored as no price.
     if (price === undefined) return setFormError("Enter a price in dollars, or leave it empty.");
     setCatering({ customItems: [...catering.customItems, { id: newId("custom-item"), name: form.name.trim(), priceCents: price, details: form.details.trim() }] });
     setForm(null);
@@ -290,7 +290,7 @@ export function CateringEditor({ context, document, editable, onChange, onError 
   );
 }
 
-// --- Staffing (AC2) ----------------------------------------------------------------------
+// --- Staffing ----------------------------------------------------------------------
 
 export function StaffingEditor({ document, editable, onChange }: PricedProps) {
   const [locked, setLocked] = useState(true);
@@ -336,7 +336,7 @@ export function StaffingEditor({ document, editable, onChange }: PricedProps) {
   );
 }
 
-// --- Rentals (AC3) ------------------------------------------------------------------------
+// --- Rentals ------------------------------------------------------------------------
 
 export function RentalsEditor({ context, document, editable, onChange }: PricedProps) {
   const [locked, setLocked] = useState(true);
@@ -420,7 +420,7 @@ export function FeesEditor({ document, editable, onChange }: PricedProps) {
   );
 }
 
-// --- Estimated breakdown (AC4, AC5, AC8) ---------------------------------------------------
+// --- Estimated breakdown ---------------------------------------------------
 
 const typeLabels: Record<Adjustment["type"], string> = { fee: "Fee", discount: "Discount", tax: "Tax" };
 

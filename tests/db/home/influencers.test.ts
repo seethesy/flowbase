@@ -10,9 +10,9 @@ import type { Actor, Role } from "../../../shared/access";
 import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead } from "../../../shared/influencers";
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
 
-// Influencers (FLOW-782), their event tags and posts (FLOW-784), the Social
-// leads view (FLOW-783) and the influencer Email button's fill and activity
-// note (FLOW-809), through the real API and database. Synthetic people only.
+// Influencers, their event tags and posts, the Social
+// leads view and the influencer Email button's fill and activity
+// note, through the real API and database. Synthetic people only.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -88,8 +88,8 @@ const newEvent = async (title: string, extra: Partial<typeof schema.events.$infe
   return row.id;
 };
 
-describe("influencers (FLOW-782)", () => {
-  it("adds an influencer with channels, names the largest channel, and stars it (AC1-AC3)", async () => {
+describe("influencers", () => {
+  it("adds an influencer with channels, names the largest channel, and stars it", async () => {
     const created = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     expect(created).toMatchObject({ name: "Sunny Eats", niche: "Food", favorite: false, workedWithUs: false, eventCount: 0, canEdit: true });
     expect(created.channels.map((channel) => [channel.platform, channel.handle, channel.followers])).toEqual([
@@ -133,7 +133,7 @@ describe("influencers (FLOW-782)", () => {
   });
 });
 
-describe("event tags and posts (FLOW-784)", () => {
+describe("event tags and posts", () => {
   it("tags an influencer on an event, sums their posts and lists the event on their page", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     const night = await newEvent("Synthetic movie night", { guestCount: 80, status: "closed", assignedSalespersonId: ids.seller });
@@ -180,7 +180,7 @@ describe("event tags and posts (FLOW-784)", () => {
   });
 });
 
-describe("social leads (FLOW-783)", () => {
+describe("social leads", () => {
   it("lists leads from a social source with their handle, matches a saved influencer, and follows lead scope", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     await newEvent("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", contactName: "Synthetic Lead", contactEmail: "lead@example.com", contactPhone: "202-555-0199", message: "Can you do 40 people?", status: "inquiry", assignedSalespersonId: ids.seller });
@@ -217,7 +217,7 @@ describe("social leads (FLOW-783)", () => {
   });
 });
 
-describe("the influencer Email button (FLOW-809)", () => {
+describe("the influencer Email button", () => {
   it("fills an Influencers template from the influencer and notes the draft in their activity", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     const templates = await marketer.send<EmailTemplate[]>("GET", "/api/email-templates?audience=influencers");
@@ -228,7 +228,7 @@ describe("the influencer Email button (FLOW-809)", () => {
     const fill = await partTimer.send<EmailFill>("GET", `/api/email-templates/fill?influencerId=${influencer.id}`);
     expect(fill.to).toBe("");
     expect(fill.values).toMatchObject({ influencer_name: "Sunny Eats", influencer_handle: "@sunny.eats", event_name: "", sender_name: "Synthetic Part-timer", your_name: "Synthetic Part-timer" });
-    // FLOW-817 AC4: a template saved with {{sender_name}} still fills it.
+    // A template saved with {{sender_name}} still fills it.
     expect(fillText("Warmly, {{sender_name}}", fill.values)).toBe("Warmly, Synthetic Part-timer");
     // Those who see Contact details get the email filled in.
     expect((await marketer.send<EmailFill>("GET", `/api/email-templates/fill?influencerId=${influencer.id}`)).to).toBe("sunny@example.com");

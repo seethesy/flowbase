@@ -14,7 +14,7 @@ import type { ProposalDetail } from "../../../shared/proposals";
 import type { TimeReport } from "../../../shared/time-tracking";
 import { utcToBusinessTime } from "../../../shared/time";
 
-// The event hub (FLOW-57) and activity time tracking (FLOW-119) against Postgres.
+// The event hub and activity time tracking against Postgres.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -97,7 +97,7 @@ async function seed() {
       ...overrides,
     });
   const gala = await event("Fall gala");
-  // Stored directly: naming leads through the API needs real users (FLOW-140).
+  // Stored directly: naming leads through the API needs real users.
   await db
     .update(schema.events)
     .set({ productionLeadId: people.admin, assistantLeadIds: [people.helper] })
@@ -147,7 +147,6 @@ afterAll(async () => {
 });
 
 describe("event hub", () => {
-  // AC1
   it("loads the details, client and files sections for Admin", async () => {
     const { gala, juniper } = await seed();
     const hub = await admin.get<EventHub>(`/api/events/${gala.id}/hub`);
@@ -158,16 +157,14 @@ describe("event hub", () => {
     expect(hub.canEdit).toBe(true);
   });
 
-  // AC2
   it("keeps an event's hub from part-time staff who aren't on it", async () => {
     const { gala } = await seed();
-    // Part-time Staff (FLOW-249) open only the events they're staffed on.
+    // Part-time Staff open only the events they're staffed on.
     const response = await partTimeSam.call("GET", `/api/events/${gala.id}/hub`);
     expect(response.status).toBe(404);
     expect(await response.text()).not.toContain("olivia@juniper.example");
   });
 
-  // AC2
   it("shows part-time staff only the event, without the client or editing", async () => {
     const { gala, brunch } = await seed();
     const hub = await helper.get<EventHub>(`/api/events/${gala.id}/hub`);
@@ -371,7 +368,7 @@ describe("time tracking", () => {
     });
   });
 
-  // FLOW-444: a set of users narrows every table; time per day, user and context.
+  // A set of users narrows every table; time per day, user and context.
   it("narrows to chosen users and totals each day's time per user and context", async () => {
     const { gala, brunch } = await seed();
     const first = onEvent(gala.id, 30, 25);
@@ -406,7 +403,7 @@ describe("time tracking", () => {
     expect(own.byDate.map((row) => [row.userId, row.what])).toEqual([[people.sue, "Board brunch"]]);
   });
 
-  // FLOW-771: the People view's splits: per user and record (or kind of work)
+  // The People view's splits: per user and record (or kind of work)
   // and per user and day, each adding up to the person's workload total.
   it("totals each person's time per record and per day for the People view", async () => {
     const { gala, brunch } = await seed();
@@ -434,7 +431,7 @@ describe("time tracking", () => {
     expect(new Set(own.byDay.map((row) => row.userId))).toEqual(new Set([people.sue]));
   });
 
-  // FLOW-167 AC1 (server side) and AC2 (time per proposal).
+  // Time per proposal, server side.
   it("reports time per proposal and counts proposal and task time toward the event", async () => {
     const { gala, brunch } = await seed();
     const dinner = await admin.post<ProposalDetail>("/api/proposals", {
@@ -542,7 +539,7 @@ describe("time tracking", () => {
     expect(helpers.proposals).toEqual([]);
   });
 
-  it("reports exactly the requested New York dates across daylight saving (FLOW-200)", async () => {
+  it("reports exactly the requested New York dates across daylight saving", async () => {
     const minuteFrom = (startedAt: string) => ({
       id: sessionId(),
       startedAt,
@@ -578,7 +575,7 @@ describe("time tracking", () => {
   });
 });
 
-describe("BEO time and booked totals (FLOW-221)", () => {
+describe("BEO time and booked totals", () => {
   const beoSession = (beoId: string, from: number, to: number) => ({
     id: sessionId(),
     startedAt: ago(from),
@@ -596,7 +593,7 @@ describe("BEO time and booked totals (FLOW-221)", () => {
       ...(archived && { archivedAt: new Date() }),
     });
 
-  it("credits a BEO's time to that BEO's event (AC1)", async () => {
+  it("credits a BEO's time to that BEO's event", async () => {
     const { gala } = await seed();
     const [beo] = await db.insert(schema.beos).values({ eventId: gala.id }).returning();
     await sam.post(
@@ -641,7 +638,7 @@ describe("BEO time and booked totals (FLOW-221)", () => {
     await sue.post("/api/time/sessions", { sessions: [beoSession(others.id, 10, 5)] }, 200);
   });
 
-  it("shows each booking's booked total next to its time, from its payment schedule (AC2)", async () => {
+  it("shows each booking's booked total next to its time, from its payment schedule", async () => {
     const { gala, brunch } = await seed();
     await schedule(gala.id, 100_000);
     await schedule(gala.id, 50_000);

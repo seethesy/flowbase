@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-// The changelog (FLOW-796): what changed for staff, version by version. Help ›
-// What's new shows the released versions (FLOW-798). Released versions live in
+// The changelog: what changed for staff, version by version. Help ›
+// What's new shows the released versions. Released versions live in
 // shared/changelog.json, which the app imports; each PR that changes something
 // a user can see adds its entries as a new file in changelog/unreleased/, so
-// parallel PRs never edit the same lines. A Release (FLOW-797,
-// scripts/release.mjs) moves those files' entries under the new version.
+// parallel PRs never edit the same lines. A Release
+// (scripts/release.mjs) moves those files' entries under the new version.
 //
 // This file imports nothing but zod, so Node scripts can import it directly.
 
@@ -125,7 +125,7 @@ export function filterChangelog(
     .filter((release) => release.entries.length > 0);
 }
 
-// The after-update note (FLOW-798): shown when this version is newer than the
+// The after-update note: shown when this version is newer than the
 // one the person last saw. A person never recorded (null) sees nothing: the app
 // records the current version for them quietly, so the first note they get is
 // for the next release, not for the version they started on.

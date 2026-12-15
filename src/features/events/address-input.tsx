@@ -5,7 +5,7 @@ import { placesApi } from "../../services/places";
 import { PLACES_MIN_LENGTH, type PlaceSuggestion } from "../../../shared/places";
 import "./address-input.css";
 
-// Address autofill (FLOW-696): a plain address box that, after a 250 ms pause
+// Address autofill: a plain address box that, after a 250 ms pause
 // on 3+ characters, lists up to 5 Google Maps places under it in the app's
 // dropdown list. Picking one fills the box with the place's full address;
 // typing freely and saving without picking keeps the typed text. When the

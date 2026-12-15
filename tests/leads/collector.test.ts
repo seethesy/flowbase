@@ -9,8 +9,8 @@ import { decryptState, encryptState } from "../../collector/src/state.ts";
 import { isCollectionSlot, newYorkHour } from "../../collector/src/window.ts";
 import { collectedLeadSchema, collectorRunSchema } from "../../shared/collector.ts";
 
-// The lead collector framework (FLOW-102), without a browser.
-describe("collection window (AC4)", () => {
+// The lead collector framework, without a browser.
+describe("collection window", () => {
   it("runs every 2 hours from 8am to 8pm New York time, in both EDT and EST", () => {
     // EDT (UTC-4): 12:00 UTC is 8am; EST (UTC-5): 13:00 UTC is 8am.
     expect(newYorkHour(new Date("2026-07-01T12:00:00Z"))).toBe(8);
@@ -139,7 +139,7 @@ describe("posting to the Worker", () => {
   });
 });
 
-describe("no credentials in the repo (AC3)", () => {
+describe("no credentials in the repo", () => {
   const files = (directory: string): string[] =>
     readdirSync(directory).flatMap((name) => {
       const path = join(directory, name);
@@ -158,7 +158,7 @@ describe("no credentials in the repo (AC3)", () => {
       expect(line).toMatch(/\$\{\{ secrets\.[A-Z_]+ \}\}/);
   });
 
-  // FLOW-797: the only secrets are the dev site deploy's (the `dev`
+  // The only secrets are the dev site deploy's (the `dev`
   // environment); no collector credential is in any workflow.
   it("uses no secrets in the Flowbase workflows but the dev site deploy's", () => {
     const allowed = new Set(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "DEV_DATABASE_URL"]);
@@ -170,7 +170,7 @@ describe("no credentials in the repo (AC3)", () => {
   });
 });
 
-// Saved pages from the real sites (FLOW-114), with every client detail replaced.
+// Saved pages from the real sites, with every client detail replaced.
 describe("sanitized site fixtures", () => {
   const sites = ["bark", "perfect-venue", "weddingpro", "eventective"];
   // Placeholder addresses, and the sites' own public support address.

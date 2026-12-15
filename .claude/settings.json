@@ -84,7 +84,7 @@
         "plugins": [
           {
             "name": "tokmizer",
-            "description": "Tokmizer 1.2.8, pinned (FLOW-647). Bump with docs/development.md, \"Updating Tokmizer\".",
+            "description": "Tokmizer 1.2.8, pinned. Bump with docs/development.md, \"Updating Tokmizer\".",
             "version": "1.2.8",
             "source": {
               "source": "npm",

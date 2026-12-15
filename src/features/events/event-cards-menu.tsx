@@ -7,12 +7,12 @@ import { eventsApi } from "../../services/core";
 
 const ALL = "__all__";
 
-// FLOW-483: the "Cards" dropdown (FLOW-694: opened from the page's More menu). Lists the cards this
+// The "Cards" dropdown (opened from the page's More menu). Lists the cards this
 // viewer could see on the page (Event details is always shown and isn't
 // listed), by section; ticking or unticking one saves at once on the event, for
 // everyone who opens it. Only shown to users with events.write (the API refuses
 // others).
-// FLOW-694: the menu sits in the page's More menu; its "Cards · 4 of 4" item
+// The menu sits in the page's More menu; its "Cards · 4 of 4" item
 // opens it (onClose: it closes again with its list).
 export function cardCounts(state: EventCardState, visibleIds: readonly string[]) {
   const cards = eventCards.filter((card) => visibleIds.includes(card.id));

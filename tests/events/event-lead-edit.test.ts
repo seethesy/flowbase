@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { leadUpdateSchema, type Lead } from "../../shared/leads";
 import { leadChanges, leadDraft } from "../../src/features/events/event-lead";
 
-// FLOW-334/386/436: the lead cards' fields in the Event page's Edit mode send only what
+// The lead cards' fields in the Event page's Edit mode send only what
 // changed, as the update API takes it; the API takes every editable field and
 // refuses calculated ones. The event's own fields are the Event details card.
 const lead: Lead = {
@@ -40,7 +40,7 @@ const lead: Lead = {
   updatedAt: "2026-10-20T14:30:00.000Z",
 };
 
-describe("lead cards Edit mode (FLOW-334/386)", () => {
+describe("lead cards Edit mode", () => {
   it("starts from the stored values, times in New York", () => {
     expect(leadDraft(lead)).toMatchObject({
       received: "2026-10-20T10:30",
@@ -71,7 +71,7 @@ describe("lead cards Edit mode (FLOW-334/386)", () => {
     const changes = leadChanges(before, after, lead.status);
     expect(changes).toEqual({
       name: "Maya O.",
-      // FLOW-435: the budget as typed (trimmed).
+      // The budget as typed (trimmed).
       budget: "$3–5k",
       message: "Buffet now.",
       source: "Referral",
@@ -84,7 +84,7 @@ describe("lead cards Edit mode (FLOW-334/386)", () => {
     expect(leadUpdateSchema.safeParse(changes).success).toBe(true);
   });
 
-  it("takes any budget text up to 200 characters (FLOW-435 AC1)", () => {
+  it("takes any budget text up to 200 characters", () => {
     expect(leadUpdateSchema.safeParse({ budget: "around $40/person" }).success).toBe(true);
     expect(leadUpdateSchema.safeParse({ budget: "" }).success).toBe(true);
     expect(leadUpdateSchema.safeParse({ budget: "x".repeat(201) }).success).toBe(false);
@@ -97,7 +97,7 @@ describe("lead cards Edit mode (FLOW-334/386)", () => {
     expect(leadChanges(leadDraft(open), after, open.status)).toEqual({});
   });
 
-  it("refuses calculated values and unknown fields (AC2)", () => {
+  it("refuses calculated values and unknown fields", () => {
     for (const calculated of [{ firstResponseSeconds: 60 }, { firstRespondedAt: lead.receivedAt }, { needsReview: true }, { latestEvent: null }, { status: "pitching" }])
       expect(leadUpdateSchema.safeParse(calculated).success).toBe(false);
     expect(leadUpdateSchema.safeParse({ sourceLeadUrl: "not a link" }).success).toBe(false);

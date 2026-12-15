@@ -2,10 +2,10 @@ import { z } from "zod";
 import { id, isLocalDate, localDate, text, timestamp } from "./schema-primitives.ts";
 import { addLocalDays } from "./time.ts";
 
-// Payments (FLOW-131, FLOW-132, Q-37): what each client owes and has paid. Payments
+// Payments: what each client owes and has paid. Payments
 // are taken outside Flowbase (Square, Zelle, ACH, wire, check or cash) and recorded
 // by hand. Money is integer cents. No card numbers are ever stored (design
-// principle 9). Only FT+ users who may see financials read any of it (F-01-04).
+// principle 9). Only FT+ users who may see financials read any of it.
 
 export const paymentMethods = ["card", "zelle", "ach", "wire", "check", "cash"] as const;
 export const paymentMethodSchema = z.enum(paymentMethods);
@@ -37,7 +37,7 @@ const cents = z
   .max(MAX_PAYMENT_CENTS, "That amount is too large.");
 
 // A reference that holds a run of 13 to 19 digits, with or without spaces or
-// hyphens between them, looks like a full card number and is refused (AC2). Check
+// hyphens between them, looks like a full card number and is refused. Check
 // numbers, confirmation codes and the last four digits are all shorter.
 export function looksLikeCardNumber(value: string) {
   const compact = value.replace(/(\d)[\s-]+(?=\d)/g, "$1");
@@ -63,7 +63,7 @@ export const scheduleItemInputSchema = z.object({
   label: text(100).default(""),
   amountCents: cents,
   dueDate: localDate,
-  // Set when the item was added from a mapped proposal line (F-11-04), so the line
+  // Set when the item was added from a mapped proposal line, so the line
   // stops being suggested.
   source: z
     .object({ proposalId: id, sourceKey: text(200).min(1) })
@@ -80,7 +80,7 @@ export const scheduleItemSchema = z.object({
   dueDate: z.string(),
   paidCents: z.number().int(),
   remainingCents: z.number().int(),
-  // Past its due date with money still owed (FLOW-132 AC2).
+  // Past its due date with money still owed.
   overdue: z.boolean(),
   fromProposal: z.boolean(),
 });
@@ -105,7 +105,7 @@ export const paymentSchema = z.object({
 });
 export type Payment = z.infer<typeof paymentSchema>;
 
-// A line of a mapped proposal's payment schedule (F-11-04) not yet added.
+// A line of a mapped proposal's payment schedule not yet added.
 // kind/label/amount/date are read from the line where it has them; the person
 // confirms or fills in the rest before it is saved.
 export const paymentSuggestionSchema = z.object({
@@ -150,8 +150,8 @@ export type AllocatedItem<T extends ScheduleLike> = T & {
 // Applies what has been received to the schedule, oldest due date first, so the
 // deposit is covered before the balance. Payments aren't tied to one item: a
 // client who pays $5,000 against a $1,500 deposit and a $3,500 balance has paid
-// both. An item with money still owed and a due date before `today` is overdue
-// (FLOW-132 AC2). `items` must already be in due-date order.
+// both. An item with money still owed and a due date before `today` is overdue.
+// `items` must already be in due-date order.
 export function allocatePayments<T extends ScheduleLike>(
   items: T[],
   receivedCents: number,
@@ -197,7 +197,7 @@ export function paymentTotals(
 }
 
 // Items to remind the salesperson about on `today`: money still owed, due from
-// today up to `reminderDays` days ahead (FLOW-132 AC1). With the default of 3, an
+// today up to `reminderDays` days ahead. With the default of 3, an
 // item due in 3 days is reminded today; one first seen at 1 day out still is.
 export function dueForReminder<T extends AllocatedItem<ScheduleLike>>(
   items: T[],

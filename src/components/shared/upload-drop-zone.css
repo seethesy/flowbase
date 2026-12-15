@@ -1,4 +1,4 @@
-/* FLOW-741: the shared file upload drop zone. */
+/* The shared file upload drop zone. */
 .upload-drop-zone {
   position: relative;
   display: flex;

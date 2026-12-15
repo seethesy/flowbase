@@ -28,11 +28,11 @@ import { addUnavailable, getAvailability, removeUnavailable, setUsualWeek, updat
 export function scheduleRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
-  // My shifts (FLOW-410). ?past=1 for past shifts.
+  // My shifts. ?past=1 for past shifts.
   routes.get("/my-shifts", requirePermission("staff.read"), async (c) =>
     c.json(await record(c, (db, actor) => listMyShifts(db, actor, { past: c.req.query("past") === "1" }))));
 
-  // The staffing sheet (FLOW-617). ?past=1 adds the last 90 days.
+  // The staffing sheet. ?past=1 adds the last 90 days.
   routes.get("/sheet", requirePermission("staff.read"), async (c) =>
     c.json(await record(c, (db, actor) => staffingSheet(db, actor, { past: c.req.query("past") === "1" }))));
   routes.post("/sheet/events", requirePermission("events.write"), async (c) => {
@@ -59,14 +59,14 @@ export function scheduleRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, (db, actor) => removeRole(db, actor, id)));
   });
 
-  // The week Grid (FLOW-618). ?from=<any day of the week>.
+  // The week Grid. ?from=<any day of the week>.
   routes.get("/week", requirePermission("staff.read"), async (c) => {
     const from = queryParam(c, "from");
     if (from !== undefined && !localDate.safeParse(from).success) throw new ApiError(400, "INVALID_REQUEST", "Choose a valid week.");
     return c.json(await record(c, (db, actor) => scheduleWeek(db, actor, from)));
   });
 
-  // Availability (FLOW-673): ?user=<id> for someone else's (Admin, Sales Manager).
+  // Availability: ?user=<id> for someone else's (Admin, Sales Manager).
   routes.get("/availability", requirePermission("staff.read"), async (c) => {
     const user = queryParam(c, "user");
     if (user !== undefined && !id.safeParse(user).success) throw notFound("Staff member");

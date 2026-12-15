@@ -39,12 +39,12 @@ function check(base: object, head: object) {
   return { status: result.status, stderr: result.stderr };
 }
 
-it("passes a branch whose new migration is newer than main's last (FLOW-187)", () => {
+it("passes a branch whose new migration is newer than main's last", () => {
   expect(check(main, journal(entry(0, 1000), entry(1, 2000), entry(2, 3000))).status).toBe(0);
   expect(check(main, main).status).toBe(0);
 });
 
-it("fails a branch whose new migration is older than main's last (FLOW-187 AC3)", () => {
+it("fails a branch whose new migration is older than main's last", () => {
   // The branch generated 0002 at 1500, before main merged 0001 at 2000.
   const result = check(main, journal(entry(0, 1000), entry(1, 2000), entry(2, 1500)));
   expect(result.status).toBe(1);

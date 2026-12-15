@@ -2,8 +2,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { T, useCopy } from "../copy";
 import { usePageLayoutContext } from "./layout-context";
 
-// FLOW-363 gave every card without its own heading an editable line reading
-// "Heading". FLOW-464 retires it: a block shows that line only where the Admin
+// A card without its own heading had an editable line reading
+// "Heading". It is retired: a block shows that line only where the Admin
 // renamed it (a saved wording for its key), as a real heading keeping its key;
 // an unrenamed placeholder shows nothing. A renamed one is deleted like any
 // other text (LayoutDoc.texts) and restored from the Deleted panel.

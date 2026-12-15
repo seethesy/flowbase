@@ -38,7 +38,7 @@ import { emptyRichText } from "../../components/rich-text/extensions";
 import { LeadSourceBubble, originLabel } from "../leads/lead-source-bubble";
 import "../leads/leads.css";
 
-// FLOW-386: a lead is an Events record (FLOW-375), so what the lead page showed
+// A lead is an Events record, so what the lead page showed
 // lives on the Event page as cards: who inquired, where the inquiry came from,
 // possible duplicates (with Merge), the salesperson, the lead's notes and its
 // raw source payload. The event's own fields (name, date, guests, location,
@@ -53,7 +53,7 @@ type LeadDraft = {
   budget: string;
   message: string;
   source: string;
-  // FLOW-783: the person's handle on a social source.
+  // The person's handle on a social source.
   socialHandle: string;
   channel: LeadChannel;
   // "YYYY-MM-DDTHH:mm", New York time.
@@ -87,7 +87,7 @@ export function leadChanges(before: LeadDraft, after: LeadDraft, status: Lead["s
   for (const key of ["name", "email", "phone", "message", "source", "socialHandle", "sourceLeadId", "sourceLeadUrl"] as const)
     if (changed(key)) input[key] = after[key].trim();
   if (changed("channel")) input.channel = after.channel;
-  // FLOW-435: any text, as typed.
+  // Any text, as typed.
   if (changed("budget")) input.budget = after.budget.trim();
   if (changed("received") && after.received) {
     const [date, time] = after.received.split("T");
@@ -101,7 +101,7 @@ export function leadChanges(before: LeadDraft, after: LeadDraft, status: Lead["s
 
 // The lead cards, for the Event page to place in its grid. Null for a viewer
 // without lead access (the API answers 403 there too); a card with nothing to
-// show (no duplicates, no raw payload) is null. FLOW-436: the cards have no
+// show (no duplicates, no raw payload) is null. The cards have no
 // Edit button of their own; the page's Edit (pageEditing) turns their fields
 // into inputs too, and the page's Save calls edit.save. warnings is the
 // record's warning badge, for beside the page title.
@@ -130,7 +130,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
   const listedSources = useListLabels("lead_source");
   const canUpdate = permissions.can("leads.update");
   const l = lead.data;
-  // The page's Edit opens and closes the lead's draft (FLOW-436).
+  // The page's Edit opens and closes the lead's draft.
   const wantDraft = pageEditing && canUpdate && Boolean(l && l.id === eventId);
   const [draftOpen, setDraftOpen] = useState(false);
   if (draftOpen !== wantDraft) {
@@ -149,7 +149,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
   );
   // Contact details the viewer may not see come back empty (null): not editable.
   const contactHidden = (l.email as string | null) === null || (l.phone as string | null) === null;
-  // Fields the Admin made unavailable for Events (FLOW-387) don't show and have no input.
+  // Fields the Admin made unavailable for Events don't show and have no input.
   const avail = (key: string) => fieldAvailable("leads", key);
   const sources = [...new Set([...(listedSources.length ? listedSources : defaultLeadSources), l.source, ...(draft ? [draft.source] : [])])];
   const saved = (next: Lead) => {
@@ -242,7 +242,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
       ),
       contact: (
         <>
-        {/* FLOW-807: Email drafts from a Clients template. */}
+        {/* Email drafts from a Clients template. */}
         <Section title={<T id="lead-detail.lead-detail.contact">Lead contact</T>} action={editing ? undefined : <LayoutItem id="lead-detail.contact.email" name="Email"><EmailButton eventId={eventId} /></LayoutItem>}>
           <ErrorText message={error} />
           {l.assignedElsewhere && (
@@ -250,7 +250,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
               <TriangleAlert size={14} /> {assignedElsewhereMessage}
             </p>
           )}
-          {/* Warnings show beside the page title (FLOW-436). */}
+          {/* Warnings show beside the page title. */}
           {l.purchased && <p><span className="badge neutral"><T id="lead-detail.lead-detail.purchased">Purchased</T></span></p>}
           <div className="info-grid">
             <InfoItem label={<T id="lead-detail.lead-detail.name">Name</T>} editing={editing} input={field("name", "Name")}>{l.name || "—"}</InfoItem>
@@ -272,7 +272,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
             {avail("source") && <InfoItem label={<T id="lead-detail.lead-detail.source">Source</T>} editing={editing}
               input={<Dropdown aria-label="Source" variant="field" value={draft?.source ?? l.source}
                 options={sources.map((value) => ({ value, label: value }))} onValueChange={(value) => set("source", value)} />}>{originLabel(l.source, l.channel) ? <LeadSourceBubble source={l.source} channel={l.channel} /> : l.source}</InfoItem>}
-            {/* FLOW-783: a social lead's handle, under its source. */}
+            {/* a social lead's handle, under its source. */}
             {(socialLeadSources as readonly string[]).includes(draft?.source ?? l.source) && (
               <InfoItem label={<T id="lead-detail.lead-detail.social-handle">Handle</T>} editing={editing} input={field("socialHandle", "Handle")}>
                 {l.socialHandle ? handleLabel(l.socialHandle) : "—"}
@@ -299,7 +299,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
             <InfoItem label={<T id="lead-detail.lead-detail.source-lead">Source lead</T>} editing={editing} input={field("sourceLeadId", "Source lead")}>
               {l.sourceLeadId || "—"}
             </InfoItem>
-            {/* FLOW-624: one click to the lead on its site, to reply there. */}
+            {/* one click to the lead on its site, to reply there. */}
             {!editing && l.sourceLeadUrl && (
               <InfoItem label={<T id="lead-detail.lead-detail.on-site">On the site</T>}>
                 <a href={l.sourceLeadUrl} target="_blank" rel="noreferrer">
@@ -348,7 +348,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
       assignment: (
         <>
         <Section title={<T id="lead-detail.lead-detail.assignment">Salespeople</T>}>
-          {/* FLOW-666/794: the people's names as bubbles, never their ids, and
+          {/* the people's names as bubbles, never their ids, and
               the same Salespeople picker as the event page's Edit; each change
               saves at once. */}
           <p className="lead-salesperson">

@@ -11,7 +11,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { DeletedRecord, DeleteResult } from "../../../shared/deletions";
 
-// Bulk delete with Undo (FLOW-260, A1): delete archives the record and opens a
+// Bulk delete with Undo: delete archives the record and opens a
 // deletions row; blocked records are skipped with their reason; Undo and the
 // Admin's Settings › Archived restore it.
 const url = process.env.DATABASE_URL;
@@ -57,8 +57,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("FLOW-260 bulk delete", () => {
-  it("deletes 3 clients in one request and Undo restores them (AC2)", async () => {
+describe("bulk delete", () => {
+  it("deletes 3 clients in one request and Undo restores them", async () => {
     const made = await Promise.all(["Alder", "Birch", "Cedar"].map(newClient));
     const ids = made.map((row) => row.id);
     const result = await admin<DeleteResult>("POST", "/api/deletions/client", { ids });
@@ -78,7 +78,7 @@ describe("FLOW-260 bulk delete", () => {
     expect((await db.select().from(deletions)).every((row) => row.restoredAt !== null)).toBe(true);
   });
 
-  it("skips a client with events, with its reason, and deletes the rest (AC3)", async () => {
+  it("skips a client with events, with its reason, and deletes the rest", async () => {
     const busy = await newClient("Ward & Co.");
     const idle = await newClient("Quiet Co.");
     await admin<FlowEvent>("POST", "/api/events", { title: "Holiday party", date: "2026-12-14", startTime: "18:00", clientId: busy.id }, 201);
@@ -88,14 +88,14 @@ describe("FLOW-260 bulk delete", () => {
     expect(kept.archivedAt).toBeNull();
   });
 
-  it("refuses Delete without edit rights (AC4) and more than 100 rows", async () => {
+  it("refuses Delete without edit rights and more than 100 rows", async () => {
     const one = await newClient("Alder");
     await pat("POST", "/api/deletions/client", { ids: [one.id] }, 403);
     const many = Array.from({ length: 101 }, (_, i) => `d2600000-0000-4000-8000-${String(i).padStart(12, "0")}`);
     await admin("POST", "/api/deletions/client", { ids: many }, 400);
   });
 
-  it("lets only the person who deleted it, or an Admin, restore; the Admin sees it in Archived (AC5)", async () => {
+  it("lets only the person who deleted it, or an Admin, restore; the Admin sees it in Archived", async () => {
     const one = await newClient("Alder");
     await admin("POST", "/api/deletions/client", { ids: [one.id] });
     await sam("POST", "/api/deletions/client/restore", { ids: [one.id] }, 403);
@@ -108,9 +108,9 @@ describe("FLOW-260 bulk delete", () => {
     expect(await admin<DeletedRecord[]>("GET", "/api/deletions")).toEqual([]);
   });
 
-  it("skips leads that have a client record, whatever their status (FLOW-417)", async () => {
+  it("skips leads that have a client record, whatever their status", async () => {
     const lead = await admin<{ id: string }>("POST", "/api/leads", { source: "Referral", name: "Closing lead", email: "c@lead.example", phone: "", eventDate: null }, 201);
-    // A lead is an Events record (FLOW-375); this one has a client.
+    // A lead is an Events record; this one has a client.
     const [linked] = await db.insert(schema.clients).values({ name: "Linked client", kind: "person" }).returning({ id: schema.clients.id });
     await db.update(schema.events).set({ clientId: linked.id }).where(eq(schema.events.id, lead.id));
     // At Closing with no client, a lead can be deleted.

@@ -9,7 +9,7 @@ import { createApp } from "../../worker/app";
 import { createActorResolver } from "../../worker/auth";
 import type { RunWithDb } from "../../worker/hono";
 
-// FLOW-306 AC1: a GET by an active user opens one database connection and runs
+// A GET by an active user opens one database connection and runs
 // one auth query, with no transaction or row lock.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");

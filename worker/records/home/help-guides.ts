@@ -14,7 +14,7 @@ import { helpGuides, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { pictureUrls } from "../../attachments/records";
 
-// Help guides (FLOW-800). Routes guard writes with help.manage (Admins);
+// Help guides. Routes guard writes with help.manage (Admins);
 // mayReadGuide decides who reads one (role list + the page's own permission).
 type Row = typeof helpGuides.$inferSelect;
 type Input = z.output<typeof guideInputSchema>;

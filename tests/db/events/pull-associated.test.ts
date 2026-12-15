@@ -14,7 +14,7 @@ import type { RegeneratePreview } from "../../../shared/planning";
 import type { PullList } from "../../../shared/pull-list";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-493: generating an event's pull lists brings the Drinks card's items (Bar
+// Generating an event's pull lists brings the Drinks card's items (Bar
 // Pull List) and every associated item of the kitchen menu and the drinks
 // (Rental Pull List), against Postgres. Synthetic names only.
 const url = process.env.DATABASE_URL;
@@ -34,8 +34,8 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
   expect(response.status, await response.clone().text()).toBe(status);
   return (await response.json()) as T;
 };
-const sectionName = "FLOW-493 synthetic bar shelf";
-// FLOW-550: the stock ledger goes with the stock cache; a ledger left behind
+const sectionName = "synthetic bar shelf";
+// The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
 const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_lists, kitchen_menu_lines, kitchen_menus, associated_items, event_card_choices, event_drinks, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 const recipeIds: string[] = [];
@@ -112,8 +112,8 @@ const lines = (list: PullList) => list.lists.flatMap((each) => each.lines.map((l
 const line = (list: PullList, name: string) => lines(list).find((each) => each.name === name)!;
 const regenerate = (eventId: string, discardEdits = false) => send<PullList>("POST", `${path(eventId)}/regenerate`, { discardEdits });
 
-describe("pull list generation with drinks and associated items (FLOW-493)", () => {
-  it("puts the Drinks card's items on the Bar Pull List with the card's quantities, backups included (AC3)", async () => {
+describe("pull list generation with drinks and associated items", () => {
+  it("puts the Drinks card's items on the Bar Pull List with the card's quantities, backups included", async () => {
     const { event, red, prosecco, cava } = await world();
     const list = await regenerate(event.id);
     const bar = lines(list).filter((each) => each.list === "bar").map((each) => [each.itemId, each.name, each.quantity, each.notes]);
@@ -127,7 +127,7 @@ describe("pull list generation with drinks and associated items (FLOW-493)", () 
     expect(row).toMatchObject({ list: "bar", itemId: null, sourceKey: `drink:${cava.id}` });
   });
 
-  it("works out associated items by formula and buffer, adds sources up, and Count once takes the largest (AC1, AC2)", async () => {
+  it("works out associated items by formula and buffer, adds sources up, and Count once takes the largest", async () => {
     const { event, stemless, lamp, dishes } = await world();
     let list = await regenerate(event.id);
     expect(line(list, "Wine Glass – Stemless")).toMatchObject({ list: "rental", itemId: stemless.id, quantity: 108, notes: "From: Synthetic house red" });
@@ -138,7 +138,7 @@ describe("pull list generation with drinks and associated items (FLOW-493)", () 
     expect(line(list, "Heat Lamp").quantity).toBe(1);
   });
 
-  it("asks for a Subitem on an Each event picks line, and keeps the pick through regenerations (AC4)", async () => {
+  it("asks for a Subitem on an Each event picks line, and keeps the pick through regenerations", async () => {
     const { event, six } = await world();
     let list = await regenerate(event.id);
     const dish = line(list, "Chafing Dish");
@@ -153,7 +153,7 @@ describe("pull list generation with drinks and associated items (FLOW-493)", () 
     expect(lines(list).some((each) => each.name === "Chafing Dish")).toBe(false);
   });
 
-  it("keeps a hand-edited associated line on Regenerate unless edits are discarded (AC5)", async () => {
+  it("keeps a hand-edited associated line on Regenerate unless edits are discarded", async () => {
     const { event, dishes } = await world();
     let list = await regenerate(event.id);
     const lamp = line(list, "Heat Lamp");

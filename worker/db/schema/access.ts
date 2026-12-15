@@ -1,4 +1,4 @@
-// Staff accounts and the roles and permissions matrix (FLOW-269, FLOW-284).
+// Staff accounts and the roles and permissions matrix.
 import { sql } from "drizzle-orm";
 import { boolean, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { roles } from "../../../shared/access";
@@ -10,10 +10,10 @@ import { baseColumns, oneOf, timestamptz } from "../conventions";
 // Every table: spread baseColumns() and finish with .enableRLS() (see conventions.ts).
 // CI fails if a migrated table in the public schema lacks RLS.
 
-// Roles as stored records (FLOW-393). The nine built-in roles are seeded with
+// Roles as stored records. The nine built-in roles are seeded with
 // their keys and labels (migration); an Admin adds more. A custom role is "based
-// on" a built-in role, which supplies the behavior code still hard-wires (A1).
-// Built-in roles can be renamed but not removed (A2). Every table that names a
+// on" a built-in role, which supplies the behavior code still hard-wires.
+// Built-in roles can be renamed but not removed. Every table that names a
 // role refers to roles.key, so an unknown role can't be stored.
 export const roleRecords = pgTable(
   "roles",
@@ -43,32 +43,32 @@ export const users = pgTable(
     status: text("status", { enum: userStatuses }).notNull().default("pending"),
     invitedAt: timestamptz("invited_at").notNull().defaultNow(),
     activatedAt: timestamptz("activated_at"),
-    // Staff directory (FLOW-40): Admin's notes, the positions this person can work
+    // Staff directory: Admin's notes, the positions this person can work
     // (staff_position list labels) and when they opted in to SMS (null: not opted in).
     notes: text("notes").notNull().default(""),
     positions: jsonb("positions").$type<string[]>().notNull().default([]),
     smsConsentAt: timestamptz("sms_consent_at"),
-    // Staff without a Flowbase account (FLOW-270 A3): no email, never invited,
+    // Staff without a Flowbase account: no email, never invited,
     // can't sign in and never notified. Their role is stored as the least
     // privileged one and shown blank; it grants nothing because they never sign in.
     hasAccount: boolean("has_account").notNull().default(true),
-    // Profile details Admin keeps for every staff member (FLOW-333): a mailing
+    // Profile details Admin keeps for every staff member: a mailing
     // address (follows the mobile number's rule) and drives / has a car, Yes, No
     // or not set (null). The staff ID isn't stored: it comes from the phone number.
     address: text("address").notNull().default(""),
     drives: boolean("drives"),
     hasCar: boolean("has_car"),
-    // FLOW-513: shown on proposals' "The Team" section; optional, readable by the
+    // Shown on proposals' "The Team" section; optional, readable by the
     // directory. Admin edits them; anyone else's own change goes to Admin approval.
     proposalTitle: text("proposal_title").notNull().default(""),
     proposalBio: text("proposal_bio").notNull().default(""),
-    // FLOW-712: when this person pressed Got it on the time tracking notice
+    // When this person pressed Got it on the time tracking notice
     // (null: not yet), so it stays dismissed on every device and browser.
     trackingNoticeSeenAt: timestamptz("tracking_notice_seen_at"),
-    // FLOW-798: the newest version whose after-update note this person has seen
+    // The newest version whose after-update note this person has seen
     // or closed (null: never recorded), so it shows once per version.
     seenVersion: text("seen_version"),
-    // FLOW-816: how Flowbase looks for this person (Light, Dark or Match my
+    // How Flowbase looks for this person (Light, Dark or Match my
     // device), on their user so it follows them to every device.
     appearance: text("appearance", { enum: appearances }).notNull().default("light"),
   },
@@ -79,7 +79,7 @@ export const users = pgTable(
     oneOf("users_appearance_check", table.appearance, appearances),
   ],
 ).enableRLS();
-// Roles and permissions (FLOW-269): the level (none, read, own, write) each role
+// Roles and permissions: the level (none, read, own, write) each role
 // has in each area. The Worker loads it per request (cached, invalidated on
 // save) and shared/policy.ts reads it; rows are seeded from the built-in rules,
 // so day-one behavior is unchanged. Admin's rows are locked to write.
@@ -97,7 +97,7 @@ export const rolePermissions = pgTable(
     oneOf("role_permissions_level_check", table.level, levels),
   ],
 ).enableRLS();
-// Which roles see each sidebar heading and tab (FLOW-284): one row per role with
+// Which roles see each sidebar heading and tab: one row per role with
 // the nav keys it hides (shared/nav-visibility.ts). No row means the role sees
 // everything its permissions allow. UI only: the API still answers by area.
 export const roleNavHidden = pgTable(

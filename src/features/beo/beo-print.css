@@ -1,4 +1,4 @@
-/* Printable BEO (FLOW-149). The shared print layout lives in src/styles/globals.css. */
+/* Printable BEO. The shared print layout lives in src/styles/globals.css. */
 .beo-print-section h2 {
   margin: 12px 0 4px;
   font-size: 14px;
@@ -45,7 +45,7 @@
 .beo-print-section img {
   max-width: 100%;
 }
-/* FLOW-361: the schedule, setup/decor and pull-list tables are ruled grids. */
+/* The schedule, setup/decor and pull-list tables are ruled grids. */
 .beo-print-grid {
   width: 100%;
   border-collapse: collapse;

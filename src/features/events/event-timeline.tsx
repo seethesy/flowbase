@@ -31,7 +31,7 @@ import { ListSelect } from "../common/list-fields";
 import { T, LabelT, joined } from "../../app/copy";
 import "./event-timeline.css";
 
-// The event timeline and production schedule (FLOW-126): every day the event
+// The event timeline and production schedule: every day the event
 // involves in date order, each with the staff shifts that happen that day and the
 // timeline entries in start order. "Who" can be a staff member, a role or an
 // outside event partner from the vendor directory.

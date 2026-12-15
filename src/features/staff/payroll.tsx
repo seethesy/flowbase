@@ -36,9 +36,9 @@ import "./staff.css";
 
 type PayChange = Partial<Pick<PayrollRow, "payType" | "rateCents" | "secondRateCents" | "secondRateLabel">>;
 
-// Staffing › Payroll (FLOW-270): Admin and Technical only (the Staff pay area).
+// Staffing › Payroll: Admin and Technical only (the Staff pay area).
 // Each person's pay type, rate and second rate, edited inline; hours worked
-// from time tracking (FLOW-167/202); and pay per event or per project as
+// from time tracking; and pay per event or per project as
 // exceptions to the normal rate. Pay is linked by the staff member's full name.
 
 // "28" or "28.50" dollars to cents; blank clears it.
@@ -150,7 +150,7 @@ export function PayrollPage() {
       <PageGrid pageKey="staff.payroll">
         <Block id="pay" name="Pay" h={22}>
           <Section title={<T id="payroll.payroll-page.pay">Pay</T>}>
-            {/* FLOW-586: the hours' dates sit in the Pay table's filter row. */}
+            {/* the hours' dates sit in the Pay table's filter row. */}
             <FilterBar state={filters} actionsOf="payroll.pay">
               <DateFilter label={<T id="payroll.payroll-page.from">Hours from</T>} value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
               <DateFilter label={<T id="payroll.payroll-page.to">to</T>} value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
@@ -161,7 +161,7 @@ export function PayrollPage() {
               <LoadingSkeleton />
             ) : (
               <>
-                {/* FLOW-733: with no rates set anywhere, say where they're set. */}
+                {/* with no rates set anywhere, say where they're set. */}
                 {payroll.data.rows.length > 0 && payroll.data.rows.every((row) => row.rateCents == null) && (
                   <p role="note" className="table-note"><Info size={14} aria-hidden="true" />
                     <T id="payroll.payroll-page.no-rates">Set pay rates on each staff page.</T> <Link to="/staff"><T id="payroll.payroll-page.no-rates-link">Open staff</T></Link></p>

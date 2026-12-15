@@ -7,7 +7,7 @@ import { paymentsApi } from "../../src/services/payments";
 import { proposalsApi } from "../../src/services/proposals";
 import { useUnsentCheck } from "../../src/features/events/unsent-check";
 
-// FLOW-395 (Ash, 2026-12-01): moving a record to P Sent or Closed by hand asks
+// Moving a record to P Sent or Closed by hand asks
 // first when no proposal is sent on record, or (Closed) no payment is
 // recorded: Yes, send / Already Sent / Dismiss.
 
@@ -73,7 +73,7 @@ it("Yes, send opens the primary proposal instead of moving", async () => {
   expect(onMove).not.toHaveBeenCalled();
 });
 
-it("asks before Closed when no proposal is sent, then when no payment is recorded (Ash, 2026-12-01)", async () => {
+it("asks before Closed when no proposal is sent, then when no payment is recorded", async () => {
   const get = vi.spyOn(proposalsApi, "get").mockImplementation(async (id) => ({ id, sentAt: null }) as never);
   const payments = vi.spyOn(paymentsApi, "get").mockResolvedValue({ payments: [] } as never);
   const onMove = vi.fn();
@@ -101,7 +101,7 @@ it("doesn't ask for other statuses", async () => {
   expect(proposalsApi.list).not.toHaveBeenCalled();
 });
 
-// FLOW-418: Closing asks only for an optional payment method.
+// Closing asks only for an optional payment method.
 it("asks Move to Closing? with only the payment method; Confirm passes it on", async () => {
   const onMove = vi.fn();
   renderMover("closing", onMove);

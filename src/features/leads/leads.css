@@ -1,4 +1,4 @@
-/* leads styles, moved from globals.css (FLOW-193). Shared tokens and
+/* leads styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
 .duplicate-list {
   list-style: none;
@@ -16,7 +16,7 @@
 .lead-pipeline-table th { white-space: nowrap; }
 .lead-pipeline-table .lead-sort { border: 0; background: none; color: inherit; font: inherit; font-weight: inherit; cursor: pointer; padding: 0 10px 0 0; }
 .lead-pipeline-table td { white-space: nowrap; }
-/* FLOW-777: the warning triangle's narrow column and the first chosen column
+/* The warning triangle's narrow column and the first chosen column
    stay in view while the table scrolls sideways. */
 .lead-pipeline-table th:first-child, .lead-pipeline-table td:first-child { position: sticky; left: 0; z-index: var(--z-page-sticky); }
 .lead-pipeline-table th:nth-child(2), .lead-pipeline-table td:nth-child(2) { position: sticky; left: 40px; z-index: var(--z-page-sticky); }
@@ -37,7 +37,7 @@
 .communication-log p {
   margin: 0 0 0.25rem;
 }
-/* FLOW-264: a row opens its lead; only Status is edited in the table. */
+/* A row opens its lead; only Status is edited in the table. */
 .lead-pipeline-table tr.lead-row { cursor: pointer; }
 .lead-pipeline-table tr.lead-row:hover td { background-color: var(--soft); }
 .lead-pipeline-table tr.lead-row.is-selected td { background-color: var(--row-selected-bg); }
@@ -45,7 +45,7 @@
 .lead-client-link { font-weight: 500; margin-right: 6px; }
 .lead-client-link:hover { text-decoration: underline; }
 .lead-notes-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
-/* FLOW-436: the record's warnings, in line with the page title. */
+/* The record's warnings, in line with the page title. */
 .record-title-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .record-warnings-badge { display: inline-flex; align-items: center; gap: 4px; border: 0; cursor: pointer; font-family: inherit; }
 .record-warnings-popover {
@@ -62,7 +62,7 @@
 .record-warnings-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .record-warnings-list ul { margin: 4px 0 8px; padding-left: 18px; }
 
-/* FLOW-701: the Source column's bubble (src/features/leads/lead-source-bubble.tsx). */
+/* The Source column's bubble (src/features/leads/lead-source-bubble.tsx). */
 .lead-source {
   display: inline-flex;
   align-items: center;
@@ -87,7 +87,7 @@ a.lead-source:focus-visible { outline: 2px solid var(--primary); outline-offset:
 .lead-source--plain { background: var(--lead-source-plain-bg); border-color: var(--lead-source-plain-border); color: var(--lead-source-plain-fg); cursor: default; }
 .lead-source__mark { flex: none; width: 12px; height: 12px; opacity: 0.8; }
 
-/* FLOW-777/778: the warning triangle (record-warnings.tsx) beside a record's
+/* The warning triangle (record-warnings.tsx) beside a record's
    status and at the far left of a table row, and its hover tip. */
 .warning-triangle {
   display: inline-flex;
@@ -124,5 +124,5 @@ button.warning-triangle { cursor: pointer; }
 /* The table's narrow first column holds only the triangle. */
 .lead-warning-cell { width: 40px; min-width: 40px; padding-right: 0; text-align: center; }
 
-/* FLOW-793: the note under the dashboard's By salesperson table. */
+/* The note under the dashboard's By salesperson table. */
 .lead-dashboard-note { margin: 8px 0 0; font-size: 0.85rem; }

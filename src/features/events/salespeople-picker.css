@@ -1,4 +1,4 @@
-/* FLOW-794: the Salespeople picker (a box of person bubbles with a search) and
+/* The Salespeople picker (a box of person bubbles with a search) and
    the "+N" bubble that follows the first two names elsewhere. */
 .salespeople-picker {
   display: inline-flex;

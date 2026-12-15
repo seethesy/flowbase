@@ -4,7 +4,7 @@ import { gridProblems, newRow, type GridResult, type GridRow } from "../../share
 import { addBlockInNewRow, addFreeBlock } from "../../shared/page-grid-edit";
 import { addName } from "../../src/app/live-edit/text-variants";
 
-// The Add panel's placements (FLOW-465): a tile dropped between two rows makes
+// The Add panel's placements: a tile dropped between two rows makes
 // a new 180 px row there; one dropped on a cell of free elements is
 // placed freely among them. And the Divider, a new text block.
 
@@ -26,7 +26,7 @@ const card: LayoutBlock = {
   card: { title: "", source: { type: "list", list: "events" }, filters: [], limit: 10, display: { type: "table", columns: [{ key: "title" }] } },
 };
 
-describe("dropping a tile between rows (FLOW-465 AC2)", () => {
+describe("dropping a tile between rows", () => {
   const start = doc([row([5000, 5000], 300), row([10000], 400)], [builtin("client", 0, 0), builtin("event", 1, 0), builtin("notes", 0, 1)]);
 
   it("adds a one-column row of 180 px there and moves the rows below down", () => {
@@ -46,7 +46,7 @@ describe("dropping a tile between rows (FLOW-465 AC2)", () => {
   });
 });
 
-describe("dropping a tile on a cell of free elements (FLOW-465 with FLOW-462)", () => {
+describe("dropping a tile on a cell of free elements", () => {
   const free = doc([row([10000], 400)], [builtin("list", 0, 0, { free: { x: 0, y: 0, w: 5000, h: 5000, z: 0 } })]);
 
   it("places it freely, in front of the others, where it was dropped", () => {
@@ -63,9 +63,9 @@ describe("dropping a tile on a cell of free elements (FLOW-465 with FLOW-462)", 
   });
 });
 
-describe("the Add panel's tiles (FLOW-465)", () => {
+describe("the Add panel's tiles", () => {
   it("names each tile: the four organizers and the content kinds", () => {
-    // FLOW-580: Card, Note, Fields and Table; Rows and the preset tiles are gone.
+    // Card, Note, Fields and Table; Rows and the preset tiles are gone.
     expect(addName({ kind: "card" })).toBe("Card");
     expect(addName({ kind: "note" })).toBe("Note");
     expect(addName({ kind: "text", variant: "button" })).toBe("Button");

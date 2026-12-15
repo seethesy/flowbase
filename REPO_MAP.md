@@ -40,7 +40,7 @@ Docs in `docs/features/` describe current behaviour. Tests for a feature are in 
 | Leads: inbox, dashboard, contracts and payment lists | `leads` | `src/features/leads/`, `worker/routes/leads/leads.ts` | [Leads](docs/features/leads.md) | `tests/e2e/leads/leads.spec.ts`, `tests/db/leads/leads.test.ts` |
 | Lead intake: webhooks, website form, collector | `leads` | `worker/routes/leads/ingest.ts`, `worker/ingest/`, `collector/` | [Machine ingestion](docs/features/machine-ingestion.md), [collector](collector/README.md) | `tests/db/leads/ingest.test.ts`, `tests/leads/collector.test.ts` |
 | Clients, venues and events (records, lifecycle, history, event page, internal events, salespeople) | `sales`, `events` | `worker/routes/core/records.ts`, `src/features/events/event-detail.tsx`, `src/features/sales/clients.tsx` | [Core records](docs/features/core-records.md) | `tests/e2e/events/event-page.spec.ts`, `tests/db/events/event-salespeople.test.ts` |
-| Proposals, editor and proposal reading | `sales` | `src/features/sales/proposal-page.tsx`, `src/features/sales/structured-editor/`, `worker/routes/sales/proposals.ts` | [Core records](docs/features/core-records.md), [Leads › Proposal reading rules](docs/features/leads.md#proposal-reading-rules-flow-509) | `tests/e2e/sales/structured-proposal.spec.ts`, `tests/db/sales/proposals.test.ts` |
+| Proposals, editor and proposal reading | `sales` | `src/features/sales/proposal-page.tsx`, `src/features/sales/structured-editor/`, `worker/routes/sales/proposals.ts` | [Core records](docs/features/core-records.md), [Leads › Proposal reading rules](docs/features/leads.md#proposal-reading-rules) | `tests/e2e/sales/structured-proposal.spec.ts`, `tests/db/sales/proposals.test.ts` |
 | Sales overview, pipeline, payments, invoices | `sales` | `src/features/sales/sales-overview.tsx`, `src/features/sales/invoices/`, `worker/routes/sales/` | [Core records](docs/features/core-records.md), [Printable documents](docs/features/printable-documents.md) | `tests/e2e/sales/invoices.spec.ts`, `tests/db/sales/sales-overview.test.ts` |
 | Pricing and drink packages | `sales` | `src/features/sales/pricing.tsx`, `worker/routes/sales/pricing.ts` | [Pricing](docs/features/pricing.md) | `tests/e2e/sales/pricing.spec.ts` |
 | Calendar and Google Calendar | `events` | `src/features/events/calendar.tsx`, `worker/routes/events/calendar.ts` | [Calendar](docs/features/calendar.md) | `tests/events/calendar.test.ts`, `tests/events/calendar-days.test.ts`, `tests/e2e/events/calendar.spec.ts`, `tests/e2e/events/calendar-phone.spec.ts` |
@@ -76,13 +76,13 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 
 | Capability | Canonical implementation | Documentation |
 | --- | --- | --- |
-| Server data and caching | `src/app/useResource.ts`, `src/app/paging.tsx` (`usePagedList`), `src/app/queryClient.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness-flow-206-flow-304) |
-| Saves shown at once | `src/app/optimistic.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness-flow-206-flow-304) |
+| Server data and caching | `src/app/useResource.ts`, `src/app/paging.tsx` (`usePagedList`), `src/app/queryClient.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
+| Saves shown at once | `src/app/optimistic.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
 | API client | `src/services/core.ts` | [Architecture › System layout](docs/architecture.md#system-layout-and-request-path) |
-| Authorization (actions, row scope, field visibility) | `shared/policy.ts`, `shared/visibility.ts`, `src/app/permissions.tsx` | [Architecture › ADR-07](docs/architecture.md#adr-07-enforcement-flow-38-flow-39), [Roles and permissions](docs/features/roles-and-permissions.md) |
+| Authorization (actions, row scope, field visibility) | `shared/policy.ts`, `shared/visibility.ts`, `src/app/permissions.tsx` | [Architecture › ADR-07](docs/architecture.md#adr-07-enforcement), [Roles and permissions](docs/features/roles-and-permissions.md) |
 | Route helpers (`idParam`, `archiveRoutes`, `historyRoute`, `recordRunner`) | `worker/hono.ts` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement) |
-| Request database client, isolate caches | `worker/db/request.ts`, `worker/app.ts` | [Architecture › Request pipeline](docs/architecture.md#request-pipeline-and-isolate-caches-flow-305-flow-306) |
-| Change pings (Realtime) | `worker/realtime.ts`, `src/app/liveUpdates.ts`, `src/app/queryAreas.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness-flow-206-flow-304) |
+| Request database client, isolate caches | `worker/db/request.ts`, `worker/app.ts` | [Architecture › Request pipeline](docs/architecture.md#request-pipeline-and-isolate-caches) |
+| Change pings (Realtime) | `worker/realtime.ts`, `src/app/liveUpdates.ts`, `src/app/queryAreas.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
 | Audit history, version history | `worker/audit/log.ts`, `worker/audit/versions.ts`, `shared/version-history.ts` | [Core records](docs/features/core-records.md) (History), [Notes](docs/features/notes.md) (History) |
 | Jobs outbox and cron | `worker/jobs/queue.ts`, `worker/jobs/cron.ts` | [Background jobs](docs/features/background-jobs.md) |
 | Notifications fan-out | `worker/notifications/fanout.ts`, `shared/notifications.ts` | [Notifications](docs/features/notifications.md) |
@@ -98,7 +98,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Phone layout | `src/components/shared/use-phone.ts` | [Core records](docs/features/core-records.md) |
 | Print and PDF | `src/components/print/print-document.tsx`, `src/features/documents/render/pdf.ts` | [Printable documents](docs/features/printable-documents.md) |
 | Rich text | `src/components/rich-text/` | [README › Architecture](README.md#architecture) |
-| Email templates | `shared/email-templates.ts`, `worker/routes/settings/email-templates.ts` | [Business settings](docs/features/business-settings.md#settings--templates--email-templates-flow-807) |
+| Email templates | `shared/email-templates.ts`, `worker/routes/settings/email-templates.ts` | [Business settings](docs/features/business-settings.md#settings--templates--email-templates) |
 | Design tokens and z-index layers | `src/styles/tokens.css` | [Development › Design tokens](docs/development.md#design-tokens) |
 
 ## Architecture and cross-feature workflows
@@ -114,9 +114,10 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 
 ## Tooling and validation
 
-- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the live-edit keys manifest, this map's index, affected Vitest). Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
+- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the live-edit keys manifest, this map's index, affected Vitest). Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
 - `npm run repo-map`: regenerates [docs/repo-index.md](docs/repo-index.md). Run it after adding, moving or removing a route file, a mounted router, a page path, an area folder or a flat `shared/` or `src/services/` file. `node scripts/repo-map.mjs --check` (part of `npm run verify` and CI) fails when the index is stale, when this map has no row for an area, or when a doc in `docs/` or `docs/features/` is not linked here.
 - `npm run docs:check-links`: every relative link and every code path written in backticks in the README, this map, the agent files and `docs/` must exist.
+- `npm run check:keys`: no FLOW issue key in code, comments, tests, docs or skills, except placeholder keys and the allowed paths in `scripts/check-tracking-keys.mjs` ([agents-workflow §4.3](docs/agents-workflow.md#43-implement)).
 - Finding an endpoint: the [repo index › API](docs/repo-index.md#api) gives the router file for a path; the handlers are the `routes.get(…)`, `routes.post(…)` calls in it.
 
 **Keeping this map current.** In the same PR: a new area, feature or doc gets its row here; a moved file is fixed wherever the docs name it (`docs:check-links` finds them); a changed rule is rewritten in its feature doc (agents-workflow §4.3). A refactor that moves nothing needs no doc change.

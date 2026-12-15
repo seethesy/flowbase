@@ -17,7 +17,7 @@ export const documentsApi = {
     fileName: string; contentType: string; size: number; documentId?: string }) =>
     request(documentUploadTicketSchema, "/api/documents", "POST", input),
   complete: (id: string) => request(documentSchema, `/api/documents/${id}/complete`, "POST", {}),
-  // Removes an upload whose file never reached storage (FLOW-331).
+  // Removes an upload whose file never reached storage.
   cancel: (id: string) => request(documentUploadCancelSchema, `/api/documents/${id}/cancel`, "POST", {}),
   archive: (id: string) => request(z.object({ id: z.string(), restored: z.boolean() }), `/api/documents/${id}/archive`, "POST", {}),
   restore: (id: string) => request(z.object({ id: z.string(), restored: z.boolean() }), `/api/documents/${id}/restore`, "POST", {}),

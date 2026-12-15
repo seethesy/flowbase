@@ -1,4 +1,4 @@
-# Cloudflare static assets headers (FLOW-325). The service worker and the app
+# Cloudflare static assets headers. The service worker and the app
 # page are always revalidated, so a deploy is found on the next check; hashed
 # build files never change and cache for a year.
 /sw.js

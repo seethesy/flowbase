@@ -2,7 +2,7 @@ import { getTableName, type Table } from "drizzle-orm";
 import type { Db } from "../../worker/db/client";
 import type { RunWithDb } from "../../worker/hono";
 
-// A recording stand-in for the database (FLOW-305/306): every select, insert,
+// A recording stand-in for the database: every select, insert,
 // update and transaction is logged with its table, and selects answer the rows
 // given per table name. Enough for middleware and route plumbing, not for SQL.
 export type Statement = { kind: "select" | "insert" | "update" | "delete" | "transaction"; table?: string };

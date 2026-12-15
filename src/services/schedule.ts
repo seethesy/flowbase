@@ -17,8 +17,8 @@ import {
 import { z } from "zod";
 import { query, request, requestOrNone } from "./core";
 
-// Staffing › Schedule: My shifts (FLOW-410), the staffing sheet (FLOW-617), the
-// week Grid (FLOW-618) and availability (FLOW-673). Sheet edits answer with the
+// Staffing › Schedule: My shifts, the staffing sheet, the
+// week Grid and availability. Sheet edits answer with the
 // event's row.
 const role = (id: string, action = "") => `/api/schedule/sheet/roles/${encodeURIComponent(id)}${action && `/${action}`}`;
 const sheetEvent = (id: string, action = "") => `/api/schedule/sheet/events/${encodeURIComponent(id)}${action && `/${action}`}`;

@@ -25,16 +25,16 @@ import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { registerApprovalSubject } from "../inventory/approvals";
 
-// Staff availability (FLOW-673..675): a usual week and Unavailable entries
+// Staff availability: a usual week and Unavailable entries
 // (staff_time_off rows of kind "unavailable"), all day or part of the day.
 // Admin and Sales Manager read and change anyone's, staff without a sign-in
 // included; everyone else only their own. Everything is audited, and a change
 // that makes someone unavailable during a role they hold tells Admin and Sales
-// Manager (FLOW-674).
+// Manager.
 
 const today = () => utcToBusinessTime(new Date()).date;
 
-// Time off requests (FLOW-619) are gone (FLOW-673): none is made any more and
+// Time off requests are gone: none is made any more and
 // migration 0161 closed the waiting ones. The subject stays registered so past
 // requests still open in Approvals.
 registerApprovalSubject(TIME_OFF_SUBJECT, { approverRole: "admin" });
@@ -127,7 +127,7 @@ export async function getAvailability(db: DbLike, actor: Actor, userId = actor.u
 }
 
 // ---------------------------------------------------------------------------
-// FLOW-674: a change that makes someone unavailable during a role they already
+// A change that makes someone unavailable during a role they already
 // hold tells Admin and Sales Manager in one notification, except whoever made it.
 
 type Snapshot = { entries: Unavailable[]; weeks: UsualWeek[] };

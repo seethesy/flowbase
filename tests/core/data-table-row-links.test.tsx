@@ -7,7 +7,7 @@ import { TestAuth } from "../auth-provider";
 import { DataTable } from "../../src/components/shared";
 import { backStateKey, keyHistoryEntry, useBackState } from "../../src/app/back-state";
 
-// FLOW-614: rows that open their record's page are links.
+// Rows that open their record's page are links.
 type Row = { id: string; name: string; size: number };
 const rows: Row[] = [
   { id: "r1", name: "Alpha", size: 3 },
@@ -36,7 +36,7 @@ function renderTable(selection = false) {
   return router;
 }
 
-describe("DataTable rows with rowHref (FLOW-614)", () => {
+describe("DataTable rows with rowHref", () => {
   let open: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     open = vi.spyOn(window, "open").mockImplementation(() => null);
@@ -69,7 +69,7 @@ describe("DataTable rows with rowHref (FLOW-614)", () => {
   });
 });
 
-describe("useBackState (FLOW-614)", () => {
+describe("useBackState", () => {
   beforeEach(() => sessionStorage.clear());
 
   it("restores a value saved under the same history entry, and starts fresh in another", () => {

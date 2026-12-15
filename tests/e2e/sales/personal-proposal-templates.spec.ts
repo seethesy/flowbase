@@ -21,7 +21,7 @@ async function storage(page: Page) {
     route.fulfill({ status: route.request().method() === "PUT" ? 200 : 404, headers: { "Access-Control-Allow-Origin": "*" } }));
 }
 
-test("AC1: a salesperson copies the default proposal template, publishes it and starts a proposal from it", async ({ page }) => {
+test("a salesperson copies the default proposal template, publishes it and starts a proposal from it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: seller().id }] });
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" }));
   await mockBrowserAuth(page, { userId: seller().id });
@@ -36,7 +36,7 @@ test("AC1: a salesperson copies the default proposal template, publishes it and 
   await mine.getByRole("button", { name: "Make my copy" }).click();
   await expect(mine.getByRole("button", { name: /Sam's proposal/ })).toBeVisible();
 
-  // AC2: the copy's builder has no style settings; the style follows the company's.
+  // The copy's builder has no style settings; the style follows the company's.
   await expect(page.getByText("Style follows Base default proposal")).toBeVisible();
   await expect(page.getByText("Body font")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Make default" })).toHaveCount(0);

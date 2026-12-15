@@ -17,7 +17,7 @@ import { T } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
 import "../inventory/inventory.css";
 
-// The recipe create/edit form (FLOW-93): ingredients, steps, yield, allergens and
+// The recipe create/edit form: ingredients, steps, yield, allergens and
 // dietary tags.
 
 type LineDraft = {
@@ -91,12 +91,12 @@ function TagChoices({
   );
 }
 
-// The parts of a recipe a card on its page edits (card edit, FLOW-607).
+// The parts of a recipe a card on its page edits (card edit).
 export type RecipePart = "dish" | "ingredients" | "method" | "tags";
 
 // A new recipe opens in a drawer with every part. On the recipe's page each
-// card's Edit shows only its `part`, in the card, with Cancel and Save under it
-// (FLOW-607); the save sends the whole recipe as it is, with that part changed.
+// card's Edit shows only its `part`, in the card, with Cancel and Save under it;
+// the save sends the whole recipe as it is, with that part changed.
 export function RecipeForm({
   recipe,
   onClose,
@@ -123,7 +123,7 @@ export function RecipeForm({
       (activeCategories.includes("Mains") ? "Mains" : (activeCategories[0] ?? "")),
   );
   const [description, setDescription] = useState(recipe?.description ?? "");
-  // FLOW-426: subcategory, other menu categories and the allergen note.
+  // Subcategory, other menu categories and the allergen note.
   const [subcategory, setSubcategory] = useState(recipe?.subcategory ?? "");
   const [otherCategories, setOtherCategories] = useState<string[]>(
     recipe?.otherCategories.map((entry) => entry.category) ?? [],
@@ -159,7 +159,7 @@ export function RecipeForm({
   const [active, setActive] = useState(recipe?.active ?? true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  // Every ingredient, whatever the page size (FLOW-179): the picker must be
+  // Every ingredient, whatever the page size: the picker must be
   // complete.
   const ingredients = useResource(
     ["inventory-items", "consumables", "all"],

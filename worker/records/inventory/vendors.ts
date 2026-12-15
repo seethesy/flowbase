@@ -45,7 +45,7 @@ import { keyset, type Page, type PageRequest } from "../core/paging";
 import { syncChildren } from "../core/sync";
 import { notDeleted } from "../settings/deleted";
 
-// Vendor and distributor directory (FLOW-84). Every signed-in user reads it;
+// Vendor and distributor directory. Every signed-in user reads it;
 // inventory.write edits it. Contacts and the account number are FT+ only: hidden
 // from part-time users, who also can't change them. No portal password is ever
 // stored; the input schema refuses any field named like one.
@@ -123,7 +123,7 @@ export async function listVendors(
           ? and(isNotNull(vendors.archivedAt), notDeleted("vendor", vendors.id))
           : isNull(vendors.archivedAt),
         filter.types?.length ? inArray(vendors.type, filter.types) : undefined,
-        // FLOW-791: Marketing › Partners' Status filter.
+        // Marketing › Partners' Status filter.
         filter.marketingStatuses?.length ? inArray(vendors.marketingStatus, filter.marketingStatuses) : undefined,
         term
           ? or(ilike(vendors.name, term), ilike(vendors.notes, term))
@@ -142,8 +142,8 @@ export async function findVendor(db: DbLike, id: string) {
   return row;
 }
 
-// AC2: what the vendor supplies. Consumables they're the preferred vendor for and
-// rentals sub-rented from them (FLOW-75), live items only, by name.
+// What the vendor supplies. Consumables they're the preferred vendor for and
+// rentals sub-rented from them, live items only, by name.
 export async function vendorItems(
   db: DbLike,
   vendorId: string,
@@ -253,7 +253,7 @@ const vendorValues = (input: VendorInput, actor: Actor) => ({
   orderingInstructions: input.orderingInstructions,
   notes: input.notes,
   marketingStatus: input.marketingStatus,
-  // FLOW-791: omitted keeps the stored handles.
+  // Omitted keeps the stored handles.
   ...(input.handles !== undefined && { handles: input.handles.map(({ platform, handle }) => ({ platform, handle: handle.trim() })) }),
   ...(input.accountNumber !== undefined && {
     accountNumber: input.accountNumber,
@@ -261,7 +261,7 @@ const vendorValues = (input: VendorInput, actor: Actor) => ({
   updatedBy: actor.userId,
 });
 
-// FLOW-791 AC4: marketing.write adds and edits partners (photographers,
+// marketing.write adds and edits partners (photographers,
 // videographers, event partners) without vendors.write; any other vendor type,
 // as the new or the stored type, needs vendors.write.
 export function requireVendorWrite(actor: Actor, ...types: VendorType[]) {
@@ -348,7 +348,7 @@ export async function createVendor(
 
 // The live vendor with this name (any case), created with the given type when
 // there is none. Imports call it inside their transaction, e.g. the bar import
-// (F-07-12) for "Imperio".
+// for "Imperio".
 export async function ensureVendor(
   tx: DbLike,
   actor: Actor,

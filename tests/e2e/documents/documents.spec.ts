@@ -2,7 +2,7 @@ import { test, expect } from "../auth-fixture";
 import { randomUUID } from "node:crypto";
 import { answerDialog } from "../dialog";
 
-// A valid one-page PDF (FLOW-448: the document page draws every page).
+// A valid one-page PDF (the document page draws every page).
 const onePagePdf = (() => {
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
@@ -26,7 +26,7 @@ test("the Documents library shows types, filters and an upload form", async ({ p
   await expect(page.getByRole("combobox", { name: "Linked to" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Uploaded by" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Updated" })).toBeVisible();
-  // FLOW-614 AC5: Upload creates, so it still opens its panel.
+  // Upload creates, so it still opens its panel.
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("PDF, Word, Excel, JPG, PNG or HEIC. Maximum 25 MB.")).toBeVisible();
@@ -92,19 +92,19 @@ test("uploads a document, opens its page from the list, deletes and restores it"
   await uploadedRow.getByRole("textbox").fill("Synthetic contract");
   await uploadedRow.getByRole("textbox").press("Enter");
   await expect(page.getByRole("row", { name: /Synthetic contract/ })).toBeVisible();
-  // FLOW-733: the hint is the table's info tip, its text shown on hover.
+  // The hint is the table's info tip, its text shown on hover.
   await page.getByRole("button", { name: "About this table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
   const id = documents[0].id;
-  // FLOW-614 AC3: Ctrl-click opens the document's page in a new tab, leaving the list.
+  // Ctrl-click opens the document's page in a new tab, leaving the list.
   const opened = page.context().waitForEvent("page");
   await page.getByRole("row", { name: /Synthetic contract/ }).getByRole("cell").nth(2).click({ modifiers: ["ControlOrMeta"] });
   const tab = await opened;
   await expect(tab).toHaveURL(new RegExp(`#/documents/${id}$`));
   await tab.close();
   await expect(page).toHaveURL(/#\/documents$/);
-  // FLOW-614 AC2: a plain cell (File) opens the document's own page with the
+  // A plain cell (File) opens the document's own page with the
   // whole PDF (no preview panel); a reload keeps it and Back returns to Documents.
   await page.getByRole("row", { name: /Synthetic contract/ }).getByRole("cell").nth(2).click();
   await expect(page).toHaveURL(new RegExp(`#/documents/${id}$`));
@@ -115,7 +115,7 @@ test("uploads a document, opens its page from the list, deletes and restores it"
   await expect(page.getByRole("img", { name: "Page 1 of 1" })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("img", { name: "Page 1 of 1" })).toBeVisible();
-  // Q1 A: Download, Upload new version and Delete; earlier versions in History.
+  // Download, Upload new version and Delete; earlier versions in History.
   await expect(page.getByRole("link", { name: "Download", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload new version" })).toBeVisible();
   await page.getByText(/History \(1 versions?\)/).click();
@@ -128,11 +128,11 @@ test("uploads a document, opens its page from the list, deletes and restores it"
   await answerDialog(page, "Delete");
   await expect(page).toHaveURL(/#\/documents\?deleted=/);
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
-  // AC4: opening the document page never downloaded anything.
+  // Opening the document page never downloaded anything.
   expect(downloads).toBe(0);
 });
 
-// FLOW-448 AC3: a Proposal document opens its proposal page (FLOW-443).
+// A Proposal document opens its proposal page.
 test("opens a proposal document on its proposal page", async ({ page }) => {
   const proposalId = randomUUID();
   const now = new Date().toISOString();
@@ -141,7 +141,7 @@ test("opens a proposal document on its proposal page", async ({ page }) => {
       contentType: "application/pdf", url: null, downloadUrl: null, createdAt: now, uploadedBy: null, uploaderName: null }] };
   await page.route("**/api/documents**", (route) => route.fulfill({ json: new URL(route.request().url()).pathname.endsWith("/documents") ? [document] : document }));
   await page.goto("/#/documents");
-  // FLOW-614: the row opens it straight away, and its link points there.
+  // The row opens it straight away, and its link points there.
   const row = page.getByRole("row", { name: /Gala proposal/ });
   await row.getByRole("cell").nth(2).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
@@ -150,7 +150,7 @@ test("opens a proposal document on its proposal page", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
 });
 
-test("an upload that can't reach storage shows why and leaves no document (FLOW-331)", async ({ page }) => {
+test("an upload that can't reach storage shows why and leaves no document", async ({ page }) => {
   const cancelled: string[] = [];
   const uploadId = randomUUID();
   // The browser's "Failed to fetch": a missing CORS rule or no network.

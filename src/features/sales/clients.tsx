@@ -67,7 +67,7 @@ import { T, useCopy, LabelT } from "../../app/copy";
 import { clientScope } from "../../../shared/policy";
 import { SalespeopleNames, SalespeoplePicker, salespeopleText } from "../events/event-salesperson";
 
-// FLOW-811: a client's salespeople (the first is the lead one) as ids.
+// A client's salespeople (the first is the lead one) as ids.
 const salespersonIds = (client: Client) => (client.salespeople ?? []).map((person) => person.id);
 
 const primaryContact = (client: Client) =>
@@ -96,9 +96,9 @@ async function saveClientChange(client: Client, change: ClientChange): Promise<C
 
 const splitTags = (value: string) => value.split(",").map((tag) => tag.trim()).filter(Boolean);
 
-// The client page's Account info card (FLOW-372): every field edits in place.
-// A Person client's name is its Primary POC's (FLOW-352), so editing it renames
-// that contact. Only managers change the Salespeople (FLOW-811: several, the
+// The client page's Account info card: every field edits in place.
+// A Person client's name is its Primary POC's, so editing it renames
+// that contact. Only managers change the Salespeople (several, the
 // first the lead one), to active people whose role may be a salesperson.
 function AccountInfo({ client, onSaved, edit }: { client: Client; onSaved: (client: Client) => void; edit?: ClientEdit | null }) {
   const { actor, can } = usePermissions();
@@ -114,7 +114,7 @@ function AccountInfo({ client, onSaved, edit }: { client: Client; onSaved: (clie
       <strong className="field-value">{editor || value}</strong>
     </div>
   );
-  // Edit mode (FLOW-413): each field is its input where the value was; one
+  // Edit mode: each field is its input where the value was; one
   // Save in the heading saves them with the contacts.
   if (edit) {
     const { draft, inputs } = edit;
@@ -155,7 +155,7 @@ function AccountInfo({ client, onSaved, edit }: { client: Client; onSaved: (clie
               options={[{ value: "person", label: "Person" }, { value: "organization", label: "Organization" }]}
               save={save((value) => ({ kind: value === "person" ? "person" : "organization" }))} />
           ))}
-        {/* FLOW-811: the client's salespeople as bubbles; a manager changes
+        {/* the client's salespeople as bubbles; a manager changes
             them with the events' Salespeople picker, each change saved at once. */}
         {fieldAvailable("clients", "assignedSalespersonId") && field(<T id="clients.client-detail.salespeople">Salespeople</T>,
           <SalespeopleNames people={client.salespeople} empty={<T id="clients.client-detail.none">None</T>} />, reassigns && (
@@ -175,7 +175,7 @@ function AccountInfo({ client, onSaved, edit }: { client: Client; onSaved: (clie
         ))}
         {field(<T id="clients.client-detail.contacts">Contacts</T>, client.contacts.length, false)}
       </div>
-      {/* Settings › Fields (FLOW-387) can make Notes unavailable for Clients. */}
+      {/* Settings › Fields can make Notes unavailable for Clients. */}
       {fieldAvailable("clients", "notes") && <>
       <h3 className="form-subheading"><T id="clients.client-detail.notes">Notes</T></h3>
       {writable ? (
@@ -190,7 +190,7 @@ function AccountInfo({ client, onSaved, edit }: { client: Client; onSaved: (clie
   );
 }
 
-// Real client records (FLOW-53), replacing the prototype's mock clients.
+// Real client records, replacing the prototype's mock clients.
 export function ClientList() {
   const { can } = usePermissions();
   const searchClientsOrContactsPlaceholder = useCopy("clients.client-list.search-clients-or-contacts.placeholder", "Search clients or contacts…");
@@ -199,9 +199,9 @@ export function ClientList() {
   const [archived, setArchived] = useState(false);
   const filters = useFilterSet({ search: [search, setSearch, ""], archived: [archived, setArchived, false] });
   const [create, setCreate] = useState(false);
-  // The API searches client and contact names across every client (FLOW-179).
+  // The API searches client and contact names across every client.
   const term = useDebounced(search.trim());
-  // Layout-added filters run on the server so paging stays right (FLOW-391).
+  // Layout-added filters run on the server so paging stays right.
   const tableWhere = useTableWhere("clients.client-list");
   const clients = usePagedList(
     ["clients", "list", archived, term, tableWhere],
@@ -218,8 +218,8 @@ export function ClientList() {
     {
       accessorKey: "name",
       header: "Client",
-      // FLOW-369: with no Open column the name opens the client; a Person
-      // client's name is its Primary POC's (FLOW-352), edited on the client page.
+      // With no Open column the name opens the client; a Person
+      // client's name is its Primary POC's, edited on the client page.
       cell: (c) => (
         <span className="company-cell">
           <span className="company-avatar">
@@ -281,7 +281,7 @@ export function ClientList() {
         onEdit: (row, value) => editClient(row, { contactPhone: value }),
       },
     },
-    // FLOW-811: every salesperson, two by name and then +N.
+    // Every salesperson, two by name and then +N.
     {
       id: "salespeople",
       header: "Salespeople",
@@ -376,7 +376,6 @@ type ClientFormProps = {
 };
 
 // Edits reload the current version when the save was made from a stale copy
-// (FLOW-186).
 export function ClientForm(props: ClientFormProps) {
   return (
     <StaleReload
@@ -412,7 +411,7 @@ function ClientFormFields({
   );
   const [tags, setTags] = useState(client?.tags.join(", ") ?? "");
   const [notes, setNotes] = useState(client?.notes ?? "");
-  // FLOW-811: a manager picks a new client's salespeople; someone who sees only
+  // A manager picks a new client's salespeople; someone who sees only
   // their own clients is the new client's salesperson.
   const { actor } = usePermissions();
   const picksSalespeople = !client && actor !== null && clientScope(actor) === "all";
@@ -434,7 +433,7 @@ function ClientFormFields({
     [],
   );
   const [saving, setSaving] = useState(false);
-  // A Person client is named for its Primary POC (FLOW-352), so its name isn't
+  // A Person client is named for its Primary POC, so its name isn't
   // entered separately; switching to Organization keeps that name, now editable.
   const person = kind === "person";
   const changeKind = (next: Client["kind"]) => {
@@ -568,7 +567,7 @@ function ClientFormFields({
   );
 }
 
-// The client page's Edit mode (FLOW-413): the record's fields and contacts.
+// The client page's Edit mode: the record's fields and contacts.
 type ClientDraft = {
   name: string;
   kind: Client["kind"];
@@ -613,7 +612,6 @@ const saveClientDraft = (client: Client, draft: ClientDraft) =>
   });
 
 // A client's contacts as inputs: the create drawer and the page's Edit mode
-// (FLOW-413).
 function ContactRows({ contacts, setContacts }: { contacts: ContactDraft[]; setContacts: (change: (current: ContactDraft[]) => ContactDraft[]) => void }) {
   const update = (key: string, patch: Partial<ContactDraft>) =>
     setContacts((current) =>
@@ -725,7 +723,7 @@ export function ClientDetail() {
     ["events", { clientId: id }, "all"],
     () => allPages((cursor) => eventsApi.list({ clientId: id }, cursor)),
   );
-  // FLOW-607: the glance's Last contact, the newest communication.
+  // The glance's Last contact, the newest communication.
   const lastContact = useResource(["communications", "clientId", id, "last"], async () => (await communicationsApi.list({ clientId: id })).rows[0] ?? null);
   const [archive, setArchive] = useOpenFor(id);
   const { actor, can } = usePermissions();
@@ -737,7 +735,7 @@ export function ClientDetail() {
     onSaved: client.replace,
     what: "client",
   });
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (client.error)
     return <RecordLoadError load={client} backTo="/sales/network"
       title={<T id="clients.client-detail.no-access">You can't open this client</T>}
@@ -746,7 +744,7 @@ export function ClientDetail() {
   if (!c) return <LoadingSkeleton />;
   const { draft, set } = edit;
   const reassigns = can("clients.write") && actor !== null && clientScope(actor) === "all";
-  // FLOW-811: the Salespeople picker, for the list and the older lead field.
+  // The Salespeople picker, for the list and the older lead field.
   const salespeoplePicker = reassigns && draft
     ? <SalespeoplePicker value={draft.salespeopleIds} onChange={(ids) => set("salespeopleIds", ids)} />
     : null;
@@ -772,7 +770,7 @@ export function ClientDetail() {
         createdAt: null,
       }
     : {};
-  // FLOW-607: card edit. Client facts' Edit turns only that card's field
+  // Card edit. Client facts' Edit turns only that card's field
   // boxes into inputs; Contacts' Edit only the contact rows. One draft, saved
   // through the client's own update.
   const editor = draft ? recordFieldEditor({ source: "clients", inputs }) : null;
@@ -823,9 +821,9 @@ export function ClientDetail() {
           <T id="clients.client-detail.created-by-a-salesperson-who">{", created by a salesperson who can't see that client."}</T>
         </p>
       )}
-      {/* FLOW-372: one overview page of cards, no tabs and no proposal tracker.
-          FLOW-607: Option A, the glance above a wide column and a rail.
-          FLOW-749: Events full width under the glance, so its dates aren't cut. */}
+      {/* one overview page of cards, no tabs and no proposal tracker.
+          Option A, the glance above a wide column and a rail.
+          Events full width under the glance, so its dates aren't cut. */}
       <RecordPageLayout pageKey="clients.detail">
         <RecordEditing source="clients" editor={null}>
         <PageGrid pageKey="clients.detail" record={{ source: "clients", id: c.id, row }}

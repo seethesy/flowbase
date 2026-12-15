@@ -14,8 +14,8 @@ import {
 } from "../../shared/influencers";
 import { at, request } from "./core";
 
-// Influencers (FLOW-782), their event tags (FLOW-784), the Social leads view
-// (FLOW-783) and the page's activity (FLOW-809).
+// Influencers, their event tags, the Social leads view
+// and the page's activity.
 const archived = z.object({ id: z.string().uuid() });
 export const influencersApi = {
   list: (options: { archived?: boolean } = {}) =>

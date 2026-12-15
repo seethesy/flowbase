@@ -2,11 +2,11 @@ import { z } from "zod";
 import { id, timestamp } from "./schema-primitives";
 import type { Action } from "./policy";
 
-// Bulk delete with Undo (FLOW-260). Deleting archives the record and marks it
+// Bulk delete with Undo. Deleting archives the record and marks it
 // deleted in `deletions` (who and when); it is hidden even from the Show archived
-// lists, and an Admin can restore it from Settings › History (A1), or delete it
-// permanently: its row, the rows it owns and their files go for good (FLOW-400
-// for proposals; every type since FLOW-475, A1 = B).
+// lists, and an Admin can restore it from Settings › History, or delete it
+// permanently: its row, the rows it owns and their files go for good (every
+// type).
 export const deletableEntities = [
   "lead",
   "client",
@@ -15,14 +15,14 @@ export const deletableEntities = [
   "vendor",
   "inventory_item",
   "recipe",
-  // The staff directory and SOPs tabs (FLOW-270).
+  // The staff directory and SOPs tabs.
   "staff_member",
   "sop",
-  // The Events screen's BEOs tab (FLOW-288): approved BEOs are skipped.
+  // The Events screen's BEOs tab: approved BEOs are skipped.
   "beo",
-  // The Purchasing tab (FLOW-300): only Draft, Rejected and Cancelled lists.
+  // The Purchasing tab: only Draft, Rejected and Cancelled lists.
   "order_list",
-  // FLOW-400: a proposal with its versions (Admin and the record's salesperson).
+  // A proposal with its versions (Admin and the record's salesperson).
   "proposal",
 ] as const;
 export const deletableEntitySchema = z.enum(deletableEntities);
@@ -43,7 +43,7 @@ export const deletableLabels: Record<DeletableEntity, string> = {
   proposal: "Proposal",
 };
 
-// Anyone who can edit a record can delete it (Art, 2026-11-20).
+// Anyone who can edit a record can delete it.
 export const deletePermission: Record<DeletableEntity, Action> = {
   lead: "leads.update",
   client: "clients.write",
@@ -57,7 +57,7 @@ export const deletePermission: Record<DeletableEntity, Action> = {
   // Editing a BEO needs events.write, as on the BEO page.
   beo: "events.write",
   order_list: "order_lists.write",
-  // FLOW-400 A1: further limited to the Admin and the record's salesperson.
+  // Further limited to the Admin and the record's salesperson.
   proposal: "proposals.write",
 };
 
@@ -84,7 +84,7 @@ export const deletedRecordSchema = z.object({
 });
 export type DeletedRecord = z.infer<typeof deletedRecordSchema>;
 
-// Delete permanently (FLOW-475): what went, and what stayed because something
+// Delete permanently: what went, and what stayed because something
 // else still uses it.
 export const purgeResultSchema = z.object({
   purged: z.array(id),

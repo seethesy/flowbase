@@ -11,9 +11,9 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 
-// FLOW-668: the event page's Staffing card in the Schedule's look, on the real
+// The event page's Staffing card in the Schedule's look, on the real
 // Worker and database: Staff (role, person bubble or "No one yet", time) and
-// Notes, one Staff block per shift day, the page's Edit (FLOW-694) with the
+// Notes, one Staff block per shift day, the page's Edit with the
 // Schedule's role rows, the add row without Edit, the round trip with Staffing › Schedule, Open in
 // Schedule, and no Edit without events.write.
 
@@ -50,13 +50,13 @@ async function seedDinner({ fillers = 0 } = {}) {
   });
 }
 
-test("FLOW-668 AC1, AC4, AC5: the card shows Staff and Notes, one block per day, and nothing else", async ({ page }) => {
+test("the card shows Staff and Notes, one block per day, and nothing else", async ({ page }) => {
   await seedDinner();
   await page.goto(`/#/events/${dinner}`);
   const staffing = card(page);
   await expect(staffing.getByRole("heading", { name: "Staffing", exact: true })).toBeVisible();
   await expect(staffing.getByTestId("staffing-filled")).toHaveText("1 of 3 filled");
-  // AC4: the setup day and the event day, each under its date.
+  // The setup day and the event day, each under its date.
   const days = staffing.locator(".event-staffing-day");
   await expect(days).toHaveCount(2);
   await expect(days.nth(0).locator("h4")).toHaveText(formatBusinessWeekdayDate(addLocalDays(today, 19)));
@@ -68,17 +68,17 @@ test("FLOW-668 AC1, AC4, AC5: the card shows Staff and Notes, one block per day,
   await expect(staffing.locator(".sheet-no-one")).toHaveCount(2);
   await expect(staffing.locator(".sheet-no-one").first()).toHaveText("No one yet");
   await expect(staffing.getByRole("region", { name: "Notes" })).toContainText(NOTES);
-  // AC1, AC5: no phases, leads, breakdown or double-booking warning.
+  // No phases, leads, breakdown or double-booking warning.
   for (const gone of ["Phases", "Production Lead", "Assistants", "Double-booked", "open)", "filled)"])
     await expect(staffing).not.toContainText(gone);
   await expect(staffing.getByLabel("Staffing breakdown")).toHaveCount(0);
 });
 
-test("FLOW-668 AC2: a person changed in the card shows on the Schedule, and the reverse", async ({ page }) => {
+test("a person changed in the card shows on the Schedule, and the reverse", async ({ page }) => {
   await seedDinner();
   await page.goto(`/#/events/${dinner}`);
   const staffing = card(page);
-  // FLOW-694: the page's one Edit shows the card's role rows.
+  // The page's one Edit shows the card's role rows.
   await editEvent(page);
   await expect(staffing.getByText("Every change saves on its own.")).toBeVisible();
   const saved = page.waitForResponse((response) => /\/staffing\/roles\/[^/]+$/.test(response.url()) && response.request().method() === "PATCH");
@@ -110,7 +110,7 @@ test("FLOW-668 AC2: a person changed in the card shows on the Schedule, and the 
   await expect(card(page).getByTestId("staffing-filled")).toHaveText("3 of 3 filled");
 });
 
-test("FLOW-668 AC3: Open in Schedule opens the Schedule list with the event's row in view", async ({ page }) => {
+test("Open in Schedule opens the Schedule list with the event's row in view", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedDinner({ fillers: 30 });
   await page.goto(`/#/events/${dinner}`);
@@ -121,7 +121,7 @@ test("FLOW-668 AC3: Open in Schedule opens the Schedule list with the event's ro
   await expect(sheetRow).toBeInViewport();
 });
 
-databaseTest("FLOW-668 AC7: someone without events.write sees the card with no Edit and no add row", async ({ page }) => {
+databaseTest("someone without events.write sees the card with no Edit and no add row", async ({ page }) => {
   await seedDinner();
   await mockBrowserAuth(page, { userId: staffUser.id });
   await page.goto(`/#/events/${dinner}`);
@@ -134,9 +134,9 @@ databaseTest("FLOW-668 AC7: someone without events.write sees the card with no E
   await expect(staffing.getByRole("link", { name: "Open in Schedule ↗" })).toHaveCount(0);
 });
 
-// AC6 and the 1280×800 check with the page editor open: the card in the 320px
+// The 1280×800 check with the page editor open: the card in the 320px
 // rail (its default place) and in the wide column, in View and in its Edit.
-test("FLOW-668 AC6: the card doesn't crowd or truncate in the rail or the wide column", async ({ page }) => {
+test("the card doesn't crowd or truncate in the rail or the wide column", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedDinner();
   await page.goto(`/#/events/${dinner}`);
@@ -183,9 +183,9 @@ test("FLOW-668 AC6: the card doesn't crowd or truncate in the rail or the wide c
   expect((await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, dinner))))[0].staffingNotes).toBe(NOTES);
 });
 
-// FLOW-694 AC3: without pressing Edit, the add row adds a role with a person
+// Without pressing Edit, the add row adds a role with a person
 // and notes at once, and the status dropdown changes the status; both persist.
-test("FLOW-694 AC3: the Staffing add row and the status dropdown work without Edit", async ({ page }) => {
+test("the Staffing add row and the status dropdown work without Edit", async ({ page }) => {
   await seedDinner();
   await page.goto(`/#/events/${dinner}`);
   const staffing = card(page);
@@ -210,7 +210,7 @@ test("FLOW-694 AC3: the Staffing add row and the status dropdown work without Ed
   await expect(card(page).getByTestId("staffing-filled")).toHaveText("2 of 4 filled");
   await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "finished");
   const slots = await browserDb((db) => db.select().from(s.eventStaffSlots));
-  // FLOW-773: the add row's Notes box is the role's note.
+  // The add row's Notes box is the role's note.
   expect(slots.filter((slot) => slot.position === "Bartender").map((slot) => [slot.assigneeId, slot.note]))
     .toContainEqual([staffUser.id, "Bring the ice"]);
 });

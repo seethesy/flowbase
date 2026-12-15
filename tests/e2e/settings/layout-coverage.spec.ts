@@ -8,14 +8,14 @@ import { dragPoint, gridRow } from "./page-grid-helpers";
 import { cancelEvent, editEvent } from "../event-page";
 import { editPage, editorBar, saveAndExit, tool, tableSettings, blockTab, addCard, addTile, cardContent, inspector, inspectorTab, select, setCardHeading, styleSection } from "../live-edit";
 
-// FLOW-770: a record page's field card lists and adds its fields in its
+// A record page's field card lists and adds its fields in its
 // block's Content tab.
 async function fieldCardContent(page: Page, pageKey: string, blockId: string, name: string) {
   await select(page, page.locator(`[data-grid-key="page:${pageKey}"][data-block-id="${blockId}"]`), name);
   return inspectorTab(page, "Content");
 }
 
-// FLOW-274: the layout features FLOW-273 left without Playwright coverage, on the
+// The layout features left without Playwright coverage, on the
 // real Worker and database: drag and resize, colors, restricted roles, the event
 // and record pages, and custom cards.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
@@ -34,10 +34,10 @@ async function asUser(browser: import("@playwright/test").Browser, userId: strin
   return { page: other, close: () => context.close() };
 }
 
-test("an Admin moves and resizes a built-in card, saves, and another user sees it (AC1)", async ({ page, browser }) => {
+test("an Admin moves and resizes a built-in card, saves, and another user sees it", async ({ page, browser }) => {
   await page.goto("/#/sales/network?view=venues");
   await edit(page);
-  // Page grid (FLOW-321, FLOW-458): a second column in List's row halves it;
+  // Page grid: a second column in List's row halves it;
   // List then moves into the new column by dragging it.
   const frame = page.locator('[data-grid-key="page:venues.list"][data-block-id="list"]');
   await expect(frame).toBeVisible();
@@ -67,7 +67,7 @@ test("an Admin moves and resizes a built-in card, saves, and another user sees i
   await other.close();
 });
 
-test("an Admin colors a custom card and a field box, everyone sees them, Default restores the look (AC2)", async ({ page, browser }) => {
+test("an Admin colors a custom card and a field box, everyone sees them, Default restores the look", async ({ page, browser }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   const url = `/#/staff/${member.id}`;
   await page.goto(url);
@@ -82,11 +82,11 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
   await boxStyle.getByRole("button", { name: "Text color: Flowbase green" }).dispatchEvent("click");
 
   // A custom card, with its own background.
-  // FLOW-580: a Fields organizer (no more "Display as").
+  // A Fields organizer (no more "Display as").
   const builder = await addCard(page, "Fields");
   await setCardHeading(builder, "Client snapshot");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "record");
-  // One Fields picker for Table and Boxes (FLOW-327).
+  // One Fields picker for Table and Boxes.
   await builder.getByRole("checkbox", { name: "Show Name", exact: true }).check();
   const cardStyle = await blockTab(page, "Client snapshot", "Style");
   await cardStyle.getByRole("button", { name: "Pick background color", exact: true }).click();
@@ -113,7 +113,7 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
   await expect(colored(page)).toHaveCount(0);
 });
 
-test("a role that can't read a column never gets it, and Export CSV matches the visible columns (AC3)", async ({ page, browser }) => {
+test("a role that can't read a column never gets it, and Export CSV matches the visible columns", async ({ page, browser }) => {
   await page.goto("/#/staff");
   await edit(page);
   const picker = await tableSettings(page);
@@ -137,9 +137,9 @@ test("a role that can't read a column never gets it, and Export CSV matches the 
   await other.close();
 });
 
-test("event page: hide a field with Edit mode matching, required fields can go too, text persists and deletes (AC4)", async ({ page }) => {
+test("event page: hide a field with Edit mode matching, required fields can go too, text persists and deletes", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  // FLOW-718: the Event details card is the event page's (the ops page has none).
+  // The Event details card is the event page's (the ops page has none).
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   await expect(page.getByLabel("Dress code").first()).toBeVisible();
@@ -151,16 +151,16 @@ test("event page: hide a field with Edit mode matching, required fields can go t
   await expect(page.getByRole("toolbar", { name: "Client tools" }).getByRole("button", { name: "Delete Client", exact: true })).toHaveCount(1);
   await (await tool(page, "Dress code", "Hide Dress code")).click();
   // A heading inside the card, and a note on the page.
-  // FLOW-770: from the card's Content tab, into its first empty cell at once.
+  // From the card's Content tab, into its first empty cell at once.
   await (await fieldCardContent(page, "events.detail", "event-details", "Event details")).getByRole("button", { name: "+ Add text" }).click();
   await inspector(page).getByRole("menu", { name: "Text to add" }).getByRole("menuitem", { name: "Heading", exact: true }).click();
-  // FLOW-525: a canvas text opens for typing on a double click.
+  // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Heading text" }).first().dblclick();
   await page.getByRole("textbox", { name: "Heading text" }).first().fill("Gala facts");
   await addTile(page, "Note");
-  // FLOW-582: the new Note organizer's title, in its Content tab.
+  // The new Note organizer's title, in its Content tab.
   await setCardHeading(inspector(page).getByRole("group", { name: "Card content" }), "Load-in notes");
-  // FLOW-525: a canvas text opens for typing on a double click.
+  // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Note text" }).last().dblclick();
   await page.getByRole("textbox", { name: "Note text" }).last().fill("Confirm the load-in window");
   await save(page);
@@ -172,7 +172,7 @@ test("event page: hide a field with Edit mode matching, required fields can go t
   await expect(page.getByRole("heading", { name: "Gala facts" })).toBeVisible();
   await expect(page.getByText("Confirm the load-in window")).toBeVisible();
 
-  // Edit mode matches: no Dress code input, Guests stays (in place, FLOW-335).
+  // Edit mode matches: no Dress code input, Guests stays (in place).
   await editEvent(page);
   await expect(page.getByLabel("Dress code")).toHaveCount(0);
   await expect(page.getByRole("spinbutton", { name: "Guests" })).toBeVisible();
@@ -180,7 +180,7 @@ test("event page: hide a field with Edit mode matching, required fields can go t
 
   // Delete both texts.
   await edit(page);
-  // FLOW-580: the Note is an organizer, by its title.
+  // The Note is an organizer, by its title.
   await (await tool(page, "Load-in notes", "Delete Load-in notes")).click();
   await page.getByRole("dialog", { name: "Delete Load-in notes?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
   await (await tool(page, "Heading", "Delete Heading")).click();
@@ -190,11 +190,11 @@ test("event page: hide a field with Edit mode matching, required fields can go t
   await expect(page.getByText("Confirm the load-in window")).toHaveCount(0);
 });
 
-test("a restricted role never sees a field box it can't read (AC4)", async ({ page, browser }) => {
+test("a restricted role never sees a field box it can't read", async ({ page, browser }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await page.goto(`/#/staff/${member.id}`);
   await edit(page);
-  // FLOW-770: from the card's Content tab, into its first empty cell (or a
+  // From the card's Content tab, into its first empty cell (or a
   // new row at the bottom) at once.
   await (await fieldCardContent(page, "staff.detail", "staff-facts", "Employee profile")).getByRole("button", { name: "+ Add a field" }).click();
   await inspector(page).getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Notes", exact: true }).click();
@@ -208,7 +208,7 @@ test("a restricted role never sees a field box it can't read (AC4)", async ({ pa
   await other.close();
 });
 
-test("Dashboard: an Unassigned leads card works for an Admin and a Salesperson (AC5)", async ({ page, browser }) => {
+test("Dashboard: an Unassigned leads card works for an Admin and a Salesperson", async ({ page, browser }) => {
   await seedLeads([
     lead({ name: "Nobody Owns Me", assignedSalespersonId: null }),
     lead({ name: "Owned By Sam", assignedSalespersonId: salesperson.id }),
@@ -219,7 +219,7 @@ test("Dashboard: an Unassigned leads card works for an Admin and a Salesperson (
   await setCardHeading(builder, "Unassigned leads");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
   await builder.getByRole("button", { name: "Add filter" }).click();
-  // FLOW-793: the Salespeople list is empty when nobody owns the lead.
+  // The Salespeople list is empty when nobody owns the lead.
   await choose(builder.getByRole("combobox", { name: "Filter field" }), { label: "Salespeople" });
   await choose(builder.getByRole("combobox", { name: "Filter operator" }), { label: "is empty" });
   await builder.getByRole("checkbox", { name: "Show Client" }).check();
@@ -236,7 +236,7 @@ test("Dashboard: an Unassigned leads card works for an Admin and a Salesperson (
   await other.close();
 });
 
-test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, edit, Cancel, delete (AC5)", async ({ page }) => {
+test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, edit, Cancel, delete", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/clients/${juniper().id}`);
   await edit(page);
@@ -249,7 +249,7 @@ test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, ed
   const card = page.locator("[data-card-id]").filter({ has: page.getByRole("heading", { name: "This client" }) });
   await expect(card.getByText(juniper().name)).toBeVisible();
 
-  // An edit applies at once; Undo takes it back (FLOW-459).
+  // An edit applies at once; Undo takes it back.
   await edit(page);
   builder = await cardContent(page, "This client");
   await setCardHeading(builder, "Renamed card");

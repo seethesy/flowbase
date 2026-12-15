@@ -12,7 +12,7 @@ export function firstNumber(value: string): number | null {
   return match ? Number(match[0]) : null;
 }
 
-// FLOW-435: a budget as the site or email gave it ("$3,000 - $5,000"), kept as text.
+// A budget as the site or email gave it ("$3,000 - $5,000"), kept as text.
 export const budgetFrom = (value: string | null | undefined) => clean(value).slice(0, 200);
 
 export function emailFrom(value: string): string {

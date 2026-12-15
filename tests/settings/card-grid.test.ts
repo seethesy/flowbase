@@ -27,8 +27,8 @@ import {
   splitIntoStack,
 } from "../../shared/page-grid-edit";
 
-// FLOW-390: a card's boxes on their own grid (the page grid's rules and
-// operations); FLOW-454: version 5, so each card row has its own columns and
+// A card's boxes on their own grid (the page grid's rules and
+// operations); version 5, so each card row has its own columns and
 // a cell can be split into a stack. Version 3 pixel boxes and version 4 card
 // grids convert on read and on save.
 
@@ -51,11 +51,11 @@ describe("version 3 boxes convert to a version 6 card grid", () => {
   ];
 
   it("keeps every box, in the same reading order and place, with no overlap", () => {
-    // Version 3 to version 4 is unchanged (FLOW-390 AC2) ...
+    // Version 3 to version 4 is unchanged ...
     const v4 = convertBoxes(v3);
     expect(v4.grid.rows).toEqual([800, 900, 900]);
     // ... version 4 to 5 gives each row the card's columns, and 5 to 6 makes
-    // its height px (FLOW-528: 8% of a 900 px screen is 72 px).
+    // its height px (8% of a 900 px screen is 72 px).
     const grid = boxGridOf({ boxes: v3 });
     expect(grid.grid.rows.map((row) => [row.height, row.cols, row.merges])).toEqual([
       [72, [5000, 5000], []], [81, [5000, 5000], []], [81, [5000, 5000], [{ x: 0, w: 2 }]],
@@ -101,7 +101,7 @@ describe("version 3 boxes convert to a version 6 card grid", () => {
   });
 });
 
-describe("card grids take per-row columns and stacks (FLOW-454 AC5)", () => {
+describe("card grids take per-row columns and stacks", () => {
   const grid = defaultBoxGrid(["title", "eventType", "guestCount"]);
 
   it("the code default is two equal columns per row, the fields two to a row", () => {

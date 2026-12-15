@@ -11,46 +11,46 @@ import { pageDefaultsProblems, pageDefaultsSchema } from "./page-defaults";
 import { glanceFieldsSchema, glancePages } from "./glance";
 import { sharedTableBlocks } from "./layout-editability";
 
-// Saved page layouts (FLOW-253): one LayoutDoc per page, shared by everyone, live
-// on Save through the same live-edit session as wording (FLOW-240). Table column
-// sets (FLOW-254), field boxes and free-text boxes (FLOW-255) and custom cards
-// (FLOW-256) are parts of the same document. With no saved document a page
+// Saved page layouts: one LayoutDoc per page, shared by everyone, live
+// on Save through the same live-edit session as wording. Table column
+// sets, field boxes and free-text boxes and custom cards
+// are parts of the same document. With no saved document a page
 // renders exactly as its code lays it out.
 //
-// Version 2 (FLOW-319) places page blocks on an explicit grid of rows and
+// Version 2 places page blocks on an explicit grid of rows and
 // columns sized as shares, with merged regions (shared/page-grid.ts); a block's
 // x, y, w and h are then track coordinates. Saved version 1 documents (free
 // placement on 12 columns of 24px rows) convert on read.
 //
-// Version 3 (FLOW-357) makes each row its own height, a percentage of the
+// Version 3 makes each row its own height, a percentage of the
 // screen height, and places a card's boxes in pixels (top and height) instead
 // of 28px rows. Saved version 1 and 2 documents convert on read and save as
 // version 3; PUT /api/layout accepts only version 3.
 //
-// Version 4 (FLOW-390) gives every card's boxes (a field card's, and a custom
+// Version 4 gives every card's boxes (a field card's, and a custom
 // or built-in card's Boxes display) their own grid, like the page's: columns
 // as shares of the card's width, rows as percentages of the screen height that
 // grow to fit, merged areas; a box's x, y, w and h are then track coordinates.
 // Version 3 boxes (pixel tops and heights on 12 columns) convert on read
 // (convertBoxes).
 //
-// Version 5 (FLOW-454) gives each row its own columns, and replaces merging
+// Version 5 gives each row its own columns, and replaces merging
 // across rows with stacks: a cell split into sub-rows with their own heights
 // and columns (shared/page-grid.ts). Card grids follow the same model. Saved
 // version 1 to 4 documents convert on read (convertV4). No SQL migration.
 //
-// Version 6 (FLOW-528) stores every row height (page and card grids, rows and
+// Version 6 stores every row height (page and card grids, rows and
 // stack rows) as a minimum height in px, 40 to 2000, instead of a % of the
 // screen height. Saved version 1 to 5 documents convert on read (convertV5:
 // px = round(% × 900 / 100)); PUT accepts versions 5 and 6 and stores
 // version 6. No SQL migration.
 //
-// Version 8 (FLOW-590) lets a cell merge down across rows (a row's `downs`),
-// and (FLOW-593) holds the page's own Page defaults. Version 7 documents are
+// Version 8 lets a cell merge down across rows (a row's `downs`),
+// and holds the page's own Page defaults. Version 7 documents are
 // version 8 documents as they are. PUT accepts versions 5 to 8 and stores
 // version 8. No SQL migration.
 //
-// Version 7 (FLOW-580/581/582) builds every page from four organizers (Card,
+// Version 7 builds every page from four organizers (Card,
 // Note, Fields, Table; shared/organizers.ts) with a required title. Saved
 // version 1 to 6 documents convert on read (organizeV6): loose content other
 // than a Divider, and every Note element, become a Card or Note organizer in
@@ -59,7 +59,7 @@ import { sharedTableBlocks } from "./layout-editability";
 
 export const LAYOUT_VERSION = 8;
 export const GRID_COLUMNS = 12;
-// Raised from 20 for pages with many sections (FLOW-278).
+// Raised from 20 for pages with many sections.
 export const MAX_BLOCKS = 40;
 export const MAX_CARDS = 12;
 export const MAX_CARD_ROWS = 100;
@@ -87,12 +87,12 @@ export const hexColorSchema = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, "Use a color such as #327459.")
   .transform((value) => value.toLowerCase());
-// A block's or box's look (FLOW-253, more options in FLOW-278). Every option is
+// A block's or box's look (more options to come). Every option is
 // optional; absent means the page's default look.
 export const radiusOptions = ["none", "small", "large"] as const;
 export const paddingOptions = ["compact", "normal", "roomy"] as const;
 export const titleSizeOptions = ["small", "normal", "large"] as const;
-// Fine spacing (FLOW-430): padding, margin and border widths per side and a
+// Fine spacing: padding, margin and border widths per side and a
 // corner radius, in px. Values outside the range are clamped, not refused. A
 // px value wins over its preset (padding, radius); the presets keep their px.
 export const SPACING_MAX = { padding: 64, margin: 64, border: 8, radius: 32 } as const;
@@ -101,10 +101,10 @@ export const presetPx = {
   radius: { none: 0, small: 4, large: 16 },
 } as const;
 export const borderStyleOptions = ["solid", "dashed", "none"] as const;
-// FLOW-534: the Layout tab's spacing quick actions, margin and padding in px on
-// every side. Saved as custom px (`margin`, `paddingPx`), so FLOW-430's older
+// The Layout tab's spacing quick actions, margin and padding in px on
+// every side. Saved as custom px (`margin`, `paddingPx`), so the older
 // presets (`padding: compact | normal | roomy`) keep rendering as they did.
-// FLOW-763: Fit is no spacing of its own: the element takes the page's card
+// Fit is no spacing of its own: the element takes the page's card
 // spacing (no margin, the card's own padding), so an organizer lines up with
 // the built-in cards around it. Its numbers here only describe that look.
 export const spacingPresetOptions = ["compact", "fit", "spacious"] as const;
@@ -115,7 +115,7 @@ export const spacingPresets: Record<SpacingPreset, { margin: number; padding: nu
   spacious: { margin: 16, padding: 24 },
 };
 const evenSides = (px: number) => ({ top: px, right: px, bottom: px, left: px });
-// A quick action's style values; it drops a FLOW-430 preset and any custom
+// A quick action's style values; it drops a preset and any custom
 // border. Fit clears the px spacing.
 export const spacingPresetStyle = (preset: SpacingPreset) => ({
   paddingPx: preset === "fit" ? undefined : evenSides(spacingPresets[preset].padding),
@@ -125,7 +125,7 @@ export const spacingPresetStyle = (preset: SpacingPreset) => ({
   borderStyle: undefined,
 });
 // Which quick action a style matches: Fit with no spacing of its own, "custom"
-// for other px values, or null for a FLOW-430 preset saved earlier.
+// for other px values, or null for a preset saved earlier.
 export function spacingPresetOf(style: { padding?: string; paddingPx?: Sides; margin?: Sides; borderWidth?: Sides; borderStyle?: string } | undefined): SpacingPreset | "custom" | null {
   if (!style?.paddingPx && !style?.margin && !style?.borderWidth && !style?.borderStyle) return style?.padding ? null : "fit";
   const even = (sides: Sides | undefined) => (sides && sides.top === sides.right && sides.top === sides.bottom && sides.top === sides.left ? sides.top : null);
@@ -134,7 +134,7 @@ export function spacingPresetOf(style: { padding?: string; paddingPx?: Sides; ma
   const margin = even(style.margin);
   return spacingPresetOptions.find((preset) => preset !== "fit" && spacingPresets[preset].padding === pad && spacingPresets[preset].margin === margin) ?? "custom";
 }
-// FLOW-533: the gap between an organizer's inner rows and columns, in px.
+// The gap between an organizer's inner rows and columns, in px.
 export const boxGapOptions = ["compact", "fit", "spacious"] as const;
 export type BoxGap = (typeof boxGapOptions)[number];
 export const boxGapPx: Record<BoxGap, { col: number; row: number }> = {
@@ -143,10 +143,10 @@ export const boxGapPx: Record<BoxGap, { col: number; row: number }> = {
   spacious: { col: 20, row: 14 },
 };
 export const boxGapOf = (gap: BoxGap | undefined) => boxGapPx[gap ?? "fit"];
-// FLOW-459: a card's shadow in the inspector's Style tab (FLOW-547 names
+// A card's shadow in the inspector's Style tab (it names
 // them None / Soft / Lifted).
 export const shadowOptions = ["none", "small", "large"] as const;
-// FLOW-547: an organizer's four presets, and a button's shape and style.
+// An organizer's four presets, and a button's shape and style.
 export const cardPresetOptions = ["soft", "outline", "stripe", "oreo"] as const;
 export const buttonShapeOptions = ["rounded", "pill", "square"] as const;
 export const buttonVariantOptions = ["filled", "outlined", "text"] as const;
@@ -154,7 +154,7 @@ const clampedPx = (max: number) => z.number().finite().transform((value) => Math
 const sidesSchema = (max: number) =>
   z.object({ top: clampedPx(max), right: clampedPx(max), bottom: clampedPx(max), left: clampedPx(max) }).strict();
 export type Sides = { top: number; right: number; bottom: number; left: number };
-// FLOW-525: a text's own look. `size` is S/M/L (px per kind of text in
+// A text's own look. `size` is S/M/L (px per kind of text in
 // shared/text-style.ts); the rest is the inspector's Advanced section. `px`
 // wins over S/M/L. Absent: the text's default look.
 export const textSizeOptions = ["small", "normal", "large"] as const;
@@ -189,28 +189,28 @@ export const styleSchema = z
     titleSize: z.enum(titleSizeOptions).optional(),
     // A colored stripe along the card's left edge.
     accent: hexColorSchema.optional(),
-    // FLOW-430: custom px spacing ("Custom…" in the Style popover).
+    // Custom px spacing ("Custom…" in the Style popover).
     paddingPx: sidesSchema(SPACING_MAX.padding).optional(),
     margin: sidesSchema(SPACING_MAX.margin).optional(),
     borderWidth: sidesSchema(SPACING_MAX.border).optional(),
     borderStyle: z.enum(borderStyleOptions).optional(),
     radiusPx: clampedPx(SPACING_MAX.radius).optional(),
-    // FLOW-459: a shadow under the card.
+    // A shadow under the card.
     shadow: z.enum(shadowOptions).optional(),
-    // FLOW-460: a button's fill, words and border; hover is derived (10% darker).
+    // A button's fill, words and border; hover is derived (10% darker).
     buttonFill: hexColorSchema.optional(),
     buttonText: hexColorSchema.optional(),
     buttonBorder: hexColorSchema.optional(),
-    // FLOW-525: the look of the element's text.
+    // The look of the element's text.
     font: fontSchema.optional(),
-    // FLOW-547: an organizer's preset (shared/card-presets.ts); `accent` is
+    // An organizer's preset (shared/card-presets.ts); `accent` is
     // then the preset's accent color instead of a stripe.
     preset: z.enum(cardPresetOptions).optional(),
-    // FLOW-547: the card title's color, and a table's header fill and stripes.
+    // The card title's color, and a table's header fill and stripes.
     titleColor: hexColorSchema.optional(),
     tableHeader: hexColorSchema.optional(),
     tableStripes: z.boolean().optional(),
-    // FLOW-547: a button's shape, size (28 / 34 / 40 px) and style; on an
+    // A button's shape, size (28 / 34 / 40 px) and style; on an
     // organizer, the default for the buttons inside it.
     buttonShape: z.enum(buttonShapeOptions).optional(),
     buttonSize: z.enum(textSizeOptions).optional(),
@@ -219,9 +219,9 @@ export const styleSchema = z
   .strict();
 export type BlockStyle = z.infer<typeof styleSchema>;
 
-// The roles a dashboard or custom card is limited to (FLOW-269); absent means
+// The roles a dashboard or custom card is limited to; absent means
 // every role. A card still hides from a role that can't read its source area.
-// Stored role keys, custom roles too (FLOW-393).
+// Stored role keys, custom roles too.
 export const visibleToSchema = roleKeySchema.array().max(200);
 
 // Admin-entered text is plain text: rendered as text, never as HTML.
@@ -232,13 +232,13 @@ const position = {
   y: z.number().int().min(0).max(1000),
   w: z.number().int().min(1).max(GRID_COLUMNS),
   h: z.number().int().min(1).max(200),
-  // Version 5 (FLOW-454): inside the stack at column `at` of row y, on its
+  // Version 5: inside the stack at column `at` of row y, on its
   // sub-row `sub`; x and w are then that sub-row's columns.
   at: z.number().int().min(0).max(GRID_COLUMNS - 1).optional(),
   sub: z.number().int().min(0).max(100).optional(),
 };
 const insideGrid = (value: { x: number; w: number }) => value.x + value.w <= GRID_COLUMNS;
-// FLOW-462: placed freely inside its cell, in basis points of the cell's width
+// Placed freely inside its cell, in basis points of the cell's width
 // and height, with its stacking order. Bounds are checked by gridProblems.
 const freeSchema = z
   .object({ x: z.number().int(), y: z.number().int(), w: z.number().int(), h: z.number().int(), z: z.number().int() })
@@ -250,15 +250,15 @@ const rectSchema = z
   .object({ x: z.number().int().min(0).max(100), y: z.number().int().min(0).max(100), w: z.number().int().min(1).max(100), h: z.number().int().min(1).max(100) })
   .strict();
 // Column shares and row heights in basis points (1% = 100; rows of the screen
-// height, FLOW-357). Limits and totals are checked by gridProblems, so a 400
+// height). Limits and totals are checked by gridProblems, so a 400
 // names the offending path.
 // Version 4 and before: one set of columns for every row, merged regions that
-// may span rows. Read only; converted to version 5 (FLOW-454).
+// may span rows. Read only; converted to version 5.
 export const gridSchemaV4 = z
   .object({ cols: z.number().int().array().max(100), rows: z.number().int().array().max(100), regions: rectSchema.array().max(400).default([]) })
   .strict();
-// Version 5 (FLOW-454) and 6: rows, each with its own height (version 5: % of
-// the screen height in basis points; version 6: px, FLOW-528) and its own columns (shares of the width), merged cells within a
+// Version 5 and 6: rows, each with its own height (version 5: % of
+// the screen height in basis points; version 6: px) and its own columns (shares of the width), merged cells within a
 // row, and stacks: a cell split into sub-rows with their own heights and
 // columns. Limits and totals are checked by gridProblems, so a 400 names the
 // offending path.
@@ -272,7 +272,7 @@ const stackSchema = z.object({ x: z.number().int().min(0).max(100), w: z.number(
 export const gridSchema = z
   .object({ rows: z.object({ ...lineShape, stacks: stackSchema.array().max(100).default([]) }).strict().array().max(100) })
   .strict();
-// Version 8 (FLOW-590): a row's cells merged down into the rows below. Absent
+// Version 8: a row's cells merged down into the rows below. Absent
 // when a row has none, so a version 7 grid is a version 8 grid as it is.
 const downSchema = z.object({ x: z.number().int().min(0).max(100), w: z.number().int().min(1).max(100), h: z.number().int().min(2).max(100) }).strict();
 export const gridSchemaV8 = z
@@ -286,18 +286,18 @@ export const gridSchemaV8 = z
   .strict();
 
 // A box inside a card's inner grid: a field (label + value) or plain text. In
-// version 4 (FLOW-390) its x, y, w and h are the card grid's track
+// version 4 its x, y, w and h are the card grid's track
 // coordinates, like a page block's; in version 3 it spanned columns of 12 with
-// a pixel top (y) and height (h) (FLOW-357), 28px rows before that.
+// a pixel top (y) and height (h), 28px rows before that.
 export const textVariants = ["heading", "text", "note"] as const;
-// A page's text blocks, plus a Divider (FLOW-465): a plain line across its cell;
-// FLOW-529: a Button (a label that opens a Flowbase page or a web link) and a
+// A page's text blocks, plus a Divider: a plain line across its cell;
+// A Button (a label that opens a Flowbase page or a web link) and a
 // List (one item per line, bulleted or numbered).
 export const pageTextVariants = ["heading", "text", "note", "divider", "button", "list"] as const;
-// The content that can go into an organizer's own grid (FLOW-529): every page
+// The content that can go into an organizer's own grid: every page
 // text kind. A box of these kinds is plain content, never a field.
 export const contentBoxKinds = pageTextVariants;
-// Where an added Button goes (FLOW-529 Q1 A): a Flowbase page (an app path)
+// Where an added Button goes: a Flowbase page (an app path)
 // or a web link. Built-in actions stay on built-in buttons.
 export const LINK_MAX = 2000;
 export const buttonLinkSchema = z.union([
@@ -319,8 +319,8 @@ export const boxSchema = z
     kind: z.enum(["field", ...contentBoxKinds]),
     field: z.string().max(60).optional(),
     text: plainText(2000).optional(),
-    // A note box's notes doc settings (FLOW-355): its title and who may edit
-    // (role keys; absent on a note made before FLOW-355: Admin only).
+    // A note box's notes doc settings: its title and who may edit
+    // (role keys; absent on a note made before Admin only).
     noteTitle: plainText(200).optional(),
     editRoles: z.array(roleKeySchema).max(60).nullable().optional(),
     ...contentShape,
@@ -328,18 +328,18 @@ export const boxSchema = z
     y: z.number().int().min(0).max(MAX_BOX_TOP),
     w: z.number().int().min(1).max(100),
     h: z.number().int().min(1).max(MAX_BOX_HEIGHT),
-    // Version 5 (FLOW-454): a box in a stack of the card's grid.
+    // Version 5: a box in a stack of the card's grid.
     at: z.number().int().min(0).max(100).optional(),
     sub: z.number().int().min(0).max(100).optional(),
     style: styleSchema.optional(),
-    // FLOW-455: a locked box can't be moved, resized or deleted until unlocked.
+    // A locked box can't be moved, resized or deleted until unlocked.
     locked: z.boolean().optional(),
-    // FLOW-461: false keeps the box its own height instead of filling its cell.
+    // False keeps the box its own height instead of filling its cell.
     fill: z.boolean().optional(),
     free: freeSchema.optional(),
-    // FLOW-459: a field box shows its value without its label.
+    // A field box shows its value without its label.
     labelHidden: z.boolean().optional(),
-    // FLOW-469: shown only when the page record meets these conditions.
+    // Shown only when the page record meets these conditions.
     showWhen: showWhenSchema.optional(),
     ...lifecycleShape,
   })
@@ -349,7 +349,7 @@ export const boxSchema = z
   });
 export type LayoutBox = z.infer<typeof boxSchema>;
 
-// FLOW-766: a column's own settings, chosen in its inspector: its header
+// A column's own settings, chosen in its inspector: its header
 // (absent: the default header), width in px (absent: Auto; S, M and L are
 // COLUMN_WIDTHS), alignment and long text (wrap, or cut to one line with
 // "…"); absent: as the table draws it.
@@ -366,10 +366,10 @@ export const columnSchema = z
   })
   .strict();
 export type ColumnConfig = z.infer<typeof columnSchema>;
-// A table's visible columns in order (FLOW-254); FLOW-460: its rows per page
+// A table's visible columns in order; its rows per page
 // default (a person's own choice still wins on their device), its header row
-// hidden, and the whole table hidden (Hidden items brings it back). FLOW-698:
-// its header bar's name (absent: the table's default name) and the bar hidden;
+// hidden, and the whole table hidden (Hidden items brings it back).
+// Its header bar's name (absent: the table's default name) and the bar hidden;
 // the bar is separate from the column header row (`headerHidden`).
 export const TABLE_PAGE_SIZES = [10, 25, 50, 100] as const;
 export const tableConfigSchema = z
@@ -384,19 +384,19 @@ export const tableConfigSchema = z
   })
   .strict();
 export type TableConfig = z.infer<typeof tableConfigSchema>;
-// A record card's field boxes and free-text boxes (FLOW-255), on the card's
-// grid (FLOW-390). The grid is absent only in version 3 documents (pixel
+// A record card's field boxes and free-text boxes, on the card's
+// grid. The grid is absent only in version 3 documents (pixel
 // boxes); version 4 requires it (layoutProblems).
 // Version 5 requires it (layoutProblems).
 const fieldBoxesFor = <G extends z.ZodTypeAny>(grid: G) => z.object({ grid: grid.optional(), boxes: boxSchema.array().max(60), gap: z.enum(boxGapOptions).optional() }).strict();
 export const fieldBoxesSchema = fieldBoxesFor(gridSchema);
 export type FieldBoxesConfig = z.infer<typeof fieldBoxesSchema>;
-// A card's boxes with their grid (FLOW-390): a field card, or a Boxes display.
-// FLOW-533: `gap` is the space between its rows and columns (absent: Fit).
+// A card's boxes with their grid: a field card, or a Boxes display.
+// `gap` is the space between its rows and columns (absent: Fit).
 export type BoxGrid = { grid: z.infer<typeof gridSchema>; boxes: LayoutBox[]; gap?: BoxGap };
 export type BoxGridV4 = { grid: z.infer<typeof gridSchemaV4>; boxes: LayoutBox[] };
 
-// Custom cards (FLOW-256).
+// Custom cards.
 export const filterOperators = [
   "is",
   "is_not",
@@ -422,34 +422,34 @@ export const cardSourceSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("list"), list: z.enum(sourceKeys) }).strict(),
 ]);
 export type CardSource = z.infer<typeof cardSourceSchema>;
-// FLOW-463: whether people can collapse a card, and how it starts. `stamp`
+// Whether people can collapse a card, and how it starts. `stamp`
 // changes whenever the Admin changes `start`, so everyone's remembered fold
-// for the card (FLOW-347 A1) is reset once. Absent: the code decides.
+// for the card is reset once. Absent: the code decides.
 export const foldStarts = ["open", "collapsed"] as const;
 export const foldSchema = z
   .object({ allowed: z.boolean(), start: z.enum(foldStarts), stamp: z.string().max(40).optional() })
   .strict();
 export type CardFoldConfig = z.infer<typeof foldSchema>;
-// Options every block has (FLOW-278): its look and "Hide on phone". "Fit
+// Options every block has: its look and "Hide on phone". "Fit
 // content" (`fit`) is read from version 1 documents only and dropped on
-// conversion: rows keep their shares (FLOW-319 A4).
+// conversion: rows keep their shares.
 const blockOptions = {
   ...lifecycleShape,
   style: styleSchema.optional(),
   fit: z.boolean().optional(),
   hidePhone: z.boolean().optional(),
-  // FLOW-455: a locked block can't be moved, resized or deleted until unlocked.
+  // A locked block can't be moved, resized or deleted until unlocked.
   locked: z.boolean().optional(),
-  // FLOW-461: false keeps the card its own height instead of filling its cell.
+  // False keeps the card its own height instead of filling its cell.
   fill: z.boolean().optional(),
   free: freeSchema.optional(),
-  // FLOW-463: can people collapse it, and does it start open.
+  // Can people collapse it, and does it start open.
   fold: foldSchema.optional(),
-  // FLOW-469: shown only when the page record meets these conditions.
+  // Shown only when the page record meets these conditions.
   showWhen: showWhenSchema.optional(),
 };
 
-// One item of a row (FLOW-432) and the row's saved order.
+// One item of a row and the row's saved order.
 export const rowItemIdSchema = z
   .string()
   .max(120)
@@ -459,9 +459,9 @@ export const rowKeySchema = z
   .string()
   .max(160)
   .regex(/^[a-z0-9]+(?:[-_.][a-z0-9]+)*$/, "Use a key such as page-actions.");
-// FLOW-480/460: an item can be hidden (Hidden items brings it back) and shown
+// An item can be hidden (Hidden items brings it back) and shown
 // only to some roles; a whole row (a filter bar) can be hidden.
-// FLOW-531: `inCard` moves a card heading's button into the card's parts
+// `inCard` moves a card heading's button into the card's parts
 // (a built-in card of parts, shared/layout-editability.ts).
 export const rowItemSchema = z
   .object({ style: styleSchema.optional(), hidden: z.boolean().optional(), visibleTo: visibleToSchema.optional(), inCard: z.boolean().optional(), ...lifecycleShape })
@@ -471,14 +471,14 @@ export const layoutRowSchema = z
     order: rowItemIdSchema.array().max(60).optional(),
     items: z.record(rowItemIdSchema, rowItemSchema).optional(),
     hidden: z.boolean().optional(),
-    // A filter bar's own look (FLOW-460).
+    // A filter bar's own look.
     style: styleSchema.optional(),
   })
   .strict();
 export type LayoutRow = z.infer<typeof layoutRowSchema>;
 
 // The card, block and document schemas for one grid version: version 5's
-// grid (FLOW-454), or version 4's for documents saved before it.
+// grid, or version 4's for documents saved before it.
 function schemasFor<G extends z.ZodType>(grid: G) {
   const display = z.discriminatedUnion("type", [
     z.object({ type: z.literal("table"), columns: columnSchema.array().min(1).max(30) }).strict(),
@@ -492,19 +492,19 @@ function schemasFor<G extends z.ZodType>(grid: G) {
       sort: z.object({ field: z.string().max(60), dir: z.enum(["asc", "desc"]) }).strict().optional(),
       limit: z.number().int().min(1).max(MAX_CARD_ROWS).default(10),
       display,
-      // FLOW-585's "Show a record picker", retired by FLOW-769: read and
+      // The old "Show a record picker" switch, retired by read and
       // ignored (a Fields organizer over a main list always offers the picker
       // unless it shows one record, `record`; shared/record-picker.ts).
       picker: z.boolean().optional(),
-      // FLOW-769: Which record is Always the same one: the record shown. Absent:
+      // Which record is Always the same one: the record shown. Absent:
       // People pick one.
       record: z.string().uuid().optional(),
-      // FLOW-580: a Card or Note organizer (content, no rows); absent: Fields
+      // A Card or Note organizer (content, no rows); absent: Fields
       // (a boxes display) or Table (a table display).
       organizer: z.enum(["card", "note"]).optional(),
     })
     .strict();
-  // A built-in card's data override (FLOW-279): the card builder's settings
+  // A built-in card's data override: the card builder's settings
   // without title or source, which stay the card's own.
   const builtinData = z
     .object({
@@ -526,7 +526,7 @@ function schemasFor<G extends z.ZodType>(grid: G) {
           ...blockOptions,
           hidden: z.boolean().optional(),
           visibleTo: visibleToSchema.optional(),
-          // What a built-in card shows (FLOW-279): its fields, filters, sort and
+          // What a built-in card shows: its fields, filters, sort and
           // rows, over its code default. Absent: the card as its code renders it.
           data: builtinData.optional(),
         })
@@ -540,7 +540,7 @@ function schemasFor<G extends z.ZodType>(grid: G) {
           ...blockOptions,
           variant: z.enum(pageTextVariants),
           text: plainText(2000),
-          // A Note's notes doc settings (FLOW-355), as on a note box.
+          // A Note's notes doc settings, as on a note box.
           noteTitle: plainText(200).optional(),
           editRoles: z.array(roleKeySchema).max(60).nullable().optional(),
           ...contentShape,
@@ -551,11 +551,11 @@ function schemasFor<G extends z.ZodType>(grid: G) {
   const fieldBoxes = fieldBoxesFor(grid);
   const docShape = {
     glance: glanceFieldsSchema.optional(),
-    // FLOW-587: the fixed page band is outside the grid. It can only be hidden.
+    // The fixed page band is outside the grid. It can only be hidden.
     pageHeader: z.object({
       hidden: z.boolean().optional(),
       subheadingShown: z.boolean().optional(),
-      // FLOW-731: unset, the page name shows only when it differs from the title.
+      // Unset, the page name shows only when it differs from the title.
       pageNameShown: z.boolean().optional(),
       order: z.array(layoutKeySchema).max(100).optional(),
       buttons: z.record(layoutKeySchema, z.object({
@@ -567,17 +567,17 @@ function schemasFor<G extends z.ZodType>(grid: G) {
     blocks: block.array().max(400).refine((blocks) => blocks.filter((b) => !layoutItemGone(b)).length <= MAX_BLOCKS, `A page holds at most ${MAX_BLOCKS} blocks.`).default([]),
     tables: z.record(layoutKeySchema, tableConfigSchema).default({}),
     fieldBoxes: z.record(layoutKeySchema, fieldBoxes).default({}),
-    // A card heading or page heading/subtitle: deleted (FLOW-282) or restyled (FLOW-432).
-    // FLOW-460: shown only to some roles.
+    // A card heading or page heading/subtitle: deleted or restyled.
+    // Shown only to some roles.
     headers: z.record(layoutKeySchema, z.object({ ...lifecycleShape, style: styleSchema.optional(), visibleTo: visibleToSchema.optional() }).strict()).optional(),
-    // Buttons, toggles and filters in a row (FLOW-432): a page's action row, a
+    // Buttons, toggles and filters in a row: a page's action row, a
     // card heading's actions, a filter bar. Keyed by the row's key; each item by
     // its id (its wording key, or a LayoutItem id). Order, style and deletion.
     rows: z.record(rowKeySchema, layoutRowSchema).optional(),
-    // FLOW-464: static wording deleted from this page, by its wording key (a
+    // Static wording deleted from this page, by its wording key (a
     // <T id>): the text renders nothing here until restored. Never record values.
     texts: z.record(copyKeySchema, z.object({ ...lifecycleShape, style: styleSchema.optional() }).strict()).optional(),
-    // Each layout-aware table's filter bar (FLOW-391), in order. Absent: the code's.
+    // Each layout-aware table's filter bar, in order. Absent: the code's.
     tableFilters: z.record(layoutKeySchema, tableFilterItemSchema.array().max(MAX_TABLE_FILTERS)).optional(),
   };
   return { display, card, builtinData, block, docShape };
@@ -589,7 +589,7 @@ const v4 = schemasFor(gridSchemaV4);
 export const cardDisplaySchema = v8.display;
 export const cardConfigSchema = v8.card;
 export type CardConfig = z.infer<typeof cardConfigSchema>;
-// FLOW-464: a card created with the old default title "Heading" (FLOW-363)
+// A card created with the old default title "Heading"
 // and never renamed shows no heading; new cards start with none.
 export const LEGACY_CARD_TITLE = "Heading";
 export const cardTitle = (card: { title: string }) => (card.title.trim() === LEGACY_CARD_TITLE ? "" : card.title.trim());
@@ -604,25 +604,25 @@ export const layoutDocV1Schema = z.object({ version: z.literal(1), ...v4.docShap
 export type LayoutDocV1 = z.infer<typeof layoutDocV1Schema>;
 export const layoutDocV2Schema = z.object({ version: z.literal(2), grid: gridSchemaV4, ...v4.docShape }).strict();
 export type LayoutDocV2 = z.infer<typeof layoutDocV2Schema>;
-// Version 3 (FLOW-357): pixel boxes inside cards.
+// Version 3: pixel boxes inside cards.
 export const layoutDocV3Schema = z.object({ version: z.literal(3), grid: gridSchemaV4, ...v4.docShape }).strict();
 export type LayoutDocV3 = z.infer<typeof layoutDocV3Schema>;
-// Version 4 (FLOW-390): every card's boxes on a grid like the page's.
+// Version 4: every card's boxes on a grid like the page's.
 export const layoutDocV4Schema = z.object({ version: z.literal(4), grid: gridSchemaV4, ...v4.docShape }).strict();
 export type LayoutDocV4 = z.infer<typeof layoutDocV4Schema>;
-// Version 5 (FLOW-454): rows as % of the screen height. Read, and accepted on
-// PUT; converted to version 6 (FLOW-528).
+// Version 5: rows as % of the screen height. Read, and accepted on
+// PUT; converted to version 6.
 export const layoutDocV5Schema = z.object({ version: z.literal(5), grid: gridSchema, ...v5.docShape }).strict();
 export type LayoutDocV5 = z.infer<typeof layoutDocV5Schema>;
-// Version 6 (FLOW-528): rows in px. Read, and accepted on PUT; converted to
-// version 7 (FLOW-580).
+// Version 6: rows in px. Read, and accepted on PUT; converted to
+// version 7.
 export const layoutDocV6Schema = z.object({ version: z.literal(6), grid: gridSchema, ...v5.docShape }).strict();
 export type LayoutDocV6 = z.infer<typeof layoutDocV6Schema>;
-// Version 7 (FLOW-580): organizers. Read, and accepted on PUT; the same as
+// Version 7: organizers. Read, and accepted on PUT; the same as
 // version 8 without merged-down cells.
 export const layoutDocV7Schema = z.object({ version: z.literal(7), grid: gridSchema, ...v5.docShape }).strict();
 export type LayoutDocV7 = z.infer<typeof layoutDocV7Schema>;
-// Version 8 (FLOW-590, FLOW-593): cells merged down across rows, and the
+// Version 8: cells merged down across rows, and the
 // page's own Page defaults. What PUT /api/layout stores; layoutProblems
 // checks the page grid, every card grid and the organizer rules.
 export const layoutDocV8Schema = z
@@ -659,32 +659,32 @@ export type SavedLayout = z.infer<typeof savedLayoutSchema>;
 // Each layout-aware table names its source, the columns that can't be hidden
 // or moved, and the columns its code renders that aren't registry fields
 // (kept by key, e.g. Leads Notes and BEO). A table whose rows aren't records of
-// one source (source null, FLOW-296) keeps only its code's columns, which the
+// one source (source null) keeps only its code's columns, which the
 // Admin resizes; a saved key its code no longer has is dropped when shown.
 export type LayoutTable = {
   source: SourceKey | null;
   locked: string[];
   code: string[];
   // A table with no source whose code columns can be shown, hidden and
-  // reordered in Columns, not only resized (FLOW-404).
+  // reordered in Columns, not only resized.
   codePicker?: boolean;
-  // FLOW-425: the record type its rows are, when they can be deleted: the
+  // The record type its rows are, when they can be deleted: the
   // Admin can add the Delete column (DELETE_COLUMN), a trash button per row.
   deletable?: DeletableEntity;
-  // FLOW-698: the header bar's default name (its page's list name).
+  // The header bar's default name (its page's list name).
   title: string;
-  // FLOW-728: registry fields this table never shows, nor offers as a column
+  // Registry fields this table never shows, nor offers as a column
   // or filter.
   hiddenFields?: string[];
 };
-// The Delete column's key in a table's saved column set (FLOW-425).
+// The Delete column's key in a table's saved column set.
 export const DELETE_COLUMN = "delete";
 // Whether a table's Columns menu offers the Delete column.
 export const offersDeleteColumn = (tableKey: string) => Boolean(layoutTables[tableKey]?.deletable);
 export const layoutTables: Record<string, LayoutTable> = {
   "leads.inbox.table": { title: "Leads", source: "leads", locked: [], code: ["notes", "latestBeo"], deletable: "lead" },
-  // FLOW-667: "archive" is the Archive button column, added from the Columns list.
-  // FLOW-766: Owner is Events › Overview's code column for the salesperson
+  // "archive" is the Archive button column, added from the Columns list.
+  // Owner is Events › Overview's code column for the salesperson
   // field, so a column set saved there (any column setting) keeps it.
   "events.event-table": { title: "Events", source: "events", locked: [], code: ["when", "guests", "owner", "archive"] },
   "clients.client-list": { title: "Clients", source: "clients", locked: [], code: ["contact", "email", "phone", "tags"], deletable: "client" },
@@ -701,19 +701,19 @@ export const layoutTables: Record<string, LayoutTable> = {
     title: "Inventory",
     source: "inventory",
     locked: [],
-    // FLOW-291: the old Supplies and Counts pages' columns too.
+    // The old Supplies and Counts pages' columns too.
     code: ["variant", "quantity", "categoryId", "typeId", "par", "stock", "storage", "vendor", "cost",
       "purchase", "packCount", "eachSize", "eachUnit", "lastCounted", "lastCountedBy"],
     deletable: "inventory_item",
-    // FLOW-728: the old free-text category (Category is categoryId).
+    // The old free-text category (Category is categoryId).
     hiddenFields: ["category"],
   },
-  // FLOW-279: the inventory pages' other tables.
+  // The inventory pages' other tables.
   "inventory-lists.ingredient-list": {
     title: "Ingredients",
     source: "inventory",
     locked: [],
-    // FLOW-728: Pack count, Each size and Each unit start hidden; listed here so
+    // Pack count, Each size and Each unit start hidden; listed here so
     // Columns can show them.
     code: ["categoryId", "typeId", "purchase", "packCount", "eachSize", "eachUnit", "recipeUnit", "cost", "vendor", "storage", "onHand"],
     deletable: "inventory_item",
@@ -726,13 +726,13 @@ export const layoutTables: Record<string, LayoutTable> = {
     code: ["brand", "categoryId", "typeId", "container", "pack", "purchase", "packCount", "eachSize", "eachUnit", "distributor", "cost", "onHand"],
     deletable: "inventory_item",
   },
-  // FLOW-296: every other data table, so an Admin can resize its columns.
+  // Every other data table, so an Admin can resize its columns.
   // The Done check, the title and the Pick up / Drop and Delete buttons always
   // show (locked), whatever columns are saved; Managers is a code column.
   "tasks.dashboard.table": { title: "Tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
-  // FLOW-719: an event's Tasks card on its Operations page.
+  // An event's Tasks card on its Operations page.
   "events.operations.tasks": { title: "Tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
-  // Owner and Updated are Staffing › SOPs columns from code (FLOW-270).
+  // Owner and Updated are Staffing › SOPs columns from code.
   "sops.library": { title: "SOPs", source: "sops", locked: [], code: ["owner", "updated"], deletable: "sop" },
   "recipes.recipe-list": { title: "Recipes", source: "recipes", locked: [], code: ["yield", "dietary", "perServing", "updated", "flags"], deletable: "recipe" },
   "documents.library": { title: "Documents", source: "documents", locked: [], code: ["file", "linked", "uploaded", "size"] },
@@ -742,46 +742,46 @@ export const layoutTables: Record<string, LayoutTable> = {
   "lead-dashboard.by-status": { title: "By status", source: null, locked: [], code: [] },
   "time-tracking.by-event": { title: "By event", source: null, locked: [], code: [] },
   "time-tracking.by-proposal": { title: "By proposal", source: null, locked: [], code: [] },
-  // FLOW-771: the People view (Workload is gone; People replaces it).
+  // The People view (Workload is gone; People replaces it).
   "time-tracking.people": { title: "Time by person", source: null, locked: [], code: [] },
   "time-tracking.by-date": { title: "By date", source: null, locked: [], code: [] },
-  // FLOW-744: Version, Guests, Last edited by and Saved PDF are added in Columns.
+  // Version, Guests, Last edited by and Saved PDF are added in Columns.
   "beo-list.table": { title: "BEOs", source: null, locked: [], code: [], codePicker: true },
-  // FLOW-782/783/784: Marketing › Influencers, its Social leads view and the
+  // Marketing › Influencers, its Social leads view and the
   // influencer page's Events table. Email, Phone, Total revenue and Added on
   // are left out of the Influencers table until an Admin adds them.
   "marketing.influencers": { title: "Influencers", source: null, locked: ["favorite", "name"], code: [], codePicker: true },
   "marketing.social-leads": { title: "Social leads", source: null, locked: ["handle"], code: [], codePicker: true },
   "marketing.influencer.events": { title: "Events", source: null, locked: ["title"], code: [], codePicker: true },
-  // FLOW-596: the Sales tracker and Invoices tables moved onto DataTable.
+  // The Sales tracker and Invoices tables moved onto DataTable.
   "sales.sales-tracker.table": { title: "Sales tracker", source: null, locked: [], code: [] },
   "invoices.table": { title: "Invoices", source: null, locked: [], code: [] },
   "purchasing.table": { title: "Purchasing", source: null, locked: [], code: [] },
-  // FLOW-292: the Order tab's reorder tables.
+  // The Order tab's reorder tables.
   "inventory-order.reorder-master": { title: "Master inventory", source: null, locked: [], code: [] },
   "inventory-order.reorder-bar": { title: "Bar", source: null, locked: [], code: [] },
   "inventory-order.reorder-kitchen": { title: "Kitchen", source: null, locked: [], code: [] },
-  // FLOW-392: every other DataTable on a routed page.
+  // Every other DataTable on a routed page.
   "tasks.all.table": { title: "All tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
-  // FLOW-410: Staffing › Schedule's shift tables (columns choosable in live edit).
+  // Staffing › Schedule's shift tables (columns choosable in live edit).
   "staffing.schedule.my-shifts": { title: "My shifts", source: null, locked: [], code: [] },
-  // FLOW-404: its columns can be picked; Serving size, Special requests and
+  // Its columns can be picked; Serving size, Special requests and
   // Allergies left the default set (meta.defaultHidden).
   "kitchen-overview.table": { title: "Kitchen", source: null, locked: [], code: [], codePicker: true },
-  // FLOW-790/791/792: the Marketing › Events, Partners and Orders tables.
+  // The Marketing › Events, Partners and Orders tables.
   "marketing.events-table": { title: "Events", source: null, locked: ["title"], code: [], codePicker: true },
   "marketing.partners-table": { title: "Partners", source: "vendors", locked: ["name"], code: ["handles", "email", "phone", "marketingStatus"] },
   "marketing.orders-table": { title: "Orders", source: null, locked: ["title"], code: [], codePicker: true },
-  // FLOW-729: Kitchen › Menus' Event menus.
+  // Kitchen › Menus' Event menus.
   "kitchen-screen.event-menus": { title: "Event menus", source: null, locked: [], code: [] },
   "payroll.pay": { title: "Pay", source: null, locked: [], code: [] },
   "payroll.exceptions": { title: "Exceptions", source: null, locked: [], code: [] },
 };
 
-// ---- A table several blocks hold (FLOW-765) -----------------------------------
+// ---- A table several blocks hold -----------------------------------
 // Where one page shows the same layout table in several blocks (the Tasks
 // dashboard's cards), each block's table keeps its own settings, saved under
-// `<table key>.<block id>`. Settings saved for the shared key before FLOW-765
+// `<table key>.<block id>`. Settings saved for the shared key earlier
 // still apply to every block until one changes; that first change gives every
 // block its own copy (splitSharedTable), so nothing visible moves.
 export const blockTableKey = (pageKey: string, tableKey: string, blockId: string | null) =>
@@ -834,7 +834,7 @@ export const settingsFieldCards: Record<string, string[]> = {
   "settings.inventory": ["ratio-defaults", "pull-list-buffer"],
 };
 
-// Built-in cards whose values the Admin can edit (FLOW-279), keyed
+// Built-in cards whose values the Admin can edit, keyed
 // "<pageKey>/<blockId>": the card's code default as a card config, which the
 // card builder starts from with the source locked. A saved `data` override on
 // the builtin block renders the card through the custom-card path (fields=
@@ -848,7 +848,7 @@ export const builtinCards: Record<string, CardConfig> = {
   "dashboard.home/my-leads": {
     title: "My Leads",
     source: { type: "list", list: "leads" },
-    // FLOW-793: a lead with the viewer among its salespeople.
+    // A lead with the viewer among its salespeople.
     filters: [{ field: "salespeople", op: "is_me" }],
     sort: { field: "eventDate", dir: "asc" },
     limit: 10,
@@ -862,7 +862,7 @@ export const builtinCards: Record<string, CardConfig> = {
     limit: 10,
     display: { type: "table", columns: [{ key: "date" }, { key: "title" }, { key: "venue" }, { key: "guestCount" }] },
   },
-  // FLOW-392: the dashboard's task cards and an event's tasks and proposals.
+  // The dashboard's task cards and an event's tasks and proposals.
   "dashboard.home/my-tasks": {
     title: "My Tasks",
     source: { type: "list", list: "tasks" },
@@ -904,7 +904,7 @@ export const builtinCards: Record<string, CardConfig> = {
     limit: 20,
     display: { type: "table", columns: [{ key: "title" }, { key: "date" }, { key: "status" }, { key: "guestCount" }] },
   },
-  // FLOW-753: Documents › Overview's default card.
+  // Documents › Overview's default card.
   "documents.overview/recent-documents": {
     title: "Recent documents",
     source: { type: "list", list: "documents" },
@@ -931,7 +931,7 @@ export { contrastRatio, DEFAULT_BACKGROUND, DEFAULT_TEXT, MIN_CONTRAST, styleCon
 
 export type LayoutProblem = { path: string; message: string };
 
-// A card's grid (FLOW-390): required in version 4, with the page grid's
+// A card's grid: required in version 4, with the page grid's
 // invariants (tracks, merged areas, one box per cell or merged area).
 function checkBoxGrid(container: { grid?: BoxGrid["grid"]; boxes: LayoutBox[] }, path: string, problems: LayoutProblem[]) {
   if (!container.grid) {
@@ -942,7 +942,7 @@ function checkBoxGrid(container: { grid?: BoxGrid["grid"]; boxes: LayoutBox[] },
     problems.push({ path: `${path}.${problem.path.replace(/^blocks\./, "boxes.")}`, message: problem.message });
 }
 
-// FLOW-469: conditions name the page record's fields; only on a record page.
+// Conditions name the page record's fields; only on a record page.
 function checkShowWhen(conditions: Condition[] | undefined, recordSource: SourceKey | null, path: string, problems: LayoutProblem[]) {
   if (!conditions?.length) return;
   if (!recordSource) {
@@ -970,9 +970,9 @@ function checkBoxes(boxes: LayoutBox[], source: SourceKey | null, path: string, 
 // colors, duplicate ids and too many cards. The page key says which record a
 // "This record" or related-list card reads.
 export function layoutProblems(pageKey: string, doc: LayoutDoc): LayoutProblem[] {
-  // The page grid's invariants (FLOW-319 AC1).
+  // The page grid's invariants.
   const problems: LayoutProblem[] = gridProblems(doc);
-  // FLOW-593: a page's own defaults never set the Page title's size.
+  // A page's own defaults never set the Page title's size.
   for (const message of pageDefaultsProblems(doc.defaults)) problems.push({ path: "defaults.texts.pageTitle", message });
   const recordSource = recordPages[pageKey]?.source ?? null;
   const glanceSource = recordSource ?? glancePages[pageKey] ?? null;
@@ -1035,13 +1035,13 @@ export function layoutProblems(pageKey: string, doc: LayoutDoc): LayoutProblem[]
     if (!styleContrastOk(block.style))
       problems.push({ path: `${path}.style`, message: "Text and background colors are too close." });
     checkShowWhen(block.showWhen, recordSource, `${path}.showWhen`, problems);
-    // FLOW-581: content sits in an organizer; only a Divider sits between rows.
+    // Content sits in an organizer; only a Divider sits between rows.
     if (block.kind === "text" && block.variant !== "divider" && !layoutItemGone(block))
       problems.push({ path, message: "Content must sit in an organizer: put it in a Card." });
     if (block.kind === "card") {
-      // FLOW-582: every organizer has a title (it can be hidden, not left empty).
+      // Every organizer has a title (it can be hidden, not left empty).
       if (!block.card.title.trim()) problems.push({ path: `${path}.card.title`, message: "Give this organizer a title." });
-      // FLOW-580: a Card or Note holds content, never a record's fields; a Note holds its notes doc.
+      // A Card or Note holds content, never a record's fields; a Note holds its notes doc.
       if (block.card.organizer) {
         const boxes = block.card.display.type === "boxes" ? block.card.display.boxes : null;
         if (!boxes) problems.push({ path: `${path}.card.display`, message: "A Card or Note shows content, not a table." });
@@ -1059,20 +1059,20 @@ export function layoutProblems(pageKey: string, doc: LayoutDoc): LayoutProblem[]
       return;
     }
     if (block.kind !== "card") return;
-    // FLOW-580: Card and Note organizers read no rows and don't count.
+    // Card and Note organizers read no rows and don't count.
     if (!layoutItemGone(block) && !block.card.organizer) cards += 1;
     checkCard(block.card, `${path}.card`);
   });
   if (cards > MAX_CARDS) problems.push({ path: "blocks", message: `A page holds at most ${MAX_CARDS} custom cards.` });
   for (const [key, table] of Object.entries(doc.tables)) {
-    // FLOW-765: a block's own settings of a table several blocks hold.
+    // A block's own settings of a table several blocks hold.
     const target = layoutTables[tableOfKey(pageKey, key) ?? ""];
     if (!target) {
       problems.push({ path: `tables.${key}`, message: `Unknown table "${key}".` });
       continue;
     }
     table.columns.forEach((column, i) => {
-      // FLOW-425: Delete only on a table whose records can be deleted.
+      // Delete only on a table whose records can be deleted.
       if (column.key === DELETE_COLUMN) {
         if (!target.deletable)
           problems.push({ path: `tables.${key}.columns.${i}`, message: "This table's rows can't be deleted from it." });
@@ -1089,7 +1089,7 @@ export function layoutProblems(pageKey: string, doc: LayoutDoc): LayoutProblem[]
       if (!keys.includes(field.key))
         problems.push({ path: `tables.${key}`, message: `${field.label} can't be hidden.` });
   }
-  // Table filters (FLOW-391): a known table; an added filter names a
+  // Table filters: a known table; an added filter names a
   // filterable field of its source; each id once.
   for (const [key, items] of Object.entries(doc.tableFilters ?? {})) {
     const target = layoutTables[key];
@@ -1114,10 +1114,10 @@ export function layoutProblems(pageKey: string, doc: LayoutDoc): LayoutProblem[]
     }
     checkBoxGrid(boxes, `fieldBoxes.${key}`, problems);
     checkBoxes(boxes.boxes, source, `fieldBoxes.${key}.boxes`, problems, recordSource);
-    // FLOW-431: a required field's box can be hidden or deleted too; the
+    // A required field's box can be hidden or deleted too; the
     // record keeps its value and the New form still asks for it.
   }
-  // FLOW-432: heading and row-item colors stay readable.
+  // Heading and row-item colors stay readable.
   for (const [key, header] of Object.entries(doc.headers ?? {}))
     if (!styleContrastOk(header.style))
       problems.push({ path: `headers.${key}.style`, message: "Text and background colors are too close." });
@@ -1136,7 +1136,7 @@ export function layoutProblems(pageKey: string, doc: LayoutDoc): LayoutProblem[]
   return problems;
 }
 
-// Filter operators per field type (FLOW-256).
+// Filter operators per field type.
 export function operatorsFor(type: string): FilterOperator[] {
   switch (type) {
     case "date":

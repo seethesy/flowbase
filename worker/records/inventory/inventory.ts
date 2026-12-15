@@ -1,11 +1,11 @@
-// Inventory items (FLOW-69), sections and per-section stock (FLOW-70), the
-// ingredient catalog fields (FLOW-81), the stock ledger (FLOW-71), count mode
-// (FLOW-82), cost history (FLOW-83) and bar stock (FLOW-90). Every signed-in user
-// can read inventory; consumable costs are FT+ only (F-01-04). Stock changes only
+// Inventory items, sections and per-section stock, the
+// ingredient catalog fields, the stock ledger, count mode,
+// cost history and bar stock. Every signed-in user
+// can read inventory; consumable costs are FT+ only. Stock changes only
 // through recordMovement, which writes the movements and the cached quantities
 // together; nothing sets a quantity directly.
 //
-// Split by area (FLOW-193): inventory-sections, -items, -costs, -ledger and -counts.
+// Split by area: inventory-sections, -items, -costs, -ledger and -counts.
 // Import from here or from the area's own file.
 export {
   createSection,

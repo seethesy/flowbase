@@ -24,7 +24,7 @@ import {
 } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
 
-// Holds and conflict detection (FLOW-76, FLOW-77). This module only needs the
+// Holds and conflict detection. This module only needs the
 // tables, so the event code can call it (worker/records/events/events.ts) without a
 // cycle; the API functions live in worker/records/inventory/reservations.ts.
 
@@ -40,7 +40,7 @@ export function eventDays(row: { startsAt: Date; endsAt: Date | null }) {
   };
 }
 
-// Each rental's buffer days (FLOW-72); one day either side when it has none.
+// Each rental's buffer days; one day either side when it has none.
 export async function bufferDays(db: DbLike, itemIds: string[]) {
   const found = new Map<string, Buffers>();
   if (!itemIds.length) return (itemId: string): Buffers => found.get(itemId) ?? defaultBuffers;
@@ -65,7 +65,7 @@ export const windowFor = (
   buffers: Buffers,
 ) => holdWindow(eventDays(event), buffers);
 
-// Stock the business owns: everything outside the Vendor section (FLOW-75).
+// Stock the business owns: everything outside the Vendor section.
 export async function ownedStock(db: DbLike, itemIds: string[]) {
   const owned = new Map<string, number>();
   if (!itemIds.length) return owned;
@@ -165,7 +165,7 @@ export const emitReservationChanged = (
   tx: DbLike,
   change: { reservationId: string; eventId: string; itemId: string; change: string },
 ) =>
-  // Every change emits a domain event so conflicts are re-evaluated (FLOW-76).
+  // Every change emits a domain event so conflicts are re-evaluated.
   emitDomainEvent(tx, {
     name: "reservation.changed",
     entityId: change.reservationId,
@@ -173,7 +173,6 @@ export const emitReservationChanged = (
   });
 
 // The assigned salesperson, the Sales Managers and the event's Production Lead(s)
-// (FLOW-77).
 async function conflictRecipients(
   tx: DbLike,
   event: {
@@ -204,7 +203,7 @@ async function conflictRecipients(
   ];
 }
 
-// Re-evaluates one rental item (FLOW-77): shares its owned stock between its holds
+// Re-evaluates one rental item: shares its owned stock between its holds
 // in booking order, opens a conflict for each hold that comes up short, updates the
 // ones whose situation changed and closes the ones that cleared. A confirmed
 // conflict notifies the three roles once; it notifies again only when its
@@ -218,13 +217,13 @@ export async function evaluateItem(tx: DbLike, itemId: string): Promise<void> {
       name: masterInventoryItems.name,
       unit: masterInventoryItems.unit,
     })
-    // Rentals are Master items (FLOW-289).
+    // Rentals are Master items.
     .from(masterInventoryItems)
     .where(eq(masterInventoryItems.id, itemId))
     .for("update");
   if (!item || item.kind !== "rental") return;
 
-  // A kit has no stock of its own: its parts' holds carry its conflicts (FLOW-212),
+  // A kit has no stock of its own: its parts' holds carry its conflicts,
   // so the kit's own holds are never short and any old conflict on them clears.
   const [rental] = await tx
     .select({ components: inventoryRentalDetails.components })
@@ -338,9 +337,9 @@ export async function evaluateItems(tx: DbLike, itemIds: Iterable<string>) {
   for (const itemId of [...new Set(itemIds)].sort()) await evaluateItem(tx, itemId);
 }
 
-// Brings an event's holds in line with the event (FLOW-76): status follows the
+// Brings an event's holds in line with the event: status follows the
 // event's status (tentative → confirmed at Closed, released at Lost) and the window
-// follows its dates. Items whose holds changed are re-evaluated (FLOW-77: on every
+// follows its dates. Items whose holds changed are re-evaluated (on every
 // event date change). Call it inside the transaction that changed the event;
 // `reevaluateAll` also re-evaluates unchanged ones, for archive and restore.
 export async function syncEventHolds(

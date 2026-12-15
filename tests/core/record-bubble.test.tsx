@@ -5,7 +5,7 @@ import { InsideRecordLink, RecordBubble, recordHref, recordKindOf } from "../../
 import { FieldValue } from "../../src/components/layout-fields";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-662: one record bubble for every clickable record.
+// One record bubble for every clickable record.
 const id = "e0000000-0000-4000-8000-000000000001";
 
 describe("recordHref", () => {
@@ -13,7 +13,7 @@ describe("recordHref", () => {
     expect(recordHref("event", id)).toBe(`/events/${id}`);
     expect(recordHref("client", id)).toBe(`/clients/${id}`);
     expect(recordHref("venue", id)).toBe(`/venues/${id}`);
-    // A person opens their staff page (FLOW-608).
+    // A person opens their staff page.
     expect(recordHref("person", id)).toBe(`/staff/${id}`);
     expect(recordHref("proposal", id)).toBe(`/proposals/${id}`);
     expect(recordHref("invoice", id)).toBe(`/sales/invoices/${id}`);
@@ -47,7 +47,7 @@ describe("RecordBubble", () => {
   });
 });
 
-describe("registry fields that link to a record (FLOW-662)", () => {
+describe("registry fields that link to a record", () => {
   it("render a bubble through the shared field renderer", () => {
     render(<MemoryRouter><TestAuth>
       <FieldValue source="events" field="client" row={{ client: { id, name: "Harbor Tech" } }} />

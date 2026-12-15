@@ -22,17 +22,17 @@ import { blocksEditorMove } from "./edit-navigation";
 import { useEditor } from "./editor-context";
 import { useEditorFits } from "./editor-width";
 
-// The wording editor loads with the first text the Admin opens (FLOW-457), so
+// The wording editor loads with the first text the Admin opens, so
 // the app's first load stays under the chunk budget.
 const CopyEditor = lazy(() => import("./copy-editor").then((module) => ({ default: module.CopyEditor })));
 
-// The admin's live text editing chrome (FLOW-240): the header pencil, Save and
+// The admin's live text editing chrome: the header pencil, Save and
 // Cancel, the inline editor and the leave-page guard. Its own wording is not
 // wrapped in <T>: in edit mode a click on it would open the editor instead of
-// saving. The lint rule (FLOW-244) does not cover src/app.
+// saving. The lint rule does not cover src/app.
 
 // Header: the round pencil button for Admins, named and titled "Edit page"
-// (FLOW-482 brings the icon back after FLOW-455's label). In edit mode the
+// (an icon, not a text label). In edit mode the
 // editor shell's top bar takes over the header, with Save changes ▾ and
 // Cancel (editor-shell.tsx).
 export function LiveEditControls() {
@@ -57,7 +57,7 @@ export function LiveEditLayer() {
   useEffect(() => {
     if (!editing || previewing) return;
     document.body.classList.add("live-editing");
-    // FLOW-525: on the page a double click opens it (a click selects).
+    // On the page a double click opens it (a click selects).
     const opener = (double: boolean) => (event: globalThis.MouseEvent) => {
       const element = (event.target as HTMLElement | null)?.closest?.(
         "input[data-copy-id], textarea[data-copy-id]",
@@ -76,7 +76,7 @@ export function LiveEditLayer() {
     const dblclick = opener(true);
     document.addEventListener("click", click, true);
     document.addEventListener("dblclick", dblclick, true);
-    // Nothing on the page acts while editing (FLOW-525).
+    // Nothing on the page acts while editing.
     const unguard = guardPage();
     return () => {
       document.body.classList.remove("live-editing");
@@ -98,7 +98,7 @@ export function LiveEditLayer() {
   );
 }
 
-// FLOW-538: while editing, the page can't navigate. A move to another page
+// While editing, the page can't navigate. A move to another page
 // that the editor's Page menu didn't make is stopped (and the top bar says
 // how to move); Back and Forward and redirects go on, inside the editor.
 // Changes stay staged across pages, so there is no "Save your text changes?"
@@ -107,7 +107,7 @@ function EditMoveGuard() {
   const live = useLiveEdit();
   const editor = useEditor();
   const dirty = pendingCount(live) > 0;
-  // A new app version waits for these to be saved (FLOW-325).
+  // A new app version waits for these to be saved.
   useUnsavedEdits(dirty);
   const blocker = useBlocker((move) => blocksEditorMove(move));
   const announce = editor?.announce;
@@ -128,10 +128,10 @@ function EditMoveGuard() {
   return null;
 }
 
-// Saved edits that no longer match a screen (FLOW-277): wording under a key no
+// Saved edits that no longer match a screen: wording under a key no
 // screen renders, and layout blocks or field cards a page no longer has. The
 // Admin deletes each, or moves it to a key or id a screen has. In the editor
-// panel's Deleted tab (FLOW-576).
+// panel's Deleted tab.
 export function OrphanList() {
   const client = useQueryClient();
   const query = useQuery({ queryKey: COPY_ORPHANS_QUERY_KEY, queryFn: copyApi.orphans, retry: false });

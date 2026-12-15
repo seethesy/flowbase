@@ -40,7 +40,7 @@ const costsOf = (
   );
 };
 
-describe("client recipe projection (FLOW-97 AC1)", () => {
+describe("client recipe projection", () => {
   it("allowlists fields and drops all kitchen and financial data", () => {
     const dish = recipeSchema.parse({
       id: tuscanIds.chicken, name: "Tuscan Chicken", category: "Mains",
@@ -56,7 +56,7 @@ describe("client recipe projection (FLOW-97 AC1)", () => {
       createdAt: "2026-10-27T12:00:00Z", updatedAt: "2026-10-27T12:00:00Z",
     });
     const projected = clientRecipe(dish, "https://example.com/photo.jpg");
-    // FLOW-426: the allergen note is shown to clients; subcategories aren't.
+    // The allergen note is shown to clients; subcategories aren't.
     expect(Object.keys(projected).sort()).toEqual(["allergenNote", "allergens", "category", "description", "dietaryTags", "id", "ingredients", "name", "photo"]);
     expect(projected.allergenNote).toBe("Milk (in the sauce)");
     expect(projected.ingredients).toEqual(["Heavy Cream"]);
@@ -66,15 +66,15 @@ describe("client recipe projection (FLOW-97 AC1)", () => {
     expect(clientRecipe(dish).photo).toBeNull();
   });
 });
-describe("recipe record (FLOW-93)", () => {
-  it("takes Tuscan Chicken with all six lines, two without a quantity (AC1)", () => {
+describe("recipe record", () => {
+  it("takes Tuscan Chicken with all six lines, two without a quantity", () => {
     const parsed = recipe();
     expect(parsed.lines).toHaveLength(6);
     expect(parsed.lines.filter((line) => line.quantity === null)).toHaveLength(2);
     expect(parsed.finishingNote).toBe("garnish with basil");
   });
 
-  it("saves a recipe with no yield (AC2)", () => {
+  it("saves a recipe with no yield", () => {
     expect(recipe({ yield: null }).yield).toBeNull();
   });
 
@@ -99,8 +99,8 @@ describe("recipe record (FLOW-93)", () => {
   });
 });
 
-describe("recipe costing (FLOW-94)", () => {
-  it("costs Tuscan Chicken at $54.15, $0.54 a serving (AC1, AC4)", () => {
+describe("recipe costing", () => {
+  it("costs Tuscan Chicken at $54.15, $0.54 a serving", () => {
     const costs = costsOf(tuscanCatalog());
     expect(costs.map((cost) => cost.source)).toEqual([
       "entered",
@@ -117,7 +117,7 @@ describe("recipe costing (FLOW-94)", () => {
     });
   });
 
-  it("flags the two lines with no cost and counts them as $0 (AC2)", () => {
+  it("flags the two lines with no cost and counts them as $0", () => {
     const costs = costsOf(tuscanCatalog());
     expect(costs.slice(4)).toEqual([
       { source: "none", cents: 0, problem: null },
@@ -125,7 +125,7 @@ describe("recipe costing (FLOW-94)", () => {
     ]);
   });
 
-  it("switches a line to calculated once its ingredient has a cost (AC3)", () => {
+  it("switches a line to calculated once its ingredient has a cost", () => {
     // $4.00 a pound; 10 breasts at about 8 oz each are 5 lb.
     const costs = costsOf(tuscanCatalog({ chicken: 400, cream: 2400 }));
     expect(costs[0]).toEqual({ source: "calculated", cents: 2000, problem: null });
@@ -149,7 +149,7 @@ describe("recipe costing (FLOW-94)", () => {
   });
 });
 
-describe("allergens and dietary tags (FLOW-95)", () => {
+describe("allergens and dietary tags", () => {
   it("sets them on the dish, empty by default", () => {
     expect(recipe()).toMatchObject({ allergens: ["Milk"], dietaryTags: [] });
     expect(recipe({ allergens: undefined })).toMatchObject({ allergens: [] });
@@ -161,7 +161,7 @@ describe("allergens and dietary tags (FLOW-95)", () => {
     });
   });
 
-  // FLOW-218: the values come from the settings lists, which the API checks.
+  // The values come from the settings lists, which the API checks.
   it("takes a category, allergen or tag from any settings label, but not a blank one", () => {
     expect(
       recipeInputSchema.safeParse(
@@ -189,7 +189,7 @@ describe("allergens and dietary tags (FLOW-95)", () => {
   });
 });
 
-describe("recipe scaling (FLOW-98)", () => {
+describe("recipe scaling", () => {
   const scale = (servings: number, overrides: Partial<RecipeInput> = {}) => {
     const parsed = recipe(overrides);
     return scaleRecipe(
@@ -199,7 +199,7 @@ describe("recipe scaling (FLOW-98)", () => {
     );
   };
 
-  it("scales Tuscan Chicken to 120: 12 breasts and 1.2 cups of cream (AC1)", () => {
+  it("scales Tuscan Chicken to 120: 12 breasts and 1.2 cups of cream", () => {
     const result = scale(120);
     if (!result.ok) throw new Error(result.message);
     const [chicken, cream, tomatoes, spinach, seasoning] = result.lines;
@@ -229,7 +229,7 @@ describe("recipe scaling (FLOW-98)", () => {
     ]);
   });
 
-  it("scales down and rounds countable units up (AC3)", () => {
+  it("scales down and rounds countable units up", () => {
     const result = scale(15);
     if (!result.ok) throw new Error(result.message);
     expect(result.lines[0]).toMatchObject({ quantity: 2, unit: "each" });
@@ -242,7 +242,7 @@ describe("recipe scaling (FLOW-98)", () => {
     expect(result.lines[0].quantity).toBe(10);
   });
 
-  it("returns no yield instead of quantities (AC2)", () => {
+  it("returns no yield instead of quantities", () => {
     expect(scale(120, { yield: null })).toMatchObject({
       ok: false,
       reason: "no_yield",
@@ -250,7 +250,7 @@ describe("recipe scaling (FLOW-98)", () => {
   });
 });
 
-// FLOW-730: a dish with no costed line reads "Not costed", not $0.00.
+// A dish with no costed line reads "Not costed", not $0.00.
 describe("recipeNotCosted", () => {
   const none = { source: "none" as const, cents: 0, problem: null };
   const line = { cost: none };

@@ -26,7 +26,7 @@ Gotchas:
 - Page layouts and live editing: `docs/page-layouts.md`, `docs/live-text-editing.md`; feature rules in `docs/features/<area>.md`.
 - Viewports: 1280×800 with the editor open (the size every UI change is checked at, §4.3), 1440 wide, and phone at 390 (the phone layout switches at 640px, `src/components/shared/use-phone.ts`).
 - Roles: check each role the scope touches; a page showing a role nothing it may use is a finding.
-- Settled decisions, not findings: status colours stay as they are (developer, 2026-12-08).
+- Settled decisions, not findings: status colours stay as they are (the developer's decision).
 
 ## Output
 

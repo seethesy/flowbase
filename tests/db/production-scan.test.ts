@@ -11,7 +11,7 @@ import { productionScanJob, SCAN_BUCKET_MS } from "../../worker/jobs/production-
 import { businessTimeToUtc } from "../../shared/time";
 import type { Actor } from "../../shared/access";
 
-// FLOW-307: coalesced scan jobs and a scan with a fixed number of queries per batch.
+// Coalesced scan jobs and a scan with a fixed number of queries per batch.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const statements: string[] = [];
@@ -60,7 +60,7 @@ beforeEach(async () => {
 });
 afterAll(async () => { await db.execute(clear); await client.end(); });
 
-it("queues one production scan for ten edits to one event inside one tick (AC3)", async () => {
+it("queues one production scan for ten edits to one event inside one tick", async () => {
   await addEvents(1, 1);
   const bucketStart = Math.floor(now.getTime() / SCAN_BUCKET_MS) * SCAN_BUCKET_MS;
   for (let i = 0; i < 10; i++)
@@ -86,7 +86,7 @@ it("builds the same production lists in a batch as one event at a time", async (
   expect([...(await getProductionLists(db, admin, ids, now)).keys()].sort()).toEqual(ids.slice(1).sort());
 });
 
-it("scans with a fixed number of queries per batch (AC4)", async () => {
+it("scans with a fixed number of queries per batch", async () => {
   await addEvents(1, 10);
   const first10 = await counted(() => scanProductionAlerts(db, now));
   expect(first10.result).toBeGreaterThan(0);
@@ -99,7 +99,7 @@ it("scans with a fixed number of queries per batch (AC4)", async () => {
   // Twenty events fit one batch: the quiet scan costs the same as for ten.
   expect(20).toBeLessThanOrEqual(SCAN_BATCH_SIZE);
   expect(quiet20.queries).toBe(quiet10.queries);
-  // Before FLOW-307 a quiet scan ran about ten queries per event, plus one
+  // Unbatched, a quiet scan would run about ten queries per event, plus one
   // insert attempt per alert it had already raised.
   expect(quiet10.queries).toBeLessThan(10 * 10);
   console.log(JSON.stringify({ event: "scan_query_count", events: 10, first: first10.queries,

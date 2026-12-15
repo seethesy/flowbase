@@ -12,9 +12,9 @@ import { inventoryCategoriesApi } from "../../services/inventory-categories";
 
 const kinds = ["rental", "ingredient", "bar", "supply", "service"];
 
-// Settings › Inventory › Categories and types (FLOW-472; a page before): the
+// Settings › Inventory › Categories and types (a page before): the
 // Add category form is the card's first row, then one row per category of the
-// chosen kind (FLOW-747): a drag handle (or arrow keys on it) to reorder, the
+// chosen kind: a drag handle (or arrow keys on it) to reorder, the
 // name to rename, its types as chips (× archives one) with an inline Add type,
 // and Archive in the row's More menu. The live editor's table stays as it was.
 export function CategoriesCard() {

@@ -4,7 +4,7 @@ import { rowOpenProps } from "./row-open";
 import { T } from "../../app/copy";
 import { InfoTip } from "./table-scroll";
 
-// Rows that open their record's page (FLOW-614). A plain click on the row
+// Rows that open their record's page. A plain click on the row
 // opens the page here; Ctrl-click, Cmd-click or a middle-click opens it in a
 // new tab, as a link would, and the list stays put. The row's first plain
 // cell is a real link to the page, so the browser's own link menu works too.
@@ -50,8 +50,8 @@ export function rowLinkProps(path: string, navigate: () => void) {
   };
 }
 
-// The hint of a list whose rows open their page (FLOW-614): an info tip by
-// the table's title (FLOW-733), or a table's `tip`.
+// The hint of a list whose rows open their page: an info tip by
+// the table's title, or a table's `tip`.
 export const rowLinkTip = <T id="shared.row-link.hint">Click opens the page · Ctrl or middle-click opens it in a new tab</T>;
 export function RowLinkHint() {
   return <InfoTip className="row-link-hint">{rowLinkTip}</InfoTip>;

@@ -42,7 +42,7 @@ export type PresignInput = {
   now: Date;
   // Extra headers the request must send exactly (signed), e.g. content-length.
   headers?: Record<string, string>;
-  // Extra query parameters, signed with the rest (FLOW-451: the
+  // Extra query parameters, signed with the rest (the
   // response-content-disposition and response-content-type overrides).
   query?: Record<string, string>;
 };
@@ -121,7 +121,7 @@ export type SignedRequestInput = {
 };
 
 // AWS Signature V4 with the Authorization header, for the Worker's and the copy
-// script's own requests to an S3 endpoint (FLOW-499, FLOW-501). Returns the URL
+// script's own requests to an S3 endpoint. Returns the URL
 // and every header the request must send.
 export async function signRequest(input: SignedRequestInput) {
   const service = input.service ?? "s3";

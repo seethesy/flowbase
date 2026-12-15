@@ -14,7 +14,7 @@ export const recipesFields: SourceDef = {
     { key: "dietaryTags", label: "Dietary tags", type: "text", sortable: true, filterable: true },
     { key: "active", label: "Active", type: "boolean", sortable: true, filterable: true },
     { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
-    // FLOW-607: At a glance facts the recipe page works out (no stored column).
+    // At a glance facts the recipe page works out (no stored column).
     { key: "yield", label: "Yield", type: "text" },
     { key: "costPerServing", label: "Cost per serving", type: "money" },
   ],

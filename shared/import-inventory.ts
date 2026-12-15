@@ -12,8 +12,8 @@ import {
   type PullOwner,
 } from "./inventory";
 
-// Row transforms and row parsing for the Master Inventory (FLOW-78) and Bar
-// Inventory (FLOW-91) importers. Pure, so the browser (transforms, ADR-09), the
+// Row transforms and row parsing for the Master Inventory and Bar
+// Inventory importers. Pure, so the browser (transforms, ADR-09), the
 // Worker (parsing) and the tests share one implementation. Flowbase is public
 // (ADR-27): nothing here or in the tests holds a row of the real files.
 
@@ -106,7 +106,7 @@ export type MasterRow = {
   flags: ItemFlag[];
 };
 
-// Q6: Guest Disposables and Packing are used up (consumable supplies), as are
+// Guest Disposables and Packing are used up (consumable supplies), as are
 // Sternos; Menu Card Design is a service; everything else is a rental.
 const supplyCategories = ["guest disposables", "packing"];
 export function masterKind(
@@ -444,7 +444,7 @@ export function describeBarRow(row: BarRow) {
 export const barExternalKey = (row: BarRow) =>
   `bar:${key(row.category)}|${key(row.subcategory)}|${key(row.name)}`;
 
-// ---- Kitchen Inventory (FLOW-89) ----
+// ---- Kitchen Inventory ----
 
 // One tab of the kitchen ingredient sheet: every row carries its own Category
 // and Subcategory (no category rows). Quantity, Cost/Unit and Distributor may be
@@ -483,7 +483,7 @@ export function kitchenInventoryRows(rows: Cells[]): TransformResult {
 
 export const kitchenStorages = ["Fridge", "Freezer", "Pantry"] as const;
 export type KitchenStorage = (typeof kitchenStorages)[number];
-// Q3 (FLOW-89): all under Kitchen storage. Protein, Produce and Dairy go in the
+// All under Kitchen storage. Protein, Produce and Dairy go in the
 // Fridge; Ice Creams and Frozen & Prepared in the Freezer; everything else,
 // other desserts included, in the Pantry. The dry run shows each item's storage.
 export function kitchenStorage(category: string, subcategory: string): KitchenStorage {

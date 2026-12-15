@@ -2,9 +2,9 @@ import { test, expect } from "../auth-fixture";
 import { lead } from "../fixtures";
 import { seedLeads } from "../database";
 
-// FLOW-382: a lead offers no New event button or Add event form. Since FLOW-375
-// a lead is itself an Events record, and its old link opens the Event page
-// (FLOW-386), so there are no separately linked events to list.
+// A lead offers no New event button or Add event form. A lead
+// is itself an Events record, and its old link opens the Event page,
+// so there are no separately linked events to list.
 test("a lead opens its Event page and offers no New event", async ({ page }) => {
   const linked = lead({ name: "Lena Linked", status: "pitching" });
   await seedLeads([linked]);

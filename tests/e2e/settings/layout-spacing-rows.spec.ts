@@ -4,22 +4,22 @@ import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { editEvent, saveEvent } from "../event-page";
 import { editPage, saveAndExit, tool, blockTab, inspectorTab, selectElement, openPanel, styleSection } from "../live-edit";
-// The one deleted item, restored from the Deleted panel (FLOW-466).
+// The one deleted item, restored from the Deleted panel.
 async function restoreOnly(page: Page) {
   const panel = await openPanel(page, "Deleted");
   await expect(panel.getByRole("heading", { name: "Deleted (1)", exact: true }).first()).toBeVisible();
   await panel.getByRole("button", { name: /^Restore / }).click();
 }
 
-// FLOW-430 (px spacing), FLOW-431 (required field boxes deletable) and
-// FLOW-432 (buttons, headings, toggles and filters as layout items).
+// Spacing in px, deletable required field boxes, and buttons, headings,
+// toggles and filters as layout items.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const edit = (page: Page) => editPage(page).click();
 const save = async (page: Page) => {
   await saveAndExit(page);
 };
 // A grid element (a card's box) deletes from its mini toolbar; a header item
-// (a button, a heading) is selected first (FLOW-480), then its own Delete.
+// (a button, a heading) is selected first, then its own Delete.
 async function remove(page: Page, name: string, header = false) {
   if (header) await selectElement(page, name.replace(/ header$/, " title"));
   const button = header ? page.getByRole("button", { name: `Delete ${name}`, exact: true }) : await tool(page, name, `Delete ${name}`);
@@ -33,10 +33,10 @@ async function asUser(browser: import("@playwright/test").Browser, userId: strin
   return { page: other, close: () => context.close() };
 }
 
-test("FLOW-430: 24px padding and a 16px left margin on a card, seen by everyone after reload (AC1)", async ({ page, browser }) => {
+test("24px padding and a 16px left margin on a card, seen by everyone after reload", async ({ page, browser }) => {
   await page.goto("/#/sales/network?view=venues");
   await edit(page);
-  // FLOW-534: spacing is in the Layout tab, with Custom and "Link sides".
+  // Spacing is in the Layout tab, with Custom and "Link sides".
   const style = await blockTab(page, "List", "Layout");
   await style.getByRole("button", { name: "Custom", exact: true }).click();
   await style.getByRole("spinbutton", { name: "Padding px" }).fill("24");
@@ -52,9 +52,9 @@ test("FLOW-430: 24px padding and a 16px left margin on a card, seen by everyone 
   await other.close();
 });
 
-// FLOW-718: the Event details card is the event page's; its title is the
-// page header (FLOW-694), so a box of the card stands in for FLOW-431's Event box.
-test("FLOW-431: a field box deletes and restores, and the event still saves without it (AC1-3)", async ({ page }) => {
+// The Event details card is the event page's; its title is the
+// page header, so a box of the card stands in for an Event box.
+test("a field box deletes and restores, and the event still saves without it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), eventType: "Gala" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   await edit(page);
@@ -63,7 +63,7 @@ test("FLOW-431: a field box deletes and restores, and the event still saves with
   const card = page.locator('[data-field-card="event-facts"]');
   await expect(card.locator('[data-box-id]')).not.toHaveCount(0);
   await expect(card.getByText("Event type", { exact: true })).toHaveCount(0);
-  // Edit mode has no Event type input; saving keeps the value (A1 = B).
+  // Edit mode has no Event type input; saving keeps the value.
   await editEvent(page);
   await expect(card.getByRole("combobox", { name: "Event type", exact: true })).toHaveCount(0);
   await page.getByLabel("Dress code").first().fill("Cocktail attire");
@@ -76,9 +76,9 @@ test("FLOW-431: a field box deletes and restores, and the event still saves with
   await expect(card.getByText("Gala", { exact: true })).toBeVisible();
 });
 
-// FLOW-587: New event now sits in the fixed page header, whose buttons can't be
+// New event now sits in the fixed page header, whose buttons can't be
 // deleted (only the whole header hides), so it stays for everyone.
-test("FLOW-432: Events › Overview swaps the view switch, keeps the header's New event, then restores (AC1)", async ({ page, browser }) => {
+test("Events › Overview swaps the view switch, keeps the header's New event, then restores", async ({ page, browser }) => {
   await page.goto("/#/events/overview");
   await expect(page.getByRole("button", { name: "New event", exact: true })).toBeVisible();
   await edit(page);
@@ -105,7 +105,7 @@ test("FLOW-432: Events › Overview swaps the view switch, keeps the header's Ne
   await expect.poll(() => switchSide(page)).toBe(1);
 });
 
-test("FLOW-432: the Notes heading on an event page restyles and deletes (AC2)", async ({ page }) => {
+test("the Notes heading on an event page restyles and deletes", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await edit(page);
@@ -123,10 +123,10 @@ test("FLOW-432: the Notes heading on an event page restyles and deletes (AC2)", 
   await expect(page.getByRole("heading", { name: "Notes", exact: true })).toHaveCount(0);
 });
 
-test("FLOW-432: a Leads filter moves and is removed from the bar (AC3)", async ({ page }) => {
+test("a Leads filter moves and is removed from the bar", async ({ page }) => {
   await page.goto("/#/leads");
   await edit(page);
-  // FLOW-460: the bar's filters are in its inspector's Content tab.
+  // The bar's filters are in its inspector's Content tab.
   await selectElement(page, "Filter bar");
   const filters = (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters" });
   await filters.getByRole("button", { name: "Move Statuses filter up" }).click();

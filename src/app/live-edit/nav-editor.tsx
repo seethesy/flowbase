@@ -15,8 +15,8 @@ import { useLiveEdit } from "../copy";
 import { navigationGroups, savedNavigationLayout, setNavLayout, type NavGroup, type NavTab } from "../navigation";
 import { usePermissions } from "../permissions";
 
-// The sidebar's arrangement in live edit (FLOW-405): headings and tabs are
-// added, renamed, removed and reordered in Settings › Navigation (FLOW-539),
+// The sidebar's arrangement in live edit: headings and tabs are
+// added, renamed, removed and reordered in Settings › Navigation,
 // staged as one navigation document and saved by the live-edit Save; Cancel drops them. Edit chrome: its wording isn't wrapped in <T>.
 
 // The arrangement as the editor sees it: the staged one, or the saved one.
@@ -33,13 +33,13 @@ export function useArrangement() {
   return { live, groups, stage, removal, canEdit: live.editing && live.canEditLayout && !live.previewRole };
 }
 
-// Who a heading or tab is hidden from (FLOW-406), Admin included, with the
+// Who a heading or tab is hidden from, Admin included, with the
 // live-edit "Who sees this" changes staged.
 export function hiddenFromRoles(hiddenSetting: ReturnType<typeof navHidden>, groupId: string, tabId?: string): Role[] {
   return roles.filter((role) => navHiddenBy(hiddenSetting, role, groupId, tabId));
 }
 
-// The "Hidden" badge in live edit (FLOW-406 AC1): dimmed with who it's hidden from.
+// The "Hidden" badge in live edit: dimmed with who it's hidden from.
 export function HiddenBadge({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   const live = useLiveEdit();
   if (!live.editing || live.previewRole) return null;
@@ -53,7 +53,7 @@ export function HiddenBadge({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   );
 }
 
-// Saves the arrangement with the live-edit Save (FLOW-405).
+// Saves the arrangement with the live-edit Save.
 export async function saveNavLayout(doc: NavLayoutDoc) {
   const { layout } = await request(z.object({ layout: navLayoutSchema.nullable() }), "/api/permissions/navigation-layout", "PUT", doc);
   setNavLayout(layout);

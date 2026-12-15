@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES, migrateLeadPageSize, pageSizeKey, readPageSize, writePageSize } from "../../src/components/shared/page-size";
 
-// FLOW-424: rows per page, remembered per person and per table on this device.
+// Rows per page, remembered per person and per table on this device.
 describe("page size storage", () => {
   beforeEach(() => localStorage.clear());
 

@@ -11,7 +11,7 @@ import {
 } from "../../shared/live-edit-renames";
 import type { LayoutDocV1 } from "../../shared/layout";
 
-// FLOW-277: saved wording and layouts follow keys renamed in code.
+// Saved wording and layouts follow keys renamed in code.
 const renames: LiveEditRenames = {
   copy: {
     "staff.staff-form.save-profile": "staff.staff-form.save",
@@ -35,7 +35,7 @@ const doc = (blocks: LayoutDocV1["blocks"], fieldBoxes: LayoutDocV1["fieldBoxes"
   fieldBoxes,
 });
 
-describe("wording renames (AC1)", () => {
+describe("wording renames", () => {
   it("shows an override saved under the old key under the new one", () => {
     expect(renameCopyOverrides({ "staff.staff-form.save-profile": "Save staff", "nav.legacy": "Today" }, renames)).toEqual({
       "staff.staff-form.save": "Save staff",
@@ -80,7 +80,7 @@ describe("block renames", () => {
   });
 });
 
-describe("orphans (AC3)", () => {
+describe("orphans", () => {
   const manifest: LiveEditManifest = {
     version: 1,
     copy: { "staff.staff-form.save": [], "nav.legacy": [] },
@@ -131,7 +131,7 @@ describe("orphans (AC3)", () => {
 });
 
 describe("text checks", () => {
-  it("trims line breaks but keeps spaces (AC6)", () => {
+  it("trims line breaks but keeps spaces", () => {
     expect(trimLineBreaks("Save Changes\n\n")).toBe("Save Changes");
     expect(trimLineBreaks("Add Position\n")).toBe("Add Position");
     expect(trimLineBreaks("\r\nStatus\n")).toBe("Status");
@@ -139,10 +139,10 @@ describe("text checks", () => {
     expect(trimLineBreaks("Line one\nline two")).toBe("Line one\nline two");
   });
 
-  it("compares an override's placeholders with the current default (AC4)", () => {
+  it("compares an override's placeholders with the current default", () => {
     expect(placeholdersMatch("{count} leads", "{count} open leads")).toBe(true);
     expect(placeholdersMatch("{count} leads", "{total} leads")).toBe(false);
-    // FLOW-457: leaving a value out still fits; only a value the default lacks is stale.
+    // Leaving a value out still fits; only a value the default lacks is stale.
     expect(placeholdersMatch("{count} of {total}", "{count} leads")).toBe(true);
     expect(placeholdersMatch("{count} leads", "Leads")).toBe(true);
     expect(placeholdersMatch("{count} leads", "{count} of {total} leads")).toBe(false);

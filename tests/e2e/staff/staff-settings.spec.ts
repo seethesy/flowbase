@@ -8,7 +8,7 @@ import { cancelEvent, editEvent } from "../event-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Staff directory (FLOW-40), business settings (FLOW-45) and CSV export (FLOW-48)
+// Staff directory, business settings and CSV export
 // on the real Worker and database, signed in as the seeded Admin.
 
 test("filters the staff directory by position and exports the filtered list", async ({
@@ -46,9 +46,6 @@ test("filters the staff directory by position and exports the filtered list", as
     .replace(/^\ufeff/, "")
     .trimEnd()
     .split("\r\n");
-  // Employment type left with Part-time Staff becoming a role (FLOW-249).
-  // Staff ID, Address, Drives and Has a car joined in FLOW-333.
-  // Skills joined in FLOW-805.
   expect(lines[0]).toBe("Name,Positions,Skills,Role,Phone,Email,Status,Staff ID,Address,Drives,Has a car");
   expect(lines).toHaveLength(3);
   expect(lines.join("\n")).toContain(server.email);
@@ -57,8 +54,8 @@ test("filters the staff directory by position and exports the filtered list", as
   expect(lines.join("\n")).not.toContain(driver.email);
 });
 
-// FLOW-693: the New event form has no list fields any more, so the list is
-// checked where its field is edited: the event page's Edit (FLOW-694), whose
+// The New event form has no list fields any more, so the list is
+// checked where its field is edited: the event page's Edit, whose
 // Event details has Service type.
 test("a list value Admin adds in Settings is offered in the event page's Edit, and archiving removes it", async ({
   page,

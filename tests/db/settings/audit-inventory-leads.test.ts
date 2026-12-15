@@ -20,8 +20,8 @@ import type {
   LeadIntake,
 } from "../../../shared/leads";
 
-// Audit rows and history for inventory items, sections and lead changes
-// (FLOW-185), against the CI Postgres service.
+// Audit rows and history for inventory items, sections and lead changes,
+// against the CI Postgres service.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -30,7 +30,7 @@ if (!url)
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 
-// Version-checked saves (FLOW-186): an item PUT carries the item's current
+// Version-checked saves: an item PUT carries the item's current
 // updatedAt.
 const versionOf = async (id: string) =>
   (
@@ -106,7 +106,7 @@ beforeEach(async () => {
   await db.execute(
     sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, audit_log, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, inventory_locations, lead_duplicates, leads, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
-  // Lead owners must be active sales users (FLOW-250).
+  // Lead owners must be active sales users.
   await db
     .insert(schema.users)
     .values(
@@ -133,7 +133,7 @@ beforeEach(async () => {
     });
 });
 afterAll(async () => {
-  // Leave no seeded users behind for later files (any order, FLOW-250).
+  // Leave no seeded users behind for later files (any order).
   await db.execute(sql`truncate table marketing_orders, users cascade`);
   // beforeEach clears inventory_locations; give later files the seeded defaults back.
   await restoreDefaultSections(client);
@@ -167,7 +167,7 @@ describe("inventory items", () => {
       updatedAt: await versionOf(id),
     });
 
-  it("AC1: a price change writes one row with only the changed fields, and history returns it", async () => {
+  it("a price change writes one row with only the changed fields, and history returns it", async () => {
     const item = await create({
       ...chairs,
       rental: { priceCents: 500, internalCostCents: 250, replacementCostCents: 900 },
@@ -200,7 +200,7 @@ describe("inventory items", () => {
     });
   });
 
-  it("AC1: hides consumable costs from users who can't see costs", async () => {
+  it("hides consumable costs from users who can't see costs", async () => {
     const item = await create(cream);
     const details = cream.consumable!;
     await update(item.id, {
@@ -251,7 +251,7 @@ describe("inventory items", () => {
     expect(Object.keys(rows[1].changes)).toEqual(["archivedAt"]);
   });
 
-  it("AC4: a rolled-back change writes no audit row", async () => {
+  it("a rolled-back change writes no audit row", async () => {
     const item = await create(chairs);
     await db
       .transaction(async (tx) => {
@@ -331,14 +331,14 @@ describe("leads", () => {
     (await createLead(db, intake(overrides))).id;
   const leadRows = (id: string) => rowsFor("lead", id);
 
-  it("AC2: assigning and changing status each write one row, and history returns them", async () => {
+  it("assigning and changing status each write one row, and history returns them", async () => {
     const id = await seed();
     await admin.send("POST", `/api/leads/${id}/assign`, {
       assignedSalespersonId: people.sam,
     });
     await sam.send("POST", `/api/leads/${id}/status`, { status: "pitching" });
     await sam.send("POST", `/api/leads/${id}/status`, { status: "p_creation" });
-    // No Convert step (FLOW-375): Closing is a status change like the others.
+    // No Convert step: Closing is a status change like the others.
     await sam.send("POST", `/api/leads/${id}/status`, { status: "closing" });
 
     const rows = await leadRows(id);
@@ -390,7 +390,7 @@ describe("leads", () => {
     expect((await leadRows(second)).length).toBe(1);
   });
 
-  it("AC2: merging writes one row on the kept lead and archives the other", async () => {
+  it("merging writes one row on the kept lead and archives the other", async () => {
     const bark = await seed();
     const other = await seed({
       source: "Thumbtack",
@@ -434,7 +434,7 @@ describe("leads", () => {
     ]);
   });
 
-  it("AC4: a rolled-back status change writes no audit row", async () => {
+  it("a rolled-back status change writes no audit row", async () => {
     const id = await seed();
     await db
       .transaction(async (tx) => {

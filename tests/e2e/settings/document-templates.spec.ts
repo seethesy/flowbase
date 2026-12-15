@@ -4,11 +4,11 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 
-// FLOW-515 as the seeded Admin: the base default proposal is listed, a block
+// As the seeded Admin: the base default proposal is listed, a block
 // moves with the keyboard, Publish makes the draft the next live version, and
 // the sample preview renders the draft.
 
-test("reorders a block and publishes the draft as version 2 (AC2, AC4)", async ({ page }) => {
+test("reorders a block and publishes the draft as version 2", async ({ page }) => {
   await page.goto("/#/settings?view=templates");
   const list = page.locator("section.template-list");
   await expect(list.getByRole("button", { name: /Base default proposal/ })).toBeVisible();
@@ -39,10 +39,10 @@ test("previews the default invoice with its number and deposit", async ({ page }
   const preview = page.locator("svg.document-preview-page").first();
   await expect(preview).toBeVisible();
   await expect(preview).toContainText("INV-1205");
-  // FLOW-704: the statement's totals.
+  // The statement's totals.
   await expect(preview).toContainText("Balance due");
   await page.getByRole("button", { name: "Back to the builder" }).click();
-  // Editor open (FLOW-525: a click selects, so the page acts before it opens).
+  // Editor open (a click selects, so the page acts before it opens).
   // The builder's card remounts in edit mode; the picked template stays.
   await startEditing(page);
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue(/Base default invoice/);
@@ -66,10 +66,10 @@ const expectNoteClear = async (settings: Locator) => {
   expect(below - (text!.y + text!.height)).toBeGreaterThanOrEqual(4);
 };
 
-// FLOW-683: a BEO's page header prints on page 1 only, so a BEO template's
+// A BEO's page header prints on page 1 only, so a BEO template's
 // Locked text says so instead of offering the every-page header; a proposal
 // template keeps the checkbox.
-test("BEO templates say the header prints on the first page only; proposals keep the checkbox (FLOW-683)", async ({ page, isMobile }) => {
+test("BEO templates say the header prints on the first page only; proposals keep the checkbox", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");

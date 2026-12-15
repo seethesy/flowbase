@@ -22,7 +22,7 @@ export const salesRowSchema = z.object({
   clientId: id.nullable(), client: z.string(), eventId: id.nullable(),
   title: z.string(), eventDate: localDate.nullable(), eventType: z.string(),
   stage: z.string(), ownerId: id.nullable(), owner: z.string().nullable(),
-  // FLOW-811: the event's salespeople, in order, on lead, event and proposal
+  // The event's salespeople, in order, on lead, event and proposal
   // rows (a proposal keeps its own one Salesperson, its writer); none on a client row.
   eventSalespeople: salespersonRefSchema.array().optional(),
   source: z.string().nullable(), totalCents: z.number().int().nullable(),
@@ -70,7 +70,7 @@ export function filterSalesRows(rows: SalesRow[], filter: SalesFilter) {
   });
 }
 
-// FLOW-709: the Client / record cell: the client once, then the record's own
+// The Client / record cell: the client once, then the record's own
 // name when it differs; no leading "· " when there is no client.
 export function clientRecord(row: Pick<SalesRow, "client" | "title">) {
   const client = row.client.trim();
@@ -95,7 +95,7 @@ export function salesCsv(rows: SalesRow[]) {
       row.lastActivity, row.nextFollowUp].map(quote).join(","))].join("\r\n");
 }
 
-// Sales › Overview (FLOW-708): four tiles and a short Needs action list. A tile
+// Sales › Overview: four tiles and a short Needs action list. A tile
 // is null when the viewer's role may not see what it adds up (no tiles at all
 // without Leads read).
 export const salesNeedsActionKinds = ["proposal", "contract", "invoice"] as const;

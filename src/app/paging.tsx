@@ -10,7 +10,7 @@ import { queryClient } from "./queryClient";
 import { isRefused } from "./useResource";
 import { T } from "./copy";
 
-// Every row a list's `load` returns, walking its pages from the first (FLOW-216:
+// Every row a list's `load` returns, walking its pages from the first (
 // Export CSV writes the whole filtered list, not just the pages on screen). Each
 // request is an ordinary page of the list endpoint, so none outgrows the Worker's
 // CPU budget. onProgress gets the number of rows fetched so far. Any failed page
@@ -34,12 +34,12 @@ export async function loadEveryPage<T>(
   }
 }
 
-// A list screen's rows, one API page at a time (FLOW-179), cached by TanStack
-// Query (FLOW-189). `key` names the list and must include every filter `load`
+// A list screen's rows, one API page at a time, cached by TanStack
+// Query. `key` names the list and must include every filter `load`
 // sends; a new key loads its first page and loadMore appends the next. The rows
 // for the previous filters stay on screen while the new first page loads, and a
 // response for filters that have since changed never replaces the newer list.
-// FLOW-636: `loading` is only the first load (no rows yet); a re-fetch with rows
+// `loading` is only the first load (no rows yet); a re-fetch with rows
 // on screen (other filters, a search, a reload) is `refreshing`, which tables
 // show by dimming their rows under a thin bar instead of a spinner.
 export function usePagedList<T>(
@@ -72,7 +72,7 @@ export function usePagedList<T>(
     reload: () => {
       void query.refetch();
     },
-    // Every row matching the current filters, fetched page by page (FLOW-216).
+    // Every row matching the current filters, fetched page by page.
     loadAll: (onProgress?: (rows: number) => void) =>
       loadEveryPage(load, onProgress),
   };
@@ -111,10 +111,10 @@ export function useDebounced<T>(value: T, delay = 300) {
   return settled;
 }
 
-// FLOW-703: a paged table's Search box (DataTable's `search`) and the text to
+// A paged table's Search box (DataTable's `search`) and the text to
 // send its list route as `search` once typing pauses (undefined when empty),
 // so the whole list is searched, not only the pages loaded. Not kept between
-// visits (FLOW-702).
+// visits.
 export function usePagedSearch() {
   const [value, setValue] = useState("");
   const term = useDebounced(value.trim());

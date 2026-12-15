@@ -1,6 +1,6 @@
 import type { DocumentPart } from "./synthetic-documents";
 
-// FLOW-510: BEOs in the layouts the business's real BEO PDFs use, with invented
+// BEOs in the layouts the business's real BEO PDFs use, with invented
 // names, numbers and addresses only (ADR-27): the event summary as a label |
 // value table, POC and contact lines, food setup, a buffet menu, bar, a timeline
 // with one untimed line, staffing and prep.

@@ -4,7 +4,7 @@ import { T, useCopy } from "../../app/copy";
 import { Button, SearchInput } from "../../components/shared";
 import type { EmojiGroup } from "./emoji-data";
 
-// The composer's emoji library (FLOW-803): a button right of the message box
+// The composer's emoji library: a button right of the message box
 // opens tabs of common emoji, a search by name and a Recent row (the last 16
 // used, kept per browser). Clicking one puts it at the cursor. Typing `:` and
 // two letters (`:th`) suggests matching emoji under the box; Enter inserts the
@@ -135,7 +135,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
   );
 }
 
-// The `:xx` suggestions under the composer (FLOW-803 AC4). The composer calls
+// The `:xx` suggestions under the composer. The composer calls
 // `apply` from its own key handling: Enter takes the first suggestion.
 export function useEmojiSuggestions(box: RefObject<HTMLTextAreaElement | null>, value: string, cursor: number) {
   const [data, setData] = useState<EmojiData | null>(null);

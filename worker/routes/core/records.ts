@@ -65,7 +65,7 @@ import {
   venueHistory,
 } from "../../records/sales/venues";
 
-// Core records API (FLOW-53/54/55, history FLOW-41): /api/clients, /api/venues, /api/events. Every
+// Core records API (with history): /api/clients, /api/venues, /api/events. Every
 // route needs a signed-in user; records the user can't see answer 404.
 export function recordRoutes(options: {
   withDb?: RunWithDb;
@@ -100,7 +100,7 @@ export function recordRoutes(options: {
     const id = idParam(c, "Client");
     return c.json(await record(c, (db, actor) => getClient(db, actor, id)));
   });
-  // Record history (FLOW-41): read-only for anyone who can see the record. There
+  // Record history: read-only for anyone who can see the record. There
   // are deliberately no routes that change or remove audit rows.
   for (const [resource, what, read] of [
     ["clients", "Client", clientHistory],
@@ -167,7 +167,7 @@ export function recordRoutes(options: {
       to: queryParam(c, "to"),
       search: queryParam(c, "search"),
       period: eventPeriodSchema.safeParse(c.req.query("period")).data,
-      // ?heading=events (FLOW-399): only what the Events heading lists.
+      // ?heading=events: only what the Events heading lists.
       heading: c.req.query("heading") === "events" ? ("events" as const) : undefined,
       // ?status=a,b: events in any of these statuses; unknown values are ignored.
       statuses: (c.req.query("status") ?? "")
@@ -189,18 +189,18 @@ export function recordRoutes(options: {
   });
   routes.get("/events/:id", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
-    // FLOW-512: the event with its linked inventory items.
+    // The event with its linked inventory items.
     return c.json(await record(c, async (db, actor) => ({
       ...(await getEvent(db, actor, id)),
       linkedInventory: await linkedInventoryLines(db, actor, id),
     })));
   });
-  // The event hub (FLOW-57): the event, its client and the sections the user may see.
+  // The event hub: the event, its client and the sections the user may see.
   routes.get("/events/:id/hub", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getEventHub(db, actor, id)));
   });
-  // FLOW-483: the event's Cards dropdown. Anyone who can open the event reads
+  // The event's Cards dropdown. Anyone who can open the event reads
   // which cards it hides; Events write ticks and unticks them.
   routes.get("/events/:id/cards", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
@@ -211,14 +211,14 @@ export function recordRoutes(options: {
     const input = await parseBody(c, eventCardChoiceInputSchema);
     return c.json(await record(c, (db, actor) => setEventCards(db, actor, id, input)));
   });
-  // FLOW-790: the event's current poster, one of its files. Events write or
+  // The event's current poster, one of its files. Events write or
   // marketing.write (the Marketing team keeps posters).
   routes.put("/events/:id/poster", requireAnyPermission("events.write", "marketing.write"), async (c) => {
     const id = idParam(c, "Event");
     const { attachmentId } = await parseBody(c, posterInputSchema);
     return c.json(await record(c, (db, actor) => setEventPoster(db, actor, id, attachmentId)));
   });
-  // The Notes card's History (FLOW-813): earlier versions of the event's
+  // The Notes card's History: earlier versions of the event's
   // notes for anyone who can open it; Restore needs Events write.
   routes.get("/events/:id/notes-history", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
@@ -235,12 +235,12 @@ export function recordRoutes(options: {
     const input = await parseBody(c, versionRestoreSchema);
     return c.json(await record(c, (db, actor) => restoreEventNotes(db, actor, id, versionId, input)));
   });
-  // The Event Details "Docs" card (FLOW-379).
+  // The Event Details "Docs" card.
   routes.get("/events/:id/docs", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getEventDocs(db, actor, id)));
   });
-  // FLOW-681: the Documents menu makes a missing Proposal, BEO or Invoice
+  // The Documents menu makes a missing Proposal, BEO or Invoice
   // (once; a repeat answers the one already there) and answers its link.
   routes.post("/events/:id/docs/:type/ensure", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
@@ -253,7 +253,7 @@ export function recordRoutes(options: {
     return c.json(
       await record(c, async (db, actor) => {
         const event = await createEvent(db, actor, input, { book: true });
-        // FLOW-398: an event created at P Creation starts with its proposal.
+        // An event created at P Creation starts with its proposal.
         if (event.status === "p_creation") await draftEventProposals(db, c.env ?? {}, event.id);
         return event;
       }),
@@ -266,13 +266,13 @@ export function recordRoutes(options: {
     return c.json(
       await record(c, async (db, actor) => {
         const event = await updateEvent(db, actor, id, input);
-        // FLOW-491: a guest-count change reaches the Active proposal's Drinks lines.
+        // A guest-count change reaches the Active proposal's Drinks lines.
         await draftEventProposals(db, c.env ?? {}, id);
         return event;
       }),
     );
   });
-  // FLOW-775: what turning Internal on would archive, for the app's confirm.
+  // What turning Internal on would archive, for the app's confirm.
   routes.get("/events/:id/internal-archive", requirePermission("events.write"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, async (db, actor) => {
@@ -280,7 +280,7 @@ export function recordRoutes(options: {
       return internalArchiveCounts(db, id);
     }));
   });
-  // Manual status changes (FLOW-56): Admin or the event's salesperson, checked per
+  // Manual status changes: Admin or the event's salesperson, checked per
   // event in shared/event-lifecycle.ts. Automatic moves have no route.
   routes.post(
     "/events/:id/status",
@@ -291,7 +291,7 @@ export function recordRoutes(options: {
       return c.json(
         await record(c, async (db, actor) => {
           const event = await overrideEventStatus(db, actor, id, input);
-          // FLOW-398: the proposal started at P Creation gets its draft now.
+          // The proposal started at P Creation gets its draft now.
           if (event.status === "p_creation") await draftEventProposals(db, c.env ?? {}, event.id);
           return event;
         }),

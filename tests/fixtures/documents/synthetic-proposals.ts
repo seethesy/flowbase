@@ -1,6 +1,6 @@
 import type { DocumentPart } from "./synthetic-documents";
 
-// FLOW-509: a proposal in the bulleted header layout most of the business's
+// A proposal in the bulleted header layout most of the business's
 // signed proposals use (`➢ Label: value`, then SCHEDULE, CATERING QUOTE, drinks,
 // a rentals catalog table, staffing and an estimated breakdown), with invented
 // names, contacts and amounts only (ADR-27). `bullet` swaps the ➢ for a PDF

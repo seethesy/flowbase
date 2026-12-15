@@ -17,7 +17,7 @@ export function salesRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolv
       throw new ApiError(400, "INVALID_REQUEST", "Enter a valid date range.");
     return c.json(await record(c, (db, actor) => salesReport(db, actor, { from, to })));
   });
-  // Sales › Overview's tiles and Needs action (FLOW-708): Leads read, each part
+  // Sales › Overview's tiles and Needs action: Leads read, each part
   // as the role may see it.
   routes.get("/overview", requirePermission("leads.read"), async (c) => c.json(await record(c, (db, actor) => salesOverview(db, actor))));
   routes.get("/views", requirePermission("proposals.read"), async (c) => c.json(await record(c, listSalesViews)));

@@ -10,8 +10,7 @@ import { layoutDocSchema, layoutProblems, type LayoutDoc } from "../../shared/la
 import { leadStatusChangeSchema } from "../../shared/leads";
 import type { FlowEvent } from "../../shared/core-records";
 
-// batch-event-fixes: FLOW-666 (people in Event details' Edit) and FLOW-667
-// (Archive column, Archive and Lost questions, no reason required).
+// People in Event details' Edit, and the events table's actions (Archive column, Archive and Lost questions, no reason required).
 
 afterEach(cleanup);
 
@@ -21,8 +20,8 @@ const event = (assignedSalespersonId: string | null) => ({
   productionLeadId: null, assistantLeadIds: [], status: "closed",
 }) as unknown as FlowEvent;
 
-describe("FLOW-666: people in Event details", () => {
-  it("carries the salespeople in an event's draft, and leaves them out for a new event (FLOW-794)", () => {
+describe("people in Event details", () => {
+  it("carries the salespeople in an event's draft, and leaves them out for a new event", () => {
     const id = "38000000-0000-4000-8000-000000000001";
     expect(draftOf(event(id)).salespeopleIds).toEqual([id]);
     expect(draftOf(event(null)).salespeopleIds).toEqual([]);
@@ -36,7 +35,7 @@ describe("FLOW-666: people in Event details", () => {
   });
 });
 
-describe("FLOW-667: Archive and Lost", () => {
+describe("Archive and Lost", () => {
   it("saves the Archive column on the Events table", () => {
     const doc = layoutDocSchema.parse({ version: 1, tables: { "events.event-table": { columns: [{ key: "title" }, { key: "archive" }] } } }) as LayoutDoc;
     expect(layoutProblems("events.overview", doc)).toEqual([]);
@@ -84,7 +83,7 @@ describe("FLOW-667: Archive and Lost", () => {
     await expect(answer).resolves.toBeNull();
   });
 
-  it("has no window.prompt in the events and leads screens (AC5)", () => {
+  it("has no window.prompt in the events and leads screens", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? files(join(dir, entry.name)) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []);
     const offenders = [...files("src/features/events"), ...files("src/features/leads")]

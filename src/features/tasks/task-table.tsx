@@ -30,11 +30,11 @@ import { names } from "./task-form";
 import { archiveTasks, restoreTasks, saveTask } from "./task-writes";
 import "./tasks.css";
 
-// The task tables (FLOW-345): the Tasks subtab's four cards and All tasks. Like
+// The task tables: the Tasks subtab's four cards and All tasks. Like
 // the app's other tables: a check circle first that marks the task done (and
-// un-done), row colors for overdue, due today and done, fields edited in place
-// (FLOW-261), a quiet Pick up and a row menu with Drop and Delete with Undo
-// (FLOW-260, FLOW-750). The API checks the
+// un-done), row colors for overdue, due today and done, fields edited in place,
+// a quiet Pick up and a row menu with Drop and Delete with Undo.
+// The API checks the
 // same rules: status for anyone who sees the task, the rest for whoever manages
 // it (mayManageTask).
 
@@ -48,8 +48,8 @@ const localDue = (dueAt: string | null) => {
   return `${date}T${time}`;
 };
 
-// The task page's Pick up, or Drop for an assignee (claimButton), colored
-// (FLOW-346). The task tables use TaskRowActions (FLOW-750).
+// The task page's Pick up, or Drop for an assignee (claimButton), colored.
+// The task tables use TaskRowActions.
 export function ClaimButton({ task, onDone, onGone, onError, busy = false }: {
   task: Pick<Task, "id" | "title" | "status" | "assignees">;
   onDone: (task: Task) => void;
@@ -82,7 +82,7 @@ export function ClaimButton({ task, onDone, onGone, onError, busy = false }: {
       <T id="task-lists.task-actions.pick-up">Pick up</T></Button>;
 }
 
-// The check circle (FLOW-345 AC2): shows the new state at once and goes back
+// The check circle: shows the new state at once and goes back
 // if the save fails.
 function DoneCheck({ task, save, onError }: {
   task: Pick<TaskSummary, "title" | "status">;
@@ -111,15 +111,14 @@ function DoneCheck({ task, save, onError }: {
   );
 }
 
-// The title, linking to the task. It is renamed only on the Task details page
-// (FLOW-441, narrowing FLOW-345/275); the row also opens the task.
+// The title, linking to the task. It is renamed only on the Task details page; the row also opens the task.
 function TitleCell({ task }: { task: TaskSummary }) {
   return <span className="task-title-cell">
     <RecordBubble kind="task" id={task.id} className="task-title">{task.title}</RecordBubble>
   </span>;
 }
 
-// FLOW-750: a row's quiet Pick up, then its menu (⋯) holding Drop for an
+// A row's quiet Pick up, then its menu (⋯) holding Drop for an
 // assignee and Delete for whoever manages the task, so no row carries a filled
 // button. Delete is the table's own delete, so Undo and Ctrl/Cmd+Z work as on
 // other tables.
@@ -163,7 +162,7 @@ function TaskRowActions({ task, manage, extra, onDone, onError }: {
   </div>;
 }
 
-// FLOW-714: a task on a phone, as a card: the title, then its event and due
+// A task on a phone, as a card: the title, then its event and due
 // date (an overdue one says so in the warning colour, with no red row), and
 // Pick up / Drop with the list's own extra control on the right.
 function TaskCard({ task, overdue, action }: { task: TaskSummary; overdue: boolean; action: ReactNode }) {
@@ -206,17 +205,17 @@ export function TaskTable({
   // More per-row controls, e.g. Needs delegation's quick assign.
   actions?: (task: TaskSummary) => ReactNode;
   now?: Date;
-  // An API-paged list (All tasks, FLOW-424).
+  // An API-paged list (All tasks).
   paging?: TablePaging;
-  // FLOW-703: All tasks searches on the server.
+  // All tasks searches on the server.
   search?: TableSearch;
-  // FLOW-719: columns left out until an Admin adds them (an event's Tasks card
+  // Columns left out until an Admin adds them (an event's Tasks card
   // has no Event column).
   hidden?: readonly string[];
 }) {
   const navigate = useNavigate();
   const { actor } = usePermissions();
-  // FLOW-669: shown at once in every task list; the lists on view load once
+  // Shown at once in every task list; the lists on view load once
   // more after the save (task-writes.ts), so no reload here.
   const patch = async (task: TaskSummary, change: Parameters<typeof tasksApi.update>[1]) => {
     await saveTask(task, change);
@@ -241,7 +240,7 @@ export function TaskTable({
     {
       accessorKey: "title",
       header: "Task",
-      // The title is a link to the task, renamed on its page (FLOW-441).
+      // The title is a link to the task, renamed on its page.
       cell: ({ row }) => <TitleCell task={row.original} />,
       meta: { opensRecord: true },
     },
@@ -256,11 +255,11 @@ export function TaskTable({
     {
       id: "dueAt",
       header: "Due",
-      // An ISO instant sorts by date and time together (FLOW-296).
+      // An ISO instant sorts by date and time together.
       accessorFn: (task) => task.dueAt ?? "",
-      // The date with its time beneath it (FLOW-296 AC2).
+      // The date with its time beneath it.
       cell: ({ row }) => {
-        // FLOW-750: an overdue task says so above its date.
+        // An overdue task says so above its date.
         return row.original.dueAt ? <DueCell dueAt={row.original.dueAt} overdue={isOverdue(row.original.status, row.original.dueAt)} />
           : <T id="task-lists.dashboard-table.no-due-date">No due date</T>;
       },
@@ -341,7 +340,7 @@ export function TaskTable({
       cell: ({ row }) => <LabelT id="labels.task-type" value={row.original.type}>{taskTypeLabels[row.original.type]}</LabelT>,
     },
     {
-      // The staff position expected to do it (FLOW-62), as on the old list.
+      // The staff position expected to do it, as on the old list.
       id: "position",
       header: "Position",
       accessorFn: (task) => task.position ?? "",
@@ -380,9 +379,9 @@ export function TaskTable({
       }}
       selection={{
         rowId: (task) => task.id,
-        // Archive (the creator or a manager, FLOW-344); restore undoes it. A
-        // task this person may not delete is skipped with the reason. FLOW-669:
-        // the rows leave at once; one request archives them all (FLOW-670).
+        // Archive (the creator or a manager); restore undoes it. A
+        // task this person may not delete is skipped with the reason.
+        // The rows leave at once; one request archives them all.
         onDelete: async (ids) => {
           const result = await archiveTasks(ids);
           return { deleted: result.done, skipped: result.skipped };

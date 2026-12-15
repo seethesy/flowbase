@@ -31,7 +31,7 @@ import { ListSelect } from "../common/list-fields";
 import { T, useCopy, LabelT, joined } from "../../app/copy";
 import "./tasks.css";
 
-// offsetLabel's wording, editable live (FLOW-257). The clock part stays as
+// offsetLabel's wording, editable live. The clock part stays as
 // offsetLabel formats it.
 function OffsetText({ offsetDays, time }: { offsetDays: number; time: string | null }) {
   const days = Math.abs(offsetDays);
@@ -52,7 +52,7 @@ function OffsetText({ offsetDays, time }: { offsetDays: number; time: string | n
   return <>{day} {clock}</>;
 }
 
-// Task templates (FLOW-62) at /tasks/templates: named sets of tasks due relative
+// Task templates at /tasks/templates: named sets of tasks due relative
 // to an event, applied from the event hub's Tasks section. Managers edit them
 // (tasks.templates); everyone who delegates can apply them.
 

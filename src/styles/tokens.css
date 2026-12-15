@@ -17,14 +17,14 @@
   --warning: #92400e;
   --error: #a91e34;
   --info: #1d4ed8;
-  /* Dark mode (FLOW-816) needs the brand green and red as text apart from the
+  /* Dark mode needs the brand green and red as text apart from the
      same colours as fills under white text, so each has its own token; in
      Light they are the same colours. */
   --primary-text: #327459;
   --primary-text-strong: #20543f;
   --danger-fill: #a91e34;
   --warning-fill: #92400e;
-  /* Record bubble (FLOW-662): a record's name that opens its page. Pale green
+  /* Record bubble: a record's name that opens its page. Pale green
      with a thin green edge, so it never reads as a solid Status bubble. */
   --record-bubble-bg: #eef6f0;
   --record-bubble-bg-hover: #dcece1;
@@ -32,7 +32,7 @@
   --record-bubble-border-hover: #327459;
   --record-bubble-fg: #1f5a40;
   --record-bubble-radius: 999px;
-  /* Staff skills (FLOW-805): a held skill is pale green, one to add is plain
+  /* Staff skills: a held skill is pale green, one to add is plain
      and dashed, an archived one is greyed. */
   --skill-chip-bg: #eef6f0;
   --skill-chip-border: #b7d3c0;
@@ -40,7 +40,7 @@
   --skill-chip-add-border: #c9d1cc;
   --skill-chip-archived-bg: #f0f2f1;
   --skill-chip-archived-fg: #8a918d;
-  /* Lead source bubble (FLOW-701): a link back to the source site, or grey
+  /* Lead source bubble: a link back to the source site, or grey
      when the lead has none. Thumbtack and The Knot get their own tint. */
   --lead-source-bg: #e8f3fd;
   --lead-source-border: #b9daf5;
@@ -51,15 +51,15 @@
   --lead-source-plain-bg: #f0f2f1;
   --lead-source-plain-border: #dfe4e1;
   --lead-source-plain-fg: #3d4a43;
-  /* Structured proposal editor's colour key (FLOW-517). */
+  /* Structured proposal editor's colour key. */
   --doc-locked: #8a918d;
   --doc-field: #0f766e;
   --doc-priced: #1d4ed8;
   --doc-custom: #7e22ce;
   --doc-photos: #15803d;
-  /* A BEO's "From the proposal" parts (FLOW-521). */
+  /* A BEO's "From the proposal" parts. */
   --doc-proposal: #b45309;
-  /* Drink package type tags (FLOW-519): light blue and light pink under dark text. */
+  /* Drink package type tags: light blue and light pink under dark text. */
   --drink-non-alcoholic-bg: #dbeafe;
   --drink-non-alcoholic-fg: #1e3a8a;
   --drink-alcoholic-bg: #fce7f3;
@@ -80,11 +80,11 @@
   --status-closed-fg: #ffffff;
   --status-lost-bg: #3f3f3f;
   --status-lost-fg: #ffffff;
-  /* Task table rows (FLOW-345): pastel backgrounds under --text (all above 4.5:1). */
+  /* Task table rows: pastel backgrounds under --text (all above 4.5:1). */
   --task-overdue-bg: #fde4e1;
   --task-today-bg: #fdf3c8;
   --task-done-bg: #e0f2e4;
-  /* Kitchen › Overview Progress (FLOW-404): pastel red, yellow and green with
+  /* Kitchen › Overview Progress: pastel red, yellow and green with
      dark text (all above 4.5:1); the label always shows. */
   --progress-not_started-bg: #fde4e1;
   --progress-not_started-fg: #7a271f;
@@ -92,7 +92,7 @@
   --progress-in_progress-fg: #5c4813;
   --progress-done-bg: #e0f2e4;
   --progress-done-fg: #1f5130;
-  /* Time tracking's kinds of work (FLOW-771): the People view's Split bars
+  /* Time tracking's kinds of work: the People view's Split bars
      and colour key, one colour per activity type. */
   --time-lead-follow-up: #327459;
   --time-client-work: #2f8f8a;
@@ -104,20 +104,20 @@
   --time-inventory: #8a6d4f;
   --time-kitchen: #c0574a;
   --time-general: #a9b4ad;
-  /* FLOW-526: app-wide visual defaults. Saved Admin styles (live edit) still
+  /* app-wide visual defaults. Saved Admin styles (live edit) still
      win: they sit on the card's wrapper and switch these off (globals.css). */
   --hairline: 1px solid var(--border);
   --shadow-card: 0 1px 2px rgb(20 37 28 / 6%), 0 4px 14px rgb(20 37 28 / 6%);
   --shadow-button: 0 1px 2px rgb(20 37 28 / 14%);
   --title-rule: #cfe2d5;
   --table-head-bg: #f2f7f3;
-  /* FLOW-599: a field's label and its value. */
+  /* A field's label and its value. */
   --field-label: #7a877f;
   --field-value: #202c27;
-  /* FLOW-596: the line under every table row. */
+  /* The line under every table row. */
   --table-divider: #eef2ec;
   --table-row-hover: #f5faf6;
-  /* ---- App colours (FLOW-815): every colour the app draws is one of these
+  /* ---- App colours: every colour the app draws is one of these
      tokens; the colour lint (scripts/eslint-colors.mjs) fails on a colour literal anywhere else. */
   /* Status tones: the soft fill behind --success, --warning, --error and --info text, and the neutral tone. */
   --tone-error-bg: #fee2e2;
@@ -184,7 +184,7 @@
   --warning-icon: #ca8a04;
   --warning-panel-bg: #fffbeb;
   --warning-panel-border: #fde68a;
-  /* Paper (FLOW-815): printouts, PDFs and document pages and their previews. They stay light in every mode. */
+  /* Paper: printouts, PDFs and document pages and their previews. They stay light in every mode. */
   --paper: #fff;
   --paper-accent: #2f5d50;
   --paper-break: #9aa5a0;
@@ -259,7 +259,7 @@
   --spacing-padding-label: #15803d;
   --stale-border: #dc2626;
   /* Calendar layers, tooltips and status pills. */
-  /* Done (FLOW-354): a darker version of Finished's --status-finished-bg. */
+  /* Done: a darker version of Finished's --status-finished-bg. */
   --calendar-done-bg: #4b5a53;
   --calendar-done-fg: #ffffff;
   --calendar-dot-fallback: #9aa5a0;
@@ -471,7 +471,7 @@
   --z-toast: 100;
 }
 
-/* Dark mode (FLOW-816): the person's Appearance in My settings sets
+/* Dark mode: the person's Appearance in My settings sets
    data-theme="dark" on <html> (public/theme.js before the first paint,
    src/app/appearance.ts after). Every colour token has its Dark value here;
    tokens not listed (paper, the colour picker's spectrum, the sidebar and

@@ -3,11 +3,11 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 
-// FLOW-443 as the seeded Admin on the real Worker and database: a PDF proposal
+// As the seeded Admin on the real Worker and database: a PDF proposal
 // uploaded from Documents is a real proposal, listed in Leads › Proposals and in
-// Documents, opening its proposal page from both (AC1); an event with two
-// proposals shows no warning and one Active proposal (AC2), and Make active
-// moves the mark (AC3).
+// Documents, opening its proposal page from both; an event with two
+// proposals shows no warning and one Active proposal, and Make active
+// moves the mark.
 
 const pdf = { name: "Gala menu.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") };
 
@@ -16,7 +16,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   // The browser's PUT straight to storage (Supabase Storage isn't reachable in tests).
   await page.route(/\.storage\.supabase\.co\//, (route) => route.fulfill({ status: 200, body: "" }));
 
-  // AC1: Documents › Upload, typed Proposal, asks for the event.
+  // Documents › Upload, typed Proposal, asks for the event.
   await page.goto("/#/documents");
   await page.getByRole("button", { name: "Upload", exact: true }).click();
   const drawer = page.getByRole("dialog");
@@ -28,7 +28,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await drawer.getByRole("button", { name: "Upload", exact: true }).click();
   await expect(drawer).toHaveCount(0);
 
-  // Listed once in Documents; the row opens the proposal page (FLOW-614).
+  // Listed once in Documents; the row opens the proposal page.
   const row = page.getByRole("row", { name: /Gala menu/ });
   await expect(row).toHaveCount(1);
   await expect(row.getByText("Proposals", { exact: true })).toBeVisible();
@@ -46,7 +46,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await listed.getByText("Fall gala").click();
   await expect(page).toHaveURL(firstUrl);
 
-  // AC2: a second proposal on the event; no warning, and the new one is Active.
+  // A second proposal on the event; no warning, and the new one is Active.
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
@@ -60,7 +60,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await expect(table.getByRole("row", { name: "Open Buffet option", exact: true }).getByText("Active", { exact: true })).toBeVisible();
   await expect(listed.getByText("Active", { exact: true })).toHaveCount(0);
 
-  // AC3: Make active on the proposal page moves the mark back.
+  // Make active on the proposal page moves the mark back.
   await page.goto(firstUrl);
   await page.getByRole("button", { name: "Make Gala menu the active proposal" }).click();
   await expect(page.getByRole("button", { name: "Make Gala menu the active proposal" })).toHaveCount(0);

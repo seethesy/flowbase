@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { JOIN_MS, MAX_STEPS, record, redo, resetHistory, startHistory, undo } from "../../src/app/live-edit/edit-history";
 
-// FLOW-455: Undo and Redo over every kind of live edit until Save.
+// Undo and Redo over every kind of live edit until Save.
 
 type State = { wording: Record<string, string>; layout: string; nav: string };
 const start: State = { wording: {}, layout: "saved", nav: "saved" };
 
-describe("the live-edit undo stack (FLOW-455 AC2)", () => {
+describe("the live-edit undo stack", () => {
   it("steps back and forward through a move, a wording change and a nav rename", () => {
     let history = startHistory(start);
     const moved = { ...start, layout: "moved" };

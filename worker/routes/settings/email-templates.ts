@@ -15,7 +15,7 @@ import {
   updateEmailTemplate,
 } from "../../records/settings/email-templates";
 
-// /api/email-templates (FLOW-807): Settings › Templates › Email templates, and
+// /api/email-templates: Settings › Templates › Email templates, and
 // drafting an email from an event or lead. Who may read and change each
 // template is checked in the record functions: company templates by their
 // audience's managers (Clients: email_templates.manage; Influencers:
@@ -35,8 +35,8 @@ export function emailTemplateRoutes(options: { withDb?: RunWithDb; resolveActor?
     if (audience && !audience.success) throw new ApiError(400, "INVALID_REQUEST", "Unknown audience.");
     return c.json(await record(c, (db, actor) => listEmailTemplates(db, actor, audience?.data)));
   });
-  // ?eventId= fills a Clients template; ?influencerId= an Influencers one
-  // (FLOW-809). The record functions check the audience's own permission.
+  // ?eventId= fills a Clients template; ?influencerId= an Influencers one.
+  // The record functions check the audience's own permission.
   routes.get("/fill", reader, async (c) => {
     const influencerId = c.req.query("influencerId");
     if (influencerId !== undefined) {

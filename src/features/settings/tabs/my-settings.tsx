@@ -112,7 +112,7 @@ function GoogleCalendarCard() {
   );
 }
 
-// Appearance (FLOW-816): Light (the default), Dark, or Match my device. It
+// Appearance: Light (the default), Dark, or Match my device. It
 // switches at once, is remembered in this browser and saved on the person's
 // user, so it follows them to every device. Paper stays light.
 function AppearanceCard() {

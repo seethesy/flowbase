@@ -9,7 +9,7 @@ import { RoleText } from "../../src/components/shared";
 import { StatusPill } from "../../src/components/ui/status-pill";
 import { taskTypeLabels } from "../../shared/tasks";
 
-// FLOW-257: labels a screen takes from a constant map are editable live, with
+// Labels a screen takes from a constant map are editable live, with
 // one key per map value, and render exactly as before with no overrides.
 
 function mount(children: ReactNode, overrides: Record<string, string> = {}) {
@@ -29,7 +29,7 @@ function mount(children: ReactNode, overrides: Record<string, string> = {}) {
 }
 
 describe("labels from constant maps", () => {
-  it("renders the map's label unchanged outside the providers (AC2)", () => {
+  it("renders the map's label unchanged outside the providers", () => {
     const { container } = render(
       <p>
         <StatusPill status="p_sent" /> <RoleText role="part_time_staff" />{" "}
@@ -51,7 +51,7 @@ describe("labels from constant maps", () => {
     expect(screen.getByText("Owner")).toBeInTheDocument();
   });
 
-  it("outlines map labels in edit mode so the admin can edit them (AC1)", async () => {
+  it("outlines map labels in edit mode so the admin can edit them", async () => {
     mount(
       <>
         <StatusPill status="p_creation" />

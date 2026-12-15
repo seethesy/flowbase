@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 import { T } from "../../app/copy";
 import "./upload-drop-zone.css";
 
-// FLOW-741: the one file upload control. A dashed box that takes a click (the
+// The one file upload control. A dashed box that takes a click (the
 // file picker) or a drop, says what it accepts and lists what was chosen. The
 // browser's own "Choose Files / No file chosen" input is hidden inside it but
 // keeps its accessible name, so labels, keyboard focus and setInputFiles work.
@@ -79,7 +79,7 @@ export function UploadDropZone({
   );
 }
 
-// A form's file field (FLOW-741): the field's heading above the drop zone, as
+// A form's file field: the field's heading above the drop zone, as
 // FormField lays out its other fields. FormField itself is a <label>, which
 // can't hold the zone's own <label>.
 export function UploadField({ heading, ...zone }: Parameters<typeof UploadDropZone>[0] & { heading: ReactNode }) {

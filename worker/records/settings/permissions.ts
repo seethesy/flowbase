@@ -19,12 +19,12 @@ import type { Db, DbLike } from "../../db/client";
 import { rolePermissions, roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 
-// Roles and permissions (FLOW-269). The matrix lives in role_permissions, one row
+// Roles and permissions. The matrix lives in role_permissions, one row
 // per role and area, seeded from the built-in rules (shared/policy.ts) so
 // day-one behavior is unchanged. The Worker keeps it in memory: a save in this
 // isolate drops the copy at once, and every other isolate re-reads it after
 // POLICY_TTL_MS, so other isolates can show a change up to a minute late
-// (FLOW-306, docs/architecture.md).
+// (docs/architecture.md).
 
 export const POLICY_TTL_MS = 60_000;
 let cached: { matrix: Matrix; roles: RoleInfo[]; at: number } | null = null;
@@ -58,7 +58,7 @@ async function seedMissing(db: DbLike, stored: Stored) {
     await db.insert(rolePermissions).values(missing).onConflictDoNothing();
 }
 
-// The stored roles (FLOW-393), archived ones too, in the Admin's order.
+// The stored roles, archived ones too, in the Admin's order.
 export async function readRoles(db: DbLike): Promise<RoleInfo[]> {
   const rows = await db
     .select()
@@ -80,8 +80,8 @@ const toRoleInfo = (row: typeof roleRecords.$inferSelect): RoleInfo => ({
   archived: row.archivedAt !== null,
 });
 
-// The matrix and the stored roles load together, with one cache and TTL
-// (FLOW-393): loading them also makes the roles the ones shared/access.ts
+// The matrix and the stored roles load together, with one cache and TTL:
+// loading them also makes the roles the ones shared/access.ts
 // resolves custom roles with.
 export async function loadMatrix(db: DbLike, now = Date.now()): Promise<Matrix> {
   if (cached && now - cached.at < POLICY_TTL_MS) {
@@ -115,7 +115,7 @@ export async function saveMatrix(db: Db, actor: Actor, next: Matrix): Promise<Ma
     const { stored } = await readStored(tx);
     await seedMissing(tx, stored);
     const before = completeMatrix((await readStored(tx)).stored);
-    // Only stored roles: a key nobody created is ignored (FLOW-393).
+    // Only stored roles: a key nobody created is ignored.
     const changed = allRoleKeys()
       .filter((role) => next[role])
       .flatMap((role) =>
@@ -149,7 +149,7 @@ export async function saveMatrix(db: Db, actor: Actor, next: Matrix): Promise<Ma
   return saved;
 }
 
-// ---- Roles (FLOW-393) -------------------------------------------------------
+// ---- Roles -------------------------------------------------------
 
 export type RoleInput = { key: string; label: string; basedOn: RoleInfo["basedOn"] };
 export type RolePatch = { label?: string; basedOn?: RoleInfo["basedOn"]; sortOrder?: number };
@@ -162,8 +162,8 @@ async function lockedRole(tx: DbLike, key: string) {
   return row;
 }
 
-// Adds a role based on a built-in one (A1). Its permission cells start as a
-// copy of the based-on role's current ones (AC2), and its sidebar setting as a
+// Adds a role based on a built-in one. Its permission cells start as a
+// copy of the based-on role's current ones, and its sidebar setting as a
 // copy of that role's. Admin can't be a base: Admin's behavior is Admin's alone.
 export async function createRole(db: Db, actor: Actor, input: RoleInput): Promise<RoleInfo> {
   if (input.basedOn === "admin") throw new ApiError(400, "INVALID_ROLE", "A new role can't be based on Admin.");
@@ -203,8 +203,8 @@ export async function createRole(db: Db, actor: Actor, input: RoleInput): Promis
   return created;
 }
 
-// Renames, rebases or reorders a role. A built-in role can be renamed (A2) but
-// keeps its own behavior; Admin keeps Admin behavior (AC4).
+// Renames, rebases or reorders a role. A built-in role can be renamed but
+// keeps its own behavior; Admin keeps Admin behavior.
 export async function updateRole(db: Db, actor: Actor, key: string, patch: RolePatch): Promise<RoleInfo> {
   const updated = await db.transaction(async (tx) => {
     const row = await lockedRole(tx, key);
@@ -231,10 +231,10 @@ export async function updateRole(db: Db, actor: Actor, key: string, patch: RoleP
   return updated;
 }
 
-// Archives or restores a role. Built-in roles can be removed too (Ash,
-// 2026-12-01, replacing A2), except Admin; a removed built-in role keeps its
+// Archives or restores a role. Built-in roles can be removed too,
+// except Admin; a removed built-in role keeps its
 // behavior for any custom role based on it. A role users still hold can't be
-// archived until they are reassigned (AC3).
+// archived until they are reassigned.
 export async function setRoleArchived(db: Db, actor: Actor, key: string, archived: boolean): Promise<RoleInfo> {
   const result = await db.transaction(async (tx) => {
     const row = await lockedRole(tx, key);

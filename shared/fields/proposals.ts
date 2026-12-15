@@ -37,7 +37,7 @@ export const proposalFields: SourceDef = {
       filterable: true,
     },
     { key: "notes", label: "Notes", type: "text" },
-    // FLOW-611/634: At a glance tiles on the proposal page (the page fills them in).
+    // At a glance tiles on the proposal page (the page fills them in).
     { key: "event", label: "Event", type: "text" },
     { key: "client", label: "Client", type: "text" },
     { key: "total", label: "Total", type: "money" },

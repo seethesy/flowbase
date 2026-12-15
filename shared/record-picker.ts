@@ -2,7 +2,7 @@ import { fieldDef, fieldRegistry, type SourceKey } from "./fields";
 import type { CardConfig } from "./layout";
 import { id } from "./schema-primitives";
 
-// Which record a Fields organizer shows (FLOW-585, FLOW-769). On a page that
+// Which record a Fields organizer shows. On a page that
 // isn't its source's record page (a dashboard, a list), a Fields organizer over
 // a main list has no record of its own, so its "Which record" says whose:
 // - People pick one (the default): each viewer picks one with the record
@@ -11,7 +11,7 @@ import { id } from "./schema-primitives";
 //   detail.
 // - Always the same one: the record the Admin picked (`card.record`), loaded
 //   as each viewer, so a viewer who may not see it is told so.
-// FLOW-769 retired FLOW-585's "Show a record picker" switch (`card.picker`,
+// retired the old "Show a record picker" switch (`card.picker`,
 // still read and ignored): an organizer saved without it shows the picker
 // too, so nobody sees an arbitrary first row. On its source's own record page
 // the organizer shows that page's record.
@@ -39,7 +39,7 @@ type PickerCard = Pick<CardConfig, "source" | "display"> & { record?: string; or
 // The source a Fields organizer could pick a record from: a main list shown as
 // boxes, of a source with records. Null for anything else.
 export function pickerSource(card: PickerCard): SourceKey | null {
-  // A Card or Note organizer (FLOW-580) shows content, not a record.
+  // A Card or Note organizer shows content, not a record.
   if (card.organizer || card.source.type !== "list" || card.display.type !== "boxes") return null;
   return recordPickerNouns[card.source.list] ? card.source.list : null;
 }
@@ -51,7 +51,7 @@ export function recordPickerOffered(card: PickerCard, recordSource: SourceKey | 
   return source !== null && source !== recordSource;
 }
 
-// FLOW-769: People pick one, unless the Admin chose Always the same one.
+// People pick one, unless the Admin chose Always the same one.
 export type RecordMode = "pick" | "fixed";
 export const recordModeOf = (card: PickerCard): RecordMode => (card.record ? "fixed" : "pick");
 
@@ -83,7 +83,7 @@ export function recordPickerSearchPath(source: SourceKey, text: string): string 
   return `${def.listPath}?${params}`;
 }
 
-// FLOW-769: while an Admin edits an organizer whose viewers pick, and hasn't
+// While an Admin edits an organizer whose viewers pick, and hasn't
 // picked one, it shows the source's first record by name as an example.
 export function recordExamplePath(source: SourceKey, fields: readonly string[]): string {
   const def = fieldRegistry[source];

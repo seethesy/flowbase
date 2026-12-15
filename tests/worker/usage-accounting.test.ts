@@ -80,7 +80,7 @@ it("reads today's Worker requests and Hyperdrive queries from the GraphQL Analyt
     end: "2026-11-24T15:30:00.000Z", script: "flowbase", config: "hyperdrive-id" });
 });
 
-it("stores Cloudflare's figures for today (FLOW-305 AC2)", async () => {
+it("stores Cloudflare's figures for today", async () => {
   const fake = fakeDb();
   const stored = await storeProviderMetrics(fake.db, env, new Date("2026-11-24T15:00:00Z"),
     cloudflare(answer) as unknown as typeof fetch);

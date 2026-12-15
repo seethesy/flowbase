@@ -1,11 +1,11 @@
 import { z } from "zod";
 
-// FLOW-483: each event shows or hides its own cards (the "Cards" dropdown beside
+// Each event shows or hides its own cards (the "Cards" dropdown beside
 // the event's title), for everyone who opens it. An event with no choice for a
 // card follows the Admin's default (Settings › Records › Event cards); once a
 // card is toggled on an event, the event's choice wins. Event details is always
 // shown and isn't listed. Per-event visibility combines with role visibility
-// (FLOW-406/466) and "Show only when" (FLOW-469): a card shows only if all of
+// and "Show only when": a card shows only if all of
 // them allow it. Ids are the event page's block ids.
 
 export const eventCardGroups = [
@@ -23,11 +23,11 @@ export type EventCardGroup = (typeof eventCardGroups)[number];
 
 export type EventCard = { id: string; name: string; group: EventCardGroup };
 // In the dropdown's order. New cards register here so they appear in the
-// dropdown and in the defaults (FLOW-487 Drinks, FLOW-489 pull lists).
+// dropdown and in the defaults (Drinks, pull lists).
 export const eventCards: readonly EventCard[] = [
   { id: "event-notes", name: "Notes", group: "Event" },
   { id: "venue", name: "Venue", group: "Event" },
-  // FLOW-790: the poster card. With no choice it follows the event: shown on
+  // The poster card. With no choice it follows the event: shown on
   // a marketing event, hidden on the others (hiddenCardsOf).
   { id: "poster", name: "Poster", group: "Event" },
   { id: "client", name: "Client", group: "Event" },
@@ -40,7 +40,7 @@ export const eventCards: readonly EventCard[] = [
   { id: "misc-pull-list", name: "Misc Pull List", group: "Pull lists" },
   { id: "production", name: "Production", group: "Operations" },
   { id: "staff", name: "Staff", group: "Operations" },
-  // FLOW-784: who was tagged on the event and the posts they made.
+  // Who was tagged on the event and the posts they made.
   { id: "influencers", name: "Influencers", group: "Marketing" },
 ];
 export const eventCardIds = eventCards.map((card) => card.id);
@@ -48,7 +48,7 @@ export const eventCardIds = eventCards.map((card) => card.id);
 export const ALWAYS_SHOWN_CARD = "event-details";
 export const isEventCard = (id: string) => eventCardIds.includes(id);
 
-// The Settings default: every card on except these (FLOW-483).
+// The Settings default: every card on except these.
 export const defaultHiddenEventCards: readonly string[] = ["drinks"];
 
 // An event's choices: card id -> shown. Absent: the default.

@@ -1,9 +1,9 @@
 import type { DocBlock, DocCell, DocImage, DocModel, DocPage, DocParagraph, DocRule, DocTable } from "../export/doc-model";
 
-// FLOW-516: page layout of a structured document. The model is laid out once
+// Page layout of a structured document. The model is laid out once
 // into pages of positioned text, boxes, lines and pictures; the PDF draws those
 // pages and the client preview shows the very same pages, so what the preview
-// shows is what the PDF contains (AC6). Pure: the same model and font metrics
+// shows is what the PDF contains. Pure: the same model and font metrics
 // give the same pages. Units are points, y grows downward from the page's top.
 
 export const LETTER = { width: 612, height: 792 } as const;
@@ -51,7 +51,7 @@ class Flow {
   readonly box: { left: number; right: number; top: number; bottom: number };
   private readonly strong: LineItem[] = [];
 
-  // headerOnce: only page 1 keeps room for the header (FLOW-683).
+  // headerOnce: only page 1 keeps room for the header.
   constructor(private readonly metrics: Metrics, private readonly settings: DocPage, private readonly headerHeight: number, private readonly headerOnce = false) {
     const { margins } = settings;
     this.box = {
@@ -308,7 +308,7 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
   flow.flushStrong();
 
   // Header, watermark and page number on every page (the header on page 1
-  // only when the model says so, FLOW-683).
+  // only when the model says so).
   const width = LETTER.width - settings.margins.left - settings.margins.right;
   for (const page of flow.pages) {
     const extra: LayoutItem[] = [];

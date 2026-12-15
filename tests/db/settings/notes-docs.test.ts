@@ -11,7 +11,7 @@ import { emptyLayout, type LayoutDoc, type LayoutDocV6 } from "../../../shared/l
 import { noteFromText, type NoteDoc, type NoteDocSummary } from "../../../shared/notes";
 import type { VersionContent, VersionEntry } from "../../../shared/version-history";
 
-// Notes docs (FLOW-355/356) through the real API and database: per-note edit
+// Notes docs through the real API and database: per-note edit
 // roles enforced on every write, static notes converted on read, the stale-save
 // refusal, live-edit saves keeping docs in step, and at most one pinned doc.
 // Synthetic people and text only.
@@ -41,13 +41,13 @@ const as = (userId: string, role: Role) => {
 const admin = as("c3550000-0000-4000-8000-000000000001", "admin");
 const marketer = as("c3550000-0000-4000-8000-000000000002", "marketing");
 const staff = as("c3550000-0000-4000-8000-000000000003", "staff");
-// Two of the roles a new doc is editable by (Ash, 2026-12-01).
+// Two of the roles a new doc is editable by.
 const manager = as("c3550000-0000-4000-8000-000000000004", "sales_manager");
 const technical = as("c3550000-0000-4000-8000-000000000005", "technical");
 
 const page = "marketing.socials";
 // A version 6 page with a loose Note element: PUT and reads convert it to a
-// Note organizer that keeps the block id, so its doc stays keyed to note-1 (FLOW-580 AC3).
+// Note organizer that keeps the block id, so its doc stays keyed to note-1.
 const withNote = (over: Partial<Extract<LayoutDoc["blocks"][number], { kind: "text" }>> = {}): LayoutDocV6 => ({
   ...emptyLayout(),
   version: 6,
@@ -66,8 +66,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("notes docs (FLOW-355/356)", () => {
-  it("gives a Note placed in live edit its doc, editable by the roles the Admin picked (AC1)", async () => {
+describe("notes docs", () => {
+  it("gives a Note placed in live edit its doc, editable by the roles the Admin picked", async () => {
     await admin.send("PUT", `/api/layout/${page}`, withNote({ noteTitle: "Socials plan", editRoles: ["marketing"] }));
     const doc = await marketer.send<NoteDoc>("POST", "/api/notes/source", { pageKey: page, itemId: "note-1" });
     expect(doc).toMatchObject({ title: "Socials plan", editRoles: ["marketing"], canEdit: true, source: `${page}:note-1` });
@@ -83,7 +83,7 @@ describe("notes docs (FLOW-355/356)", () => {
     expect((await admin.call("PATCH", `/api/notes/${doc.id}`, { title: "Socials" })).status).toBe(200);
   });
 
-  it("converts a static note on read, Admin-only until changed (AC3)", async () => {
+  it("converts a static note on read, Admin-only until changed", async () => {
     await db.insert(schema.uiLayout).values({ pageKey: page, layout: withNote() });
     const doc = await staff.send<NoteDoc>("POST", "/api/notes/source", { pageKey: page, itemId: "note-1" });
     expect(doc).toMatchObject({ title: "Note", editRoles: ["admin"], canEdit: false });
@@ -95,7 +95,7 @@ describe("notes docs (FLOW-355/356)", () => {
     expect((await admin.call("POST", "/api/notes/source", { pageKey: page, itemId: "missing" })).status).toBe(404);
   });
 
-  it("refuses a stale save unless the person overwrites (AC5)", async () => {
+  it("refuses a stale save unless the person overwrites", async () => {
     const doc = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Weekly" }, 201);
     const first = await manager.send<NoteDoc>("PUT", `/api/notes/${doc.id}`, { content: body("First"), updatedAt: doc.updatedAt });
     const stale = await technical.call("PUT", `/api/notes/${doc.id}`, { content: body("Second"), updatedAt: doc.updatedAt });
@@ -120,10 +120,10 @@ describe("notes docs (FLOW-355/356)", () => {
     expect((await db.select().from(schema.notesDocs).where(eq(schema.notesDocs.id, row.id)))[0].archivedAt).toBeNull();
   });
 
-  it("lists every doc pinned first and keeps one pinned (FLOW-356 AC1, AC3)", async () => {
+  it("lists every doc pinned first and keeps one pinned", async () => {
     const alpha = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Alpha" }, 201);
     const beta = await marketer.send<NoteDoc>("POST", "/api/notes", { title: "Beta" }, 201);
-    // A new doc: Admin, Technical and Sales Manager edit it (Ash, 2026-12-01),
+    // A new doc: Admin, Technical and Sales Manager edit it,
     // so its author in Marketing reads it until an Admin adds Marketing.
     expect(beta).toMatchObject({ editRoles: ["admin", "technical", "sales_manager"], canEdit: false });
     await admin.send("POST", `/api/notes/${beta.id}/pin`);
@@ -142,14 +142,14 @@ describe("notes docs (FLOW-355/356)", () => {
   });
 });
 
-// Note History (FLOW-812): saved versions grouped into sittings, read from the
+// Note History: saved versions grouped into sittings, read from the
 // audit rows every save already writes; View and Restore.
-describe("note history (FLOW-812)", () => {
+describe("note history", () => {
   const history = (who: ReturnType<typeof as>, id: string, cursor?: string) =>
     who.send<VersionEntry[]>("GET", `/api/notes/${id}/history${cursor ? `?cursor=${cursor}` : ""}`);
   const text = (content: unknown) => JSON.stringify(content);
 
-  it("groups one person's autosaves into one entry and another person's into the next (AC1, AC2)", async () => {
+  it("groups one person's autosaves into one entry and another person's into the next", async () => {
     let doc = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Weekly" }, 201);
     for (const value of ["One", "One two", "One two three"])
       doc = await manager.send<NoteDoc>("PUT", `/api/notes/${doc.id}`, { content: body(value), updatedAt: doc.updatedAt });
@@ -170,7 +170,7 @@ describe("note history (FLOW-812)", () => {
     expect((await staff.call("GET", `/api/notes/${doc.id}/versions/${renamed.id}`)).status).toBe(404);
   });
 
-  it("restores an older version as a new save, which can itself be undone (AC3)", async () => {
+  it("restores an older version as a new save, which can itself be undone", async () => {
     let doc = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Bar" }, 201);
     doc = await manager.send<NoteDoc>("PUT", `/api/notes/${doc.id}`, { content: body("Old rules"), updatedAt: doc.updatedAt });
     doc = await technical.send<NoteDoc>("PUT", `/api/notes/${doc.id}`, { content: body("New rules"), updatedAt: doc.updatedAt });
@@ -190,7 +190,7 @@ describe("note history (FLOW-812)", () => {
     expect(text(forced.content)).toContain("Old rules");
   });
 
-  it("shows History and View to a reader but refuses their Restore (AC4)", async () => {
+  it("shows History and View to a reader but refuses their Restore", async () => {
     let doc = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Kitchen" }, 201);
     doc = await admin.send<NoteDoc>("PUT", `/api/notes/${doc.id}`, { content: body("Clean as you go"), updatedAt: doc.updatedAt });
     const [entry] = await history(staff, doc.id);
@@ -201,7 +201,7 @@ describe("note history (FLOW-812)", () => {
     expect((await admin.call("GET", `/api/notes/${other.id}/versions/${entry.id}`)).status).toBe(404);
   });
 
-  it("reads versions saved before History existed, 20 entries a page (AC5)", async () => {
+  it("reads versions saved before History existed, 20 entries a page", async () => {
     const doc = await admin.send<NoteDoc>("POST", "/api/notes", { title: "Archive" }, 201);
     // 25 saves an hour apart, as the audit log already holds them.
     const start = Date.parse("2026-11-01T14:00:00.000Z");

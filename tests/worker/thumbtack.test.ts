@@ -9,7 +9,7 @@ import {
   thumbtackRecordId,
 } from "../../worker/ingest/thumbtack";
 
-// Thumbtack lead webhooks (FLOW-108): mapping, record ids and auth, without a database.
+// Thumbtack lead webhooks: mapping, record ids and auth, without a database.
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(`tests/fixtures/thumbtack/${name}.json`, "utf8"));
 const token = "tt-token-0123456789abcdef";
@@ -27,7 +27,7 @@ it("maps the sample payload to a Thumbtack webhook lead", () => {
     guestCount: 80,
     location: "Washington, DC 20001",
     eventType: "Wedding Catering",
-    // FLOW-435: the answer as given.
+    // The answer as given.
     budget: "$12,000",
     receivedAt: "2026-10-20T14:05:00.000Z",
   });
@@ -38,7 +38,7 @@ it("maps the sample payload to a Thumbtack webhook lead", () => {
 
 // Thumbtack's lead layout, as real receipts carry it (customer first/last name;
 // category, location, details and proposed times under request): the first mapper
-// read none of it (FLOW-660).
+// read none of it.
 it("maps a lead in Thumbtack's request layout", () => {
   const lead = thumbtackLead(fixture("lead-v4"));
   expect(lead).toMatchObject({
@@ -106,7 +106,7 @@ const post = (path: string, headers: Record<string, string> = {}) => {
   };
 };
 
-it("answers 401 without the token and stores nothing (AC3)", async () => {
+it("answers 401 without the token and stores nothing", async () => {
   for (const attempt of [
     post("/api/ingest/thumbtack"),
     post("/api/ingest/thumbtack/wrong-token"),

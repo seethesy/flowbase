@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { insertAtCursor, recentEmoji, rememberEmoji, shortcodeAt } from "../../src/features/home/emoji-picker";
 import { emojiGroups, searchEmoji } from "../../src/features/home/emoji-data";
 
-// FLOW-803: the composer's emoji helpers.
+// The composer's emoji helpers.
 describe("emoji list", () => {
   it("has the six tabs with 150-odd emoji, each named for search", () => {
     expect(emojiGroups.map((group) => group.label)).toEqual([

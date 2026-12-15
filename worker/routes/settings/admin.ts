@@ -15,7 +15,7 @@ import { flushUsage, providerMetricsConfigured, refreshUsage } from "../../recor
 import { readConnectionActivity } from "../../records/settings/connections";
 import { connectionStatuses } from "../../../shared/connections";
 
-// Admin-only operations for background work (FLOW-27) and ingestion (FLOW-28).
+// Admin-only operations for background work and ingestion.
 export function adminRoutes(options: {
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
@@ -24,7 +24,7 @@ export function adminRoutes(options: {
   admin.use("*", requireActor(options.resolveActor));
 
   // Requests and queries come from Cloudflare when its token is set; otherwise
-  // this isolate's pending estimate is written first (FLOW-305).
+  // this isolate's pending estimate is written first.
   admin.get("/usage", requirePermission("operations.read"), async (c) => {
     const provider = providerMetricsConfigured(c.env);
     return c.json(await runDb(options.withDb, c, async (db) => {
@@ -37,7 +37,7 @@ export function adminRoutes(options: {
     c.json(await runDb(options.withDb, c, (db) => db.select().from(smsOutbox)
       .orderBy(desc(smsOutbox.createdAt)).limit(100))),
   );
-  // Settings › Connections (FLOW-627), Admin only: each service's status from
+  // Settings › Connections, Admin only: each service's status from
   // which of its Worker secrets exist. Only the missing secrets' names are
   // sent, never a value.
   admin.get("/connections", requirePermission("connections.read"), async (c) => {
@@ -56,8 +56,8 @@ export function adminRoutes(options: {
           sender: c.env.EMAIL_FROM ?? null, lastSentAt: null } });
     }
   });
-  // Nightly backup results (FLOW-652), newest first: Admin only (ingest.manage),
-  // for the backup alerts and the System status card (FLOW-654, FLOW-655).
+  // Nightly backup results, newest first: Admin only (ingest.manage),
+  // for the backup alerts and the System status card.
   admin.get("/backup-runs", requirePermission("ingest.manage"), async (c) =>
     c.json(await runDb(options.withDb, c, (db) => db.select().from(backupRuns)
       .orderBy(desc(backupRuns.finishedAt)).limit(100))),

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { recipeBookName, renderClientRecipeBookPdf } from "../../worker/records/kitchen/recipe-book-pdf";
 
-// FLOW-301 AC2: the client recipe book stored as a PDF.
+// The client recipe book stored as a PDF.
 const dish = (name: string) => ({
   id: "00000000-0000-4000-8000-000000000301", name, category: "Mains", description: "Synthetic dish.",
   allergens: ["Milk"], allergenNote: "Milk (in the sauce)", dietaryTags: [], ingredients: ["Synthetic flour", "Crème fraîche"], photo: null,

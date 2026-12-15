@@ -41,7 +41,7 @@ import { barInventoryCsv } from "../../fixtures/bar-inventory";
 import { masterInventoryCsv } from "../../fixtures/master-inventory";
 import { kitchenInventoryCsv } from "../../fixtures/kitchen-inventory";
 
-// The Master Inventory (FLOW-78) and Bar Inventory (FLOW-91) importers through
+// The Master Inventory and Bar Inventory importers through
 // the import framework, against the CI Postgres service, on synthetic copies of
 // the real files' layouts (ADR-27).
 const url = process.env.DATABASE_URL;
@@ -166,7 +166,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Master Inventory importer (FLOW-78)", () => {
+describe("Master Inventory importer", () => {
   it("stores recipe associations, rejects duplicates and warns when the chosen Subitem is archived", async () => {
     await runImport("master_inventory", masterRows(), "Main.csv");
     const [recipe] = await db.insert(schema.recipes).values({ name: "Sample dish", category: "Mains" }).returning({ id: schema.recipes.id });
@@ -195,7 +195,7 @@ describe("Master Inventory importer (FLOW-78)", () => {
     expect(modules[0].transforms).toEqual([{ type: "inventory_rows", layout: "master" }]);
   });
 
-  it("dry-runs the whole file without errors and without writing (AC1)", async () => {
+  it("dry-runs the whole file without errors and without writing", async () => {
     const rows = masterRows();
     const plans = await dryRun("master_inventory", rows);
     expect(plans).toHaveLength(rows.length);
@@ -248,15 +248,15 @@ describe("Master Inventory importer (FLOW-78)", () => {
     expect(loose).toMatchObject({ category: "Uncategorized", pullOwner: null });
     expect(loose.flags).toEqual(["confirm_location", "needs_category", "needs_cost", "needs_count"]);
 
-    // Storage Box is one of the default locations (FLOW-289).
+    // Storage Box is one of the default locations.
     const [box] = await db.select().from(inventoryLocations).where(eq(inventoryLocations.name, "Storage Box"));
     expect(box.kind).toBe("location");
     expect(await stockOf("Sample Padded Chair")).toEqual([{ section: "Warehouse", quantity: 3 }]);
-    // The sheet's "Jamie's" is Jamie's - Main Floor, never a new location (Ash, 2026-11-23).
+    // The sheet's "Jamie's" is Jamie's - Main Floor, never a new location.
     expect(await db.select().from(inventoryLocations).where(eq(inventoryLocations.name, "Jamie's"))).toEqual([]);
   });
 
-  it("changes nothing when the file is imported again (AC4)", async () => {
+  it("changes nothing when the file is imported again", async () => {
     const rows = masterRows();
     await runImport("master_inventory", rows, "Main.csv");
     const [movements, items, keys] = [
@@ -309,7 +309,7 @@ describe("Master Inventory importer (FLOW-78)", () => {
     expect(log).toMatchObject({ created: rows.length - 1, failed: 1 });
   });
 
-  it("is not available to anyone but the Admin, even with inventory write (FLOW-290 AC1)", async () => {
+  it("is not available to anyone but the Admin, even with inventory write", async () => {
     const partTime = signedInAs(actor("c1000000-0000-4000-8000-000000000002", "part_time", "staff"));
     await partTime("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403);
     const technical = signedInAs(actor("c1000000-0000-4000-8000-000000000003", "full_time", "technical"));
@@ -317,8 +317,8 @@ describe("Master Inventory importer (FLOW-78)", () => {
   });
 });
 
-describe("Bar Inventory importer (FLOW-91)", () => {
-  it("dry-runs the whole file with each item's category, subcategory, tier, unit and quantity (AC1)", async () => {
+describe("Bar Inventory importer", () => {
+  it("dry-runs the whole file with each item's category, subcategory, tier, unit and quantity", async () => {
     const rows = barRows();
     const plans = await dryRun("bar_inventory", rows);
     expect(plans.filter((plan) => plan.action === "error")).toEqual([]);
@@ -359,7 +359,7 @@ describe("Bar Inventory importer (FLOW-91)", () => {
     expect(await db.select().from(allInventoryItems).where(eq(allInventoryItems.name, "Sample Rail Vodka"))).toHaveLength(2);
   });
 
-  it("links the wines to Impero Wine Distributors (AC2)", async () => {
+  it("links the wines to Impero Wine Distributors", async () => {
     await runImport("bar_inventory", barRows(), "Master Sheet.csv");
     const impero = await vendorNamed("Impero Wine Distributors");
     expect(impero.type).toBe("beverage_distributor");
@@ -372,7 +372,7 @@ describe("Bar Inventory importer (FLOW-91)", () => {
     expect(await db.select().from(vendors).where(and(eq(vendors.name, "Impero Wine Distributors")))).toHaveLength(1);
   });
 
-  it("changes nothing when the file is imported again (AC3)", async () => {
+  it("changes nothing when the file is imported again", async () => {
     const rows = barRows();
     await runImport("bar_inventory", rows, "Master Sheet.csv");
     const before = {
@@ -398,8 +398,8 @@ describe("Bar Inventory importer (FLOW-91)", () => {
   });
 });
 
-describe("Kitchen Inventory importer (FLOW-89)", () => {
-  it("dry-runs the whole file without errors, showing each item's storage, without writing (AC1)", async () => {
+describe("Kitchen Inventory importer", () => {
+  it("dry-runs the whole file without errors, showing each item's storage, without writing", async () => {
     const rows = kitchenRows();
     const plans = await dryRun("kitchen_inventory", rows);
     expect(plans).toHaveLength(rows.length);
@@ -409,7 +409,7 @@ describe("Kitchen Inventory importer (FLOW-89)", () => {
     expect(await db.select().from(allInventoryItems)).toHaveLength(0);
   });
 
-  it("imports each ingredient with its category, subcategory, storage, quantity, cost and distributor (AC2, AC3)", async () => {
+  it("imports each ingredient with its category, subcategory, storage, quantity, cost and distributor", async () => {
     const { log } = await runImport("kitchen_inventory", kitchenRows(), "Kitchen_Ingredient_Inventory_List - Sheet1.csv");
     expect(log).toMatchObject({ created: 10, updated: 0, skipped: 0, failed: 0 });
 
@@ -444,7 +444,7 @@ describe("Kitchen Inventory importer (FLOW-89)", () => {
       .toEqual(["Freezer", "Fridge", "Pantry"]);
   });
 
-  it("changes nothing when the file is imported again (AC4)", async () => {
+  it("changes nothing when the file is imported again", async () => {
     const rows = kitchenRows();
     await runImport("kitchen_inventory", rows, "Kitchen.csv");
     const before = {
@@ -459,8 +459,8 @@ describe("Kitchen Inventory importer (FLOW-89)", () => {
   });
 });
 
-describe("Settings › Imports lists (FLOW-290)", () => {
-  it("AC4: Master, Bar and Kitchen each fill their own table and nothing crosses", async () => {
+describe("Settings › Imports lists", () => {
+  it("Master, Bar and Kitchen each fill their own table and nothing crosses", async () => {
     await runImport("kitchen_inventory", kitchenRows(), "Kitchen.csv");
     expect(await db.select().from(masterInventoryItems)).toEqual([]);
     expect(await db.select().from(barInventoryItems)).toEqual([]);
@@ -477,7 +477,7 @@ describe("Settings › Imports lists (FLOW-290)", () => {
     expect(await db.select().from(kitchenIngredients)).toEqual(kitchen);
   });
 
-  it("AC5: re-running a changed count only resets that location's quantity to the file's", async () => {
+  it("re-running a changed count only resets that location's quantity to the file's", async () => {
     const rows = kitchenRows();
     await runImport("kitchen_inventory", rows, "Kitchen.csv");
     const changed = rows.map((row) => (row.values.item === "Sample Basil" ? { ...row, values: { ...row.values, qty: "7" } } : row));

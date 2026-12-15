@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 // status answer is stubbed (the test Worker has no Google secrets).
 const notConnected: GoogleCalendarStatus = { configured: true, connected: false, needsReconnect: false, lastSyncedAt: null };
 
-test("the calendar has no Connect button, and a refused token shows the reconnect notice (AC4)", async ({ page }) => {
+test("the calendar has no Connect button, and a refused token shows the reconnect notice", async ({ page }) => {
   await page.route("**/api/google-calendar", (route) => route.fulfill({ json: notConnected }));
   await page.goto("/#/events/overview");
   await expect(page.getByRole("button", { name: "Today" })).toBeVisible();

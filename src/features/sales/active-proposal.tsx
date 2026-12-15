@@ -5,11 +5,11 @@ import { T } from "../../app/copy";
 import { proposalsApi } from "../../services/proposals";
 import "./active-proposal.css";
 
-// FLOW-443 (Q1 A): each event has one Active proposal, the one that drives its
+// Each event has one Active proposal, the one that drives its
 // status, its Event details Proposal button and its BEO. It wears a green
 // "Active" pill; the event's other proposals offer "Make active" in their row
 // actions and on their proposal page.
-// FLOW-611: the proposal page's header says "Active proposal".
+// The proposal page's header says "Active proposal".
 export function ActiveProposalBadge({ header = false }: { header?: boolean }) {
   return header
     ? <span className="status-pill status-pill--success proposal-active" data-testid="active-proposal-badge"><T id="proposals.active.badge-header">Active proposal</T></span>

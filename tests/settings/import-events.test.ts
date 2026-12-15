@@ -12,7 +12,7 @@ import { autoMap, headingIndex, mapRows } from "../../shared/imports";
 import { parseCsv } from "../../src/services/import-files";
 import { eventsCsv } from "../fixtures/events-sheet";
 
-// The Events importer's row parsing (FLOW-299), run the way the Imports screen
+// The Events importer's row parsing, run the way the Imports screen
 // runs it, on a synthetic sheet (ADR-27).
 const sheet = parseCsv(eventsCsv);
 const rows = mapRows(sheet, autoMap(sheet[headingIndex(sheet)], eventImportFields));
@@ -23,7 +23,7 @@ const at = (rowNumber: number): EventImportRow => {
   return result.row;
 };
 
-describe("Events importer (FLOW-299)", () => {
+describe("Events importer", () => {
   it("maps every column of the sheet automatically", () => {
     expect(Object.values(autoMap(sheet[0], eventImportFields)).every((index) => index !== null)).toBe(true);
   });
@@ -47,13 +47,13 @@ describe("Events importer (FLOW-299)", () => {
     expect(at(6).status).toBe("inquiry");
   });
 
-  it("FLOW-417: says whether a row creates the client (Finished only)", () => {
+  it("says whether a row creates the client (Finished only)", () => {
     expect(describeEventRow(at(2)).summary).toContain("· event");
     expect(describeEventRow(at(3)).summary).not.toContain("client");
     expect(describeEventRow(at(4)).summary).not.toContain("client");
     expect(at(8).status).toBe("finished");
     expect(describeEventRow(at(8)).summary).toContain("event and client (unless one matches)");
-    expect(at(9).status).toBe("closed"); // FLOW-692: "Preparation" imports as Closed.
+    expect(at(9).status).toBe("closed"); // "Preparation" imports as Closed.
     expect(describeEventRow(at(4)).notes).toEqual(["No start time; set to 12:00 PM."]);
   });
 
@@ -70,7 +70,7 @@ describe("Events importer (FLOW-299)", () => {
     });
   });
 
-  it("AC2: keys a row by client, date and event name, ignoring case and spacing", () => {
+  it("keys a row by client, date and event name, ignoring case and spacing", () => {
     expect(eventExternalKey(at(3))).toBe("event:sample org|2027-05-22|sample gala");
     expect(eventExternalKey({ ...at(3), clientName: "SAMPLE  org", title: "Sample  GALA" })).toBe(eventExternalKey(at(3)));
   });

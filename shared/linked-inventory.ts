@@ -6,7 +6,7 @@ import {
 } from "./associated-items.ts";
 import { id, text } from "./schema-primitives.ts";
 
-// FLOW-512: an event's linked inventory items. Every event (leads included)
+// An event's linked inventory items. Every event (leads included)
 // keeps a list of Master Inventory rental items with a quantity, an optional
 // own unit price and a client-facing note. The proposal's Rentals section is
 // generated from it, so the event, its proposal and later its holds and pull
@@ -98,7 +98,7 @@ export function proposalRentalLines(
     }));
 }
 
-// --- Associated items (FLOW-488) ----------------------------------------------------
+// --- Associated items ----------------------------------------------------
 
 // A stored line, as the sync sees it.
 export type StoredLinkedLine = {

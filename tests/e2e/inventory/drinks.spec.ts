@@ -5,8 +5,8 @@ import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-484: drink packages in Settings › Records. FLOW-487: the event's Drinks
-// card, which replaced the Bar plan (FLOW-170). Synthetic items only.
+// Drink packages in Settings › Records. The event's Drinks
+// card, which replaced the Bar plan. Synthetic items only.
 const bar = (name: string, onHand: number) => consumable(name, { subtype: "bar", unit: "each", onHand });
 
 async function openRecords(page: Page) {
@@ -14,7 +14,7 @@ async function openRecords(page: Page) {
   await page.getByRole("heading", { name: "Drink packages" }).scrollIntoViewIfNeeded();
 }
 
-test("builds a drink package with lines, backups and amounts, and warns about an archived item (FLOW-484 AC1, AC3, AC5)", async ({ page }) => {
+test("builds a drink package with lines, backups and amounts, and warns about an archived item", async ({ page }) => {
   const prosecco = bar("Synthetic prosecco", 10);
   const cava = bar("Synthetic cava", 10);
   const lager = bar("Synthetic lager", 48);
@@ -48,19 +48,19 @@ test("builds a drink package with lines, backups and amounts, and warns about an
   const audit = await browserDb((db) => db.select().from(s.auditLog));
   expect(audit.some((row) => row.entityType === "drink_package" && row.action === "create")).toBe(true);
 
-  // AC5: an item archived in Bar Inventory shows a yellow warning on its line.
+  // An item archived in Bar Inventory shows a yellow warning on its line.
   await browserDb((db) => db.update(s.barInventoryItems).set({ archivedAt: new Date() }));
   await page.reload();
   await page.getByRole("heading", { name: "Drink packages" }).scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: /Synthetic Open Bar/ }).click();
   await expect(page.getByText("This line names an item archived in Bar Inventory. Choose another.").first()).toBeVisible();
 
-  // AC3: archived packages aren't offered for new choices.
+  // Archived packages aren't offered for new choices.
   await page.getByRole("form", { name: "Drink package" }).getByRole("button", { name: "Archive", exact: true }).click();
   await expect(page.getByRole("list", { name: "Drink packages" })).toContainText("(archived)");
 });
 
-test("adds a package to an event, works out quantities, takes a shortfall from the backup and keeps hand changes (FLOW-487 AC1–AC4)", async ({ page }) => {
+test("adds a package to an event, works out quantities, takes a shortfall from the backup and keeps hand changes", async ({ page }) => {
   const prosecco = bar("Synthetic prosecco", 3);
   const cava = bar("Synthetic cava", 10);
   const lime = bar("Synthetic limes", 50);
@@ -70,7 +70,7 @@ test("adds a package to an event, works out quantities, takes a shortfall from t
     await db.insert(s.drinkPackages).values({ name: "Synthetic Bubbles", lines: [
       { itemId: prosecco.id, backups: [cava.id], amount: { type: "per_guests", value: 6 } },
     ] });
-    // Drinks is hidden by default (FLOW-483): show it on this event.
+    // Drinks is hidden by default: show it on this event.
     await db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "drinks", shown: true });
   });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -108,9 +108,9 @@ test("adds a package to an event, works out quantities, takes a shortfall from t
     .toEqual([[lime.id, 12]]);
 });
 
-// FLOW-514: a custom package for one event, with a custom drink name; it is
+// A custom package for one event, with a custom drink name; it is
 // priced as one cost and adds nothing to the bar quantities.
-test("adds a custom package with a custom drink name on the event's Drinks card (FLOW-514)", async ({ page }) => {
+test("adds a custom package with a custom drink name on the event's Drinks card", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 45 }] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "drinks", shown: true }));
   await page.goto(`/#/events/${fallGala().id}`);

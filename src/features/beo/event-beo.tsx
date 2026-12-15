@@ -41,8 +41,8 @@ import { BeoPrintButton, useBeoPrint } from "./beo-print";
 import { StructuredBeoEditor } from "./structured-beo-editor";
 import { cachedFile, savedPdfKey } from "../../offline/db";
 
-// The banquet event order (FLOW-143, 144, 148): its parts in the team's sample BEO
-// order (FLOW-361, beoParts), what is still open or TBD marked, and what changed
+// The banquet event order (144, 148): its parts in the team's sample BEO
+// order (beoParts), what is still open or TBD marked, and what changed
 // since approval marked until the next approval. Contacts arrive already limited
 // to what this role may see.
 
@@ -50,7 +50,7 @@ const Tbd = () => <span className="beo-tbd"><T id="event-beo.tbd.tbd">TBD</T></s
 const Open = () => <span className="beo-open"><T id="event-beo.open.open">OPEN</T></span>;
 const when = formatBusinessDateTime;
 
-// FLOW-521: a structured BEO's saved PDF, to print or read: the stored link
+// A structured BEO's saved PDF, to print or read: the stored link
 // online, the copy saved on this device offline.
 function SavedPdfLink({ eventId, url }: { eventId: string; url: string | null }) {
   const saved = useResource(["offline-pdf", eventId], async () => {
@@ -67,7 +67,7 @@ function SavedPdfLink({ eventId, url }: { eventId: string; url: string | null })
 }
 
 // Says the BEO is saved on this device for reading offline, and when it was last
-// saved (FLOW-150).
+// saved.
 function OfflineStatus({ eventId }: { eventId: string }) {
   const saved = useResource(["offline-copy", eventId], () => cachedBeo(eventId));
   if (!saved.data) return null;
@@ -89,7 +89,7 @@ function Contact({ contact, hidden }: { contact: BeoContact; hidden: boolean }) 
   );
 }
 
-// FLOW-718: the event's BEO on its Operations page as a summary tile: its
+// The event's BEO on its Operations page as a summary tile: its
 // status, guests and where it came from, with Open BEO; the document itself is
 // on the BEO's own page. Before there is a BEO the tile makes or imports one.
 export function EventBeoTile({ event }: { event: FlowEvent }) {
@@ -146,7 +146,7 @@ export function EventBeoTile({ event }: { event: FlowEvent }) {
   );
 }
 
-// standalone: shown on the BEO's own page (/events/<id>/beo/<beo id>, FLOW-221),
+// standalone: shown on the BEO's own page (/events/<id>/beo/<beo id>),
 // where time is credited to the BEO; the hub's copy links to that page.
 export function EventBeoSection({
   event,
@@ -155,14 +155,14 @@ export function EventBeoSection({
 }: {
   event: FlowEvent;
   standalone?: boolean;
-  // FLOW-521: on the offline page (no editor, the saved PDF only).
+  // On the offline page (no editor, the saved PDF only).
   offline?: boolean;
 }) {
   const componentsPlaceholder = useCopy("event-beo.event-beo-section.components.placeholder", "food, drinks, staffing, rentals");
   const beo = useResource(["event-beo", event.id], () => beoApi.get(event.id));
   const [error, setError] = useState("");
   const [notes, setNotes] = useState<{ setup: string; transportation: string; extra: string; components: string; setupStart: string; setupEnd: string; breakdownStart: string; breakdownEnd: string; guests: string } | null>(null);
-  // FLOW-682: Print opens the print dialog over this page.
+  // Print opens the print dialog over this page.
   const printer = useBeoPrint(beo.data);
   if (beo.error)
     return (
@@ -182,9 +182,9 @@ export function EventBeoSection({
       setError((e as Error).message);
     }
   };
-  // FLOW-521: a BEO built from a structured proposal: its editor on the BEO's
+  // A BEO built from a structured proposal: its editor on the BEO's
   // page (online), its saved PDF everywhere else; approval as before.
-  // FLOW-615: on its page the editor's toolbar holds Request approval.
+  // On its page the editor's toolbar holds Request approval.
   const editorOpen = Boolean(standalone && !offline);
   if (data.structured)
     return (
@@ -240,8 +240,8 @@ export function EventBeoSection({
     );
   const part = (key: BeoPart, body: ReactNode) => (
     <div className="beo-section" key={key} data-section={key}>
-      {/* FLOW-532: on the BEO tab a section's heading and details are parts of
-          its card; the printed and offline BEO keep the BEO editor's layout (Q1 A). */}
+      {/* on the BEO tab a section's heading and details are parts of
+          its card; the printed and offline BEO keep the BEO editor's layout. */}
       <LayoutItem id={`event-beo.${blockIds[key]}.heading`} name={`${beoPartLabels[key]} heading`}>
         <h3>
           <LabelT id="labels.beo-part" value={key}>{beoPartLabels[key]}</LabelT>
@@ -355,7 +355,7 @@ export function EventBeoSection({
         )}
       </>
     ),
-    // FLOW-491: the Drinks card's packages and their items, once it is in use.
+    // The Drinks card's packages and their items, once it is in use.
     drinks: content.drinks ? (
       <>
         {content.drinks.packages.map((pack) => (
@@ -471,12 +471,12 @@ export function EventBeoSection({
               <Link to={`/events/${event.id}/beo/${data.id}`}><T id="event-beo.event-beo-section.open-beo-page">Open BEO page</T></Link>
             </Button>
           )}
-          {/* FLOW-604: Print on the BEO page only, not on the event's BEO card. */}
+          {/* Print on the BEO page only, not on the event's BEO card. */}
           {standalone && <BeoPrintButton printer={printer} />}
           {standalone && printer.printout}
-          {/* FLOW-402: the print layout as a PDF, or the BEO as Word. */}
+          {/* the print layout as a PDF, or the BEO as Word. */}
           <BeoDownloadMenu view={data} />
-          {/* FLOW-338: a Word or PDF BEO into this event's BEO. */}
+          {/* a Word or PDF BEO into this event's BEO. */}
           {data.canEdit && <ImportBeoButton event={event} onImported={() => beo.reload()} />}
           {!data.exists && data.canEdit && (
             <Button onClick={() => void run(() => beoApi.generate(event.id))}><T id="event-beo.event-beo-section.generate-beo">Generate BEO</T></Button>
@@ -507,7 +507,7 @@ export function EventBeoSection({
           {data.approvedBy && <T id="event-beo.event-beo-section.by" values={{ name: data.approvedBy.name }}>{" by {name}"}</T>}.
         </p>
       )}
-      {/* FLOW-337: the proposal it was generated from. */}
+      {/* the proposal it was generated from. */}
       {data.source && (
         <p className="muted">
           <T id="event-beo.event-beo-section.from-proposal" values={{ title: data.source.title, version: data.source.version ?? "–" }}>{"From proposal: {title} v{version}"}</T>
@@ -537,13 +537,13 @@ export function EventBeoSection({
                 );
               }}
             >
-              {/* FLOW-395: the event's guest count; saving updates the Events record. */}
+              {/* the event's guest count; saving updates the Events record. */}
               <label className="form-field">
                 <span><T id="event-beo.event-beo-section.guests-field">Guests</T></span>
                 <input type="number" min={0} max={100000} step={1} value={notes.guests}
                   onChange={(e) => setNotes({ ...notes, guests: e.target.value })} />
               </label>
-              {/* FLOW-361: the Event summary's Components and Set Up / Breakdown times. */}
+              {/* the Event summary's Components and Set Up / Breakdown times. */}
               <label className="form-field">
                 <span><T id="event-beo.event-beo-section.components-field">Components</T></span>
                 <input value={notes.components} maxLength={500} placeholder={componentsPlaceholder}
@@ -567,7 +567,7 @@ export function EventBeoSection({
                 <span><T id="event-beo.event-beo-section.setup-details">Setup details</T></span>
                 <textarea value={notes.setup} onChange={(e) => setNotes({ ...notes, setup: e.target.value })} />
               </label>
-              {/* FLOW-678: the BEO's own; a new BEO starts empty. */}
+              {/* the BEO's own; a new BEO starts empty. */}
               <label className="form-field">
                 <span><T id="event-beo.event-beo-section.transportation-notes">Transportation notes</T></span>
                 <textarea maxLength={5000} value={notes.transportation} onChange={(e) => setNotes({ ...notes, transportation: e.target.value })} />
@@ -626,17 +626,17 @@ export function EventBeoSection({
   );
 }
 
-// The BEO editor, /events/<event id>/beo/<beo id>/edit (FLOW-612): the BEO
-// page's Open BEO editor lands here. A structured BEO opens FLOW-615's editor;
+// The BEO editor, /events/<event id>/beo/<beo id>/edit: the BEO
+// page's Open BEO editor lands here. A structured BEO opens the structured editor;
 // a classic or imported one its parts, as before. Time here is credited to the
-// BEO as BEO editing (FLOW-221). The beo id in the address must belong to the event.
+// BEO as BEO editing. The beo id in the address must belong to the event.
 export function EventBeoEditorPage() {
   const { id = "", beoId = "" } = useParams();
   const event = useResource(["beo-page-event", id], async () => {
     try {
       return await eventsApi.get(id);
     } catch (error) {
-      // With no signal, the event saved with the offline BEO (FLOW-150).
+      // With no signal, the event saved with the offline BEO.
       const saved = isNetworkError(error) ? await cachedBeo(id) : undefined;
       if (!saved) throw error;
       return saved.event;

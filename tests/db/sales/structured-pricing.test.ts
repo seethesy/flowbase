@@ -13,10 +13,10 @@ import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } f
 import type { RentalLine, StructuredCatalog, StructuredContext } from "../../../shared/structured-document";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-518: the structured editor's priced sections against Postgres: Rentals
+// The structured editor's priced sections against Postgres: Rentals
 // start from the event's linked inventory items and saving a version writes
-// them back (one source, AC3); the version keeps proposal_versions.pricing
-// filled; a menu item's associated rental goes to Rentals (AC9). Invented
+// them back (one source); the version keeps proposal_versions.pricing
+// filled; a menu item's associated rental goes to Rentals. Invented
 // event: 45 guests; synthetic names only.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -81,8 +81,8 @@ const line = (item: { id: string; name: string }, unitPriceCents: number, quanti
   source: "manual", generatedQuantity: null, associatedFrom: [],
 });
 
-describe("structured proposal priced sections (FLOW-518)", () => {
-  it("starts Rentals from the linked inventory, saves them back and keeps pricing filled (AC3)", async () => {
+describe("structured proposal priced sections", () => {
+  it("starts Rentals from the linked inventory, saves them back and keeps pricing filled", async () => {
     const buffet = await rental("Synthetic premium buffet", 60_000);
     const chafing = await rental("Synthetic chafing dish", 2_000);
     const lamps = await rental("Synthetic heat lamp", 3_500);
@@ -134,7 +134,7 @@ describe("structured proposal priced sections (FLOW-518)", () => {
     expect(archived.status).toBe(400);
   });
 
-  it("brings a menu item's associated rental into Rentals, and takes it out with the item (AC9)", async () => {
+  it("brings a menu item's associated rental into Rentals, and takes it out with the item", async () => {
     await rental("Synthetic chafing dish", 2_000);
     const [dish] = await db.insert(schema.recipes).values({ name: "Synthetic cocoa cake", category: "Desserts" }).returning();
     await db.insert(schema.associatedItems).values({ sourceType: "recipe", sourceId: dish.id, items: [

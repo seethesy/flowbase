@@ -9,7 +9,7 @@ import { listReceipts } from "../../ingest/receipts";
 const MAILBOX_SITE = "gmail";
 const runResults: Record<string, string> = { ok: "Finished", needs_login: "Needs login", blocked: "Blocked", error: "Failed" };
 
-// Settings › Connections (FLOW-627): each webhook source's latest receipt and
+// Settings › Connections: each webhook source's latest receipt and
 // the lead mailbox's latest run. Statuses come from shared/connections.ts.
 export async function readConnectionActivity(db: Db): Promise<ConnectionActivityInput> {
   const webhooks: ConnectionActivityInput["webhooks"] = {};

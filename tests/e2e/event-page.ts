@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-// FLOW-694: the event page has one Edit, in its header left of Documents. It
+// The event page has one Edit, in its header left of Documents. It
 // turns the name, the line under it (date, times, venue, address, guests,
 // salesperson), Event details and Notes into one form, saved with Save changes.
 export const eventHeader = (page: Page) => page.locator('[data-page-header="events.detail"]');

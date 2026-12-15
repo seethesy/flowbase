@@ -5,7 +5,7 @@ import { requirePermission } from "../../auth";
 import { ApiError, forbidden, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { createRole, readRoleHolders, readRoles, reassignAndArchiveRole, setRoleArchived, updateRole } from "../../records/settings/permissions";
 
-// Stored roles (FLOW-393). Everyone signed in reads them, because every screen
+// Stored roles. Everyone signed in reads them, because every screen
 // shows role names and the browser resolves a custom role's behavior; only
 // users.manage (Admin) adds, changes, archives or restores one, audit-logged.
 const label = z.string().trim().min(1, "A role needs a name.").max(60);
@@ -37,7 +37,7 @@ export function roleRoutes(options: { withDb?: RunWithDb }) {
     if (c.get("actor").role !== "admin") throw forbidden();
     const key = keyParam(c.req.param("key"));
     const patch = await parseBody(c, patchSchema);
-    // Admin keeps its name's meaning: it can't be renamed away from Admin (AC4).
+    // Admin keeps its name's meaning: it can't be renamed away from Admin.
     if (key === "admin" && patch.label !== undefined && patch.label.trim().toLowerCase() !== "admin")
       throw new ApiError(400, "INVALID_ROLE", "Admin can't be renamed.");
     if (isBuiltinRole(key) && patch.basedOn !== undefined && patch.basedOn !== key)

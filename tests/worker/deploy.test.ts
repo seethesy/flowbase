@@ -12,7 +12,7 @@ const wrangler = JSON.parse(
 );
 const steps = (script: string) => script.split("&&").map((step) => step.trim());
 
-describe("production deploy (FLOW-25)", () => {
+describe("production deploy", () => {
   it("builds, tests, migrates, deploys, then verifies, stopping at the first failing step", () => {
     expect(steps(scripts.deploy)).toEqual([
       "npm run build",
@@ -24,7 +24,7 @@ describe("production deploy (FLOW-25)", () => {
     ]);
   });
 
-  it("runs both unit test suites before touching the database (FLOW-173)", () => {
+  it("runs both unit test suites before touching the database", () => {
     const order = steps(scripts.deploy);
     const migrate = order.indexOf("npm run deploy:migrate");
     expect(order.indexOf("npm test")).toBeGreaterThanOrEqual(0);
@@ -55,7 +55,7 @@ describe("production deploy (FLOW-25)", () => {
     ]);
   });
 
-  // FLOW-638: acecrm.cloud and www are custom domains, the workers.dev address
+  // acecrm.cloud and www are custom domains, the workers.dev address
   // stays on (webhooks), and the Worker sees page requests so it can redirect them.
   it("serves acecrm.cloud and www as custom domains and keeps workers.dev", () => {
     expect(wrangler.env.production.routes).toEqual([
@@ -67,7 +67,7 @@ describe("production deploy (FLOW-25)", () => {
     expect(wrangler.observability.logs.invocation_logs).toBe(false);
   });
 
-  // FLOW-548, FLOW-797: CI runs the full suite on a push to `main`; production
+  // CI runs the full suite on a push to `main`; production
   // moves only when the Release workflow fast-forwards the `production` branch,
   // which Workers Builds deploys. Actions itself never deploys production.
   it("is never deployed by GitHub Actions", () => {
@@ -100,9 +100,9 @@ describe("production deploy (FLOW-25)", () => {
   });
 });
 
-// FLOW-797: the dev site is its own Worker on the dev database, deployed by CI
+// The dev site is its own Worker on the dev database, deployed by CI
 // after a green full run on main with the dev environment's secrets only.
-describe("dev site (FLOW-797)", () => {
+describe("dev site", () => {
   it("is the flowbase-dev Worker at dev.acecrm.cloud with the dev database and the dev bar", () => {
     expect(wrangler.env.dev.name).toBe("flowbase-dev");
     expect(wrangler.env.dev.routes).toEqual([{ pattern: "dev.acecrm.cloud", custom_domain: true }]);
@@ -128,7 +128,7 @@ describe("dev site (FLOW-797)", () => {
   });
 });
 
-describe("non-production branches (FLOW-176)", () => {
+describe("non-production branches", () => {
   it("have no preview deploy script", () => {
     expect(scripts["deploy:preview"]).toBeUndefined();
     expect(Object.values(scripts).join("\n")).not.toContain("wrangler versions upload");

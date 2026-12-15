@@ -16,7 +16,7 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { approvalScope, mayDecideApproval } from "../../policy";
 import { indexBy, keyset, type Page, type PageRequest } from "../core/paging";
 
-// Approval workflow engine (FLOW-44). Rental Master changes, finalized
+// Approval workflow engine. Rental Master changes, finalized
 // proposals, order lists and BEOs all get approved here (design principle 4):
 // each module registers its subject type once and then creates requests with
 // requestApproval in the same transaction as its own change.
@@ -24,8 +24,8 @@ import { indexBy, keyset, type Page, type PageRequest } from "../core/paging";
 // A request either proposes a change to its subject (field -> { from, to }), which
 // approving writes, or approves the subject as a whole (proposedChange null), in
 // which case the module's onApproved hook does whatever approval means for it.
-// Approving or rejecting is open to the subject's approver role and to Admin
-// (AC3); a requester may withdraw their own pending request. Approval runs in one
+// Approving or rejecting is open to the subject's approver role and to Admin;
+// a requester may withdraw their own pending request. Approval runs in one
 // transaction: the change, the module's hook, the decision, its audit row and the
 // requester's notification all commit together or not at all.
 
@@ -55,7 +55,7 @@ export type ApprovalSubject = {
   onApproved?: (tx: DbLike, actor: Actor, request: ApprovalRow) => Promise<void>;
   onRejected?: (tx: DbLike, actor: Actor, request: ApprovalRow, comment: string) => Promise<void>;
   onWithdrawn?: (tx: DbLike, actor: Actor, request: ApprovalRow) => Promise<void>;
-  // FLOW-513: checks the approver's edited values ("Edit, then approve") and
+  // Checks the approver's edited values ("Edit, then approve") and
   // returns them parsed, or throws a 400. Subjects without it can't be edited.
   validateEdits?: (edits: Record<string, unknown>) => Record<string, unknown>;
 };
@@ -164,7 +164,7 @@ export async function requestApproval(
     .from(users)
     .where(
       and(
-        // Custom roles based on the approver role approve too (FLOW-393).
+        // Custom roles based on the approver role approve too.
         inArray(users.role, roleKeysBasedOn([subject.approverRole])),
         eq(users.status, "active"),
         isNull(users.archivedAt),
@@ -221,7 +221,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 
-// AC1: approving writes exactly the proposed values, and only while every field
+// Approving writes exactly the proposed values, and only while every field
 // still holds the value the request was made from. Otherwise nothing is written
 // and the request stays pending, so the approver can reject it.
 async function applyProposedChange(
@@ -281,14 +281,14 @@ async function close(
   return after;
 }
 
-// Approves or rejects a pending request (AC1-AC3) and tells the requester.
+// Approves or rejects a pending request and tells the requester.
 export async function decideApproval(
   tx: DbLike,
   actor: Actor,
   id: string,
   decision: "approve" | "reject",
   comment: string,
-  // FLOW-513: "Edit, then approve": the approver's values for requested fields.
+  // "Edit, then approve": the approver's values for requested fields.
   edits?: Record<string, unknown>,
 ) {
   let row = await lockRequest(tx, actor, id);
@@ -312,7 +312,7 @@ export async function decideApproval(
       await applyProposedChange(tx, actor, subject, row, row.proposedChange);
     await subject.onApproved?.(tx, actor, row);
   } else {
-    // AC2: rejecting writes nothing to the subject.
+    // Rejecting writes nothing to the subject.
     await subject.onRejected?.(tx, actor, row, comment);
   }
   const after = await close(
@@ -349,7 +349,7 @@ export async function withdrawApproval(tx: DbLike, actor: Actor, id: string) {
   return close(tx, actor, row, "withdrawn", "");
 }
 
-// The subject was deleted (FLOW-288): a pending request is closed as withdrawn,
+// The subject was deleted: a pending request is closed as withdrawn,
 // whoever asked for it, so it leaves the approvers' queue.
 export async function closeForDeletedSubject(tx: DbLike, actor: Actor, id: string) {
   const [row] = await tx.select().from(approvalRequests).where(eq(approvalRequests.id, id)).for("update");

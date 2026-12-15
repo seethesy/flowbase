@@ -12,7 +12,7 @@ import type {
   NotificationPreference,
 } from "../../shared/notifications";
 
-// Notification center and email settings (FLOW-43).
+// Notification center and email settings.
 const at = "2026-10-27T14:00:00.000Z";
 const taskId = "7a000000-0000-4000-8000-000000000001";
 const assigned: Notification = {
@@ -80,7 +80,7 @@ it("shows the unread count, and opening a notification marks it read and goes to
   ).not.toHaveTextContent("1");
 });
 
-// FLOW-374: no Email settings button; dates and times show only on request,
+// No Email settings button; dates and times show only on request,
 // and are hidden again the next time the bell opens.
 it("hides dates and times until View date & time, and has no Email settings button", async () => {
   mountBell();

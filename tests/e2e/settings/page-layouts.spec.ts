@@ -2,7 +2,7 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, saveAndExit, saveChanges, tableSettings, blockTab, addTile, resetPage, styleSection } from "../live-edit";
 
-// Page layouts (FLOW-253/254), against the real Worker and database: an Admin
+// Page layouts, against the real Worker and database: an Admin
 // hides a column, adds a text block and colors it, saves for everyone, and
 // resets the page.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
@@ -14,15 +14,15 @@ test("saves columns and a text block for everyone, then resets the page", async 
   const toolbar = page.getByRole("toolbar", { name: "Page layout" });
   await expect(toolbar).toBeVisible();
 
-  // Columns (FLOW-254): Venue is required; Address can go.
+  // Columns: Venue is required; Address can go.
   const picker = await tableSettings(page);
   await expect(picker.getByRole("checkbox", { name: "Show Venue" })).toBeDisabled();
   await picker.getByRole("checkbox", { name: "Show Address" }).click();
   await expect(page.getByRole("columnheader", { name: /Address/ })).toHaveCount(0);
 
-  // A heading block, colored; a low-contrast pair blocks Save (FLOW-253 AC).
+  // A heading block, colored; a low-contrast pair blocks Save.
   await addTile(page, "Heading");
-  // FLOW-525: a canvas text opens for typing on a double click.
+  // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Heading text" }).dblclick();
   await page.getByRole("textbox", { name: "Heading text" }).fill("Partner venues");
   const style = await blockTab(page, "Card", "Style");

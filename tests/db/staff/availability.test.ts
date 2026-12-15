@@ -13,10 +13,10 @@ import type { ScheduleWeek, StaffingSheet } from "../../../shared/schedule";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
 // Staff availability against Postgres, through the Worker's routes: the usual
-// week and Unavailable entries (FLOW-673), who may set and change whose
+// week and Unavailable entries, who may set and change whose
 // (Admin and Sales Manager anyone's, everyone else their own), the notice to
 // Admin and Sales Manager when someone becomes unavailable for a shift they
-// hold (FLOW-674), and migration 0161 turning time off requests into entries.
+// hold, and migration 0161 turning time off requests into entries.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1, onnotice: () => undefined });
@@ -29,7 +29,7 @@ const people = {
   manager: "c4200000-0000-4000-8000-000000000002",
   pat: "c4200000-0000-4000-8000-000000000003",
   lee: "c4200000-0000-4000-8000-000000000004",
-  // A staff member with no sign-in (FLOW-270 A3).
+  // A staff member with no sign-in.
   dana: "c4200000-0000-4000-8000-000000000005",
 };
 type Who = keyof typeof people;
@@ -86,8 +86,8 @@ afterAll(async () => {
 
 const conflictJobs = () => db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:staff.unavailable_for_shift"));
 
-describe("Unavailable entries (FLOW-673)", () => {
-  it("a whole-day entry for today saves and shows on the person's card, the Grid and the sheet (AC1)", async () => {
+describe("Unavailable entries", () => {
+  it("a whole-day entry for today saves and shows on the person's card, the Grid and the sheet", async () => {
     const added = await as("lee")<Unavailable>("/api/schedule/unavailable", 201, "POST", { from: today, to: today });
     expect(added).toMatchObject({ userId: people.lee, from: today, to: today, startTime: null, endTime: null, enteredBy: "Lee", changedBy: null });
     const mine = await as("lee")<PersonAvailability>("/api/schedule/availability");
@@ -98,7 +98,7 @@ describe("Unavailable entries (FLOW-673)", () => {
     expect((await as("manager")<StaffingSheet>("/api/schedule/sheet")).unavailable.map((entry) => entry.userId)).toEqual([people.lee]);
   });
 
-  it("Admin adds part of a day for staff with no sign-in, entered by the Admin (AC2)", async () => {
+  it("Admin adds part of a day for staff with no sign-in, entered by the Admin", async () => {
     const day = addLocalDays(today, 10);
     const added = await as("admin")<Unavailable>("/api/schedule/unavailable", 201, "POST",
       { userId: people.dana, from: day, to: day, endTime: "16:00", note: "Class until 3:30" });
@@ -112,7 +112,7 @@ describe("Unavailable entries (FLOW-673)", () => {
     expect(audit).toMatchObject({ action: "create" });
   });
 
-  it("the usual week saves, reads back, and an Admin's change shows Changed by (AC3, AC7)", async () => {
+  it("the usual week saves, reads back, and an Admin's change shows Changed by", async () => {
     const days: UsualDay[] = [off, { mode: "hours", from: "17:00", to: "23:00" }, all, all, all, all, all];
     const saved = await as("lee")<PersonAvailability>(`/api/schedule/availability/${people.lee}/week`, 200, "PUT", { days });
     expect(saved.week).toMatchObject({ userId: people.lee, days, enteredBy: "Lee", changedBy: null });
@@ -126,7 +126,7 @@ describe("Unavailable entries (FLOW-673)", () => {
     expect(audit.map((row) => row.action).sort()).toEqual(["create", "update"]);
   });
 
-  it("Admin and Sales Manager edit and remove anyone's entries; Changed by shows (AC7)", async () => {
+  it("Admin and Sales Manager edit and remove anyone's entries; Changed by shows", async () => {
     const day = addLocalDays(today, 6);
     const mine = await as("lee")<Unavailable>("/api/schedule/unavailable", 201, "POST", { from: day, to: day, note: "Exam" });
     const edited = await as("admin")<Unavailable>(`/api/schedule/unavailable/${mine.id}`, 200, "PATCH",
@@ -136,7 +136,7 @@ describe("Unavailable entries (FLOW-673)", () => {
     expect((await as("lee")<PersonAvailability>("/api/schedule/availability")).entries).toEqual([]);
   });
 
-  it("a Staff user can't read or change another person's availability (AC6)", async () => {
+  it("a Staff user can't read or change another person's availability", async () => {
     const day = addLocalDays(today, 6);
     const lees = await as("lee")<Unavailable>("/api/schedule/unavailable", 201, "POST", { from: day, to: day });
     await as("pat")(`/api/schedule/availability?user=${people.lee}`, 403);
@@ -163,10 +163,10 @@ describe("Unavailable entries (FLOW-673)", () => {
   });
 });
 
-describe("a notice when someone becomes unavailable for a shift they hold (FLOW-674)", () => {
+describe("a notice when someone becomes unavailable for a shift they hold", () => {
   // Admins and Sales Managers other test files leave in this worker's database are told too.
   const ours = (ids: string[]) => ids.filter((id) => (Object.values(people) as string[]).includes(id)).sort();
-  it("marking the shift's day notifies Admin and Sales Manager once; a free day notifies nobody (AC3)", async () => {
+  it("marking the shift's day notifies Admin and Sales Manager once; a free day notifies nobody", async () => {
     await as("pat")("/api/schedule/unavailable", 201, "POST", { from: addLocalDays(today, 5), to: addLocalDays(today, 5) });
     expect(await conflictJobs()).toEqual([]);
     await as("pat")("/api/schedule/unavailable", 201, "POST", { from: galaDay, to: galaDay, note: "Wedding" });
@@ -197,7 +197,7 @@ describe("a notice when someone becomes unavailable for a shift they hold (FLOW-
   });
 });
 
-describe("migration 0161: time off requests become Unavailable entries (FLOW-673 AC4)", () => {
+describe("migration 0161: time off requests become Unavailable entries", () => {
   const statements = readFileSync(new URL("../../../drizzle/0161_flow_673_availability.sql", import.meta.url), "utf8")
     .split("--> statement-breakpoint")
     .map((one) => one.trim())

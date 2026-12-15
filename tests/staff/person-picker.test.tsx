@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { AvailabilityData } from "../../shared/availability";
 import { narrowPeople, PersonPicker, pickerPeople } from "../../src/features/staff/person-picker";
 
-// FLOW-774: the staffing sheet's person picker: groups, search, keys and
+// The staffing sheet's person picker: groups, search, keys and
 // typed names. Invented names only.
 const dana = { id: "a1000000-0000-4000-8000-000000000001", name: "Dana Fox" };
 const adam = { id: "a1000000-0000-4000-8000-000000000002", name: "Adam Hale" };
@@ -19,8 +19,8 @@ const availability: AvailabilityData = {
   usualWeeks: [],
 };
 
-describe("the picker's people (FLOW-774)", () => {
-  it("groups Available, Part of the day (with free hours), Unavailable, by name in each (AC2)", () => {
+describe("the picker's people", () => {
+  it("groups Available, Part of the day (with free hours), Unavailable, by name in each", () => {
     const people = pickerPeople([nora, kai, dana, adam], availability, date, "2PM–8PM");
     expect(people.map((person) => [person.name, person.state])).toEqual([
       ["Adam Hale", "available"], ["Dana Fox", "available"], ["Kai Brooks", "part"], ["Nora Quinn", "off"],
@@ -48,8 +48,8 @@ const openPicker = () => {
   return screen.getByRole("dialog", { name: "Person" });
 };
 
-describe("the person picker (FLOW-774)", () => {
-  it("opens with the search focused; typing narrows and Enter picks the first match (AC1)", () => {
+describe("the person picker", () => {
+  it("opens with the search focused; typing narrows and Enter picks the first match", () => {
     const onPick = renderPicker();
     expect(screen.getByRole("combobox", { name: "Person" })).toHaveTextContent("No one yet");
     const dialog = openPicker();
@@ -65,7 +65,7 @@ describe("the person picker (FLOW-774)", () => {
     expect(onPick).toHaveBeenCalledWith({ assigneeId: dana.id, name: dana.name });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
-  it("colours people by group, with free hours and the reason on hover (AC2)", () => {
+  it("colours people by group, with free hours and the reason on hover", () => {
     renderPicker();
     const dialog = openPicker();
     expect(within(dialog).getByRole("option", { name: "Dana Fox" })).toHaveClass("is-available");
@@ -75,7 +75,7 @@ describe("the person picker (FLOW-774)", () => {
     expect(within(dialog).getByRole("option", { name: "Nora Quinn" })).toHaveAttribute("title", "Exam");
     expect(within(dialog).getByRole("group", { name: "Unavailable" })).toBeInTheDocument();
   });
-  it("keeps a name nobody has as typed, by click or by Enter (AC3)", () => {
+  it("keeps a name nobody has as typed, by click or by Enter", () => {
     const onPick = renderPicker();
     let dialog = openPicker();
     fireEvent.change(within(dialog).getByRole("combobox", { name: "Search people" }), { target: { value: "Ian from the farm" } });

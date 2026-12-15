@@ -1,13 +1,13 @@
-// FLOW-702: a table's Search box matches the text a row shows, case and
-// accent insensitive ("cafe" finds "Café"), as list routes do (FLOW-703).
+// A table's Search box matches the text a row shows, case and
+// accent insensitive ("cafe" finds "Café"), as list routes do.
 import { foldText } from "../../../shared/text-search";
 export { foldText };
 
-// The Search box shows on tables with more rows than this (FLOW-702 A: B).
+// The Search box shows on tables with more rows than this.
 export const TABLE_SEARCH_MIN_ROWS = 8;
 
-// How long typing pauses before the rows are filtered (or, on a paged table
-// (FLOW-703), before the list route is asked).
+// How long typing pauses before the rows are filtered (or, on a paged table,
+// before the list route is asked).
 export const TABLE_SEARCH_DELAY_MS = 150;
 
 // Keys of an object cell value that hold what it shows: a person's name, a

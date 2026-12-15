@@ -4,7 +4,7 @@ import type { Bindings } from "../bindings";
 import type { Db, DbLike } from "../db/client";
 import { jobs, type jobStatuses } from "../db/schema";
 
-// Jobs, cron and domain events (FLOW-27, ADR-09, ADR-10). Every cron run claims a
+// Jobs, cron and domain events (ADR-09, ADR-10). Every cron run claims a
 // small batch so it stays inside the Workers Free 10 ms CPU budget; handlers spend
 // their time waiting on I/O, which does not count towards it.
 export type JobRow = typeof jobs.$inferSelect;
@@ -97,7 +97,7 @@ export class JobRegistry {
 
 // Domain events nobody subscribes to would only take batch slots: a 300-line stock
 // count queues 300 of them ahead of real work. Each cron run completes the due ones
-// in a single statement before claiming its batch (FLOW-184). Events that have a
+// in a single statement before claiming its batch. Events that have a
 // handler (for example the notification subscribers) are left for the batch.
 export async function completeUnsubscribedEvents(
   db: DbLike,

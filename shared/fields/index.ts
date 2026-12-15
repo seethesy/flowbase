@@ -20,7 +20,7 @@ import { categoryFields, deletedRecordFields, importLogFields, locationFields, s
 
 export * from "./types";
 
-// One registry per source (FLOW-253), keyed by source.
+// One registry per source, keyed by source.
 export const fieldRegistry: Record<SourceKey, SourceDef> = {
   documents: documentFields,
   "working-staff": workingStaffFields,
@@ -52,7 +52,7 @@ export function fieldDef(source: SourceKey, key: string): FieldDef | undefined {
 
 // May the viewer read this field (on this row, when given)? Never without read
 // access to the source itself, nor where the Admin made the field unavailable
-// for its record type (FLOW-387; set in the browser only, so the API still
+// for its record type (set in the browser only, so the API still
 // returns the data).
 export function canReadField(
   actor: Actor,

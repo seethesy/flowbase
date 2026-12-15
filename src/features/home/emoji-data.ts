@@ -1,4 +1,4 @@
-// The basic emoji library (FLOW-803): about 150 common emoji in six tabs, each
+// The basic emoji library: about 150 common emoji in six tabs, each
 // with the names the search box and the `:` suggestions match. Loaded only
 // when the picker opens (emoji-picker.tsx imports it lazily), so the app
 // chunk stays within its budget. Emoji are plain text in a message.

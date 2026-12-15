@@ -4,8 +4,8 @@ import { Button, ConfirmationDialog } from "../../components/shared";
 import { T } from "../../app/copy";
 import { proposalsApi } from "../../services/proposals";
 
-// FLOW-400: Delete on a proposal, behind a confirm dialog naming it. Shown only
-// to the Admin and the record's salesperson (canDelete, A1). Deleting archives it
+// Delete on a proposal, behind a confirm dialog naming it. Shown only
+// to the Admin and the record's salesperson (canDelete). Deleting archives it
 // with its versions; Settings › History restores it. A signed or BEO'd proposal
 // is refused for anyone but an Admin, and the dialog shows why.
 export function DeleteProposalButton({
@@ -27,7 +27,7 @@ export function DeleteProposalButton({
   </span>;
 }
 
-// The confirm itself, also opened from the proposal page's More menu (FLOW-611).
+// The confirm itself, also opened from the proposal page's More menu.
 export function DeleteProposalDialog({ proposal, onClose, onDeleted }: {
   proposal: { id: string; title: string };
   onClose: () => void;

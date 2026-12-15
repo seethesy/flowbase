@@ -10,7 +10,7 @@ import { can } from "../../policy";
 import { getDocument } from "../documents/documents";
 import { listClientRecipes } from "./recipes";
 
-// The client recipe book as a stored PDF (FLOW-301): the same dishes and fields
+// The client recipe book as a stored PDF: the same dishes and fields
 // as the print view (/print/recipes/client), saved as a Document of type Menu in
 // the "recipe_book" group so the Kitchen › Menus tab lists it under Recipe books,
 // with Open PDF and In Documents. Generating the same book again (all dishes, one
@@ -57,7 +57,7 @@ export async function renderClientRecipeBookPdf(title: string, dishes: ClientRec
     line(dish.description);
     line(`Ingredients: ${dish.ingredients.join(", ") || "-"}`);
     line(`Allergens: ${dish.allergens.join(", ") || "None listed"}`);
-    // FLOW-426: the note beside the allergen tags.
+    // The note beside the allergen tags.
     if (dish.allergenNote) line(`Allergen note: ${dish.allergenNote}`);
     line(`Dietary tags: ${dish.dietaryTags.join(", ") || "None listed"}`);
   }

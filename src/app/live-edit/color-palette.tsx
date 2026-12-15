@@ -16,8 +16,8 @@ import { useLiveEdit } from "../copy";
 import { cleanDefaults, type PageDefaults } from "../../../shared/page-defaults";
 import { PALETTE_QUERY_KEY, paletteApi } from "./app-defaults";
 
-// The color palette every live-edit color control shows (FLOW-456): the
-// Flowbase colors in named groups (FLOW-635: Brand, Neutrals and text, ...;
+// The color palette every live-edit color control shows: the
+// Flowbase colors in named groups (Brand, Neutrals and text, ...;
 // arrow keys move between them, the name of the swatch under the pointer or
 // focus shows under the groups), then "Your colors", the Admin's saved
 // colors shared by all Admins (added with "+ Add color (hex)", removed with ✕,
@@ -26,7 +26,7 @@ import { PALETTE_QUERY_KEY, paletteApi } from "./app-defaults";
 
 export { PALETTE_QUERY_KEY, paletteApi } from "./app-defaults";
 
-// Saves Your colors and the app defaults (FLOW-593) with the live-edit Save;
+// Saves Your colors and the app defaults with the live-edit Save;
 // what isn't staged keeps its saved value.
 export async function savePalette(client: QueryClient, colors: string[] | null, pageDefaults?: PageDefaults | null) {
   const saved = client.getQueryData<{ palette: PaletteDoc | null }>(PALETTE_QUERY_KEY)?.palette ?? (await paletteApi.get()).palette;
@@ -51,7 +51,7 @@ type SwatchProps = {
   color: PaletteColor;
   selected: boolean;
   onPick: () => void;
-  // FLOW-635: a Flowbase swatch is one stop of the groups' arrow-key focus.
+  // A Flowbase swatch is one stop of the groups' arrow-key focus.
   tabIndex?: number;
   onShow?: (color: PaletteColor | null) => void;
   onFocused?: () => void;
@@ -63,7 +63,7 @@ function Swatch({ label, color, selected, onPick, tabIndex, onShow, onFocused }:
     onMouseEnter={() => onShow?.(color)} onMouseLeave={() => onShow?.(null)} onFocus={() => { onShow?.(color); onFocused?.(); }} onBlur={() => onShow?.(null)} />;
 }
 
-// FLOW-635 AC4: Left/Right move to the previous/next Flowbase swatch, Up/Down to
+// Left/Right move to the previous/next Flowbase swatch, Up/Down to
 // the same place in the previous/next group, Home/End to the first/last; Enter
 // or Space picks. The groups are one Tab stop.
 function moveSwatchFocus(event: KeyboardEvent<HTMLElement>) {
@@ -109,7 +109,7 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
   const [adding, setAdding] = useState(false);
   const [newColor, setNewColor] = useState("");
   const [addError, setAddError] = useState("");
-  // FLOW-635: the swatch under the pointer or focus, named under the groups;
+  // The swatch under the pointer or focus, named under the groups;
   // the Flowbase swatch that takes the groups' one Tab stop.
   const [shown, setShown] = useState<PaletteColor | null>(null);
   const [focusStop, setFocusStop] = useState<string | null>(null);

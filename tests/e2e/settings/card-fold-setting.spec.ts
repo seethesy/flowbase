@@ -8,7 +8,7 @@ import { builtin, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers
 import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 import { namedBlock } from "./page-grid-helpers";
 
-// FLOW-463 on the real Worker and database, with FLOW-595: every card folds,
+// On the real Worker and database: every card folds,
 // and the Admin chooses how each starts; each viewer's own fold is still
 // remembered, and reset once when the Admin changes how a card starts.
 test.use({ openCards: false });
@@ -31,13 +31,13 @@ async function open(page: Page, details: CardFoldConfig | undefined, payments: C
   await expect(viewBlock(page, KEY, "payments")).toBeVisible();
 }
 
-test("a card saved as can't collapse (before FLOW-595) still folds, and Starts collapsed opens collapsed for a new viewer (AC1, AC2)", async ({ page }) => {
+test("a card saved as can't collapse (in the older form) still folds, and Starts collapsed opens collapsed for a new viewer", async ({ page }) => {
   await open(page, { allowed: false, start: "open" }, { allowed: true, start: "collapsed", stamp: "s1" });
   await expect(card(page, "Event details").getByRole("button", { name: "Fold Event details" })).toHaveAttribute("aria-expanded", "true");
   await expect(card(page, "Payments").getByRole("button", { name: "Unfold Payments" })).toHaveAttribute("aria-expanded", "false");
 });
 
-test("a viewer's own choice is reset once when the Admin changes how the card starts, then remembered again (AC3)", async ({ page }) => {
+test("a viewer's own choice is reset once when the Admin changes how the card starts, then remembered again", async ({ page }) => {
   await open(page, undefined, { allowed: true, start: "collapsed", stamp: "s1" });
   await card(page, "Payments").getByRole("button", { name: "Unfold Payments" }).click();
   await page.reload();
@@ -53,11 +53,11 @@ test("a viewer's own choice is reset once when the Admin changes how the card st
   await expect(card(page, "Payments").getByRole("button", { name: "Fold Payments" })).toHaveAttribute("aria-expanded", "true");
 });
 
-test("Collapse all folds every card, one saved as can't collapse included (AC4, FLOW-595)", async ({ page }) => {
+test("Collapse all folds every card, one saved as can't collapse included", async ({ page }) => {
   await open(page, { allowed: false, start: "open" }, { allowed: true, start: "open", stamp: "s1" });
   // Every event card has mounted and registered its fold first (as in
   // fold-all.spec.ts); some start folded, so the control reads Expand.
-  // FLOW-694: Notes starts open, so it shows Fold.
+  // Notes starts open, so it shows Fold.
   await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Unfold Venue", exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");

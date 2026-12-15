@@ -22,8 +22,8 @@ const resolveActor = createActorResolver(withDb, async (token) => {
     return null;
   }
 });
-// No module importer is registered yet (FLOW-78 onwards); the browser tests run
-// the import framework (FLOW-47) through a test importer.
+// No module importer is registered yet (onwards); the browser tests run
+// the import framework through a test importer.
 export default createApp({
   withDb,
   checkDatabase,
@@ -42,9 +42,9 @@ export default createApp({
       }),
     );
   },
-  // FLOW-99: the Recipes importer, opened from Kitchen › Recipes.
+  // The Recipes importer, opened from Kitchen › Recipes.
   importModules: [rentalImporter, recipesImporter],
   // Specs reset the database under this running Worker, so it never keeps an
-  // isolate copy of the matrix or the settings (FLOW-306).
+  // isolate copy of the matrix or the settings.
   isolateCaches: false,
 });

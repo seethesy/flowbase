@@ -9,19 +9,19 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { cancelEvent, editEvent, saveEvent } from "../event-page";
 
-// FLOW-678: the event's Notes card is one rich-text block with no built-in
+// The event's Notes card is one rich-text block with no built-in
 // headings, on the event page and its Operations page. Transportation and Guest
-// allergies are no longer fields. FLOW-679: the tab says "Ace CRM". Invented
+// allergies are no longer fields. The tab says "Ace CRM". Invented
 // data only.
 const notesCard = (page: import("@playwright/test").Page) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: "Notes", exact: true }) }).first();
 
-test("the page's Edit turns Notes into one editor; a heading, bold, underline and a list show after a reload (FLOW-678 AC1, FLOW-694)", async ({ page, isMobile }) => {
+test("the page's Edit turns Notes into one editor; a heading, bold, underline and a list show after a reload", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const notes = notesCard(page);
-  // FLOW-694 AC4: the empty card's dashed box.
+  // The empty card's dashed box.
   await expect(notes.locator(".empty-box")).toContainText("No notes yet");
   await expect(notes.locator(".empty-box")).toContainText("Press Edit to add some.");
   await expect(notes.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
@@ -67,7 +67,7 @@ test("the page's Edit turns Notes into one editor; a heading, bold, underline an
   await expect(view.locator("ul > li")).toHaveText("Linens");
 });
 
-test("the carried-over notes show with their bold lines, and Operations shows the same block (FLOW-678 AC2, FLOW-718)", async ({ page, isMobile }) => {
+test("the carried-over notes show with their bold lines, and Operations shows the same block", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   // The block the migration builds from Internal, Transportation and Guest allergies.
@@ -87,7 +87,7 @@ test("the carried-over notes show with their bold lines, and Operations shows th
   await expect(view.locator("strong")).toHaveText(["Transportation", "Guest allergies & dietary restrictions"]);
   for (const text of ["Menu tasting on Tuesday", "Confirm linens", "Van leaves at 3", "Two vegan guests"]) await expect(view).toContainText(text);
 
-  // The event page edits the block; FLOW-718: Operations shows the same block
+  // The event page edits the block; Operations shows the same block
   // read-only, as its first card.
   await editEvent(page);
   const editor = notesCard(page).getByRole("textbox", { name: "Event notes" });
@@ -102,7 +102,7 @@ test("the carried-over notes show with their bold lines, and Operations shows th
   await expect(notesCard(page).getByRole("textbox")).toHaveCount(0);
 });
 
-test("Transportation and Guest allergies are no longer fields (FLOW-678 AC3)", async ({ page, isMobile }) => {
+test("Transportation and Guest allergies are no longer fields", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -117,7 +117,7 @@ test("Transportation and Guest allergies are no longer fields (FLOW-678 AC3)", a
   for (const text of ["Transportation notes", "Internal notes", "Guest allergies & dietary restrictions"]) await expect(form.getByText(text)).toHaveCount(0);
 });
 
-test("FLOW-679: the tab says Ace CRM on the home page and after moving to another page", async ({ page, isMobile }) => {
+test("the tab says Ace CRM on the home page and after moving to another page", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/");
@@ -127,7 +127,7 @@ test("FLOW-679: the tab says Ace CRM on the home page and after moving to anothe
   await expect(page).toHaveTitle("Ace CRM");
 });
 
-test("the Notes card's editor at 1280×800 with the page editor open is uncrowded (FLOW-678)", async ({ page, isMobile }) => {
+test("the Notes card's editor at 1280×800 with the page editor open is uncrowded", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -144,7 +144,7 @@ test("the Notes card's editor at 1280×800 with the page editor open is uncrowde
   await expectNoCrowding(notesCard(page).locator(".event-notes-body"));
 });
 
-test("the Notes card's History lists each person's edits and restores the earlier notes (FLOW-813 AC1, AC2)", async ({ page, isMobile }) => {
+test("the Notes card's History lists each person's edits and restores the earlier notes", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -186,7 +186,7 @@ test("the Notes card's History lists each person's edits and restores the earlie
   await expect(notesCard(page).locator(".event-notes-text")).toHaveText("Gate code 4411");
 });
 
-test("the Notes card's History at 1280×800 with the page editor open is uncrowded (FLOW-813)", async ({ page, isMobile }) => {
+test("the Notes card's History at 1280×800 with the page editor open is uncrowded", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });

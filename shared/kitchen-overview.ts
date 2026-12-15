@@ -5,11 +5,11 @@ import type { DrinkType } from "./drinks";
 import { kitchenDisplaySchema } from "./kitchen-menu";
 import { units, unitLabel, type Unit } from "./units";
 
-// Kitchen › Overview (FLOW-293, FLOW-621): every event from today through the
+// Kitchen › Overview: every event from today through the
 // next 14 days (New York time) at Negotiation or later.
 export const KITCHEN_OVERVIEW_DAYS = 14;
 
-// Progress of a menu item (FLOW-404); a new line starts at Not started.
+// Progress of a menu item; a new line starts at Not started.
 export const kitchenProgresses = ["not_started", "in_progress", "done"] as const;
 export const kitchenProgressSchema = z.enum(kitchenProgresses);
 export type KitchenProgress = z.infer<typeof kitchenProgressSchema>;
@@ -19,7 +19,7 @@ export const kitchenProgressLabels: Record<KitchenProgress, string> = {
   done: "Done",
 };
 
-// Kitchen › Overview (FLOW-621, replacing FLOW-404's per-menu-line table): one
+// Kitchen › Overview (replacing the older per-menu-line table): one
 // row per event, opening the event's kitchen menu page.
 export const kitchenOverviewRowSchema = z.object({
   eventId: id,
@@ -28,9 +28,9 @@ export const kitchenOverviewRowSchema = z.object({
   // kitchen, falling back to the event start ("HH:MM").
   date: z.string(),
   foodReadyTime: z.string(),
-  // The event's salespeople by name, joined with ", " (FLOW-793); null with none.
+  // The event's salespeople by name, joined with ", "; null with none.
   salesManager: z.string().nullable(),
-  // FLOW-793: the same people as bubbles, in order.
+  // The same people as bubbles, in order.
   salespeople: z.array(z.object({ id, name: z.string() })).optional(),
 });
 export type KitchenOverviewRow = z.infer<typeof kitchenOverviewRowSchema>;
@@ -42,7 +42,7 @@ export const kitchenOverviewSchema = z.object({
 });
 export type KitchenOverview = z.infer<typeof kitchenOverviewSchema>;
 
-// Kitchen › Menus' Event menus (FLOW-729, GET /api/kitchen/menus): every
+// Kitchen › Menus' Event menus (GET /api/kitchen/menus): every
 // upcoming event with a kitchen menu of at least one dish, opening its kitchen
 // menu page.
 export const kitchenEventMenuRowSchema = z.object({
@@ -58,7 +58,7 @@ export type KitchenEventMenuRow = z.infer<typeof kitchenEventMenuRowSchema>;
 export const kitchenEventMenusSchema = z.object({ rows: z.array(kitchenEventMenuRowSchema) });
 export type KitchenEventMenus = z.infer<typeof kitchenEventMenusSchema>;
 
-// The kitchen menu page of one event (FLOW-621, GET /api/kitchen/events/:id):
+// The kitchen menu page of one event (GET /api/kitchen/events/:id):
 // everything the kitchen needs to prep and serve it, printable.
 export const kitchenEventDishSchema = z.object({
   id,
@@ -89,7 +89,7 @@ export const kitchenEventMenuSchema = z.object({
   // The event's servings count, falling back to its guest count.
   servings: z.number().int().nullable(),
   salesManager: z.string().nullable(),
-  // FLOW-678: the event's notes (rich text, read-only here), which hold the
+  // The event's notes (rich text, read-only here), which hold the
   // guests' allergies and dietary restrictions. Null when none were written.
   eventNotes: sopContentSchema.nullable(),
   dishes: z.array(kitchenEventDishSchema),
@@ -98,7 +98,7 @@ export const kitchenEventMenuSchema = z.object({
 });
 export type KitchenEventMenu = z.infer<typeof kitchenEventMenuSchema>;
 
-// The kitchen's drinks (FLOW-621): the items of the event's non-alcoholic drink
+// The kitchen's drinks: the items of the event's non-alcoholic drink
 // packages (a backup in use as its own line), then their drink menu items and
 // custom drinks by name. Alcoholic packages and event-only bar items are left
 // out.
@@ -121,7 +121,7 @@ export function kitchenDrinks(packages: readonly DrinkPackageForKitchen[]): Kitc
     ]);
 }
 
-// PATCH /api/kitchen/lines/:id (FLOW-404): any of Who, Progress and Notes.
+// PATCH /api/kitchen/lines/:id: any of Who, Progress and Notes.
 export const kitchenLineInputSchema = z
   .object({
     assigneeIds: z.array(id).max(30).optional(),
@@ -137,7 +137,7 @@ export const kitchenLineResultSchema = z.object({
   notes: z.string(),
 });
 
-// Kitchen roles (FLOW-404: Who offers only people in these roles, or in a
+// Kitchen roles (Who offers only people in these roles, or in a
 // custom role based on one). A staff position counts elsewhere when its name
 // says Kitchen.
 export const kitchenRoles = ["kitchen_lead", "kitchen_staff"] as const;

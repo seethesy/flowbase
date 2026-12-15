@@ -51,7 +51,7 @@ export default Sentry.withSentry(
       env: Bindings,
       ctx: Parameters<typeof app.fetch>[2],
     ) => app.fetch(request, withFileStorage(env), ctx),
-    // Each tick's work follows its scheduled time (FLOW-307).
+    // Each tick's work follows its scheduled time.
     scheduled: async (controller: { scheduledTime: number }, env: Bindings) => {
       await runScheduledJobs(withFileStorage(env), jobRegistry, { scheduledTime: controller.scheduledTime });
     },

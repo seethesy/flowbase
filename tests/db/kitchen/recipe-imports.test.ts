@@ -25,11 +25,12 @@ import {
 import { parseCsv } from "../../../src/services/import-files";
 import { recipeBookCsv } from "../../fixtures/recipe-book";
 
-// The Recipes importer (FLOW-99) through the import framework, against the CI
+// The Recipes importer through the import framework, against the CI
 // Postgres service, on a synthetic Menu tab (ADR-27): the dry run lists every
-// dish and asks which catalog ingredient each unmatched line is (AC1, AC2),
-// allergens map per A2 with unmapped ones reported (AC3), repeated names per A3,
-// and a re-run changes nothing (AC4).
+// dish and asks which catalog ingredient each unmatched line is,
+// allergens map by the import's rules with unmapped ones reported, repeated
+// names follow the repeated-name rule,
+// and a re-run changes nothing.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -107,13 +108,13 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Recipes importer (FLOW-99)", () => {
-  it("AC5: is listed for Admin and not for the kitchen", async () => {
+describe("Recipes importer", () => {
+  it("is listed for Admin and not for the kitchen", async () => {
     expect((await admin<ImportModuleInfo[]>("GET", "/api/imports/modules")).map((module) => module.key)).toContain("recipes");
     await chef("GET", "/api/imports/modules", undefined, 403);
   });
 
-  it("AC1–AC3: a dry run lists every dish with no errors, asks about unmatched lines and reports unmapped allergens, writing nothing", async () => {
+  it("a dry run lists every dish with no errors, asks about unmatched lines and reports unmapped allergens, writing nothing", async () => {
     const plans = await dryRun(sheetRows());
     expect(plans.map((plan) => [plan.rowNumber, plan.action, plan.errors])).toEqual(
       [2, 3, 5, 6, 7, 8, 9, 10, 11].map((row) => [row, "create", []]),
@@ -121,7 +122,7 @@ describe("Recipes importer (FLOW-99)", () => {
     const at = (row: number) => plans.find((plan) => plan.rowNumber === row)!;
     expect(at(2).summary).toBe("Sample Fig Crostini (Appetizers › Crostini) · 4 ingredient lines · allergens: Milk, Wheat, Eggs");
     expect(at(9).summary).toContain("Example Penne (Sides) (Sides › Pasta)");
-    expect(at(11).notes).toContain("Allergens with no tag (AC3): Mustard.");
+    expect(at(11).notes).toContain("Allergens with no tag: Mustard.");
     expect(at(5).notes).toContain('Adds "Entrées" to the recipe categories.');
     expect(at(2).notes).toContain("Needs yield: the file has none.");
     // Baguette and goat cheese match by name; basil resembles Basil Leaves and
@@ -135,7 +136,7 @@ describe("Recipes importer (FLOW-99)", () => {
     expect(await db.select().from(recipes)).toEqual([]);
   });
 
-  it("AC2: imports the dishes with each line matched or created once, A2 allergens and A3 duplicates", async () => {
+  it("imports the dishes with each line matched or created once, mapped allergens and repeated names", async () => {
     const rows = sheetRows();
     const plans = await dryRun(rows);
     const { log, results } = await runImport(decided(rows, plans, picks()));
@@ -160,7 +161,7 @@ describe("Recipes importer (FLOW-99)", () => {
       category: "Entrées", steps: ["Season the chicken", "Sear and roast"], finishingNote: "garnish with microgreens",
       allergens: ["Milk", "Fish"], description: "", subcategory: "Proteins", allergenNote: "Fish (Worcestershire)",
     });
-    // FLOW-426 AC1: subcategory, every menu category and the allergen note in their own fields.
+    // Subcategory, every menu category and the allergen note in their own fields.
     expect(await recipeNamed("Sample Baked Ziti")).toMatchObject({
       category: "Entrées", subcategory: "Pasta", otherCategories: [{ category: "Sides", subcategory: "Pasta" }],
       allergenNote: "Gluten (if regular pasta)", description: "",
@@ -180,7 +181,7 @@ describe("Recipes importer (FLOW-99)", () => {
       .toEqual(expect.arrayContaining(["Entrées", "Salads", "Desserts"]));
   });
 
-  it("AC2: a line with no decision fails its row at import", async () => {
+  it("a line with no decision fails its row at import", async () => {
     const rows = sheetRows();
     const plans = await dryRun(rows);
     const { results } = await runImport(decided(rows, plans, { "ingredient:basil": null }).filter((row) => row.rowNumber === 3));
@@ -188,7 +189,7 @@ describe("Recipes importer (FLOW-99)", () => {
     expect(await db.select().from(recipes)).toEqual([]);
   });
 
-  it("AC4: re-running the file changes nothing, and keeps a yield added since", async () => {
+  it("re-running the file changes nothing, and keeps a yield added since", async () => {
     const rows = sheetRows();
     const first = decided(rows, await dryRun(rows), picks());
     await runImport(first);
@@ -208,10 +209,10 @@ describe("Recipes importer (FLOW-99)", () => {
     expect(await recipeNamed("Invented Garden Salad")).toMatchObject({ yield: { servings: 40, portionSize: "1 cup" }, dietaryTags: ["Vegan"] });
   });
 
-  // FLOW-426 AC2: a dish imported before the change has the stopgap lines in its
+  // A dish imported before the change has the stopgap lines in its
   // description; a re-run moves them once, keeps what else was typed, then
   // changes nothing.
-  it("FLOW-426 AC2: re-importing moves the stopgap description lines once, then changes nothing", async () => {
+  it("re-importing moves the stopgap description lines once, then changes nothing", async () => {
     const rows = sheetRows();
     await runImport(decided(rows, await dryRun(rows), picks()));
     const ziti = await recipeNamed("Sample Baked Ziti");

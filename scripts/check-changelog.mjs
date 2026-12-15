@@ -1,4 +1,4 @@
-// FLOW-796: a PR that changes something a user can see adds a changelog entry,
+// A PR that changes something a user can see adds a changelog entry,
 // a new file in changelog/unreleased/ (changelog/README.md). CI's `static` job
 // runs this on every PR: it fails when the PR touches `src/` or the Worker's
 // routes without adding an entry, unless the PR has the `no-changelog` label,

@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { id, timestamp } from "./schema-primitives";
 
-// Automatic activity time tracking (FLOW-119). The browser credits time while a
+// Automatic activity time tracking. The browser credits time while a
 // Flowbase tab is visible and the user has typed or clicked within the idle cutoff,
 // to the record on screen and an activity type derived from the screen.
 
-// 5 minutes (the developer's answer on FLOW-119; the ticket's default was 3). The
-// default until business settings load; Admin changes it there (FLOW-45).
+// 5 minutes. The
+// default until business settings load; Admin changes it there.
 export const IDLE_CUTOFF_MS = 5 * 60_000;
 // The browser sends at most one tracking request per this interval (free-tier limits).
 export const FLUSH_INTERVAL_MS = 60_000;
@@ -19,8 +19,7 @@ export const activityTypeSchema = z.enum([
   "proposal_work",
   "event_planning",
   "beo_editing",
-  // Time on a task page (FLOW-167): Sales Managers prep, everyone else assigns
-  // (Ash, 2026-10-29).
+  // Time on a task page: Sales Managers prep, everyone else assigns.
   "prep",
   "assigning",
   "inventory",
@@ -42,7 +41,7 @@ export const activityLabels: Record<ActivityType, string> = {
 };
 
 // Records time can be credited to. A BEO is credited while its own page is open
-// (/events/<id>/beo/<beo id>, FLOW-221).
+// (/events/<id>/beo/<beo id>).
 export const trackedRecordTypeSchema = z.enum([
   "lead",
   "client",
@@ -86,20 +85,20 @@ export const activityBatchSchema = z.object({
   sessions: z.array(activitySessionInputSchema).min(1).max(MAX_BATCH_SESSIONS),
 });
 
-// Reports (Q-51). Dates are New York dates, inclusive; time is in seconds.
+// Reports. Dates are New York dates, inclusive; time is in seconds.
 export const effortRowSchema = z.object({
   eventId: id,
   title: z.string(),
   date: z.string(),
   clientName: z.string(),
-  // The booking's booked total: its payment schedule's total (FLOW-131). Null when
+  // The booking's booked total: its payment schedule's total. Null when
   // no schedule is recorded, or when the viewer may not see the event's money.
   bookedTotalCents: z.number().int().nullable(),
   seconds: z.number().int(),
   people: z.number().int(),
 });
 export type EffortRow = z.infer<typeof effortRowSchema>;
-// Time on each proposal (FLOW-167); it also counts toward its event's row above.
+// Time on each proposal; it also counts toward its event's row above.
 export const proposalEffortRowSchema = z.object({
   proposalId: id,
   title: z.string(),
@@ -116,7 +115,7 @@ export const workloadRowSchema = z.object({
   seconds: z.number().int(),
 });
 export type WorkloadRow = z.infer<typeof workloadRowSchema>;
-// FLOW-444: time per New York day, user and context (the record the time was
+// Time per New York day, user and context (the record the time was
 // credited to, or the kind of work when there was none). Several sessions on the
 // same day for the same user and context are one row with their total.
 export const dateRowSchema = z.object({
@@ -132,11 +131,11 @@ export const dateRowSchema = z.object({
   seconds: z.number().int(),
 });
 export type DateRow = z.infer<typeof dateRowSchema>;
-// FLOW-771: time per user and context (the record, or the kind of work when
+// Time per user and context (the record, or the kind of work when
 // there was none) over the whole range, for the People view's By record split.
 export const recordRowSchema = dateRowSchema.omit({ date: true, userName: true });
 export type RecordRow = z.infer<typeof recordRowSchema>;
-// FLOW-771: time per user and New York day, for Days active and By day.
+// Time per user and New York day, for Days active and By day.
 export const dayRowSchema = z.object({
   userId: id,
   date: z.string(),
@@ -149,13 +148,13 @@ export const timeReportSchema = z.object({
   effort: z.array(effortRowSchema),
   proposals: z.array(proposalEffortRowSchema),
   workload: z.array(workloadRowSchema),
-  // Newest day first (FLOW-444).
+  // Newest day first.
   byDate: z.array(dateRowSchema),
-  // FLOW-771: the People view's splits, each person's rows largest or newest first.
+  // The People view's splits, each person's rows largest or newest first.
   byRecord: z.array(recordRowSchema),
   byDay: z.array(dayRowSchema),
 });
-// The report page's views (FLOW-444, FLOW-771), kept in the URL as ?view=.
+// The report page's views, kept in the URL as ?view=.
 // People is the default; an old ?view=summary link opens By event.
 export const timeReportViews = ["people", "by-event", "by-date"] as const;
 export type TimeReportView = (typeof timeReportViews)[number];
@@ -163,7 +162,7 @@ export const timeReportView = (value: string | null): TimeReportView =>
   value === "summary" ? "by-event" : timeReportViews.find((view) => view === value) ?? "people";
 export type TimeReport = z.infer<typeof timeReportSchema>;
 
-// FLOW-771: one row of the People view: a person's total for the range and how
+// One row of the People view: a person's total for the range and how
 // it splits by kind of work, by record and by New York day. Every split adds up
 // to the total (all come from the same sessions).
 export type PersonSplit = { seconds: number; share: number };
@@ -201,7 +200,7 @@ export function peopleRows(report: Pick<TimeReport, "workload" | "byRecord" | "b
   })).sort((a, b) => bySize(a, b) || a.name.localeCompare(b.name));
 }
 
-// FLOW-771: the People view's CSV: one row per person and kind of work.
+// The People view's CSV: one row per person and kind of work.
 export function peopleCsvRows(rows: PersonRow[]): [string, string, number][] {
   return rows.flatMap((person) => person.kinds.map((kind): [string, string, number] =>
     [person.name, activityLabels[kind.activity], kind.seconds]));

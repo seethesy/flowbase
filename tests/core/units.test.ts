@@ -7,7 +7,7 @@ import {
 } from "../../shared/units";
 import { recipeUnitProblem } from "../../shared/inventory";
 
-// FLOW-51: the conversion table every costing and ordering path relies on.
+// The conversion table every costing and ordering path relies on.
 const value = (quantity: number, from: Unit, to: Unit, item = {}) => {
   const result = convert(quantity, from, to, item);
   if (!result.ok) throw new Error(result.message);
@@ -16,7 +16,6 @@ const value = (quantity: number, from: Unit, to: Unit, item = {}) => {
 
 describe("standard conversions", () => {
   it.each<[number, Unit, Unit, number]>([
-    // AC1
     [3, "cup", "fl_oz", 24],
     [2, "lb", "oz", 32],
     [1, "tbsp", "tsp", 3],
@@ -41,7 +40,7 @@ describe("standard conversions", () => {
 });
 
 describe("can't convert", () => {
-  it("each → oz without a per-item conversion (AC2)", () => {
+  it("each → oz without a per-item conversion", () => {
     expect(convert(1, "each", "oz")).toEqual({
       ok: false,
       reason: "cannot_convert",
@@ -82,7 +81,7 @@ describe("per-item conversions", () => {
 });
 
 describe("order quantities", () => {
-  it("rounds up to whole purchase units (AC3)", () => {
+  it("rounds up to whole purchase units", () => {
     expect(orderQuantity(30, "oz", "lb")).toEqual({ ok: true, value: 2 });
     expect(orderQuantity(13, "each", "case", { packCount: 12 })).toEqual({
       ok: true,
@@ -101,7 +100,7 @@ describe("order quantities", () => {
   });
 });
 
-describe("ingredient units (FLOW-81)", () => {
+describe("ingredient units", () => {
   // Cream: bought by the case of 6 × 1 qt, counted in quarts, used by the cup.
   const cream = {
     unit: "qt" as const,
@@ -111,7 +110,7 @@ describe("ingredient units (FLOW-81)", () => {
       eachSize: { quantity: 1, unit: "qt" as const },
     },
   };
-  it("converts quarts and cups both ways (AC1)", () => {
+  it("converts quarts and cups both ways", () => {
     expect(value(1, "qt", "cup")).toBe(4);
     expect(value(4, "cup", "qt")).toBe(1);
     expect(value(1, "case", "cup", cream.consumable)).toBe(24);
@@ -121,7 +120,7 @@ describe("ingredient units (FLOW-81)", () => {
     expect(recipeUnitProblem(cream, "cup")).toBeNull();
     expect(recipeUnitProblem(cream, "tbsp")).toBeNull();
   });
-  it("flags a recipe unit with no conversion (AC2)", () => {
+  it("flags a recipe unit with no conversion", () => {
     expect(recipeUnitProblem(cream, "lb")).toBe(
       "Can't convert lb to case for this item.",
     );

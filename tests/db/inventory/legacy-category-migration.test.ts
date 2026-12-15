@@ -6,7 +6,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
-// FLOW-728 AC2: migration 0164 makes an item's old free-text category its
+// Migration 0164 makes an item's old free-text category its
 // Category where it has none or only its list's catch-all (Ingredient, Supply,
 // Services), adding the Category when missing. Bar items and items with a real
 // Category keep theirs. Synthetic rows only.

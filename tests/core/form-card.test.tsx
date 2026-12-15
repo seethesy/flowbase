@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DetailDrawer, FormDrawer } from "../../src/components/shared";
 import { ConfirmHost } from "../../src/components/shared/dialog";
 
-// FLOW-808: every Add, New and Edit form is a centered card; record previews
+// Every Add, New and Edit form is a centered card; record previews
 // stay side drawers. A card that was typed in asks before Esc, ✕ or the dimmed
 // page close it.
 
@@ -22,7 +22,7 @@ function form(props: Partial<Parameters<typeof FormDrawer>[0]> = {}) {
   return { onClose, onSubmit, card: screen.getByRole("dialog", { name: "New lead" }) };
 }
 
-describe("FLOW-808 forms as centered cards", () => {
+describe("forms as centered cards", () => {
   it("draws a form as a centered card, 560px by default, 760px wide, 960px for imports", () => {
     const { card } = form();
     expect(card.className).toContain("form-card form-card-md");
@@ -33,7 +33,7 @@ describe("FLOW-808 forms as centered cards", () => {
     expect(css).toMatch(/\.form-card-md \{ --form-card-width: 560px; \}/);
     expect(css).toMatch(/\.form-card-lg \{ --form-card-width: 760px; \}/);
     expect(css).toMatch(/\.form-card-xl \{ --form-card-width: 960px; \}/);
-    // AC5: the whole screen at phone width, footer still pinned at the bottom.
+    // The whole screen at phone width, footer still pinned at the bottom.
     expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.form-card \{[^}]*width: 100%;\s*height: 100%;/);
   });
 
@@ -44,20 +44,20 @@ describe("FLOW-808 forms as centered cards", () => {
     expect(source("src/features/settings/file-imports.tsx")).toMatch(/<FormDrawer size="xl"/);
   });
 
-  it("AC4: keeps a record preview a side drawer", () => {
+  it("keeps a record preview a side drawer", () => {
     render(<DetailDrawer open onClose={() => {}} title="Lead preview"><p>Details</p></DetailDrawer>);
     const drawer = screen.getByRole("dialog", { name: "Lead preview" });
     expect(drawer.className).not.toContain("form-card");
     expect(drawer.className).toContain("drawer");
   });
 
-  it("AC2: closes at once on Esc when nothing was typed", () => {
+  it("closes at once on Esc when nothing was typed", () => {
     const { card, onClose } = form();
     fireEvent.keyDown(card, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("AC2: asks before Esc closes a card that was typed in; Keep editing keeps it", async () => {
+  it("asks before Esc closes a card that was typed in; Keep editing keeps it", async () => {
     const { card, onClose } = form();
     fireEvent.input(within(card).getByLabelText("Name"), { target: { value: "Gala" } });
     fireEvent.keyDown(card, { key: "Escape" });

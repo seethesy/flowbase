@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { mapRecords, optimistic } from "../../src/app/optimistic";
 
-// FLOW-669: the shared optimistic-update helper: apply at once, commit the
+// The shared optimistic-update helper: apply at once, commit the
 // server's answer, roll back on failure, and queue saves for the same line.
 type Row = { id: string; done: boolean };
 const rows = (): { lines: Row[] } => ({ lines: [{ id: "a", done: false }, { id: "b", done: false }] });

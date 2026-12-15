@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { browserDb } from "../database";
 
-// FLOW-179 AC1: with 600 clients, the one that sorts last is found from the
+// With 600 clients, the one that sorts last is found from the
 // Clients screen's search and from the event form's client picker, although the
 // first page holds only 100.
 test("a client beyond the first page is found by searching", async ({ page }) => {
@@ -32,14 +32,14 @@ test("a client beyond the first page is found by searching", async ({ page }) =>
   const dialog = page.getByRole("dialog");
   const picker = dialog.getByLabel(/^Client(?! (name|type|email|phone)$)/);
   await expect.poll(() => optionTexts(picker)).not.toContain("Zinnia Hall");
-  // FLOW-693: the Client box's own search asks the server as you type.
+  // The Client box's own search asks the server as you type.
   await picker.click();
   await page.locator(".fb-select-search").last().fill("Zinnia");
   await page.getByRole("listbox").last().getByRole("option", { name: "Zinnia Hall", exact: true }).click();
   await expect(picker).not.toHaveAttribute("data-value", "");
 });
 
-// FLOW-424: the pager fetches the next API page when a page needs its rows.
+// The pager fetches the next API page when a page needs its rows.
 test("the clients list loads further pages as the pager needs them", async ({ page }) => {
   await browserDb((db) =>
     db.execute(sql`
@@ -57,7 +57,7 @@ test("the clients list loads further pages as the pager needs them", async ({ pa
   await expect(page.getByRole("button", { name: /Load more/ })).toHaveCount(0);
 });
 
-// FLOW-216 AC1/AC2: Export CSV writes every client matching the search, not
+// Export CSV writes every client matching the search, not
 // just the first page on screen, in the table's current sort.
 test("exports every matching client, not just the loaded page, in the current sort", async ({
   page,

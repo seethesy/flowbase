@@ -2,7 +2,7 @@
 import { expect, it } from "vitest";
 import { lineFolded } from "../../shared/page-grid";
 
-// FLOW-422 on the version 5 grid (FLOW-454): a row whose present cards are all
+// On the version 5 grid: a row whose present cards are all
 // folded collapses to their headers; rows with an unfolded card, and rows no
 // card covers, keep their set height. A stack's row collapses the same way.
 const blocks = [

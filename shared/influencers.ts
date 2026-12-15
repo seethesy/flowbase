@@ -2,9 +2,9 @@ import { z } from "zod";
 import { socialLeadSources, type SocialLeadSource } from "./leads";
 import { email, id, localDate, text, timestamp } from "./schema-primitives";
 
-// Influencers (FLOW-782): local influencers Marketing works with, their social
+// Influencers: local influencers Marketing works with, their social
 // channels and followers, a favorite star for the priority list, the events
-// they are tagged on (FLOW-784) and what those events did. marketing.read sees
+// they are tagged on and what those events did. marketing.read sees
 // them; marketing.write adds, edits, stars and tags.
 
 // ---- Channels -----------------------------------------------------------------
@@ -75,7 +75,7 @@ export const influencerChannelSchema = z.object({
 export type InfluencerChannel = z.infer<typeof influencerChannelSchema>;
 
 // The channel with the most followers, so the Followers column says which
-// channel is largest (Art, Q21). Null without a counted channel.
+// channel is largest. Null without a counted channel.
 export function largestChannel<C extends { followers: number | null }>(channels: readonly C[]): C | null {
   let best: C | null = null;
   for (const channel of channels)
@@ -139,7 +139,7 @@ export const favoriteInputSchema = z.object({ favorite: z.boolean() }).strict();
 
 // One row of the Influencers list, and the page's record. Email and phone are
 // null for a viewer without contacts.read; totalRevenueCents null without
-// costs.read (FLOW-784).
+// costs.read.
 export const influencerSchema = z.object({
   id,
   name: z.string(),
@@ -151,12 +151,12 @@ export const influencerSchema = z.object({
   phone: z.string().nullable(),
   notes: z.string(),
   favorite: z.boolean(),
-  // Set by hand, or true once they are tagged on an event (FLOW-784).
+  // Set by hand, or true once they are tagged on an event.
   workedWithUs: z.boolean(),
   channels: influencerChannelSchema.array(),
   // The channel with the most followers, if any were counted.
   largest: influencerChannelSchema.nullable(),
-  // FLOW-784: from the event links.
+  // From the event links.
   eventCount: z.number().int(),
   lastEventAt: timestamp.nullable(),
   totalRevenueCents: z.number().int().nullable(),
@@ -169,7 +169,7 @@ export const influencerSchema = z.object({
 export type Influencer = z.infer<typeof influencerSchema>;
 export const influencerListSchema = influencerSchema.array();
 
-// ---- Event links (FLOW-784) -----------------------------------------------------
+// ---- Event links -----------------------------------------------------
 
 export const influencerRoles = ["posted", "attended", "hosted", "partnered"] as const;
 export const influencerRoleSchema = z.enum(influencerRoles);
@@ -245,7 +245,7 @@ export type EventInfluencer = z.infer<typeof eventInfluencerSchema>;
 export const eventInfluencerListSchema = eventInfluencerSchema.array();
 
 // One row of the influencer page's Events table. revenueCents is null for a
-// viewer without costs.read; ticketsSold stays null until FLOW-631.
+// viewer without costs.read; ticketsSold stays null until ticket sales are linked.
 export const influencerEventSchema = z.object({
   linkId: id,
   eventId: id,
@@ -268,7 +268,7 @@ export const influencerEventListSchema = influencerEventSchema.array();
 // ---- Activity ------------------------------------------------------------------
 
 // What was done with an influencer, newest first: an email drafted from a
-// template (FLOW-809), an event tag (FLOW-784).
+// template, an event tag.
 export const influencerActivitySchema = z.object({
   id,
   kind: z.enum(["email", "event", "note"]),
@@ -279,7 +279,7 @@ export const influencerActivitySchema = z.object({
 export type InfluencerActivity = z.infer<typeof influencerActivitySchema>;
 export const influencerActivityListSchema = influencerActivitySchema.array();
 
-// ---- Social leads (FLOW-783) -----------------------------------------------------
+// ---- Social leads -----------------------------------------------------
 
 export { socialLeadSources };
 export const isSocialSource = (source: string): source is SocialLeadSource =>
@@ -321,7 +321,7 @@ export const socialLeadSchema = z.object({
   status: z.string(),
   closed: z.enum(closedValues),
   createdAt: timestamp,
-  // FLOW-783: a saved influencer with the same handle.
+  // A saved influencer with the same handle.
   influencer: z.object({ id, name: z.string() }).nullable(),
 });
 export type SocialLead = z.infer<typeof socialLeadSchema>;

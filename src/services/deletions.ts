@@ -9,7 +9,7 @@ import {
 import { id } from "../../shared/schema-primitives";
 import { request } from "./core";
 
-// Bulk delete and restore (FLOW-260): one batched request of at most 100 ids.
+// Bulk delete and restore: one batched request of at most 100 ids.
 export const deletionsApi = {
   remove: (entityType: DeletableEntity, ids: string[]) =>
     request(deleteResultSchema, `/api/deletions/${entityType}`, "POST", { ids }),
@@ -17,7 +17,7 @@ export const deletionsApi = {
     request(z.object({ restored: z.array(id) }), `/api/deletions/${entityType}/restore`, "POST", { ids }),
   // Settings › History (Admin).
   list: () => request(deletedRecordSchema.array(), "/api/deletions"),
-  // FLOW-400 / FLOW-475: Delete permanently (Admin), one record or all of them.
+  // Delete permanently (Admin), one record or all of them.
   purge: (entityType: DeletableEntity, ids: string[]) =>
     request(purgeResultSchema, `/api/deletions/${entityType}/purge`, "POST", { ids }),
   clear: () => request(clearResultSchema, "/api/deletions/clear", "POST", {}),

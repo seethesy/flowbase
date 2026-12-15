@@ -12,7 +12,7 @@ import { TimeTrackingSettings } from "../../staff/time-tracking";
 import { InviteUserCard, StaffAccessCard } from "../users";
 import { SubTabs } from "./sub-tabs";
 
-// Settings › Staff (FLOW-471), in three sub-tabs since FLOW-746, each its own
+// Settings › Staff, in three sub-tabs, each its own
 // page layout: People (Invite a user, the searchable Staff access table and
 // Time tracking; users.manage), Roles & access (Roles, Areas, Dashboard and
 // custom cards) and Navigation (which roles see each sidebar heading and tab),

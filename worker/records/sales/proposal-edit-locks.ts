@@ -6,7 +6,7 @@ import { proposalEditLocks, users } from "../../db/schema";
 import { ApiError } from "../../hono";
 import { findVisibleProposal } from "./proposals";
 
-// FLOW-401: one editor at a time per proposal. Opening the editor takes the lock
+// One editor at a time per proposal. Opening the editor takes the lock
 // (or renews it while the editor is open); someone else then sees who is editing
 // and can open read-only or take over after confirming. A lock not renewed for
 // EDIT_LOCK_SECONDS (a closed tab, a crash) is free. Saving still goes through

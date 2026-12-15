@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, text } from "./schema-primitives";
 
-// Staff skills (FLOW-805): what someone can do (bartending, forklift, food
+// Staff skills: what someone can do (bartending, forklift, food
 // handler…), apart from Positions, which are what someone is booked as. Skills
 // sit in categories; Admins manage both on Settings › Lists › Skills and add
 // skills to anyone (staff.skills.write). Archived skills stay on the people who
@@ -27,7 +27,7 @@ export const skillSchema = z.object({
 export type Skill = z.infer<typeof skillSchema>;
 
 // GET /api/skills: every category and skill (archived ones too, for the
-// greyed chips), and each position's suggested skills by its label (FLOW-806).
+// greyed chips), and each position's suggested skills by its label.
 export const skillCatalogSchema = z.object({
   categories: z.array(skillCategorySchema),
   skills: z.array(skillSchema),

@@ -9,7 +9,7 @@ import { consumableDraft } from "./inventory-item-input";
 import { FieldInput, UnitSelect, type ItemFieldsProps } from "./inventory-item-form-parts";
 
 // A supply, ingredient or bar item's purchasing, units, cost, vendor, par level
-// and storage (FLOW-317).
+// and storage.
 export function ItemConsumableSection({
   form,
   subtype,
@@ -25,9 +25,9 @@ export function ItemConsumableSection({
 }) {
   const { fields, set } = form;
   const isBar = subtype === "bar";
-  // Bar stock has no storage on screen (FLOW-291).
+  // Bar stock has no storage on screen.
   const storageSectionId = isBar ? "" : fields.storageSectionId;
-  // FLOW-81 AC2: flag a recipe unit this ingredient can't be converted to.
+  // Flag a recipe unit this ingredient can't be converted to.
   const conversionProblem = fields.recipeUnit
     ? recipeUnitProblem(
         { unit: fields.unit as Unit, consumable: consumableDraft(fields) },

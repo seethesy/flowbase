@@ -13,10 +13,10 @@ import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } f
 import { rich, type DocumentTemplate, type TemplateSummary } from "../../../shared/document-template";
 import type { StructuredContext } from "../../../shared/structured-document";
 
-// FLOW-515 (templates, their versions and the default per type) and FLOW-517
-// (a structured proposal generated from the default template and saved as a
+// Templates (their versions and the default per type) and
+// a structured proposal generated from the default template and saved as a
 // new version with its files and document), through the real API and database.
-// FLOW-643: picture links only for files on records the viewer can open.
+// Picture links only for files on records the viewer can open.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -75,8 +75,8 @@ const defaultProposal = async () => {
   return admin.send<DocumentTemplate>("GET", `/api/document-templates/${found.id}`);
 };
 
-describe("FLOW-515 document templates", () => {
-  it("seeds the base default proposal, BEO and invoice, blocks in order (AC1)", async () => {
+describe("document templates", () => {
+  it("seeds the base default proposal, BEO and invoice, blocks in order", async () => {
     const list = await templates();
     expect(list.filter((one) => one.isDefault).map((one) => one.documentType).sort()).toEqual(["beo", "invoice", "proposal"]);
     const base = await defaultProposal();
@@ -91,7 +91,7 @@ describe("FLOW-515 document templates", () => {
     expect((await templates()).length).toBe(list.length);
   });
 
-  it("publishes an edited draft as the next live version and keeps the previous one (AC2)", async () => {
+  it("publishes an edited draft as the next live version and keeps the previous one", async () => {
     const base = await defaultProposal();
     const blocks = [...base.draft.blocks, { id: "guests-note", kind: "locked", name: "Guests note", content: rich.doc(rich.p("For {guestCount} guests")) }];
     const saved = await admin.send<DocumentTemplate>("PUT", `/api/document-templates/${base.id}`, { name: base.name, content: { ...base.draft, blocks }, updatedAt: base.updatedAt });
@@ -109,7 +109,7 @@ describe("FLOW-515 document templates", () => {
     await admin.send("PUT", `/api/document-templates/${base.id}`, { name: "Again", content: base.draft, updatedAt: base.updatedAt }, 409);
   });
 
-  it("keeps company templates to the Admin (AC3); a salesperson reaches only their own", async () => {
+  it("keeps company templates to the Admin; a salesperson reaches only their own", async () => {
     const base = await defaultProposal();
     // Sam writes proposals: their list holds only their own templates, and a
     // company template isn't theirs to open or change.
@@ -133,7 +133,7 @@ describe("FLOW-515 document templates", () => {
     ] as const) expect((await kit.call(method, path, body)).status, `${method} ${path}`).toBe(403);
   });
 
-  it("keeps exactly one default per document type (AC5)", async () => {
+  it("keeps exactly one default per document type", async () => {
     const base = await defaultProposal();
     const second = await admin.send<DocumentTemplate>("POST", "/api/document-templates", { name: "Second proposal", documentType: "proposal", copyFrom: base.id }, 201);
     expect(second.isDefault).toBe(false);
@@ -147,7 +147,7 @@ describe("FLOW-515 document templates", () => {
     expect(list.find((one) => one.documentType === "beo")?.isDefault).toBe(true);
   });
 
-  it("rejects an unknown block kind, priced section and field token (AC6)", async () => {
+  it("rejects an unknown block kind, priced section and field token", async () => {
     const base = await defaultProposal();
     const save = (blocks: unknown[]) => admin.call("PUT", `/api/document-templates/${base.id}`, { name: base.name, content: { ...base.draft, blocks } });
     for (const blocks of [
@@ -163,7 +163,7 @@ describe("FLOW-515 document templates", () => {
   });
 });
 
-// --- FLOW-517 ------------------------------------------------------------------
+// --- Structured proposals from the default template ----------------------------
 
 const newEvent = async () => {
   const juniper = await sam.send<Client>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] }, 201);
@@ -179,8 +179,8 @@ const saveVersion = async (proposalId: string, document: StructuredContext["docu
   return sam.send<ProposalDetail>("POST", `/api/proposals/${proposalId}/versions/${ticket.versionId}/complete`);
 };
 
-describe("FLOW-517 structured proposals", () => {
-  it("New from template fills the fields from the event (AC1)", async () => {
+describe("structured proposals", () => {
+  it("New from template fills the fields from the event", async () => {
     await templates();
     const proposal = await newProposal(await newEvent());
     const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
@@ -190,7 +190,7 @@ describe("FLOW-517 structured proposals", () => {
     expect(fresh.document.templateVersion).toBe(1);
   });
 
-  it("saves as a new version with its files, keeps the earlier one and reports the template version (AC6, AC7 of FLOW-515)", async () => {
+  it("saves as a new version with its files, keeps the earlier one and reports the template version (of the template)", async () => {
     await templates();
     const proposal = await newProposal(await newEvent());
     const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
@@ -202,14 +202,14 @@ describe("FLOW-517 structured proposals", () => {
     expect(v1.docx).not.toBeNull();
     expect(v1.pdf).not.toBeNull();
 
-    // AC4: the custom section is stored as saved.
+    // The custom section is stored as saved.
     const reopened = await sam.send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
     expect(reopened.versionNumber).toBe(v1.number);
     expect(reopened.document.customSections).toEqual([
       { id: "trio", title: "String trio", content: rich.doc(rich.p("A trio plays during dinner.")), lines: [{ id: "l1", name: "String trio", amountCents: 120_000 }] },
     ]);
 
-    // The template moves on to v2; the saved version still reports v1 (FLOW-515 AC7).
+    // The template moves on to v2; the saved version still reports v1.
     const base = await defaultProposal();
     await admin.send("PUT", `/api/document-templates/${base.id}`, { name: base.name, content: { ...base.draft, blocks: base.draft.blocks.slice(1) } });
     await admin.send("POST", `/api/document-templates/${base.id}/publish`, {});
@@ -238,7 +238,7 @@ describe("FLOW-517 structured proposals", () => {
     expect((await sam.call("POST", `/api/proposals/${proposal.id}/versions`, { docx: files.docx, document: fresh.document })).status).toBe(400);
   });
 
-  it("refuses New from template to someone who can't upload versions (AC8)", async () => {
+  it("refuses New from template to someone who can't upload versions", async () => {
     await templates();
     const proposal = await newProposal(await newEvent());
     expect((await kit.call("POST", `/api/proposals/${proposal.id}/structured/new`, {})).status).toBe(403);
@@ -247,7 +247,7 @@ describe("FLOW-517 structured proposals", () => {
   });
 });
 
-// --- FLOW-643 ------------------------------------------------------------------
+// --- Template access -------------------------------------------------------------
 
 // A ready picture on a record, as the photo upload leaves it.
 const picture = async (recordType: string, recordId: string, group = "") => {
@@ -259,8 +259,8 @@ const picture = async (recordType: string, recordId: string, group = "") => {
 };
 const photosOf = (ids: string[]) => ids.map((attachmentId, index) => ({ id: `p${index}`, attachmentId, caption: "" }));
 
-describe("FLOW-643 picture links", () => {
-  it("links only pictures on records the viewer can open; the proposal still loads (AC1, AC2)", async () => {
+describe("picture links", () => {
+  it("links only pictures on records the viewer can open; the proposal still loads", async () => {
     await templates();
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -279,7 +279,7 @@ describe("FLOW-643 picture links", () => {
     expect(Object.keys(asAdmin.pictures).sort()).toEqual([own, foreign].sort());
   });
 
-  it("keeps the template's logo for everyone who can open the document (AC2, template)", async () => {
+  it("keeps the template's logo for everyone who can open the document (template)", async () => {
     const base = await defaultProposal();
     const logo = await picture("document", base.id, "template");
     await admin.send("PUT", `/api/document-templates/${base.id}`, { name: base.name, content: { ...base.draft, style: { ...base.draft.style, logo: { attachmentId: logo, fileName: "logo.png" } } } });
@@ -290,7 +290,7 @@ describe("FLOW-643 picture links", () => {
     expect(Object.keys(fresh.pictures)).toEqual([logo]);
   });
 
-  it("checks each parent record once, not each picture (AC3)", async () => {
+  it("checks each parent record once, not each picture", async () => {
     const event = await newEvent();
     let queries = 0;
     const counting = postgres(url, { max: 1, debug: () => { queries += 1; } });
@@ -317,7 +317,7 @@ describe("FLOW-643 picture links", () => {
   });
 });
 
-// --- FLOW-819 ------------------------------------------------------------------
+// --- Personal templates ----------------------------------------------------------
 
 const copyOf = (who: typeof sam, id: string, name: string) => who.send<DocumentTemplate>("POST", `/api/document-templates/${id}/copy`, { name }, 201);
 const logoStyle = async (base: DocumentTemplate, recordId: string) => {
@@ -325,8 +325,8 @@ const logoStyle = async (base: DocumentTemplate, recordId: string) => {
   return { ...base.draft.style, logo: { attachmentId: logo, fileName: "logo.png" } };
 };
 
-describe("FLOW-819 personal proposal templates", () => {
-  it("AC1: a salesperson copies the default, removes a block, edits locked text, publishes it and starts a proposal from it", async () => {
+describe("personal proposal templates", () => {
+  it("a salesperson copies the default, removes a block, edits locked text, publishes it and starts a proposal from it", async () => {
     const base = await defaultProposal();
     const copy = await copyOf(sam, base.id, "Sam's proposal");
     expect(copy).toMatchObject({ owner: { id: people.sam }, styleFrom: { id: base.id, name: "Base default proposal" }, canEdit: true, isDefault: false });
@@ -352,7 +352,7 @@ describe("FLOW-819 personal proposal templates", () => {
     expect(JSON.stringify(audits.find((row) => row.action === "create")?.changes)).toContain(base.id);
   });
 
-  it("AC2: a copy's style can't be changed; it stays the company template's", async () => {
+  it("a copy's style can't be changed; it stays the company template's", async () => {
     const base = await defaultProposal();
     const copy = await copyOf(sam, base.id, "Sam's proposal");
     const saved = await sam.send<DocumentTemplate>("PUT", `/api/document-templates/${copy.id}`, {
@@ -363,7 +363,7 @@ describe("FLOW-819 personal proposal templates", () => {
     expect(published.draft.style).toEqual(base.draft.style);
   });
 
-  it("AC3: a new company style reaches each copy as a new version; proposal versions keep theirs; an archived source's copies keep its last style", async () => {
+  it("a new company style reaches each copy as a new version; proposal versions keep theirs; an archived source's copies keep its last style", async () => {
     const base = await defaultProposal();
     const copy = await copyOf(sam, base.id, "Sam's proposal");
     const blocks = copy.draft.blocks.slice(1);
@@ -398,7 +398,7 @@ describe("FLOW-819 personal proposal templates", () => {
     expect(republished.draft.style.logo).toEqual(style.logo);
   });
 
-  it("AC4: another salesperson doesn't see the copy (404) or start from it", async () => {
+  it("another salesperson doesn't see the copy (404) or start from it", async () => {
     const base = await defaultProposal();
     const copy = await copyOf(sam, base.id, "Sam's proposal");
     await sam.send("POST", `/api/document-templates/${copy.id}/publish`, {});
@@ -419,7 +419,7 @@ describe("FLOW-819 personal proposal templates", () => {
     expect((await sam.call("POST", `/api/document-templates/${copy.id}/archive`, {})).status).toBe(204);
   });
 
-  it("AC5: the Admin sees everyone's copies and Make company template gives a restylable company template; the copy stays Sam's", async () => {
+  it("the Admin sees everyone's copies and Make company template gives a restylable company template; the copy stays Sam's", async () => {
     const base = await defaultProposal();
     const copy = await copyOf(sam, base.id, "Sam's proposal");
     await sam.send("POST", `/api/document-templates/${copy.id}/publish`, {});
@@ -444,7 +444,7 @@ describe("FLOW-819 personal proposal templates", () => {
     expect(choices.find((one) => one.id === made.id)?.group).toBe("company");
   });
 
-  it("AC6: no one makes personal BEO or invoice templates", async () => {
+  it("no one makes personal BEO or invoice templates", async () => {
     const list = await templates();
     for (const type of ["beo", "invoice"]) {
       const template = list.find((one) => one.documentType === type && one.isDefault)!;

@@ -39,7 +39,7 @@ import { findVisibleEvent, lockVisibleEvent, visibleEvents } from "../events/eve
 import { evaluateItem } from "../events/holds";
 import { lockItemRow } from "./inventory-common";
 
-// Consumable allocation and projected stock (FLOW-85, ADR-12). What each event
+// Consumable allocation and projected stock (ADR-12). What each event
 // needs of a consumable is stored as requirements; the allocation job turns the
 // requirements of events at Closed or later into allocations in booking order,
 // stores each event's shortage and order-by date, and runs in the background so a
@@ -49,9 +49,9 @@ import { lockItemRow } from "./inventory-common";
 
 export const RECOMPUTE_JOB = "allocation.recompute";
 
-// Orders on their way (FLOW-87 AC2): what is still to arrive on each recorded
+// Orders on their way: what is still to arrive on each recorded
 // vendor order that isn't received or cancelled, converted from purchase units to
-// the item's stock unit and counted from the order's expected delivery date (AC4's
+// the item's stock unit and counted from the order's expected delivery date (the
 // date rule is in shared/allocation.ts).
 export type OnOrderSource = (db: DbLike, itemId: string) => Promise<OnOrder[]>;
 export const vendorOrdersOnOrder: OnOrderSource = async (db, itemId) => {
@@ -94,7 +94,7 @@ let onOrderSource: OnOrderSource = vendorOrdersOnOrder;
 export const registerOnOrderSource = (source: OnOrderSource) => {
   onOrderSource = source;
 };
-// What is on order for an item, with when each order is due (FLOW-487 reads it
+// What is on order for an item, with when each order is due (the Drinks card reads it
 // for a Drinks item's projected stock).
 export const onOrderFor = (tx: DbLike, itemId: string) => onOrderSource(tx, itemId);
 
@@ -137,7 +137,7 @@ export async function requestEventRecompute(tx: DbLike, eventId: string) {
   ]);
   for (const itemId of new Set([...lines, ...results].map((row) => row.itemId)))
     await requestRecompute(tx, itemId);
-  // Bar tier lines (FLOW-170) recompute their whole pool.
+  // Bar tier lines recompute their whole pool.
   const tiers = await tx
     .selectDistinct({ category: eventBarTiers.category, tier: eventBarTiers.tier })
     .from(eventBarTiers)
@@ -153,7 +153,7 @@ export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()
     .select({ subtype: allInventoryItems.subtype, category: allInventoryItems.category, tier: allInventoryItems.tier })
     .from(allInventoryItems)
     .where(eq(allInventoryItems.id, itemId));
-  // A bar item with a tier is allocated with the rest of its tier (FLOW-170).
+  // A bar item with a tier is allocated with the rest of its tier.
   if (pool?.subtype === "bar" && isBarTier(pool.tier))
     return recomputeBarPool(tx, pool.category, pool.tier, now);
   const item = await lockItemRow(tx, itemId);
@@ -253,7 +253,7 @@ export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()
     );
 }
 
-// --- Bar tier pools (FLOW-170) -------------------------------------------------
+// --- Bar tier pools -------------------------------------------------
 
 export const BAR_RECOMPUTE_JOB = "allocation.recompute_bar";
 type Tier = (typeof eventBarTiers.$inferSelect)["tier"];
@@ -287,7 +287,7 @@ export async function requestBarRecompute(tx: DbLike, category: string, tier: st
 // the pool's items in id order so pool recomputes run one at a time.
 export async function recomputeBarPool(tx: DbLike, category: string, tier: string, now = new Date()) {
   if (!isBarTier(tier)) return;
-  // Only bar items are in a pool, and they live in their own table (FLOW-289).
+  // Only bar items are in a pool, and they live in their own table.
   const inPool = and(
     eq(barInventoryItems.kind, "consumable"),
     eq(barInventoryItems.subtype, "bar"),
@@ -295,7 +295,7 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
     eq(barInventoryItems.tier, tier),
     isNull(barInventoryItems.archivedAt),
   );
-  // Bar items live in their own table (FLOW-289); the view can't be locked.
+  // Bar items live in their own table; the view can't be locked.
   await tx.select({ id: barInventoryItems.id }).from(barInventoryItems)
     .where(and(eq(barInventoryItems.category, category), eq(barInventoryItems.tier, tier),
       isNull(barInventoryItems.archivedAt)))
@@ -458,7 +458,7 @@ const payloadItemId = (payload: unknown, key: "itemId" | "entityId") => {
 };
 
 // The allocation job and the stock subscriber. Stock changes re-evaluate a
-// rental's conflicts (FLOW-77) and recompute a consumable's allocations (FLOW-85);
+// rental's conflicts and recompute a consumable's allocations;
 // an item with no holds, conflicts or requirements costs one cheap check.
 export function registerInventoryPlanning(registry: JobRegistry) {
   registry.register(RECOMPUTE_JOB, async (job, { db }) => {
@@ -627,7 +627,7 @@ export async function setManualRequirements(
   return listRequirements(db, actor, eventId);
 }
 
-// Who gets the item, in booking order, and who is short (AC1/AC2).
+// Who gets the item, in booking order, and who is short.
 export async function itemAllocations(
   db: Db,
   actor: Actor,

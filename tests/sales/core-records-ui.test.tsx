@@ -62,7 +62,7 @@ it("lists clients from the API and hides contact details it isn't given", async 
   const searches: string[] = [];
   mockApi({
     "GET /api/clients": (_init, url) => {
-      // The search runs on the server (FLOW-179); stand in for it here.
+      // The search runs on the server; stand in for it here.
       const search = url?.searchParams.get("search") ?? "";
       searches.push(search);
       const clients = [
@@ -130,7 +130,7 @@ it("shows the API's message and reference when the list can't load", async () =>
 it("warns about a possible duplicate and creates the client only when confirmed", async () => {
   const posts: unknown[] = [];
   mockApi({
-    // FLOW-811: New client offers the Salespeople picker.
+    // New client offers the Salespeople picker.
     "GET /api/leads/owners": () => Response.json([]),
     "POST /api/clients": (init) => {
       const body = bodyOf(init);
@@ -216,9 +216,9 @@ it("leaves hidden contact details out of an edit so the API keeps them", async (
   expect(sent?.contacts[0]).not.toHaveProperty("phone");
 });
 
-// FLOW-693: the New event form asks only for Title, Date and Start time; the
+// The New event form asks only for Title, Date and Start time; the
 // rest is optional and a new event starts Closed.
-it("creates a Closed event from just a title, date, time and client (FLOW-693 AC1, AC2)", async () => {
+it("creates a Closed event from just a title, date, time and client", async () => {
   let sent: Record<string, unknown> | undefined;
   mockApi({
     "GET /api/clients": () => Response.json([client()]),
@@ -231,7 +231,7 @@ it("creates a Closed event from just a title, date, time and client (FLOW-693 AC
   const user = userEvent.setup();
   mount(<EventForm onClose={() => {}} onSaved={() => {}} />);
   const dialog = screen.getByRole("dialog");
-  // AC1: exactly these fields, no status, point of contact or event details.
+  // Exactly these fields, no status, point of contact or event details.
   expect(within(dialog).getByRole("textbox", { name: "Title" })).toBeInTheDocument();
   expect(within(dialog).getByLabelText("Date")).toBeInTheDocument();
   expect(within(dialog).getByRole("group", { name: "Start time" })).toBeInTheDocument();
@@ -241,7 +241,7 @@ it("creates a Closed event from just a title, date, time and client (FLOW-693 AC
   expect(within(dialog).getByRole("combobox", { name: "Address" })).toBeInTheDocument();
   for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Event type", "Guest count", "Areas"])
     expect(within(dialog).queryByLabelText(gone)).not.toBeInTheDocument();
-  // FLOW-739 AC2: nothing red on open; the count shows after the first Create event.
+  // Nothing red on open; the count shows after the first Create event.
   expect(within(dialog).queryByText("Fill in 3 required fields")).not.toBeInTheDocument();
 
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Fall gala");
@@ -264,7 +264,7 @@ it("creates a Closed event from just a title, date, time and client (FLOW-693 AC
   expect(sent).not.toHaveProperty("areas");
 });
 
-it("marks each empty required field, shows the banner, creates nothing and focuses Title (FLOW-693 AC3)", async () => {
+it("marks each empty required field, shows the banner, creates nothing and focuses Title", async () => {
   const create = vi.fn(() => new Response(null, { status: 500 }));
   mockApi({
     "GET /api/clients": () => Response.json([client()]),
@@ -288,7 +288,7 @@ it("marks each empty required field, shows the banner, creates nothing and focus
   expect(create).not.toHaveBeenCalled();
 });
 
-// FLOW-186: a save made from a stale copy is refused (409 STALE); the form says
+// A save made from a stale copy is refused (409 STALE); the form says
 // so and shows the current version, and the next save carries that version.
 const later = "2026-10-22T10:30:00.000Z";
 const stale = () =>
@@ -303,7 +303,7 @@ const stale = () =>
     { status: 409 },
   );
 
-it("reports a stale client save and loads the current version (FLOW-186 AC2)", async () => {
+it("reports a stale client save and loads the current version", async () => {
   const current = client({
     name: "Juniper Holdings",
     updatedAt: later,
@@ -352,7 +352,7 @@ it("reports a stale client save and loads the current version (FLOW-186 AC2)", a
   expect(puts[1].contacts).toHaveLength(2);
 });
 
-it("reports a stale venue save and loads the current version (FLOW-186 AC2)", async () => {
+it("reports a stale venue save and loads the current version", async () => {
   const venue = (overrides: Partial<Venue> = {}): Venue => ({
     id: "d0000000-0000-4000-8000-000000000001",
     name: "The Glasshouse",

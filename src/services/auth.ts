@@ -56,7 +56,7 @@ export function configureAuthRequest(
   };
 }
 
-// FLOW-669: this tab's random id, sent with every API request; the Worker hands
+// This tab's random id, sent with every API request; the Worker hands
 // it on in a write's "changed" ping, so this tab skips refetching its own change
 // (src/app/liveUpdates.ts). It names the tab, nothing about the person.
 export const CLIENT_ID: string =

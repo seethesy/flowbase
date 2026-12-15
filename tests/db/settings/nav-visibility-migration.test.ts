@@ -48,9 +48,9 @@ async function upgradeFrom<T = undefined>(tagEnd: string, seed: (client: Sql) =>
   }
 }
 
-// FLOW-328 AC4: Sales › Leads and Sales › Proposals moved to the new Leads
-// heading, and each role keeps what the Admin hid (FLOW-284). Later moves
-// (FLOW-339/342, FLOW-340) run in the same upgrade.
+// Sales › Leads and Sales › Proposals moved to the new Leads
+// heading, and each role keeps what the Admin hid. Later moves
+// run in the same upgrade.
 it("moves each role's hidden Sales tabs to the Leads heading", async () => {
   const { hidden } = await upgradeFrom("_flow_328_leads_heading_visibility", (client) => client`insert into role_nav_hidden (role, hidden) values
       ('salesperson', '["sales.proposals", "sales.sales-tracker"]'::jsonb),
@@ -59,12 +59,12 @@ it("moves each role's hidden Sales tabs to the Leads heading", async () => {
       ('technical', '["events.beos"]'::jsonb),
       ('sales_manager', '["reports.time-tracking", "reports.operational-reports"]'::jsonb),
       ('part_time_staff', '["reports.time-tracking", "sales.clients"]'::jsonb)`);
-  // FLOW-752's Marketing keys (checked below) are left out here.
+  // The Marketing keys (checked below) are left out here.
   const moved = Object.fromEntries(Object.entries(hidden)
     .map(([role, keys]) => [role, keys.filter((key) => !marketingTabsHiddenByDefault.includes(key))])
     .filter(([, keys]) => keys.length));
   expect(moved).toEqual({
-    // FLOW-340: Clients and Venues became Network, the Sales tracker Analytics.
+    // Clients and Venues became Network, the Sales tracker Analytics.
     kitchen_lead: ["leads.overview", "sales.network"],
     part_time_staff: ["sales.network"],
     sales_manager: ["sales.time-tracking"],
@@ -75,7 +75,7 @@ it("moves each role's hidden Sales tabs to the Leads heading", async () => {
   });
 }, 30_000);
 
-// FLOW-752: the Marketing tabs that hold only notes start hidden for every
+// The Marketing tabs that hold only notes start hidden for every
 // role, built-in or custom, with or without a list; nothing a role hid is lost.
 it("hides the empty Marketing tabs for every role", async () => {
   const { hidden } = await upgradeFrom("_flow_752_marketing_tabs_hidden", async (client) => {
@@ -85,7 +85,7 @@ it("hides the empty Marketing tabs for every role", async () => {
       ('marketing', '["sales"]'::jsonb)`;
   });
   const marketing = [...marketingTabsHiddenByDefault].sort();
-  // FLOW-779 (a later migration) took Movies and Other Events off every list.
+  // A later migration took Movies and Other Events off every list.
   expect(marketing).toEqual(["marketing.seo", "marketing.socials", "marketing.website"]);
   expect(Object.keys(hidden).sort()).toEqual(["admin", "event_host", "kitchen_lead", "kitchen_staff", "marketing", "part_time_staff",
     "sales_manager", "salesperson", "staff", "technical"]);
@@ -94,10 +94,10 @@ it("hides the empty Marketing tabs for every role", async () => {
   for (const role of ["admin", "event_host", "kitchen_staff", "salesperson"]) expect(hidden[role], role).toEqual(marketing);
 }, 30_000);
 
-// FLOW-779: Movies and Other Events become one Events tab. Both Notes texts move
+// Movies and Other Events become one Events tab. Both Notes texts move
 // into the Events note, Movies first, each under a line naming its tab; the old
 // keys leave every role's list (Events starts visible) and Photos becomes
-// Content. FLOW-752 (applied before) already gave every role a list.
+// Content. An earlier migration already gave every role a list.
 it("moves the Movies and Other Events notes into Events and renames the tabs", async () => {
   const { hidden, read } = await upgradeFrom("_flow_779_area_note_keys", async (client) => {
     await client`insert into area_notes (key, body, updated_at) values

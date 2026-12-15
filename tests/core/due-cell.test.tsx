@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import { DueCell, isOverdue } from "../../src/components/shared";
 import { FieldValue } from "../../src/components/layout-fields";
 
-// FLOW-750: an open task past its due says Overdue, wherever tasks are listed.
-describe("overdue due cells (FLOW-750)", () => {
+// An open task past its due says Overdue, wherever tasks are listed.
+describe("overdue due cells", () => {
   const now = new Date("2026-12-08T17:00:00.000Z");
   it("is overdue only when not done and the due time has passed", () => {
     expect(isOverdue("todo", "2026-12-06T17:00:00.000Z", now)).toBe(true);

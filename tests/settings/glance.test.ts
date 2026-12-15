@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { glanceFields, glanceFieldsSchema } from "../../shared/glance";
 
-describe("At a glance (FLOW-600)", () => {
+describe("At a glance", () => {
   it("starts the Event page with its six facts", () => {
     expect(glanceFields("events")).toEqual(["staff", "readiness"]);
   });

@@ -86,15 +86,15 @@ import { findVenue, venueAreaNames } from "../sales/venues";
 import { notDeleted } from "../settings/deleted";
 import { archiveSalesRecords } from "./internal-events";
 
-// Events (FLOW-55), the record everything else attaches to. A salesperson sees the
-// events assigned to them; other staff see events they lead or assist (F-01-03) and
-// events with a shift they are assigned to (FLOW-140).
+// Events, the record everything else attaches to. A salesperson sees the
+// events assigned to them; other staff see events they lead or assist and
+// events with a shift they are assigned to.
 type EventRow = typeof events.$inferSelect;
 type EventInput = z.output<typeof eventInputSchema>;
 
-// FLOW-399: the records the Events heading lists: Negotiation onward, plus Lost
+// The records the Events heading lists: Negotiation onward, plus Lost
 // records that weren't lost as leads. A record lost from a lead stage (Inquiry
-// to P Sent), or a lead that came over Lost (FLOW-375 migration: no from
+// to P Sent), or a lead that came over Lost (migration: no from
 // status), is never an event; a Lost record with no such move (lost after
 // Negotiation, or recorded Lost without a history) is.
 export function inEventsHeading(): SQL {
@@ -110,7 +110,7 @@ export function inEventsHeading(): SQL {
 export function visibleEvents(actor: Actor): SQL | undefined {
   const scope = eventScope(actor);
   if (scope === "all") return undefined;
-  // FLOW-793: any of the event's salespeople sees it.
+  // Any of the event's salespeople sees it.
   if (scope === "own") return or(eq(events.assignedSalespersonId, actor.userId), hasSalesperson(actor.userId));
   return or(
     eq(events.productionLeadId, actor.userId),
@@ -168,7 +168,7 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       .from(eventAreas)
       .where(and(inArray(eventAreas.eventId, ids), isNull(eventAreas.archivedAt)))
       .orderBy(asc(eventAreas.sortOrder)),
-    // FLOW-793: every salesperson, in order.
+    // Every salesperson, in order.
     salespeopleOf(db, ids),
   ]);
   const clientById = indexBy(clientNames, (client) => client.id);
@@ -209,12 +209,11 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       paymentMethod: row.paymentMethod,
       status: row.status,
       internal: row.internal,
-      // FLOW-790
       marketing: row.marketing,
       posterAttachmentId: row.posterAttachmentId,
       bookedAt: row.bookedAt?.toISOString() ?? null,
       planningStaleAt: row.planningStaleAt?.toISOString() ?? null,
-      // FLOW-375: the record's lead details (contact details stay on the lead
+      // The record's lead details (contact details stay on the lead
       // view, GET /api/leads/<id>, which applies their visibility rule).
       dateTbd: row.dateTbd,
       source: row.source,
@@ -239,15 +238,15 @@ export async function listEvents(
     // New York dates, inclusive.
     from?: string;
     to?: string;
-    // FLOW-703: what the events table shows: title, client, venue, address,
-    // owner or status label (FLOW-179 matched title, client and venue).
+    // What the events table shows: title, client, venue, address,
+    // owner or status label (matched title, client and venue).
     search?: string;
     // Any of these statuses (one label can cover several).
     statuses?: EventStatus[];
-    // Sales › Past Events (FLOW-340 A2): dated before today in New York and
+    // Sales › Past Events: dated before today in New York and
     // reached Closed (past) or never did / Lost (lost), newest first.
     period?: EventPeriod;
-    // FLOW-399: the Events heading's lists show Negotiation onward only, and a
+    // The Events heading's lists show Negotiation onward only, and a
     // Lost record only when it had reached Negotiation before it was lost.
     heading?: "events";
   },
@@ -262,7 +261,7 @@ export async function listEvents(
   );
   const search = filter.search?.trim();
   const statusesFound = search ? labelMatches(eventStatusLabels, search) : [];
-  // FLOW-775: an internal event's own words (Scheduled, Done, Canceled).
+  // An internal event's own words (Scheduled, Done, Canceled).
   const internalFound = search ? labelMatches(internalStatusLabels, search) : [];
   const rows = await db
     .select()
@@ -283,7 +282,7 @@ export async function listEvents(
         filter.to
           ? lt(events.startsAt, businessTimeToUtc(addLocalDays(filter.to, 1), "00:00"))
           : undefined,
-        // FLOW-775: Sales › Past and Lost events leave internal events out.
+        // Sales › Past and Lost events leave internal events out.
         filter.period ? eq(events.internal, false) : undefined,
         filter.period
           ? and(lt(events.startsAt, businessTimeToUtc(utcToBusinessTime(new Date()).date, "00:00")),
@@ -297,7 +296,7 @@ export async function listEvents(
               contains(events.address, search),
               sql`exists (select 1 from ${clients} where ${clients.id} = ${events.clientId} and ${contains(clients.name, search)})`,
               sql`exists (select 1 from ${venues} where ${venues.id} = ${events.venueId} and ${contains(venues.name, search)})`,
-              // FLOW-793: any salesperson's name.
+              // Any salesperson's name.
               salespersonNamed((name) => contains(name, search)),
               statusesFound.length ? and(eq(events.internal, false), inArray(events.status, statusesFound)) : undefined,
               internalFound.length ? and(eq(events.internal, true), inArray(events.status, internalFound)) : undefined,
@@ -311,7 +310,7 @@ export async function listEvents(
   return paging.page(rows, (kept) => toEvents(db, kept));
 }
 
-// The row carries its salespeople's ids too (FLOW-793), so a visibility rule
+// The row carries its salespeople's ids too, so a visibility rule
 // on the row (canSeePayments) counts every salesperson.
 export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   const [row] = await db
@@ -327,7 +326,7 @@ export async function getEvent(db: Db, actor: Actor, id: string) {
   return event;
 }
 
-// The event as an audit snapshot (FLOW-161). Areas are compared by name because
+// The event as an audit snapshot. Areas are compared by name because
 // saving the form replaces their rows; startsAt/endsAt repeat date and times.
 export async function eventSnapshot(db: DbLike, id: string) {
   const [row] = await db.select().from(events).where(eq(events.id, id));
@@ -347,8 +346,8 @@ export async function eventHistory(db: DbLike, actor: Actor, id: string, page: P
   return listHistoryPage(db, "event", id, (changes) => changes, page);
 }
 
-// The Notes card's History (FLOW-813): only the event's audit rows that
-// changed its notes, grouped into sittings like a notes doc's (FLOW-812).
+// The Notes card's History: only the event's audit rows that
+// changed its notes, grouped into sittings like a notes doc's.
 const notesSource = (id: string): VersionSource => ({ entityType: "event", entityId: id, field: "eventNotes", fieldOnly: true, restoredKey: "notesRestoredFrom" });
 
 export async function eventNotesHistory(db: DbLike, actor: Actor, id: string, cursor?: string): Promise<Page<VersionEntry>> {
@@ -382,35 +381,35 @@ export async function restoreEventNotes(db: Db, actor: Actor, id: string, versio
   return getEvent(db, actor, id);
 }
 
-// Hub sections whose module exists (FLOW-57), in display order. Each module ticket
+// Hub sections whose module exists, in display order. Each module ticket
 // adds its section here: booking and payments, BEO, pull list, timeline and
 // trucks.
 const builtSections: HubSection[] = [
   "details",
   "client",
-  // Proposals and their versions (FLOW-122/123), for those who read proposals.
+  // Proposals and their versions, for those who read proposals.
   "proposal",
-  // Equipment holds, conflicts and consumable needs (FLOW-76/77/85).
+  // Equipment holds, conflicts and consumable needs.
   "inventory",
-  // The event's tasks and its task templates (FLOW-59/62). Everyone reads tasks;
+  // The event's tasks and its task templates. Everyone reads tasks;
   // the list itself keeps part-time staff to their own.
   "tasks",
   "production",
   "staff",
-  // The event timeline and production schedule (FLOW-126).
+  // The event timeline and production schedule.
   "timeline",
-  // The pull list and the kitchen menu (FLOW-134/137). FLOW-606: no Planning section.
+  // The pull list and the kitchen menu. No Planning section.
   "pull_list",
   "trucks",
   "kitchen_menu",
-  // Post-event closeout and returns (FLOW-157).
+  // Post-event closeout and returns.
   "closeout",
-  // The banquet event order (FLOW-143, 144, 148).
+  // The banquet event order (144, 148).
   "beo",
-  // The payment schedule and log (FLOW-131), for FT+ users who may see financials.
+  // The payment schedule and log, for FT+ users who may see financials.
   "payments",
   "files",
-  // The event's change history (FLOW-166, from FLOW-161's audit rows).
+  // The event's change history (from the audit rows).
   "history",
 ];
 
@@ -435,7 +434,7 @@ export async function getEventHub(
     client,
     sections: builtSections.filter(
       (section) =>
-        // FLOW-775: an internal event has no client, proposals or payments.
+        // An internal event has no client, proposals or payments.
         !(event.internal && (section === "client" || section === "proposal" || section === "payments")) &&
         (section !== "client" || client !== null) &&
         (section !== "proposal" || can(actor, "proposals.read")) &&
@@ -457,9 +456,9 @@ async function resolveReferences(
   input: EventInput,
   current?: EventRow,
 ) {
-  // Locked for share (FLOW-199): the client can't be reassigned away from the
+  // Locked for share: the client can't be reassigned away from the
   // actor between this check and the event's commit.
-  // The client is optional (FLOW-370); with none there is no point of contact.
+  // The client is optional; with none there is no point of contact.
   const client = input.clientId
     ? await findVisibleClient(db, actor, input.clientId, "share").catch(() => {
         throw new ApiError(400, "INVALID_REQUEST", "Choose a client you can see.");
@@ -497,7 +496,7 @@ async function resolveReferences(
     (venue && venueChanged
       ? (await venueAreaNames(db, venue.id)).map((area) => area.name)
       : undefined);
-  // FLOW-793: the salespeople, in order. Managers whose scope is every event
+  // The salespeople, in order. Managers whose scope is every event
   // set the list (`salespeopleIds`, or `assignedSalespersonId` alone as a list
   // of one); omitted keeps the saved list, and a new event takes its client's
   // salesperson. Anyone else keeps the saved list, and starts a new event as
@@ -517,7 +516,7 @@ async function resolveReferences(
   };
 }
 
-// FLOW-775: an internal event is Scheduled, Done or Canceled and has no client.
+// An internal event is Scheduled, Done or Canceled and has no client.
 const internalStatusMessage = "An internal event can only be Scheduled, Done or Canceled.";
 function refuseInternalInput(input: Pick<EventInput, "clientId" | "pocContactId">) {
   if (input.clientId || input.pocContactId)
@@ -536,16 +535,16 @@ const eventValues = (input: EventInput, actor: Actor) => ({
   guestCount: input.guestCount,
   servingsCount: input.servingsCount,
   dressCode: input.dressCode,
-  // FLOW-434: omitted keeps the saved note.
+  // Omitted keeps the saved note.
   ...(input.timeNote !== undefined && { timeNote: input.timeNote }),
   arrivesAt: input.arrivalTime
     ? businessInstant(input.date, input.arrivalTime)
     : null,
-  // FLOW-678: omitted keeps the saved notes.
+  // Omitted keeps the saved notes.
   ...(input.eventNotes !== undefined && { eventNotes: input.eventNotes }),
-  // FLOW-418: omitted keeps the saved method.
+  // Omitted keeps the saved method.
   ...(input.paymentMethod !== undefined && { paymentMethod: input.paymentMethod }),
-  // FLOW-790: omitted keeps "Show on Marketing › Events".
+  // Omitted keeps "Show on Marketing › Events".
   ...(input.marketing !== undefined && { marketing: input.marketing }),
   // Status is set on create and then only by the status changes below.
   updatedBy: actor.userId,
@@ -574,7 +573,7 @@ export async function insertEvent(
 ): Promise<string> {
   const internal = input.internal ?? false;
   if (internal) refuseInternalInput(input);
-  // FLOW-775: an internal event starts at Scheduled (stored as Closed) unless it
+  // An internal event starts at Scheduled (stored as Closed) unless it
   // is made Done or Canceled; the default Inquiry is not one of its statuses.
   const status = internal ? internalStatusFor(input.status) : input.status;
   const resolved = await resolveReferences(tx, actor, input);
@@ -608,12 +607,12 @@ export async function insertEvent(
     after: await eventSnapshot(tx, row.id),
   });
   await emitDomainEvent(tx, { name: "event.created", entityId: row.id });
-  // FLOW-398: created at P Creation, it starts with its proposal.
+  // Created at P Creation, it starts with its proposal.
   if (status === "p_creation") {
     const { startProposalAtPCreation } = await import("../sales/proposals");
     await startProposalAtPCreation(tx, actor, row.id);
   }
-  // FLOW-775: an internal event reaching Done makes no client or invoice.
+  // An internal event reaching Done makes no client or invoice.
   if (status === "finished" && !internal) {
     const { ensureFinishedClient } = await import("../leads/client-link");
     await ensureFinishedClient(tx, actor, row.id);
@@ -631,8 +630,8 @@ export async function createEvent(
 ): Promise<FlowEvent> {
   const id = await db.transaction(async (tx) => {
     const id = await insertEvent(tx, actor, input);
-    // FLOW-693: an event made Closed from New event is booked: its preparation
-    // steps run once, as a change to Closed does (FLOW-606). Imports and the
+    // An event made Closed from New event is booked: its preparation
+    // steps run once, as a change to Closed does. Imports and the
     // Schedule's + Add event don't run them.
     if (options.book && input.status === "closed") {
       const { startEventPreparation } = await import("./planning");
@@ -653,10 +652,10 @@ export async function updateEvent(
   let archived: InternalArchive | undefined;
   await db.transaction(async (tx) => {
     // Authorized and version-checked against the current row, locked until this
-    // save commits (FLOW-199, FLOW-186).
+    // save commits.
     const current = await lockVisibleEvent(tx, actor, id);
     requireVersion(current.updatedAt, input.updatedAt, "event");
-    // FLOW-775: an internal event has no client. The save that turns Internal
+    // An internal event has no client. The save that turns Internal
     // on clears it; once internal, naming one is refused.
     const internal = input.internal ?? current.internal;
     if (internal && current.internal) refuseInternalInput(input);
@@ -670,7 +669,7 @@ export async function updateEvent(
         ...values,
         internal,
         address: resolved.address,
-        // FLOW-375: a record with no date yet keeps that until its date or start
+        // A record with no date yet keeps that until its date or start
         // time is changed.
         dateTbd: current.dateTbd && new Date(values.startsAt).getTime() === current.startsAt.getTime(),
       })
@@ -701,7 +700,7 @@ export async function updateEvent(
     if (causes.length) await markPlanningStale(tx, actor, id, causes.join(", "));
     // A new date, venue buffer or guest count moves holds and per-guest needs.
     await syncEventHolds(tx, id);
-    // FLOW-487: the Drinks card's quantities follow the guest count (except
+    // The Drinks card's quantities follow the guest count (except
     // those changed by hand).
     if (current.guestCount !== input.guestCount || current.servingsCount !== input.servingsCount) {
       const [fresh] = await tx.select().from(events).where(eq(events.id, id));
@@ -713,7 +712,7 @@ export async function updateEvent(
   return archived ? { ...event, internalArchived: archived } : event;
 }
 
-// FLOW-790: the event's current poster: one of its own ready file attachments
+// The event's current poster: one of its own ready file attachments
 // (an image or a PDF), or null to show none. Earlier posters stay in Files.
 export async function setEventPoster(db: Db, actor: Actor, id: string, attachmentId: string | null): Promise<FlowEvent> {
   await db.transaction(async (tx) => {
@@ -735,7 +734,7 @@ export async function setEventPoster(db: Db, actor: Actor, id: string, attachmen
   return getEvent(db, actor, id);
 }
 
-// FLOW-775: turning Internal on (Art's choice: allowed, after the app's
+// Turning Internal on (allowed, after the app's
 // confirm). Inside the caller's transaction, with the event locked and its
 // internal flag already set: its proposals, invoice, payment schedule and
 // payments are archived (each with an audit row) and the event's History says
@@ -746,7 +745,7 @@ export async function makeInternal(tx: DbLike, actor: Actor, id: string) {
   return { archived, text: internalArchiveText(archived) };
 }
 
-// FLOW-775: after Internal is turned on, the status moves to the nearest
+// After Internal is turned on, the status moves to the nearest
 // internal one (anything before Closed is Scheduled, Finished Done, Lost Canceled).
 export async function moveToInternalStatus(tx: DbLike, actor: Actor, id: string) {
   const current = await lockEvent(tx, id);
@@ -776,7 +775,7 @@ export async function setEventArchived(
   return getEvent(db, actor, id);
 }
 
-// Status changes (FLOW-56). Every change, automatic or manual, records who, when and
+// Status changes. Every change, automatic or manual, records who, when and
 // why in event_status_history, writes the audit row and emits exactly one domain
 // event, event.<new status>, all in one transaction.
 async function changeStatus(
@@ -792,7 +791,7 @@ async function changeStatus(
 ) {
   const from = current.status;
   const { to, reason, manual, actor } = change;
-  // FLOW-775: an internal event moves only among its three statuses.
+  // An internal event moves only among its three statuses.
   if (current.internal && !isInternalStatus(to))
     throw new ApiError(400, "INVALID_REQUEST", internalStatusMessage);
   const before = await eventSnapshot(tx, current.id);
@@ -800,8 +799,8 @@ async function changeStatus(
     .update(events)
     .set({
       status: to,
-      // FLOW-375: the record is the lead too. Lost keeps its reason; the first
-      // move on from Inquiry is the first response (FLOW-111).
+      // The record is the lead too. Lost keeps its reason; the first
+      // move on from Inquiry is the first response.
       ...(to === "lost" && reason && { lostReason: reason }),
       ...(from === "inquiry" && to !== "lost" && !current.firstRespondedAt && { firstRespondedAt: new Date() }),
       updatedBy: actor?.userId ?? null,
@@ -828,27 +827,27 @@ async function changeStatus(
     entityId: current.id,
     data: { from, to, reason, manual },
   });
-  // Holds follow the event's status (FLOW-76); closing or finishing an event
-  // changes what it draws from consumable stock (FLOW-85).
+  // Holds follow the event's status; closing or finishing an event
+  // changes what it draws from consumable stock.
   await syncEventHolds(tx, current.id, { reevaluateAll: true });
   await requestEventRecompute(tx, current.id);
-  // FLOW-606: the first time an event reaches Closed (booked), its preparation
+  // The first time an event reaches Closed (booked), its preparation
   // steps (holds, pull lists, requirements, production tasks, kitchen menu, BEO
   // draft, calendar) are queued; later closes do nothing.
-  // FLOW-606: booking the event runs its preparation steps once. Imported here, as
+  // Booking the event runs its preparation steps once. Imported here, as
   // planning.ts imports this module (a static import is a cycle).
   if (to === "closed") {
     const { startEventPreparation } = await import("./planning");
     await startEventPreparation(tx, current.id, actor);
   }
-  // FLOW-398: reaching P Creation by any path starts the record's proposal,
+  // Reaching P Creation by any path starts the record's proposal,
   // unless it already has an open one; its draft is made from the template.
-  // FLOW-395: a person's change moves the record's proposals with it (Q1, Q2);
+  // A person's change moves the record's proposals with it;
   // an automatic change (a proposal, contract or payment moving the record)
   // never syncs back, so nothing loops. Before P Creation starts a proposal, so
   // a record moved back to P Creation moves its open proposal rather than
   // starting a second one.
-  // FLOW-775: an internal event has no proposals, client or invoice.
+  // An internal event has no proposals, client or invoice.
   if (current.internal) return;
   if (manual && actor) {
     const { syncProposalsFromEvent } = await import("../sales/proposals");
@@ -858,7 +857,7 @@ async function changeStatus(
     const { startProposalAtPCreation } = await import("../sales/proposals");
     await startProposalAtPCreation(tx, actor, current.id);
   }
-  // FLOW-417: a record reaching Finished without a client gets its matching
+  // A record reaching Finished without a client gets its matching
   // client, or one made from its lead contact.
   if (to === "finished") {
     const { ensureFinishedClient } = await import("../leads/client-link");
@@ -868,7 +867,7 @@ async function changeStatus(
   }
 }
 
-// A status change inside the caller's transaction, for the lead routes (FLOW-375):
+// A status change inside the caller's transaction, for the lead routes:
 // locks the record and records the change like any other.
 export async function changeEventStatus(
   tx: DbLike,
@@ -899,11 +898,11 @@ async function lockEvent(tx: DbLike, id: string) {
   return row;
 }
 
-// Locks the event, then checks visibility on the current row (FLOW-199). The
+// Locks the event, then checks visibility on the current row. The
 // lock waits for any concurrent reassignment to commit, and the next statement
 // sees it, so a change authorized against the previous owner can't commit.
 // Not visible answers 404, as before.
-// FLOW-370: an event may have no client, but nothing is sent or signed for it
+// An event may have no client, but nothing is sent or signed for it
 // until one is attached.
 export async function requireEventClient(db: DbLike, eventId: string) {
   const [row] = await db.select({ clientId: events.clientId }).from(events).where(eq(events.id, eventId));
@@ -923,8 +922,8 @@ const sameStatus = (status: EventStatus) =>
     `The event is already ${eventStatusDetailLabels[status]}.`,
   );
 
-// A person changing the status (A1: any status, at any time). Admin, or the
-// salesperson assigned to the event (A2).
+// A person changing the status (any status, at any time). Admin, or the
+// salesperson assigned to the event.
 export async function overrideEventStatus(
   db: Db,
   actor: Actor,
@@ -947,7 +946,7 @@ export async function overrideEventStatus(
   return getEvent(db, actor, id);
 }
 
-// FLOW-418: the payment method picked when the record moved to Closing, saved
+// The payment method picked when the record moved to Closing, saved
 // on the event. None picked leaves the field as it was.
 export async function savePaymentMethodAtClosing(
   tx: DbLike,
@@ -960,7 +959,7 @@ export async function savePaymentMethodAtClosing(
   await tx.update(events).set({ paymentMethod, updatedBy: actor?.userId ?? null }).where(eq(events.id, eventId));
 }
 
-// The system moving an event along the forward chain (A1), for the features that
+// The system moving an event along the forward chain, for the features that
 // drive it (proposals, contracts, payments). Call it inside the transaction that
 // makes the triggering change. Anything but the next status, or Lost, is refused.
 export async function advanceEventStatus(
@@ -1023,10 +1022,10 @@ export async function eventStatusChanges(
   );
 }
 
-// Names the event's Production Leads (FLOW-140, Q-40): one primary, whose role
-// must read Contact details (AC4; FLOW-688 made it a level, not a role name), and optional assistants, who need a primary (AC3; checked by
+// Names the event's Production Leads: one primary, whose role
+// must read Contact details (a level, not a role name), and optional assistants, who need a primary (checked by
 // productionLeadsInputSchema). Everyone named must be active staff. Emits
-// event.production_leads_changed, which production alerts (FLOW-153) follow.
+// event.production_leads_changed, which production alerts follow.
 export async function setProductionLeads(
   db: Db,
   actor: Actor,

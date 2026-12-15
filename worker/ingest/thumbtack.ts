@@ -1,14 +1,14 @@
 import { BUDGET_MAX, type LeadIntake } from "../../shared/leads";
 import { utcToBusinessTime } from "../../shared/time";
 
-// Thumbtack lead webhooks (FLOW-108, ADR-13). Thumbtack's self-serve webhooks send
+// Thumbtack lead webhooks (ADR-13). Thumbtack's self-serve webhooks send
 // lead (negotiation) events such as NegotiationCreatedV4 with the lead as its API
 // returns it (developers.thumbtack.com, "Leads"): negotiationID, createdAt,
 // customer (firstName, lastName, and contact details when shared) and request
 // (category, location, description, details: question/answer pairs, proposedTimes).
 // The field names were checked against real receipts' key paths. The first
 // mapper read category, details and customer.displayName at the lead's top level,
-// so real leads arrived with only their id (FLOW-660); both layouts are read. The
+// so real leads arrived with only their id; both layouts are read. The
 // envelope isn't documented, so the lead is looked for at the top level and under
 // data / negotiation / payload. Fields the payload doesn't carry are left empty,
 // which puts the lead in "needs review".
@@ -127,7 +127,7 @@ export function thumbtackLead(json: unknown): LeadIntake | undefined {
   const street = [text(location.address1), text(location.address2)].filter(Boolean).join(" ");
   const place = [street, text(location.city), text(location.state)].filter(Boolean).join(", ");
   const guests = firstNumber(answerFor(lead, /guest|people|attendee|headcount/i));
-  // FLOW-435: the budget answer as the customer gave it.
+  // The budget answer as the customer gave it.
   const budget = answerFor(lead, /budget|price range|spend/i).slice(0, BUDGET_MAX);
   const email = contact(customer, ["email", "emailAddress"]);
   const createTime = text(lead.createdAt) || text(lead.createTime);

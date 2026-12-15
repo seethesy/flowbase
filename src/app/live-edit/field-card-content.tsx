@@ -10,7 +10,7 @@ import { defaultFieldBoxes } from "./field-card";
 import type { FieldCardInfo } from "./field-card-registry";
 import { usePageLayoutContext } from "./layout-state";
 
-// FLOW-770: a record page's field card (Event details) in its block's Content
+// A record page's field card (Event details) in its block's Content
 // tab, as a Fields organizer's: its Fields list (each with Show label), "+ Add
 // a field" and "+ Add text", which go into the card's first empty cell at once
 // (else a new row at its bottom), and Reset fields. The boxes keep their
@@ -31,7 +31,7 @@ export default function FieldCardContent({ cardKey, info }: { cardKey: string; i
       delete fieldBoxes[cardKey];
       return { ...doc, fieldBoxes };
     });
-  // The fields this viewer may read and the record type uses (FLOW-387).
+  // The fields this viewer may read and the record type uses.
   const fields = actor ? readableFields(actor, info.source).filter((field) => fieldAvailable(info.source, field.key)) : [];
   const shownBox = (key: string) => container.boxes.find((box) => box.kind === "field" && box.field === key && !layoutItemGone(box));
   const picked = container.boxes.filter((box) => box.kind === "field" && !layoutItemGone(box)).map((box) => box.field!);

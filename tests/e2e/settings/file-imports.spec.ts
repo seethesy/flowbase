@@ -10,14 +10,14 @@ import type { EventStatus, FlowEvent } from "../../../shared/core-records";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { syntheticBeoDocx, syntheticBeoPdf, syntheticBeoPdfLines } from "../../fixtures/beo/synthetic-beo";
 
-// FLOW-403: Settings › Imports bulk file imports as the seeded Admin, with
+// Settings › Imports bulk file imports as the seeded Admin, with
 // synthetic files only. Proposals: ten files (some .docx + PDF pairs) named the
 // team's way are matched to their events, one match is changed, the unmatched
-// file must be skipped first (AC3), and Confirm creates the proposals on the
-// chosen events at their events' stages, with every file in the summary (AC1,
-// AC4). BEOs: five Word and PDF BEOs land on their events after review, a PDF's
+// file must be skipped first, and Confirm creates the proposals on the
+// chosen events at their events' stages, with every file in the summary.
+// BEOs: five Word and PDF BEOs land on their events after review, a PDF's
 // sections filled from its text, and an event that has a BEO asks Replace or
-// Skip (AC2). E2E has no file storage, so the storage steps are answered here.
+// Skip. E2E has no file storage, so the storage steps are answered here.
 
 const event = (id: string, title: string, date: string, status: EventStatus): FlowEvent => ({
   ...fallGala(), id: `e0000000-0000-4000-8000-00000000${id}`, title, date, startsAt: `${date}T22:00:00.000Z`, status,
@@ -51,7 +51,7 @@ async function mockProposalStorage(page: Page) {
   });
 }
 
-test("ten proposal files land on their events, after one match is changed (AC1, AC3, AC4)", async ({ page }) => {
+test("ten proposal files land on their events, after one match is changed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [luana, acmeThisYear, acmeNextYear, garden, testwood, brightside] });
   await mockProposalStorage(page);
   await page.goto("/#/settings?view=imports");
@@ -75,11 +75,11 @@ test("ten proposal files land on their events, after one match is changed (AC1, 
   await expect(row("Acme Gala 11.14.docx").getByRole("combobox", { name: /^Event for/ })).toContainText("Nov 14, 2026");
   await expect(row("Sample Garden Lunch 6.12.docx").getByRole("combobox", { name: /^Stage for/ })).toContainText("From the event: Closed");
   const mystery = row("Mystery.pdf");
-  // FLOW-511: an unmatched file defaults to Create new lead, and can't be read for a date.
+  // An unmatched file defaults to Create new lead, and can't be read for a date.
   await expect(mystery.getByRole("combobox", { name: "Event for Mystery.pdf" })).toContainText("Create new lead");
   await expect(review.getByRole("group", { name: "New lead for Mystery.pdf" }).getByRole("alert")).toHaveText("The new lead needs a date.");
 
-  // AC3: the unmatched file stops Confirm until it is given a lead or skipped.
+  // The unmatched file stops Confirm until it is given a lead or skipped.
   await page.getByRole("button", { name: "Import proposals" }).click();
   await expect(page.getByText("Give every new lead a title and a date before importing.")).toBeVisible();
   await choose(mystery.getByRole("combobox", { name: "Event for Mystery.pdf" }), "skip");
@@ -107,7 +107,7 @@ test("ten proposal files land on their events, after one match is changed (AC1, 
   expect(luanaNow.status).toBe("p_sent");
 });
 
-test("five BEOs, Word and PDF, land on their events after review (AC2)", async ({ page }) => {
+test("five BEOs, Word and PDF, land on their events after review", async ({ page }) => {
   const harbor = event("4037", "Sample Harbor Reunion", "2027-05-08", "closed");
   const brunch = event("4038", "Sample Brunch", "2027-05-08", "closed");
   const lunch = event("4034", "Sample Garden Lunch", "2027-06-12", "closed");

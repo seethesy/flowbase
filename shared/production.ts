@@ -16,14 +16,14 @@ export const productionListSchema = z.object({
   percent: z.number().int().min(0).max(100),
 });
 export type ProductionList = z.infer<typeof productionListSchema>;
-// The overview's windows (FLOW-265: 7, 14 or 30 days from today).
+// The overview's windows (7, 14 or 30 days from today).
 export const productionWindows = [7, 14, 30] as const;
 export type ProductionWindow = (typeof productionWindows)[number];
 export const productionOverviewSchema = z.object({
   days: z.array(z.object({ date: z.string(), items: z.array(productionItemSchema),
     trucksAssigned: z.number().int(), truckCapacity: z.number().int(), overcommitted: z.boolean(),
     truckConflict: z.boolean(), staffOvercommitted: z.boolean() })),
-  // The open readiness questions of the events in the window (FLOW-265), answered
+  // The open readiness questions of the events in the window, answered
   // or dismissed from the overview's panel.
   readiness: z.array(readinessCheckSchema.extend({ eventId: id, eventTitle: z.string() })).default([]),
 });

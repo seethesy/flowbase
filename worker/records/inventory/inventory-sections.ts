@@ -13,7 +13,7 @@ import {
   type SectionRow,
 } from "./inventory-common";
 
-// ---- Locations (FLOW-289; the FLOW-70 sections) ----
+// ---- Locations (the sections) ----
 
 async function sectionTotals(db: DbLike, ids: string[]) {
   if (!ids.length) return new Map<string, number>();
@@ -80,7 +80,7 @@ async function getSection(db: DbLike, id: string) {
   return section;
 }
 
-// The section as an audit snapshot (FLOW-185). Its stock total is left out: it
+// The section as an audit snapshot. Its stock total is left out: it
 // changes only through movements.
 async function sectionSnapshot(db: DbLike, id: string) {
   const row = await findSection(db, id);
@@ -173,7 +173,7 @@ export async function renameSection(
   return getSection(db, id);
 }
 
-// Admin's order for one list (FLOW-289 AC4): ids in the new order. Locations left
+// Admin's order for one list: ids in the new order. Locations left
 // out keep their place after the listed ones.
 export async function reorderSections(
   db: Db,
@@ -211,7 +211,7 @@ export async function reorderSections(
   return listSections(db, { kind });
 }
 
-// A location that still holds stock can't be archived (FLOW-70 AC3, FLOW-289).
+// A location that still holds stock can't be archived.
 export async function setSectionArchived(
   db: Db,
   actor: Actor,

@@ -12,12 +12,12 @@ import type { SalesOverview as Overview } from "../../../shared/sales";
 import { salesApi } from "../../services/sales";
 import "./sales-overview.css";
 
-// Sales › Overview (FLOW-295, FLOW-708): four tiles and a short Needs action
+// Sales › Overview: four tiles and a short Needs action
 // list, each as the viewer's role may see it. The pipeline table that used to
-// sit here (FLOW-328/399) is its own tab, Sales › Pipeline (sales-pipeline.tsx).
+// sit here is its own tab, Sales › Pipeline (sales-pipeline.tsx).
 // Cards an Admin placed around it stay on this page. A role that opens this
 // page through another Sales tab but can't read leads sees only those cards,
-// or "Nothing here for your role" when there are none (FLOW-716).
+// or "Nothing here for your role" when there are none.
 export function SalesOverview() {
   const { can } = usePermissions();
   return (

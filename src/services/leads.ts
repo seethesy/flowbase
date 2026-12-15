@@ -12,11 +12,11 @@ import {
 } from "../../shared/leads";
 import { at, query, request, requestPage } from "./core";
 
-// Client for the leads API (FLOW-100/111, duplicates FLOW-110). Every lead is an
-// Events record (FLOW-375); its page is the Event page (FLOW-386).
+// Client for the leads API (and duplicates). Every lead is an
+// Events record; its page is the Event page.
 type LeadFilter = {
   status?: string;
-  // FLOW-399: the heading whose statuses the list keeps to.
+  // The heading whose statuses the list keeps to.
   heading?: "leads" | "sales";
   source?: string;
   assigned?: string;
@@ -35,9 +35,9 @@ export const leadsApi = {
     request(leadSchema, "/api/leads", "POST", input),
   get: (id: string) => request(leadSchema, at("leads", id)),
   update: (id: string, input: LeadUpdateInput) => request(leadSchema, at("leads", id), "PUT", input),
-  // The BEO of each of the lead's events, newest first (FLOW-264).
+  // The BEO of each of the lead's events, newest first.
   beos: (id: string) => request(leadBeoSchema.array(), at("leads", id, "beos")),
-  // FLOW-793: the whole list of salespeople, in order (the first is the lead
+  // The whole list of salespeople, in order (the first is the lead
   // salesperson; empty clears them all).
   assign: (id: string, salespeopleIds: string[]) =>
     request(leadSchema, at("leads", id, "assign"), "POST", {
@@ -60,12 +60,12 @@ export const leadsApi = {
     request(leadSchema, at("leads/duplicates", duplicateId, "merge"), "POST", {
       keepLeadId,
     }),
-  // FLOW-417 A1: links the matched client to the record; returns the record.
+  // Links the matched client to the record; returns the record.
   linkClient: (duplicateId: string) =>
     request(leadSchema, at("leads/duplicates", duplicateId, "link-client"), "POST", {}),
   dismiss: (duplicateId: string) =>
     request(z.null(), at("leads/duplicates", duplicateId, "dismiss"), "POST", {}),
-  // FLOW-436: dismisses one of the record's warnings for everyone; returns it.
+  // Dismisses one of the record's warnings for everyone; returns it.
   dismissWarning: (id: string, kind: LeadWarningKind) =>
     request(leadSchema, at("leads", id, `warnings/${kind}/dismiss`), "POST", {}),
 };

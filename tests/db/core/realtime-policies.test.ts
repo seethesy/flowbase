@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 
-// FLOW-644: the private live-updates channel. CI's Postgres has no Supabase
+// The private live-updates channel. CI's Postgres has no Supabase
 // `realtime` or `auth` schema, so each test builds stand-ins for them (and the
 // anon / authenticated roles) inside a transaction it rolls back, installs the
 // migration's policy with flowbase_private.install_realtime_policies(), and
@@ -97,7 +97,7 @@ afterAll(async () => {
   await client.end();
 });
 
-it("lets an active staff session listen on the changes topic (AC1)", async () => {
+it("lets an active staff session listen on the changes topic", async () => {
   await withRealtime(async (sql) => {
     expect(await readable(sql, "authenticated", authOf.active)).toBe(1);
     // Only the changes topic.
@@ -105,7 +105,7 @@ it("lets an active staff session listen on the changes topic (AC1)", async () =>
   });
 });
 
-it("refuses the publishable key alone, strangers, and deactivated or archived staff (AC2, AC3)", async () => {
+it("refuses the publishable key alone, strangers, and deactivated or archived staff", async () => {
   await withRealtime(async (sql) => {
     expect(await readable(sql, "anon", null)).toBe(0);
     expect(await readable(sql, "authenticated", authOf.stranger)).toBe(0);
@@ -114,7 +114,7 @@ it("refuses the publishable key alone, strangers, and deactivated or archived st
   });
 });
 
-it("lets no client send on the channel, and keeps the staff check out of the API (AC2)", async () => {
+it("lets no client send on the channel, and keeps the staff check out of the API", async () => {
   await withRealtime(async (sql) => {
     const send = `INSERT INTO realtime.messages (topic, extension) VALUES ('${TOPIC}', 'broadcast')`;
     expect(await allowed(sql, "authenticated", authOf.active, send)).toBe(false);
@@ -133,7 +133,7 @@ it("installs the policy again without error", async () => {
   });
 });
 
-// FLOW-802: each person's private message-ping topic. A session joins only its
+// Each person's private message-ping topic. A session joins only its
 // own topic; a stranger, a deactivated or archived person, or the publishable
 // key alone joins none; nobody can send there.
 it("lets an active staff session listen on its own message topic and no one else's", async () => {

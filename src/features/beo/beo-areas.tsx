@@ -13,11 +13,11 @@ import { eventsApi } from "../../services/core";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, useCopy } from "../../app/copy";
 
-// Setup areas (FLOW-146) and layout areas (FLOW-147) of the BEO: notes and photos
+// Setup areas and layout areas of the BEO: notes and photos
 // for each area of the venue. Photos are attachments on the area (beo_area), so
 // they use the same resizing, signed links and storage as every other file.
 
-// Excalidraw loads only when someone annotates a layout (FLOW-147 AC3).
+// Excalidraw loads only when someone annotates a layout.
 const LayoutEditor = lazy(() => import("./beo-layout-editor"));
 
 type Group = { group: string; label: string; camera?: boolean; readOnly?: boolean };
@@ -37,7 +37,7 @@ function AreaPhotos({
   areaId: string;
   groups: Group[];
   canEdit: boolean;
-  // Whoever can open the event adds "actual" setup photos on the day (FLOW-237).
+  // Whoever can open the event adds "actual" setup photos on the day.
   canAddActual?: boolean;
 }) {
   const files = useResource(["attachments", "beo_area", areaId], () => attachmentsApi.list("beo_area", areaId), {
@@ -302,7 +302,7 @@ export function BeoAreaList({
   );
 }
 
-// --- Cleanup checklist (FLOW-146) -----------------------------------------------
+// --- Cleanup checklist -----------------------------------------------
 
 type DraftSection = { section: string; items: string };
 

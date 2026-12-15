@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Action } from "../../shared/policy";
 import type { Lead } from "../../shared/leads";
 
-// FLOW-436: a record's warnings are one badge beside the page title. Clicking
+// A record's warnings are one badge beside the page title. Clicking
 // it says why each shows, with Dismiss for whoever may edit the lead.
 let allowed = new Set<Action>();
 vi.mock("../../src/app/permissions", () => ({
@@ -63,13 +63,13 @@ const show = (shown: Lead, onChanged = vi.fn()) =>
     </MemoryRouter>,
   );
 
-describe("the record's warning badge (FLOW-436)", () => {
+describe("the record's warning badge", () => {
   beforeEach(() => {
     allowed = new Set<Action>(["leads.read", "leads.update"]);
     dismissWarning.mockReset();
   });
 
-  it("shows Needs review and, clicked, why: no event date (AC2)", async () => {
+  it("shows Needs review and, clicked, why: no event date", async () => {
     show(lead());
     await userEvent.click(screen.getByRole("button", { name: /Needs review/ }));
     const dialog = screen.getByRole("dialog", { name: "Warnings" });
@@ -77,7 +77,7 @@ describe("the record's warning badge (FLOW-436)", () => {
     expect(within(dialog).getByRole("button", { name: "Dismiss" })).toBeVisible();
   });
 
-  it("dismisses a warning and hands back the record (AC3)", async () => {
+  it("dismisses a warning and hands back the record", async () => {
     const onChanged = vi.fn();
     const after = lead({ needsReview: false, warnings: [] });
     dismissWarning.mockResolvedValue(after);
@@ -109,7 +109,7 @@ describe("the record's warning badge (FLOW-436)", () => {
     expect(within(dialog).getAllByRole("button", { name: "Dismiss" })).toHaveLength(2);
   });
 
-  it("shows the reasons but no Dismiss to someone who can't edit the lead (AC5)", async () => {
+  it("shows the reasons but no Dismiss to someone who can't edit the lead", async () => {
     allowed = new Set<Action>(["leads.read"]);
     show(lead());
     await userEvent.click(screen.getByRole("button", { name: /Needs review/ }));

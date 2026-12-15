@@ -31,7 +31,7 @@ export async function salesDataset(db: DbLike, actor: Actor) {
     db.select().from(events).where(and(visibleEvents(actor), isNull(events.archivedAt), eq(events.internal, false))),
     db.select({ id: users.id, name: users.name }).from(users),
   ]);
-  // FLOW-375: leads and events are one record. Before Negotiation a record is
+  // Leads and events are one record. Before Negotiation a record is
   // tracked as a lead (closed-out Lost leads are left out, as before); from
   // Negotiation on, as an event with its proposals.
   const isLeadStage = (status: string) => (leadTrackerStatuses as readonly string[]).includes(status);
@@ -57,7 +57,7 @@ export async function salesDataset(db: DbLike, actor: Actor) {
   const activities = visibleIds.length ? await db.select({ entityType: auditLog.entityType, entityId: auditLog.entityId, at: max(auditLog.createdAt) })
     .from(auditLog).where(inArray(auditLog.entityId, visibleIds)).groupBy(auditLog.entityType, auditLog.entityId) : [];
   const lastActivities = new Map(activities.map((row) => [`${row.entityType}:${row.entityId}`, row.at]));
-  // Logged conversations (FLOW-120): the latest one counts as activity, and the
+  // Logged conversations: the latest one counts as activity, and the
   // earliest open follow-up task is the next follow-up.
   const logged = new Map<string, { at: Date; followUp: Date | null }>();
   const loggedFor = [
@@ -104,7 +104,7 @@ export async function salesDataset(db: DbLike, actor: Actor) {
   };
   const eventTotal = (eventId: string) => {
     const choices = proposalsByEvent.get(eventId) ?? [];
-    // A signed proposal first, then (FLOW-443) the Active one, then the most
+    // A signed proposal first, then the Active one, then the most
     // recently changed one that isn't Lost.
     const selected = choices.find((proposal) => proposal.stage === "closed")
       ?? choices.find((proposal) => proposal.active && proposal.stage !== "lost")

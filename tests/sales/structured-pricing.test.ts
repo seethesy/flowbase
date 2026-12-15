@@ -10,8 +10,8 @@ import {
   type StructuredDocumentInput,
 } from "../../shared/structured-document";
 
-// FLOW-518: the priced sections' totals and the estimated breakdown, in exact
-// cents. The ticket's invented event: 45 guests, 4 hours.
+// The priced sections' totals and the estimated breakdown, in exact
+// cents. The invented event: 45 guests, 4 hours.
 const GUESTS = 45;
 const labels = { ...pricedSectionLabels, catering_quote: "Food" };
 const doc = (change: Partial<StructuredDocumentInput> = {}) => structuredDocumentSchema.parse({
@@ -39,7 +39,7 @@ const rentals = [
   rental("ice", "Ice and coolers", 15_000, 1),
   rental("dispensers", "Beverage dispensers", 1_500, 3),
 ];
-// The Drinks ticket (FLOW-519) fills Drinks; a fixed value until then.
+// The Drinks ticket fills Drinks; a fixed value until then.
 const drinks = [{ id: "d1", name: "Synthetic bar package", alcoholic: true, lines: [], priceCents: 291_000 }];
 const fees = [{ id: "delivery", name: "Delivery fee", amountCents: 15_000 }];
 const adjustments: Adjustment[] = [
@@ -50,15 +50,15 @@ const adjustments: Adjustment[] = [
 ];
 const full = doc({ catering, staffing, rentals, drinks, fees });
 
-describe("structured proposal pricing (FLOW-518)", () => {
-  it("gives Food $2,275.00: $45 × 45 guests plus the custom item (AC1)", () => {
+describe("structured proposal pricing", () => {
+  it("gives Food $2,275.00: $45 × 45 guests plus the custom item", () => {
     expect(cateringCents(full.catering, GUESTS)).toBe(227_500);
     // Menu items carry no price.
     expect(cateringCents({ ...full.catering, menuItems: [] }, GUESTS)).toBe(227_500);
     expect(cateringCents(full.catering, null)).toBe(25_000);
   });
 
-  it("counts a custom item with no price as $0 and still lists it (FLOW-700 AC1, AC3)", () => {
+  it("counts a custom item with no price as $0 and still lists it", () => {
     const sliders = { id: "sliders", name: "Late-night sliders", priceCents: null, details: "Served at 10 PM" };
     const withSliders = doc({ catering: { ...catering, customItems: [...catering.customItems, sliders] } });
     expect(withSliders.catering.customItems.at(-1)?.priceCents).toBeNull();
@@ -68,17 +68,17 @@ describe("structured proposal pricing (FLOW-518)", () => {
     expect(line).toMatchObject({ name: "Late-night sliders", unitPriceCents: 0, notes: "Served at 10 PM" });
   });
 
-  it("gives Staffing $810.00 and Rentals $905.00 (AC2, AC3)", () => {
+  it("gives Staffing $810.00 and Rentals $905.00", () => {
     const totals = sectionTotals(full, GUESTS);
     expect(totals.staffing).toBe(81_000);
     expect(totals.rentals).toBe(90_500);
   });
 
-  it("gives Total before fees $7,050.00 with Drinks $2,910.00 and a $150 delivery fee (AC4)", () => {
+  it("gives Total before fees $7,050.00 with Drinks $2,910.00 and a $150 delivery fee", () => {
     expect(estimatedBreakdown(full, [], labels, GUESTS).beforeFeesCents).toBe(705_000);
   });
 
-  it("works out the fee, discount and taxes on the sections they apply to, and Total Cost $8,770.30 (AC5)", () => {
+  it("works out the fee, discount and taxes on the sections they apply to, and Total Cost $8,770.30", () => {
     const breakdown = estimatedBreakdown(full, adjustments, labels, GUESTS);
     expect(breakdown.sections.map((row) => [row.label, row.cents])).toEqual([
       ["Food", 227_500], ["Drinks", 291_000], ["Staffing", 81_000], ["Rentals", 90_500], ["Fees", 15_000],
@@ -89,7 +89,7 @@ describe("structured proposal pricing (FLOW-518)", () => {
     expect(breakdown.totalCents).toBe(877_030);
   });
 
-  it("updates the section total and the breakdown when any line is removed (AC8)", () => {
+  it("updates the section total and the breakdown when any line is removed", () => {
     const fewer = doc({ catering, staffing: staffing.slice(1), rentals: rentals.slice(1), drinks, fees: [] });
     const breakdown = estimatedBreakdown(fewer, adjustments, labels, GUESTS);
     expect(breakdown.sections.find((row) => row.section === "staffing")?.cents).toBe(56_000);

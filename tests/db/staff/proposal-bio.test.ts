@@ -10,7 +10,7 @@ import type { EmploymentType, Role } from "../../../shared/access";
 import type { ApprovalRequest } from "../../../shared/approvals";
 import type { StaffMember } from "../../../shared/staff";
 
-// FLOW-513: a staff member's proposal title and bio. The Admin edits anyone's
+// A staff member's proposal title and bio. The Admin edits anyone's
 // directly; anyone else submits their own for Admin approval (Approve, Edit
 // then approve, Reject, Withdraw). Against Postgres, synthetic people only.
 const url = process.env.DATABASE_URL;
@@ -72,8 +72,8 @@ const submit = (title: string, bio: string) =>
   sam.send<StaffMember>("POST", `/api/staff/${people.sam}/proposal-request`, { proposalTitle: title, proposalBio: bio });
 const pendingId = async () => (await profile(sam, people.sam)).proposalRequest!.id;
 
-describe("staff proposal title and bio (FLOW-513)", () => {
-  it("lets the Admin set another person's title and bio directly, live at once (AC1)", async () => {
+describe("staff proposal title and bio", () => {
+  it("lets the Admin set another person's title and bio directly, live at once", async () => {
     const saved = await admin.send<StaffMember>("PATCH", `/api/staff/${people.riley}`, { proposalTitle: "Event Captain", proposalBio: "Ten years of events.\nLoves logistics." });
     expect(saved).toMatchObject({ proposalTitle: "Event Captain", proposalBio: "Ten years of events.\nLoves logistics." });
     // Readable by everyone who can see the directory.
@@ -82,7 +82,7 @@ describe("staff proposal title and bio (FLOW-513)", () => {
     expect(audit).toBeDefined();
   });
 
-  it("puts a person's own change in front of the Admin, who approves it; the person is told (AC2, AC3)", async () => {
+  it("puts a person's own change in front of the Admin, who approves it; the person is told", async () => {
     const waiting = await submit("Lead Server", "Synthetic bio.");
     expect(waiting).toMatchObject({ proposalTitle: "", proposalRequest: { proposalTitle: "Lead Server", proposalBio: "Synthetic bio." } });
     // Submitting again replaces the pending request.
@@ -97,7 +97,7 @@ describe("staff proposal title and bio (FLOW-513)", () => {
     expect(told.some((job) => JSON.stringify(job.payload).includes(pending[0].id))).toBe(true);
   });
 
-  it("saves the Admin's edited bio with Edit, then approve (AC4)", async () => {
+  it("saves the Admin's edited bio with Edit, then approve", async () => {
     await submit("Lead Server", "Typo bio.");
     await admin.send("POST", `/api/approvals/${await pendingId()}/approve`, { comment: "", edits: { proposalBio: "Fixed bio." } });
     expect(await profile(sam, people.sam)).toMatchObject({ proposalTitle: "Lead Server", proposalBio: "Fixed bio." });
@@ -106,7 +106,7 @@ describe("staff proposal title and bio (FLOW-513)", () => {
     expect((await admin.call("POST", `/api/approvals/${await pendingId()}/approve`, { edits: { proposalBio: "x".repeat(601) } })).status).toBe(400);
   });
 
-  it("needs a comment to reject, and rejecting leaves the live values (AC5)", async () => {
+  it("needs a comment to reject, and rejecting leaves the live values", async () => {
     await submit("Lead Server", "Synthetic bio.");
     const id = await pendingId();
     expect((await admin.call("POST", `/api/approvals/${id}/reject`, { comment: "" })).status).toBe(400);
@@ -114,7 +114,7 @@ describe("staff proposal title and bio (FLOW-513)", () => {
     expect(await profile(sam, people.sam)).toMatchObject({ proposalTitle: "", proposalBio: "", proposalRequest: null });
   });
 
-  it("refuses a change for someone else and a direct PATCH of one's own (403), and a long bio (AC6, AC7)", async () => {
+  it("refuses a change for someone else and a direct PATCH of one's own (403), and a long bio", async () => {
     expect((await sam.call("POST", `/api/staff/${people.riley}/proposal-request`, { proposalTitle: "X" })).status).toBe(403);
     expect((await sam.call("PATCH", `/api/staff/${people.sam}`, { proposalTitle: "X" })).status).toBe(403);
     expect((await sam.call("PATCH", `/api/staff/${people.sam}`, { proposalBio: "X" })).status).toBe(403);
@@ -123,7 +123,7 @@ describe("staff proposal title and bio (FLOW-513)", () => {
     expect(((await long.json()) as { error: { message: string } }).error.message).toBe("Keep the bio to 600 characters.");
   });
 
-  it("withdraws the request and keeps the live values (AC8)", async () => {
+  it("withdraws the request and keeps the live values", async () => {
     await admin.send("PATCH", `/api/staff/${people.sam}`, { proposalTitle: "Server" });
     await submit("Lead Server", "");
     await sam.send("POST", `/api/approvals/${await pendingId()}/withdraw`, {});

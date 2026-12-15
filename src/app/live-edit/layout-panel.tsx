@@ -8,11 +8,11 @@ import { SpacingOverlay } from "./spacing-overlay";
 import { useState } from "react";
 import type { BlockStyle } from "../../../shared/layout";
 
-// The Layout tab of a card or a box (FLOW-459): placement (Snap to grid or
-// Free, with Bring forward and Send back for a free element, FLOW-462), its width in its
-// row and the row's height (exact px, FLOW-528), Fill the whole space
-// (FLOW-461), Show on phones (today's "Hide on phone", the other way round)
-// and Lock (FLOW-455). Edit chrome: its wording isn't wrapped in <T>.
+// The Layout tab of a card or a box: placement (Snap to grid or
+// Free, with Bring forward and Send back for a free element), its width in its
+// row and the row's height (exact px), Fill the whole space,
+// Show on phones (today's "Hide on phone", the other way round)
+// and Lock. Edit chrome: its wording isn't wrapped in <T>.
 
 export function LayoutPanel<D extends GridDoc>({
   doc,
@@ -29,7 +29,7 @@ export function LayoutPanel<D extends GridDoc>({
   onRestack,
   spacing,
 }: {
-  // FLOW-534: the element's spacing, with the canvas overlay while it's in use.
+  // The element's spacing, with the canvas overlay while it's in use.
   spacing?: { style: BlockStyle | undefined; onChange: (style: BlockStyle | undefined) => void; defaults: SpacingDefaults; target: () => HTMLElement | null };
   // The grid the element sits on and its cell there.
   doc: D;
@@ -43,7 +43,7 @@ export function LayoutPanel<D extends GridDoc>({
   // Page blocks only: shown on phones.
   phone?: boolean;
   onPhone?: (shown: boolean) => void;
-  // FLOW-462: placed freely inside its cell.
+  // Placed freely inside its cell.
   free?: boolean;
   onFree?: (free: boolean) => void;
   onRestack?: (direction: "forward" | "back") => void;
@@ -98,7 +98,7 @@ export function LayoutPanel<D extends GridDoc>({
   );
 }
 
-// FLOW-534: the spacing control and, while the pointer or focus is in it, the
+// The spacing control and, while the pointer or focus is in it, the
 // selected element's margin, border and padding outlined on the canvas.
 function SpacingWithOverlay({ style, onChange, defaults, target }: NonNullable<Parameters<typeof LayoutPanel>[0]["spacing"]>) {
   const [shown, setShown] = useState(false);

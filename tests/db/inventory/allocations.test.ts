@@ -14,8 +14,8 @@ import type { EventInput, FlowEvent } from "../../../shared/core-records";
 import type { ItemAllocationRow, Requirement } from "../../../shared/allocation";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Consumable allocation and projected stock (FLOW-85) against Postgres
-// (FLOW-223): the wine fixtures, guest-count changes, the recompute job and the
+// Consumable allocation and projected stock against Postgres:
+// the wine fixtures, guest-count changes, the recompute job and the
 // stock.moved subscriber. The pure rules are in tests/inventory/reservations.test.ts.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -48,7 +48,7 @@ const as = (who: keyof typeof people) => {
 };
 const admin = as("admin");
 const sue = as("sue");
-const sectionName = "FLOW-223 pantry";
+const sectionName = "pantry";
 const tables = sql`truncate table marketing_orders, jobs, audit_log, consumable_allocations, event_requirements, event_salespeople, events, clients, stock_movements, inventory_stock, inventory_consumable_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, vendors cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
@@ -101,8 +101,8 @@ const need = (eventId: string, itemId: string, quantity: number, basis: "fixed" 
   admin.send<Requirement[]>("PUT", `/api/events/${eventId}/requirements`, { lines: [{ itemId, quantity, basis }] });
 const table = (itemId: string) => admin.get<ItemAllocationRow[]>(`/api/inventory/items/${itemId}/allocations`);
 
-describe("allocations (FLOW-85)", () => {
-  it("gives the first-booked event the stock, and reports shortage and order-by for the next (AC1, AC2)", async () => {
+describe("allocations", () => {
+  it("gives the first-booked event the stock, and reports shortage and order-by for the next", async () => {
     const { itemId } = await wine(100);
     const first = await event("First booked", "2026-10-01T12:00:00.000Z", "2026-12-05");
     const later = await event("Booked later", "2026-10-05T12:00:00.000Z", "2026-12-10");
@@ -119,7 +119,7 @@ describe("allocations (FLOW-85)", () => {
       .toMatchObject([{ itemId, required: 60, allocated: 20, shortage: 40, orderBy: "2026-12-07" }]);
   });
 
-  it("recomputes when the guest count changes (AC3)", async () => {
+  it("recomputes when the guest count changes", async () => {
     const { itemId } = await wine(1000);
     const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "2026-12-05", { guestCount: 150 });
     await need(gala.id, itemId, 2, "per_guest");

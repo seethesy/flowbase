@@ -45,14 +45,14 @@ import { clearStructuredDraft, readStructuredDraft, structuredDraftKey, writeStr
 import { ColorKey, EditLockNotice, EditorToolbar, SectionsRail, useEditLock, type ColorKeyEntry } from "./editor-chrome";
 import "./structured-editor.css";
 
-// FLOW-517: the structured proposal editor. A proposal is generated from the
+// The structured proposal editor. A proposal is generated from the
 // event's fields and the default template (New from template); each data field
-// is an input that saves to the event (PUT /api/events/:id, audited; FLOW-395
+// is an input that saves to the event (PUT /api/events/:id, audited, which
 // keeps other proposals in step); the client-facing wording stays locked
 // (edited only in Settings › Templates); the salesperson adds one-off custom
 // sections and photos. Save as new version renders the PDF and the Word file
-// (FLOW-516) and uploads them with the document as a new, immutable version.
-// One person edits at a time (the FLOW-401 edit lock) and the work is kept on
+// and uploads them with the document as a new, immutable version.
+// One person edits at a time (the edit lock) and the work is kept on
 // this device while it is typed.
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
@@ -158,7 +158,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     return () => { live = false; };
   }, [pictureUrls]);
 
-  // One editor at a time (AC7): the FLOW-401 lock.
+  // One editor at a time: the lock.
   const { lock, mine, takeOver } = useEditLock(
     (takeOver) => proposalsApi.editLock(proposalId, takeOver),
     () => proposalsApi.releaseEditLock(proposalId),
@@ -183,7 +183,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     setDirty(true);
     writeStructuredDraft(key, next);
   };
-  // The event's values after a field was saved to the event (AC2).
+  // The event's values after a field was saved to the event.
   const refreshValues = useCallback(async () => {
     const latest = context?.versionId && !fresh ? await proposalsApi.structured(proposalId) : await proposalsApi.newStructured(proposalId, startFrom);
     setContext((current) => current && { ...current, values: latest.values, guestCount: latest.guestCount, salesperson: latest.salesperson, you: latest.you, eventTitle: latest.eventTitle });
@@ -341,7 +341,7 @@ function BlockEditor(props: BlockProps) {
       return frame(
         <>
           {block.optional && <p className="muted"><T id="structured-editor.priced.optional">Optional: printed only when it has lines.</T></p>}
-          {/* FLOW-518/519: each priced section's own editor. */}
+          {/* each priced section's own editor. */}
           {block.section === "catering_quote" ? <CateringEditor {...props} />
             : block.section === "staffing" ? <StaffingEditor {...props} />
               : block.section === "rentals" ? <RentalsEditor {...props} />
@@ -367,7 +367,7 @@ function BlockEditor(props: BlockProps) {
   }
 }
 
-// --- Fields (AC1, AC2) ------------------------------------------------------------
+// --- Fields ------------------------------------------------------------
 
 export function FieldsEditor({ block, context, document, editable, onChange, onError, onEventSaved }: BlockProps & { block: BlockOf<"fields"> }) {
   const event = useResource(["event", context.eventId], () => eventsApi.get(context.eventId));
@@ -510,11 +510,11 @@ function ScheduleEditor({ rows, editable, onChange }: { rows: ScheduleRow[]; edi
   );
 }
 
-// --- Custom sections (AC4) -----------------------------------------------------------
+// --- Custom sections -----------------------------------------------------------
 
 export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), title: "New section", content: rich.doc(rich.p("")), lines: [] });
 
-// FLOW-521: a BEO's custom sections have no priced lines (`priced` false).
+// A BEO's custom sections have no priced lines (`priced` false).
 export function CustomSections({ document, editable, onChange, priced = true }: Pick<BlockProps, "document" | "editable" | "onChange"> & { priced?: boolean }) {
   const sections = document.customSections;
   const update = (index: number, change: Partial<CustomSection>) =>
@@ -572,7 +572,7 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
   );
 }
 
-// --- Photos (AC5) ----------------------------------------------------------------------
+// --- Photos ----------------------------------------------------------------------
 
 export function PhotosEditor({ block, context, document, editable, onChange, onError, pictureUrls, onPictures }: BlockProps & { block: BlockOf<"photos"> }) {
   const eventPhotos = useResource(["attachments", "event", context.eventId], () => attachmentsApi.list("event", context.eventId));

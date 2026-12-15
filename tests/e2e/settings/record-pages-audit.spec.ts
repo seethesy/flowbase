@@ -10,10 +10,10 @@ import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { createTask } from "../../../worker/records/tasks/tasks";
 
-// The Dec 8 UI audit's record page batch, at 1280×800 with the editor open
-// for crowding: each fact once and emails on one line (FLOW-749), overdue
-// tasks and the task table's quiet actions (FLOW-750), and part names in the
-// editor's Parts list (FLOW-751).
+// Record pages, at 1280×800 with the editor open
+// for crowding: each fact once and emails on one line, overdue
+// tasks and the task table's quiet actions, and part names in the
+// editor's Parts list.
 const block = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
 const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
 const today = () => utcToBusinessTime(new Date()).date;
@@ -30,7 +30,7 @@ async function open(page: Page, path: string) {
 
 const widthOf = async (locator: Locator) => (await locator.boundingBox())?.width ?? 0;
 
-test("FLOW-749 AC1: the task page shows Status and Due once, in the header and At a glance", async ({ page }) => {
+test("the task page shows Status and Due once, in the header and At a glance", async ({ page }) => {
   const taskId = await seedTask({ title: "Synthetic linen count", status: "in_progress", dueAt: inDays(3, "17:00"), assigneeIds: [signedInUser.id] });
   await open(page, `/#/tasks/${taskId}`);
   await expect(glance(page).locator('[data-glance="dueAt"]')).toBeVisible();
@@ -42,7 +42,7 @@ test("FLOW-749 AC1: the task page shows Status and Due once, in the header and A
   await expectNoCrowding(block(page, "details"));
 });
 
-test("FLOW-749 AC2: a long staff email stays on one line with the whole address on hover and a copy button; the profile doesn't repeat the glance", async ({ page }) => {
+test("a long staff email stays on one line with the whole address on hover and a copy button; the profile doesn't repeat the glance", async ({ page }) => {
   const email = "synthetic.banquet.captain.with.a.long.address@example-catering-company.com";
   const [member] = await browserDb((db) => db.insert(s.users).values({
     email, name: "Robin Example", mobile: "202-555-7715", role: "staff", status: "active", hasAccount: false,
@@ -72,7 +72,7 @@ test("FLOW-749 AC2: a long staff email stays on one line with the whole address 
   await expectNoCrowding(glance(page));
 });
 
-test("FLOW-749 AC3: a client's Events and a venue's Event history are full width; the log form opens from Log a conversation", async ({ page }) => {
+test("a client's Events and a venue's Event history are full width; the log form opens from Log a conversation", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await open(page, `/#/clients/${juniper().id}`);
   const events = block(page, "events");
@@ -102,7 +102,7 @@ test("FLOW-749 AC3: a client's Events and a venue's Event history are full width
   await expect.poll(async () => Math.abs((await widthOf(history)) - (await widthOf(block(page, "at-a-glance"))))).toBeLessThanOrEqual(2);
 });
 
-test("FLOW-749: an inventory item's facts sit in two columns with plain labels", async ({ page }) => {
+test("an inventory item's facts sit in two columns with plain labels", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await open(page, `/#/inventory/${chairs().id}`);
   const facts = block(page, "item-facts");
@@ -115,12 +115,12 @@ test("FLOW-749: an inventory item's facts sit in two columns with plain labels",
   await expectNoCrowding(facts);
 });
 
-test("FLOW-750 AC1: the dashboard says Overdue, in the warning colour", async ({ page }) => {
+test("the dashboard says Overdue, in the warning colour", async ({ page }) => {
   await seedTask({ title: "Synthetic late delivery", assigneeIds: [signedInUser.id], dueAt: inDays(-2) });
   await seedTask({ title: "Synthetic future delivery", assigneeIds: [signedInUser.id], dueAt: inDays(2) });
   await open(page, "/#/");
   // The home dashboard's My Tasks card: its row for the task (a list item, or
-  // a table row once the Admin has turned it into a task list card, FLOW-392).
+  // a table row once the Admin has turned it into a task list card).
   const mine = page.locator(".dashboard-card--my-tasks, [data-card-id=\"my-tasks\"]").first();
   await expect(mine).toContainText("Synthetic late delivery");
   const lateRow = mine.locator("li, tr").filter({ hasText: "Synthetic late delivery" });
@@ -131,7 +131,7 @@ test("FLOW-750 AC1: the dashboard says Overdue, in the warning colour", async ({
   await expectNoCrowding(mine);
 });
 
-test("FLOW-750 AC2/AC3: Team tasks are by due date (overdue first, none last) with quiet row actions", async ({ page }) => {
+test("Team tasks are by due date (overdue first, none last) with quiet row actions", async ({ page }) => {
   await seedTask({ title: "Synthetic later", dueAt: inDays(6) });
   await seedTask({ title: "Synthetic no date" });
   await seedTask({ title: "Synthetic overdue", dueAt: inDays(-1) });
@@ -163,13 +163,13 @@ async function expectPartNames(page: Page, pageKey: string, name: string) {
   return names;
 }
 
-test("FLOW-751 AC1: the Proposals Parts list names every part in words", async ({ page }) => {
+test("the Proposals Parts list names every part in words", async ({ page }) => {
   await open(page, "/#/proposals");
   await startEditing(page);
   expect(await expectPartNames(page, "proposals.library", "Proposal files")).toContain("Search box");
 });
 
-test("FLOW-751 AC1: the Schedule's Staffing Parts list names every part in words", async ({ page }) => {
+test("the Schedule's Staffing Parts list names every part in words", async ({ page }) => {
   const gala = "c4100000-0000-4000-8000-000000000751";
   const on = (days: number, time: string) => businessTimeToUtc(addLocalDays(today(), days), time);
   await browserDb(async (db) => {

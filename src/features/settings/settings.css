@@ -1,4 +1,4 @@
-/* Settings (FLOW-45) and the staff directory (FLOW-40). Shared tokens and
+/* Settings and the staff directory. Shared tokens and
    components stay in src/styles/globals.css. */
 .settings-hint {
   margin: 0 0 12px;
@@ -126,7 +126,7 @@
   gap: 8px;
   margin: 8px 0;
 }
-/* Urgent notification types (FLOW-43): one checkbox per catalog type. */
+/* Urgent notification types: one checkbox per catalog type. */
 .settings-urgent {
   display: grid;
   gap: 4px;
@@ -139,7 +139,7 @@
   align-items: center;
   gap: 8px;
 }
-/* FLOW-745: BEO key fields, a checklist of field names in columns. */
+/* BEO key fields, a checklist of field names in columns. */
 .beo-key-fields {
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   column-gap: 16px;
@@ -149,17 +149,17 @@
   grid-column: 1 / -1;
 }
 
-/* FLOW-442: links in the Staff access and Deleted records cards look clickable:
+/* Links in the Staff access and Deleted records cards look clickable:
    underlined, staying underlined on hover and focus (thicker as feedback). The
    text keeps the app's link colour. */
 .settings-links a { text-decoration-line: underline; text-underline-offset: 0.15em; }
 .settings-links a:hover,
 .settings-links a:focus-visible { text-decoration-line: underline; text-decoration-thickness: 2px; }
 
-/* FLOW-472: one group per kind inside a Records card (categories, locations). */
+/* One group per kind inside a Records card (categories, locations). */
 .settings-category { display: grid; gap: var(--space-2, 0.5rem); padding-top: var(--space-3, 0.75rem); }
 .settings-category + .settings-category { border-top: 1px solid var(--border); margin-top: var(--space-3, 0.75rem); }
-/* FLOW-747: Categories and types, one row per category. */
+/* Categories and types, one row per category. */
 .category-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .category-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-top: 1px solid var(--border); }
 .category-row[data-drop] { box-shadow: inset 0 2px 0 var(--primary); }
@@ -181,7 +181,7 @@
 /* Recent changes' Changes cell: one line per field. */
 .settings-changes { margin: 0; padding-left: 1rem; }
 
-/* Settings › Connections (FLOW-627): one card per outside service. */
+/* Settings › Connections: one card per outside service. */
 .connection-card { display: grid; gap: var(--space-2); }
 .connection-card p { margin: 0; }
 .connection-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--muted); }
@@ -190,8 +190,8 @@
 .connection-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
 .connection-detail { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
 .connection-setup ol { margin: 8px 0; padding-left: 20px; }
-/* FLOW-738: Clear history sits under the Deleted records table, on the right. */
+/* Clear history sits under the Deleted records table, on the right. */
 .deleted-records__clear { display: flex; justify-content: flex-end; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
-/* FLOW-748: a usage limit's box with its unit beside it. */
+/* A usage limit's box with its unit beside it. */
 .usage-limit { display: inline-flex; align-items: center; gap: 8px; }
 .usage-limit input { width: 160px; }

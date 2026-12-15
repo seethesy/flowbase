@@ -4,12 +4,12 @@ import { describe, expect, it } from "vitest";
 import { presetPx, styleSchema, type BlockStyle } from "../../shared/layout";
 import { cleanStyle, SpacingControl } from "../../src/app/live-edit/layout-style";
 import { styleClass, styleVars } from "../../src/app/live-edit/layout-style-view";
-// Light's variables only: styleVars also writes each colour's Dark twin (FLOW-816).
+// Light's variables only: styleVars also writes each colour's Dark twin.
 const lightVars = (vars: object | undefined) => Object.fromEntries(Object.entries(vars ?? {}).filter(([name]) => !name.endsWith("-dark")));
 
-// FLOW-430: px padding, margin, border and corners per cell (option D:
+// Px padding, margin, border and corners per cell (option D:
 // presets plus Custom…).
-describe("cell spacing (FLOW-430)", () => {
+describe("cell spacing", () => {
   it("accepts px values and clamps them into range", () => {
     const style = styleSchema.parse({
       paddingPx: { top: 100, right: -4, bottom: 24.4, left: 24 },
@@ -26,14 +26,14 @@ describe("cell spacing (FLOW-430)", () => {
     expect(styleSchema.safeParse({ paddingPx: { top: 1 } }).success).toBe(false);
   });
 
-  it("keeps preset looks exactly as before (AC3)", () => {
+  it("keeps preset looks exactly as before", () => {
     const preset: BlockStyle = { padding: "normal", radius: "large", border: "#d6ddd8" };
     expect(styleClass(preset)).toBe("layout-styled-border layout-radius-large layout-padding-normal");
     expect(lightVars(styleVars(preset))).toEqual({ "--layout-border": "#d6ddd8" });
     expect(presetPx.padding).toEqual({ compact: 8, normal: 16, roomy: 28 });
   });
 
-  it("draws 24px padding and a 16px left margin, capped on phones (AC1)", () => {
+  it("draws 24px padding and a 16px left margin, capped on phones", () => {
     const style: BlockStyle = { paddingPx: { top: 24, right: 24, bottom: 24, left: 24 }, margin: { top: 0, right: 0, bottom: 0, left: 16 } };
     expect(styleClass(style)).toBe("layout-custom-padding layout-custom-margin");
     expect(styleVars(style)).toEqual({
@@ -42,7 +42,7 @@ describe("cell spacing (FLOW-430)", () => {
     });
   });
 
-  it("draws a 2px dashed bottom border only (AC2)", () => {
+  it("draws a 2px dashed bottom border only", () => {
     const style: BlockStyle = { borderWidth: { top: 0, right: 0, bottom: 2, left: 0 }, borderStyle: "dashed", border: "#327459" };
     expect(styleClass(style)).toBe("layout-custom-border");
     expect(styleVars(style)).toMatchObject({ "--layout-border-width": "0px 0px 2px 0px", "--layout-border-style": "dashed", "--layout-border": "#327459" });

@@ -1,4 +1,4 @@
-// Color contrast for layout styles (FLOW-253), with no imports, so the
+// Color contrast for layout styles, with no imports, so the
 // always-loaded live-edit Save check doesn't pull in the layout schemas.
 
 // WCAG AA for normal text.
@@ -21,13 +21,13 @@ export function contrastRatio(a: string, b: string): number {
   const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (light + 0.05) / (dark + 0.05);
 }
-// A button's default fill and words (FLOW-460): the app's primary green with
+// A button's default fill and words: the app's primary green with
 // white words.
 export const DEFAULT_BUTTON_FILL = "#327459";
 export const DEFAULT_BUTTON_TEXT = "#ffffff";
 
 // Whether a style keeps text readable (4.5:1), checking a single override
-// against the default of the other color. A button's colors (FLOW-460) are
+// against the default of the other color. A button's colors are
 // checked too: its words against its fill (or, with only words set, against
 // the default fill).
 export function styleContrastOk(
@@ -38,7 +38,7 @@ export function styleContrastOk(
     return false;
   return buttonContrastOk(style);
 }
-// FLOW-547: an Outlined or Text button shows its words (its color) on the
+// An Outlined or Text button shows its words (its color) on the
 // card's background; a Filled one with no words color set gets a readable one
 // (readableText), so only a fill neither white nor dark text reads on fails.
 export function buttonContrastOk(style: { buttonFill?: string; buttonText?: string; buttonVariant?: string } | undefined): boolean {
@@ -48,14 +48,14 @@ export function buttonContrastOk(style: { buttonFill?: string; buttonText?: stri
   const fill = style.buttonFill ?? DEFAULT_BUTTON_FILL;
   return contrastRatio(style.buttonText ?? readableText(fill), fill) >= MIN_CONTRAST;
 }
-// The words color that reads on a fill (FLOW-547): white (the default) when
+// The words color that reads on a fill: white (the default) when
 // it reads, else the app's dark text when that reads better.
 export function readableText(fill: string): string {
   if (contrastRatio(DEFAULT_BUTTON_TEXT, fill) >= MIN_CONTRAST) return DEFAULT_BUTTON_TEXT;
   return contrastRatio(DEFAULT_TEXT, fill) > contrastRatio(DEFAULT_BUTTON_TEXT, fill) ? DEFAULT_TEXT : DEFAULT_BUTTON_TEXT;
 }
 
-// A hover color derived from a fill (FLOW-460): about 10% darker.
+// A hover color derived from a fill: about 10% darker.
 export function darker(hex: string, amount = 0.1): string {
   const n = Number.parseInt(hex.slice(1), 16);
   const part = (shift: number) => Math.max(0, Math.round(((n >> shift) & 255) * (1 - amount)));

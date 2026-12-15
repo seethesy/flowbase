@@ -18,7 +18,7 @@ import {
   updateStaffMember,
 } from "../../records/staff/staff";
 
-// Staff directory (FLOW-40), mounted at /api/staff. The record module limits which
+// Staff directory, mounted at /api/staff. The record module limits which
 // fields a non-Admin may change (their own phone number and SMS consent).
 export function staffRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -26,7 +26,7 @@ export function staffRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/", requirePermission("staff.read"), async (c) =>
     c.json(await record(c, (db, actor) => listStaff(db, actor))),
   );
-  // A staff member without a Flowbase account (FLOW-270 A3): Admin only.
+  // A staff member without a Flowbase account: Admin only.
   routes.post("/", requirePermission("users.manage"), async (c) => {
     const input = await parseBody(c, staffCreateSchema);
     return c.json(await record(c, (db, actor) => createStaffMember(db, actor, input)), 201);
@@ -35,13 +35,13 @@ export function staffRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Staff member");
     return c.json(await record(c, (db, actor) => getStaffMember(db, actor, id)));
   });
-  // FLOW-513: a person's own proposal title and bio, for Admin approval.
+  // A person's own proposal title and bio, for Admin approval.
   routes.post("/:id/proposal-request", requirePermission("staff.update_self"), async (c) => {
     const id = idParam(c, "Staff member");
     const input = await parseBody(c, proposalRequestInputSchema);
     return c.json(await record(c, (db, actor) => requestProposalBio(db, actor, id, input)));
   });
-  // FLOW-805: the person's whole set of skills (staff.skills.write).
+  // The person's whole set of skills (staff.skills.write).
   routes.put("/:id/skills", requirePermission("staff.read"), async (c) => {
     const id = idParam(c, "Staff member");
     const input = await parseBody(c, staffSkillsInputSchema);

@@ -31,13 +31,13 @@ export function createJobRegistry(options: NotificationOptions = {}) {
   registerRecipeCostChanges(registry);
   registerBeoDocuments(registry);
   registerInvoiceDocuments(registry);
-  // Reservation conflicts and consumable allocations follow stock (FLOW-77, FLOW-85).
+  // Reservation conflicts and consumable allocations follow stock.
   registerInventoryPlanning(registry);
-  // Start planning: one job per step (FLOW-133).
+  // Start planning: one job per step.
   registerPlanning(registry);
-  // Notifications (FLOW-43): one subscriber per notification type, plus email.
+  // Notifications: one subscriber per notification type, plus email.
   registerNotifications(registry, options);
-  // Per-user Google Calendar copies (FLOW-268).
+  // Per-user Google Calendar copies.
   registerGoogleCalendar(registry);
   registry.register("production.scan", async (job, { db }) => {
     const payload = job.payload as { eventId?: string } | null;
@@ -46,7 +46,7 @@ export function createJobRegistry(options: NotificationOptions = {}) {
   return registry;
 }
 
-// Which sweeps a tick runs (FLOW-307), from the tick's scheduled time, never the
+// Which sweeps a tick runs, from the tick's scheduled time, never the
 // clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch and the Google
 // Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
 // at :00 also reminders, collector health, usage and cleanup. Every sweep is
@@ -65,13 +65,13 @@ export type ScheduledOptions = RunOptions & {
   // The Cron Trigger's controller.scheduledTime (ms).
   scheduledTime?: number;
   everything?: boolean;
-  // The Cloudflare Analytics read (FLOW-305); global fetch by default.
+  // The Cloudflare Analytics read; global fetch by default.
   fetch?: typeof fetch;
 };
 
 // The single Cron Trigger (wrangler.jsonc). Queued jobs run right after the
 // due-task sweeps, before any scan, and each sweep has its own try/catch so one
-// failure never blocks the job batch or the other sweeps (FLOW-307). A failed
+// failure never blocks the job batch or the other sweeps. A failed
 // sweep is logged and runs again on its next tick.
 export async function runScheduledJobs(
   env: Bindings,
@@ -106,7 +106,7 @@ export async function runScheduledJobs(
     };
     const tasksDue = await sweep("tasks_due", () => emitDueTaskEvents(db, now));
     const tasksDueSoon = await sweep("tasks_due_soon", () => emitDueSoonTaskEvents(db, now));
-    // FLOW-665: staff whose roles have been quiet for 10 minutes hear about them.
+    // Staff whose roles have been quiet for 10 minutes hear about them.
     const scheduleNotices = await sweep("schedule_notices", () => sendScheduleNotices(db, now));
     const ran = await sweep("jobs", () => runDueJobs(db, registry, { ...options, env }));
     const googleSyncs = await sweep("google_calendar", () => sweepGoogleCalendars(db, now));
@@ -122,7 +122,7 @@ export async function runScheduledJobs(
       if (provider) await sweep("provider_usage", () => storeProviderMetrics(db, env, now, options.fetch));
       else await sweep("usage_flush", () => flushUsage(db));
       await sweep("usage", () => refreshUsage(db, now, { provider, storageBucket: env.STORAGE_BUCKET }));
-      // Housekeeping (FLOW-184, FLOW-188).
+      // Housekeeping.
       const cleaned = await sweep("cleanup", async () => ({
         ...(await cleanupJobs(db, now)),
         ...(await cleanupAttachments(db, env, now)),
@@ -130,7 +130,7 @@ export async function runScheduledJobs(
       hourly = { addendumsDue, paymentReminders, ...cleaned };
     }
     await sweep("system_health", () => scanSystemHealth(db, now));
-    // Every run ends by writing the isolate's pending counts (FLOW-305).
+    // Every run ends by writing the isolate's pending counts.
     if (!provider) await sweep("usage_flush", () => flushUsage(db));
     await recordCronCompletion(db, options.now?.() ?? new Date());
     return { tasksDue, tasksDueSoon, scheduleNotices, googleSyncs, productionAlerts, ...hourly, ...ran,

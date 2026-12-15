@@ -1,6 +1,6 @@
 /* global document, localStorage, matchMedia */
 
-// Light, Dark or Match my device (FLOW-816), painted before anything loads so
+// Light, Dark or Match my device, painted before anything loads so
 // the page never flashes light first. The person's choice is remembered in
 // this browser by src/app/appearance.ts; this repeats resolveTheme from
 // shared/appearance.ts (tests/core/appearance.test.ts keeps them in step).

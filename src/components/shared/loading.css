@@ -1,4 +1,4 @@
-/* FLOW-450: the loading indicator (loading.tsx). */
+/* The loading indicator (loading.tsx). */
 .loading-indicator {
   display: flex;
   align-items: center;
@@ -45,7 +45,7 @@
   animation: loading-run 1.2s ease-in-out infinite;
 }
 
-/* FLOW-636: a table loading again keeps its rows, dimmed, under a thin bar.
+/* A table loading again keeps its rows, dimmed, under a thin bar.
    The dim waits as long as the bar, so a fast refetch doesn't flash. */
 .table-card { position: relative; }
 .table-card[aria-busy="true"] tbody { opacity: 0.55; transition: opacity 150ms ease 200ms; }

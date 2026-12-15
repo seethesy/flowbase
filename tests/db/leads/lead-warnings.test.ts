@@ -12,8 +12,8 @@ import type { Actor, Role } from "../../../shared/access";
 import type { Lead, LeadIntake } from "../../../shared/leads";
 import type { FlowEvent } from "../../../shared/core-records";
 
-// A record's warnings (FLOW-436): Needs review and Possible duplicate, each
-// dismissed for everyone and logged in the record's history. Q1 B: a dismissed
+// A record's warnings: Needs review and Possible duplicate, each
+// dismissed for everyone and logged in the record's history. A dismissed
 // warning comes back when a cause that went away is true again, or a new cause
 // appears.
 const url = process.env.DATABASE_URL;
@@ -91,8 +91,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("record warnings (FLOW-436)", () => {
-  it("lists why Needs review shows: no event date, no email or phone (AC2)", async () => {
+describe("record warnings", () => {
+  it("lists why Needs review shows: no event date, no email or phone", async () => {
     const id = await seed({ eventDate: null, email: "" });
     expect(await warnings(id)).toEqual([{ kind: "needs_review", causes: ["no_date", "no_contact"] }]);
     expect(await needsReviewList()).toEqual([id]);
@@ -100,7 +100,7 @@ describe("record warnings (FLOW-436)", () => {
     expect(await warnings(fine)).toEqual([]);
   });
 
-  it("dismisses for everyone, logs it in the record's history and leaves the Needs review filter (AC3)", async () => {
+  it("dismisses for everyone, logs it in the record's history and leaves the Needs review filter", async () => {
     const id = await seed({ eventDate: null });
     const response = await admin.dismiss(id, "needs_review");
     expect(response.status).toBe(200);
@@ -118,7 +118,7 @@ describe("record warnings (FLOW-436)", () => {
     expect(await warnings(id)).toEqual([]);
   });
 
-  it("brings a dismissed cause back when it goes away and is true again (AC4, Q1 B)", async () => {
+  it("brings a dismissed cause back when it goes away and is true again", async () => {
     const id = await seed({ email: "" });
     expect((await admin.dismiss(id, "needs_review")).status).toBe(200);
     expect(await warnings(id)).toEqual([]);
@@ -129,7 +129,7 @@ describe("record warnings (FLOW-436)", () => {
     expect(await needsReviewList()).toEqual([id]);
   });
 
-  it("shows only the causes not dismissed: a new one brings the warning back (Q1 B)", async () => {
+  it("shows only the causes not dismissed: a new one brings the warning back", async () => {
     const id = await seed({ email: "" });
     expect((await admin.dismiss(id, "needs_review")).status).toBe(200);
     expect((await admin.call("PUT", `/api/leads/${id}`, { eventDate: null })).status).toBe(200);
@@ -151,7 +151,7 @@ describe("record warnings (FLOW-436)", () => {
     expect(back?.[0].causes).toHaveLength(1);
   });
 
-  it("lets only whoever may update the lead dismiss, and only a warning that shows (AC5)", async () => {
+  it("lets only whoever may update the lead dismiss, and only a warning that shows", async () => {
     const id = await seed({ eventDate: null });
     expect((await kitchen.dismiss(id, "needs_review")).status).toBe(403);
     expect((await admin.dismiss(id, "nonsense")).status).toBe(404);
@@ -160,10 +160,10 @@ describe("record warnings (FLOW-436)", () => {
   });
 });
 
-// FLOW-810: only records that came in as leads are ever flagged Needs review.
+// Only records that came in as leads are ever flagged Needs review.
 // New event saves "app" (Added in app), BEO import "import"; neither is
 // flagged, whatever it is missing.
-describe("event origin (FLOW-810)", () => {
+describe("event origin", () => {
   const channelOf = async (id: string) =>
     (await db.select({ channel: schema.events.channel }).from(schema.events).where(sql`${schema.events.id} = ${id}`))[0].channel;
   const json = async <T>(response: Response, status = 201) => {
@@ -171,7 +171,7 @@ describe("event origin (FLOW-810)", () => {
     return (await response.json()) as T;
   };
 
-  it("AC1: a New event with no client, email or phone is Added in app and never needs review", async () => {
+  it("a New event with no client, email or phone is Added in app and never needs review", async () => {
     const event = await json<FlowEvent>(await admin.call("POST", "/api/events", { title: "Bare dinner", date: "2026-12-12", startTime: "18:00" }));
     expect(await channelOf(event.id)).toBe("app");
     const lead = await admin.get<Lead>(`/api/leads/${event.id}`);
@@ -181,7 +181,7 @@ describe("event origin (FLOW-810)", () => {
     expect(listed?.warnings ?? []).toEqual([]);
   });
 
-  it("AC2: an event made by BEO import is saved as import and never needs review", async () => {
+  it("an event made by BEO import is saved as import and never needs review", async () => {
     const result = await json<{ eventId: string }>(await admin.call("POST", "/api/beos/import", {
       newEvent: { title: "Sample Harbor Reunion", date: "2026-12-20", startTime: "17:00" },
       fileName: "reunion.docx",
@@ -191,14 +191,14 @@ describe("event origin (FLOW-810)", () => {
     expect(await needsReviewList()).toEqual([]);
   });
 
-  it("AC3: a New lead with no date and no email or phone still needs review", async () => {
+  it("a New lead with no date and no email or phone still needs review", async () => {
     const lead = await json<Lead>(await admin.call("POST", "/api/leads", { source: "Phone", name: "Walk-in" }));
     expect(await channelOf(lead.id)).toBe("manual");
     expect(await warnings(lead.id)).toEqual([{ kind: "needs_review", causes: ["no_date", "no_contact"] }]);
     expect(await needsReviewList()).toEqual([lead.id]);
   });
 
-  it("AC4: the backfill makes a manual event with no lead-create audit row Added in app and keeps a New lead manual", async () => {
+  it("the backfill makes a manual event with no lead-create audit row Added in app and keeps a New lead manual", async () => {
     const lead = await json<Lead>(await admin.call("POST", "/api/leads", { source: "Phone", name: "Caller" }));
     const event = await json<FlowEvent>(await admin.call("POST", "/api/events", { title: "Old event", date: "2026-12-12", startTime: "18:00" }));
     // Saved before this change: New event wrote "manual", as New lead does.

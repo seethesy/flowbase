@@ -8,8 +8,8 @@ import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
 
-// Batch marketing-lists on the real Worker and database: Marketing › Events
-// (FLOW-790), Partners (FLOW-791) and Orders (FLOW-792). Synthetic data only.
+// Batch marketing-lists on the real Worker and database: Marketing › Events,
+// Partners and Orders. Synthetic data only.
 const staffUser = () => seedUsers.find((user) => user.role === "staff")!;
 const table = (page: Page) => page.getByRole("table").first();
 
@@ -30,7 +30,7 @@ const movieNight = () => ({
 async function newEventFromTab(page: Page, title: string) {
   await page.getByRole("button", { name: "New event" }).click();
   const form = page.getByRole("dialog", { name: "New event" });
-  // Both switches start on here (AC1).
+  // Both switches start on here.
   await expect(form.getByRole("switch", { name: "Internal event" })).toBeChecked();
   await expect(form.getByRole("switch", { name: "Show on Marketing › Events" })).toBeChecked();
   await form.getByRole("textbox", { name: "Title" }).fill(title);
@@ -45,7 +45,7 @@ async function newEventFromTab(page: Page, title: string) {
   await expect(form).toHaveCount(0);
 }
 
-test("FLOW-790 AC1/AC2/AC5: New event from the tab lists it with Scheduled, menu and schedule links", async ({ page }) => {
+test("New event from the tab lists it with Scheduled, menu and schedule links", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala(), movieNight()] });
   await page.goto("/#/marketing/events");
   const rows = table(page).getByRole("row");
@@ -68,7 +68,7 @@ test("FLOW-790 AC1/AC2/AC5: New event from the tab lists it with Scheduled, menu
   await expect(table(page).getByText("Pop-up tasting")).toHaveCount(0);
 });
 
-test("FLOW-790 AC3/AC4: the Poster card shows on a flagged event, takes one of its files, and the tab shows it", async ({ page }) => {
+test("the Poster card shows on a flagged event, takes one of its files, and the tab shows it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala(), movieNight()] });
   const posterId = "a0000000-0000-4000-8000-0000000007a1";
   await browserDb((db) => db.insert(s.attachments).values({
@@ -92,7 +92,7 @@ test("FLOW-790 AC3/AC4: the Poster card shows on a flagged event, takes one of i
   await expect(table(page).getByRole("img", { name: "Poster: casablanca-poster.jpg" })).toBeVisible();
 });
 
-test("FLOW-790: Marketing › Events at 1280×800 with the editor open", async ({ page }) => {
+test("Marketing › Events at 1280×800 with the editor open", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [movieNight()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/events");
@@ -103,7 +103,7 @@ test("FLOW-790: Marketing › Events at 1280×800 with the editor open", async (
   await cancelEditing(page);
 });
 
-test("FLOW-791 AC1/AC2/AC3: Add partner saves a photographer with handles, shown on the tab and in Vendors", async ({ page }) => {
+test("Add partner saves a photographer with handles, shown on the tab and in Vendors", async ({ page }) => {
   await page.goto("/#/marketing/partners");
   await expect(page.getByText("No partners yet")).toBeVisible();
   await page.getByRole("button", { name: "Add partner" }).click();
@@ -135,7 +135,7 @@ test("FLOW-791 AC1/AC2/AC3: Add partner saves a photographer with handles, shown
   await expect(row.getByText("Photographer")).toBeVisible();
   await expect(row.getByText("Worked with")).toBeVisible();
   await expect(row.getByRole("link", { name: /Instagram/ })).toHaveAttribute("target", "_blank");
-  // Filters: a status with no partner empties the table, which says no rows match (FLOW-733).
+  // Filters: a status with no partner empties the table, which says no rows match.
   await choose(page.getByRole("combobox", { name: /^Status/ }), ["not_a_fit"]);
   await expect(page.getByText("No records found")).toBeVisible();
   await expect(row).toHaveCount(0);
@@ -144,7 +144,7 @@ test("FLOW-791 AC1/AC2/AC3: Add partner saves a photographer with handles, shown
   await expect(page.getByRole("table").first().getByText("Lens & Light Photo")).toBeVisible();
 });
 
-test("FLOW-791: Marketing › Partners at 1280×800 with the editor open", async ({ page }) => {
+test("Marketing › Partners at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/partners");
   await expect(page.getByRole("button", { name: "Add partner" })).toBeVisible();
@@ -153,7 +153,7 @@ test("FLOW-791: Marketing › Partners at 1280×800 with the editor open", async
   await cancelEditing(page);
 });
 
-test("FLOW-792 AC1/AC2/AC3: Add order with a UPS tracking link and a pickup person; the pickup person sees Picked up", async ({ page, browser }) => {
+test("Add order with a UPS tracking link and a pickup person; the pickup person sees Picked up", async ({ page, browser }) => {
   await page.goto("/#/marketing/orders");
   await expect(page.getByText("No orders yet")).toBeVisible();
   await page.getByRole("button", { name: "Add order" }).click();
@@ -201,7 +201,7 @@ test("FLOW-792 AC1/AC2/AC3: Add order with a UPS tracking link and a pickup pers
   await context.close();
 });
 
-test("FLOW-792: Marketing › Orders at 1280×800 with the editor open", async ({ page }) => {
+test("Marketing › Orders at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/orders");
   await expect(page.getByRole("button", { name: "Add order" })).toBeVisible();

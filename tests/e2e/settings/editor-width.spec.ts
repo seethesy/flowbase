@@ -16,7 +16,7 @@ const words = (page: Page, text: string) => page.locator(".page-zoom").getByText
 const editText = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
 const narrowBar = (page: Page) => editorBar(page).getByRole("alert").filter({ hasText: "Editing needs a wider window" });
 
-test("AC1: no Edit page button at 1023px; it shows at 1024px", async ({ page }) => {
+test("no Edit page button at 1023px; it shows at 1024px", async ({ page }) => {
   await page.setViewportSize({ width: 1023, height: 800 });
   await page.goto(PATH);
   await expect(page.getByText("Upload photos", { exact: true }).first()).toBeVisible();
@@ -25,7 +25,7 @@ test("AC1: no Edit page button at 1023px; it shows at 1024px", async ({ page }) 
   await expect(editPage(page)).toBeVisible();
 });
 
-test("AC2: at 768px neither the address nor a key press opens the page editor", async ({ page }) => {
+test("at 768px neither the address nor a key press opens the page editor", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto(PATH);
   await expect(page.getByText("Upload photos", { exact: true }).first()).toBeVisible();
@@ -36,7 +36,7 @@ test("AC2: at 768px neither the address nor a key press opens the page editor", 
   await expect(editorBar(page)).toHaveCount(0);
 });
 
-test("AC3: narrowing to 800px with unsaved edits shows the bar, and Save saves them", async ({ page }) => {
+test("narrowing to 800px with unsaved edits shows the bar, and Save saves them", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PATH);
   await startEditing(page);
@@ -55,7 +55,7 @@ test("AC3: narrowing to 800px with unsaved edits shows the bar, and Save saves t
   await expect(page.getByText("Add photos", { exact: true }).first()).toBeVisible();
 });
 
-test("AC4: an event's Edit and its Notes still work at 390px", async ({ page }) => {
+test("an event's Edit and its Notes still work at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);

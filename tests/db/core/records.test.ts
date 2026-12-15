@@ -115,8 +115,8 @@ afterAll(async () => {
 });
 
 describe("clients", () => {
-  // FLOW-352: a Person client's name is always its Primary POC's.
-  describe("Person clients are named for their Primary POC (FLOW-352)", () => {
+  // A Person client's name is always its Primary POC's.
+  describe("Person clients are named for their Primary POC", () => {
     const person = (overrides: Partial<ClientInput> = {}) =>
       newClient({ name: "Ignored name", kind: "person", ...overrides });
     const put = async (created: Client, body: Partial<ClientInput>) => {
@@ -128,12 +128,12 @@ describe("clients", () => {
       return (await response.json()) as Client;
     };
 
-    it("saves a new Person client with its POC's name (AC1)", async () => {
+    it("saves a new Person client with its POC's name", async () => {
       const created = await admin.post<Client>("/api/clients", person());
       expect(created.name).toBe("Olivia Bennett");
     });
 
-    it("renames the client when its POC is renamed (AC2)", async () => {
+    it("renames the client when its POC is renamed", async () => {
       const created = await admin.post<Client>("/api/clients", person());
       const renamed = await put(created, {
         contacts: [{ ...created.contacts[0], name: "Olivia Park", email: undefined, phone: undefined }],
@@ -141,13 +141,13 @@ describe("clients", () => {
       expect(renamed.name).toBe("Olivia Park");
     });
 
-    it("corrects a different name sent for a Person client (AC3)", async () => {
+    it("corrects a different name sent for a Person client", async () => {
       const created = await admin.post<Client>("/api/clients", person());
       const updated = await put(created, { name: "Someone else" });
       expect(updated.name).toBe("Olivia Bennett");
     });
 
-    it("keeps an Organization's own name, and switching kind follows the POC (AC4)", async () => {
+    it("keeps an Organization's own name, and switching kind follows the POC", async () => {
       const org = await admin.post<Client>("/api/clients", newClient());
       expect(org.name).toBe("Juniper & Co.");
       const toPerson = await put(org, { kind: "person" });
@@ -165,7 +165,7 @@ describe("clients", () => {
       expect(created.name).toBe("Pat Doe");
     });
 
-    it("the migration renames mismatched Person clients and audits it (A1)", async () => {
+    it("the migration renames mismatched Person clients and audits it", async () => {
       const [mismatched] = await db.insert(clients).values({ name: "Old name", kind: "person" }).returning();
       const [org] = await db.insert(clients).values({ name: "Org name", kind: "organization" }).returning();
       await db.insert(schema.clientContacts).values([
@@ -305,7 +305,7 @@ describe("clients", () => {
 
   it("keeps client records, contacts included, from part-time staff", async () => {
     const created = await sam.post<Client>("/api/clients", newClient());
-    // Part-time Staff (FLOW-249) can't open or change clients.
+    // Part-time Staff can't open or change clients.
     const seen = await partTimeSam.call("GET", `/api/clients/${created.id}`);
     expect(seen.status).toBe(403);
     expect(await seen.text()).not.toContain("olivia@");
@@ -432,7 +432,7 @@ describe("events", () => {
     expect(event.startsAt).toBe("2026-11-14T23:00:00.000Z");
   });
 
-  // FLOW-370: the client is optional; a point of contact still needs one.
+  // The client is optional; a point of contact still needs one.
   it("creates an event with no client and attaches one later", async () => {
     const event = await sam.post<FlowEvent>("/api/events", { title: "Open house", date: "2026-11-20", startTime: "10:00" });
     expect(event.client).toBeNull();
@@ -492,7 +492,7 @@ describe("events", () => {
     expect(history.map((e) => e.id)).toEqual([event.id]);
   });
 
-  // FLOW-335 AC4: the event page's Edit mode saves through PUT /api/events/:id,
+  // The event page's Edit mode saves through PUT /api/events/:id,
   // which a user without events.write can't call.
   it("refuses an event edit from a user without events.write, and keeps the event", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
@@ -508,7 +508,7 @@ describe("events", () => {
     expect((await admin.get<FlowEvent>(`/api/events/${event.id}`)).address).toBe(event.address);
   });
 
-  // FLOW-678: the Notes card is one rich-text block. Leaving it out of a save
+  // The Notes card is one rich-text block. Leaving it out of a save
   // keeps it; the dropped Transportation and Guest allergies fields are ignored.
   it("saves the event's notes block, keeps it when a save leaves it out, and ignores the dropped fields", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
@@ -573,7 +573,7 @@ describe("events", () => {
       "/api/events",
       newEvent(owner.id, { title: "Assisted" }),
     );
-    // Stored directly: naming leads through the API needs real users (FLOW-140).
+    // Stored directly: naming leads through the API needs real users.
     await setLeads(led.id, people.lead, []);
     await setLeads(assisted.id, people.admin, [people.helper]);
     await admin.post<FlowEvent>(
@@ -591,7 +591,7 @@ describe("events", () => {
     ).toBe(403);
   });
 
-  it("doesn't record booked_at when an event reaches Negotiation (FLOW-208)", async () => {
+  it("doesn't record booked_at when an event reaches Negotiation", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     const event = await admin.post<FlowEvent>(
       "/api/events",
@@ -620,7 +620,7 @@ describe("events", () => {
     expect(response.status).toBe(400);
   });
 
-  it("FLOW-703: searches what the events table shows, case and accent insensitive, within the viewer's events", async () => {
+  it("searches what the events table shows, case and accent insensitive, within the viewer's events", async () => {
     const cafe = await admin.post<Client>("/api/clients", newClient({ name: "Café Lumière" }));
     const gala = await admin.post<FlowEvent>("/api/events", newEvent(cafe.id, { title: "Zoë's Gala" }));
     const picnic = await admin.post<FlowEvent>("/api/events", newEvent(cafe.id, { title: "Spring picnic", address: "12 Orchard Lane" }));
@@ -660,7 +660,7 @@ describe("events", () => {
     ).toHaveLength(0);
   });
 
-  it("splits events before today into Past (reached Closed) and Lost, newest first (FLOW-340 A2)", async () => {
+  it("splits events before today into Past (reached Closed) and Lost, newest first", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     const make = async (title: string, date: string, status: EventStatus) => {
       const event = await admin.post<FlowEvent>("/api/events", newEvent(owner.id, { title, date }));
@@ -678,7 +678,7 @@ describe("events", () => {
     expect(await admin.get<FlowEvent[]>("/api/events")).toHaveLength(5);
   });
 
-  it("saves shared Marketing notes for anyone who sees Marketing (FLOW-341 A2)", async () => {
+  it("saves shared Marketing notes for anyone who sees Marketing", async () => {
     expect(await admin.get("/api/area-notes/marketing.socials")).toMatchObject({ body: "", updatedAt: null });
     const response = await admin.call("PUT", "/api/area-notes/marketing.socials", { body: "Post the fall menu Friday." });
     expect(response.status).toBe(200);
@@ -686,7 +686,7 @@ describe("events", () => {
     expect((await admin.call("GET", "/api/area-notes/sales.network")).status).toBe(404);
   });
 
-  it("filters exactly the requested New York dates across daylight saving (FLOW-200)", async () => {
+  it("filters exactly the requested New York dates across daylight saving", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     for (const [title, date, startTime] of [
       ["Mar 7 late", "2026-03-07", "23:30"],
@@ -715,7 +715,7 @@ describe("events", () => {
     ]);
   });
 
-  it("ignores an impossible date filter instead of rolling it over (FLOW-191)", async () => {
+  it("ignores an impossible date filter instead of rolling it over", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     await admin.post<FlowEvent>(
       "/api/events",
@@ -729,7 +729,7 @@ describe("events", () => {
     ).toBe(400);
   });
 
-  it("keeps an overnight event's end time across daylight saving (FLOW-200)", async () => {
+  it("keeps an overnight event's end time across daylight saving", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     for (const [date, startTime, endTime, startsAt, endsAt] of [
       // Spring forward: 3 am on March 8 is EDT.
@@ -748,7 +748,7 @@ describe("events", () => {
     }
   });
 
-  it("rejects a time clocks skip in spring and keeps the first of a repeated fall time (FLOW-200)", async () => {
+  it("rejects a time clocks skip in spring and keeps the first of a repeated fall time", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     for (const overrides of [
       { date: "2026-03-08", startTime: "02:30" },
@@ -784,7 +784,7 @@ it("writes a domain event in the same transaction as each new client", async () 
   expect(queued.map((job) => job.payload)).toContainEqual({ entityId: row.id });
 });
 
-// FLOW-38/39: exercise the actual API and persisted snapshots for every role and
+// Exercise the actual API and persisted snapshots for every role and
 // employment type, including the client embedded in an event hub.
 it("projects contacts consistently in records, event hubs and historical values", async () => {
   const owner = await sam.post<Client>("/api/clients", newClient());
@@ -797,7 +797,7 @@ it("projects contacts consistently in records, event hubs and historical values"
   for (const role of roles)
     for (const employmentType of employmentTypes) {
       const who = signedInAs(people.sam, role, employmentType);
-      // signedInAs makes any part-time user Part-time Staff (FLOW-249).
+      // signedInAs makes any part-time user Part-time Staff.
       const actual = employmentType === "part_time" ? "part_time_staff" : role;
       const manages = ["admin", "technical", "sales_manager"].includes(actual);
       const ft = actual !== "part_time_staff";

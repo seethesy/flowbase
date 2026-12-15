@@ -13,7 +13,7 @@ import type { Db, DbLike } from "../../db/client";
 import { settings, users } from "../../db/schema";
 import { loadNavHidden, writeNavHidden } from "../settings/nav-visibility";
 
-// Marketing › Socials (FLOW-780): the business's social channel links, stored
+// Marketing › Socials: the business's social channel links, stored
 // once company-wide as the `socials` settings row. Everyone with
 // marketing.read reads them; marketing.write saves them (the route checks).
 
@@ -46,7 +46,7 @@ export async function getSocialLinks(db: DbLike): Promise<SocialLinks> {
 }
 
 // Saves every link at once, audited as a setting. Socials starts hidden for
-// every role (FLOW-752) because it held nothing; the save that adds its first
+// every role because it held nothing; the save that adds its first
 // link takes it off every role's hidden list, and the answer carries the new
 // lists so the browser shows the tab at once.
 export async function saveSocialLinks(db: Db, actor: Actor, input: SocialLinksInput): Promise<SocialLinks> {

@@ -8,7 +8,7 @@ export const inventoryCategoriesApi = {
   createCategory: (kind: string, name: string) => request(inventoryCategorySchema, "/api/inventory/categories", "POST", { kind, name }),
   updateCategory: (id: string, change: { name?: string; sortOrder?: number; archived?: boolean }) =>
     request(inventoryCategorySchema, `/api/inventory/categories/${id}`, "PATCH", change),
-  // FLOW-747: a kind's categories in this order (every active one, once).
+  // A kind's categories in this order (every active one, once).
   order: (kind: string, ids: string[]) => request(catalogSchema, "/api/inventory/categories/order", "PUT", { kind, ids }),
   createType: (categoryId: string, name: string) => request(inventoryTypeSchema, "/api/inventory/types", "POST", { categoryId, name }),
   updateType: (id: string, change: { name?: string; sortOrder?: number; archived?: boolean }) =>

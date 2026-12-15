@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-// A live-edit popover drawn above the page (FLOW-423), so no card, table or
+// A live-edit popover drawn above the page, so no card, table or
 // grid block clips it and opening it never changes a card's height. It renders
 // a zero-size marker where it is used and positions itself against the
 // marker's parent: under it ("below", e.g. the Columns button) or inside its
@@ -48,7 +48,7 @@ export function FloatingPopover({
   label: string;
   place?: Place;
   // "inside": focus moves into the popover once placed and goes back when it
-  // closes. "keep": it stays where it is (FLOW-794: a search box the popover
+  // closes. "keep": it stays where it is (a search box the popover
   // lists results under).
   focus?: "inside" | "keep";
   onClose: () => void;
@@ -59,7 +59,7 @@ export function FloatingPopover({
   const popover = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
   // Where focus was when it opened, read before anything inside it takes
-  // focus (FLOW-774).
+  // focus.
   const [previous] = useState(() => (typeof document === "undefined" ? null : document.activeElement as HTMLElement | null));
   const close = useRef(onClose);
   close.current = onClose;
@@ -119,7 +119,7 @@ export function FloatingPopover({
 
   // Focus moves into the popover (it sits at the end of the page) once it is
   // placed: a hidden element can't take focus. A box marked data-autofocus
-  // (FLOW-774's search) gets it, else the popover itself.
+  // (search) gets it, else the popover itself.
   const placed = position !== null;
   useEffect(() => {
     const element = popover.current;

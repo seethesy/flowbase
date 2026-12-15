@@ -8,7 +8,7 @@ import { queryClient } from "../app/queryClient";
 import { cardsApi, type CardRow } from "../services/layout";
 import { Dropdown, type DropdownOption } from "./ui/Dropdown";
 
-// A Fields organizer's record picker (FLOW-585, shared/record-picker.ts).
+// A Fields organizer's record picker (shared/record-picker.ts).
 
 const readPick = (key: string): string | null => {
   try {
@@ -38,7 +38,7 @@ export function useRecordPick(pageKey: string, cardId: string): [string | null, 
   ];
 }
 
-// A record's name, as the picker and "Showing while you edit" (FLOW-769) say it.
+// A record's name, as the picker and "Showing while you edit" say it.
 export const recordName = (source: SourceKey, row: CardRow) => {
   const value = row[fieldRegistry[source].titleField];
   return typeof value === "string" && value.trim() ? value : "Untitled";
@@ -57,7 +57,7 @@ export function RecordPicker({
   value: string | null;
   picked: CardRow | null;
   onPick: (id: string) => void;
-  // FLOW-769: the inspector's Always the same one names it "Record".
+  // The inspector's Always the same one names it "Record".
   label?: ReactNode;
 }) {
   const [typed, setTyped] = useState("");

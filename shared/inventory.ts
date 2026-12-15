@@ -2,8 +2,8 @@ import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 import { convert, unitSchema, type ItemConversions, type Unit } from "./units";
 
-// Inventory (FLOW-69 item model, FLOW-70 sections, FLOW-81 ingredient catalog,
-// FLOW-71 stock ledger, FLOW-82 counts, FLOW-83 cost history, FLOW-90 bar stock),
+// Inventory (item model, sections, ingredient catalog,
+// stock ledger, counts, cost history, bar stock),
 // shared by the API and the app. One item model covers rentals, decor, kitchen
 // ingredients, bar stock, disposables and non-stock service offerings. Kind-specific
 // fields live in typed sub-records so later tickets extend them without touching
@@ -29,7 +29,7 @@ export const subtypesByKind = {
   service: [],
 } as const satisfies Record<ItemKind, readonly string[]>;
 
-// The three inventory lists (FLOW-289), each its own table. Master holds every
+// The three inventory lists, each its own table. Master holds every
 // rental, service and supply; Bar holds drinks; Kitchen holds ingredients. An
 // item's list follows from its kind and subtype.
 export const inventoryListSchema = z.enum(["master", "bar", "kitchen"]);
@@ -48,7 +48,7 @@ export const inventoryListOf = (item: {
     : item.kind === "consumable" && item.subtype === "ingredient"
       ? "kitchen"
       : "master";
-// Master items always read "Rental" (FLOW-289). Their kind is the internal stock
+// Master items always read "Rental". Their kind is the internal stock
 // tracking: returned after events (rental), used up at events (a supply) or not
 // stocked (service).
 export const stockTrackingSchema = z.enum(["returned", "used_up", "not_stocked"]);
@@ -89,7 +89,7 @@ export const classificationInputSchema = z.object({
   sortOrder: z.number().int().min(0).optional(),
 });
 
-// Who pulls an item for an event by default (FLOW-78 Q5); pull lists (F-14-02) use
+// Who pulls an item for an event by default; pull lists use
 // it. Imported sheets carry it per item.
 export const pullOwners = ["pull_lead", "production_lead", "sales_manager"] as const;
 export const pullOwnerSchema = z.enum(pullOwners);
@@ -100,7 +100,7 @@ export const pullOwnerLabels: Record<PullOwner, string> = {
   sales_manager: "Sales Manager",
 };
 
-// Follow-ups an import leaves on an item (FLOW-78, FLOW-91): data the source row
+// Follow-ups an import leaves on an item: data the source row
 // lacked. Staff clear a flag by fixing the item.
 export const itemFlags = [
   "needs_category",
@@ -125,7 +125,7 @@ export const ratioBasisLabels: Record<RatioBasis, string> = {
   per_event: "per event",
 };
 
-// Built-in lists until business settings make them configurable (FLOW-45).
+// Built-in lists until business settings make them configurable.
 export const ingredientCategories = [
   "Dairy",
   "Bread",
@@ -134,7 +134,7 @@ export const ingredientCategories = [
   "Frozen Food",
   "Dry Goods",
 ];
-// The US major food allergens. Dishes carry them (FLOW-95, shared/recipes.ts);
+// The US major food allergens. Dishes carry them (shared/recipes.ts);
 // ingredients no longer show them, but keep any already saved.
 export const allergenSchema = z.enum([
   "milk",
@@ -160,8 +160,8 @@ export const allergenLabels: Record<Allergen, string> = {
   sesame: "Sesame",
 };
 
-// Bar stock (FLOW-90), following the bar inventory masterlist. Built-in lists
-// until business settings make them configurable (FLOW-45).
+// Bar stock, following the bar inventory masterlist. Built-in lists
+// until business settings make them configurable.
 export const barCategories = [
   "Beer",
   "Wine",
@@ -208,7 +208,7 @@ export const barDetailsSchema = z.object({
   // Wine and liquor only (barSubcategories).
   subcategory: text(100).default(""),
   container: barContainerSchema.nullable().default(null),
-  // The item to reorder when its tier runs short (FLOW-170 A2). Left out, a save
+  // The item to reorder when its tier runs short. Left out, a save
   // keeps the stored value.
   housePick: z.boolean().optional(),
 });
@@ -239,10 +239,10 @@ export const rentalDetailsSchema = z.object({
   assemblyNotes: text(5000).default(""),
   bufferDaysBefore: z.number().int().min(0).max(30).default(1),
   bufferDaysAfter: z.number().int().min(0).max(30).default(1),
-  // Sub-rental (FLOW-75): the vendor (FLOW-84) the item is rented from. A rental
+  // Sub-rental: the vendor the item is rented from. A rental
   // with a vendor is available on request, never owned stock.
   vendorId: id.nullable().default(null),
-  // Where an owned item is bought from (FLOW-165), e.g. a store or distributor. Not
+  // Where an owned item is bought from, e.g. a store or distributor. Not
   // a sub-rental: the item stays owned stock. Omitted keeps the stored value.
   supplierId: id.nullable().optional(),
   // What the vendor charges for one. Hidden like the other rental costs; omitted
@@ -293,17 +293,17 @@ export const consumableDetailsInputSchema = z.object({
   // (1 chicken breast ≈ 8 oz).
   eachSize: eachSizeSchema.nullable().default(null),
   recipeUnit: unitSchema.nullable().default(null),
-  // Cost of one purchase unit. FT+ only (F-01-04): omitted keeps the stored cost.
+  // Cost of one purchase unit. FT+ only: omitted keeps the stored cost.
   unitCostCents: cents.nullable().optional(),
   preferredVendor: text(200).default(""),
-  // The preferred vendor from the directory (FLOW-84). When set, preferredVendor
+  // The preferred vendor from the directory. When set, preferredVendor
   // is saved as the vendor's name.
   preferredVendorId: id.nullable().default(null),
   // In the item's stock unit.
   parLevel: quantity.nullable().default(null),
   allergens: z.array(allergenSchema).max(20).default([]),
-  // Where it is normally kept (FLOW-70), and its shelf position there: count mode
-  // lists items in this order (FLOW-82).
+  // Where it is normally kept, and its shelf position there: count mode
+  // lists items in this order.
   storageSectionId: id.nullable().default(null),
   storageOrder: z.number().int().min(0).max(100_000).nullable().default(null),
 });
@@ -330,7 +330,7 @@ export const itemInputSchema = z
     unit: unitSchema.default("each"),
     // Display grouping, e.g. "Table Linens" over Standard, Premium and Platinum.
     group: text(100).default(""),
-    // Second level under the category in the source sheets (FLOW-165), e.g.
+    // Second level under the category in the source sheets, e.g.
     // Category "On-site Kitchen", Subcategory "Heating". Omitted keeps the stored
     // value, like the three below.
     subcategory: text(100).optional(),
@@ -452,7 +452,7 @@ export const stockLevelSchema = z.object({
 });
 export const itemSchema = z.object({
   id,
-  // Which of the three lists (tables) holds it (FLOW-289).
+  // Which of the three lists (tables) holds it.
   list: inventoryListSchema,
   kind: itemKindSchema,
   subtype: z.string().nullable(),
@@ -495,7 +495,7 @@ export const itemSchema = z.object({
   totalQuantity: z.number(),
   // null without a par level.
   belowPar: z.boolean().nullable(),
-  // The latest count of any of its stock (FLOW-291), and who counted it (their
+  // The latest count of any of its stock, and who counted it (their
   // name), null before the first.
   lastCountedAt: timestamp.nullable().optional(),
   lastCountedBy: z.string().nullable().optional(),
@@ -505,7 +505,7 @@ export const itemSchema = z.object({
 });
 export type InventoryItem = z.infer<typeof itemSchema>;
 
-// Locations (FLOW-289, replacing the FLOW-70 sections): where stock lives. Master
+// Locations (replacing the sections): where stock lives. Master
 // and Bar stock is kept per location (Admin-editable, Vendor means sub-rented);
 // kitchen ingredients keep their own storage list (Fridge, Freezer, Pantry). The
 // API still names a location a section (sectionId) where the shape predates it.
@@ -546,7 +546,7 @@ export const sectionKindFor = (item: {
       ? "storage"
       : "location";
 
-// The stock ledger (FLOW-71). Every quantity change is a movement of one item in
+// The stock ledger. Every quantity change is a movement of one item in
 // one section with a signed quantity; on-hand is their sum.
 export const movementTypeSchema = z.enum([
   "receive",
@@ -642,7 +642,7 @@ export const movementInputSchema = z
       });
   });
 export type MovementInput = z.input<typeof movementInputSchema>;
-// FLOW-71 AC3: what the movement should have been. The difference is recorded as a
+// What the movement should have been. The difference is recorded as a
 // new movement linked to it; the original is never changed.
 export const correctionInputSchema = z.object({
   quantity: signedQuantity,
@@ -676,12 +676,12 @@ export const countInputSchema = z.object({
 });
 export type CountInput = z.input<typeof countInputSchema>;
 
-// The count movement for a counted quantity (FLOW-82 AC1): counting 12 where the
+// The count movement for a counted quantity: counting 12 where the
 // section holds 15 is -3. Four decimal places, as stored.
 export const countDifference = (counted: number, onHand: number) =>
   Math.round((counted - onHand) * 10_000) / 10_000;
 
-// Count mode (FLOW-82): a count of one storage section, saved item by item so it
+// Count mode: a count of one storage section, saved item by item so it
 // can be resumed.
 export const countStatusSchema = z.enum(["open", "completed"]);
 export const startCountInputSchema = z.object({ sectionId: id });
@@ -691,7 +691,7 @@ export const countLineInputSchema = z.object({
   reason: text(500).default(""),
 });
 export type CountLineInput = z.input<typeof countLineInputSchema>;
-// FLOW-622: a count's reason is optional, picked from the row's ⋯ menu; a count
+// A count's reason is optional, picked from the row's ⋯ menu; a count
 // with none is recorded as "Count".
 export const countReasons = ["Damaged", "Spoiled or expired", "Used", "Missing", "Found"] as const;
 export const countReason = (reason: string) => reason.trim() || "Count";
@@ -748,7 +748,7 @@ export const stockCountSchema = stockCountSummarySchema.extend({
 });
 export type StockCount = z.infer<typeof stockCountSchema>;
 
-// Unit-cost history (FLOW-83). FT+ only, like the cost itself.
+// Unit-cost history. FT+ only, like the cost itself.
 export const costSourceSchema = z.enum(["manual", "receiving"]);
 export const costSourceLabels: Record<
   z.infer<typeof costSourceSchema>,
@@ -775,7 +775,7 @@ export const conversionsOf = (
   eachSize: consumable?.eachSize ?? null,
 });
 
-// FLOW-81 AC2: a recipe using an ingredient in a unit its stock or purchase unit
+// A recipe using an ingredient in a unit its stock or purchase unit
 // can't reach is flagged, never silently costed.
 export function recipeUnitProblem(
   item: Pick<InventoryItem, "unit"> & {

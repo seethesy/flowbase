@@ -17,21 +17,21 @@ import { ColumnsSection } from "./table-columns-editor";
 import { FiltersList } from "./table-filters-editor";
 import type { CodeColumn } from "./table-layout";
 
-// The mini toolbar and inspector tabs of the elements inside a block
-// (FLOW-480, FLOW-460): headings and static text, buttons and other row items
-// (FLOW-432), filter bars and layout-aware tables. Loaded only while one is
-// selected in live edit. They replace the inline heading controls (FLOW-282),
-// the row item controls (FLOW-432), the Columns and Filters popovers and the
+// The mini toolbar and inspector tabs of the elements inside a block:
+// headings and static text, buttons and other row items,
+// filter bars and layout-aware tables. Loaded only while one is
+// selected in live edit. They replace the inline heading controls,
+// the row item controls, the Columns and Filters popovers and the
 // heading's Style popover; every capability they had is here. Edit chrome:
 // its wording isn't wrapped in <T>.
 
 const icon = { size: 14, "aria-hidden": true } as const;
 
-// Opens the wording editor on the element's first words (the FLOW-457 chip
+// Opens the wording editor on the element's first words (the chip
 // editor); false when it has none of its own (a custom card's title).
 function editWords(selectionKey: string) {
   const words = document.querySelector<HTMLElement>(`[data-selectable="${CSS.escape(selectionKey)}"] [data-copy-id]`);
-  // FLOW-525: on the page, words open on a double click.
+  // On the page, words open on a double click.
   words?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   return Boolean(words);
 }
@@ -76,7 +76,7 @@ export function HeaderChrome({
   const kind = text ? "text" : "heading";
   const noun = text ? "text" : "heading";
   const style = state?.style;
-  // FLOW-525: the page subtitle is a subheading; S/M/L on the toolbar.
+  // The page subtitle is a subheading; S/M/L on the toolbar.
   const textKind = text ? "subheading" : "heading";
   const actions: MiniAction[] = [
     { id: "words", label: "Edit words", name: `Edit words: ${label}`, icon: <Type {...icon} />, onClick: words },
@@ -133,7 +133,7 @@ export function RowItemChrome({
   order: string[];
   live: string[];
   selectionKey: string;
-  // A built-in card's part (FLOW-530 to 532): moved up or down within its
+  // A built-in card's part: moved up or down within its
   // card; `acts` when pressing it does something, which deleting it stops.
   part?: { acts: boolean };
 }) {
@@ -162,7 +162,7 @@ export function RowItemChrome({
     setItem({ deleted: deletion(item.name) });
     removed();
   };
-  // FLOW-531: a heading's button in a built-in card of parts moves into the
+  // A heading's button in a built-in card of parts moves into the
   // card's body (its first part) and back; its look comes with it.
   const inParts = useInPartsCard();
   const headingKey = rowKey.endsWith(".actions") ? rowKey.slice(0, -".actions".length) : rowKey.endsWith(".parts") ? rowKey.slice(0, -".parts".length) : null;
@@ -196,7 +196,7 @@ export function RowItemChrome({
     : [];
   const [back, forward] = part ? ["up", "down"] : ["left", "right"];
   const where = part ? "card" : "row";
-  // FLOW-530 Q1 A: deleting a part that acts says what stops working.
+  // Deleting a part that acts says what stops working.
   const warning = part?.acts ? `This removes ${item.name} from this card: what it does stops working here until you restore it.` : undefined;
   const actions: MiniAction[] = [
     { id: "edit", label: "Edit", name: `Edit ${item.name}`, icon: <Pencil {...icon} />, onClick: () => editor?.showInspector("content") },
@@ -248,9 +248,9 @@ export function FilterBarChrome({
   layout: PageLayout;
   // The bar's row: "<block>.filters", or "<table>.filters" for a table's bar.
   rowKey: string;
-  // A bar of row items (FLOW-432): its items in code order.
+  // A bar of row items: its items in code order.
   items?: { id: string; name: string }[];
-  // A table's filter bar (FLOW-391).
+  // A table's filter bar.
   table?: { key: string; source: SourceKey; builtins: { id: string; name: string }[] };
   selectionKey: string;
 }) {
@@ -335,12 +335,12 @@ export function TableChrome({
 }: {
   layout: PageLayout;
   tableKey: string;
-  // FLOW-765: where its settings are saved: its block's own key when several
+  // Where its settings are saved: its block's own key when several
   // blocks hold the table.
   configKey?: string;
   name: string;
-  // FLOW-698: the header bar's saved name, its default, whether it shows and
-  // whether it shows when nothing is saved; FLOW-764: whether its card's
+  // The header bar's saved name, its default, whether it shows and
+  // whether it shows when nothing is saved; whether its card's
   // heading names it instead.
   title: { value: string; fallback: string; shown: boolean; shownByDefault: boolean; inCard: boolean };
   columns: ColumnConfig[];
@@ -373,7 +373,7 @@ export function TableChrome({
     { id: "edit", label: "Edit", name: `Edit ${name}`, icon: <Pencil {...icon} />, onClick: () => editor?.showInspector("content") },
     { id: "hide", label: "Hide", name: `Hide ${name}`, icon: <EyeOff {...icon} />, onClick: hide },
   ];
-  // FLOW-698: the header bar's name (FLOW-582 rules: blank is its default
+  // The header bar's name (rules: blank is its default
   // name, and no other organizer or table on the page has it) and switch.
   const otherTitles = [
     ...(layout.doc?.blocks ?? []).flatMap((block) => (block.kind === "card" && !layoutItemGone(block) ? [block.card.title] : [])),
@@ -390,8 +390,8 @@ export function TableChrome({
         tabs={{
           content: (
             <div className="layout-table-inspector">
-              {/* FLOW-764: its Title and Show header first, as an organizer's
-                  (FLOW-582); in a card whose heading names it, that heading. */}
+              {/* its Title and Show header first, as an organizer's
+                ; in a card whose heading names it, that heading. */}
               {title.inCard ? (
                 <p className="muted layout-fixed-reason">{`Its card's title names this table: rename “${title.fallback}” with the card's Title.`}</p>
               ) : (

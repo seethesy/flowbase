@@ -8,7 +8,7 @@ import { proposalDate, proposalTime } from "../../shared/beo-from-proposal";
 import { blobOf, syntheticDocx, syntheticPdf, type DocumentPart } from "../fixtures/documents/synthetic-documents";
 import { syntheticBulletedProposal, syntheticPreparedForProposal } from "../fixtures/documents/synthetic-proposals";
 
-// FLOW-509: the proposal rules read both real layouts, from Word or PDF.
+// The proposal rules read both real layouts, from Word or PDF.
 const versionId = "00000000-0000-4000-8000-000000000509";
 const readers = {
   docx: async (parts: DocumentPart[]) => parseProposalDocx(blobOf(syntheticDocx(parts))),
@@ -20,8 +20,8 @@ const extract = async (format: "docx" | "pdf", parts: DocumentPart[], options = 
   return { blocks, mapping: extractProposalTemplate(blocks, versionId, { uploadedAt: "2026-11-20T12:00:00Z", ...options }) };
 };
 
-describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s", (format) => {
-  it("fills client, phone, email, location, guests, date and times from the header (AC1)", async () => {
+describe.each(["docx", "pdf"] as const)("the bulleted layout from %s", (format) => {
+  it("fills client, phone, email, location, guests, date and times from the header", async () => {
     const { mapping } = await extract(format, bulleted[format]);
     const value = (key: string) => mapping.fields[key]?.value;
     expect(value("client")).toBe("Morgan Testwell");
@@ -35,12 +35,12 @@ describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s",
     expect(value("eventType")).toBe("Holiday Party");
   });
 
-  it("reads the SCHEDULE block as three timeline entries (AC2)", async () => {
+  it("reads the SCHEDULE block as three timeline entries", async () => {
     const { mapping } = await extract(format, bulleted[format]);
     expect(mapping.timeline.map((entry) => entry.value)).toEqual(["6pm-7pm Setup and load in", "7pm-11pm Party and buffet service", "11pm-12am Breakdown"]);
   });
 
-  it("reads the per-guest price and 8 menu lines under CATERING QUOTE, with sub-heading sections (AC3)", async () => {
+  it("reads the per-guest price and 8 menu lines under CATERING QUOTE, with sub-heading sections", async () => {
     const { mapping } = await extract(format, bulleted[format]);
     expect(mapping.fields.pricePerGuest.value).toBe("4500");
     const menu = mapping.lines.filter((line) => line.kind === "menu");
@@ -50,7 +50,7 @@ describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s",
     expect(menu.some((line) => /\$45/.test(line.name))).toBe(false);
   });
 
-  it("reads drinks as drink lines with their section, never menu lines (AC4)", async () => {
+  it("reads drinks as drink lines with their section, never menu lines", async () => {
     const { mapping } = await extract(format, bulleted[format]);
     expect(mapping.lines.filter((line) => line.kind === "drink").map((line) => [line.section, line.name])).toEqual([
       ["Non-alcoholic", "Sparkling cider"], ["Non-alcoholic", "Infused water station"],
@@ -59,7 +59,7 @@ describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s",
     expect(mapping.lines.some((line) => line.kind === "menu" && /wine|beer|cider/i.test(line.name))).toBe(false);
   });
 
-  it("takes only the 4 rental rows with a quantity out of 26 priced catalog rows (AC5)", async () => {
+  it("takes only the 4 rental rows with a quantity out of 26 priced catalog rows", async () => {
     const { mapping } = await extract(format, bulleted[format]);
     expect(mapping.lines.filter((line) => line.kind === "rental").map((line) => [line.name, line.quantity])).toEqual([
       ["Chiavari chairs", 45], ["Round tables", 6], ["Linen napkins", 45], ["Chafing dishes", 4],
@@ -70,7 +70,7 @@ describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s",
     ]);
   });
 
-  it("fills the total from the breakdown and lists fees, discount and taxes in charges (AC6)", async () => {
+  it("fills the total from the breakdown and lists fees, discount and taxes in charges", async () => {
     const { mapping } = await extract(format, bulleted[format]);
     expect(mapping.totalCents).toBe(877030);
     const charges = mapping.charges.map((entry) => entry.value).join("\n");
@@ -78,14 +78,14 @@ describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s",
     expect(mapping.paymentSchedule.map((entry) => entry.value)).toEqual(["Deposit paid: $2,000.00"]);
   });
 
-  it("points every value at a block of the file, so its source can be highlighted (AC8)", async () => {
+  it("points every value at a block of the file, so its source can be highlighted", async () => {
     const { blocks, mapping } = await extract(format, bulleted[format]);
     const ids = new Set(blocks.map((block) => block.id));
     const pointed = [...Object.values(mapping.fields), ...mapping.lines, ...mapping.staffing, ...mapping.timeline, ...mapping.charges].map((value) => value.sourceBlockId);
     expect(pointed.every((id) => id && ids.has(id))).toBe(true);
   });
 
-  it("reads the Prepared For layout the same way (AC7)", async () => {
+  it("reads the Prepared For layout the same way", async () => {
     const { mapping } = await extract(format, syntheticPreparedForProposal);
     expect(mapping.fields).toMatchObject({
       client: { value: "Avery Sample & Jordan Example" }, phone: { value: "(555) 010-0100" }, email: { value: "couple@example.test" },
@@ -99,7 +99,7 @@ describe.each(["docx", "pdf"] as const)("FLOW-509: the bulleted layout from %s",
   });
 });
 
-describe("FLOW-509: header details", () => {
+describe("header details", () => {
   const block = (text: string, index = 0) => ({ id: `block-${index}`, kind: "paragraph" as const, text });
   const fields = (texts: string[], options = {}) =>
     extractProposalTemplate(texts.map(block), versionId, { uploadedAt: "2026-11-20T12:00:00Z", ...options }).fields;

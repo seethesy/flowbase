@@ -4,7 +4,7 @@ import { can, type Action } from "./policy";
 import { sopContentSchema } from "./sops";
 import { id, text, timestamp } from "./schema-primitives";
 
-// Help guides (FLOW-800): the "How do I…" tutorials Help & resources lists.
+// Help guides: the "How do I…" tutorials Help & resources lists.
 // Admins write them (help.manage); everyone reads the published ones their role
 // may see on pages they may open.
 
@@ -108,7 +108,7 @@ export function guidePagePermission(path: string): Action | undefined {
   return match?.[1];
 }
 
-// Who reads a guide (FLOW-800 AC1): Admins read every guide, drafts too; anyone
+// Who reads a guide: Admins read every guide, drafts too; anyone
 // else a published guide whose roles include theirs (none listed = everyone)
 // about a page they may open.
 export function mayReadGuide(actor: Actor, guide: { published: boolean; roles: readonly string[]; path: string }) {

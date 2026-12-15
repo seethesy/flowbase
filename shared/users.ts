@@ -12,7 +12,7 @@ export const inviteInputSchema = z.object({
     .email()
     .max(254)
     .transform((email) => email.toLowerCase()),
-  // A stored, active role, built-in or custom (FLOW-393).
+  // A stored, active role, built-in or custom.
   role: assignableRoleSchema,
   mobile: z.string().trim().min(1, "Mobile number is required.").max(40),
 });
@@ -26,7 +26,7 @@ export const userActionSchema = z.enum([
 ]);
 export type UserAction = z.infer<typeof userActionSchema>;
 export const userSchema = inviteInputSchema.extend({
-  // Any stored role, archived ones too (FLOW-393).
+  // Any stored role, archived ones too.
   role: roleKeySchema,
   id: z.uuid(),
   name: z.string(),
@@ -36,17 +36,17 @@ export const userSchema = inviteInputSchema.extend({
   activatedAt: z.iso.datetime().nullable(),
 });
 export type User = z.infer<typeof userSchema>;
-// An invite or Resend invite answers with how the email went out (FLOW-687):
+// An invite or Resend invite answers with how the email went out:
 // a sign-in link when the person already has a sign-in.
 export const userDeliverySchema = userSchema.extend({
   delivery: z.enum(["invite", "sign_in_link"]).optional(),
 });
-// The time tracking notice (FLOW-712): dismissed once per person, on the server.
+// The time tracking notice: dismissed once per person, on the server.
 export const trackingNoticeSchema = z.object({ seen: z.boolean() });
 export const authConfigSchema = z.object({
   url: z.url(),
   publishableKey: z.string().min(1),
-  // FLOW-797: true on the dev site, which shows a "Dev site, test data only" bar.
+  // True on the dev site, which shows a "Dev site, test data only" bar.
   devSite: z.boolean().default(false),
 });
 

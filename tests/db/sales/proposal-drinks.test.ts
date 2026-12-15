@@ -14,7 +14,7 @@ import { DOCX_TYPE, type ProposalDetail } from "../../../shared/proposals";
 import type { PullList } from "../../../shared/pull-list";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-491: the event's Active proposal lists each drink package by name only
+// The event's Active proposal lists each drink package by name only
 // and follows the Drinks card (a sent version is kept, a new version takes the
 // change); the BEO's Drinks section lists the items; the pull list takes no
 // lines from proposal Drinks lines. Against Postgres, synthetic names only.
@@ -47,7 +47,7 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
   expect(response.status, await response.clone().text()).toBe(status);
   return (await response.json()) as T;
 };
-// FLOW-550: the stock ledger goes with the stock cache; a ledger left behind
+// The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
 const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_lists, event_card_choices, event_drinks, drink_packages, beo_changes, beos, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, attachments, audit_log, jobs, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, client_contacts, clients, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
@@ -82,7 +82,7 @@ afterAll(async () => {
   await client.end();
 });
 
-const sectionName = "FLOW-491 synthetic bar shelf";
+const sectionName = "synthetic bar shelf";
 async function shelf() {
   const [found] = await db.select().from(schema.inventoryLocations).where(eq(schema.inventoryLocations.name, sectionName));
   return found ?? (await db.insert(schema.inventoryLocations).values({ name: sectionName, kind: "location" }).returning())[0];
@@ -114,8 +114,8 @@ const detail = (id: string) => send<ProposalDetail>("GET", `/api/proposals/${id}
 const drinkLines = (proposal: ProposalDetail) =>
   (proposal.pricing?.lines ?? []).filter((line) => line.kind === "drink").map((line) => [line.section, line.name, line.notes, line.quantity, line.unitPriceCents]);
 
-describe("drinks on the proposal (FLOW-491)", () => {
-  it("adds a Drinks line per package, follows the guest count and removal, and shows no items (AC1, AC2)", async () => {
+describe("drinks on the proposal", () => {
+  it("adds a Drinks line per package, follows the guest count and removal, and shows no items", async () => {
     const { event, proposal, premium } = await world();
     await setDrinks(event.id, [premium.id]);
     let current = await detail(proposal.id);
@@ -134,7 +134,7 @@ describe("drinks on the proposal (FLOW-491)", () => {
     expect(drinkLines(current)).toEqual([]);
   });
 
-  it("keeps a sent version and puts the change on a new current version (AC3)", async () => {
+  it("keeps a sent version and puts the change on a new current version", async () => {
     const { event, proposal, premium, soft } = await world();
     await setDrinks(event.id, [premium.id]);
     const sent = await detail(proposal.id);
@@ -150,7 +150,7 @@ describe("drinks on the proposal (FLOW-491)", () => {
     expect(kept.pricing?.lines.map((line) => line.name)).toEqual(["Premium Open Bar"]);
   });
 
-  it("keeps a hand-typed price on a Drinks line through a guest-count sync (AC4)", async () => {
+  it("keeps a hand-typed price on a Drinks line through a guest-count sync", async () => {
     const { event, proposal, soft } = await world();
     await setDrinks(event.id, [soft.id]);
     const before = await detail(proposal.id);
@@ -160,10 +160,10 @@ describe("drinks on the proposal (FLOW-491)", () => {
     expect(drinkLines(await detail(proposal.id))).toEqual([["Drinks", "Soft Drinks", "", 140, 800]]);
   });
 
-  it("puts each package and its items on the BEO, and leaves Drinks out when it is hidden (AC5)", async () => {
+  it("puts each package and its items on the BEO, and leaves Drinks out when it is hidden", async () => {
     const { event, premium } = await world();
     await setDrinks(event.id, [premium.id]);
-    // FLOW-601: Drinks shows by itself when the proposal has a bar package; hidden, it leaves the BEO.
+    // Drinks shows by itself when the proposal has a bar package; hidden, it leaves the BEO.
     await send("PUT", `/api/events/${event.id}/cards`, { cards: { drinks: false } });
     expect((await send<BeoView>("GET", `/api/events/${event.id}/beo`)).content.drinks).toMatchObject({ shown: false });
     await send("PUT", `/api/events/${event.id}/cards`, { cards: { drinks: true } });
@@ -172,7 +172,7 @@ describe("drinks on the proposal (FLOW-491)", () => {
       packages: [{ name: "Premium Open Bar", items: [{ name: "Synthetic house red", quantity: 18, unit: "each", backupFor: null }] }] });
   });
 
-  it("takes no pull list lines from the proposal's Drinks lines (AC6)", async () => {
+  it("takes no pull list lines from the proposal's Drinks lines", async () => {
     const { event, proposal, red } = await world();
     // Saving the (empty) card drafts the proposal's first version.
     await setDrinks(event.id, []);

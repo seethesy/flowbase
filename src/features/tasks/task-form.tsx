@@ -16,7 +16,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import "./tasks.css";
 
-// The new-task form (FLOW-59), and the staff and upcoming-event pickers it shares
+// The new-task form, and the staff and upcoming-event pickers it shares
 // with the task lists.
 
 export const names = (people: { name: string }[]) =>
@@ -56,7 +56,7 @@ export function NewTaskDrawer({
   const defaults = useBusinessSettings().defaults.defaultTaskManagers;
   const events = useUpcomingEvents();
   const delegates = can("tasks.delegate");
-  // FLOW-366: Type, Due date, Due time and Event start empty (-); Managers and
+  // Type, Due date, Due time and Event start empty (-); Managers and
   // Assign to start as the current user only; Notes; no SOP field.
   const [title, setTitle] = useState("");
   const [type, setType] = useState<TaskType>("none");

@@ -12,7 +12,7 @@ import { PersonPicker } from "../../src/features/staff/person-picker";
 import { SkillChips } from "../../src/features/staff/skills";
 import { skillsApi } from "../../src/services/skills";
 
-// Staff skills (FLOW-805/806): the skill filter, chips, and the staffing
+// Staff skills: the skill filter, chips, and the staffing
 // person picker's Skill filter. Invented names only.
 const bar = "c1000000-0000-4000-8000-000000000001";
 const ops = "c1000000-0000-4000-8000-000000000002";
@@ -32,12 +32,12 @@ const catalog: SkillCatalog = {
   positionSkills: { Bartender: [bartending] },
 };
 
-describe("the skill filter (FLOW-805)", () => {
+describe("the skill filter", () => {
   it("a category picks every skill in it; a skill picks itself", () => {
     expect([...filterSkillIds([categoryFilterValue(bar)], catalog.skills)].sort()).toEqual([bartending, barback].sort());
     expect([...filterSkillIds([skillFilterValue(stocking)], catalog.skills)]).toEqual([stocking]);
   });
-  it("matches anyone with any chosen skill, and everyone without a filter (AC1)", () => {
+  it("matches anyone with any chosen skill, and everyone without a filter", () => {
     const wanted = filterSkillIds([categoryFilterValue(bar)], catalog.skills);
     expect(matchesSkillFilter([bartending], wanted, true)).toBe(true);
     expect(matchesSkillFilter([stocking], wanted, true)).toBe(false);
@@ -67,10 +67,10 @@ const openPicker = () => {
 };
 const names = (dialog: HTMLElement) => within(dialog).queryAllByRole("option").map((option) => option.textContent);
 
-describe("the person picker's Skill filter (FLOW-806)", () => {
+describe("the person picker's Skill filter", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("picking Bartending lists only people with it, with the skill as a chip (AC1)", async () => {
+  it("picking Bartending lists only people with it, with the skill as a chip", async () => {
     vi.spyOn(skillsApi, "catalog").mockResolvedValue(catalog);
     renderPicker();
     const dialog = openPicker();
@@ -81,7 +81,7 @@ describe("the person picker's Skill filter (FLOW-806)", () => {
     expect(within(dialog).getByRole("group", { name: "Skill filter" })).toHaveTextContent("Bartending");
   });
 
-  it("a Bartender role opens with its suggested skill on; Clear shows everyone again (AC2, AC3)", async () => {
+  it("a Bartender role opens with its suggested skill on; Clear shows everyone again", async () => {
     vi.spyOn(skillsApi, "catalog").mockResolvedValue(catalog);
     renderPicker({ position: "Bartender" });
     const dialog = openPicker();

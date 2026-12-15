@@ -3,8 +3,8 @@ import { BUSINESS_TIME_ZONE, businessTimeToUtc, utcToBusinessTime } from "../../
 import type { DbLike } from "../../db/client";
 import { events } from "../../db/schema";
 
-// FLOW-375: a lead is an Events record from its first inquiry. The lead API keeps
-// its shape (FLOW-100) by reading the record's columns under the lead's names:
+// A lead is an Events record from its first inquiry. The lead API keeps
+// its shape by reading the record's columns under the lead's names:
 // name/email/phone are the person who inquired, eventName the record's title,
 // location its address, and the event date the record's date unless no date was
 // given yet (date_tbd).
@@ -30,7 +30,7 @@ export const leadColumns = {
   notes: events.notes,
   budget: events.budget,
   message: events.message,
-  // FLOW-783: their social handle.
+  // Their social handle.
   socialHandle: events.socialHandle,
   rawPayload: events.rawPayload,
   status: events.status,
@@ -41,7 +41,7 @@ export const leadColumns = {
   startsAt: events.startsAt,
   endsAt: events.endsAt,
   dateTbd: events.dateTbd,
-  // FLOW-775: internal events are never leads (no warnings, not listed).
+  // Internal events are never leads (no warnings, not listed).
   internal: events.internal,
   mergedIntoLeadId: events.mergedIntoEventId,
   mergedAt: events.mergedAt,

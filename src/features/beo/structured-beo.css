@@ -1,4 +1,4 @@
-/* FLOW-521: the BEO in the structured editor. FLOW-615: in the proposal
+/* The BEO in the structured editor. In the proposal
    editor's style, a white document canvas beside the Sections rail. */
 .structured-kind-proposal { --kind-color: var(--doc-proposal); }
 .structured-kind-overridden { --kind-color: var(--doc-proposal); }
@@ -26,7 +26,7 @@
 .structured-beo-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .structured-beo-section-head h3 { margin: 0; font-size: 1rem; }
 .structured-beo-section-action { margin-left: auto; }
-/* FLOW-597: the shared pill; a section's kind sets only its colors. */
+/* The shared pill; a section's kind sets only its colors. */
 .structured-beo-tag { --pill-fg: var(--kind-color, var(--muted)); }
 .structured-beo-tag.structured-kind-overridden { --pill-bg: var(--doc-proposal); --pill-fg: var(--surface); border-color: var(--doc-proposal); }
 .structured-beo-part { display: flex; flex-direction: column; gap: 8px; }
@@ -35,7 +35,7 @@
 .structured-beo-kitchen { display: flex; flex-direction: column; gap: 2px; font-size: 0.8125rem; }
 .structured-beo-kitchen textarea { min-height: 56px; border-color: var(--doc-field); }
 
-/* Timeline: the event's timeline (FLOW-126). */
+/* Timeline: the event's timeline. */
 .structured-beo-timeline { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .structured-beo-timeline-table { width: 100%; border-collapse: collapse; }
 .structured-beo-timeline-table th { font-size: 0.8125rem; color: var(--muted); text-align: left; font-weight: 600; padding: 2px 4px; border-bottom: 1px solid var(--border); }

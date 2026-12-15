@@ -21,21 +21,21 @@ import { findVisibleProposal } from "../sales/proposals";
 import { ensureBeoDraft, findBeo, getBeo, syncBeo } from "./beo";
 import { currentStructuredVersion, generateStructuredBeo } from "./beo-structured";
 
-// Generate BEO from a proposal at Closing or Closed (FLOW-337). The proposal's
-// confirmed mapping for its current version (A1: reviewed first) is applied to
+// Generate BEO from a proposal at Closing or Closed. The proposal's
+// confirmed mapping for its current version (reviewed first) is applied to
 // the event records the BEO reads: guest count, date, times and address on the
 // event; the kitchen menu from its menu lines; its timed timeline lines as event
 // timeline entries. The staffing roster was written when the mapping was saved,
 // and rental, decor and service lines reach the BEO through the pull list. Then
-// the event's BEO is created if it has none, or updated (A2): an approved BEO
-// logs the changes as any edit after approval does (FLOW-144). Safe to repeat:
+// the event's BEO is created if it has none, or updated: an approved BEO
+// logs the changes as any edit after approval does. Safe to repeat:
 // nothing is added twice.
 export async function generateBeoFromProposal(db: Db, actor: Actor, proposalId: string): Promise<BeoView> {
   if (!can(actor, "events.write")) throw forbidden();
   const proposal = await findVisibleProposal(db, actor, proposalId);
   if (!mayGenerateBeoFrom(proposal.stage))
     throw new ApiError(409, "INVALID_TRANSITION", "A BEO is generated from a proposal at Closing or Closed.");
-  // FLOW-521: a current version made in the structured editor builds a
+  // A current version made in the structured editor builds a
   // structured BEO (no mapping to review).
   const structured = await currentStructuredVersion(db, proposalId);
   if (structured) {
@@ -55,7 +55,7 @@ export async function generateBeoFromProposal(db: Db, actor: Actor, proposalId: 
     await generateKitchenMenu(tx, actor, eventId);
     await addTimelineEntries(tx, actor, eventId, proposalId, mapping);
     const created = await ensureBeoDraft(tx, actor.userId, eventId);
-    // A2: an existing BEO is updated from this proposal; changes after approval
+    // An existing BEO is updated from this proposal; changes after approval
     // are logged and marked.
     if (!created) await syncBeo(tx, actor, eventId);
     const beo = (await findBeo(tx, eventId, true))!;

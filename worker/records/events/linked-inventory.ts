@@ -19,7 +19,7 @@ import { associatedItems, eventInventoryLinks, events, inventoryRentalDetails, m
 import { ApiError, forbidden } from "../../hono";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
 
-// FLOW-512: an event's linked inventory items. Read with the event; replaced as
+// An event's linked inventory items. Read with the event; replaced as
 // a whole by anyone who edits proposals or events (and may see the event).
 // Prices: the line's own, else the item's rental price. Internal costs only for
 // roles that see rental costs. Every change is on the event's History.
@@ -194,7 +194,7 @@ async function associatedFor(tx: DbLike, sources: { type: "recipe" | "bar"; id: 
   return { associated, resolve };
 }
 
-// FLOW-512: the associated rentals of the menu items and drinks on the event's
+// The associated rentals of the menu items and drinks on the event's
 // proposal. Each source is a recipe or a Bar Inventory item with the units it
 // brings its items for (a menu line's quantity, a drink's).
 export async function syncLinkedAssociatedItems(
@@ -213,7 +213,7 @@ export async function syncLinkedAssociatedItems(
   await audit(tx, actor, eventId, snapshot);
 }
 
-// FLOW-518: the structured editor's Rentals lines brought in line with its
+// The structured editor's Rentals lines brought in line with its
 // menu items' associated rentals, without writing anything: the same sync as
 // above on the editor's own lines. A menu item is one serving per guest.
 export async function previewAssociatedRentals(
@@ -241,7 +241,7 @@ export async function rentalItems(db: DbLike, ids: string[]) {
   }]));
 }
 
-// FLOW-518: saving a structured version writes the event's linked inventory
+// Saving a structured version writes the event's linked inventory
 // list from its Rentals lines (one source): every line with an item and a
 // quantity, in order. A price equal to the item's rental price is stored as
 // "use the rental price". Audited on the event's History.

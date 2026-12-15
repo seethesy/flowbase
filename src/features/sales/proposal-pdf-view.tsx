@@ -5,9 +5,9 @@ import { ErrorText, LoadingIndicator } from "../../components/shared";
 import type { ReactNode } from "react";
 import { proposalExport } from "../documents/export/proposal-export";
 
-// FLOW-419: the current version as a PDF, every page, scrolling vertically and
+// The current version as a PDF, every page, scrolling vertically and
 // as wide as the page's content area. The source is the version's stored PDF,
-// else the PDF made in the browser from its .docx (FLOW-402).
+// else the PDF made in the browser from its .docx.
 
 export type ProposalPdf = { blob: Blob; url: string; fileName: string };
 
@@ -43,11 +43,11 @@ export function useProposalPdf(eventTitle: string, version: ProposalVersion | un
   return { pdf: mine?.pdf ?? null, error: mine?.error ?? "", loading: Boolean(versionId) && !mine?.pdf && !mine?.error };
 }
 
-// FLOW-450: the loading indicator shows until the pages are drawn, not just
+// The loading indicator shows until the pages are drawn, not just
 // until the file arrives; a failed load replaces it with the error.
 export function ProposalPdfView({ pdf, error, loading, loadingLabel, label = "Proposal PDF", onPages }: {
   pdf: ProposalPdf | null;
-  // FLOW-611: the page count, for the Document card's "Page 1 of N".
+  // The page count, for the Document card's "Page 1 of N".
   onPages?: (pages: number) => void;
   error: string;
   loading: boolean;

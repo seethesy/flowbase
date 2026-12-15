@@ -13,7 +13,7 @@ export async function findSop(db: DbLike, id: string) {
   return row;
 }
 
-// Owner (FLOW-270 SOPs tab): who created the SOP.
+// Owner (the SOPs tab): who created the SOP.
 const summary = (row: typeof sops.$inferSelect, owner: string | null = null): SopSummary => ({
   id: row.id, title: row.title, category: row.category,
   version: row.version, updatedAt: row.updatedAt.toISOString(), owner,
@@ -78,7 +78,7 @@ export async function updateSop(db: Db, actor: Actor, id: string, input: SopUpda
   return getSop(db, id);
 }
 
-// Delete and Undo from the SOPs tab (FLOW-260 rules, FLOW-270).
+// Delete and Undo from the SOPs tab (rules).
 export async function setSopArchived(db: Db, actor: Actor, id: string, archived: boolean) {
   return db.transaction(async (tx) => {
     const [row] = await tx.select().from(sops).where(eq(sops.id, id)).for("update");

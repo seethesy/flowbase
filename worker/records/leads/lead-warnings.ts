@@ -15,15 +15,15 @@ import { events, leadDuplicates, leadWarningDismissals } from "../../db/schema";
 import { ApiError } from "../../hono";
 import type { LeadRow } from "./lead-columns";
 
-// A record's warnings (FLOW-436): Needs review (no event date, or no email or
+// A record's warnings: Needs review (no event date, or no email or
 // phone) and Possible duplicate (its open lead_duplicates rows whose other
 // record isn't archived). Each warning is the causes not dismissed; a warning
-// with none left doesn't show. Dismissals apply for everyone. Q1 B: migration
+// with none left doesn't show. Dismissals apply for everyone. Migration
 // 0118's trigger archives a Needs review dismissal once its cause stops being
 // true, so the cause shows again when it returns; a new duplicate is a new
 // cause and shows.
 
-// FLOW-775: an internal event never has a warning.
+// An internal event never has a warning.
 // Records added in the app or imported never need review (cameAsLead).
 type WarningSource = Pick<LeadRow, "id" | "eventDate" | "email" | "phone" | "channel"> & { internal?: boolean };
 
@@ -43,7 +43,7 @@ async function currentCauses(db: DbLike, rows: WarningSource[]) {
       or(inArray(leadDuplicates.leadId, ids), inArray(leadDuplicates.matchedLeadId, ids)),
     ));
   const others = [...new Set(duplicates.flatMap((row) => [row.leadId, row.matchedLeadId]).filter((id): id is string => Boolean(id)))];
-  // A match with an archived or internal record doesn't count (FLOW-775).
+  // A match with an archived or internal record doesn't count.
   const archived = new Set(others.length
     ? (await db.select({ id: events.id }).from(events)
       .where(and(inArray(events.id, others), or(isNotNull(events.archivedAt), eq(events.internal, true))))).map((row) => row.id)
@@ -87,7 +87,7 @@ export async function leadWarnings(db: DbLike, rows: WarningSource[]): Promise<M
   return result;
 }
 
-// The inbox's Needs review filter (FLOW-436 AC3): a cause that is true and not
+// The inbox's Needs review filter: a cause that is true and not
 // dismissed.
 const notDismissed = (cause: NeedsReviewCause) => sql`not exists (select 1 from ${leadWarningDismissals}
   where ${leadWarningDismissals.eventId} = ${events.id} and ${leadWarningDismissals.archivedAt} is null

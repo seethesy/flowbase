@@ -4,9 +4,8 @@ import { eventectiveModule } from "./eventective.ts";
 import { perfectVenueModule } from "./perfect-venue.ts";
 import { weddingProModule } from "./weddingpro.ts";
 
-// The lead sites the collector knows, in the order it runs them. FLOW-103 (Bark),
-// FLOW-104 (Perfect Venue), FLOW-105 (WeddingPro) and FLOW-106 (Eventective) each
-// add theirs here. `env` is the secret-name part (COLLECTOR_<env>_USERNAME);
+// The lead sites the collector knows, in the order it runs them. Each
+// site module (Bark, Perfect Venue, WeddingPro, Eventective) adds its entry here. `env` is the secret-name part (COLLECTOR_<env>_USERNAME);
 // `origin` is the signed-in site's public origin, used unless
 // COLLECTOR_<env>_BASE_URL overrides it. src/config.ts decides which run.
 export type SiteDefinition = {

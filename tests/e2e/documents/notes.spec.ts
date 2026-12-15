@@ -7,18 +7,18 @@ import { browserDb } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Notes docs (FLOW-355/356): the Notes tab on Staffing, Marketing and
+// Notes docs: the Notes tab on Staffing, Marketing and
 // Documents, the pinned Notes cards, and a live-edit Note edited in normal
 // mode by the role the Admin picked. Synthetic titles and text only.
 
-test("the Notes tabs list the same docs, and the pinned one fills every Notes card (FLOW-356, FLOW-355 AC4)", async ({ page }) => {
+test("the Notes tabs list the same docs, and the pinned one fills every Notes card", async ({ page }) => {
   await page.goto("/#/documents/notes");
   const title = page.getByLabel("New note title");
   await title.fill("Kitchen rules");
   await page.getByRole("button", { name: "New note" }).click();
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
   const kitchenNote = page.url();
-  // FLOW-607: the note page keeps Linked records and History in its rail.
+  // The note page keeps Linked records and History in its rail.
   await expect(page.locator('[data-block-id="linked-records"]')).toContainText("Not placed on a page.");
   await expect(page.locator('[data-block-id="history"]')).toContainText("Last edited by");
   await expect(page.locator(".page-heading").getByText("Pinned", { exact: true })).toHaveCount(0);
@@ -44,7 +44,7 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   await expect(page.locator(".page-heading").getByText("Pinned", { exact: true })).toBeVisible();
   await expect(page.locator('[data-block-id="linked-records"]')).toContainText("Shows in the Notes cards (pinned)");
 
-  // Pinning another swaps it (AC3), seen from Staffing.
+  // Pinning another swaps it, seen from Staffing.
   await page.goto("/#/staffing/notes");
   await rows.filter({ hasText: "Bar rules" }).getByRole("button", { name: "Pin" }).click();
   await expect(rows.first()).toContainText("Bar rules");
@@ -52,13 +52,13 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   await page.goto("/#/documents/overview");
   await expect(page.locator(".note-doc-heading h3")).toHaveText("Bar rules");
 
-  // Rename, then delete with Undo (AC2).
+  // Rename, then delete with Undo.
   await page.goto("/#/documents/notes");
   await rows.filter({ hasText: "Kitchen rules" }).getByRole("button", { name: "Rename" }).click();
   await page.getByLabel("New title for Kitchen rules").fill("Kitchen house rules");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(rows.filter({ hasText: "Kitchen house rules" })).toHaveCount(1);
-  // FLOW-738: the row's Delete is outlined red, not filled.
+  // The row's Delete is outlined red, not filled.
   const noteDelete = rows.filter({ hasText: "Kitchen house rules" }).getByRole("button", { name: "Delete" });
   await expect(noteDelete).toHaveClass(/btn-danger-outline/);
   await expect(noteDelete).not.toHaveClass(/btn-danger(\s|$)/);
@@ -70,7 +70,7 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   await expect(rows.filter({ hasText: "Kitchen house rules" })).toHaveCount(1);
 });
 
-test("a Note the Admin let Marketing edit is edited in normal mode, autosaved and saved with Ctrl+S (FLOW-355 AC1, AC2)", async ({ page }) => {
+test("a Note the Admin let Marketing edit is edited in normal mode, autosaved and saved with Ctrl+S", async ({ page }) => {
   const layout: LayoutDoc = {
     ...emptyLayout(),
     blocks: [{ kind: "text", id: "note-1", variant: "note", text: "Post on Fridays", noteTitle: "Socials plan", editRoles: ["marketing"], x: 0, y: 0, w: 1, h: 1 }],
@@ -98,8 +98,8 @@ test("a Note the Admin let Marketing edit is edited in normal mode, autosaved an
   await expect(page.getByRole("textbox", { name: "Socials plan" })).toContainText("Post on Fridays and Tuesdays.");
 });
 
-// Note History (FLOW-812): a note with an earlier version in its audit log, as
-// saved before History existed (AC5).
+// Note History: a note with an earlier version in its audit log, as
+// saved before History existed.
 async function noteWithHistory(editRoles: string[] | null) {
   const id = crypto.randomUUID();
   const author = seedUsers.find((user) => user.role === "sales_manager")!;
@@ -114,7 +114,7 @@ async function noteWithHistory(editRoles: string[] | null) {
   return id;
 }
 
-test("a note's History views an older version and restores it, and the restore can be undone (FLOW-812 AC2, AC3, AC5)", async ({ page, isMobile }) => {
+test("a note's History views an older version and restores it, and the restore can be undone", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const id = await noteWithHistory(null);
@@ -144,7 +144,7 @@ test("a note's History views an older version and restores it, and the restore c
 });
 
 // databaseTest: `test` signs in as the Admin first, and the first sign-in sticks.
-databaseTest("someone who reads a note opens its History from the Notes tab and views versions, with no Restore (FLOW-812 AC4)", async ({ page, isMobile }) => {
+databaseTest("someone who reads a note opens its History from the Notes tab and views versions, with no Restore", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await noteWithHistory(["admin"]);

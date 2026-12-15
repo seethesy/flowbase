@@ -8,7 +8,7 @@ import { beoPartLabels, beoParts } from "../../../shared/beo";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 
-// FLOW-402 AC2/AC3: a BEO downloads as a PDF of its print layout (made in the
+// A BEO downloads as a PDF of its print layout (made in the
 // browser, not the print dialog) and as a Word file with every section, from the
 // print view and from the BEO page.
 
@@ -59,7 +59,7 @@ test("the print view downloads the BEO as a PDF and as Word", async ({ page }) =
   expect(outside).toEqual([]);
 });
 
-test("the BEO page's More downloads Word and PDF (FLOW-612)", async ({ page }) => {
+test("the BEO page's More downloads Word and PDF", async ({ page }) => {
   test.setTimeout(120_000);
   const beo = await seedBeo();
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);

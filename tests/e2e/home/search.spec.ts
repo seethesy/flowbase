@@ -3,7 +3,7 @@ import { lead } from "../fixtures";
 import { browserDb, seedLeads } from "../database";
 import * as schema from "../../../worker/db/schema";
 
-// Global search (FLOW-46): the header search asks the API and opens the record.
+// Global search: the header search asks the API and opens the record.
 test("global search finds a misspelled lead and opens it", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
@@ -34,7 +34,7 @@ test("global search finds a misspelled lead and opens it", async ({ page }) => {
   await expect(page.getByText("No matching records")).toBeVisible();
 });
 
-// FLOW-217: a recipe is found from the header search, typo and all, and opens.
+// A recipe is found from the header search, typo and all, and opens.
 test("global search finds a misspelled recipe and opens its page", async ({ page }) => {
   const [recipe] = await browserDb((db) =>
     db

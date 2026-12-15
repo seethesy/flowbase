@@ -8,7 +8,7 @@ import { guideTargetLabel } from "../../../shared/help-guides";
 import { DRAFT_KEY, PICKED_KEY, endOverlay, readJson, setOverlay, useGuideOverlay, writeJson, type PickedTarget, type TourState } from "./guide-state";
 import "./guides.css";
 
-// Help guides in the app (FLOW-801): the on-page walkthrough (a ring around
+// Help guides in the app: the on-page walkthrough (a ring around
 // the step's button and a card beside it) and the Admin editor's Pick on page.
 // Their state is in guide-state.ts; the app shell loads this while one runs.
 

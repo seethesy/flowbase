@@ -2,24 +2,24 @@ import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { addTile, blockTab, saveAndExit, saveChanges, startEditing, styleSection } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-456: the live-edit color palette (Flowbase colors, then the Admin's
+// The live-edit color palette (Flowbase colors, then the Admin's
 // saved colors) and the app's red #a91e34, against the real Worker and database.
 
 const openHeadingStyle = async (page: Page) => {
   await page.goto("/#/sales/network?view=venues");
   await startEditing(page);
   await addTile(page, "Heading");
-  // FLOW-525: a canvas text opens for typing on a double click.
+  // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Heading text" }).dblclick();
   await page.getByRole("textbox", { name: "Heading text" }).fill("Palette check");
   return blockTab(page, "Card", "Style");
 };
 
-test("an Admin's saved color shows in every Style control after reload, and removes (AC2, AC3)", async ({ page, browser }) => {
+test("an Admin's saved color shows in every Style control after reload, and removes", async ({ page, browser }) => {
   const style = await openHeadingStyle(page);
   await style.getByRole("button", { name: "Pick background color", exact: true }).click();
   const flowbase = style.getByRole("group", { name: "Background color: Flowbase colors" });
-  // FLOW-635: grouped, Brand first.
+  // Grouped, Brand first.
   await expect(flowbase.getByRole("button").first()).toHaveAttribute("aria-label", "Background color: Flowbase green #327459");
   await expect(flowbase.getByRole("button").nth(1)).toHaveAttribute("aria-label", "Background color: Dark green #20543f");
   await expect(flowbase.getByRole("button", { name: "Background color: Red #a91e34" })).toBeVisible();
@@ -58,7 +58,7 @@ test("an Admin's saved color shows in every Style control after reload, and remo
   await expect(reloaded.getByRole("button", { name: /Your color #0f766e/ })).toHaveCount(0);
 });
 
-test("a low-contrast pair is still refused, its reason in the app's red (AC1, AC4)", async ({ page }) => {
+test("a low-contrast pair is still refused, its reason in the app's red", async ({ page }) => {
   const style = await openHeadingStyle(page);
   await styleSection(style, "Text");
   await style.getByRole("button", { name: "Pick text color", exact: true }).click();
@@ -71,10 +71,10 @@ test("a low-contrast pair is still refused, its reason in the app's red (AC1, AC
   await expect(reason).toHaveCount(0);
 });
 
-// FLOW-635: the Flowbase colors in named groups, each swatch named on hover and
+// The Flowbase colors in named groups, each swatch named on hover and
 // focus, and picked with the keyboard; at 1280×800 with the editor open
 // (agents workflow §4.3), nothing in the picker is crowded.
-test("the picker groups and names the Flowbase colors and works with the keyboard (FLOW-635 AC1, AC3, AC4)", async ({ page }) => {
+test("the picker groups and names the Flowbase colors and works with the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const style = await openHeadingStyle(page);
   await style.getByRole("button", { name: "Pick background color", exact: true }).click();
@@ -103,7 +103,7 @@ test("the picker groups and names the Flowbase colors and works with the keyboar
   await expect(flowbase.getByRole("button", { name: "Background color: Amber #92400e" })).toHaveAttribute("aria-pressed", "true");
   await expect(style.getByRole("textbox", { name: "Background color hex" })).toHaveValue("#92400e");
 
-  // Your colors still adds and picks below the groups (AC3).
+  // Your colors still adds and picks below the groups.
   const yours = style.getByRole("group", { name: "Background color: Your colors" });
   await yours.getByRole("button", { name: "+ Add color (hex)" }).click();
   await yours.getByRole("textbox", { name: "Background color: new color hex" }).fill("#0f766e");

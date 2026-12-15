@@ -1,7 +1,7 @@
-// FLOW-494: writes one machine-readable duration record per Playwright run, so
+// Writes one machine-readable duration record per Playwright run, so
 // e2e shards can be balanced by time (scripts/e2e-timings.mjs aggregates them).
 // It runs next to the `github` reporter in CI and changes nothing it prints.
-// The record holds spec paths, test titles and numbers only. FLOW-551: given a
+// The record holds spec paths, test titles and numbers only. Given a
 // summary file (the job summary in CI), it also lists the tests that failed
 // first and passed only on retry, so flaky tests are visible on a green run.
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ type ShardRecord = {
   files: { spec: string; tests: TestRecord[] }[];
 };
 
-// FLOW-551: the job-summary section listing the shard's flaky tests (failed,
+// The job-summary section listing the shard's flaky tests (failed,
 // then passed on a retry). Empty when there are none.
 export function flakySummary(record: ShardRecord): string {
   const flaky = record.files.flatMap((file) =>

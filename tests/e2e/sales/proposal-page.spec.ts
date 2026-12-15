@@ -12,9 +12,9 @@ import { answerDialog } from "../dialog";
 import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
 import { PDFDocument } from "pdf-lib";
 
-// FLOW-419: a proposal's own page with a PDF view and toolbar; FLOW-420: its
+// A proposal's own page with a PDF view and toolbar; its
 // Edit fields with synced event details and priced lines that total
-// themselves; FLOW-418: moving to Closing asks only for a payment method. As
+// themselves; moving to Closing asks only for a payment method. As
 // the seeded Admin. E2E has no file storage: the signed storage link is
 // answered here.
 
@@ -32,18 +32,18 @@ async function seedProposal(stage: "negotiation" | "lost" = "negotiation") {
   });
 }
 
-test("a proposal opens on its own page with the PDF, More and its rail; old links land there (FLOW-419, FLOW-611)", async ({ page }) => {
+test("a proposal opens on its own page with the PDF, More and its rail; old links land there", async ({ page }) => {
   // Laying the .docx out and drawing its pages takes longer than a usual step.
   test.setTimeout(120_000);
   await seedProposal();
   await page.route(/\.storage\.supabase\.co\/.*proposal\/gala\/v1\/proposal\.docx/, (route) =>
     route.fulfill({ body: template, contentType: DOCX_TYPE, headers: { "Access-Control-Allow-Origin": "*" } }));
-  // AC1: an old drawer link lands on the page.
+  // An old drawer link lands on the page.
   await page.goto(`/#/events/${fallGala().id}?proposal=${gala.proposal}`);
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
-  // AC2: every page of the version (a .docx-only one) as a PDF, in the Document card.
+  // Every page of the version (a .docx-only one) as a PDF, in the Document card.
   await expect(main.locator("canvas.proposal-pdf-page").first()).toBeVisible({ timeout: 60_000 });
   const pdfWidth = await main.locator("canvas.proposal-pdf-page").first().evaluate((canvas) => canvas.getBoundingClientRect().width);
   const areaWidth = await main.locator(".proposal-pdf-pages").evaluate((area) => area.clientWidth);
@@ -52,37 +52,37 @@ test("a proposal opens on its own page with the PDF, More and its rail; old link
   await expect(documentCard.getByRole("link", { name: "Open PDF" })).toHaveAttribute("target", "_blank");
   await expect(documentCard.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /^blob:/);
   await expect(documentCard.getByTestId("document-pages")).toHaveText(/^Page 1 of \d+$/);
-  // FLOW-611: Download is in More.
+  // Download is in More.
   const [download] = await Promise.all([page.waitForEvent("download"), choose(page.getByRole("combobox", { name: "More" }), { label: "Download" })]);
   expect(download.suggestedFilename()).toBe("Fall gala - Proposal v1.pdf");
   // The versions list and the Change log are in the rail.
   await expect(main.getByRole("list", { name: "Versions" })).toContainText("Version 1 (current)");
   await expect(main.locator('[data-block-id="change-log"]')).toContainText("No changes yet.");
 
-  // AC1: the event's Proposals card opens the page.
+  // The event's Proposals card opens the page.
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("listitem", { name: "Gala proposal" }).getByRole("button", { name: "Gala proposal", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
 
-  // AC5: More › Delete removes it and leaves the page.
+  // More › Delete removes it and leaves the page.
   await choose(page.getByRole("combobox", { name: "More" }), { label: "Delete" });
   await page.getByRole("button", { name: "Delete proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
 });
 
-test("Edit shows synced event details and priced lines whose totals update as typed (FLOW-420 AC1, AC2)", async ({ page }) => {
+test("Edit shows synced event details and priced lines whose totals update as typed", async ({ page }) => {
   await seedProposal();
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
-  // FLOW-611: Edit is on the Proposal details card.
+  // Edit is on the Proposal details card.
   const facts = main.locator('[data-block-id="proposal-facts"]');
   await facts.getByRole("button", { name: "Edit", exact: true }).click();
-  // AC1: the event's details, as they are on the event.
+  // The event's details, as they are on the event.
   const details = main.getByRole("region", { name: "Event details" });
   await expect(details.getByLabel("Guests")).toHaveValue("120");
   await expect(details.getByLabel("Event name")).toHaveValue("Fall gala");
-  // AC2: 3 × $25.00 and 1 × $100.00.
+  // 3 × $25.00 and 1 × $100.00.
   const lines = main.getByRole("region", { name: "Line items" });
   await lines.getByRole("button", { name: "Add line" }).click();
   await lines.getByLabel("Name for line 1").fill("Short rib");
@@ -96,7 +96,7 @@ test("Edit shows synced event details and priced lines whose totals update as ty
   await expect(lines.getByLabel("Total for Chef station")).toHaveText("$100.00");
   await expect(lines.getByLabel("Subtotal")).toHaveText("$175.00");
   await expect(lines.getByLabel("Total", { exact: true })).toHaveText("$175.00");
-  // Q2 B: a percentage row on the subtotal.
+  // A percentage row on the subtotal.
   await lines.getByRole("button", { name: "Add percentage (tax, fee)" }).click();
   await lines.getByLabel("Name for percentage row 1").fill("Sales tax");
   await lines.getByLabel("Percent for Sales tax").fill("10");
@@ -109,7 +109,7 @@ test("Edit shows synced event details and priced lines whose totals update as ty
   await expect(main.getByLabel("Proposal PDF")).toBeVisible();
 });
 
-test("a stage that takes no versions refuses Upload with the existing message (FLOW-419)", async ({ page }) => {
+test("a stage that takes no versions refuses Upload with the existing message", async ({ page }) => {
   await seedProposal("lost");
   await page.goto(`/#/proposals/${gala.proposal}`);
   await page.locator('[data-block-id="versions"]').getByRole("button", { name: "Upload", exact: true }).click();
@@ -131,13 +131,13 @@ async function seedOptionA({ stage = "negotiation" as "negotiation" | "closing",
   });
 }
 
-test("FLOW-611: the proposal page in Option A: Status bubble, Active proposal or Make active, More, no old cards, rail order", async ({ page }) => {
+test("the proposal page in Option A: Status bubble, Active proposal or Make active, More, no old cards, rail order", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedOptionA();
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
-  // AC1: Status, never Stage. FLOW-743 AC1: shown once, as the header's bubble;
+  // Status, never Stage. Shown once, as the header's bubble;
   // the glance and Proposal details don't repeat it.
   await expect(page.getByRole("combobox", { name: "Proposal status" })).toHaveAttribute("data-value", "negotiation");
   await expect(main.locator(".glance-tiles .status-pill--negotiation")).toHaveCount(0);
@@ -148,14 +148,14 @@ test("FLOW-611: the proposal page in Option A: Status bubble, Active proposal or
   // The glance: Event, Client, Total, Version and BEO.
   await expect(main.locator(".glance-tile small")).toHaveText(["Event", "Client", "Total", "Version", "BEO"]);
   await expect(main.locator('[data-glance="currentVersion"]')).toContainText("★ Active proposal");
-  // AC2: the active proposal wears the badge.
+  // The active proposal wears the badge.
   await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
-  // AC4: More lists every action.
+  // More lists every action.
   await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "More" }))).toEqual(
     ["Record addendum sent", "Generate BEO", "Request approval", "Upload new version", "Download", "New from template", "Delete"]);
-  // AC5: no Review, Stage history or Stage and booking card.
+  // No Review, Stage history or Stage and booking card.
   for (const id of ["review", "history", "workflow"]) await expect(main.locator(`[data-block-id="${id}"]`)).toHaveCount(0);
-  // AC6: the rail is Event, Client, Versions and Change log, beside the wide column.
+  // The rail is Event, Client, Versions and Change log, beside the wide column.
   const box = async (id: string) => (await main.locator(`[data-block-id="${id}"]`).first().boundingBox())!;
   const [documentBox, event, client, versions, log] = await Promise.all(["document", "event", "client", "versions", "change-log"].map(box));
   expect(event.x).toBeGreaterThan(documentBox.x + documentBox.width - 1);
@@ -168,7 +168,7 @@ test("FLOW-611: the proposal page in Option A: Status bubble, Active proposal or
   await expectNoCrowding(page.locator(".glance-tiles"));
   await cancelEditing(page);
 
-  // AC2: another proposal of the event offers Make active, which moves the badge.
+  // Another proposal of the event offers Make active, which moves the badge.
   await page.goto(`/#/proposals/${second}`);
   await expect(page.getByTestId("active-proposal-badge")).toHaveCount(0);
   await page.getByRole("button", { name: "Make Buffet proposal the active proposal" }).click();
@@ -177,7 +177,7 @@ test("FLOW-611: the proposal page in Option A: Status bubble, Active proposal or
   await expect(page.getByRole("button", { name: "Make Gala proposal the active proposal" })).toBeVisible();
 });
 
-test("FLOW-611 AC3: Lost asks why; Closing asks for a payment method; P Creation needs no form", async ({ page }) => {
+test("Lost asks why; Closing asks for a payment method; P Creation needs no form", async ({ page }) => {
   await seedOptionA();
   await page.goto(`/#/proposals/${gala.proposal}`);
   const status = page.getByRole("combobox", { name: "Proposal status" });
@@ -197,9 +197,9 @@ test("FLOW-611 AC3: Lost asks why; Closing asks for a payment method; P Creation
   await expect(page.locator('[data-block-id="proposal-facts"]')).toContainText("Lost: Went elsewhere");
 });
 
-test("FLOW-634: the proposal page's BEO tile and Open BEO", async ({ page }) => {
+test("the proposal page's BEO tile and Open BEO", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  // AC2: no BEO yet: the tile offers Generate BEO.
+  // No BEO yet: the tile offers Generate BEO.
   await seedOptionA({ stage: "closing" });
   await page.goto(`/#/proposals/${gala.proposal}`);
   const tile = page.locator('[data-glance="beo"]');
@@ -208,11 +208,11 @@ test("FLOW-634: the proposal page's BEO tile and Open BEO", async ({ page }) => 
   await expect(page.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
 });
 
-test("FLOW-634: a BEO built from v3 shows on the tile, and Open BEO opens it", async ({ page }) => {
+test("a BEO built from v3 shows on the tile, and Open BEO opens it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedOptionA({ stage: "closing", beo: true });
   await page.goto(`/#/proposals/${gala.proposal}`);
-  // AC1: the BEO's Status and the version it was built from.
+  // The BEO's Status and the version it was built from.
   const tile = page.locator('[data-glance="beo"]');
   await expect(tile.locator(".status-pill--beo-working_on")).toHaveText("Working on");
   await expect(tile).toContainText("built from v3");
@@ -225,7 +225,7 @@ test("FLOW-634: a BEO built from v3 shows on the tile, and Open BEO opens it", a
   await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
 });
 
-test("moving the event to Closing asks only for a payment method, shown on the event and pre-selected for a payment (FLOW-418)", async ({ page }) => {
+test("moving the event to Closing asks only for a payment method, shown on the event and pre-selected for a payment", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "negotiation" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
@@ -244,18 +244,18 @@ test("moving the event to Closing asks only for a payment method, shown on the e
   await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(status).toHaveAttribute("data-value", "closing");
-  // FLOW-601: the payment method is among the full event facts on Operations.
-  // FLOW-718: the payment method is in the event page's Event details.
+  // The payment method is among the full event facts on Operations.
+  // The payment method is in the event page's Event details.
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.locator("section.panel", { has: page.getByRole("heading", { name: "Event details", exact: true }) }).first()).toContainText("Zelle");
-  // AC4: recording a payment pre-selects it.
+  // Recording a payment pre-selects it.
   await page.getByRole("button", { name: "Record payment" }).first().click();
   await expect(page.getByRole("dialog").getByLabel("Method")).toHaveAttribute("data-value", "zelle");
 });
 
-// FLOW-450 (Q1 D): while the proposal's PDF is slow, the page shows the top bar
-// and "Loading proposal…" in the PDF view until its pages are drawn (AC1, AC3).
-test("shows the loading indicator until the proposal's PDF is drawn (FLOW-450)", async ({ page }) => {
+// While the proposal's PDF is slow, the page shows the top bar
+// and "Loading proposal…" in the PDF view until its pages are drawn.
+test("shows the loading indicator until the proposal's PDF is drawn", async ({ page }) => {
   test.setTimeout(120_000);
   await seedProposal();
   let release: () => void = () => {};
@@ -278,10 +278,10 @@ test("shows the loading indicator until the proposal's PDF is drawn (FLOW-450)",
   await expect(page.locator("[data-loading-bar]")).toHaveCount(0);
 });
 
-// FLOW-682 AC1: Print opens the print dialog over the proposal page with the
+// Print opens the print dialog over the proposal page with the
 // version's PDF, from a blob: URL in a hidden frame; no new tab or window.
 // The button spins and is disabled while the PDF is fetched.
-test("Print prints the proposal's PDF in place, spinning while it is fetched (FLOW-682)", async ({ page, isMobile }) => {
+test("Print prints the proposal's PDF in place, spinning while it is fetched", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport; the editor is desktop.");
   await seedProposal();
   const doc = await PDFDocument.create();
@@ -314,9 +314,9 @@ test("Print prints the proposal's PDF in place, spinning while it is fetched (FL
   expect(opened).toEqual([]);
 });
 
-// FLOW-742 AC1: Edit document on a proposal with no version opens the
+// Edit document on a proposal with no version opens the
 // structured editor, filled from the event and the default template.
-test("FLOW-742: Edit document on a proposal with no version opens the editor from the default template", async ({ page }) => {
+test("Edit document on a proposal with no version opens the editor from the default template", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
   await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "p_creation" }));
@@ -332,8 +332,8 @@ test("FLOW-742: Edit document on a proposal with no version opens the editor fro
   await cancelEditing(page);
 });
 
-// FLOW-743 AC2: a greyed-out More item says why, as its tooltip.
-test("FLOW-743: disabled More items explain themselves", async ({ page }) => {
+// A greyed-out More item says why, as its tooltip.
+test("disabled More items explain themselves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();
   await page.goto(`/#/proposals/${gala.proposal}`);
@@ -348,8 +348,8 @@ test("FLOW-743: disabled More items explain themselves", async ({ page }) => {
   await page.keyboard.press("Escape");
 });
 
-// FLOW-743 AC3: in Edit, a time's hour, minute and AM/PM stay on one line at 1280px.
-test("FLOW-743: the event's time boxes stay on one line in Edit", async ({ page }) => {
+// In Edit, a time's hour, minute and AM/PM stay on one line at 1280px.
+test("the event's time boxes stay on one line in Edit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();
   await page.goto(`/#/proposals/${gala.proposal}`);
@@ -366,8 +366,8 @@ test("FLOW-743: the event's time boxes stay on one line in Edit", async ({ page 
   await expectNoCrowding(details.locator(".info-item-inputs").filter({ has: page.locator(".time-input") }));
 });
 
-// FLOW-743: the Client card counts every event of the client, not only past ones.
-test("FLOW-743: the Client card counts the client's events", async ({ page }) => {
+// The Client card counts every event of the client, not only past ones.
+test("the Client card counts the client's events", async ({ page }) => {
   await seedProposal();
   await page.goto(`/#/proposals/${gala.proposal}`);
   await expect(page.locator('[data-block-id="client"]')).toContainText("1 event");

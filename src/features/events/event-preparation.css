@@ -1,4 +1,4 @@
-/* Start planning, pull list and kitchen menu (FLOW-133/134/137). Shared tokens and
+/* Start planning, pull list and kitchen menu. Shared tokens and
    components stay in src/styles/globals.css. */
 .planning-steps {
   list-style: none;
@@ -96,7 +96,7 @@
   }
 }
 
-/* FLOW-489: one printout of the Rental, Bar and Misc Pull Lists. FLOW-684:
+/* One printout of the Rental, Bar and Misc Pull Lists.
    drawn beside the app (print-document.css), so it starts at the top left of
    page 1 inside 0.5in margins; 14pt text, a 20pt title, 16pt list headings,
    14pt boxes; a list's heading and column heads repeat on the next page and a
@@ -155,7 +155,7 @@
   vertical-align: -2pt;
 }
 
-/* FLOW-478: the pull list as a checklist. One row per line: check | quantity |
+/* The pull list as a checklist. One row per line: check | quantity |
    item | notes | ⋯. A checked line is crossed off in place. Warnings are a
    yellow icon whose reason shows on hover or focus. */
 .pull-search {
@@ -253,7 +253,7 @@
 .pull-warn:focus-within .pull-warn-tip {
   visibility: visible;
 }
-/* FLOW-694: a card's warning is an amber banner. */
+/* A card's warning is an amber banner. */
 .pull-card-warning {
   display: flex;
   align-items: center;
@@ -322,7 +322,7 @@
     height: 32px;
   }
 }
-/* Printouts are unchanged (Q13): checked lines print normally. */
+/* Printouts are unchanged: checked lines print normally. */
 @media print {
   .pull-lines > li[data-checked] .pull-item,
   .pull-lines > li[data-checked] .pull-notes,
@@ -333,7 +333,7 @@
   .pull-search, .pull-warn-tip { display: none !important; }
 }
 
-/* FLOW-601: the pull list's footer: progress, then Regenerate at the right. */
+/* The pull list's footer: progress, then Regenerate at the right. */
 .pull-list-footer {
   display: flex;
   flex-wrap: wrap;
@@ -346,7 +346,7 @@
   margin-left: auto;
 }
 
-/* FLOW-605: a line or dish added by hand, the remove ×, and the Menu card. */
+/* A line or dish added by hand, the remove ×, and the Menu card. */
 .prep-added {
   display: inline-block;
   margin-left: 6px;
@@ -407,6 +407,6 @@
   align-items: center;
   gap: 8px;
 }
-/* FLOW-720: the Menu card's × is quiet; Undo brings the dish back. */
+/* The Menu card's × is quiet; Undo brings the dish back. */
 .prep-remove--quiet { color: var(--muted); }
 .prep-remove--quiet:hover { color: var(--text); }

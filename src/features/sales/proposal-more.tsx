@@ -15,12 +15,12 @@ import { downloadProposal } from "../documents/export/proposal-export";
 import { DeleteProposalDialog } from "./delete-proposal";
 import { ProposalReview } from "./proposal-review";
 
-// FLOW-611: the proposal page's More menu. It holds what the removed Review,
+// The proposal page's More menu. It holds what the removed Review,
 // Stage history and Stage and booking cards did besides the status: Record
 // addendum sent, Generate BEO, approval (request or approve), Upload new
 // version, Download, New from template and Delete. An action the proposal
-// can't take yet is listed greyed out, with the reason as its tooltip
-// (FLOW-743); one the viewer may never take is left out.
+// can't take yet is listed greyed out, with the reason as its tooltip;
+// one the viewer may never take is left out.
 export const proposalMoreActions = ["addendum", "generate-beo", "approval", "upload", "download", "new-from-template", "delete"] as const;
 type MoreAction = (typeof proposalMoreActions)[number];
 
@@ -50,7 +50,7 @@ export function ProposalMoreMenu({ proposal: p, eventTitle, run, onChanged, onDe
       const beo = await proposalsApi.generateBeo(p.id);
       navigate(`/events/${p.eventId}/beo/${beo.id}`);
     } catch (cause) {
-      // FLOW-337 A1: an unreviewed version goes to its review first.
+      // An unreviewed version goes to its review first.
       if (cause instanceof ApiRequestError && cause.code === "MAPPING_REQUIRED") setOpen("review");
       setError((cause as Error).message);
     }
@@ -79,7 +79,7 @@ export function ProposalMoreMenu({ proposal: p, eventTitle, run, onChanged, onDe
     if (action === "delete") return setOpen("delete");
   };
 
-  // FLOW-743: why a greyed-out item can't be chosen yet, as its tooltip.
+  // Why a greyed-out item can't be chosen yet, as its tooltip.
   const why = {
     addendum: useCopy("proposal-more.why.addendum", "Needs an approved version that was sent, with changes since it was approved."),
     generateBeo: useCopy("proposal-more.why.generate-beo", "A BEO is generated once the proposal reaches Closing or Closed."),
@@ -132,7 +132,7 @@ export function ProposalMoreMenu({ proposal: p, eventTitle, run, onChanged, onDe
   );
 }
 
-// Record addendum sent (FLOW-126): the changes it covers and when it went out.
+// Record addendum sent: the changes it covers and when it went out.
 function AddendumForm({ eventId, versionId, changes, onClose, onSaved }: {
   eventId: string;
   versionId: string;

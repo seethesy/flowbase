@@ -24,7 +24,7 @@ import { useEditor, type GridHandle } from "./editor-context";
 import { useAppDefaults } from "./app-defaults";
 import { AdvancedText, Choice, ColorField } from "./inspector-controls";
 
-// FLOW-593: "Page defaults ⌄" in the top bar's center opens one panel that
+// "Page defaults ⌄" in the top bar's center opens one panel that
 // sets every default of the page being edited at once: its organizers' look,
 // colors, spacing and corners, text sizes, field labels, tables and buttons,
 // and (folded) each kind of text's Advanced look. The canvas updates live as

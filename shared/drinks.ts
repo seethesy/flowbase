@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 
-// Drink packages (FLOW-484) and an event's Drinks card (FLOW-487).
+// Drink packages and an event's Drinks card.
 //
 // A package ("Premium Open Bar") is named for the client and lists Bar
 // Inventory items. Each line has a primary item, backups in order (what stands
@@ -43,7 +43,7 @@ export function drinkAmountText(amount: DrinkAmount): string {
   return `1 per ${amount.value} guests`;
 }
 
-// --- Packages (FLOW-484) ----------------------------------------------------------
+// --- Packages ----------------------------------------------------------
 
 export const MAX_BACKUPS = 5;
 export const drinkLineInputSchema = z.object({
@@ -57,7 +57,7 @@ export type DrinkPackageLines = z.output<typeof drinkLineInputSchema>[];
 
 export const MAX_PACKAGE_LINES = 60;
 
-// --- Type and pricing (FLOW-514) ------------------------------------------------
+// --- Type and pricing ------------------------------------------------
 
 export const drinkTypes = ["non_alcoholic", "alcoholic"] as const;
 export const drinkTypeSchema = z.enum(drinkTypes);
@@ -129,7 +129,7 @@ export const drinkPackageInputSchema = z
     type: drinkTypeSchema.default("non_alcoholic"),
     pricing: drinkPricingSchema.default({ mode: "per_guest", priceCents: null }),
     lines: z.array(drinkLineInputSchema).max(MAX_PACKAGE_LINES).default([]),
-    // FLOW-514: menu items labeled as a drink (recipes in "Drinks"); no amount or backups.
+    // Menu items labeled as a drink (recipes in "Drinks"); no amount or backups.
     menuItems: z.array(id).max(MAX_PACKAGE_LINES).default([]),
   })
   .strict()
@@ -155,7 +155,7 @@ export const drinkPackageLineSchema = z.object({
   itemId: id,
   itemName: z.string(),
   unit: z.string(),
-  // Archived in Bar Inventory: the line shows a warning (FLOW-484 AC5).
+  // Archived in Bar Inventory: the line shows a warning.
   archived: z.boolean(),
   backups: z.array(z.object({ itemId: id, itemName: z.string(), archived: z.boolean() })),
   amount: drinkAmountSchema,
@@ -179,18 +179,18 @@ export const drinkPackageSchema = z.object({
 });
 export type DrinkPackage = z.infer<typeof drinkPackageSchema>;
 
-// --- An event's drinks (FLOW-487) --------------------------------------------------
+// --- An event's drinks --------------------------------------------------
 
 // The quantity an item takes when it was changed by hand on this event.
 const handQuantity = z.number().finite().min(0).max(1_000_000);
 export const eventDrinkPackageInputSchema = z.object({
   packageId: id,
   // Item id -> quantity changed by hand on this event (kept when the guest
-  // count changes, FLOW-487 Q1).
+  // count changes).
   quantities: z.record(id, handQuantity).default({}),
   // Package items taken off this event.
   removed: z.array(id).max(MAX_PACKAGE_LINES).default([]),
-  // FLOW-514: this event's price (cents) and, for hourly pricing, servings per
+  // This event's price (cents) and, for hourly pricing, servings per
   // guest per hour and bar hours (default: the event's duration). Unset: the
   // package's. Never changes the package in Settings.
   priceCents: priceCents.optional(),
@@ -199,7 +199,7 @@ export const eventDrinkPackageInputSchema = z.object({
 });
 export const eventDrinkExtraSchema = z.object({ itemId: id, quantity: handQuantity });
 
-// FLOW-514: a package made for this event only. A line is a Bar Inventory item
+// A package made for this event only. A line is a Bar Inventory item
 // (with an amount, counted in the bar quantities as package lines are), a drink
 // menu item, or a custom drink name (only the name, for this event: no item,
 // amount or stock).
@@ -236,7 +236,7 @@ export const eventDrinksInputSchema = z
   .refine((input) => new Set(input.custom.map((c) => c.id)).size === input.custom.length, "Add each custom package once.");
 export type EventDrinksInput = z.input<typeof eventDrinksInputSchema>;
 export type EventDrinksValue = z.output<typeof eventDrinksInputSchema>;
-// As stored in event_drinks.value: rows from before FLOW-514 have no custom packages.
+// As stored in event_drinks.value: older rows have no custom packages.
 export type StoredEventDrinks = Omit<EventDrinksValue, "custom"> & { custom?: CustomDrinkPackage[] };
 
 // A primary's quantity split across what each item can cover, in order: the
@@ -280,13 +280,13 @@ export const eventDrinksSchema = z.object({
   eventId: id,
   // Servings when set, else guests (as the pull list counts).
   guests: z.number().int(),
-  // FLOW-514: the bar's hours by default (the event's duration).
+  // The bar's hours by default (the event's duration).
   eventHours: z.number(),
   packages: z.array(
     z.object({
       // A catalog package's id, or a custom package's own id.
       packageId: id,
-      // FLOW-514: made for this event only.
+      // Made for this event only.
       custom: z.boolean().default(false),
       name: z.string(),
       clientDescription: z.string().default(""),
@@ -336,7 +336,7 @@ export function packageNeeds(
     });
 }
 
-// FLOW-514: a catalog package's pricing on one event: the package's, with this
+// A catalog package's pricing on one event: the package's, with this
 // event's price and (hourly) servings changed when set.
 export function eventPackagePricing(
   pricing: DrinkPricing,
@@ -348,7 +348,7 @@ export function eventPackagePricing(
   return { ...pricing, priceCents: price };
 }
 
-// FLOW-514: a menu item labeled as a drink: its category or another of its
+// A menu item labeled as a drink: its category or another of its
 // categories is "Drinks".
 export const isDrinkRecipe = (recipe: { category: string; otherCategories?: readonly { category: string }[] }) =>
   recipe.category === "Drinks" || (recipe.otherCategories ?? []).some((each) => each.category === "Drinks");

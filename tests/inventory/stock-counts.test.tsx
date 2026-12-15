@@ -9,9 +9,9 @@ import { CountMode } from "../../src/features/inventory/stock-counts";
 import { queryClient } from "../../src/app/queryClient";
 import { countReason, countStepOf, stepCount, type CountLine, type StockCount } from "../../shared/inventory";
 
-// Stock count made simple (FLOW-622): pick the location, then − / + per item
+// Stock count made simple: pick the location, then − / + per item
 // that saves on its own. Invented items only.
-describe("FLOW-622: the stepper's steps and the default reason", () => {
+describe("the stepper's steps and the default reason", () => {
   it("steps bar items by their rounding step and others by 1", () => {
     expect(countStepOf({ subtype: "bar", category: "Wine" })).toBe(0.5);
     expect(countStepOf({ subtype: "bar", category: "Liquor" })).toBe(0.25);
@@ -91,8 +91,8 @@ function mount() {
   );
 }
 
-describe("FLOW-622: count mode", () => {
-  it("AC1-AC3: − and + step by the item's step, leaving a row saves it, In system waits for Finish", async () => {
+describe("count mode", () => {
+  it("− and + step by the item's step, leaving a row saves it, In system waits for Finish", async () => {
     mount();
     const row = await screen.findByRole("listitem", { name: "Synthetic wine" });
     // In system and par are hidden while counting.
@@ -127,7 +127,7 @@ describe("FLOW-622: count mode", () => {
     expect(creamLine.textContent).toContain("−3");
   });
 
-  it("AC4: a reason chosen from ⋯ is recorded with the count", async () => {
+  it("a reason chosen from ⋯ is recorded with the count", async () => {
     mount();
     const row = await screen.findByRole("listitem", { name: "Synthetic cream" });
     fireEvent.change(within(row).getByRole("spinbutton", { name: "Count of Synthetic cream (qt)" }), { target: { value: "10" } });
@@ -136,7 +136,7 @@ describe("FLOW-622: count mode", () => {
     await waitFor(() => expect(saves).toEqual([{ itemId: cream, quantity: 10, reason: "Spoiled or expired" }]));
   });
 
-  it("AC5: Not counted hides items already counted, and search narrows the list", async () => {
+  it("Not counted hides items already counted, and search narrows the list", async () => {
     current = { ...current, lines: [line(cream, "Synthetic cream", { counted: { quantity: 12, difference: -3, reason: "Count", countedBy: null, countedAt: "2026-12-07T10:01:00.000Z" } }), current.lines[1]] };
     mount();
     await screen.findByRole("listitem", { name: "Synthetic cream" });

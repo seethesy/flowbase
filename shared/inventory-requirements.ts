@@ -17,7 +17,7 @@ export function effectiveRatio(
 }
 
 // What the expansion reads from an item. A full InventoryItem fits, and so does
-// a row loaded for just this purpose (event planning, FLOW-134).
+// a row loaded for just this purpose (event planning).
 export type RequirementItem = {
   id: string;
   name: string;
@@ -100,7 +100,7 @@ export function itemRequirements(
 }
 
 // Like itemRequirements, but what comes through a rental kit stays apart and
-// names the outermost kit, so a kit's parts are listed with the kit (FLOW-212).
+// names the outermost kit, so a kit's parts are listed with the kit.
 export function kitRequirements(
   itemId: string,
   quantity: number,

@@ -50,7 +50,7 @@ import { useFilterSet } from "../../components/filter-row";
 
 const contactRoleLabels = { manager: "Manager", coordinator: "Coordinator" };
 
-// Venues (FLOW-54): reused across events, with the areas used for layouts.
+// Venues: reused across events, with the areas used for layouts.
 export function VenueList() {
   const { can } = usePermissions();
   const searchVenuesPlaceholder = useCopy("venues.venue-list.search-venues.placeholder", "Search venues…");
@@ -59,7 +59,7 @@ export function VenueList() {
   const [archived, setArchived] = useState(false);
   const filters = useFilterSet({ search: [search, setSearch, ""], archived: [archived, setArchived, false] });
   const [create, setCreate] = useState(false);
-  // The API searches names and addresses across every venue (FLOW-179).
+  // The API searches names and addresses across every venue.
   const term = useDebounced(search.trim());
   const tableWhere = useTableWhere("venues.venue-list");
   const venues = usePagedList(
@@ -79,7 +79,7 @@ export function VenueList() {
     venues.reload();
   };
   const columns: ColumnDef<Venue, unknown>[] = [
-    // FLOW-369: with no Open column the name opens the record; rename it there.
+    // With no Open column the name opens the record; rename it there.
     { accessorKey: "name", header: "Venue" },
     { accessorKey: "address", header: "Address", meta: { edit: "text", canEdit: () => can("venues.write"), onEdit: (row, value) => edit(row, { address: value }) } },
     {
@@ -169,7 +169,7 @@ type VenueContactRow = Row<NonNullable<VenueInput["contacts"]>[number]>;
 type Setter<T> = (change: (current: T) => T) => void;
 
 // A venue's areas and contacts as inputs: the create drawer and the page's
-// Edit mode (FLOW-413). Contacts null: hidden from this user, left alone.
+// Edit mode. Contacts null: hidden from this user, left alone.
 function AreaRows({ areas, setAreas }: { areas: AreaRow[]; setAreas: Setter<AreaRow[]> }) {
   return (
     <>
@@ -317,7 +317,7 @@ function VenueContactRows({ contacts, setContacts }: { contacts: VenueContactRow
   );
 }
 
-// The venue page's Edit mode (FLOW-413): the record's fields, areas and contacts.
+// The venue page's Edit mode: the record's fields, areas and contacts.
 type VenueDraft = {
   name: string;
   address: string;
@@ -361,7 +361,6 @@ type VenueFormProps = {
 };
 
 // Edits reload the current version when the save was made from a stale copy
-// (FLOW-186).
 export function VenueForm(props: VenueFormProps) {
   return (
     <StaleReload
@@ -533,7 +532,7 @@ export function VenueDetail() {
       <T id="venues.venue-detail.all-venues">← All venues</T>
     </TrailBackLink>
   );
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (venue.error)
     return <RecordLoadError load={venue} backTo="/sales/network?view=venues" trail={back}
       title={<T id="venues.venue-detail.no-access">You can't open this venue</T>} />;
@@ -542,7 +541,7 @@ export function VenueDetail() {
   const { draft, set } = edit;
   const text = (key: "name" | "address" | "loadInNotes" | "parkingNotes", label: string, rows = 0) =>
     draft &&
-    // FLOW-696: the Address box suggests Google Maps places as you type.
+    // The Address box suggests Google Maps places as you type.
     (key === "address" ? (
       <AddressInput rows={rows} aria-label={label} value={draft.address} onChange={(value) => set("address", value)} />
     ) : rows ? (
@@ -564,7 +563,7 @@ export function VenueDetail() {
         updatedAt: null,
       }
     : {};
-  // FLOW-607: card edit. Venue facts' Edit turns its field boxes and areas
+  // Card edit. Venue facts' Edit turns its field boxes and areas
   // into inputs; Contacts' Edit the contact rows. One draft, one save.
   const editor = draft ? recordFieldEditor({ source: "venues", inputs }) : null;
   const setDraft = edit.setDraft;
@@ -574,7 +573,7 @@ export function VenueDetail() {
     </Allowed>
   );
   const row = v as unknown as Record<string, unknown>;
-  // FLOW-607: held = dated before today; next = the first on or after it.
+  // Held = dated before today; next = the first on or after it.
   const today = businessToday();
   const dated = (events.data ?? []).filter((event) => event.date).sort((a, b) => a.date.localeCompare(b.date));
   const next = dated.find((event) => event.date >= today);

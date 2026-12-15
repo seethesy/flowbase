@@ -43,7 +43,7 @@ const item = (id: string, input: unknown): InventoryItem =>
     ),
   });
 
-describe("rental catalog (FLOW-72)", () => {
+describe("rental catalog", () => {
   it("inherits changing category defaults without copying them into the item, and preserves overrides", () => {
     const defaults = {
       ratioDefaults: [
@@ -131,7 +131,7 @@ describe("rental catalog (FLOW-72)", () => {
   });
 });
 
-describe("kits, services and supply requirements (FLOW-79/80/92)", () => {
+describe("kits, services and supply requirements", () => {
   const glass = item(ids[0], {
     kind: "rental",
     subtype: "glassware",
@@ -230,7 +230,7 @@ describe("kits, services and supply requirements (FLOW-79/80/92)", () => {
       "valid quantity",
     );
   });
-  it("keeps a kit's parts with the outermost kit and holds a service's rentals as themselves (FLOW-212/213)", () => {
+  it("keeps a kit's parts with the outermost kit and holds a service's rentals as themselves", () => {
     const chair = item(ids[3], { kind: "rental", subtype: "furniture", name: "Chair" });
     const lounge = item(ids[4], {
       kind: "service",

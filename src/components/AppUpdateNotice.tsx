@@ -2,7 +2,7 @@ import { Button } from "./shared";
 import { T } from "../app/copy";
 import { reloadToUpdate, useUpdateWaiting } from "../app/appUpdate";
 
-// A new version of Flowbase is ready (FLOW-325). It also loads on the next
+// A new version of Flowbase is ready. It also loads on the next
 // navigation when nothing is unsaved; this lets the person reload now.
 export function AppUpdateNotice() {
   const waiting = useUpdateWaiting();

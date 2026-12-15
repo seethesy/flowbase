@@ -1,12 +1,12 @@
 import type { InventoryItem } from "./inventory";
 import { isLocalDate } from "./schema-primitives";
 
-// Vendor (sub-rental) items (FLOW-75): rentals the business rents from a vendor
+// Vendor (sub-rental) items: rentals the business rents from a vendor
 // and re-rents to clients. They're available on request, not owned stock, so they
-// never cause an inventory conflict; reservations (FLOW-76) and conflict
-// detection (FLOW-77) use these rules.
+// never cause an inventory conflict; reservations and conflict
+// detection use these rules.
 
-// The rental section that holds sub-rented items (FLOW-70).
+// The rental section that holds sub-rented items.
 export const VENDOR_SECTION = "Vendor";
 
 type RentalItem = Pick<InventoryItem, "kind" | "rental">;
@@ -23,7 +23,7 @@ export const ownedQuantity = (item: Pick<InventoryItem, "stock">) =>
 
 // What's left of the item's owned stock after the given reservations, or
 // "on_request" for a sub-rental. Reservations of other items, including vendor
-// items, never reduce it (AC1).
+// items, never reduce it.
 export function ownedAvailability(
   item: RentalItem & Pick<InventoryItem, "id" | "stock">,
   reservations: readonly { itemId: string; quantity: number }[],
@@ -49,7 +49,7 @@ export type LeadTimeWarning = {
   daysUntilEvent: number;
   message: string;
 };
-// AC2: a sub-rental needed sooner than its vendor's lead time is flagged. Dates
+// A sub-rental needed sooner than its vendor's lead time is flagged. Dates
 // are the business's calendar dates (America/New_York). An event already past
 // has nothing to warn about.
 export function leadTimeWarning(

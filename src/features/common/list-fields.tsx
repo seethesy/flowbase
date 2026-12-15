@@ -5,7 +5,7 @@ import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 
-// Form controls fed by the configurable lists (FLOW-45). Only active values can be
+// Form controls fed by the configurable lists. Only active values can be
 // picked; a record's archived (or pre-list) value stays selected and is marked.
 export function ListSelect({
   list,

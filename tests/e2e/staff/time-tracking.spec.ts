@@ -3,7 +3,7 @@ import type { ActivitySessionInput } from "../../../shared/time-tracking";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 
-// Automatic time tracking (FLOW-119) in a real browser with a fake clock: idle and
+// Automatic time tracking in a real browser with a fake clock: idle and
 // visibility rules, and at most one tracking request per minute.
 const SECOND = 1000;
 const MIN = 60 * SECOND;
@@ -22,13 +22,13 @@ test("time accrues only while the tab is visible and the user is active", async 
 }) => {
   // About 18 fake minutes in 15-second steps (~70 clock.runFor calls), each waiting
   // for the event hub's API requests to settle, took more than 30 s of real time in
-  // CI. The default 30 s timeout cut it off part-way (FLOW-287), so give it room.
+  // CI. The default 30 s timeout cut it off part-way, so give it room.
   test.setTimeout(90 * SECOND);
   await page.clock.install({ time: new Date(Date.now() - 60 * MIN) });
   // Most of that real time was the hub refetching every section from the Worker
   // each 30 fake seconds (no Realtime here), ~36 rounds that change nothing. Only
   // time tracking writes, so each GET is fetched once and its repeats are answered
-  // in the browser (FLOW-287); time tracking's own requests still reach the Worker.
+  // in the browser; time tracking's own requests still reach the Worker.
   // Response contracts are checked by every other spec that loads the hub.
   const loaded = new Map<string, { status: number; headers: Record<string, string>; body: Buffer }>();
   await page.route("**/api/**", async (route) => {
@@ -122,7 +122,7 @@ test("time accrues only while the tab is visible and the user is active", async 
   expect(requests.length).toBeLessThanOrEqual(19);
 });
 
-// FLOW-167 AC1: time in a proposal's drawer is credited to that proposal, and
+// Time in a proposal's drawer is credited to that proposal, and
 // closing it back to the event ends one session and starts another.
 test("time in a proposal is credited to the proposal, then to its event", async ({
   page,
@@ -149,7 +149,7 @@ test("time in a proposal is credited to the proposal, then to its event", async 
   const form = page.getByRole("dialog", { name: "New proposal" });
   await form.getByLabel("Title *").fill("Gala dinner");
   await form.getByRole("button", { name: "Save proposal" }).click();
-  // FLOW-419: the proposal opens on its own page, credited to the proposal.
+  // The proposal opens on its own page, credited to the proposal.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const proposalId = new URL(page.url()).hash.split("/").pop();
   const title = page.getByRole("heading", { name: "Gala dinner", level: 1 });

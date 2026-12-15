@@ -14,7 +14,7 @@ import { request } from "../../../services/core";
 import { connectionSecrets, type Connection, type ConnectionService } from "../../../../shared/connections";
 import { formatBusinessDateTime } from "../../../../shared/time";
 
-// Settings › Connections (FLOW-627, Admin): one card per outside service with
+// Settings › Connections (Admin): one card per outside service with
 // its status, its latest webhook or lead collector run, and how to set it up.
 // Setup itself stays in Cloudflare and GitHub secrets: no connect buttons.
 const JIRA = "https://sybertechlabs.atlassian.net/browse/";
@@ -110,7 +110,7 @@ const services: Record<ConnectionService, Service> = {
 const order = Object.keys(services) as ConnectionService[];
 const columns: CodeColumns = { columns: [["docusign", "bark", "lead-mailbox"], ["square", "eventective"], ["eventbrite", "zoominfo"]] };
 
-// FLOW-748: Connections in five sub-tabs, each its own page layout: the
+// Connections in five sub-tabs, each its own page layout: the
 // services (Integrations), System status (with failed ingest receipts; the
 // Operations page before), Collector, SMS outbox and Usage (pages of their own
 // before, which /settings/collector, /settings/usage and /settings/operations
@@ -125,7 +125,7 @@ export function ConnectionsTab() {
   ]} />;
 }
 
-// The status request carries the service cards too (FLOW-655).
+// The status request carries the service cards too.
 const useSystemStatus = () => useResource(["settings-system-status"], () => request(systemStatusSchema, "/api/admin/system-status"));
 
 function IntegrationsPage() {

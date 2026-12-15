@@ -12,7 +12,7 @@ import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { Closeout } from "../../../shared/closeout";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Post-event closeout and returns (FLOW-157) through the real API and database.
+// Post-event closeout and returns through the real API and database.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -87,7 +87,7 @@ afterAll(async () => {
   await client.end();
 });
 
-// A Closed gala (FLOW-692: closeout is offered on any Closed event) with 100 plates and 10 napkin packs pulled, and a stocked
+// A Closed gala (closeout is offered on any Closed event) with 100 plates and 10 napkin packs pulled, and a stocked
 // Warehouse and Pantry.
 async function setup(status: "closed" | "negotiation" = "closed") {
   const { id: clientId } = await sam.send<Client>(
@@ -117,8 +117,8 @@ const stockOf = async (itemId: string) =>
 const movementsOf = (itemId: string) =>
   db.select().from(schema.stockMovements).where(eq(schema.stockMovements.itemId, itemId));
 
-describe("closeout and returns (FLOW-157)", () => {
-  it("returns 98 of 100 plates with 2 damaged as a return of 98 and a damage movement of 2 (AC1)", async () => {
+describe("closeout and returns", () => {
+  it("returns 98 of 100 plates with 2 damaged as a return of 98 and a damage movement of 2", async () => {
     const { gala, plates, plateLine, napkinLine } = await setup();
     const result = await manager.send<Closeout>("POST", `/api/events/${gala.id}/closeout`, {
       lines: [
@@ -174,7 +174,7 @@ describe("closeout and returns (FLOW-157)", () => {
     expect(await db.select().from(schema.eventCloseouts)).toEqual([]);
   });
 
-  it("needs every line, a Closed event and a manager (FLOW-692 AC3)", async () => {
+  it("needs every line, a Closed event and a manager", async () => {
     const { gala, plateLine } = await setup();
     expect((await manager.call("POST", `/api/events/${gala.id}/closeout`, { lines: [{ lineId: plateLine.id, returned: 100 }] })).status).toBe(409);
     expect((await jamie.call("POST", `/api/events/${gala.id}/closeout`, { lines: [] })).status).toBe(403);

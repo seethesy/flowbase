@@ -12,9 +12,9 @@ import { registerSW } from "virtual:pwa-register";
 import { startAppUpdates } from "./app/appUpdate";
 import { startAppearance } from "./app/appearance";
 initializeObservability();
-// Light, Dark or Match my device (FLOW-816); public/theme.js painted it first.
+// Light, Dark or Match my device; public/theme.js painted it first.
 startAppearance();
-// Offline BEO service worker (FLOW-150) and new-version updates (FLOW-325).
+// Offline BEO service worker and new-version updates.
 startAppUpdates(registerSW);
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

@@ -6,7 +6,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { collectorRuns, events, ingestReceipts } from "../../../worker/db/schema";
-// A lead is an Events record (FLOW-375), read under the lead's field names.
+// A lead is an Events record, read under the lead's field names.
 import { selectLeads } from "../../../worker/records/leads/lead-columns";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
@@ -14,8 +14,8 @@ import { JobRegistry, runDueJobs } from "../../../worker/jobs/queue";
 import { registerIngestProcessing } from "../../../worker/ingest/receipts";
 import type { CollectedLead, CollectorRun } from "../../../shared/collector";
 
-// Lead intake through the ingestion endpoints into leads (FLOW-102 collector,
-// FLOW-108 Thumbtack), with the processors the Worker registers.
+// Lead intake through the ingestion endpoints into leads (collector,
+// Thumbtack), with the processors the Worker registers.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -54,8 +54,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Thumbtack webhook intake (FLOW-108)", () => {
-  it("creates one lead from the sample payload, and nothing more when it is posted again (AC1)", async () => {
+describe("Thumbtack webhook intake", () => {
+  it("creates one lead from the sample payload, and nothing more when it is posted again", async () => {
     expect((await thumbtack(fixture("lead"))).status).toBe(202);
     await runDueJobs(db, registry);
     expect((await thumbtack(fixture("lead"))).status).toBe(200);
@@ -75,7 +75,7 @@ describe("Thumbtack webhook intake (FLOW-108)", () => {
     expect(rows[0].rawPayload).toEqual(fixture("lead"));
   });
 
-  it("updates the existing lead on a status update instead of creating another (AC2)", async () => {
+  it("updates the existing lead on a status update instead of creating another", async () => {
     await thumbtack(fixture("lead"));
     await runDueJobs(db, registry);
     await thumbtack(fixture("status-update"));
@@ -86,7 +86,7 @@ describe("Thumbtack webhook intake (FLOW-108)", () => {
     expect(await db.select().from(ingestReceipts)).toHaveLength(2);
   });
 
-  // FLOW-660: leads stored by the first mapper had only their id. Migration 0150
+  // Leads stored by the first mapper had only their id. Migration 0150
   // re-runs the Thumbtack receipts; the lead fills in and keeps its status and
   // received time.
   it("fills in a stored blank lead when migration 0150 re-runs its receipt", async () => {
@@ -128,13 +128,13 @@ describe("Thumbtack webhook intake (FLOW-108)", () => {
     expect(receipt.processedAt).not.toBeNull();
   });
 
-  it("stores nothing for a request without the token (AC3)", async () => {
+  it("stores nothing for a request without the token", async () => {
     expect((await post("/api/ingest/thumbtack", fixture("lead"))).status).toBe(401);
     expect(await db.select().from(ingestReceipts)).toEqual([]);
   });
 });
 
-describe("lead collector intake (FLOW-102)", () => {
+describe("lead collector intake", () => {
   const lead: CollectedLead = {
     site: "bark",
     source: "Bark",
@@ -167,7 +167,7 @@ describe("lead collector intake (FLOW-102)", () => {
     expect(await selectLeads(db)).toEqual([expect.objectContaining({ guestCount: 60 })]);
   });
 
-  it("stores the budget text as given, and a cents budget from an older collector as \"$3,000\" (FLOW-435)", async () => {
+  it("stores the budget text as given, and a cents budget from an older collector as \"$3,000\"", async () => {
     await collector("/api/ingest/leads", { ...lead, budget: "$15 - $25 / person" });
     await collector("/api/ingest/leads", { ...lead, sourceLeadId: "bark-10", sourceRecordId: "bark:bark-10:0123456789abcdef", budgetCents: 300_000 });
     await runDueJobs(db, registry);
@@ -204,7 +204,7 @@ describe("lead collector intake (FLOW-102)", () => {
   });
 });
 
-describe("website inquiry intake (FLOW-109)", () => {
+describe("website inquiry intake", () => {
   const inquiry = (overrides: Record<string, unknown> = {}) => ({
     ...(fixtureFile("inquiry") as object),
     ...overrides,
@@ -212,7 +212,7 @@ describe("website inquiry intake (FLOW-109)", () => {
   const submit = (body: unknown, ip = "203.0.113.7") =>
     post("/api/ingest/website", body, { "CF-Connecting-IP": ip });
 
-  it("creates a Website lead from a valid submission (AC1)", async () => {
+  it("creates a Website lead from a valid submission", async () => {
     expect((await submit(inquiry())).status).toBe(202);
     await runDueJobs(db, registry);
     const [lead] = await selectLeads(db);
@@ -228,14 +228,14 @@ describe("website inquiry intake (FLOW-109)", () => {
     });
   });
 
-  it("stores nothing for a filled honeypot (AC1)", async () => {
+  it("stores nothing for a filled honeypot", async () => {
     expect((await submit(fixtureFile("spam"))).status).toBe(202);
     await runDueJobs(db, registry);
     expect(await db.select().from(ingestReceipts)).toHaveLength(0);
     expect(await selectLeads(db)).toHaveLength(0);
   });
 
-  it("stores nothing over the per-client rate limit; other clients are unaffected (AC1)", async () => {
+  it("stores nothing over the per-client rate limit; other clients are unaffected", async () => {
     for (let n = 0; n < 5; n += 1)
       expect((await submit(inquiry({ submissionId: `submission-${n}-abcdef` }))).status).toBe(202);
     const limited = await submit(inquiry({ submissionId: "submission-6-abcdef" }));
@@ -256,7 +256,7 @@ describe("website inquiry intake (FLOW-109)", () => {
     expect((await submit(inquiry({ submissionId: "one-too-many-abc" }))).status).toBe(429);
   });
 
-  it("creates nothing new when the same submission is delivered again (AC2)", async () => {
+  it("creates nothing new when the same submission is delivered again", async () => {
     expect((await submit(inquiry())).status).toBe(202);
     await runDueJobs(db, registry);
     expect((await submit(inquiry())).status).toBe(200);

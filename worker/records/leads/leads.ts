@@ -57,21 +57,21 @@ import { phoneDigits } from "../core/sync";
 import type { LeadUpdateInput } from "../../../shared/leads";
 import { leadDateValues, leadTitle, selectLeads, type LeadRow } from "./lead-columns";
 
-// Leads (FLOW-100 inbox, FLOW-111 triage and status). Since FLOW-375 a lead is
+// Leads (inbox, triage and status). A lead is
 // an Events record from its first inquiry: these functions read and write the
 // events table under the lead's field names (lead-columns.ts), so /api/leads keeps
 // its shapes. Admin and Sales Manager see every lead; a salesperson sees only the
-// leads assigned to them, and anything else answers 404 (Q-41).
+// leads assigned to them, and anything else answers 404.
 export type { LeadRow };
 
-// FLOW-775: internal events stay out of Leads, Pipeline, Sales and the lead
+// Internal events stay out of Leads, Pipeline, Sales and the lead
 // dashboards. They are still events: GET /api/leads/<id> opens one.
 export const notInternal: SQL = eq(events.internal, false);
 
 export function visibleLeads(actor: Actor): SQL | undefined {
   const scope = leadScope(actor);
   if (scope === "all") return undefined;
-  // FLOW-793: any of the record's salespeople sees it.
+  // Any of the record's salespeople sees it.
   if (scope === "own") return or(eq(events.assignedSalespersonId, actor.userId), hasSalesperson(actor.userId));
   return sql`false`;
 }
@@ -115,14 +115,14 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
         )
       : null,
     assignedSalespersonId: row.assignedSalespersonId,
-    // FLOW-793: every salesperson, in order.
+    // Every salesperson, in order.
     salespeople,
     convertedClientId: row.clientId,
     convertedEventId: row.id,
     needsReview: !row.internal && leadNeedsReview(row),
-    // The record itself (FLOW-375): its start, for the time shown with the date.
+    // The record itself: its start, for the time shown with the date.
     latestEvent: { id: row.id, title: row.eventName, startsAt: row.startsAt.toISOString() },
-    // Never in a list; on the detail only for FT+ users (F-09-01).
+    // Never in a list; on the detail only for FT+ users.
     ...(withRawPayload && {
       rawPayload: row.rawPayload ?? null,
     }),
@@ -133,7 +133,7 @@ function toLead(row: LeadRow, actor: Actor, withRawPayload = false, salespeople:
   });
 }
 
-// FLOW-436: the list flags as the warnings not dismissed.
+// The list flags as the warnings not dismissed.
 const warningFlags = (warnings: LeadWarning[] = []) => ({
   needsReview: warnings.some((warning) => warning.kind === "needs_review"),
   possibleDuplicate: warnings.some((warning) => warning.kind === "possible_duplicate"),
@@ -141,7 +141,7 @@ const warningFlags = (warnings: LeadWarning[] = []) => ({
 
 type ParsedIntake = ReturnType<typeof leadIntakeSchema.parse>;
 
-// The same source record again (FLOW-110 matching step 1, and source status
+// The same source record again (matching step 1, and source status
 // updates): details it now carries replace the stored ones; the lead's status,
 // assignment and received time stay.
 function updatedFromSource(lead: ParsedIntake, current: LeadRow) {
@@ -159,7 +159,7 @@ function updatedFromSource(lead: ParsedIntake, current: LeadRow) {
     address: given(lead.location),
     eventType: given(lead.eventType),
     // A title made from the person's name (or the placeholder) follows a name the
-    // source now gives (FLOW-660: Thumbtack leads first arrived without one).
+    // source now gives (Thumbtack leads first arrived without one).
     title:
       given(lead.eventName) ??
       (lead.name && current.eventName === leadTitle("", current.name)
@@ -173,11 +173,11 @@ function updatedFromSource(lead: ParsedIntake, current: LeadRow) {
   };
 }
 
-// The one way a lead enters the system. Collectors (FLOW-102), webhooks (FLOW-108),
-// manual entry (FLOW-101) and import (FLOW-109) all call this. It creates one
-// Events record at Inquiry (FLOW-375 AC1), with its first status history row.
+// The one way a lead enters the system. Collectors, webhooks,
+// manual entry and import all call this. It creates one
+// Events record at Inquiry, with its first status history row.
 // Emits lead.collected for the collector and lead.received for everything else,
-// in the same transaction, and records the lead's possible duplicates (FLOW-110).
+// in the same transaction, and records the lead's possible duplicates.
 // A lead with the same source and source lead id as a stored one updates that
 // record instead (created: false) and emits lead.updated.
 export async function createLead(
@@ -214,7 +214,7 @@ export async function createLead(
       }
     }
     const receivedAt = lead.receivedAt ? new Date(lead.receivedAt) : new Date();
-    // FLOW-625: a past lead email imported for an event that already happened.
+    // A past lead email imported for an event that already happened.
     const pastLost = Boolean(lead.pastImport && lead.eventDate && lead.eventDate < businessToday());
     const [row] = await tx
       .insert(events)
@@ -270,14 +270,14 @@ export async function createLead(
     });
     const [created] = await selectLeads(tx).where(eq(events.id, row.id));
     await recordLeadDuplicates(tx, created);
-    // FLOW-417: a lead from someone who is already a client is linked to them.
+    // A lead from someone who is already a client is linked to them.
     const { linkMatchingClient } = await import("./client-link");
     await linkMatchingClient(tx, null, row.id);
     return { id: row.id, created: true };
   });
 }
 
-// Manual entry (FLOW-101): channel manual, in the inbox at once. A salesperson's
+// Manual entry: channel manual, in the inbox at once. A salesperson's
 // lead is assigned to them (they could not see it otherwise); Admin and the Sales
 // Manager's land unassigned for triage. createLead records the possible duplicates.
 export async function createManualLead(
@@ -288,7 +288,7 @@ export async function createManualLead(
   const scope = requireLeadAccess(actor);
   const { salespeopleIds, ...lead } = leadManualSchema.parse(input);
   const id = await db.transaction(async (tx) => {
-    // FLOW-794: the form's salespeople; someone with their own leads is the one.
+    // The form's salespeople; someone with their own leads is the one.
     const salespeople = scope === "own" ? [actor.userId] : salespeopleIds;
     if (scope !== "own" && salespeople?.length) await requireSalespeople(tx, salespeople);
     const created = await createLead(
@@ -315,7 +315,7 @@ export async function createManualLead(
 export type LeadFilter = {
   // A status, or a comma-separated list of statuses.
   status?: string;
-  // FLOW-399: a heading's Overview; only that heading's statuses are listed,
+  // A heading's Overview; only that heading's statuses are listed,
   // whatever ?status= asks for.
   heading?: "leads" | "sales";
   // Comma-separated values; "none" selects no records.
@@ -343,7 +343,7 @@ export async function listLeads(
 ): Promise<Page<Lead>> {
   requireLeadAccess(actor);
   const none: Page<Lead> = { rows: [], next: null };
-  // One status, or several separated by commas (FLOW-328/399: each heading's
+  // One status, or several separated by commas (each heading's
   // Overview lists its own pipeline stages).
   const status = filter.status
     ? leadStatusSchema.array().min(1).safeParse(filter.status.split(","))
@@ -377,7 +377,7 @@ export async function listLeads(
     updatedAt: sql`${events.updatedAt}`,
     receivedAt: sql`${events.receivedAt}`,
     createdAt: sql`${events.createdAt}`,
-    // FLOW-706: the Client column shows the client, else the contact.
+    // The Client column shows the client, else the contact.
     name: sql`lower(coalesce((select ${clients.name} from ${clients} where ${clients.id} = ${events.clientId}), ${events.contactName}))`,
     eventName: sql`lower(${events.title})`,
     phone: sql`lower(${events.contactPhone})`,
@@ -392,12 +392,12 @@ export async function listLeads(
     guestCount: sql`coalesce(${events.guestCount}, 0)`,
     eventType: sql`lower(coalesce(${events.eventType}, ''))`,
     location: sql`lower(coalesce(${events.address}, ''))`,
-    // FLOW-435: text as typed.
+    // Text as typed.
     budget: sql`lower(${events.budget})`,
     message: sql`lower(coalesce(${events.message}, ''))`,
     firstRespondedAt: sql`coalesce(${events.firstRespondedAt}, 'epoch'::timestamptz)`,
     lostReason: sql`lower(coalesce(${events.lostReason}, ''))`,
-    // FLOW-436: follows dismissals, as the filter does.
+    // Follows dismissals, as the filter does.
     needsReview: sql`case when ${needsReviewFilter} then 1 else 0 end`,
     latestEvent: sql`lower(${events.title})`,
   };
@@ -427,12 +427,12 @@ export async function listLeads(
         statuses ? inArray(events.status, statuses as Lead["status"][]) : undefined,
         sources?.length ? inArray(events.source, sources) : undefined,
         channel?.success ? eq(events.channel, channel.data) : undefined,
-        // FLOW-793: an owner matches a record when any of its salespeople is picked.
+        // An owner matches a record when any of its salespeople is picked.
         assigned?.length ? or(
           assigned.includes("unassigned") ? and(isNull(events.assignedSalespersonId), noSalesperson) : undefined,
           assigned.some((value) => value !== "unassigned") ? hasAnySalesperson(assigned.filter((value) => value !== "unassigned")) : undefined,
         ) : undefined,
-        // FLOW-436: a dismissed Needs review isn't listed.
+        // A dismissed Needs review isn't listed.
         filter.needsReview ? needsReviewFilter : undefined,
         filter.triage
           ? and(
@@ -464,7 +464,7 @@ export async function listLeads(
   for (const proposal of proposalRows) if (!latestProposal.has(proposal.eventId))
     latestProposal.set(proposal.eventId, proposal);
   const latestBeo = await latestBeosForLeads(db, ids);
-  // FLOW-706: the Client column shows the record's client when it has one.
+  // The Client column shows the record's client when it has one.
   const clientIds = [...new Set(rows.flatMap((row) => (row.clientId ? [row.clientId] : [])))];
   const clientNames = new Map(
     (clientIds.length
@@ -472,7 +472,7 @@ export async function listLeads(
       : []
     ).map((client) => [client.id, client.name]),
   );
-  // FLOW-436: the row's warning icon follows dismissals. FLOW-777: each row
+  // The row's warning icon follows dismissals. Each row
   // carries its warnings (kind and causes) for the table's triangle tooltip.
   const warnings = await leadWarnings(db, rows);
   const salespeople = await salespeopleOf(db, ids);
@@ -485,7 +485,7 @@ export async function listLeads(
 }
 
 // A lead the actor may see; otherwise 404, never 403. An old lead id (from
-// before FLOW-375) finds the record it became (AC5).
+// before leads became events) finds the record it became.
 export async function findVisibleLead(db: DbLike, actor: Actor, id: string) {
   requireLeadAccess(actor);
   const [row] = await selectLeads(db)
@@ -498,7 +498,7 @@ export async function findVisibleLead(db: DbLike, actor: Actor, id: string) {
   return row;
 }
 
-// Locks the lead, then checks visibility on the current row (FLOW-199): a
+// Locks the lead, then checks visibility on the current row: a
 // reassignment that commits first is seen, so the previous salesperson's change
 // answers 404 and writes nothing; one that comes second waits for this change.
 async function lockVisibleLead(tx: DbLike, actor: Actor, id: string) {
@@ -511,7 +511,7 @@ async function lockVisibleLead(tx: DbLike, actor: Actor, id: string) {
   return findVisibleLead(tx, actor, id);
 }
 
-// Archive and restore a lead (FLOW-260 bulk delete and its Undo). The lead is
+// Archive and restore a lead (bulk delete and its Undo). The lead is
 // locked and checked against the actor's visibility, archived or not; a record at
 // Closing or later is an event in production and is never archived here.
 export async function setLeadArchived(db: Db, actor: Actor, id: string, archived: boolean) {
@@ -524,7 +524,7 @@ export async function setLeadArchived(db: Db, actor: Actor, id: string, archived
         .where(and(eq(events.id, id), visibleLeads(actor)))
         .for("update");
       if (!row) throw notFound("Lead");
-      // FLOW-417: a record with a client isn't deleted as a lead, whatever its status.
+      // A record with a client isn't deleted as a lead, whatever its status.
       if (archived && row.clientId)
         throw new ApiError(409, "LEAD_CONVERTED", "already has a client record");
     },
@@ -557,7 +557,7 @@ export async function getLead(
   };
 }
 
-// Lead history (FLOW-185), for anyone who can see the lead. Contact details are
+// Lead history, for anyone who can see the lead. Contact details are
 // hidden from those who can't see them; raw payloads are never in the history.
 export async function leadHistory(
   db: DbLike,
@@ -588,8 +588,8 @@ const requireOpen = (row: { status: LeadRow["status"] }) => {
     );
 };
 
-// Sets the leads' salespeople (FLOW-793: the whole list, in order; the first
-// is the lead salesperson), all or nothing. Admin only (FLOW-111). Each lead
+// Sets the leads' salespeople (the whole list, in order; the first
+// is the lead salesperson), all or nothing. Admin only. Each lead
 // whose list changes writes an audit row, and each person newly on it gets
 // lead.assigned, which is how they are notified.
 export async function bulkAssignLeads(
@@ -601,7 +601,7 @@ export async function bulkAssignLeads(
   requireAssign(actor);
   const ids = [...new Set(leadIds)];
   const updated = await db.transaction(async (tx) => {
-    // Locked in id order (FLOW-199), so a status change that commits first is
+    // Locked in id order, so a status change that commits first is
     // seen, and one that comes second waits.
     const rows = await tx
       .select({ id: events.id, status: events.status, assignedSalespersonId: events.assignedSalespersonId })
@@ -658,7 +658,7 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
   const recordId = (await findVisibleLead(db, actor, id)).id;
   await db.transaction(async (tx) => {
     const row = await lockVisibleLead(tx, actor, recordId);
-    // FLOW-334: the budget is a financial; whoever can't see it can't set it.
+    // The budget is a financial; whoever can't see it can't set it.
     if (input.budget !== undefined &&
       !canSeeField(actor, "financials", { assignedSalespersonId: row.assignedSalespersonId,
         salespersonIds: (await salespeopleOf(tx, [recordId])).get(recordId)?.map((person) => person.id) })) throw forbidden();
@@ -667,7 +667,7 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     }
     const before = await leadSnapshot(tx, recordId);
     const { eventTime, receivedAt, eventDate, eventName, name, email, phone, location, ...same } = input;
-    // The date and time are the record's start (FLOW-375): a new date keeps the
+    // The date and time are the record's start: a new date keeps the
     // start time; a new time keeps the date (or the stand-in date when none).
     let dates: Partial<ReturnType<typeof leadDateValues>> = {};
     if (eventDate !== undefined) dates = leadDateValues(eventDate, row.receivedAt, row);
@@ -698,7 +698,7 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
   return getLead(db, actor, recordId);
 }
 
-// Dismisses one of the record's warnings for everyone (FLOW-436). Whoever may
+// Dismisses one of the record's warnings for everyone. Whoever may
 // update the lead may dismiss (the route checks leads.update); the record is
 // locked and must be visible to them.
 export async function dismissLeadWarning(db: Db, actor: Actor, id: string, kind: LeadWarningKind) {
@@ -710,7 +710,7 @@ export async function dismissLeadWarning(db: Db, actor: Actor, id: string, kind:
   return getLead(db, actor, recordId);
 }
 
-// FLOW-264: the record's BEOs, newest first (the "BEO: v3 (Approved)" links).
+// The record's BEOs, newest first (the "BEO: v3 (Approved)" links).
 // The lead must be visible.
 export async function listLeadBeos(db: Db, actor: Actor, id: string): Promise<LeadBeo[]> {
   const row = await findVisibleLead(db, actor, id);
@@ -756,7 +756,7 @@ async function latestBeosForLeads(db: DbLike, eventIds: string[]): Promise<Map<s
 }
 
 // Status moves from the Leads and Sales tables (leadStatusTransitions): Lost with
-// a reason, Closed only from Closing, and no conversion step (FLOW-375 AC3): the
+// a reason, Closed only from Closing, and no conversion step: the
 // record moves on and a client is attached on its page. The change is the
 // record's own status change (history, audit and event.<status>); the first move
 // on from Inquiry stamps the first-response time.
@@ -768,7 +768,7 @@ export async function changeLeadStatus(
 ): Promise<Lead> {
   const recordId = (await findVisibleLead(db, actor, id)).id;
   await db.transaction(async (tx) => {
-    // Authorized and checked against the current, locked lead (FLOW-199).
+    // Authorized and checked against the current, locked lead.
     const current = await lockVisibleLead(tx, actor, recordId);
     if (change.status === "closed" && !mayCloseLead(actor, current.assignedSalespersonId))
       throw forbidden();
@@ -785,7 +785,7 @@ export async function changeLeadStatus(
       manual: true,
       actor,
     });
-    // FLOW-418: the payment method picked with a move to Closing.
+    // The payment method picked with a move to Closing.
     await savePaymentMethodAtClosing(tx, actor, recordId, change.status, change.paymentMethod);
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, {

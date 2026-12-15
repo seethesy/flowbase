@@ -7,14 +7,14 @@ import { layoutRowCoverage } from "../../scripts/layout-row-coverage.mjs";
 const fixture = resolve("src/features/__row-fixture.tsx");
 const scan = (text: string) => layoutRowCoverage(process.cwd(), { [fixture]: text }).missing as string[];
 
-it("FLOW-432: every header button, heading action and filter is a layout item", () => {
+it("every header button, heading action and filter is a layout item", () => {
   const result = layoutRowCoverage(process.cwd());
   // Wrappers that pass their children into a PageHeader are checked too.
   expect(result.containers).toEqual(expect.arrayContaining(["EventsHeading", "PageHeader"]));
   expect(result.missing).toEqual([]);
 });
 
-it("FLOW-432 AC4: an unregistered header button, heading action or filter fails", () => {
+it("an unregistered header button, heading action or filter fails", () => {
   const missing = scan(`
     export function Fixture() {
       return <>

@@ -6,7 +6,7 @@ import { consumable } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
 import { inventoryConsumableDetails, inventoryCostHistory, inventoryStock, orderLists } from "../../../worker/db/schema";
 
-// Ordering record (FLOW-87) and receiving (FLOW-88). Deliveries are received on a
+// Ordering record and receiving. Deliveries are received on a
 // phone at the back door.
 databaseTest.use({ viewport: { width: 390, height: 844 } });
 
@@ -25,7 +25,7 @@ databaseTest("records a portal order, then receives part of it on a phone", asyn
   await page.goto(`/#/inventory/orders/${listId}`);
   await expect(page.getByText("Place each vendor's order on its portal")).toBeVisible();
 
-  // FLOW-87 AC1: the order number and expected delivery date are required.
+  // The order number and expected delivery date are required.
   await page.getByRole("button", { name: "Mark as ordered" }).click();
   await expect(page.getByRole("alert")).toContainText("portal order number and expected delivery date");
   await page.getByLabel("Portal order number for Wine vendor").fill("WV-4471");
@@ -36,7 +36,7 @@ databaseTest("records a portal order, then receives part of it on a phone", asyn
   await page.getByRole("button", { name: "Mark as ordered" }).click();
   await expect(page.getByRole("heading", { name: "Order WV-4471 · ordered" })).toBeVisible();
 
-  // FLOW-88 AC1/AC2: 2 of 3 cases arrive at a new price.
+  // 2 of 3 cases arrive at a new price.
   await page.getByLabel("Received quantity for Pinot Grigio").fill("2");
   await page.getByLabel("Actual unit cost for Pinot Grigio").fill("126");
   await page.getByLabel("Delivery note for Pinot Grigio").fill("1 case short");

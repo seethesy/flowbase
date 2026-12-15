@@ -6,7 +6,7 @@ import { formatBusinessDateTime } from "../../../../shared/time";
 import { T } from "../../../app/copy";
 import { Button, ConfirmationDialog, ErrorText } from "../../../components/shared";
 
-// FLOW-615: the document editors' shared frame. The proposal editor (FLOW-517)
+// The document editors' shared frame. The proposal editor
 // and the BEO editor use the same toolbar, colour key, Sections rail and
 // one-editor-at-a-time lock, so the two look and work alike.
 
@@ -43,7 +43,7 @@ export type RailItem = {
   kind: string;
   // A short note beside the name, e.g. "Overridden".
   note?: ReactNode;
-  // The custom sections are listed under this item (FLOW-522).
+  // The custom sections are listed under this item.
   custom?: boolean;
 };
 
@@ -55,7 +55,7 @@ const move = <Item,>(list: Item[], index: number, by: number) => {
 };
 
 // Template sections keep their order; custom sections are dragged, or focused
-// and moved with Alt+Up / Alt+Down (FLOW-522).
+// and moved with Alt+Up / Alt+Down.
 export function SectionsRail({ items, sections, editable, onSections, footer }: {
   items: RailItem[];
   sections: CustomSection[];

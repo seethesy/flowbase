@@ -54,7 +54,7 @@ it("seeds repeatable counts, all roles and employment types, lifecycle stages an
     for (const [table, expected] of [
       ["clients", 35],
       ["client_contacts", 45],
-      // Ten events plus the seed lead, an Events record (FLOW-375).
+      // Ten events plus the seed lead, an Events record.
       ["events", 11],
       ["all_inventory_items", 50],
     ] as const) {
@@ -65,7 +65,7 @@ it("seeds repeatable counts, all roles and employment types, lifecycle stages an
     }
     const stages =
       await client`select distinct status from events where id::text like 'f026%'`;
-    // Every lifecycle stage (FLOW-692: nine, with no Preparation).
+    // Every lifecycle stage (nine, with no Preparation).
     expect(stages.length).toBe(eventStatuses.length);
     const sections =
       await client`select distinct s.name from inventory_stock x join inventory_locations s on s.id=x.section_id join all_inventory_items i on i.id=x.item_id where i.kind='rental' and i.id::text like 'f026%'`;

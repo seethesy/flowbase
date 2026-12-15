@@ -47,7 +47,7 @@ export function InvoicesPage() {
   };
   return <><PageHeader pageKey="sales.invoices" title={<T id="invoices.title">Invoices</T>} /><PageGrid pageKey="sales.invoices"><Block id="invoices" name="Invoices" h={24}>
     {!allowed ? <p><T id="invoices.no-permission">Payments permission is required.</T></p> : <>
-      {/* FLOW-735: the pill filter bar every list uses. */}
+      {/* the pill filter bar every list uses. */}
       <FilterBar state={filters} actionsOf="invoices.table" views={false}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="invoices.search" />
         <LayoutItem id="invoices.status-filter" name="Status"><Dropdown variant="filter" aria-label={statusLabel} value={status} className={status !== "all" ? "is-filtering" : undefined}
@@ -55,10 +55,10 @@ export function InvoicesPage() {
             ...invoiceStatuses.map((value) => ({ value, label: value === "pending" ? <T id="invoices.status.pending">Pending</T> : value === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.paid">Paid</T> }))]}
           onValueChange={setStatus} /></LayoutItem>
       </FilterBar>
-      {/* FLOW-707: a small notice above the table, not text on its title. */}
+      {/* a small notice above the table, not text on its title. */}
       <p role="note" className="invoice-send-notice"><Info size={14} aria-hidden="true" /><T id="invoices.send-unavailable">Sending is unavailable until email and Square invoice delivery are connected.</T></p>
       <ErrorText message={error || resource.error} />
-      {/* FLOW-596: the Data table look, sorting and the pager. FLOW-707: the
+      {/* the Data table look, sorting and the pager. the
           Actions column stays in view at the table's right edge. */}
       <div className="invoices-table">
         <DataTable search={false} data={rows} columns={invoiceColumns(viewPdf, setPay)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
@@ -116,7 +116,7 @@ function daysFromToday(date: string): ReactNode {
 const money = (cents: number) => (cents / 100).toFixed(2);
 const cents = (value: string) => Math.round(Number(value) * 100);
 
-// The Invoice page (FLOW-610): the Option A record page. Line items, Fees,
+// The Invoice page: the Option A record page. Line items, Fees,
 // discounts and taxes, and Payment instructions are three cards, each with its
 // own Edit while the invoice is Pending; there is no separate Review screen.
 function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace: (invoice: Invoice) => void; reload: () => void }) {
@@ -168,7 +168,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
             <Plus size={14} /><T id="invoices.add-adjustment">Add fee, discount or tax</T></Button>
           : undefined
       : <Button variant="outline" onClick={() => start(which)}><Pencil size={14} /><T id="shared.record-edit.edit">Edit</T></Button>;
-  // Cancel and Save at the card's foot, with the PDF note (FLOW-610).
+  // Cancel and Save at the card's foot, with the PDF note.
   const footer = <div className="card-edit-actions invoice-edit-actions">
     <UnsavedLeaveGuard dirty={dirty} />
     <small><T id="invoices.pdf-refresh">The stored PDF refreshes after saving.</T></small>
@@ -205,7 +205,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
         <Button variant="outline" onClick={() => { setError(""); openInvoicePdf(invoice).catch((cause: Error) => setError(cause.message)); }}>
           <ExternalLink size={14} /><T id="invoices.view-pdf">View PDF</T></Button>
       </LayoutItem>
-      {/* FLOW-544/545 connect delivery; until then Send says why on hover. */}
+      {/* connect delivery; until then Send says why on hover. */}
       <LayoutItem id="sales.invoice.send" name="Send">
         <span className="invoice-send" title={sendReason} data-copy-id="invoices.send-unavailable">
           <Button variant="outline" disabled aria-describedby="invoice-send-reason"><SendIcon size={14} />
@@ -228,7 +228,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
           { key: "event", label: <T id="invoices.glance.event">Event</T>, value: linkToEvent, subline: venue },
           { key: "eventDate", label: <T id="invoices.glance.event-date">Event date</T>, value: formatBusinessWeekdayDate(invoice.eventDate), subline: daysFromToday(invoice.eventDate) },
           { key: "total", label: <T id="invoices.glance.total">Total</T>, value: formatCents(figures.total), subline: method },
-          // FLOW-707: the server's balance (the list's and Mark paid's), or the
+          // The server's balance (the list's and Mark paid's), or the
           // draft's while a card is being edited.
           { key: "balanceDue", label: <T id="invoices.glance.balance-due">Balance due</T>, value: formatCents(part ? figures.balanceDue : invoice.balanceDue),
             subline: invoice.paidToDate > 0 ? <T id="invoices.glance.after-paid" values={{ amount: formatCents(invoice.paidToDate) }}>{"after {amount} paid"}</T> : null },
@@ -368,7 +368,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
   </>;
 }
 
-// FLOW-596: the invoice list's columns for DataTable, each sorting on its value.
+// The invoice list's columns for DataTable, each sorting on its value.
 function invoiceColumns(viewPdf: (invoice: Invoice) => Promise<void>, pay: (invoice: Invoice) => void): ColumnDef<Invoice, unknown>[] {
   return [
     {
@@ -377,7 +377,7 @@ function invoiceColumns(viewPdf: (invoice: Invoice) => Promise<void>, pay: (invo
     },
     { id: "client", header: "Client", accessorFn: (invoice) => invoice.clientName },
     { id: "event", header: "Event", accessorFn: (invoice) => invoice.eventTitle, cell: ({ row: { original: invoice } }) => <RecordBubble kind="event" id={invoice.eventId}>{invoice.eventTitle}</RecordBubble> },
-    // FLOW-734: dates read "Dec 8, 2026"; each column still sorts on its stored value.
+    // Dates read "Dec 8, 2026"; each column still sorts on its stored value.
     { id: "eventDate", header: "Event date", accessorFn: (invoice) => invoice.eventDate, cell: ({ row }) => formatBusinessDate(row.original.eventDate) },
     { id: "method", header: "Method", accessorFn: (invoice) => (invoice.method ? paymentMethodLabels[invoice.method] : "—") },
     { id: "total", header: "Total", accessorFn: (invoice) => invoice.amountTotal, cell: ({ row }) => formatCents(row.original.amountTotal), meta: { numeric: true } },

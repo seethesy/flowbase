@@ -7,7 +7,7 @@ import { canvaDesigns, events } from "../../db/schema";
 import { notFound } from "../../hono";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 
-// Canva designs (FLOW-781): saved Canva links shown as preview tiles on a
+// Canva designs: saved Canva links shown as preview tiles on a
 // Marketing tab, and on the page of the event they are tagged with. Read with
 // marketing.read, changed with marketing.write (the routes check).
 

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 
-// FLOW-514 AC7: migration 0128 gives existing drink packages a type and keeps
+// Migration 0128 gives existing drink packages a type and keeps
 // their per-guest price. Its statements run against a scratch schema holding
 // the tables as they were before it (synthetic rows only), so the real,
 // already-migrated tables are untouched.
@@ -16,7 +16,7 @@ const statements = readFileSync(new URL("../../../drizzle/0128_flow_514_drink_pa
   .map((one) => one.trim())
   .filter(Boolean);
 
-describe("drink package migration (FLOW-514 AC7)", () => {
+describe("drink package migration", () => {
   it("keeps each per-guest price and marks a package alcoholic when a line is an alcohol item", async () => {
     const wine = "51400000-0000-4000-8000-000000000001";
     const soda = "51400000-0000-4000-8000-000000000002";

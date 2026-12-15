@@ -1,6 +1,5 @@
 # Flowbase architecture
 
-Source: [FLOW-1](https://linear.app/sybertechlabs/issue/FLOW-1).
 
 ## System layout and request path
 
@@ -27,19 +26,19 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 | ADR | Decision |
 | --- | --- |
-| ADR-01 | Frontend: the existing Vite + React 19 + strict TypeScript SPA. Keep current libs (Tailwind 4, Radix/shadcn-style, React Router, TanStack Table, Recharts, dnd-kit); add TanStack Query and Zod. Server data goes through TanStack Query (FLOW-189): one client (`src/app/queryClient.ts`), used by screens through `useResource(key, load)` and `usePagedList(key, load)`; data with the same key is fetched once and shared, reference lists (pickers, sections) are reused for 5 minutes, every save marks cached data stale, and the cache is cleared when the signed-in user changes. Forms stay on React state; React Hook Form is not adopted (FLOW-189 A1). |
+| ADR-01 | Frontend: the existing Vite + React 19 + strict TypeScript SPA. Keep current libs (Tailwind 4, Radix/shadcn-style, React Router, TanStack Table, Recharts, dnd-kit); add TanStack Query and Zod. Server data goes through TanStack Query: one client (`src/app/queryClient.ts`), used by screens through `useResource(key, load)` and `usePagedList(key, load)`; data with the same key is fetched once and shared, reference lists (pickers, sections) are reused for 5 minutes, every save marks cached data stale, and the cache is cleared when the signed-in user changes. Forms stay on React state; React Hook Form is not adopted. |
 | ADR-02 | Hosting: one Cloudflare Worker (Workers Free) serves the SPA as static assets and the API on the same origin. Deploys run in **Cloudflare Workers Builds** from `main` (Free: 3,000 build minutes/month). |
 | ADR-03 | API: Hono on the Worker; Zod schemas/types shared between app and API. |
 | ADR-04 | Database: Supabase Free Postgres (prod + dev projects). Drizzle ORM + drizzle-kit is the only migration path. RLS on for every table with no browser-facing policies; the browser never queries the database directly. |
 | ADR-05 | DB connection: Worker → Hyperdrive (Free, 100k queries/day) with caching disabled. Use Supabase's direct connection if reachable (IPv6), else the session pooler (IPv4). Never buy the IPv4 add-on. |
 | ADR-06 | Sign-in: Supabase Auth, Google only, invite-only allowlist; the Worker verifies the Supabase JWT on every API request. |
 | ADR-07 | Authorization: one TypeScript policy module (role, employment type, record assignment, field visibility), enforced in the API and tested per role. Admin can do everything. |
-| ADR-08 | **Superseded by ADR-28 (FLOW-505).** Files: R2 (Free 10 GB) via short-lived presigned uploads; the browser resizes images before upload. |
+| ADR-08 | **Superseded by ADR-28.** Files: R2 (Free 10 GB) via short-lived presigned uploads; the browser resizes images before upload. |
 | ADR-09 | CPU budget: Workers Free = 10 ms CPU per request and per cron run. Heavy work runs in the browser (proposal .docx parsing, image resizing, CSV/XLSX parsing, printable documents). API requests validate and write; cron runs process small batches. |
 | ADR-10 | Scheduled jobs: Workers Cron Triggers (max 5 per account) + a `jobs` outbox table. |
 | ADR-11 | Realtime: Supabase Realtime broadcast "changed" pings (no data, only the names of the areas changed); clients refetch the affected screens via the API; 30 s polling fallback. |
 | ADR-12 | Outbound email: a free provider (decided in the notifications ticket). |
-| ADR-13 | Lead intake: official channels where they exist (Thumbtack lead webhooks, Shopify webhooks, the website form). For Bark, Perfect Venue, WeddingPro and Eventective the collector reads the sites' new-lead notification emails from the lead mailbox through the Gmail API, read-only (FLOW-427, FLOW-623); the Playwright scrapers stay in the code but are off unless `COLLECTOR_BROWSER_SITES=on`. Clients' own email conversations are not read. No AI. |
+| ADR-13 | Lead intake: official channels where they exist (Thumbtack lead webhooks, Shopify webhooks, the website form). For Bark, Perfect Venue, WeddingPro and Eventective the collector reads the sites' new-lead notification emails from the lead mailbox through the Gmail API, read-only; the Playwright scrapers stay in the code but are off unless `COLLECTOR_BROWSER_SITES=on`. Clients' own email conversations are not read. No AI. |
 | ADR-14 | Lead collector: Node + Playwright code in `collector/` (Flowbase repo). It runs on a schedule in the **ops repo** (every 2 h, 8am–8pm ET, ≤5 min per run): the ops workflow checks out Flowbase `main` read-only and posts to the Worker ingestion endpoint with a service token. Read-only; stops and alerts on 2FA/CAPTCHA/blocks and never tries to bypass them. |
 | ADR-15 | SMS: provider interface with a stub provider (dev outbox) now; Twilio adapter is deferred (it costs money). |
 | ADR-16 | Proposal intake: the Google Docs proposal exported as .docx, parsed in the browser + template rules + manual review/mapping. Optional PDF stored for reference. No AI. |
@@ -48,13 +47,13 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 | ADR-19 | Calendar: FullCalendar standard (MIT) views only + ICS subscription feed. |
 | ADR-20 | Venue layouts: uploaded images + notes per layout area, with optional Excalidraw annotation (lazy-loaded). |
 | ADR-21 | CI: the existing GitHub Actions workflow + Worker tests + DB integration tests on a Postgres service container. Flowbase CI never uses secrets. Flowbase is public (ADR-27), so its CI runs on GitHub-hosted runners at no cost and does not use the account's 2,000 free Actions minutes/month; those minutes cover the private ops repo's schedules (collector, backups). |
-| ADR-22 | **Superseded by ADR-28 (FLOW-505).** Backups: nightly `pg_dump` of production to R2, run from the ops repo, 30-day retention, restore tested before go-live. |
+| ADR-22 | **Superseded by ADR-28.** Backups: nightly `pg_dump` of production to R2, run from the ops repo, 30-day retention, restore tested before go-live. |
 | ADR-23 | Observability: Sentry free plan + Cloudflare Workers logs + free-tier usage guardrails. |
 | ADR-24 | Search: Postgres full-text search + pg_trgm. |
 | ADR-25 | Rich text: TipTap free core only (no Pro extensions). |
 | ADR-26 | Secrets isolation: no production or lead-site secrets in the Flowbase repo or its Actions. Production secrets live in Cloudflare (Worker secrets and Workers Builds variables). Scheduled jobs that need secrets (backups, collector) run in a separate private **ops repo** that only the developer controls. Flowbase holds the scripts and workflow templates (`ops-templates/`), which the developer copies into the ops repo. Agents never touch the ops repo. |
-| ADR-27 | Public repository (FLOW-174): `seethesy/Flowbase` stays public so its CI runs free (ADR-21). Making it private would put Flowbase CI (about 1,500–2,400 minutes/month in Oct–Nov 2026) on the same 2,000-minute allowance as the ops schedules. Everything committed is public, so the repo never holds secrets (ADR-26), real business data or client details. Real business files (inventory, ingredient, bar and recipe sheets, BEOs, proposals, lead sheets) live in the private **data repo** `seethesy/Flowbase-Data`, cloned beside the worktrees as `Flowbase-Data`. Agents may read it to write importers and template rules, but never copy its files or rows into Flowbase. Tests use synthetic fixtures that reproduce each file's layout and quirks with invented values. Identifiers that are not credentials (Supabase project refs, Cloudflare account and resource ids, the Worker URL, the Linear workspace) may stay public: access depends on keys held in Cloudflare and Supabase, RLS and the Worker's sign-in. The repo uses GitHub secret scanning with push protection, a ruleset on `main` and approval for workflow runs from outside contributors. |
-| ADR-28 | File storage and backups (FLOW-498..505): Supabase Storage on the Pro plan. Files live in the private `files` bucket of each environment's Supabase project, uploaded and downloaded through short-lived presigned S3 URLs (the browser resizes images before upload; the Worker never handles file bytes). Production is dumped nightly from the ops repo, encrypted, to the private `backups` bucket of `flowbase-prod` with 30-day retention, with an off-site copy of the dumps and uploaded files in a separate, bucket-locked Cloudflare bucket (FLOW-650, FLOW-651; [restore.md](restore.md)). History: replaces ADR-08 (files in R2) and ADR-22 (dumps to R2); production moved in FLOW-504 and the R2 file store was removed in FLOW-505. |
+| ADR-27 | Public repository: `seethesy/Flowbase` stays public so its CI runs free (ADR-21). Making it private would put Flowbase CI (about 1,500–2,400 minutes/month in Oct–Nov 2026) on the same 2,000-minute allowance as the ops schedules. Everything committed is public, so the repo never holds secrets (ADR-26), real business data or client details. Real business files (inventory, ingredient, bar and recipe sheets, BEOs, proposals, lead sheets) live in the private **data repo** `seethesy/Flowbase-Data`, cloned beside the worktrees as `Flowbase-Data`. Agents may read it to write importers and template rules, but never copy its files or rows into Flowbase. Tests use synthetic fixtures that reproduce each file's layout and quirks with invented values. Identifiers that are not credentials (Supabase project refs, Cloudflare account and resource ids, the Worker URL, the Linear workspace) may stay public: access depends on keys held in Cloudflare and Supabase, RLS and the Worker's sign-in. The repo uses GitHub secret scanning with push protection, a ruleset on `main` and approval for workflow runs from outside contributors. |
+| ADR-28 | File storage and backups: Supabase Storage on the Pro plan. Files live in the private `files` bucket of each environment's Supabase project, uploaded and downloaded through short-lived presigned S3 URLs (the browser resizes images before upload; the Worker never handles file bytes). Production is dumped nightly from the ops repo, encrypted, to the private `backups` bucket of `flowbase-prod` with 30-day retention, with an off-site copy of the dumps and uploaded files in a separate, bucket-locked Cloudflare bucket ([restore.md](restore.md)). Replaces ADR-08 (files in R2) and ADR-22 (dumps to R2); the R2 file store is gone. |
 
 **Cost rule:** everything runs on free tiers ($0/month). Anything that would cost money must be raised to the developer as a question before it's added.
 
@@ -75,13 +74,13 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 Use the business's terms: **Client** (prototype: Customer), **Proposal** (prototype: Contract pipeline), **Vendor** (prototype: Supplier). Roles: **Admin**, **Technical**, Sales Manager, Salesperson, Kitchen Lead, Kitchen Staff, Staff; full-time/part-time is a separate field. "FT+" = any full-time user plus Admin, Technical and Sales Manager.
 
-## ADR-07 enforcement (FLOW-38, FLOW-39)
+## ADR-07 enforcement
 
 `shared/policy.ts` owns the role/action map, stock permissions, record scopes and
 event status override rule. `worker/policy.ts` re-exports it;
 `src/app/permissions.tsx` provides `usePermissions` and `Allowed` to hide actions.
 Role and employment type remain independent stored fields; employment type never
-changes access (FLOW-688). What was "full-time or above" (FT+) is the Contact details
+changes access. What was "full-time or above" (FT+) is the Contact details
 and Costs areas of Roles & permissions, seeded Read for every role but Part Time Staff.
 
 Routes own action checks: every concrete staff API endpoint attaches
@@ -116,7 +115,7 @@ expose the `assignedElsewhere` signal; the compatibility field stays false.
 | `financials` | Admin, Technical, Sales Manager and the assigned Salesperson |
 | `staff_contact` | Contact details area and the staff member themselves (`subjectUserId`) |
 
-Staff notes (`staff_member.notes`) follow the Contact details area only (FLOW-40).
+Staff notes (`staff_member.notes`) follow the Contact details area only.
 
 `serializeFields` projects existing API shapes, with null for hidden values as
 required by their schemas. `redactFieldHistory` projects stored before/after values
@@ -132,7 +131,7 @@ including Admin. Financials require the record's assigned salesperson ID; omitti
 it never grants a salesperson access. BEO and recipe-book feature tickets consume
 these projections when their document modules are implemented.
 
-## ADR-11 freshness (FLOW-206, FLOW-304)
+## ADR-11 freshness
 
 An open screen shows another user's committed change without navigating.
 
@@ -140,16 +139,16 @@ An open screen shows another user's committed change without navigating.
   After a write (any method but GET/HEAD/OPTIONS) answers 2xx, which means its
   transaction committed, it broadcasts one `changed` event on the private Supabase
   Realtime channel `flowbase-changes` (`shared/realtime.ts`). Only active staff
-  sessions may join it and only the Worker's secret key sends (FLOW-644: policy on
+  sessions may join it and only the Worker's secret key sends (policy on
   `realtime.messages` in `drizzle/0142`, browsers join with their access token). A failed or rolled-back write
   answers with an error and sends nothing. Demo, dev, sign-in and a person's own
   notification writes are skipped, and so are writes that change nothing shared
-  (FLOW-304): the activity tracker's `POST /api/time/sessions`, the read-only
+ : the activity tracker's `POST /api/time/sessions`, the read-only
   regeneration previews, and saves whose handler calls `unchanged(c)` (resetting
   a layout or wording that was never saved). The ping runs after the response
   (`waitUntil`); a failed ping is logged, never returned. Without
   `SUPABASE_URL`/`SUPABASE_SECRET_KEY` nothing is sent.
-- **Areas (FLOW-304).** The ping is `{ at, areas }`: the parts of the app the write
+- **Areas.** The ping is `{ at, areas }`: the parts of the app the write
   changed (`changeAreas`: leads, events, inventory, kitchen, tasks, users,
   settings, layout, copy, …). `ROUTE_AREAS` in `worker/realtime.ts` gives each
   router's mount path its areas (sub-paths that also change other areas come
@@ -157,10 +156,10 @@ An open screen shows another user's committed change without navigating.
   without areas. The write's response also carries `X-Changed-Areas`, so the
   browser that saved marks only those areas' cached data stale (`send` in
   `src/services/core.ts`); without the header it marks everything stale.
-- **Origin (FLOW-670).** Each browser tab sends a random tab id on every `/api/`
+- **Origin.** Each browser tab sends a random tab id on every `/api/`
   call (`X-Flowbase-Client`, `CLIENT_ID` in `src/services/auth.ts`); the ping
   carries it as `origin`. The tab that saved has already shown its own change
-  (FLOW-669, `src/app/optimistic.ts`), so on its own ping it refetches only the
+  (`src/app/optimistic.ts`), so on its own ping it refetches only the
   queries still marked stale and not already loading, instead of every query the
   areas cover. Other tabs treat the ping as before.
 - **No data.** The payload is only `{ at, areas, origin? }`, area names and a
@@ -182,7 +181,7 @@ An open screen shows another user's committed change without navigating.
 - **Access changes.** A `users` ping (or one without areas) re-reads
   `/api/auth/me`, and a `settings` ping (roles and permissions) re-reads the
   permissions matrix. A changed role or employment type refetches every cached
-  query; a different user or sign-out clears the cache (FLOW-189). `useResource`
+  query; a different user or sign-out clears the cache. `useResource`
   and `usePagedList` stop returning cached data once a refetch answers 403 or 404,
   so a record the reader lost stays hidden.
 - **Consumers.** Every `useResource` / `usePagedList` screen takes part with no
@@ -191,9 +190,9 @@ An open screen shows another user's committed change without navigating.
   channel or timer. Something outside the query cache that must react (e.g. a
   board's own "last updated" note) can listen with `onDataChanged`, which fires
   after each visible refresh. Data with its own expiry, such as signed attachment
-  links (FLOW-201), uses `useResource`'s `expiresAt` option instead.
+  links, uses `useResource`'s `expiresAt` option instead.
 
-## Request pipeline and isolate caches (FLOW-305, FLOW-306)
+## Request pipeline and isolate caches
 
 - **One database client per request.** The first `/api/*` middleware
   (`worker/app.ts`) creates a lazy request client (`worker/db/request.ts`,
@@ -201,14 +200,14 @@ An open screen shows another user's committed change without navigating.
   in tests). Sign-in (`resolveUser`), the policy reload and route handlers
   (`recordRunner`/`runDb`) share it; transactions still use `db.transaction`.
   Cron, jobs and tests call `withDb` directly.
-- **Work after the response (FLOW-670).** The BEO sync (`worker/beo-sync.ts`,
+- **Work after the response.** The BEO sync (`worker/beo-sync.ts`,
   which assembles the event's BEO and logs what changed) and the production-scan
   enqueue run after a write answers, through `afterResponseDb` (`worker/hono.ts`)
   on a fresh client under `waitUntil`, since the request client closes with the
   response. A BEO that changed sends an `events` ping, so open BEO screens
   refetch within a second or two (or at the 30 s poll without Realtime). Without
   an execution context (tests) the work is awaited on the request client.
-- **Smart Placement (FLOW-670).** `wrangler.jsonc` sets `placement.mode: smart`,
+- **Smart Placement.** `wrangler.jsonc` sets `placement.mode: smart`,
   so Cloudflare may run the Worker near the database rather than near the
   browser. With `run_worker_first`, asset requests go through the placed Worker
   too, which can add a little latency to the first page load.

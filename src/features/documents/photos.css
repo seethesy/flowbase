@@ -1,4 +1,4 @@
-/* Photo galleries (FLOW-271, FLOW-298): Marketing, Kitchen and Inventory. */
+/* Photo galleries: Marketing, Kitchen and Inventory. */
 .photo-folder-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -144,7 +144,7 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-/* FLOW-597: the shared pill; off it is outlined. */
+/* The shared pill; off it is outlined. */
 .photo-tag:not(.is-on) {
   --pill-bg: var(--surface);
   border-color: var(--border);

@@ -13,9 +13,9 @@ import type { CodeColumn } from "../../src/app/live-edit/table-layout";
 import { fieldRegistry } from "../../shared/fields";
 import { columnSchema, COLUMN_WIDTHS, layoutDocSchema, layoutProblems, layoutTables, type LayoutDoc } from "../../shared/layout";
 
-// FLOW-766 (a column's header, width, alignment and long text), FLOW-767 (the
-// Columns list reads as the table, no look-alikes, one way to add) and
-// FLOW-768 (a Table organizer is a full DataTable).
+// A column's header, width, alignment and long text; the Columns list (reads
+// as the table, no look-alikes, one way to add); and a Table organizer as a
+// full DataTable.
 
 let exported: Blob[] = [];
 afterEach(() => {
@@ -39,7 +39,7 @@ async function exportLines() {
   return text.replace(/^\ufeff/, "").trimEnd().split("\r\n");
 }
 
-describe("column settings (FLOW-766)", () => {
+describe("column settings", () => {
   it("saves a header, alignment and long text, and refuses anything else", () => {
     expect(columnSchema.parse({ key: "guests", width: 160, header: "Head count", align: "right", longText: "cut" })).toEqual({
       key: "guests",
@@ -81,7 +81,7 @@ describe("column settings (FLOW-766)", () => {
     withColumnSettings<Row>({ accessorKey: "notes", header: "Notes" }, { key: "notes", longText: "cut", width: 120 }),
   ];
 
-  it("shows and exports the renamed header, aligns and cuts as set (AC2, AC3)", async () => {
+  it("shows and exports the renamed header, aligns and cuts as set", async () => {
     render(
       <MemoryRouter>
         <TestAuth>
@@ -115,7 +115,7 @@ const eventCode: CodeColumn[] = [
   { key: "archive", header: "Archive", hidden: true },
 ];
 
-describe("the Columns list (FLOW-767)", () => {
+describe("the Columns list", () => {
   const mount = (tableKey: string, codeColumns: CodeColumn[], onChange = vi.fn()) => {
     const shown = codeColumns.filter((column) => !column.hidden).map((column) => ({ key: column.key }));
     render(
@@ -127,7 +127,7 @@ describe("the Columns list (FLOW-767)", () => {
   };
   const names = (list: HTMLElement) => within(list).queryAllByRole("checkbox").map((box) => box.getAttribute("aria-label")!.replace(/^Show /, ""));
 
-  it("names every shown column as its header, once each, on Events › Overview (AC1)", () => {
+  it("names every shown column as its header, once each, on Events › Overview", () => {
     mount("events.event-table", eventCode);
     const shown = names(screen.getByRole("list", { name: "Columns" }));
     expect(shown).toEqual(eventCode.filter((column) => !column.hidden).map((column) => column.header));
@@ -138,7 +138,7 @@ describe("the Columns list (FLOW-767)", () => {
     expect(all.some((name) => name.includes("("))).toBe(false);
   });
 
-  it("reads a task table's assignee entry as its header (AC2)", () => {
+  it("reads a task table's assignee entry as its header", () => {
     mount("tasks.dashboard.table", [
       { key: "done", header: "Done" },
       { key: "title", header: "Task" },
@@ -153,12 +153,12 @@ describe("the Columns list (FLOW-767)", () => {
     expect(screen.getByRole("checkbox", { name: "Show Manager, Tasks field" })).toBeTruthy();
   });
 
-  it("saves Events › Overview's shown columns as a valid column set (FLOW-766)", () => {
+  it("saves Events › Overview's shown columns as a valid column set", () => {
     const doc = layoutDocSchema.parse({ version: 1, tables: { "events.event-table": { columns: eventCode.map(({ key }) => ({ key, header: "Renamed" })) } } }) as LayoutDoc;
     expect(layoutProblems("events.overview", doc)).toEqual([]);
   });
 
-  it("has no + Add column: checking a Not shown entry adds it (AC3)", () => {
+  it("has no + Add column: checking a Not shown entry adds it", () => {
     const { shown, onChange } = mount("events.event-table", eventCode);
     expect(screen.queryByRole("combobox", { name: "Add column" })).toBeNull();
     expect(screen.queryByText("+ Add column")).toBeNull();
@@ -182,7 +182,7 @@ describe("the Columns list (FLOW-767)", () => {
   });
 });
 
-describe("a Table organizer (FLOW-768)", () => {
+describe("a Table organizer", () => {
   const events = Array.from({ length: 10 }, (_, i) => ({
     id: `00000000-0000-4000-8000-0000000000${String(i).padStart(2, "0")}`,
     title: `Synthetic event ${i}`,
@@ -190,7 +190,7 @@ describe("a Table organizer (FLOW-768)", () => {
     guestCount: 10 * (i + 1),
   }));
 
-  it("draws the full table: sortable headers, Search, rows per page and Export with renamed headers (AC1, AC3, AC4)", async () => {
+  it("draws the full table: sortable headers, Search, rows per page and Export with renamed headers", async () => {
     render(
       <MemoryRouter>
         <TestAuth>
@@ -199,14 +199,14 @@ describe("a Table organizer (FLOW-768)", () => {
         </TestAuth>
       </MemoryRouter>,
     );
-    // AC4: the organizer's columns in its order.
+    // The organizer's columns in its order.
     expect(screen.getAllByRole("columnheader").map((header) => header.textContent?.replace(/[↑↓]/g, "").trim())).toEqual(["Event", "Head count", "Date"]);
-    // AC1: headers sort, a Search box (more than 8 rows), a pager and Export.
+    // Headers sort, a Search box (more than 8 rows), a pager and Export.
     expect(screen.getByRole("button", { name: /Head count/ })).toBeTruthy();
     expect(screen.getByPlaceholderText("Search")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Export CSV" })).toBeTruthy();
     expect(document.querySelector(".table-card")).not.toBeNull();
-    // AC3: the rename is in the export.
+    // The rename is in the export.
     const lines = await exportLines();
     expect(lines[0]).toBe("Event,Head count,Date");
     expect(lines).toHaveLength(events.length + 1);

@@ -9,7 +9,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { ActivityType, TimeReport } from "../../../shared/time-tracking";
 
-// FLOW-771: Sales › Time Tracking opens on People: one row per person with
+// Sales › Time Tracking opens on People: one row per person with
 // their total; a row opens in place to show how the hours split.
 const [a, b, c] = seedUsers.slice(1, 4);
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
@@ -47,7 +47,7 @@ const personRows = (page: Page) => people(page).locator("table:not(.time-split-t
 const rowOf = (page: Page, name: string) => personRows(page).filter({ hasText: name });
 const opener = (page: Page, name: string) => rowOf(page, name).locator("button.table-link");
 
-test("People lists one row per person; a row opens on its splits (AC1, AC2, AC5)", async ({ page }) => {
+test("People lists one row per person; a row opens on its splits", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const names = await seed();
   const loaded = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/time/report");
@@ -57,7 +57,7 @@ test("People lists one row per person; a row opens on its splits (AC1, AC2, AC5)
   const report = await (await loaded).json() as TimeReport;
   expect(report.workload.map((row) => row.userId), JSON.stringify(report).slice(0, 2000)).toEqual(expect.arrayContaining([a.id, b.id, c.id]));
   await expect(people(page).getByRole("alert")).toHaveCount(0);
-  // AC1: a row per person with time, each with their total and days active.
+  // A row per person with time, each with their total and days active.
   // (The signed-in Admin's own time on this page may show as a row too.)
   for (const user of [a, b, c]) await expect(rowOf(page, names[user.id])).toHaveCount(1);
   await expect(rowOf(page, names[a.id])).toContainText("1 h 30 min");
@@ -70,7 +70,7 @@ test("People lists one row per person; a row opens on its splits (AC1, AC2, AC5)
   expect(at(names[b.id])).toBeLessThan(at(names[a.id]));
   expect(at(names[a.id])).toBeLessThan(at(names[c.id]));
 
-  // AC2: a click opens By kind of work, adding up to the total.
+  // A click opens By kind of work, adding up to the total.
   await expect(opener(page, names[a.id])).toHaveAttribute("aria-expanded", "false");
   await opener(page, names[a.id]).click();
   await expect(opener(page, names[a.id])).toHaveAttribute("aria-expanded", "true");
@@ -85,7 +85,7 @@ test("People lists one row per person; a row opens on its splits (AC1, AC2, AC5)
   await split.getByRole("button", { name: "By day" }).click();
   await expect(split.locator("tr")).toHaveCount(2);
 
-  // AC5: Enter and Space open and close a row; several stay open at once.
+  // Enter and Space open and close a row; several stay open at once.
   await opener(page, names[b.id]).focus();
   await page.keyboard.press("Enter");
   await expect(opener(page, names[b.id])).toHaveAttribute("aria-expanded", "true");
@@ -104,7 +104,7 @@ test("People lists one row per person; a row opens on its splits (AC1, AC2, AC5)
   await cancelEditing(page);
 });
 
-test("By event shows Effort per booking, and an old Summary link opens it (AC4)", async ({ page }) => {
+test("By event shows Effort per booking, and an old Summary link opens it", async ({ page }) => {
   await seed();
   await page.goto("/#/sales/time-tracking?view=summary");
   const views = page.getByRole("group", { name: "View" });
@@ -120,7 +120,7 @@ test("By event shows Effort per booking, and an old Summary link opens it (AC4)"
   await expect(page).toHaveURL(/view=by-event/);
 });
 
-test("a Staff user sees only their own row and no Users filter (AC3)", async ({ page, browser }) => {
+test("a Staff user sees only their own row and no Users filter", async ({ page, browser }) => {
   const names = await seed();
   await page.goto("/#/sales/time-tracking");
   await expect(page.getByTestId("time-report-users")).toBeVisible();

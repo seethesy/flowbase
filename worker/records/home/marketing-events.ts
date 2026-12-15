@@ -10,7 +10,7 @@ import { attachments, canvaDesigns, events, eventTimelineEntries, kitchenMenuLin
 import { visibleEvents } from "../events/events";
 import type { z } from "zod";
 
-// Marketing › Events (FLOW-790): the events flagged "Show on Marketing ›
+// Marketing › Events: the events flagged "Show on Marketing ›
 // Events", each with its poster, its kitchen menu's dish count, its timeline
 // entries and the Canva designs tagged with it. Read with marketing.read; the
 // viewer's event scope still applies (visibleEvents).

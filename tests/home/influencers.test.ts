@@ -16,10 +16,10 @@ import {
 import { emailAudienceOf as audienceOf, emailUsedSchema, fillText } from "../../shared/email-templates";
 import { defaultLeadSources, leadManualSchema, socialLeadSources } from "../../shared/leads";
 
-// Influencers (FLOW-782), their event tags (FLOW-784), the Social leads view
-// (FLOW-783) and the influencer Email button (FLOW-809): the shared rules.
+// Influencers, their event tags, the Social leads view
+// and the influencer Email button: the shared rules.
 
-describe("handles and channels (FLOW-782)", () => {
+describe("handles and channels", () => {
   it("leaves out of a patch what it doesn't name, so an edit keeps the rest", () => {
     expect(influencerPatchSchema.parse({ area: "Queens" })).toEqual({ area: "Queens" });
     expect(influencerInputSchema.parse({ name: "Sunny Eats" })).toMatchObject({ niche: "", favorite: false, channels: [] });
@@ -44,7 +44,7 @@ describe("handles and channels (FLOW-782)", () => {
     expect(profileUrl("other", "sunny", "https://example.com/sunny")).toBe("https://example.com/sunny");
   });
 
-  it("names the largest channel and shortens the count (Art, Q21)", () => {
+  it("names the largest channel and shortens the count", () => {
     const channels = [
       { platform: "instagram", followers: 48_200 },
       { platform: "tiktok", followers: 120_000 },
@@ -60,7 +60,7 @@ describe("handles and channels (FLOW-782)", () => {
   });
 });
 
-describe("event tags (FLOW-784)", () => {
+describe("event tags", () => {
   it("adds up the posts' numbers and leaves a number nobody typed empty", () => {
     const totals = postTotals([
       { views: 2000, likes: 150, comments: null, linkClicks: 12 },
@@ -70,7 +70,7 @@ describe("event tags (FLOW-784)", () => {
   });
 });
 
-describe("social leads (FLOW-783)", () => {
+describe("social leads", () => {
   it("knows the four social sources and their platforms", () => {
     expect([...socialLeadSources]).toEqual(["Instagram", "Facebook", "TikTok", "LinkedIn"]);
     for (const source of socialLeadSources) expect(defaultLeadSources).toContain(source);
@@ -94,7 +94,7 @@ describe("social leads (FLOW-783)", () => {
   });
 });
 
-describe("the influencer Email button (FLOW-809)", () => {
+describe("the influencer Email button", () => {
   it("drafts from an event or an influencer, each noted on its own record", () => {
     const id = "a0000000-0000-4000-8000-000000000001";
     expect(emailUsedSchema.parse({ eventId: id })).toEqual({ eventId: id });

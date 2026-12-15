@@ -63,13 +63,13 @@ import {
 import "../events/event-proposals.css";
 import "./proposal-page.css";
 
-// FLOW-419: a proposal's own page (/proposals/:id). FLOW-611 lays it out as
-// Option A, like the Event page (FLOW-601): the header (Status bubble, Active
+// A proposal's own page (/proposals/:id), laid out as
+// Option A, like the Event page: the header (Status bubble, Active
 // proposal or Make active, Print, Edit document, More), At a glance, the
 // Document preview and Proposal details, and a rail of Event, Client, Versions
 // and the Change log. The Review, Stage history and Stage and booking cards
 // are gone: their actions live in the Status dropdown and More.
-// FLOW-420: Edit shows the proposal as fields: its own title and notes, the
+// Edit shows the proposal as fields: its own title and notes, the
 // record's details (synced: they write the lead/event) and priced line items
 // whose totals calculate as they are typed. Save makes a new version from the
 // proposal template.
@@ -110,7 +110,7 @@ export function ProposalPage() {
   const [printing, setPrinting] = useState(false);
   const [pages, setPages] = useState(0);
   const pdf = useProposalPdf(eventTitle, wantPdf ? currentVersion : undefined);
-  // The rail and glance: the event's documents (FLOW-634: its BEO, when the
+  // The rail and glance: the event's documents (its BEO, when the
   // viewer may see BEOs), this proposal's signed contract and addendums.
   const docs = useResource(["event-docs", eventId], () => eventsApi.docs(eventId), { enabled: Boolean(eventId) });
   const contracts = useResource(["proposal-contracts", eventId], () => proposalsApi.contracts(eventId), { enabled: Boolean(eventId) });
@@ -119,7 +119,7 @@ export function ProposalPage() {
   const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && beoAllowed });
   const client = useClientSummary(event.data?.client?.id);
   const [error, setError] = useState("");
-  // FLOW-682: Print waits for the PDF, then opens the print dialog over this
+  // Print waits for the PDF, then opens the print dialog over this
   // page; the button spins meanwhile.
   const pdfPrint = usePdfPrint();
   useEffect(() => {
@@ -136,7 +136,7 @@ export function ProposalPage() {
   const printBusy = printing || pdfPrint.busy;
   const [busy, setBusy] = useState(false);
   const uploadError = useUploadError();
-  // Edit mode (FLOW-420).
+  // Edit mode.
   const [draft, setDraft] = useState<EditDraft | null>(null);
   const [base, setBase] = useState<EditDraft | null>(null);
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -174,7 +174,7 @@ export function ProposalPage() {
 
   const back = <TrailBackLink to={eventId ? `/events/${eventId}` : "/proposals"}><T id="proposal-page.back">← Back</T></TrailBackLink>;
   if (detail.error) return <>{back}<ErrorText message={detail.error} /></>;
-  // FLOW-450: then the PDF view's own indicator, until its pages are drawn.
+  // Then the PDF view's own indicator, until its pages are drawn.
   if (!detail.data) return <LoadingSkeleton label={<T id="proposal-page.loading">Loading proposal…</T>} />;
   const p = detail.data;
   const mayUpload = (uploadableProposalStages as readonly ProposalStage[]).includes(p.stage);
@@ -182,7 +182,7 @@ export function ProposalPage() {
   const startEditing = async () => {
     setEditError("");
     try {
-      // The record's details as they are now (AC1: they follow the event).
+      // The record's details as they are now (they follow the event).
       const [current, mapping] = await Promise.all([
         eventsApi.get(p.eventId),
         p.pricing ? Promise.resolve(null) : proposalsApi.mapping(p.id).then((found) => found ?? proposalsApi.previousMapping(p.id)).catch(() => null),
@@ -221,9 +221,9 @@ export function ProposalPage() {
     if (percents.error) return setEditError(percents.error);
     if (draft.event && (!draft.event.title.trim() || !draft.event.date || !draft.event.startTime))
       return setEditError("The event's name, date and start time are required.");
-    // AC4: refused before anything is saved.
+    // Refused before anything is saved.
     if (newVersion && !mayUpload) return setEditError(proposalUploadRefusal(p.stage));
-    // Q1 C: an uploaded or hand-edited version is replaced only once confirmed.
+    // An uploaded or hand-edited version is replaced only once confirmed.
     if (newVersion && p.currentVersion && !p.currentGenerated && !replaceConfirmed) return setConfirmReplace(true);
     setBusy(true);
     setEditError("");
@@ -275,16 +275,16 @@ export function ProposalPage() {
   const addendum = addendums.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
   const beoView = beo.data;
   const beoUrl = docs.data?.beo.url ?? null;
-  // Edit document: the document editor (FLOW-401, FLOW-517) for a version it
-  // can edit, or (FLOW-742) for no version yet, where it starts from the
-  // default template; else the page's own Edit mode (FLOW-420).
+  // Edit document: the document editor for a version it
+  // can edit, or for no version yet, where it starts from the
+  // default template; else the page's own Edit mode.
   const editDocument = canWrite && mayUpload
     ? (!currentVersion || currentVersion.docx || currentVersion.structured
       ? <Button variant="outline" asChild><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="event-proposals.proposal-drawer.edit-document">Edit document</T></Link></Button>
       : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()}><FilePenLine size={14} aria-hidden /><T id="event-proposals.proposal-drawer.edit-document">Edit document</T></Button>)
     : null;
   const statusDate = p.history[0]?.at;
-  // The Proposal details card's Edit: the page's Edit mode (FLOW-420).
+  // The Proposal details card's Edit: the page's Edit mode.
   const factsAction = canWrite && (
                 <span className="page-actions">
                   {editing ? <>
@@ -293,7 +293,7 @@ export function ProposalPage() {
                   </> : <Button variant="outline" onClick={() => void startEditing()} disabled={busy}><Pencil size={14} aria-hidden /><T id="proposal-page.toolbar.edit">Edit</T></Button>}
                 </span>);
 
-  // FLOW-634: the event's BEO, beside this proposal.
+  // The event's BEO, beside this proposal.
   const beoTile = !beoAllowed ? null : beoView?.exists && beoView.status ? (
     <span className="glance-other-document">
       {beoUrl ? <Link to={beoUrl} aria-label="Open the BEO"><BeoStatusPill status={beoView.status} /></Link> : <BeoStatusPill status={beoView.status} />}
@@ -308,9 +308,9 @@ export function ProposalPage() {
       {back}
       <PageHeader pageKey="proposals.detail" title={p.title} titleAside={
         <span className="document-header-badges">
-          {/* FLOW-611: Status (the stage) as a bubble; choosing one opens its form. */}
+          {/* Status (the stage) as a bubble; choosing one opens its form. */}
           <ProposalStatusControl proposal={p} canWrite={canWrite} run={run} onChanged={reloadAll} />
-          {/* FLOW-443: the event's Active proposal, or the action to make it so. */}
+          {/* the event's Active proposal, or the action to make it so. */}
           {p.active ? <ActiveProposalBadge header /> : <MakeActiveButton header proposal={p} onChanged={reloadAll} />}
           {p.unfinished && <span className="badge proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
           {p.approvalStatus && <span className="badge neutral" data-testid="proposal-approval">{p.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : p.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : p.approvalStatus}</span>}
@@ -350,7 +350,7 @@ export function ProposalPage() {
           columns={{ columns: [["document", "proposal-facts"], ["event", "client", "versions", "change-log"]], above: ["at-a-glance"], weights: [2, 1] }}
           blockIds={["at-a-glance", "document", "proposal-facts", "event", "client", "versions", "change-log"]}>
           <Block id="at-a-glance" name="At a glance" h={4}>
-            {/* FLOW-611: Event, Client, Total, Version; FLOW-634: BEO. FLOW-743:
+            {/* Event, Client, Total, Version; BEO.
                 Status only as the header's bubble (an Admin can still add it). */}
             <AtAGlance source="proposals" row={p as unknown as Record<string, unknown>} values={{
               event: e ? <RecordBubble kind="event" id={e.id}>{e.title}</RecordBubble> : "—",
@@ -446,7 +446,7 @@ export function ProposalPage() {
                     {version.pdf && <a href={version.pdf.url} target="_blank" rel="noreferrer">{version.pdf.fileName}</a>}
                     <small>{version.uploadedBy?.name || <T id="event-proposals.proposal-drawer.someone">Someone</T>} · {stamp(version.uploadedAt)}</small>
                     {version.sentAt && <small><T id="event-proposals.proposal-drawer.sent-by" values={{ stamp: stamp(version.sentAt), sentMethod: version.sentMethod }}>{"Sent {stamp} by {sentMethod}"}</T></small>}
-                    {/* FLOW-402: Word or PDF of this version. */}
+                    {/* Word or PDF of this version. */}
                     <ProposalDownloadMenu eventTitle={eventTitle} title={p.title} version={version} />
                   </li>
                 ))}
@@ -457,7 +457,7 @@ export function ProposalPage() {
             </Section>
           </Block>
           <Block id="change-log" name="Change log" h={8}>
-            {/* FLOW-611: what the Stage history card showed, with the
+            {/* what the Stage history card showed, with the
                 proposal's field changes, in one list. */}
             <ChangeLogCard entries={[
               ...p.history.map((change) => ({

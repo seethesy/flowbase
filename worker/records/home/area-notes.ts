@@ -4,7 +4,7 @@ import type { AreaNote, AreaNoteInput, AreaNoteKey } from "../../../shared/area-
 import type { DbLike } from "../../db/client";
 import { areaNotes, users } from "../../db/schema";
 
-// Shared area notes (FLOW-341 A2): read and saved by anyone who sees the tab.
+// Shared area notes: read and saved by anyone who sees the tab.
 
 export async function getAreaNote(db: DbLike, key: AreaNoteKey): Promise<AreaNote> {
   const [row] = await db

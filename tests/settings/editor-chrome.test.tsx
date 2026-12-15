@@ -7,18 +7,18 @@ import { NEW_BOX_ROW, newRow } from "../../shared/page-grid";
 import { boxGridDoc } from "../../shared/page-grid-edit";
 import { SHARE_TOTAL } from "../../shared/grid-tracks";
 
-// batch-editor-chrome-fixes: the mini toolbar's place (FLOW-760) and where
-// added content goes (FLOW-762). Synthetic layouts only.
+// The mini toolbar's place and where
+// added content goes. Synthetic layouts only.
 
 const frame = { left: 100, right: 500, top: 300, bottom: 400 };
 const size = { width: 200, height: 26 };
 const room = { top: 56, bottom: 800 };
 
-describe("the mini toolbar sits above the selected element (FLOW-760)", () => {
+describe("the mini toolbar sits above the selected element", () => {
   it("goes just above the frame's top-left corner when there is room", () => {
     expect(miniToolbarSpot(frame, size, room, [])).toEqual({ place: "above", lift: 0 });
   });
-  it("is raised over an open row bar it would cover, never on it (FLOW-579)", () => {
+  it("is raised over an open row bar it would cover, never on it", () => {
     const bar = { left: 250, right: 500, top: 276, bottom: 300 };
     const spot = miniToolbarSpot(frame, size, room, [bar]);
     expect(spot.place).toBe("above");
@@ -41,7 +41,7 @@ describe("the mini toolbar sits above the selected element (FLOW-760)", () => {
   });
 });
 
-describe("content added to an organizer (FLOW-762)", () => {
+describe("content added to an organizer", () => {
   it("fills the first empty cell, then a new row at the bottom; each row fits its content", () => {
     const card = addTextBox(addTextBox(emptyBoxGrid(), "heading"), "text");
     expect(card.grid.rows).toHaveLength(2);

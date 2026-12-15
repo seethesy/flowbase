@@ -8,16 +8,16 @@ import {
 } from "../../shared/imports";
 import { at, query, request } from "./core";
 
-// Client for the data import API (FLOW-47).
+// Client for the data import API.
 export const importsApi = {
   modules: () => request(importModuleSchema.array(), "/api/imports/modules"),
-  // FLOW-511: a proposal file's new lead, with its client linked or made.
+  // A proposal file's new lead, with its client linked or made.
   createLead: (input: ImportLeadInput) => request(importLeadResultSchema, "/api/imports/leads", "POST", input),
   module: (key: string) =>
     request(importModuleSchema, at("imports/modules", key)),
   list: (module?: string) =>
     request(importLogSchema.array(), `/api/imports${query({ module })}`),
-  // One import's record (FLOW-614, its page).
+  // One import's record (its page).
   get: (id: string) => request(importLogSchema, at("imports", id)),
   dryRun: (module: string, rows: ImportRow[]) =>
     request(importRowPlanSchema.array(), "/api/imports/dry-run", "POST", {

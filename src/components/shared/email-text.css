@@ -1,4 +1,4 @@
-/* FLOW-749: an email on one line, cut with "…", and its copy button. */
+/* An email on one line, cut with "…", and its copy button. */
 .email-text { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; vertical-align: bottom; }
 .email-text__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 .email-text__copy {

@@ -1,4 +1,4 @@
-/* FLOW-742: the missing-template notice. */
+/* The missing-template notice. */
 .proposal-template-missing { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--soft); color: var(--text); font-size: 13px; }
 .proposal-template-missing svg { flex: none; margin-top: 2px; color: var(--muted); }
 .proposal-file-table { width: 100%; border-collapse: collapse; }
@@ -6,7 +6,7 @@
 .proposal-file-labels { display: inline-flex; gap: 5px; margin-left: 6px; vertical-align: middle; }
 .proposal-file-labels .badge { font-size: 11px; padding: 1px 7px; }
 .proposal-file-final { background: var(--doc-final-bg); color: var(--doc-final-fg); }
-/* FLOW-377: a generated draft not ready to send, in grey. */
+/* A generated draft not ready to send, in grey. */
 .proposal-file-unfinished { background: var(--proposal-file-unfinished-bg); color: var(--proposal-file-unfinished-fg); }
 .proposal-file-links { display: inline-flex; gap: 10px; font-size: 13px; font-weight: 600; }
 .proposal-file-event { font-size: 13px; }
@@ -19,7 +19,7 @@
   .proposal-file-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .proposal-file-card { padding: 12px; }
 }
-/* FLOW-446: the whole row or card opens the proposal; file types are labels. */
+/* The whole row or card opens the proposal; file types are labels. */
 .proposal-file-type { color: var(--muted); }
 .proposal-file-card--openable { cursor: pointer; }
 .proposal-file-card--openable:hover, .proposal-file-card--openable:focus-visible { border-color: var(--proposal-file-focus); }
