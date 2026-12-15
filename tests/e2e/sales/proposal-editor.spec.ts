@@ -257,12 +257,16 @@ test("New client beside the proposal's client picker is one line, as tall as the
   await openSmallProposal(page, 1280, 800);
   const details = page.getByRole("region", { name: "Event details", exact: true });
   await expectOneLineNewClient(details);
+  // Opened, the form takes the row under the pickers; Cancel closes it.
+  await details.getByRole("button", { name: "New client", exact: true }).click();
+  const form = details.getByRole("group", { name: "Create client" });
+  await expect(form).toBeVisible();
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+  // The page editor takes the page's clicks, so New client stays a button.
   await startEditing(page);
   await expectOneLineNewClient(details);
   await expectNoCrowding(details);
-  // Opened, the form takes the row under the pickers.
-  await details.getByRole("button", { name: "New client", exact: true }).click();
-  await expect(details.getByRole("group", { name: "Create client" })).toBeVisible();
 });
 
 // The structured editor on a phone (390×844): one column, a sticky
