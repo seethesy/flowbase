@@ -50,11 +50,11 @@ describe("screen text has no prototype or developer leftovers", () => {
 
   it("fails on a reintroduced ticket key or demo sentence, but not on a code comment", () => {
     const file = "src/features/example.tsx";
-    expect(demoText(file, `export const A = () => <p><T id="a.b">Hide it from Admin.</T></p>;`)).toHaveLength(1);
+    expect(demoText(file, `export const A = () => <p><T id="a.b">Hide it from Admin (FLOW-123).</T></p>;`)).toHaveLength(1);
     expect(demoText(file, `export const B = () => <p>Changes are simulated and reset when you refresh.</p>;`)).toHaveLength(1);
     expect(demoText(file, "notify(`Moved to ${stage} · simulated.`);")).toHaveLength(1);
     expect(demoText(file, `<span>Dashboard contains sample data</span>`)).toHaveLength(1);
-    expect(demoText(file, `// why this code exists\nexport const C = 1;`)).toEqual([]);
+    expect(demoText(file, `// FLOW-123: why this code exists\nexport const C = 1;`)).toEqual([]);
     // The allowance is for that one file's setup-ticket links only.
     expect(demoText(file, `const s = { ticket: "FLOW-628" };`)).toHaveLength(1);
     expect(demoText("src/features/settings/tabs/connections.tsx", `const s = { ticket: "FLOW-628" };`)).toEqual([]);
