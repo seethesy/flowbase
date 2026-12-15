@@ -78,7 +78,6 @@
 .event-page-heading .page-heading.fixed-page-header { flex-wrap: nowrap; align-items: flex-start; }
 .event-page-heading .fixed-page-header .page-header-title { flex: 1 1 auto; }
 .event-page-heading .fixed-page-header .page-header-right { flex: 0 0 auto; flex-wrap: nowrap; padding-top: 14px; }
-.event-page-heading .page-header-link { font-weight: 500; white-space: nowrap; }
 @media (max-width: 760px) {
   .event-page-heading .page-heading.fixed-page-header { flex-wrap: wrap; }
   /* FLOW-807: with Email in the row the actions are wider than a phone, so

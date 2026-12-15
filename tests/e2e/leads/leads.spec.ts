@@ -139,7 +139,7 @@ test("the owner filter has the same shape as Statuses and Sources and no label t
 });
 
 // FLOW-334/386: a lead opens the Event page, whose lead cards hold what the
-// lead page showed. FLOW-436: the header Edit lead (FLOW-718; no event Edit on ops) turns their
+// lead page showed. FLOW-436: the ops header Edit (FLOW-718, FLOW-825; no event Edit on ops) turns their
 // stored fields into inputs in place, saved with the page's Save; calculated
 // values stay text.
 const card = (page: import("@playwright/test").Page, name: string) =>
@@ -149,7 +149,7 @@ test("edits a field in each lead card on the Event page and keeps it after a rel
   const seeded = lead({ name: "Maya Ortiz", source: "Bark", budget: "$12,000", message: "Plated dinner." });
   await seedLeads([seeded]);
   await page.goto(`/#/events/${seeded.id}/operations`);
-  await page.getByRole("button", { name: "Edit lead", exact: true }).click();
+  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
   // AC2: First response is calculated: text, no input.
   await expect(card(page, "Lead source").locator("[data-readonly]", { hasText: "First response" })).toBeVisible();
   await expect(card(page, "Lead source").locator("[data-readonly]", { hasText: "First response" }).locator("input")).toHaveCount(0);
@@ -164,7 +164,7 @@ test("edits a field in each lead card on the Event page and keeps it after a rel
   await card(page, "Lead source").getByRole("textbox", { name: "Source lead", exact: true }).fill("ref-7");
   await card(page, "Lead notes").getByRole("textbox", { name: "Lead notes" }).fill("Call back Friday.");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Edit lead", exact: true })).toBeVisible();
+  await expect(page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 
   await page.reload();
   await expect(card(page, "Lead contact")).toContainText("maya.o@example.com");
@@ -204,7 +204,7 @@ test("Cancel on the lead cards discards the changes (FLOW-334 AC3)", async ({ pa
   const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
   await seedLeads([seeded]);
   await page.goto(`/#/events/${seeded.id}/operations`);
-  await page.getByRole("button", { name: "Edit lead", exact: true }).click();
+  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
   await card(page, "Lead contact").getByRole("textbox", { name: "Name", exact: true }).fill("Someone else");
   await choose(page.getByRole("combobox", { name: "Channel" }), { label: "Import" });
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -238,7 +238,7 @@ test("edits lead details and keeps a lost reason on the Event page", async ({ pa
   await seedLeads([seeded]);
   await page.goto(`/#/events/${seeded.id}/operations`);
   await expect(page.getByRole("heading", { name: "Maya Ortiz", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Edit lead", exact: true }).click();
+  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
   await card(page, "Lead contact").getByLabel("Phone").fill("2025550199");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("(202) 555-0199")).toBeVisible();
@@ -288,7 +288,8 @@ test("logging a call with a follow-up shows it in the lead's log and creates a t
   await expect(
     page.getByRole("heading", { name: "Maya Ortiz", level: 1 }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Operations", exact: true }).first().click();
+  // FLOW-825: Operations is in the event header's More.
+  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Operations" });
   await expect(page.getByText("Nothing logged yet.")).toBeVisible();
 
   // FLOW-749: the form opens from "Log a conversation".

@@ -1046,6 +1046,10 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing-area.events.empty",
       "marketing-area.orders.empty",
       "marketing-area.partners.empty",
+      // FLOW-825: record headers share one More (shared.record-header.more);
+      // the Operations page's Edit lead is its Edit.
+      "events.event-detail.more",
+      "events.operations.edit-lead",
     ],
     blocks: [
       // FLOW-779: Movies and Other Events are Marketing › Events.

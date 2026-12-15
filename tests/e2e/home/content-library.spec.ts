@@ -5,6 +5,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
+import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { eventAlbumId, type ContentAlbum, type ContentItem } from "../../../shared/content";
 
@@ -281,9 +282,10 @@ test("FLOW-789: delete with Undo, and the event page links to the event's album"
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(tiles(page)).toHaveCount(5);
 
+  // FLOW-825: the event header's More › Photos and videos opens its album.
   await page.goto(`/#/events/${fallGala().id}`);
-  const link = page.getByRole("link", { name: "Photos and videos" });
-  await expect(link).toHaveAttribute("href", new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
+  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Photos and videos" });
+  await expect(page).toHaveURL(new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
 });
 
 test("FLOW-789: Content at 1280×800 with the editor open", async ({ page }) => {

@@ -16,13 +16,13 @@ test("the page's Edit changes the lead's email and phone; the Lead contact card 
   await page.goto(`/#/events/${seeded.id}/operations`);
   await expect(card(page, "Lead contact")).toBeVisible();
   await expect(card(page, "Lead contact").getByRole("button", { name: /Edit/ })).toHaveCount(0);
-  // FLOW-718: the ops page has no event Edit; its header's Edit lead edits the lead cards.
+  // FLOW-718: the ops page has no event Edit; its header's Edit (FLOW-825, was Edit lead) edits the lead cards.
   await expect(page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await page.locator(".record-heading").getByRole("button", { name: "Edit lead", exact: true }).click();
+  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
   await card(page, "Lead contact").getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
   await card(page, "Lead contact").getByRole("textbox", { name: "Phone" }).fill("2025550199");
   await page.locator(".record-heading").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".record-heading").getByRole("button", { name: "Edit lead", exact: true })).toBeVisible();
+  await expect(page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await page.reload();
   await expect(card(page, "Lead contact")).toContainText("maya.o@example.com");
   await expect(card(page, "Lead contact")).toContainText("(202) 555-0199");

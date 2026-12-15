@@ -30,7 +30,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/events/`: calendar-views, calendar, closeout, drinks, event-cards, event-docs, event-staff, event-timeline, events, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-hub.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (26), `tests/db/events/` (19), `tests/e2e/events/` (34)
+- Tests: `tests/events/` (26), `tests/db/events/` (19), `tests/e2e/events/` (35)
 
 ### home
 
@@ -110,10 +110,10 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, appUpdate, appearance, auth, back-state, copy, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, paging, permissions, queryAreas, queryClient, role-manager, roles-permissions, router, store, unsavedEdits, useActivityTracking, useOpenFor, useResource, live-edit/
-- `src/components/shared/`: auto-grow-textarea, card-fold, column-settings, date-time-cell, dialog, email-text, empty-box, error-text, index, loading, no-access, page-size, record-bubble, record-edit, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, upload-drop-zone, use-phone
+- `src/components/shared/`: auto-grow-textarea, card-fold, column-settings, date-time-cell, dialog, email-text, empty-box, error-text, index, loading, no-access, page-size, record-bubble, record-edit, record-header, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (74), `tests/worker/` (57), `tests/e2e/core/` (24)
+- Tests: `tests/core/` (75), `tests/worker/` (57), `tests/e2e/core/` (24)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 

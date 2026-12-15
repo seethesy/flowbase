@@ -1510,7 +1510,6 @@
       "count"
     ],
     "events.event-detail.internal-event": [],
-    "events.event-detail.more": [],
     "events.event-detail.no-access": [],
     "events.event-detail.no-client": [],
     "events.event-detail.no-date-yet": [],
@@ -1606,7 +1605,7 @@
     "events.new-event.title-missing": [],
     "events.new-event.venue.placeholder": [],
     "events.operations.back": [],
-    "events.operations.edit-lead": [],
+    "events.operations.edit": [],
     "events.operations.lead": [],
     "events.operations.lead-summary": [],
     "events.operations.no-access": [],
@@ -4452,6 +4451,7 @@
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.save": [],
+    "shared.record-header.more": [],
     "shared.row-delete.confirm": [],
     "shared.row-delete.label": [
       "name"

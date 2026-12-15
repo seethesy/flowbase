@@ -87,7 +87,9 @@ a `Block`: with a saved layout only blocks render.
   fields to show.
 - Row items: give a `PageHeader` child, `Section` action or `FilterBar` child
   a wording key or wrap it in `<LayoutItem id="<area>.<thing>" name="…">`
-  (FLOW-432; `tests/settings/layout-row-coverage.test.ts` fails otherwise).
+  (`tests/settings/layout-row-coverage.test.ts` fails otherwise). A record
+  page's header buttons go through `RecordHeaderActions` (Page headers, below),
+  whose `main` and `edit` are checked the same way.
 - Filters: put a table's `FilterBar` inside the `<Block>` that holds the
   table, with `state` (what Clear resets and a saved view keeps) and
   `actionsOf` the table's `tableKey` when it has no layout `table` key
@@ -634,6 +636,29 @@ their saved overrides. Record names remain record data; record pages identify
 their type in the page-name line. A page name that only repeats the title starts
 hidden (FLOW-731); the Content tab's **Show page name** (`pageNameShown`) shows
 or hides it. Section tabs always sit above the title, Settings' too.
+
+**Record page header rule** (`src/components/shared/record-header.tsx`). Every
+record page's header shows, beside the title and its status (`titleAside`, not
+counted as a button), at most these buttons, left to right: the page's one main
+action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
+Save while editing), **Documents** (the event's Documents menu, on events,
+proposals, BEOs and invoices only) and **More**. A page passes them to
+`<RecordHeaderActions main edit documents more moreExtra />` inside its
+`PageHeader`. `more` is a list of items (`{ id, label, text, kind, onSelect,
+disabled, hint }`; `cond && { … }` leaves one out), and More lists them in a
+stable order whatever order they come in: `navigate` first, then `tool` (the
+default), then `cards`, then the destructive one last (`destructive`: Archive,
+Delete, Deactivate, in red; `restore` takes Archive's place once a record is
+archived). A page with nothing for More shows no More button. A greyed-out
+item shows `hint` as its tooltip; `moreExtra` is what an item opens beside
+More (the event's Cards list, an email draft). A page lists only the items the
+viewer may use, with the checks the buttons had. PageHeader opens the rule into
+one layout item per button (Documents is `events.docs.menu`, More
+`record-header.more`; `main` and `edit` carry their own `<T id>` or
+`LayoutItem`), so the Admin can still move and style each one. The layout
+editor's own controls (Edit page in the top bar, Collapse or Expand all) are
+not record actions and stay where they are. On a phone the buttons wrap under
+the title.
 
 ## Row items (FLOW-432)
 

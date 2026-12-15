@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "Event pages and Event operations show just Edit, Documents and More beside the name; Operations, Photos and videos, Email, Cards and Archive are under More.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-825"] }
+]
