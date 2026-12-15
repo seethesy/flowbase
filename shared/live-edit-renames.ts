@@ -124,6 +124,10 @@ export const liveEditRenames: LiveEditRenames = {
     "proposal-page.event.salesperson": "proposal-page.event.salespeople",
     // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
+    // Create client's placeholders became its fields' visible labels.
+    "events.quick-client.name.placeholder": "events.quick-client.name",
+    "events.quick-client.email.placeholder": "events.quick-client.email",
+    "events.quick-client.phone.placeholder": "events.quick-client.phone",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -1146,6 +1150,8 @@ export const liveEditRenames: LiveEditRenames = {
       // The Marketing tabs' Notes cards gave way to Marketing ›
       // Notes' Tab notes, which name each note by its tab.
       "heading-overview.notes.title",
+      // New venue's Jurisdiction has no hint.
+      "venues.venue-form-fields.stored-for-future-tax-use",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.

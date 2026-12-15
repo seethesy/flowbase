@@ -6,7 +6,7 @@ import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
-import { events } from "../../../worker/db/schema";
+import { clients, events } from "../../../worker/db/schema";
 
 // New event on Events › Overview, hidden from roles that can't create
 // events. A lead and its event are one record, so there is no
@@ -174,4 +174,34 @@ test("saves an event with no client, then attaches a client made from the form",
   await form.getByRole("button", { name: "Create event" }).click();
   await expect(page.getByRole("heading", { name: "Garden brunch", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Maple Synthetic Co." }).first()).toBeVisible();
+});
+
+// New event's Create client: visible labels instead of placeholders,
+// Client name marked Required, Organization first (as on New client), and
+// the message under Client name when Add client is pressed without one.
+test("Create client has visible labels, starts as Organization and marks a missing name", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/events/overview");
+  await page.getByRole("button", { name: "New event" }).click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  await form.getByRole("button", { name: "New client", exact: true }).click();
+  const create = form.getByRole("group", { name: "Create client" });
+  await expect(create.locator(".add-field__label > :first-child")).toHaveText(["Client name", "Type", "Email", "Phone"]);
+  await expect(create.locator(".add-field__label").first()).toHaveText(/^Client name\s*Required$/);
+  for (const name of ["Client name", "Client email", "Client phone"])
+    await expect(create.getByRole("textbox", { name, exact: true })).not.toHaveAttribute("placeholder");
+  await expect(create.getByRole("combobox", { name: "Client type" })).toHaveText(/Organization/);
+  await expectNoCrowding(create);
+
+  await create.getByRole("button", { name: "Add client" }).click();
+  await expect(create.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Give the client a name."]);
+  await expect(create.getByRole("textbox", { name: "Client name", exact: true })).toBeFocused();
+  await expect(form.locator(".picked-bubble")).toHaveCount(0);
+
+  await create.getByRole("textbox", { name: "Client name", exact: true }).fill("Synthetic Org Co.");
+  await expect(create.locator(".add-field__error")).toHaveCount(0);
+  await create.getByRole("button", { name: "Add client" }).click();
+  await expect(form.locator(".picked-bubble")).toContainText("Synthetic Org Co.");
+  const [row] = await browserDb((db) => db.select().from(clients).where(eq(clients.name, "Synthetic Org Co.")));
+  expect(row.kind).toBe("organization");
 });

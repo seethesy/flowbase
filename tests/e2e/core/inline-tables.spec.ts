@@ -65,8 +65,8 @@ test("venue table saves an inline address", async ({ page }) => {
   await page.goto("/#/sales/network?view=venues");
   await page.getByRole("button", { name: "New venue", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic venue");
-  await drawer.getByRole("button", { name: "Save venue" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic venue");
+  await drawer.getByRole("button", { name: "Create venue" }).click();
   await expect(page).toHaveURL(/#\/venues\/[^/]+$/);
   await page.goto("/#/sales/network?view=venues");
   const row = page.getByRole("row", { name: /Synthetic venue/ });

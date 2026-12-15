@@ -8,7 +8,7 @@ import { Allowed, usePermissions } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Plus, TriangleAlert } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -46,6 +46,12 @@ import {
   ErrorText,
   FormDrawer,
   InfoItem,
+  AddField,
+  MissingBanner,
+  OptionalGroup,
+  RequiredGroup,
+  RequiredStatus,
+  useRequiredFields,
 } from "../../components/shared";
 import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
 import { LayoutItem } from "../../app/live-edit/layout-row";
@@ -364,7 +370,7 @@ function ClientFormFields({
   const { actor } = usePermissions();
   const picksSalespeople = !client && actor !== null && clientScope(actor) === "all";
   const [salespeopleIds, setSalespeopleIds] = useState<string[]>([]);
-  const [contacts, setContacts] = useState<ContactDraft[]>(
+  const [contactRows, setContacts] = useState<ContactDraft[]>(
     client?.contacts.map(draftOf) ?? [
       {
         key: "new-0",
@@ -381,16 +387,25 @@ function ClientFormFields({
     [],
   );
   const [saving, setSaving] = useState(false);
+  const nameId = useId();
   // A Person client is named for its Primary POC, so its name isn't
   // entered separately; switching to Organization keeps that name, now editable.
   const person = kind === "person";
   const changeKind = (next: Client["kind"]) => {
-    if (person && next === "organization") setName(clientNameFor({ name, kind, contacts }));
+    if (person && next === "organization") setName(clientNameFor({ name, kind, contacts: contactRows }));
     setKind(next);
   };
+  // A Person client's name comes from its Primary POC, so only an
+  // Organization's name is asked for in the Required box.
+  const required = useRequiredFields<"name">({ name: person || Boolean(name.trim()) });
+  const nameMissing = required.shows("name");
   const save = async (allowDuplicate: boolean) => {
+    if (!required.attempt()) return document.getElementById(nameId)?.focus();
+    // A new contact row left blank (New client starts with one) is left
+    // out, so a client can be created from its name alone.
+    const contacts = contactRows.filter((contact) =>
+      contact.id || [contact.name, contact.email, contact.phone, contact.notes].some((value) => value?.trim()));
     if (person && !personPoc(contacts)) return setError("A Person client needs a Primary POC contact.");
-    if (!person && !name.trim()) return setError("Name is required.");
     if (contacts.some((contact) => !contact.name.trim()))
       return setError("Every contact needs a name.");
     const input: ClientInput = {
@@ -438,13 +453,16 @@ function ClientFormFields({
   };
   return (
     <FormDrawer
+      add={!client}
       onClose={onClose}
       title={client ? <T id="clients.client-form-fields.edit-client">Edit client</T> : <T id="clients.client-form-fields.new-client">New client</T>}
       onSubmit={() => save(false)}
       before={<ErrorText message={conflict} />}
       error={error}
       saving={saving}
-      saveLabel={<T id="clients.client-form-fields.save-client">Save client</T>}
+      // Nothing red until the first Create client.
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={client ? <T id="clients.client-form-fields.save-client">Save client</T> : <T id="clients.new-client.create">Create client</T>}
       cancelLabel={<T id="clients.client-form-fields.cancel">Cancel</T>}
     >
       {duplicates.length > 0 && (
@@ -471,46 +489,60 @@ function ClientFormFields({
           </Button>
         </div>
       )}
-      {person ? (
-        <p className="muted"><T id="clients.client-form-fields.person-named-for-poc">A Person client is named for its Primary POC contact.</T></p>
-      ) : (
-        <FormField label={<T id="clients.client-form-fields.name">Name *</T>}>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-          />
-        </FormField>
-      )}
-      <div className="form-grid">
-        <FormField label={<T id="clients.client-form-fields.type">Type</T>}>
+      <RequiredGroup>
+        {person ? (
+          <p className="muted"><T id="clients.client-form-fields.person-named-for-poc">A Person client is named for its Primary POC contact.</T></p>
+        ) : (
+          <AddField label={<T id="clients.client-form-fields.name">Name</T>} htmlFor={nameId} required
+            error={nameMissing ? <T id="clients.new-client.name-missing">Give the client a name.</T> : undefined} errorId={`${nameId}-error`}>
+            <input
+              id={nameId}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-required="true"
+              aria-invalid={nameMissing || undefined}
+              aria-describedby={nameMissing ? `${nameId}-error` : undefined}
+              autoFocus
+            />
+          </AddField>
+        )}
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="clients.new-client.banner">Fill in Name to create the client.</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        <AddField label={<T id="clients.client-form-fields.type">Type</T>} htmlFor={`${nameId}-type`}>
           <Dropdown
+            id={`${nameId}-type`}
             value={kind}
             onChange={(e) => changeKind(e.target.value as Client["kind"])}
           >
             <option value="organization">Organization</option>
             <option value="person">Person</option>
           </Dropdown>
-        </FormField>
-        <FormField label={<T id="clients.client-form-fields.tags">Tags</T>} hint={<T id="clients.client-form-fields.separate-tags-with-commas">Separate tags with commas.</T>}>
-          <input value={tags} onChange={(e) => setTags(e.target.value)} />
-        </FormField>
-      </div>
-      {picksSalespeople && (
-        <FormField label={<T id="clients.client-form-fields.salespeople">Salespeople</T>}>
-          <SalespeoplePicker value={salespeopleIds} onChange={setSalespeopleIds} />
-        </FormField>
-      )}
-      {shows("notes") && (<FormField label={<T id="clients.client-form-fields.notes">Notes</T>}>
-        <textarea
-          rows={3}
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-        />
-      </FormField>
-      )}
-      <h3 className="form-subheading"><T id="clients.client-form-fields.contacts">Contacts</T></h3>
-      <ContactRows contacts={contacts} setContacts={setContacts} />
+        </AddField>
+        {picksSalespeople && (
+          <AddField label={<T id="clients.client-form-fields.salespeople">Salespeople</T>}>
+            <SalespeoplePicker value={salespeopleIds} onChange={setSalespeopleIds} />
+          </AddField>
+        )}
+        <AddField label={<T id="clients.client-form-fields.tags">Tags</T>} htmlFor={`${nameId}-tags`}
+          hint={<T id="clients.client-form-fields.separate-tags-with-commas">Separate tags with commas.</T>}>
+          <input id={`${nameId}-tags`} value={tags} onChange={(e) => setTags(e.target.value)} />
+        </AddField>
+        {shows("notes") && (
+          <AddField label={<T id="clients.client-form-fields.notes">Notes</T>} htmlFor={`${nameId}-notes`}>
+            <textarea
+              id={`${nameId}-notes`}
+              rows={3}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+            />
+          </AddField>
+        )}
+        <h3 className="form-subheading"><T id="clients.client-form-fields.contacts">Contacts</T></h3>
+        <ContactRows contacts={contactRows} setContacts={setContacts} />
+      </OptionalGroup>
     </FormDrawer>
   );
 }
