@@ -213,6 +213,7 @@ test("the kitchen menu page with the editor open at 1280×800 is uncrowded", asy
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   // Print as the main action and More, which lists Print preview.
   const header = page.locator('[data-page-header="kitchen.event-menu"]');
   expect(await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action"))))
