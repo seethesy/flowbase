@@ -296,7 +296,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
         // the event's own column is left out.
         <div role="region" aria-label="Event tasks">
           <TaskTable tasks={list.data} staff={staff} copyKey="events.operations.tasks" onChanged={list.reload} onError={setError}
-            paging={list} hidden={["eventTitle", "priority", "managers", "type", "position"]} />
+            paging={list} hidden={["eventTitle", "managers", "type", "position"]} />
         </div>
       ) : (
         <p className="task-empty"><T id="task-lists.event-tasks-section.no-tasks-on-this-event">No tasks on this event yet.</T></p>
@@ -308,6 +308,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
           onClose={() => setAdding(false)}
           onCreated={list.reload}
           eventId={event.id}
+          eventTitle={event.title}
         />
       )}
     </Section>

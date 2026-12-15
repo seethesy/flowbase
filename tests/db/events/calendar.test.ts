@@ -261,6 +261,7 @@ describe("calendar", () => {
         priority: "normal",
         // 14:00 UTC is 10 AM in New York in September.
         due: "2026-09-16T10:00",
+        dueHasTime: true,
         eventId: gala.id,
       },
     ]);

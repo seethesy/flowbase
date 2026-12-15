@@ -22,6 +22,18 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // New event's Required box, tags, banner and footer status are the
+    // shared add-form pieces.
+    "events.new-event.required": "shared.add-form.required",
+    "events.new-event.required-heading": "shared.add-form.required-heading",
+    "events.new-event.optional-heading": "shared.add-form.optional-heading",
+    "events.new-event.fill-in.one": "shared.add-form.fill-in.one",
+    "events.new-event.fill-in.other": "shared.add-form.fill-in.other",
+    "events.new-event.all-filled": "shared.add-form.all-filled",
+    "events.new-event.banner-count.one": "shared.add-form.banner-count.one",
+    "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
+    // New task's main button is Create task.
+    "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
     // Settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.
@@ -138,6 +150,22 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Add forms have no line under the title, and a chosen venue is
+      // cleared with its bubble's ×; people pickers say nothing after a name.
+      "events.new-event.description",
+      "events.new-event.no-venue",
+      "shared.people-picker.no-account",
+      // New task is Quick add: chips for Manager, Assignee, Due, Event and
+      // Type, no Priority, no hints under fields; the Tasks page's Manager
+      // filter has no label beside it.
+      "task-lists.new-task-drawer.add-a-task-for-yourself",
+      "task-lists.new-task-drawer.assign-to-me",
+      "task-lists.new-task-drawer.due-date",
+      "task-lists.new-task-drawer.due-time",
+      "task-lists.new-task-drawer.pick-one-or-more-people",
+      "task-lists.new-task-drawer.priority",
+      "task-lists.new-task-drawer.when-you-assign-someone-else",
+      "task-lists.task-dashboard-page.manager",
       // A template's list row says Live vN or Draft; "Draft changes"
       // is gone (the builder still says "Draft not published").
       "templates.list.draft",

@@ -106,6 +106,8 @@ export const calendarTaskSchema = z.object({
   status: taskStatusSchema,
   priority: taskPrioritySchema,
   due: wallClock,
+  // False: due at the end of that day, with no time (shown all day).
+  dueHasTime: z.boolean().default(true),
   eventId: id.nullable(),
 });
 export type CalendarTask = z.infer<typeof calendarTaskSchema>;

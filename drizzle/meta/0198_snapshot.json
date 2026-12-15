@@ -1,6 +1,6 @@
 {
-  "id": "2b213c15-84d4-4e8b-812d-072ab5ae1f31",
-  "prevId": "16b6e8af-3377-4915-8876-175fb7bdda2e",
+  "id": "7d976b36-6556-4b40-beb3-e2601bd24020",
+  "prevId": "2b213c15-84d4-4e8b-812d-072ab5ae1f31",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -19012,6 +19012,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "due_has_time": {
+          "name": "due_has_time",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "event_id": {
           "name": "event_id",

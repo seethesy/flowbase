@@ -29,7 +29,7 @@ for (const entry of [
       await page.getByRole("button", { name: "New task" }).click();
       const form = page.getByRole("dialog");
       await form.getByLabel("Title", { exact: true }).fill("Sample task");
-      await form.getByRole("button", { name: "Add task" }).click();
+      await form.getByRole("button", { name: "Create task" }).click();
       await page.getByRole("link", { name: "Sample task", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Sample task" })).toBeVisible();
       path = page.url();

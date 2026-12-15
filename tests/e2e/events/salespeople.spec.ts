@@ -133,7 +133,9 @@ test("New event's client picker offers Internal (no client) first; the switch sh
   await client.click();
   await page.getByRole("listbox").last().getByRole("option", { name: /Juniper/ }).click();
   await expect(internal).not.toBeChecked();
-  await expect(client).toContainText("Juniper & Co.");
+  // The chosen client shows as its bubble; × clears it and brings the box back.
+  await expect(form.locator(".picked-bubble")).toContainText("Juniper & Co.");
+  await form.getByRole("button", { name: "Remove Juniper & Co." }).click();
   // Back to Internal, and create: an internal event with no client.
   await client.click();
   await page.getByRole("listbox").last().getByRole("option", { name: /Internal \(no client\)/ }).click();

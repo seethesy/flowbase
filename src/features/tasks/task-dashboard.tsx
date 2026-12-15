@@ -1,6 +1,6 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { type TaskDashboardSection, type TaskFilter, type TaskSummary } from "../../../shared/tasks";
 import type { StaffMember } from "../../../shared/staff";
@@ -153,6 +153,7 @@ export function TaskDashboardPage() {
   const staff = useActiveStaff();
   const [params, setParams] = useSearchParams();
   const manager = params.get("manager") ?? "";
+  const managerHint = useId();
   const managerOptions = peopleOptions(staff, "managers").map((person) => ({ value: person.id, label: person.name, text: person.name }));
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
@@ -167,12 +168,14 @@ export function TaskDashboardPage() {
     <>
       <PageHeader pageKey="tasks.dashboard" title={<T id="task-lists.task-dashboard-page.tasks">Tasks</T>} subtitle={<T id="task-lists.task-dashboard-page.your-tasks-and-the-ones">Your tasks and the ones you manage.</T>}>
         {/* a Manager filter for the All tasks card replaces the All tasks
-            and Templates buttons (Templates stays at /tasks/templates). */}
-        <label className="task-manager-filter">
-          <span><T id="task-lists.task-dashboard-page.manager">Manager</T></span>
-          <Dropdown aria-label="Manager" value={manager} onValueChange={(value) => setParams(value ? { manager: value } : {})}
-            options={[{ value: "", label: "Anyone" }, ...managerOptions]} />
-        </label>
+            and Templates buttons (Templates stays at /tasks/templates). No
+            label beside it: its empty choice reads "Any manager", and its
+            hint shows on hover or focus. */}
+        <span className="task-manager-filter">
+          <Dropdown aria-label="Manager" aria-describedby={managerHint} value={manager} onValueChange={(value) => setParams(value ? { manager: value } : {})}
+            options={[{ value: "", label: <T id="task-lists.task-dashboard-page.any-manager">Any manager</T>, text: "Any manager" }, ...managerOptions]} />
+          <span role="tooltip" id={managerHint} className="task-manager-filter__tip"><T id="task-lists.task-dashboard-page.manager-hint">Shows the tasks this person manages.</T></span>
+        </span>
         <Button onClick={() => setAdding(true)}><T id="task-lists.task-dashboard-page.new-task">New task</T></Button>
       </PageHeader>
       <ErrorText message={error} />

@@ -53,6 +53,8 @@ export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, 
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";
 export { ErrorText };
+import { AddFormScope, HintTip, useInAddForm } from "./add-form";
+export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
 export { NoAccess, RecordLoadError } from "./no-access";
 export { InfoItem, UnsavedLeaveGuard } from "./record-edit";
 export { EmptyBox } from "./empty-box";
@@ -1165,10 +1167,13 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
 // Every create drawer shares one footer, pinned to the drawer's
 // bottom: an optional note on the left, then Cancel, then the primary button.
 // The buttons sit outside the <form> and submit it through its id.
+// `add` makes it an add form ("New <record>"): no line under the title, and
+// its fields' hints sit behind ⓘ (./add-form.tsx).
 export function FormDrawer({
   onClose,
   title,
   description,
+  add = false,
   wide,
   size,
   onSubmit,
@@ -1186,6 +1191,7 @@ export function FormDrawer({
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
+  add?: boolean;
   // The card's width; `wide` is lg.
   wide?: boolean;
   size?: FormCardSize;
@@ -1204,7 +1210,7 @@ export function FormDrawer({
 }) {
   const formId = useId();
   return (
-    <DetailDrawer open onClose={onClose} title={title} description={description}
+    <DetailDrawer open onClose={onClose} title={title} description={add ? undefined : description}
       card={size ?? (wide ? "lg" : "md")} failed={error}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
         saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} />}>
@@ -1219,7 +1225,7 @@ export function FormDrawer({
       >
         {before}
         <ErrorText message={error} />
-        {children}
+        {add ? <AddFormScope>{children}</AddFormScope> : children}
       </form>
     </DetailDrawer>
   );
@@ -1285,6 +1291,18 @@ export function FormField({
   children: ReactNode;
   hint?: ReactNode;
 }) {
+  // In an add form the hint sits behind ⓘ beside the label, outside the
+  // <label> so the field's name stays the label alone.
+  if (useInAddForm() && hint)
+    return (
+      <div className="form-field form-field--tipped">
+        <label>
+          <span>{label}</span>
+          {children}
+        </label>
+        <HintTip field={label}>{hint}</HintTip>
+      </div>
+    );
   return (
     <label className="form-field">
       <span>{label}</span>

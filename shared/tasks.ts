@@ -81,8 +81,11 @@ export const taskInputSchema = z.object({
   status: taskStatusSchema.default("todo"),
   // Finishing it takes a manager's approval.
   needsApproval: z.boolean().default(false),
+  // Kept for older callers; no screen shows or sets it.
   priority: taskPrioritySchema.default("normal"),
   dueAt: timestamp.nullable().default(null),
+  // False: due at the end of dueAt's day in New York, with no time.
+  dueHasTime: z.boolean().default(true),
   assigneeIds: uniqueIds(20, "List each assignee once.").default([]),
   overseerId: id.nullable().default(null),
   managerIds: uniqueIds(20, "List each manager once.").optional(),
@@ -108,6 +111,9 @@ export const taskUpdateSchema = z
     priority: taskPrioritySchema,
     needsApproval: z.boolean(),
     dueAt: timestamp.nullable(),
+    // With dueAt: false makes it a date-only due. Left out, a new dueAt
+    // has a time.
+    dueHasTime: z.boolean(),
     assigneeIds: uniqueIds(20, "List each assignee once."),
     overseerId: id.nullable(),
     managerIds: uniqueIds(20, "List each manager once."),
@@ -132,6 +138,40 @@ export type ChecklistItemUpdate = z.infer<typeof checklistItemUpdateSchema>;
 export const taskCommentInputSchema = z.object({
   body: text(5000).min(1, "Write a comment."),
 });
+
+// A due date with no time means due at the end of that day in New York.
+// It is stored as the day's last instant with dueHasTime false, so the due
+// buckets, overdue and sorting by due need nothing else: it is due today all
+// that day, overdue once the day ends, and after the same day's timed tasks.
+export function endOfBusinessDay(date: string): Date {
+  return new Date(businessTimeToUtc(addLocalDays(date, 1), "00:00").getTime() - 1);
+}
+// The stored due for a business date and a time ("" or null: date only).
+export function dueOf(date: string, time?: string | null): { dueAt: string; dueHasTime: boolean } {
+  return time
+    ? { dueAt: businessTimeToUtc(date, time).toISOString(), dueHasTime: true }
+    : { dueAt: endOfBusinessDay(date).toISOString(), dueHasTime: false };
+}
+// What the server stores for a given due: a date-only due moves to the end
+// of its business day.
+export function storedDueAt(dueAt: string | null, hasTime: boolean): Date | null {
+  if (!dueAt) return null;
+  return hasTime ? new Date(dueAt) : endOfBusinessDay(utcToBusinessTime(new Date(dueAt)).date);
+}
+// New task's Due chip: Today, Tomorrow, a picked date or None, with or
+// without a time. Today and Tomorrow are New York days.
+export type DueChoice = { kind: "today" | "tomorrow" | "none" } | { kind: "date"; date: string };
+export function dueDateOf(choice: DueChoice, now: Date): string | null {
+  const today = utcToBusinessTime(now).date;
+  if (choice.kind === "none") return null;
+  if (choice.kind === "today") return today;
+  if (choice.kind === "tomorrow") return addLocalDays(today, 1);
+  return "date" in choice ? choice.date : null;
+}
+export function quickDue(choice: DueChoice, time: string | null, now: Date): { dueAt: string | null; dueHasTime: boolean } {
+  const date = dueDateOf(choice, now);
+  return date ? dueOf(date, time) : { dueAt: null, dueHasTime: true };
+}
 
 // When a task is due, in business time (filter, dashboard):
 // overdue = past its due time; today = later today; upcoming = after today, or no
@@ -263,6 +303,8 @@ export const taskSummarySchema = z.object({
   priority: taskPrioritySchema,
   needsApproval: z.boolean(),
   dueAt: timestamp.nullable(),
+  // False: a due date with no time (dueAt is that day's last instant).
+  dueHasTime: z.boolean(),
   assignees: z.array(person),
   // The historical field key remains for Admin-saved layouts.
   overseer: z.array(person),

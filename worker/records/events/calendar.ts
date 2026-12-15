@@ -182,6 +182,7 @@ async function getLayers(
     status: tasks.status,
     priority: tasks.priority,
     dueAt: tasks.dueAt,
+    dueHasTime: tasks.dueHasTime,
     eventId: tasks.eventId,
   };
   const productionRows = await db
@@ -271,6 +272,7 @@ async function getLayers(
     priority: row.priority,
     // Rows without a due time are filtered out above.
     due: wallClock(row.dueAt as Date),
+    dueHasTime: row.dueHasTime,
     eventId: row.eventId,
   });
   return {

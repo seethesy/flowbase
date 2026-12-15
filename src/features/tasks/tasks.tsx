@@ -5,6 +5,7 @@ import { PeoplePicker } from "../../components/ui/people-picker";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  dueOf,
   taskStatuses,
   taskStatusLabels,
   taskTypeLabels,
@@ -14,7 +15,7 @@ import {
   type TaskType,
   type TaskUpdate,
 } from "../../../shared/tasks";
-import { businessTimeToUtc, businessToday, formatBusinessTime, formatBusinessWeekdayDate, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
+import { businessToday, formatBusinessDate, formatBusinessTime, formatBusinessWeekdayDate, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
 import { daysBetween } from "../../../shared/sub-rentals";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
@@ -84,15 +85,19 @@ function TaskStatusSelect({ status, disabled, onChange }: { status: TaskStatus; 
     onValueChange={(next) => { if (next !== status) onChange(next as TaskStatus); }} />;
 }
 
-// "in 5 days · 5:00 PM", "today · 5:00 PM", "2 days ago · 5:00 PM".
-function dueSubline(dueAt: string): ReactNode {
+// "in 5 days · 5:00 PM", "today · 5:00 PM", "2 days ago · 5:00 PM"; a
+// due with no time ends at the day ("in 5 days").
+function dueSubline(dueAt: string, hasTime: boolean): ReactNode {
   const { date, time } = utcToBusinessTime(new Date(dueAt));
   const days = daysBetween(businessToday(), date);
   const when = days === 0 ? <T id="tasks.task-detail.due-today">today</T>
     : days > 0 ? <Plural id="tasks.task-detail.due-in-days" count={days} one="in {count} day" other="in {count} days" />
       : <Plural id="tasks.task-detail.due-days-ago" count={-days} one="{count} day ago" other="{count} days ago" />;
-  return <>{when} · {formatBusinessTime(time)}</>;
+  return hasTime ? <>{when} · {formatBusinessTime(time)}</> : when;
 }
+// The due as the Details card says it: date and time, or the date alone.
+const dueLabel = (task: Pick<Task, "dueAt" | "dueHasTime">) =>
+  !task.dueAt ? "—" : task.dueHasTime ? dateTimeLabel(task.dueAt) : formatBusinessDate(utcToBusinessTime(new Date(task.dueAt)).date);
 
 // The first manager, and "+ Jordan Ellis" or "+ 2 others" under it.
 function managersGlance(people: { name: string }[]): { value: ReactNode; sub: ReactNode } {
@@ -124,7 +129,8 @@ export const taskDraftOf = (task: Task): TaskDraft => {
     title: task.title,
     type: task.type,
     dueDate: due?.date ?? "",
-    dueTime: due?.time ?? "",
+    // Empty for a due with no time.
+    dueTime: task.dueHasTime ? due?.time ?? "" : "",
     assigneeIds: task.assignees.map((person) => person.id),
     managerIds: task.managers.map((person) => person.id),
     eventId: task.eventId ?? "",
@@ -132,8 +138,9 @@ export const taskDraftOf = (task: Task): TaskDraft => {
     notes: task.notes,
   };
 };
-const dueAtOf = (draft: TaskDraft) =>
-  draft.dueDate ? businessTimeToUtc(draft.dueDate, draft.dueTime || "17:00").toISOString() : null;
+// An empty time saves a date-only due (the end of that day).
+const dueAtOf = (draft: TaskDraft): Pick<TaskUpdate, "dueAt" | "dueHasTime"> =>
+  draft.dueDate ? dueOf(draft.dueDate, draft.dueTime) : { dueAt: null };
 const sameIds = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
 // Only what changed is sent: an assignee's save carries only the notes (the
 // rest needs whoever manages the task), and a status changed in the header
@@ -143,7 +150,7 @@ export function taskPatch(task: Task, draft: TaskDraft): TaskUpdate {
   const patch: TaskUpdate = {};
   if (draft.title.trim() !== before.title) patch.title = draft.title.trim();
   if (draft.type !== before.type) patch.type = draft.type;
-  if (draft.dueDate !== before.dueDate || draft.dueTime !== before.dueTime) patch.dueAt = dueAtOf(draft);
+  if (draft.dueDate !== before.dueDate || draft.dueTime !== before.dueTime) Object.assign(patch, dueAtOf(draft));
   if (!sameIds(draft.assigneeIds, before.assigneeIds)) patch.assigneeIds = draft.assigneeIds;
   if (!sameIds(draft.managerIds, before.managerIds)) patch.managerIds = draft.managerIds;
   if (draft.eventId !== before.eventId) patch.eventId = draft.eventId || null;
@@ -154,7 +161,7 @@ export function taskPatch(task: Task, draft: TaskDraft): TaskUpdate {
 // What Save changes checks, in reading order: the title, then Details.
 export const taskChecks: EditCheck<TaskDraft>[] = [
   (draft) => !draft.title.trim() && { field: "title", message: "Enter a title." },
-  (draft) => Boolean(draft.dueDate) && !isBusinessTime(draft.dueDate, draft.dueTime || "17:00") &&
+  (draft) => Boolean(draft.dueDate) && Boolean(draft.dueTime) && !isBusinessTime(draft.dueDate, draft.dueTime) &&
     { field: "dueAt", message: "Details › Due: that time doesn't exist on that date in New York. Pick another time." },
 ];
 
@@ -176,9 +183,9 @@ function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | nu
     return <Section title={title}>
       <div className="info-grid">
         <InfoItem label={<T id="tasks.task-detail.type">Type</T>} editing input={input("type")}>{typeLabel}</InfoItem>
-        <InfoItem label={<T id="tasks.task-detail.due">Due</T>} editing input={input("dueAt")}>{task.dueAt ? dateTimeLabel(task.dueAt) : "—"}</InfoItem>
-        <InfoItem wide label={<T id="tasks.task-detail.assigned-to">Assigned to</T>} editing input={input("assignees")}>{names(task.assignees)}</InfoItem>
-        <InfoItem wide label={<T id="tasks.task-detail.overseer">Managers</T>} editing input={input("overseer")}>{names(task.managers)}</InfoItem>
+        <InfoItem label={<T id="tasks.task-detail.due">Due</T>} editing input={input("dueAt")}>{dueLabel(task)}</InfoItem>
+        <InfoItem wide label={<T id="tasks.task-detail.assigned-to">Assignee</T>} editing input={input("assignees")}>{names(task.assignees)}</InfoItem>
+        <InfoItem wide label={<T id="tasks.task-detail.overseer">Manager</T>} editing input={input("overseer")}>{names(task.managers)}</InfoItem>
         <InfoItem wide label={<T id="tasks.task-detail.event">Event</T>} editing input={input("eventTitle")}>{eventValue}</InfoItem>
         <InfoItem wide label={<T id="tasks.task-detail.description">Description</T>} editing input={input("description")}>{task.description || "—"}</InfoItem>
       </div>
@@ -187,10 +194,10 @@ function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | nu
     !inGlance("type") && task.type !== "none" && <div key="type"><dt className="field-label"><T id="tasks.task-detail.type">Type</T></dt>
       <dd className="field-value">{typeLabel}</dd></div>,
     !inGlance("dueAt") && <div key="due"><dt className="field-label"><T id="tasks.task-detail.due">Due</T></dt>
-      <dd className="field-value">{task.dueAt ? dateTimeLabel(task.dueAt) : "—"}</dd></div>,
-    !inGlance("assignees") && <div key="assignees"><dt className="field-label"><T id="tasks.task-detail.assigned-to">Assigned to</T></dt>
+      <dd className="field-value">{dueLabel(task)}</dd></div>,
+    !inGlance("assignees") && <div key="assignees"><dt className="field-label"><T id="tasks.task-detail.assigned-to">Assignee</T></dt>
       <dd className="field-value">{names(task.assignees)}</dd></div>,
-    !inGlance("overseer") && <div key="managers"><dt className="field-label"><T id="tasks.task-detail.overseer">Managers</T></dt>
+    !inGlance("overseer") && <div key="managers"><dt className="field-label"><T id="tasks.task-detail.overseer">Manager</T></dt>
       <dd className="field-value">{names(task.managers)}</dd></div>,
     !inGlance("eventTitle") && <div key="event" className="info-item--wide"><dt className="field-label"><T id="tasks.task-detail.event">Event</T></dt>
       <dd className="field-value">{eventValue}</dd></div>,
@@ -299,8 +306,8 @@ export function TaskDetail() {
             <TimeInput aria-label="Due time" value={draft.dueTime} onChange={(event) => set("dueTime", event.target.value)} />
           </span>
         ),
-        assignees: <PeoplePicker label="Assigned to" staff={people} kind="assignees" value={draft.assigneeIds} onChange={(ids) => set("assigneeIds", ids)} />,
-        overseer: <PeoplePicker label="Managers" staff={people} kind="managers" value={draft.managerIds} onChange={(ids) => set("managerIds", ids)} />,
+        assignees: <PeoplePicker label="Assignee" staff={people} kind="assignees" value={draft.assigneeIds} onChange={(ids) => set("assigneeIds", ids)} />,
+        overseer: <PeoplePicker label="Manager" staff={people} kind="managers" value={draft.managerIds} onChange={(ids) => set("managerIds", ids)} />,
         eventTitle: (
           <Dropdown aria-label="Event" variant="field" value={draft.eventId} onValueChange={(next) => set("eventId", next)}
             options={[{ value: "", label: "-" }, ...events.map((event) => ({
@@ -371,7 +378,7 @@ export function TaskDetail() {
         columns={{ above: ["at-a-glance"], columns: [["details", "notes", "comments"], ["assignments", "attachments"]], weights: [2, 1] }}>
       <Block id="at-a-glance" name="At a glance" h={4}>
         <AtAGlance source="tasks" row={row}
-          labels={{ assignees: <T id="tasks.task-detail.assigned-to">Assigned to</T>, overseer: <T id="tasks.task-detail.overseer">Managers</T> }}
+          labels={{ assignees: <T id="tasks.task-detail.assigned-to">Assignee</T>, overseer: <T id="tasks.task-detail.overseer">Manager</T> }}
           values={{
             status: <TaskStatusPill status={data.status} />,
             dueAt: data.dueAt ? formatBusinessWeekdayDate(utcToBusinessTime(new Date(data.dueAt)).date) : "—",
@@ -381,7 +388,7 @@ export function TaskDetail() {
           }}
           sublines={{
             status: <T id="tasks.task-detail.status-since" values={{ date: formatBusinessWeekdayDate(utcToBusinessTime(new Date(data.statusChangedAt)).date) }}>{"since {date}"}</T>,
-            dueAt: data.dueAt ? dueSubline(data.dueAt) : null,
+            dueAt: data.dueAt ? dueSubline(data.dueAt, data.dueHasTime) : null,
             assignees: data.position,
             eventTitle: data.eventDate ? formatBusinessWeekdayDate(data.eventDate) : null,
             overseer: managers.sub,

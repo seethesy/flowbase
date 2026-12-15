@@ -20,14 +20,16 @@ test("New event creates a Closed event from the required fields, picking the cli
   await page.getByRole("button", { name: "New event" }).click();
 
   const form = page.getByRole("dialog", { name: "New event" });
-  await expect(form.getByText("Fill in the required fields. The rest is optional and can wait.")).toBeVisible();
+  // No line under the title.
+  await expect(form.getByText("Fill in the required fields. The rest is optional and can wait.")).toHaveCount(0);
+  await expect(form).not.toHaveAttribute("aria-describedby");
   // Opening it shows no error, and Cancel then Create event sit in the footer.
   await expect(form.getByText(/Fill in \d+ required field/)).toHaveCount(0);
   await expect(form.getByRole("alert")).toHaveCount(0);
   await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create event"]);
   // Exactly these fields.
-  await expect(form.getByRole("region", { name: "Required" }).locator(".new-event__label")).toHaveText([/^Title/, /^Date/, /^Start time/]);
-  await expect(form.getByRole("region", { name: "Optional" }).locator(".new-event__label")).toHaveText(["Client", "Salespeople", "End time", "Venue", "Address"]);
+  await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Title\s*Required$/, /^Date\s*Required$/, /^Start time\s*Required$/]);
+  await expect(form.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Client", "Salespeople", "End time", "Venue", "Address"]);
   await expect(form.getByText("Point of contact", { exact: true })).toHaveCount(0);
   await expect(form.getByRole("combobox", { name: "Status" })).toHaveCount(0);
 
@@ -45,6 +47,9 @@ test("New event creates a Closed event from the required fields, picking the cli
   await form.getByRole("combobox", { name: "Client" }).click();
   await page.locator(".fb-select-search").last().fill("Olivia");
   await page.getByRole("listbox").last().getByRole("option", { name: juniper().name, exact: true }).click();
+  // The chosen client shows as its bubble with ×.
+  await expect(form.locator(".picked-bubble .record-bubble")).toHaveText(juniper().name);
+  await expect(form.getByRole("combobox", { name: "Client" })).toHaveCount(0);
   await form.getByRole("button", { name: "Create event" }).click();
 
   await expect(page.getByRole("heading", { name: "Walk-in luncheon", level: 1 })).toBeVisible();
@@ -69,6 +74,41 @@ test("Create event with Title and Date empty marks both, shows the banner and fo
   expect(await browserDb((db) => db.select().from(events))).toHaveLength(0);
 });
 
+test("Create event with every required field empty marks Title, Date and Start time, and nothing was red before", async ({ page }) => {
+  await page.goto("/#/events/overview");
+  await page.getByRole("button", { name: "New event" }).click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  await expect(form.locator(".add-field.is-invalid")).toHaveCount(0);
+  await expect(form.locator(".add-field__error")).toHaveCount(0);
+  await form.getByRole("button", { name: "Create event" }).click();
+  await expect(form.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Give the event a title.", "Pick a date.", "Pick a start time."]);
+  await expect(form.getByRole("alert").filter({ hasText: "3 required fields are empty." })).toBeVisible();
+  await expect(form.getByRole("textbox", { name: "Title" })).toBeFocused();
+});
+
+// Salespeople and Address keep their hints behind ⓘ; a chosen client
+// and venue show as bubbles, and × clears them.
+test("New event's hints sit behind ⓘ and a chosen client clears with ×", async ({ page }) => {
+  await seedRecords({ clients: [juniper()] });
+  await page.goto("/#/events/overview");
+  await page.getByRole("button", { name: "New event" }).click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  await expect(form.getByText("Leave empty to use the venue's address.")).toBeHidden();
+  await expect(form.getByText("Leave empty to use the client's salesperson.", { exact: false })).toBeHidden();
+  await form.getByRole("button", { name: "About Address" }).hover();
+  await expect(form.getByText("Leave empty to use the venue's address.")).toBeVisible();
+  await expect(form.getByRole("button", { name: "About Address" })).toHaveAccessibleDescription("Leave empty to use the venue's address.");
+  await form.getByRole("button", { name: "About Salespeople" }).hover();
+  await expect(form.getByText("Leave empty to use the client's salesperson.", { exact: false })).toBeVisible();
+
+  await form.getByRole("combobox", { name: "Client" }).click();
+  await page.getByRole("listbox").last().getByRole("option", { name: juniper().name, exact: true }).click();
+  await expect(form.locator(".picked-bubble")).toContainText(juniper().name);
+  await form.getByRole("button", { name: `Remove ${juniper().name}` }).click();
+  await expect(form.locator(".picked-bubble")).toHaveCount(0);
+  await expect(form.getByRole("combobox", { name: "Client" })).toBeVisible();
+});
+
 test("a start time with only the hour blocks Create event and focuses the minute box", async ({ page }) => {
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -91,6 +131,7 @@ test("the New event form doesn't crowd at 1280×800", async ({ page }) => {
   await page.getByRole("button", { name: "New event" }).click();
   const form = page.getByRole("dialog", { name: "New event" });
   await expect(form.getByRole("region", { name: "Required" })).toBeVisible();
+  for (const label of await form.locator(".add-field__label").all()) await expectNoCrowding(label);
   await expectNoCrowding(form.getByRole("group", { name: "Start time", exact: true }));
   await expectNoCrowding(form.getByRole("group", { name: "End time", exact: true }));
   await expectNoCrowding(form.locator(".form-actions"));
@@ -129,7 +170,7 @@ test("saves an event with no client, then attaches a client made from the form",
   await form.getByLabel("Client email").fill("maple@example.test");
   await form.getByRole("button", { name: "Add client" }).click();
   await expect(form.getByRole("button", { name: "New client", exact: true })).toBeVisible();
-  await expect(form.getByRole("combobox", { name: "Client" })).toHaveText("Maple Synthetic Co.");
+  await expect(form.locator(".picked-bubble")).toContainText("Maple Synthetic Co.");
   await form.getByRole("button", { name: "Create event" }).click();
   await expect(page.getByRole("heading", { name: "Garden brunch", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: "Maple Synthetic Co." }).first()).toBeVisible();

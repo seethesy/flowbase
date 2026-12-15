@@ -72,7 +72,7 @@ describe("the create-drawer footer", () => {
   });
 
   it("shows New event's required count only after the first Create event", () => {
-    expect(source("src/features/events/event-form.tsx")).toMatch(/footerNote=\{missing\.length\s*\? tried && /);
+    expect(source("src/features/events/event-form.tsx")).toMatch(/footerNote=\{<RequiredStatus missing=\{missing\.length\} tried=\{required\.tried\} \/>\}/);
   });
 });
 
