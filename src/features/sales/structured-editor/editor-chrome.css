@@ -1,0 +1,125 @@
+/* FLOW-615, FLOW-843: the document editors' shared look. The proposal editor
+   and the BEO editor both use these (through editor-chrome.tsx): the toolbar,
+   the colour key as chips, the Sections rail, soft cards with a kind bar,
+   state chips, compact rows and tables, tinted strips and summary cards. A
+   change here shows in both editors; their own stylesheets keep only what is
+   theirs. Inputs keep the app's field look, a little shorter inside a card. */
+
+/* Kinds: the colour of a card's bar, a chip, a key chip and a rail marker. */
+.structured-kind-locked { --kind-color: var(--doc-locked); }
+.structured-kind-fields { --kind-color: var(--doc-field); }
+.structured-kind-priced, .structured-kind-team, .structured-kind-breakdown { --kind-color: var(--doc-priced); }
+.structured-kind-custom { --kind-color: var(--doc-custom); }
+.structured-kind-photos { --kind-color: var(--doc-photos); }
+.structured-kind-proposal, .structured-kind-overridden { --kind-color: var(--doc-proposal); }
+
+/* The frame: toolbar, notices, key, then the rail beside the sections. */
+.structured-editor { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.structured-editor :where(p, h3, h4) { margin: 0; }
+.structured-editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.structured-editor-crumbs { flex: 1 1 auto; }
+.structured-editor-state { color: var(--muted); font-size: 0.8125rem; white-space: nowrap; }
+.structured-editor-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+/* Stacked (the BEO): the title line, then the actions with the save state. */
+.structured-editor-head--stacked { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+.structured-editor-head-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-width: 0; }
+.structured-editor-head--stacked .structured-editor-crumbs { flex: 0 1 auto; }
+
+.structured-key { display: flex; flex-wrap: wrap; gap: var(--space-1) 6px; list-style: none; margin: 0; padding: 0; }
+.structured-key > li { gap: 6px; }
+.structured-key-swatch { flex: none; width: 8px; height: 8px; border-radius: 999px; background: var(--kind-color, var(--border-dark)); }
+.structured-key-swatch.structured-kind-locked { background: none; border: 1.5px dashed var(--kind-color); }
+
+.structured-editor-body { display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.structured-editor-body.has-summary-rail { grid-template-columns: minmax(150px, 180px) minmax(0, 1fr) 240px; }
+@media (max-width: 720px) { .structured-editor-body { grid-template-columns: 1fr; } }
+.structured-editor-rail { position: sticky; top: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); background: var(--surface); }
+.structured-editor-rail h3 { margin: 0 0 6px; font-size: 0.875rem; }
+.structured-editor-rail ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: var(--space-1); font-size: 0.8125rem; }
+.structured-rail-item::marker { color: var(--kind-color); }
+.structured-rail-custom li { display: flex; align-items: center; gap: 6px; }
+.structured-rail-custom li[draggable="true"] { cursor: grab; border-radius: 4px; }
+.structured-rail-custom li:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.structured-rail-custom li.structured-rail-drop { box-shadow: inset 0 2px 0 var(--primary); }
+.structured-rail-grip { flex: none; color: var(--muted); }
+.structured-rail-hint { margin: 0 0 6px; font-size: 0.75rem; }
+.structured-rail-custom a { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.structured-rail-note { margin-left: 6px; color: var(--doc-proposal); font-size: 0.75rem; }
+.structured-editor-blocks { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+/* The price summary rail (wide editors) beside the sections. */
+.structured-summary-rail { position: sticky; top: var(--space-2); display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+
+/* A card: white, a hairline border, the kind as a bar on the left edge. */
+.doc-card { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; padding: var(--space-2) var(--space-3) 10px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: inset 4px 0 0 var(--kind-color, var(--border-dark)); }
+.doc-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 22px; }
+.doc-card-head h3 { margin: 0; font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.02em; }
+.doc-card-aside { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px var(--space-2); }
+.doc-card-total { font-weight: 700; font-variant-numeric: tabular-nums; }
+.doc-card-hint { color: var(--muted); font-size: 0.8125rem; }
+
+/* Controls inside a card: the app's field look, one step shorter (30 px). */
+.doc-card :is(input:not([type="checkbox"], [type="radio"], [type="file"]), select, .fb-select) { min-height: 30px; padding-block: 4px; }
+.doc-card .btn { min-height: 30px; padding-block: 4px; }
+.doc-card .btn-icon { width: 28px; min-height: 28px; padding: 6px; }
+.doc-card .time-input__period > button { min-height: 28px; }
+
+/* Read-only (someone else has it open): values read as plain text. */
+.structured-editor.is-read-only .doc-card :is(input, textarea):disabled,
+.structured-editor.is-read-only .doc-card .fb-select:disabled { border-color: transparent; background: transparent; padding-inline: 0; color: var(--text); opacity: 1; }
+.structured-editor.is-read-only .doc-card .fb-select:disabled .fb-select__chevron { display: none; }
+
+/* A state chip (Prices locked, Locked client text, Overridden…). */
+.doc-chip { gap: var(--space-1); --pill-bg: color-mix(in srgb, var(--kind-color, var(--muted)) 12%, var(--surface)); --pill-fg: color-mix(in srgb, var(--kind-color, var(--muted)) 60%, var(--text)); }
+.doc-chip--neutral { --pill-bg: var(--pill-neutral-bg); --pill-fg: var(--pill-neutral-fg); }
+.doc-chip--warning { --pill-bg: var(--tone-warning-bg); --pill-fg: var(--warning); }
+.doc-chip > svg { flex: none; }
+button.doc-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* A group's label over its rows. */
+.doc-label { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+
+/* Rows: one bordered line each; a tinted row is a custom one. */
+.doc-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.doc-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; min-height: 32px; padding: 1px 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; }
+.doc-row--tinted { --row-tint: var(--doc-custom); background: color-mix(in srgb, var(--row-tint) 6%, var(--surface)); border-color: color-mix(in srgb, var(--row-tint) 28%, var(--border)); }
+.doc-row[data-drop-target] { box-shadow: inset 0 2px 0 var(--primary); }
+.doc-row-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.doc-row-end { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.doc-handle { flex: none; display: inline-grid; place-items: center; width: 22px; min-height: 26px; padding: 0; border-radius: 4px; color: var(--muted); cursor: grab; }
+.doc-handle:hover:not(:disabled) { background: var(--soft); color: var(--text); }
+.doc-handle:disabled { cursor: default; opacity: 0.35; }
+/* A row's note, in italics under it. */
+.doc-row-note { font-style: italic; color: var(--muted); font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A quiet text action (Add note, Override). */
+.doc-text-button { padding: 2px 6px; border-radius: 4px; color: var(--primary-text); font-size: 0.75rem; font-weight: 600; }
+.doc-text-button:hover:not(:disabled) { background: var(--soft); }
+
+/* Tables: column headings, compact rows, tinted alternate rows. */
+.doc-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+.doc-table th { padding: 4px 6px; text-align: left; font-size: 0.75rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); white-space: nowrap; }
+.doc-table td { padding: 2px 6px; vertical-align: middle; }
+.doc-table tbody tr { border-bottom: 1px solid var(--border); }
+.doc-table--striped tbody tr:nth-child(even) > :is(td, th) { background: var(--soft); }
+.doc-table .doc-table-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A tinted strip: a formula with its total, or a notice. */
+.doc-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-4); padding: 6px 10px; border-radius: 7px; background: var(--soft); font-size: 0.8125rem; }
+.doc-strip-end { margin-left: auto; white-space: nowrap; }
+.doc-strip strong { font-variant-numeric: tabular-nums; }
+
+/* A summary card (How Food is totalled, How Drinks print). */
+.doc-summary { display: flex; flex-direction: column; gap: var(--space-1); padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 0.8125rem; min-width: 0; }
+.doc-summary-main { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.doc-summary h4 { font-size: 0.8125rem; font-weight: 700; }
+.doc-summary-lines { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.doc-summary-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
+.doc-summary-line > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.doc-summary-line--total { font-weight: 700; border-top: 1px solid var(--border); padding-top: var(--space-1); margin-top: 2px; }
+.doc-summary-note { color: var(--muted); font-size: 0.75rem; }
+.doc-summary-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+/* At the top of its section (no room for the rail): figures left, note right. */
+.doc-summary--inline { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: center; gap: var(--space-1) var(--space-4); padding: var(--space-2) 10px; }
+.doc-summary--inline .doc-summary-lines { flex-direction: row; flex-wrap: wrap; gap: 2px var(--space-4); }
+.doc-summary--inline .doc-summary-line { justify-content: flex-start; gap: 6px; }
+.doc-summary--inline .doc-summary-line--total { border-top: 0; padding-top: 0; margin-top: 0; }
+@media (max-width: 720px) { .doc-summary--inline { grid-template-columns: 1fr; } }

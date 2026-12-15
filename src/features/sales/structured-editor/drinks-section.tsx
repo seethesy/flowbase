@@ -8,12 +8,12 @@ import {
   type EventDrinksValue,
 } from "../../../../shared/drinks";
 import { formatCents } from "../../../../shared/proposal-pricing";
-import { drinksTotalCents, type DrinkPackageCopy } from "../../../../shared/structured-document";
+import type { DrinkPackageCopy, StructuredDocument } from "../../../../shared/structured-document";
 import { T, useCopy } from "../../../app/copy";
 import { Button } from "../../../components/shared";
 import { proposalsApi } from "../../../services/proposals";
 import { CustomDrinkPackageForm } from "../../events/event-drinks-custom";
-import { NumberInput, Price, PriceLock, SearchAdd, useCatalog, type PricedProps, type SearchOption } from "./priced-sections";
+import { NumberInput, Price, SearchAdd, useCatalog, type PricedProps, type SearchOption } from "./priced-sections";
 
 // FLOW-519: the structured editor's Drinks section. It reads and writes the
 // event's drinks (the Drinks card, FLOW-487): the packages picked from Settings
@@ -22,6 +22,8 @@ import { NumberInput, Price, PriceLock, SearchAdd, useCatalog, type PricedProps,
 // (POST …/structured/drinks); saving the version writes the event's drinks,
 // and the version keeps its own copy (document.drinks). Prices sit behind the
 // section's price lock; a package's price comes from the shared price function.
+// FLOW-843: the total and the lock sit at the card's top right; each package
+// is a card (name, type and price; the price formula; the drinks).
 
 const emptyDrinks: EventDrinksValue = { packages: [], extras: [], custom: [] };
 const CREATE = "create-custom";
@@ -39,8 +41,7 @@ function priceSummary(pricing: DrinkPricing): string {
   }
 }
 
-export function DrinksEditor({ context, document, editable, onChange, onError }: PricedProps) {
-  const [locked, setLocked] = useState(true);
+export function DrinksEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
   const [creating, setCreating] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const catalog = useCatalog(context.proposalId);
@@ -140,25 +141,21 @@ export function DrinksEditor({ context, document, editable, onChange, onError }:
     await sync({ ...value, custom: [...value.custom, pack] });
     setCreating(null);
   };
-  const total = drinksTotalCents(document.drinks);
-
   return (
     <div className="priced-section drinks-section">
-      <div className="priced-section-head">
-        <strong aria-label="Drinks total">{formatCents(total)}</strong>
-        <PriceLock locked={locked} onToggle={() => setLocked(!locked)} section="Drinks" />
-      </div>
-      <p className="muted"><T id="structured-editor.drinks.hint">One list for you. The client version splits it into Non-alcoholic drinks and Alcohol package by each package's type.</T></p>
-      {document.drinks.length === 0 && <p className="muted"><T id="structured-editor.drinks.none">No drink packages yet.</T></p>}
+      {document.drinks.length === 0
+        ? <p className="doc-card-hint"><T id="structured-editor.drinks.none">No drink packages yet.</T></p>
+        : <p className="doc-card-hint"><T id="structured-editor.drinks.hint">One list for you. The client version splits it into Non-alcoholic drinks and Alcohol package by each package's type.</T></p>}
+      {summaryInline && <DrinksSummary document={document} inline />}
       <ol className="drink-cards">
         {document.drinks.map((pack) => (
           <li key={pack.id} className="drink-card" aria-label={pack.name}>
             <div className="drink-card-head">
-              <strong>{pack.name}</strong>
+              <strong className="drink-card-name">{pack.name}</strong>
               <span className={`pill drink-type-tag ${pack.alcoholic ? "drink-type-alcoholic" : "drink-type-non-alcoholic"}`}>
                 {pack.alcoholic ? <T id="structured-editor.drinks.type.alcoholic">Alcoholic</T> : <T id="structured-editor.drinks.type.non-alcoholic">Non-alcoholic</T>}
               </span>
-              {pack.custom && <small className="muted"><T id="structured-editor.drinks.custom-label">Custom · this event</T></small>}
+              {pack.custom && <span className="pill doc-chip structured-kind-custom"><T id="structured-editor.drinks.custom-label">Custom · this event</T></span>}
               <span className="drink-card-price" aria-label={`${pack.name} price`}>{formatCents(pack.priceCents)}</span>
               <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${pack.name}`} disabled={!editable || syncing} onClick={() => removePackage(pack)}>
                 <X size={14} aria-hidden />
@@ -197,6 +194,31 @@ export function DrinksEditor({ context, document, editable, onChange, onError }:
         </div>
       )}
     </div>
+  );
+}
+
+// FLOW-843: how the Drinks section prints, beside the sections (or at the top
+// of Drinks when there is no room): the packages by type.
+export function DrinksSummary({ document, inline = false }: { document: StructuredDocument; inline?: boolean }) {
+  const line = (alcoholic: boolean) => document.drinks.filter((pack) => pack.alcoholic === alcoholic)
+    .map((pack) => `${pack.name} · ${formatCents(pack.priceCents)}`).join(", ") || "—";
+  return (
+    <aside className={`doc-summary${inline ? " doc-summary--inline" : ""}`} aria-label="How Drinks print">
+      <div className="doc-summary-main">
+        <h4><T id="structured-editor.summary.drinks.title">How Drinks print</T></h4>
+        <ul className="doc-summary-lines">
+          <li className="doc-summary-chips">
+            <span className="pill drink-type-non-alcoholic"><T id="structured-editor.summary.drinks.non-alcoholic">Non-alcoholic drinks</T></span>
+            <span>{line(false)}</span>
+          </li>
+          <li className="doc-summary-chips">
+            <span className="pill drink-type-alcoholic"><T id="structured-editor.summary.drinks.alcoholic">Alcohol package</T></span>
+            <span>{line(true)}</span>
+          </li>
+        </ul>
+      </div>
+      <p className="doc-summary-note"><T id="structured-editor.summary.drinks.note">Several packages of either type can be added. A custom package keeps only the drink names for this event.</T></p>
+    </aside>
   );
 }
 

@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "The proposal editor is shorter and calmer: soft section cards, one-line dish rows you can drag, and a strip with the per-guest price and the food total.", "area": "Documents", "keys": ["FLOW-843"] },
+  { "kind": "New", "text": "The proposal editor explains its totals in two cards, How Food is totalled and How Drinks print, beside the sections on wide screens.", "area": "Documents", "keys": ["FLOW-843"] }
+]
