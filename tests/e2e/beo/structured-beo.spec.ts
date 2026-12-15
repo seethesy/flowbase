@@ -621,7 +621,8 @@ test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal 
     await expect(lines.locator("input")).toHaveCount(0);
     for (const line of await lines.all()) {
       expect((await boxOf(line)).height, name).toBeLessThanOrEqual(26);
-      expect(await line.evaluate((element) => getComputedStyle(element).borderTopStyle), name).toBe("none");
+      // No border drawn (the reset gives every element a zero-width solid one).
+      expect(await line.evaluate((element) => getComputedStyle(element).borderTopWidth), name).toBe("0px");
     }
   }
   // The whole BEO document fits a budget well under the old card-in-card look.
