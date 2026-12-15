@@ -365,8 +365,9 @@ class Flow {
 
   // A heading, and a block kept with the next one, go to a new page with the
   // blocks they keep with when those don't fit in the space left but would
-  // fit on an empty page: the last of them whole if it can be, else its start
-  // (a paragraph's first lines, a table's heading rows and first row).
+  // fit on an empty page: with the start of the last one (a paragraph's
+  // first two lines, or all of a short one; a table whole when it fits on a
+  // page, as it moves whole anyway, else its heading rows and first row).
   private keepChain(blocks: DocBlock[], start: number) {
     let kept = 0;
     let last: DocBlock | undefined;
@@ -379,8 +380,8 @@ class Flow {
       }
       kept += this.measure(one);
     }
-    const whole = last ? this.measure(last) : 0;
-    const height = kept + (kept + whole <= this.room ? whole : last ? this.measure(last, true) : 0);
+    const whole = last?.kind === "table" ? this.measure(last) : Infinity;
+    const height = kept + (!last ? 0 : kept + whole <= this.room ? whole : this.measure(last, true));
     if (!this.fits(height) && this.y > this.box.top + 0.01 && height <= this.room) this.newPage();
   }
 
