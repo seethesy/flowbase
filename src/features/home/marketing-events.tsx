@@ -165,15 +165,19 @@ function VenueText({ row }: { row: MarketingEventRow }) {
   return row.address ? <span className="marketing-events__venue" title={row.address}>{row.address}</span> : <>—</>;
 }
 
-// An event as a phone card: the poster on the left, the name, its
-// date and time, then the venue and guests, and the status at the top right.
-// A tap anywhere opens the event, as the row does.
+// An event as a phone card: the poster on the left, the name with the
+// status at the top right, its date and time on one line, then the venue and
+// guests. The status shares the name's line, so the date and time have the
+// card's full width. A tap anywhere opens the event, as the row does.
 function EventCard({ row }: { row: MarketingEventRow }) {
   return (
     <>
       <PosterThumb row={row} />
       <span className="phone-card-main">
-        <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
+        <span className="marketing-events__card-head">
+          <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
+          <StatusPill status={row.status} internal={row.internal} />
+        </span>
         <span className="phone-card-meta"><span>{dateLabel(row.date)}</span><span>{timeRange(row)}</span></span>
         {(row.venue || row.address || row.guestCount !== null) && (
           <span className="phone-card-meta">
@@ -182,7 +186,6 @@ function EventCard({ row }: { row: MarketingEventRow }) {
           </span>
         )}
       </span>
-      <span className="marketing-events__card-status"><StatusPill status={row.status} internal={row.internal} /></span>
     </>
   );
 }
