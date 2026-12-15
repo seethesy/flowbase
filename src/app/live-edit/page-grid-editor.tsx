@@ -17,6 +17,7 @@ import {
   slotOf,
   type GridDoc,
   type GridResult,
+  type LineRef,
   type Slot,
   type Target,
 } from "../../../shared/page-grid";
@@ -61,7 +62,7 @@ import { ConditionalTag, ShowWhenEditor } from "./show-when-editor";
 import { BlockFoldConfigContext, BlockFoldContext } from "../../components/shared/card-fold";
 import { LayoutPanel } from "./layout-panel";
 import { blockSpacing } from "./inspector-controls";
-import { pageFillDefault } from "./grid-layout";
+import { blockFillDefault, useRecordColumns } from "./record-columns";
 import { StretchNote } from "./stretch-note";
 import { OrganizerCanvas, OrganizerGridTab, organizerGridLabel } from "./organizer-grid-panel";
 import { cardSourceKey } from "../../../shared/card-source";
@@ -589,7 +590,10 @@ export default function PageGridEditor({
   };
 
   // FLOW-534 Q2: Settings pages' cards don't fill their cell unless set to.
-  const fillDefault = pageFillDefault(layout.pageKey);
+  // FLOW-850: nor does a card in a column of a record page's own grid (a grid
+  // inside a card keeps the usual fill).
+  const recordColumns = useRecordColumns() && !nested;
+  const fillDefaultOf = (line: LineRef, grid = doc.grid) => blockFillDefault(layout.pageKey, recordColumns, grid, line);
   // FLOW-849: built-ins the saved layout never placed joined it on this read
   // (withCodeBlocks); each shows a "New" chip until the layout is saved.
   const savedBuiltins = layout.saved?.blocks.length
@@ -713,8 +717,8 @@ export default function PageGridEditor({
                   defaults: blockSpacing,
                   target: spacingTarget(block.id),
                 }}
-                fill={block.fill ?? fillDefault}
-                onFill={(fill) => patch(block.id, { fill: fill === fillDefault ? undefined : fill })}
+                fill={block.fill ?? fillDefaultOf(block)}
+                onFill={(fill) => patch(block.id, { fill: fill === fillDefaultOf(block) ? undefined : fill })}
                 locked={locked}
                 onLock={(on) => patch(block.id, { locked: on ? true : undefined })}
                 free={Boolean(block.free)}
@@ -991,7 +995,7 @@ export default function PageGridEditor({
       <PageDefaultsStyle pageKey={layout.pageKey} defaults={pageDefaults} />
       <FieldCardRegistry.Provider value={registerFieldCard}>
       <GridCanvas<LayoutBlock>
-        fillDefault={fillDefault}
+        fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
         folded={folds.folded}
         gridKey={gridKey}
         page={pageTools}
@@ -1024,13 +1028,13 @@ export default function PageGridEditor({
               className={`layout-block-frame ${styleClass(blockLook(block, pageDefaults), blockTextKind(block))} ${organizerClass(block)}${item.carried ? " is-carried" : ""}${hiddenFrom.length ? " is-hidden-from" : ""}`}
               data-hide-phone={block.hidePhone ? "true" : undefined}
               data-locked={block.locked ? "true" : undefined}
-              data-fill={(block.fill ?? fillDefault) ? undefined : "false"}
+              data-fill={(block.fill ?? fillDefaultOf(item.slot)) ? undefined : "false"}
               style={{ ...item.style, ...styleVars(blockLook(block, pageDefaults), blockTextKind(block)) }}
               data-block-id={block.id}
             >
               {insertLine?.id === block.id && <div className="layout-insert-line" style={{ top: insertLine.top }} aria-hidden="true" />}
               {/* FLOW-534: the empty space a row stretched this card by. */}
-              {!block.free && <StretchNote filling={block.fill ?? fillDefault} />}
+              {!block.free && <StretchNote filling={block.fill ?? fillDefaultOf(item.slot)} />}
               <span className="layout-block-tag" aria-hidden="true">
                 {name}
                 {block.locked && <span className="layout-locked-tag">Locked</span>}

@@ -123,12 +123,14 @@ test("a v4 block merged across two rows renders beside a stack of the two others
   expect(saved.layout.version).toBe(8);
   await expect(viewBlock(page, "events.detail", "event-notes")).toBeVisible();
   const [details, client, notes] = await Promise.all(["event-details", "client", "event-notes"].map((id) => boxOf(viewBlock(page, "events.detail", id))));
-  // Client above Notes on the right; Event details as tall as both together.
+  // Client above Notes on the right; the columns start level. FLOW-850 R6:
+  // Event details is as tall as its own content, the merged rows' 60% at
+  // least, not stretched to the bottom of Notes.
   expect(client.x).toBeGreaterThan(details.x + details.width);
   expect(Math.abs(client.x - notes.x)).toBeLessThanOrEqual(1);
   expect(notes.y).toBeGreaterThanOrEqual(client.y + client.height + GAP - 1);
   expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(details.y + details.height - (notes.y + notes.height))).toBeLessThanOrEqual(1);
+  expect(details.height).toBeGreaterThanOrEqual((await screenHeight(page)) * 0.6 - 1);
 });
 
 test("rows adding up to more than the screen make the page scroll; nothing is squeezed (FLOW-357 AC4)", async ({ page }) => {
@@ -263,7 +265,7 @@ test("a card grows past its row height to fit its rows and pushes the next row d
 
 // ---- FLOW-461: every card fills its whole cell ---------------------------------------
 
-test.describe("cards fill their whole cell (FLOW-461)", () => {
+test.describe("cards fill their cell, or keep their own height in a column (FLOW-461, FLOW-850)", () => {
   const PAGE = "events.detail";
   const card = (page: import("@playwright/test").Page, id: string) => viewBlock(page, PAGE, id).locator("section.panel").first();
   // Event details (many fields) beside Client (a couple of lines) in one 20% row.
@@ -276,27 +278,25 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  test("Client beside Event details is as tall as Event details, its card filling the cell (AC1)", async ({ page }) => {
+  test("Client beside Event details keeps its own height, level with it at the top (FLOW-850 R6)", async ({ page }) => {
     await seed(page, sideBySide(), `/#/events/${fallGala().id}`, PAGE);
     await expect(card(page, "client")).toBeVisible();
     await settled(viewBlock(page, PAGE, "event-details"));
+    const screen = await screenHeight(page);
     const y = await rowOf(page, PAGE, "client");
-    // The event's cards finish loading after the Client card shows; measure
-    // once the row and the Client block agree (a real gap still fails here).
-    await expect.poll(async () => {
-      const grid = await measure(viewGrid(page, PAGE));
-      return Math.abs((await boxOf(viewBlock(page, PAGE, "client"))).height - grid.rows[y]);
-    }).toBeLessThanOrEqual(1);
-    const m = await measure(viewGrid(page, PAGE));
-    const details = await boxOf(viewBlock(page, PAGE, "event-details"));
-    const client = await boxOf(viewBlock(page, PAGE, "client"));
-    // The row grew to Event details; Client stretched with it.
-    expect(m.rows[y]).toBeGreaterThan(900 * 0.2);
-    expectFills(client, cellBox(m, { x: 1, y, w: 1 }), "client block");
-    expect(Math.abs(client.height - details.height)).toBeLessThanOrEqual(1);
-    // The card inside (background, border, corners) covers the whole cell.
-    const panel = await boxOf(card(page, "client"));
-    expect(Math.abs(panel.height - client.height)).toBeLessThanOrEqual(2);
+    // A card in a column is as tall as its own content, the row's 20% at
+    // least; the space under it is page background. The event's cards finish
+    // loading after the Client card shows; measure the grid and Client together.
+    await expect(async () => {
+      const m = await measure(viewGrid(page, PAGE));
+      const client = await boxOf(viewBlock(page, PAGE, "client"));
+      const details = await boxOf(viewBlock(page, PAGE, "event-details"));
+      expect(m.rows[y]).toBeGreaterThan(900 * 0.2);
+      expect(client.height).toBeLessThan(details.height - 20);
+      expect(client.height).toBeGreaterThanOrEqual(screen * 0.2 - 1);
+      expect(Math.abs(client.y - details.y)).toBeLessThanOrEqual(1);
+      expectInCell(client, cellBox(m, { x: 1, y, w: 1 }), "client", screen * 0.2);
+    }).toPass({ timeout: 10_000 });
   });
 
   test("a card with little content in a 40% row fills the whole 40% (AC2)", async ({ page }) => {
@@ -323,21 +323,27 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
       for (const height of line.boxes) expect(Math.abs(height - line.height), `card row ${index + 1}`).toBeLessThanOrEqual(1);
   });
 
-  test("with Fill the whole space off, Client keeps its own height (AC4)", async ({ page }) => {
-    await seed(page, sideBySide({ fill: false }), `/#/events/${fallGala().id}`, PAGE);
+  test("with Fill the whole space on, Client is as tall as Event details, its card filling the cell (AC1, AC4)", async ({ page }) => {
+    await seed(page, sideBySide({ fill: true }), `/#/events/${fallGala().id}`, PAGE);
     await expect(card(page, "client")).toBeVisible();
     await settled(viewBlock(page, PAGE, "event-details"));
-    const screen = await screenHeight(page);
     const y = await rowOf(page, PAGE, "client");
-    // The event's cards finish loading after the Client card shows and the
-    // page above can still move; measure the grid and Client together.
-    await expect(async () => {
-      const m = await measure(viewGrid(page, PAGE));
-      const client = await boxOf(viewBlock(page, PAGE, "client"));
-      const details = await boxOf(viewBlock(page, PAGE, "event-details"));
-      expect(client.height).toBeLessThan(details.height - 20);
-      expectInCell(client, cellBox(m, { x: 1, y, w: 1 }), "client", screen * 0.2);
-    }).toPass({ timeout: 10_000 });
+    // The event's cards finish loading after the Client card shows; measure
+    // once the row and the Client block agree (a real gap still fails here).
+    await expect.poll(async () => {
+      const grid = await measure(viewGrid(page, PAGE));
+      return Math.abs((await boxOf(viewBlock(page, PAGE, "client"))).height - grid.rows[y]);
+    }).toBeLessThanOrEqual(1);
+    const m = await measure(viewGrid(page, PAGE));
+    const details = await boxOf(viewBlock(page, PAGE, "event-details"));
+    const client = await boxOf(viewBlock(page, PAGE, "client"));
+    // The row grew to Event details; Client stretched with it.
+    expect(m.rows[y]).toBeGreaterThan(900 * 0.2);
+    expectFills(client, cellBox(m, { x: 1, y, w: 1 }), "client block");
+    expect(Math.abs(client.height - details.height)).toBeLessThanOrEqual(1);
+    // The card inside (background, border, corners) covers the whole cell.
+    const panel = await boxOf(card(page, "client"));
+    expect(Math.abs(panel.height - client.height)).toBeLessThanOrEqual(2);
   });
 
   test("folding one card leaves its neighbour full height and shows only the folded header (AC5)", async ({ page }) => {

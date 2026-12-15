@@ -1,11 +1,15 @@
 /* Option A record pages (FLOW-601, FLOW-607): At a glance across the top, a
-   wide column and a 320px rail, the last card in each column stretched to the
-   bottom. Saved Admin arrangements use their own grid. */
+   wide column and a 320px rail. Saved Admin arrangements use their own grid.
+   FLOW-850: either way the columns start level and each card in them is as
+   tall as its content (its line's set height at least, RecordColumns); the
+   space under the shorter column is page background. A column's stack keeps
+   its sub-rows at their own heights instead of sharing the row's (the page's
+   own grid only: a grid inside a card keeps sharing). */
 .record-page-layout { container-type: inline-size; }
+.record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .grid-stack { align-content: start; }
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) 320px !important; }
 .record-default-layout .page-grid > .grid-row > .grid-stack { display: flex; flex-direction: column; }
 .record-default-layout .page-grid > .grid-row > .grid-stack > .grid-subrow { flex: 0 0 auto; }
-.record-default-layout .page-grid > .grid-row > .grid-stack > .grid-subrow:last-child { flex: 1 0 auto; }
 /* FLOW-761: in the editor, such a row's column guides (its % labels and the
    divider) sit on the columns as drawn, the rail's 320px and the 12px gap
    (GRID_GAP), not on its saved shares, so no guide line crosses a card. */

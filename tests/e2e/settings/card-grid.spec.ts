@@ -76,7 +76,7 @@ async function seedLead(page: Page, doc: unknown, overrides = {}) {
 }
 
 for (const width of [1280, 1920])
-  test(`a card fills its row, and boxes never overlap, clip or sit under controls at ${width}px (FLOW-461 AC1, FLOW-389 AC2–AC4, FLOW-390 AC2, AC3)`, async ({ page }) => {
+  test(`a card keeps its own height in a column, and boxes never overlap, clip or sit under controls at ${width}px (FLOW-850 R6, FLOW-389 AC2–AC4, FLOW-390 AC2, AC3)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await seedLead(page, sideBySide(v3Boxes));
 
@@ -85,11 +85,12 @@ for (const width of [1280, 1920])
     const viewBoxes = card.locator("[data-box-id]");
     await expect(viewBoxes).toHaveCount(v3Boxes.length);
 
-    // FLOW-461: Notes is as tall as Event details beside it, measured at
-    // one moment.
+    // FLOW-850 R6: Notes beside Event details keeps its own height (at least
+    // the row's), level with Event details at the top, measured at one moment.
     const facts = viewBlock(page, LEAD_KEY, "event-details");
     const notes = viewBlock(page, LEAD_KEY, "event-notes");
-    await expect.poll(async () => Math.abs((await notes.evaluate((e) => e.getBoundingClientRect().height)) - (await facts.evaluate((e) => e.getBoundingClientRect().height)))).toBeLessThanOrEqual(1);
+    await expect.poll(async () => (await facts.evaluate((e) => e.getBoundingClientRect().height)) - (await notes.evaluate((e) => e.getBoundingClientRect().height))).toBeGreaterThan(20);
+    expect(Math.abs((await boxOf(notes)).y - (await boxOf(facts)).y)).toBeLessThanOrEqual(1);
     expect((await boxOf(notes)).height).toBeGreaterThanOrEqual((await screenHeight(page)) * 0.1 - 1);
 
     // View mode: every converted box shows, none overlaps, no value is cut off.

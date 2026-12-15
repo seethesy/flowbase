@@ -166,7 +166,9 @@ test("a cell split into a stack of two holds two cards beside one tall card (AC3
   expect(client.x).toBeGreaterThan(details.x + details.width);
   expect(Math.abs(notes.x - client.x)).toBeLessThanOrEqual(1);
   expect(notes.y).toBeGreaterThanOrEqual(client.y + client.height + GAP - 1);
-  expect(Math.abs(details.y + details.height - (notes.y + notes.height))).toBeLessThanOrEqual(1);
+  // FLOW-850 R6: the columns start level; each card is as tall as its own
+  // content, not stretched to the other column's bottom.
+  expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
 });
 
 test("Show grid lines off hides the guides but keeps the selection outline; both toggles last for the session (AC4, FLOW-536)", async ({ page }) => {

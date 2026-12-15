@@ -219,7 +219,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   included: phones keep every row's arrangement, FLOW-320), each row
   `minmax(<px>, auto)`, so it grows to fit its tallest element (FLOW-368) and
   pushes the rows below down. A stack's sub-rows share the row's height.
-- **Fill** (FLOW-461, FLOW-594): every element stretches to its cell and the
+- **Fill**: every element stretches to its cell and the
   card inside fills it, so backgrounds, borders and corners cover the cell;
   content stays at the top. A wrapper with no look of its own (a plain `<div>`
   or `<form>`, a region around a card, the event page's section wrapper)
@@ -228,11 +228,16 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   `.layout-card-empty`) centers in the space. A row too tall for its content
   is fixed with Fit content, never by shrinking organizers. "Fill the whole space" off (`fill: false`) keeps the element its
   own height, at least its row's. On `settings.*` pages cards don't fill
-  unless set to (`pageFillDefault`, FLOW-534). In the editor the space a row
+  unless set to (`pageFillDefault`), and on a record page neither
+  does a card in a column of the page's own grid (in a stack, or in a row of
+  two or more cells or merged areas: `blockFillDefault` in
+  `record-columns.ts`, `inColumn` in `shared/page-grid.ts`; a grid inside a
+  card keeps the usual fill), so a short card keeps its own height beside a
+  tall one. In the editor the space a row
   stretched a card by is labelled "Stretched to match row"
   (`stretch-note.tsx`): measured against what the card shows (a selected
   organizer's inner grid, else its body) and again whenever that changes, so
-  the band only fills empty space under the content (FLOW-761).
+  the band only fills empty space under the content.
 - **Absent elements** (a role that can't see it, another tab, a condition): a
   row, column or stack row holding only absent elements collapses (FLOW-320
   A3); otherwise the cell stays empty so neighbours stay put. "Hide on phone"
@@ -264,18 +269,25 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
 - **Record pages** (FLOW-358): the record heading and tab bar stay above and
   the grid spans the content area's full width (`.detail-grid`). Their toolbar
   says the layout applies to every record of that type.
-- **Option A record pages** (FLOW-601 for the event; FLOW-607 for client,
-  venue, vendor, inventory item, recipe, SOP, order list and note; FLOW-608
-  staff; FLOW-609 task; FLOW-610 invoice): the page's code default is
+- **Option A record pages** (the event, client, venue, vendor, inventory
+  item, recipe, SOP, order list, note, staff, task and invoice pages): the page's code default is
   `PageGrid` `columns` with At a glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
   rail (`weights: [2, 1]`). `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
-  as `minmax(0, 1fr) 320px`, the last card in each column stretches to the
-  column's foot, and below 680 px of content width the rail drops under the
-  wide column; in the editor the row's column guides sit on those drawn
-  columns (FLOW-761, `record-page.css`). A saved layout keeps its own grid. Which card sits in which
-  column is in each page's notes (`docs/features/`).
+  as `minmax(0, 1fr) 320px`, and below 680 px of content width the rail
+  drops under the wide column; in the editor the row's column guides sit on
+  those drawn columns (`record-page.css`). A saved layout keeps its own grid.
+  With or without one, the columns start level and each card in them is as
+  tall as its own content, at least its line's height (its code height, or
+  the height an Admin set), and is not stretched to the other column: a
+  column's stack keeps its sub-rows at their own heights
+  (`align-content: start`) and the space under the shorter column is page
+  background. "Fill the whole space" on still stretches a card. In the code
+  default a row of columns is as tall as its tallest lone card's code height
+  (a column of one card), or the tallest stacked column's total when every
+  column is stacked (`codeColumnsGrid`). Which card sits in which column is
+  in each page's notes (`docs/features/`).
 - **At a glance** (FLOW-600, FLOW-607 to 610): a row of tiles (section
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has

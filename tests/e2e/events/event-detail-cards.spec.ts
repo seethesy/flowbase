@@ -1,7 +1,9 @@
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
-import { boxOf, edit, eventColumnsDoc, namedBlock, putLayout, save, viewBlock, viewGrid } from "../settings/page-grid-helpers";
+import { boxOf, edit, editBlock, eventColumnsDoc, namedBlock, px, putLayout, save, viewBlock, viewGrid } from "../settings/page-grid-helpers";
+import { cancelEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
 
 // FLOW-429: Event details, Notes and the Venue are three cards,
 // each its own block: placed, folded and saved on its own.
@@ -148,4 +150,58 @@ test("FLOW-849 AC1, AC2: a new card joins a saved two-column layout last in the 
     expect(Math.abs(after[id].x - box.x), `${id} x`).toBeLessThanOrEqual(1);
     expect(Math.abs(after[id].y - box.y), `${id} y`).toBeLessThanOrEqual(1);
   }
+});
+
+// FLOW-850 R6: on a record page a card in a column is as tall as its own
+// content, its line's set height at least, and isn't stretched to match the
+// other column; the columns start level. With or without a saved layout.
+// The top of each column's first card, at one moment.
+const columnTops = (page: import("@playwright/test").Page) =>
+  viewGrid(page, KEY).evaluate((grid) =>
+    [...grid.querySelectorAll(":scope > .grid-line > .grid-stack")].map((stack) => stack.querySelector("[data-block-id]")!.getBoundingClientRect().y));
+
+test("FLOW-850 AC3: with no saved layout Payments is as tall as its content, and the columns start level", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await settled(page);
+  const payments = viewBlock(page, KEY, "payments");
+  await expect(payments.getByText("No payments recorded.")).toBeVisible();
+  // The other cards finish loading after Payments shows; measure together.
+  await expect(async () => {
+    const tops = await columnTops(page);
+    expect(tops).toHaveLength(2);
+    expect(Math.abs(tops[0] - tops[1])).toBeLessThanOrEqual(1);
+    expect((await boxOf(payments)).height).toBeLessThanOrEqual(320);
+  }).toPass({ timeout: 10_000 });
+  // The card itself, not only its block, stops under its content.
+  expect((await boxOf(card(page, "Payments"))).height).toBeLessThanOrEqual(320);
+});
+
+test("FLOW-850 AC7: a height set by hand in a saved layout is kept; the editor at 1280×800 isn't crowded", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  // The page saved in its two columns, Payments' line set to 50% (450 px),
+  // taller than its content.
+  expect((await putLayout(page, KEY, eventColumnsDoc({ heights: { payments: 5000 } }))).status).toBe(200);
+  await page.reload();
+  await settled(page);
+  const payments = viewBlock(page, KEY, "payments");
+  await expect(payments.getByText("No payments recorded.")).toBeVisible();
+  await expect(async () => {
+    const tops = await columnTops(page);
+    expect(tops).toHaveLength(2);
+    expect(Math.abs(tops[0] - tops[1])).toBeLessThanOrEqual(1);
+    // Payments keeps the height set for it, its card covering the whole line.
+    const block = await boxOf(payments);
+    expect(block.height).toBeGreaterThanOrEqual(px(5000) - 1);
+    expect(Math.abs((await boxOf(card(page, "Payments"))).height - block.height)).toBeLessThanOrEqual(2);
+  }).toPass({ timeout: 10_000 });
+  // The editor open on the same page: nothing in the Payments frame is crowded.
+  await edit(page);
+  const frame = editBlock(page, KEY, "payments");
+  await expect(frame).toBeVisible();
+  await expectNoCrowding(frame);
+  await cancelEditing(page);
 });

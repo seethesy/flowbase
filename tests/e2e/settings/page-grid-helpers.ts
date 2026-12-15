@@ -40,7 +40,9 @@ export const stacked = (id: string, y: number, at: number, sub: number, x = 0, w
 // the editor's Hide leaves them).
 export const eventLeftColumn = ["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"];
 export const eventRightColumn = ["client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"];
-export function eventColumnsDoc({ leave = [], hide = [] }: { leave?: string[]; hide?: string[] } = {}): LayoutDocV5 {
+// `heights`: a card's sub-row height set by hand, in basis points of the
+// 900 px screen (the left column's default is 2000, the right's 1500).
+export function eventColumnsDoc({ leave = [], hide = [], heights = {} }: { leave?: string[]; hide?: string[]; heights?: Record<string, number> } = {}): LayoutDocV5 {
   const left = eventLeftColumn.filter((id) => !leave.includes(id) && !hide.includes(id));
   const right = eventRightColumn.filter((id) => !leave.includes(id) && !hide.includes(id));
   const blocks = [
@@ -52,8 +54,8 @@ export function eventColumnsDoc({ leave = [], hide = [] }: { leave?: string[]; h
   return rowsDoc([
     row([10000], 1000),
     row([6667, 3333], 9000, { stacks: [
-      { x: 0, w: 1, rows: left.map(() => stackRow([10000], 2000)) },
-      { x: 1, w: 1, rows: right.map(() => stackRow([10000], 1500)) },
+      { x: 0, w: 1, rows: left.map((id) => stackRow([10000], heights[id] ?? 2000)) },
+      { x: 1, w: 1, rows: right.map((id) => stackRow([10000], heights[id] ?? 1500)) },
     ] }),
   ], blocks);
 }

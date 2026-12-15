@@ -361,7 +361,12 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: { above?: string[];
   if (!columns.length) return codeDefaultGrid(builtins);
   const heightOf = (id: string) => codeRow(builtins.find((block) => block.id === id)!.h);
   const cols = apportion(spec.columns.flatMap((ids, index) => ids.some(has) ? [spec.weights?.[index] ?? 1] : []), SHARE_TOTAL);
-  const height = clampRow(Math.max(...columns.map((ids) => sum(ids.map(heightOf)))));
+  // A column of one block is a plain cell, the row's height its minimum; a
+  // stacked column sizes itself from its sub-rows. FLOW-850: so a lone block
+  // isn't held to a stacked column's total, the row is the tallest lone
+  // block's code height; with none, the tallest column's total.
+  const lone = columns.filter((ids) => ids.length === 1).map((ids) => heightOf(ids[0]));
+  const height = clampRow(lone.length ? Math.max(...lone) : Math.max(...columns.map((ids) => sum(ids.map(heightOf)))));
   // Full-width rows above the columns (FLOW-613), then the columns' row.
   const rows: GridRow[] = above.map((id) => newRow([SHARE_TOTAL], heightOf(id)));
   const blocks: LayoutBlock[] = above.map((id, y): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }));
@@ -390,7 +395,7 @@ const trivialGrid = (grid: PageGridSpec) =>
   grid.rows.length === 1 && grid.rows[0].cols.length === 1 && !grid.rows[0].merges.length && !grid.rows[0].stacks.length;
 
 // The cells and merged areas of a row, left to right; a stack fills one.
-function rowSpans(row: GridRow): Span[] {
+export function rowSpans(row: GridRow): Span[] {
   const spans: Span[] = [];
   for (let x = 0; x < row.cols.length; ) {
     const merge = row.merges.find((m) => covers(m, x));
@@ -399,6 +404,11 @@ function rowSpans(row: GridRow): Span[] {
   }
   return spans;
 }
+
+// FLOW-850: an element on this line sits in a column: in a stack's sub-row,
+// or in a row of two or more cells or merged areas.
+export const inColumn = (grid: PageGridSpec, ref: LineRef) =>
+  inStack(ref) || (grid.rows[ref.y] ? rowSpans(grid.rows[ref.y]).length > 1 : false);
 
 const replaceRow = (doc: LayoutDoc, y: number, row: GridRow, blocks: LayoutBlock[]): LayoutDoc =>
   ({ ...doc, grid: { rows: doc.grid.rows.map((each, k) => (k === y ? row : each)) }, blocks });
