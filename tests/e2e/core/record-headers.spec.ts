@@ -94,12 +94,13 @@ test("AC2: a recipe page shows only More, which lists Kitchen card then Archive;
   await expect(header(page).getByRole("link", { name: "Kitchen card" })).toHaveCount(0);
 });
 
-test("AC3: a staff member page shows the status beside the name and More, which lists Message then Deactivate", async ({ page }) => {
+// FLOW-830: the staff member page has the page-wide Edit before More.
+test("AC3: a staff member page shows the status beside the name, Edit and More, which lists Message then Deactivate", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await open(page, `/#/staff/${member.id}`);
   await expect(header(page).locator(".record-title-line").getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
   await expect(header(page).getByRole("button", { name: "Message", exact: true })).toHaveCount(0);
-  await expectHeader(page, { title: member.name, ids: ["record-header.more"], items: ["Message", "Deactivate"] });
+  await expectHeader(page, { title: member.name, ids: ["staff.detail.edit", "record-header.more"], items: ["Message", "Deactivate"] });
 });
 
 // AC9: More keeps each action's own permission check: someone who doesn't
@@ -147,11 +148,13 @@ test("AC6: an influencer page shows the star, Edit and More, which lists Email t
   await expectHeader(page, { title: "Synthetic Sunny Eats", ids: ["influencer-page.edit", "record-header.more"], items: ["Email", "Archive"] });
 });
 
-test("AC8: an SOP page shows no header buttons", async ({ page }) => {
+// FLOW-830: the SOP page's one header button is its page-wide Edit; it has
+// nothing for More.
+test("AC8: an SOP page shows only Edit", async ({ page }) => {
   const doc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Wipe every station before close." }] }] };
   const sop = await browserDb((db) => createSop(db, admin, sopInputSchema.parse({ title: "Synthetic closing procedure", category: "Kitchen", content: doc })));
   await open(page, `/#/sops/${sop.id}`);
-  await expectHeader(page, { title: "Synthetic closing procedure", ids: [], items: [] });
+  await expectHeader(page, { title: "Synthetic closing procedure", ids: ["sops.detail.edit"], items: [] });
 });
 
 // AC7, the kitchen event menu, is checked in kitchen/kitchen-event-menu.spec.ts.
