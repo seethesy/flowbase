@@ -135,3 +135,13 @@ it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "GET", 200)).toBe(appearanceSchema);
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
+
+// FLOW-832: the order list page's Add items answers with the lines to add.
+it("maps the order list responses to their shared contracts", async () => {
+  const { orderLineSchema, orderListSchema } = await import("../../shared/order-lists");
+  const listId = "e8320000-0000-4000-8000-000000000001";
+  expect(responseSchema("/api/order-lists/suggested-lines", "POST", 200)).toEqual(orderLineSchema.array());
+  expect(responseSchema(`/api/order-lists/${listId}`, "PUT", 200)).toBe(orderListSchema);
+  expect(responseSchema("/api/order-lists/draft/lines", "POST", 200)).toBe(orderListSchema);
+  expect(responseSchema("/api/order-lists", "GET", 200)).toEqual(orderListSchema.array());
+});

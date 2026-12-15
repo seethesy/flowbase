@@ -13,8 +13,10 @@
 .invoice-lines td.numeric input, .invoice-adjustments td.numeric input { max-width: 120px; text-align: right; }
 .invoice-line-description { white-space: pre-wrap; }
 .invoice-lines tfoot th, .invoice-adjustments tfoot th, .invoice-payments tfoot th { text-align: left; }
-.invoice-edit-actions { align-items: center; }
-.invoice-edit-actions small { margin-right: auto; color: var(--muted); }
+/* FLOW-833: in the page's Edit, the PDF note under Line items and Payment
+   instructions as wide as its card. */
+.invoice-pdf-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.invoice-payment-input { width: 100%; }
 .invoice-payment-text { margin: 0; white-space: pre-wrap; }
 .invoice-client { margin: 0 0 12px; }
 .invoice-client-contact { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

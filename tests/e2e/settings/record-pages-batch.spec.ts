@@ -178,7 +178,8 @@ test("FLOW-607: the order list page has a glance, approval and history", async (
       createdBy: signedInUser.id, updatedBy: signedInUser.id }).returning();
     return list.id;
   });
-  await openRecord(page, `/#/inventory/orders/${listId}`, /^Order list/);
+  // FLOW-832: a draft list has the page-wide Edit.
+  await openRecord(page, `/#/inventory/orders/${listId}`, /^Order list/, { pageEdit: true });
   for (const key of ["status", "dates", "lines", "vendors"]) await expect(glance(page).locator(`[data-glance="${key}"]`)).toBeVisible();
   for (const id of ["vendors", "approval", "history"]) await expect(block(page, id)).toBeVisible();
   await expectRoomyWhileEditing(page);
@@ -215,12 +216,12 @@ test("FLOW-608: the staff page has Status, Edit and More in the header, a glance
 const seedTask = (input: TaskInput) =>
   browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [signedInUser.id], ...input })));
 
-test("FLOW-609: the task page's glance, removed fields, status bubble and Details card edit (AC1-AC4)", async ({ page }) => {
+test("FLOW-609: the task page's glance, removed fields, status bubble and Details in the page's Edit (AC1-AC4)", async ({ page }) => {
   const worker = seedUsers.find((user) => user.role === "staff")!;
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const dueAt = businessTimeToUtc(addLocalDays(utcToBusinessTime(new Date()).date, 3), "17:00").toISOString();
   const taskId = await seedTask({ title: "Synthetic linen count", status: "in_progress", dueAt, assigneeIds: [worker.id], eventId: fallGala().id });
-  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic linen count");
+  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic linen count", { pageEdit: true });
 
   // AC1: Status, Due, Assigned to, Event and Managers; status as its bubble.
   await expectGlance(page, ["status", "dueAt", "assignees", "eventTitle", "overseer"]);
@@ -242,16 +243,15 @@ test("FLOW-609: the task page's glance, removed fields, status bubble and Detail
   for (const label of ["Status", "Due", "Assigned to", "Managers", "Event"])
     await expect(details.locator("dt", { hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
 
-  // AC4: Details' Edit turns only Details into a form; Save stores it.
-  const form = details.locator('form[aria-label="Edit details"]');
-  await expect(editButton(block(page, "notes"))).toBeVisible();
-  await editButton(details).click();
-  await expect(form).toBeVisible();
-  await expect(editButton(block(page, "notes"))).toHaveCount(0);
+  // AC4 (FLOW-832 since): the header's Edit turns Details and Notes into
+  // inputs at once (no card has its own Edit); Save changes stores them.
+  for (const card of ["details", "notes"]) await expect(editButton(block(page, card))).toHaveCount(0);
+  await editRecord(page, "tasks.detail");
+  await expect(details.getByRole("combobox", { name: "Assigned to", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Task notes" })).toBeVisible();
+  await heading(page).getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
+  await saveRecord(page, "tasks.detail");
   await expect(page.getByRole("textbox", { name: "Task notes" })).toHaveCount(0);
-  await form.getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
-  await details.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(form).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.tasks).where(eq(s.tasks.id, taskId)))[0].title)).toBe("Synthetic linen recount");
   await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Synthetic linen recount");
@@ -260,7 +260,7 @@ test("FLOW-609: the task page's glance, removed fields, status bubble and Detail
 
 test("FLOW-609 AC5: Pick up assigns an unassigned task and logs it in Assignment history", async ({ page }) => {
   const taskId = await seedTask({ title: "Synthetic ice delivery" });
-  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic ice delivery");
+  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic ice delivery", { pageEdit: true });
   const history = block(page, "assignments");
   await expect(history).toContainText("Nobody has been assigned yet.");
   await heading(page).getByRole("button", { name: "Pick up Synthetic ice delivery", exact: true }).click();
@@ -289,7 +289,7 @@ const tile = (page: Page, key: string) => glance(page).locator(`[data-glance="${
 
 test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavailable", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
   // The status beside the number; View PDF and Send under More.
   await expect(heading(page).locator(".record-title-line .status-pill")).toHaveText("Pending");
@@ -314,22 +314,22 @@ test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavaila
   await expectRoomyWhileEditing(page);
 });
 
-test("FLOW-610 AC2: Line items' Edit adds a line; Save updates the figures and stores it", async ({ page }) => {
+test("FLOW-610 AC2: the page-wide Edit adds a line; Save changes updates the figures and stores it", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const lines = block(page, "document");
-  await expect(editButton(block(page, "adjustments"))).toBeVisible();
-  await editButton(lines).click();
-  await expect(lines.locator('form[aria-label="Edit line items"]')).toBeVisible();
+  for (const card of ["document", "adjustments", "payment-instructions"]) await expect(editButton(block(page, card))).toHaveCount(0);
+  await expect(lines.getByRole("button", { name: "Add line" })).toHaveCount(0);
+  // FLOW-833: the header's Edit makes all three cards editable together.
+  await editRecord(page, "sales.invoice");
   await expect(lines).toContainText("The stored PDF refreshes after saving.");
-  for (const other of ["adjustments", "payment-instructions"]) await expect(editButton(block(page, other))).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toBeVisible();
   await lines.getByRole("button", { name: "Add line" }).click();
   await lines.getByRole("textbox", { name: "Description", exact: true }).last().fill("Synthetic dessert table");
   await lines.getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("250");
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
-  await lines.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(lines.locator('form[aria-label="Edit line items"]')).toHaveCount(0);
+  await saveRecord(page, "sales.invoice");
+  await expect(lines.getByRole("textbox", { name: "Description", exact: true })).toHaveCount(0);
   await expect(lines.getByRole("cell", { name: "Synthetic dessert table" })).toBeVisible();
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
   await expect(figure(page, "total")).toHaveText("$1,250.00");
@@ -345,7 +345,7 @@ test("FLOW-610 AC2: Line items' Edit adds a line; Save updates the figures and s
 
 test("FLOW-610 AC4: Mark paid records a payment in Payments recorded and History", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   await expect(figure(page, "balance")).toHaveText("$1,000.00");
   await heading(page).getByRole("button", { name: "Mark paid" }).click();
   const dialog = page.getByRole("dialog");

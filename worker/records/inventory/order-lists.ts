@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { estimatedTotalCents, isDeletableList, isPlaced, suggestOrderLines, type OrderCandidate, type OrderLine, type OrderList,
+import { estimatedTotalCents, isDeletableList, isPlaced, mergeOrderLines, suggestOrderLines, type OrderCandidate, type OrderLine, type OrderList,
   type ReceiveInput, type RecordOrderInput, type VendorOrder } from "../../../shared/order-lists";
 import type { Unit } from "../../../shared/units";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -133,13 +133,23 @@ export async function addToDraftOrderList(db: Db, actor: Actor, itemIds: string[
         createdBy: actor.userId, updatedBy: actor.userId }).returning({ id: orderLists.id });
       return row.id;
     }
-    const replaced = new Set(added.map((line) => line.itemId));
-    const lines = [...draft.lines.filter((line) => !replaced.has(line.itemId)), ...added];
+    const lines = mergeOrderLines(draft.lines, added);
     await tx.update(orderLists).set({ lines, updatedBy: actor.userId, updatedAt: new Date() })
       .where(eq(orderLists.id, draft.id));
     return draft.id;
   });
   return getOrderList(db, actor, id);
+}
+
+// The order list page's Add items in Edit (FLOW-832): the lines the selected
+// items would add (what each needs to get back to par, as Add to order list
+// works it out), saved with the rest of the page's Save changes.
+export async function suggestedOrderLines(db: DbLike, actor: Actor, itemIds: string[]) {
+  requireEditor(actor);
+  const today = utcToBusinessTime(new Date()).date;
+  const lines = await suggestOrderList(db, today, today, itemIds, { atPar: true });
+  if (!lines.length) throw new ApiError(409, "NOTHING_TO_ORDER", "Nothing selected needs reordering.");
+  return lines;
 }
 
 export async function listOrderLists(db: DbLike, actor: Actor) {

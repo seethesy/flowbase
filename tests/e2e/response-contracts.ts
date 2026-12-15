@@ -143,7 +143,7 @@ import {
   googleEventsSchema,
 } from "../../shared/google-calendar";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
-import { orderListSchema } from "../../shared/order-lists";
+import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -558,8 +558,9 @@ export function responseSchema(
   // a line's Who, Progress and Notes (FLOW-404).
   if (resource === "kitchen")
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
+  // FLOW-832: Add items in the page's Edit answers with the lines to add.
   if (resource === "order-lists")
-    return !id && method === "GET" ? orderListSchema.array() : orderListSchema;
+    return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
   // Shared Marketing notes (FLOW-341 A2); FLOW-853: the list of those with text.
   if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
   // Marketing's social links (FLOW-780) and Canva designs (FLOW-781).

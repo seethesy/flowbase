@@ -135,6 +135,27 @@ it("adds items onto the named draft list, and refuses a list that isn't a draft"
   expect((await refused.json()).error.code).toBe("ORDER_LIST_NOT_DRAFT");
 });
 
+// FLOW-832: the order list page's Add items, in the page's Edit, gets the
+// lines to add without saving them; Save changes saves them with the rest.
+it("answers the lines Add items would add, without changing any list", async () => {
+  const list = await (await lead.call("POST", "/api/order-lists", { from: "2026-12-01", to: "2026-12-07" })).json();
+  expect(list.lines).toEqual([]);
+  const [wine] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Wine", unit: "each" });
+  await db.insert(schema.inventoryConsumableDetails).values({ itemId: wine.id,
+    purchaseUnit: "case", packCount: 12, parLevel: 24 });
+  const [stocked] = await insertItems(db, { kind: "consumable", subtype: "supply", name: "Napkins", unit: "each" });
+  await db.insert(schema.inventoryConsumableDetails).values({ itemId: stocked.id, purchaseUnit: "each", parLevel: null });
+  const suggest = (who: typeof lead, itemIds: string[]) => who.call("POST", "/api/order-lists/suggested-lines", { itemIds });
+  expect((await suggest(staff, [wine.id])).status).toBe(403);
+  const nothing = await suggest(lead, [stocked.id]);
+  expect(nothing.status).toBe(409);
+  expect((await nothing.json()).error.code).toBe("NOTHING_TO_ORDER");
+  const suggested = await suggest(lead, [wine.id, stocked.id]);
+  expect(suggested.status).toBe(200);
+  expect(await suggested.json()).toMatchObject([{ itemId: wine.id, itemName: "Wine", purchaseUnit: "case", quantity: 2 }]);
+  expect((await (await lead.call("GET", `/api/order-lists/${list.id}`)).json()).lines).toEqual([]);
+});
+
 // FLOW-300: the Purchasing tab's Notes, Est. total and Created by, and which
 // lists can be deleted.
 it("saves a list's notes, sums its estimated cost and names its creator (FLOW-300 AC1)", async () => {

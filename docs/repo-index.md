@@ -34,11 +34,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### home
 
-- `src/features/home/`: changelog-data, collector-health, content-library, dashboard, emoji-data, emoji-picker, heading-overview, help, influencer-page, influencers, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, search, tab-notes, whats-new
+- `src/features/home/`: changelog-data, collector-health, content-library, dashboard, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, search, tab-notes, whats-new
 - `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search
 - `worker/records/home/`: area-notes, canva-designs, collector-health, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
-- Tests: `tests/home/` (5), `tests/db/home/` (9), `tests/e2e/home/` (12)
+- Tests: `tests/home/` (5), `tests/db/home/` (9), `tests/e2e/home/` (13)
 
 ### inventory
 
@@ -47,7 +47,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
-- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (20)
+- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (21)
 
 ### kitchen
 

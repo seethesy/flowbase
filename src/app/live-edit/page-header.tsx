@@ -64,6 +64,7 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
     "proposals.detail": "Proposal", "proposals.editor": "Proposal", "events.beo": "BEO editor", "beo.detail": "BEO", "clients.detail": "Client",
     "venues.detail": "Venue", "vendors.detail": "Vendor", "recipes.detail": "Recipe", "sops.detail": "SOP",
     "inventory.order-detail": "Order list", "notes.doc": "Note", "inventory.detail": "Inventory item",
+    "marketing.influencer": "Influencer",
   };
   const nameDefault = (layout && recordNames[layout.pageKey]) ?? headerText(title);
   const pageName = recordName ?? (layout ? <T id={`page-header.${layout.pageKey}.name`}>{nameDefault}</T> : eyebrow ?? title);

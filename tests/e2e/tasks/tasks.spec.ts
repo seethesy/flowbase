@@ -1,6 +1,10 @@
-import { setTime, shownTime } from "../time-input";
+import type { Page } from "@playwright/test";
+import { setTime, shownTime, timeGroup } from "../time-input";
 import { choose, optionTexts } from "../dropdown";
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
+import { expectNoCrowding } from "../no-crowding";
+import { cancelEditing, startEditing } from "../live-edit";
+import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
@@ -33,6 +37,9 @@ const seedTasks = (inputs: TaskInput[]) =>
     return ids;
   });
 const today = () => utcToBusinessTime(new Date()).date;
+// The task page (FLOW-832: one page-wide Edit).
+const pageKey = "tasks.detail";
+const taskCards = ["at-a-glance", "details", "notes", "assignments", "comments", "attachments"];
 const inDays = (days: number, time = "12:00") =>
   businessTimeToUtc(addLocalDays(today(), days), time).toISOString();
 
@@ -227,13 +234,10 @@ test("delegates from Needs delegation, then reassigns on the task (FLOW-60/61)",
 
   await page.goto("/#/tasks");
   await overseeing.getByRole("link", { name: "Build the bar" }).click();
-  // FLOW-609: reassigning is in the Details card's own Edit.
-  const details = page.locator('[data-block-id="details"]');
-  await details.getByRole("button", { name: "Edit", exact: true }).click();
-  const detailsForm = details.getByRole("form", { name: "Edit details" });
-  await choose(detailsForm.getByLabel("Assigned to"), [kitchenLead.id]);
-  await details.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(detailsForm).toHaveCount(0);
+  // FLOW-832: reassigning is in the page's Edit.
+  await editRecord(page, pageKey);
+  await choose(block(page, "details").getByRole("combobox", { name: "Assigned to", exact: true }), [kitchenLead.id]);
+  await saveRecord(page, pageKey);
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: kitchenLead.name })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: fullTimeStaff.name })).toHaveCount(0);
 });
@@ -340,9 +344,8 @@ test("assignees edit inline with the searchable multi-select, staff without acco
 });
 
 // FLOW-346: the task page saves people and notes, lists history newest first,
-// and More › Delete task (FLOW-738) asks first and offers Undo.
-// FLOW-609: people are saved by the Details card's Edit and notes by the Notes
-// card's Edit, each with its own Save.
+// and More › Delete task (FLOW-738) asks first and offers Undo. FLOW-832: the
+// page's one Edit saves Details and Notes together.
 test("the task page saves assignees, managers and notes, and deletes with a confirm and Undo (FLOW-346)", async ({ page }) => {
   const [taskId] = await seedTasks([{ title: "Print menus", assigneeIds: [fullTimeStaff.id] }]);
   await page.goto(`/#/tasks/${taskId}`);
@@ -353,22 +356,15 @@ test("the task page saves assignees, managers and notes, and deletes with a conf
   await expect(page.getByLabel("Linked SOP")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^(Checklist|Priority)$/ })).toHaveCount(0);
 
-  const details = page.locator('[data-block-id="details"]');
-  await details.getByRole("button", { name: "Edit", exact: true }).click();
-  const detailsForm = details.getByRole("form", { name: "Edit details" });
-  // One card edits at a time: the Notes card hides its Edit meanwhile.
-  await expect(page.locator('[data-block-id="notes"]').getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await choose(detailsForm.getByLabel("Assigned to"), [fullTimeStaff.id, kitchenLead.id]);
-  await choose(detailsForm.getByLabel("Managers"), [admin.id]);
-  await details.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(detailsForm).toHaveCount(0);
-  await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: kitchenLead.name })).toContainText(fullTimeStaff.name);
-
-  const notes = page.locator('[data-block-id="notes"]');
-  await notes.getByRole("button", { name: "Edit", exact: true }).click();
+  await editRecord(page, pageKey);
+  const details = block(page, "details");
+  await choose(details.getByRole("combobox", { name: "Assigned to", exact: true }), [fullTimeStaff.id, kitchenLead.id]);
+  await choose(details.getByRole("combobox", { name: "Managers", exact: true }), [admin.id]);
+  const notes = block(page, "notes");
   await notes.getByLabel("Task notes").fill("Use the cream card stock.");
-  await notes.getByRole("button", { name: "Save", exact: true }).click();
+  await saveRecord(page, pageKey);
   await expect(notes.getByLabel("Task notes")).toHaveCount(0);
+  await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: kitchenLead.name })).toContainText(fullTimeStaff.name);
   await page.reload();
   await expect(notes).toContainText("Use the cream card stock.");
   await expect(page.getByRole("list", { name: "Assignment history" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
@@ -387,6 +383,113 @@ test("the task page saves assignees, managers and notes, and deletes with a conf
   await expect(page.getByRole("status").filter({ hasText: "Task deleted." })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(page.getByRole("combobox", { name: "More", exact: true })).toBeVisible();
+});
+
+// FLOW-832: the task page's one Edit (page-wide, as on the client page). The
+// header's Edit makes Details and Notes editable at once and one Save changes
+// saves them together; the status and Pick up work without it; no card has its
+// own Edit, Save or Cancel. Invented data only.
+const taskRow = async (taskId: string) => (await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.id, taskId))))[0];
+// Counts the task's PATCHes from here on.
+const taskWrites = (page: Page, taskId: string) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(`/api/tasks/${taskId}`) && request.method() === "PATCH") writes.push(request.url());
+  });
+  return writes;
+};
+
+test("FLOW-832 AC1: Edit makes Details and Notes editable at once; one Save changes saves a new due date and note together", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const [taskId] = await seedTasks([{ title: "Set the head table", assigneeIds: [fullTimeStaff.id], dueAt: inDays(2, "10:00") }]);
+  await page.goto(`/#/tasks/${taskId}`);
+  const header = recordHeader(page, pageKey);
+  await expect(header.getByRole("heading", { name: "Set the head table", level: 1 })).toBeVisible();
+  // The header rule: Pick up (the main action), Edit, then More (Delete task).
+  const actions = await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
+  expect(actions).toEqual(["tasks.detail.claim", "tasks.detail.edit", "record-header.more"]);
+  await expectNoCardEdit(page, taskCards);
+
+  const writes = taskWrites(page, taskId);
+  await editRecord(page, pageKey);
+  await expectEditing(page, pageKey);
+  await expect(page.locator(".eyebrow").first()).toHaveText("Task · Editing");
+  await expect(header.getByRole("textbox", { name: "Task title" })).toHaveValue("Set the head table");
+  const details = block(page, "details");
+  for (const name of ["Type", "Assigned to", "Managers", "Event"])
+    await expect(details.getByRole("combobox", { name, exact: true })).toBeVisible();
+  await expect(details.getByLabel("Due date", { exact: true })).toBeVisible();
+  await expect(details.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
+  const notes = block(page, "notes").getByRole("textbox", { name: "Task notes" });
+  await expect(notes).toBeVisible();
+  // The status stays the header's, outside Edit.
+  await expect(details.getByRole("combobox", { name: "Status" })).toHaveCount(0);
+  await expectNoCardEdit(page, taskCards);
+
+  const due = addLocalDays(today(), 4);
+  await details.getByLabel("Due date", { exact: true }).fill(due);
+  await setTime(details, "Due time", "15:30");
+  await notes.fill("Use the long tablecloths.");
+  await saveRecord(page, pageKey);
+  await expect(notes).toHaveCount(0);
+  await expect(block(page, "notes")).toContainText("Use the long tablecloths.");
+  expect(writes).toHaveLength(1);
+  const row = await taskRow(taskId);
+  expect(row.notes).toBe("Use the long tablecloths.");
+  expect(row.dueAt?.toISOString()).toBe(businessTimeToUtc(due, "15:30").toISOString());
+  expect(row.title).toBe("Set the head table");
+});
+
+test("FLOW-832 AC2: the status and Pick up work without Edit", async ({ page }) => {
+  const [taskId] = await seedTasks([{ title: "Stack the crates" }]);
+  await page.goto(`/#/tasks/${taskId}`);
+  const header = recordHeader(page, pageKey);
+  await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  await choose(header.getByRole("combobox", { name: "Status", exact: true }), { label: "In progress" });
+  await expect.poll(async () => (await taskRow(taskId)).status).toBe("in_progress");
+  await header.getByRole("button", { name: "Pick up Stack the crates", exact: true }).click();
+  await expect(header.getByRole("button", { name: "Drop Stack the crates", exact: true })).toBeVisible();
+  await expect(page.locator('[data-glance="assignees"] .field-value')).toContainText("Test Admin");
+  // Neither started Edit.
+  await expect(header.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+  await expect(block(page, "notes").getByRole("textbox", { name: "Task notes" })).toHaveCount(0);
+});
+
+databaseTest("FLOW-832 AC3: someone who can see a task but not edit it sees no Edit; an assignee edits only Notes", async ({ page }) => {
+  await mockBrowserAuth(page, { userId: partTimeStaff.id });
+  const [taskId] = await seedTasks([{ title: "Wipe the bar", managerIds: [admin.id] }]);
+  await page.goto(`/#/tasks/${taskId}`);
+  const header = recordHeader(page, pageKey);
+  await expect(header.getByRole("heading", { name: "Wipe the bar", level: 1 })).toBeVisible();
+  // An open task they don't manage or hold: no Edit, and no card edits.
+  await expect(header.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expectNoCardEdit(page, taskCards);
+  // Picking it up makes it theirs: Edit then turns Notes into its input,
+  // while Details (the managers') stays as it reads.
+  await header.getByRole("button", { name: "Pick up Wipe the bar", exact: true }).click();
+  await editRecord(page, pageKey);
+  await expect(header.getByRole("textbox", { name: "Task title" })).toHaveCount(0);
+  await expect(block(page, "details").getByRole("combobox")).toHaveCount(0);
+  await block(page, "notes").getByRole("textbox", { name: "Task notes" }).fill("Done before close.");
+  await saveRecord(page, pageKey);
+  await expect.poll(async () => (await taskRow(taskId)).notes).toBe("Done before close.");
+});
+
+test("FLOW-832: the task page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), date: addLocalDays(today(), 5) }] });
+  const [taskId] = await seedTasks([{ title: "Polish the glasses", description: "Every glass on the bar.", assigneeIds: [fullTimeStaff.id], eventId: fallGala().id, dueAt: inDays(1) }]);
+  await page.goto(`/#/tasks/${taskId}`);
+  await editRecord(page, pageKey);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  for (const id of ["details", "notes"]) await expectNoCrowding(block(page, id));
+  // Due date and time share a line inside Details.
+  await expect(timeGroup(block(page, "details"), "Due time")).toBeVisible();
+  await cancelRecord(page, pageKey);
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  for (const id of ["details", "notes"]) await expectNoCrowding(block(page, id));
+  await cancelEditing(page);
 });
 
 databaseTest("someone who doesn't manage a task sees no Delete task, and Drop removes only them (FLOW-346)", async ({ page }) => {

@@ -20,6 +20,14 @@ export type OrderLine = z.infer<typeof orderLineSchema>;
 export const orderListInputSchema = z.object({ from: localDate, to: localDate })
   .refine((value) => value.from <= value.to, "End date must be on or after start date.");
 export const orderListLinesSchema = z.object({ lines: z.array(orderLineSchema).max(500) });
+// POST /api/order-lists/suggested-lines: the lines Add items would add, unsaved.
+export const suggestedLinesInputSchema = z.object({ itemIds: z.array(id).min(1).max(200) });
+// Added lines onto a list's lines (Add items): a line for an item already on
+// the list replaces it, and added lines go last.
+export function mergeOrderLines<L extends { itemId: string }>(lines: readonly L[], added: readonly L[]): L[] {
+  const replaced = new Set(added.map((line) => line.itemId));
+  return [...lines.filter((line) => !replaced.has(line.itemId)), ...added];
+}
 // PATCH /api/order-lists/<id>: the list's notes, edited inline (FLOW-300).
 export const orderListNotesSchema = z.object({ notes: text(2000) });
 

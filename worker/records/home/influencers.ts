@@ -469,6 +469,7 @@ export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string)
       postCount: own.length,
       views: sum("views"),
       linkClicks: sum("linkClicks"),
+      lastPostedOn: own.reduce<string | null>((latest, post) => (post.postedOn && (!latest || post.postedOn > latest) ? post.postedOn : latest), null),
     };
   });
 }

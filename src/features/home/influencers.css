@@ -51,6 +51,21 @@
 @media (max-width: 760px) {
   .channel-row, .channel-row--link { grid-template-columns: 1fr 1fr; }
 }
+/* FLOW-834: in a card narrower than a row needs (the influencer page's Edit
+   in a narrow column), two fields a line, Remove at the start of its own. */
+.channel-rows { container: channel-rows / inline-size; }
+@container channel-rows (max-width: 560px) {
+  .channel-row, .channel-row--link { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .channel-row > button { justify-self: start; }
+}
+@container channel-rows (max-width: 300px) {
+  .channel-row, .channel-row--link { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The influencer page's Edit (FLOW-834): the channels under the profile's
+   fields, and Notes as one box. */
+.influencer-channels-edit { display: grid; gap: 6px; margin: 0 0 12px; }
+.influencer-notes-input { width: 100%; }
 
 /* The event page's Influencers card (FLOW-784). */
 /* FLOW-848: one row per person, its ⋯ menu on the right; the note and the

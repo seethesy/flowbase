@@ -158,6 +158,26 @@ export const liveEditRenames: LiveEditRenames = {
       "associated-items.save",
       "recipes.recipe-detail.edit",
       "recipes.recipe-form.edit-recipe",
+      // FLOW-832: the task page's Details form and the order list page's Save
+      // edits are gone (one page-wide Edit edits both pages in place); Add
+      // items adds lines to the page's unsaved Edit, worded anew.
+      "tasks.task-detail.title",
+      "tasks.task-detail.status",
+      "tasks.task-detail.due-date",
+      "tasks.task-detail.due-time",
+      "tasks.reassign.assigned-to",
+      "tasks.reassign.pick-one-or-more-people",
+      "tasks.reassign.overseer",
+      "order-lists.order-list-detail.save-edits",
+      "order-lists.add-items.description",
+      "inventory-order.reorder.added-here",
+      // FLOW-834: the influencer page's Edit is the page-wide Edit (no Edit
+      // influencer dialog), and its page name is the shared record label.
+      "influencer-page.edit",
+      "influencer-page.eyebrow",
+      "influencer-form.edit",
+      "influencer-form.contact",
+      "influencer-form.contact-hidden",
       // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",

@@ -216,8 +216,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("marketing.overview", "photos", ["content-review"]),
   ...parts("marketing.socials", "no-source", ["social-buttons"]),
   // FLOW-782/784/809: the influencer page's profile, facts, notes and activity.
-  ...parts("marketing.influencer", "record", ["profile", "facts"]),
-  ...parts("marketing.influencer", "notes", ["notes"]),
+  // FLOW-834: Notes is a stored field the page's Edit changes, like the profile.
+  ...parts("marketing.influencer", "record", ["at-a-glance", "profile", "facts", "notes"]),
   ...parts("marketing.influencer", "history", ["activity"]),
   // Notes docs (FLOW-355/356): rich text, and the Notes tab's list and controls.
   ...parts("documents.overview", "notes", ["pinned-note"]),

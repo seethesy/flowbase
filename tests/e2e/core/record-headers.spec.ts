@@ -116,15 +116,17 @@ databaseTest("AC9: a staff page for someone who doesn't manage users lists only 
   expect(await optionTexts(more(page))).toEqual(["Message"]);
 });
 
-test("AC4: a task page shows the status, Pick up and More, which lists Delete task", async ({ page }) => {
+// FLOW-832: the task page has the page-wide Edit after Pick up.
+test("AC4: a task page shows the status, Pick up, Edit and More, which lists Delete task", async ({ page }) => {
   const taskId = await browserDb((db) => createTask(db, null, taskInputSchema.parse({ title: "Synthetic ice delivery", managerIds: [signedInUser.id] })));
   await open(page, `/#/tasks/${taskId}`);
   await expect(header(page).locator(".record-title-line").getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
   await expect(header(page).getByRole("button", { name: "Pick up Synthetic ice delivery" })).toBeVisible();
-  await expectHeader(page, { title: "Synthetic ice delivery", ids: ["tasks.detail.claim", "record-header.more"], items: ["Delete task"] });
+  await expectHeader(page, { title: "Synthetic ice delivery", ids: ["tasks.detail.claim", "tasks.detail.edit", "record-header.more"], items: ["Delete task"] });
 });
 
-test("AC5: an order list shows Submit for approval, Save edits and More, which lists Print list", async ({ page }) => {
+// FLOW-832: the page-wide Edit in Save edits' place.
+test("AC5: an order list shows Submit for approval, Edit and More, which lists Print list", async ({ page }) => {
   const listId = await browserDb(async (db) => {
     const [list] = await db.insert(s.orderLists).values({ fromDate: "2026-11-01", toDate: "2026-11-30", status: "draft",
       createdBy: signedInUser.id, updatedBy: signedInUser.id }).returning();
@@ -133,7 +135,7 @@ test("AC5: an order list shows Submit for approval, Save edits and More, which l
   await open(page, `/#/inventory/orders/${listId}`);
   await expectHeader(page, {
     title: /^Order list/,
-    ids: ["order-lists.order-list-detail.submit-for-approval", "order-lists.order-list-detail.save-edits", "record-header.more"],
+    ids: ["order-lists.order-list-detail.submit-for-approval", "inventory.order-detail.edit", "record-header.more"],
     items: ["Print list"], destructive: false,
   });
   // Print list prints the page, as its button did.
@@ -147,7 +149,7 @@ test("AC6: an influencer page shows the star, Edit and More, which lists Email t
   await browserDb((db) => db.insert(s.influencers).values({ id, name: "Synthetic Sunny Eats" }));
   await open(page, `/#/marketing/influencers/${id}`);
   await expect(header(page).locator(".record-title-line").getByRole("button", { name: "Star Synthetic Sunny Eats" })).toBeVisible();
-  await expectHeader(page, { title: "Synthetic Sunny Eats", ids: ["influencer-page.edit", "record-header.more"], items: ["Email", "Archive"] });
+  await expectHeader(page, { title: "Synthetic Sunny Eats", ids: ["marketing.influencer.edit", "record-header.more"], items: ["Email", "Archive"] });
 });
 
 // FLOW-830: the SOP page's one header button is its page-wide Edit; it has
