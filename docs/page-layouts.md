@@ -38,7 +38,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a glance, card edit; FLOW-600, FLOW-601, FLOW-607 to 610) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
+| Record pages (Option A layout, At a glance, page-wide Edit, card edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
 | Which blocks and tables are editable, and how (FLOW-392, FLOW-530 to 532) | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`, FLOW-530 to 532) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`, FLOW-537) | `src/components/shared/dialog.tsx` |
@@ -464,11 +464,46 @@ in cards.
   The card's canvas has no Add menus. One press on a field box selects that
   box (`data-select-direct`, below); a press on the card's frame or header
   selects the card.
-- **Card edit** (FLOW-607 to 610 on the client, venue, vendor, inventory
-  item, recipe, SOP, staff, task and invoice pages; the event page had it
-  from FLOW-601 until FLOW-694 gave it one page-wide **Edit** left of
-  Documents, see core-records.md): these record pages have no page-wide
-  Edit in their header. Each fact card has its
+- **Page-wide Edit** (the event, client, venue and vendor pages; every record
+  page moves to it): one **Edit** in the header (layout item
+  `<page key>.edit`, shown only to whoever may change the record) turns every
+  stored field on every card into its input in place, under the same label;
+  cards keep their place and size as far as the inputs allow, and no dialog
+  opens. While editing, **Cancel** and **Save changes** take Edit's place, the
+  eyebrow reads "· Editing" after the page name, More stays, and the title
+  becomes an input when the name is a stored field. No card has its own Edit,
+  Save or Cancel. Calculated values, related-record tables, history and files
+  stay read-only; lists of stored rows (contacts, areas, handles) get their
+  add and remove controls; actions that aren't field edits (Add files, Archive,
+  row links) work outside Edit as before. A field the viewer's role can't
+  change stays a value. Every field box on the page, in the record's field
+  card or in a "This record" card, edits the same draft (`RecordEditing`
+  around the page's grid with `recordFieldEditor`). **Save changes** runs the
+  page's checks in reading order: the first problem names its card and field
+  ("Contacts › Contact 2 email: Enter a valid email address."), marks the input
+  (`aria-invalid`) and scrolls to it, and nothing is sent. Otherwise it sends
+  one update from the version Edit started on; a failed save stays in Edit
+  with every typed value and says what failed, and a save refused because the
+  record changed reloads it and says so. Cancel asks before dropping changes,
+  and so does leaving the page (`UnsavedLeaveGuard`). Required fields are
+  marked (`InfoItem required`, `aria-required`). The shared part is
+  `src/components/shared/page-edit.tsx`: `usePageEdit({ record, canEdit,
+  draftOf, checks, save, load, onSaved, what })` holds the draft and returns
+  `draft`, `editing`, `dirty`, `saving`, `error`, `problem`, `set`, `update`
+  (a list of rows), `field` (spread on an input: `data-edit-field`,
+  `aria-invalid`, `aria-required`), `start`, `cancel` and `submit`; a check is
+  `(draft) => { field, message } | null` (`contactsProblem` checks a contacts
+  list); a save in several steps throws `PartlySaved` with the saved record
+  when a later step fails. `PageEditActions` is the header's Edit, Cancel and
+  Save changes with the leave guard; `EditingMark` the eyebrow's "· Editing";
+  `RecordTitleInput` the title as an input. A page wraps its contact rows in
+  `.record-contact-rows`, so in a narrow card (a record page's 320px right
+  column) each input takes its own line; a partner's handle rows do the same
+  (platform and Remove on one line, the handle on the next). The event page
+  keeps its own draft state for the same behaviour.
+- **Card edit** (the inventory item, recipe, SOP, staff, task and invoice
+  pages, until they move to page-wide Edit): these record pages have no
+  page-wide Edit in their header. Each fact card has its
   own **Edit** in its heading (shown only to whoever may change that card);
   it turns only that card into a form, with **Cancel** and **Save** in the
   card's heading (`CardEditActions`; the recipe, SOP and invoice cards put
@@ -476,12 +511,12 @@ in cards.
   the other cards hide their Edit. The card keeps its layout: every field box
   it shows becomes that field's input where it shows, and a field shown
   nowhere in it has no input. Save sends one request through the record's own
-  update with the loaded `updatedAt` where the record has one. The client,
-  venue, vendor, item, staff and task pages keep one draft of the record in
+  update with the loaded `updatedAt` where the record has one. The item,
+  staff and task pages keep one draft of the record in
   `useRecordEdit` (`start(card)`, `editingCard(card)`), and so do the
   proposal facts: a stale save reloads and says so, Cancel asks before
   dropping changes, and leaving the page with unsaved changes asks first
-  (`UnsavedLeaveGuard`). The event (one draft for its page Edit), recipe, SOP and invoice pages keep their
+  (`UnsavedLeaveGuard`). The recipe, SOP and invoice pages keep their
   own form state (the invoice asks the same way and refuses a stale save
   with 409). On the item page, Item facts' Edit also shows the kind's details in "More details" under the card, and
   Purchasing's Edit its buying facts; a non-Admin's change to a Master item

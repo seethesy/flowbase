@@ -53,20 +53,22 @@ const open = async (page: Page, path: string) => {
   await page.goto(path);
 };
 
-test("AC1: a client page shows only More, which lists Archive", async ({ page }) => {
+// FLOW-828: the client page has the page-wide Edit before More.
+test("AC1: a client page shows Edit and More, which lists Archive", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await open(page, `/#/clients/${juniper().id}`);
-  await expectHeader(page, { title: juniper().name, ids: ["record-header.more"], items: ["Archive"] });
+  await expectHeader(page, { title: juniper().name, ids: ["clients.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-test("AC1: a venue page shows only More, which lists Archive", async ({ page }) => {
+// FLOW-829: the venue, vendor and partner pages have the page-wide Edit too.
+test("AC1: a venue page shows Edit and More, which lists Archive", async ({ page }) => {
   const id = "d0000000-0000-4000-8000-000000000827";
   await browserDb((db) => db.insert(s.venues).values({ id, name: "Synthetic Glasshouse", address: "100 Garden Way" }));
   await open(page, `/#/venues/${id}`);
-  await expectHeader(page, { title: "Synthetic Glasshouse", ids: ["record-header.more"], items: ["Archive"] });
+  await expectHeader(page, { title: "Synthetic Glasshouse", ids: ["venues.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-test("AC1: vendor and partner pages show only More, which lists Archive", async ({ page }) => {
+test("AC1: vendor and partner pages show Edit and More, which lists Archive", async ({ page }) => {
   const vendor = "e0000000-0000-4000-8000-000000000827";
   const partner = "e0000000-0000-4000-8000-000000000828";
   await browserDb((db) => db.insert(s.vendors).values([
@@ -74,9 +76,9 @@ test("AC1: vendor and partner pages show only More, which lists Archive", async 
     { id: partner, name: "Synthetic Lens Studio", type: "photographer" },
   ]));
   await open(page, `/#/vendors/${vendor}`);
-  await expectHeader(page, { title: "Synthetic Produce Co", ids: ["record-header.more"], items: ["Archive"] });
+  await expectHeader(page, { title: "Synthetic Produce Co", ids: ["vendors.detail.edit", "record-header.more"], items: ["Archive"] });
   await open(page, `/#/vendors/${partner}`);
-  await expectHeader(page, { title: "Synthetic Lens Studio", ids: ["record-header.more"], items: ["Archive"] });
+  await expectHeader(page, { title: "Synthetic Lens Studio", ids: ["vendors.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
 test("AC1: an inventory item page shows only More, which lists Archive", async ({ page }) => {

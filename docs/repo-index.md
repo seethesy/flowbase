@@ -47,7 +47,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
-- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (18)
+- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (19)
 
 ### kitchen
 
@@ -74,7 +74,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/sales/`: clients, communications, contracts, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
 - Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (20), `tests/db/sales/` (15), `tests/e2e/sales/` (23)
+- Tests: `tests/sales/` (20), `tests/db/sales/` (15), `tests/e2e/sales/` (25)
 
 ### settings
 
@@ -110,10 +110,10 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
 - `src/app/`: App, appUpdate, appearance, auth, back-state, copy, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, paging, permissions, queryAreas, queryClient, record-names, role-manager, roles-permissions, router, store, unsavedEdits, useActivityTracking, useOpenFor, useResource, live-edit/
-- `src/components/shared/`: auto-grow-textarea, card-fold, column-settings, date-time-cell, dialog, email-text, empty-box, error-text, index, loading, no-access, page-size, record-bubble, record-edit, record-header, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, upload-drop-zone, use-phone
+- `src/components/shared/`: auto-grow-textarea, card-fold, column-settings, date-time-cell, dialog, email-text, empty-box, error-text, index, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (75), `tests/worker/` (57), `tests/e2e/core/` (25)
+- Tests: `tests/core/` (76), `tests/worker/` (57), `tests/e2e/core/` (25)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 

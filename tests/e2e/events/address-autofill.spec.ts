@@ -7,6 +7,7 @@ import { setTime } from "../time-input";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
 import { editEvent, eventBasics, saveEvent } from "../event-page";
+import { block, editRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
 // FLOW-696: address boxes suggest Google Maps places. The Worker's /api/places
@@ -116,9 +117,8 @@ test("the venue page's Edit suggests places", async ({ page }) => {
   await mockPlaces(page);
   await browserDb((db) => db.insert(s.venues).values({ id: venueId, name: "Maple Hall", address: "1 Old Road" }));
   await page.goto(`/#/venues/${venueId}`);
-  const facts = page.locator('[data-block-id="venue-facts"]').first();
-  await facts.getByRole("button", { name: "Edit", exact: true }).first().click();
-  const address = facts.getByRole("combobox", { name: "Address", exact: true });
+  await editRecord(page, "venues.detail");
+  const address = block(page, "venue-facts").getByRole("combobox", { name: "Address", exact: true });
   await address.fill("120 Oak");
   await suggestions(page).first().click();
   await expect(address).toHaveValue(picked);
