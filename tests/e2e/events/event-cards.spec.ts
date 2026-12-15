@@ -7,6 +7,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { edit, editBlock } from "../settings/page-grid-helpers";
 import { editEvent, eventHeader, saveEvent } from "../event-page";
+import { pullListKeys } from "../../../shared/pull-list";
 
 // The event's Cards menu shows or hides each card on that event, for
 // everyone; Settings › Records › Event cards sets the defaults.
@@ -147,8 +148,12 @@ test("Cards lists Canva designs under Marketing, greyed until a design is tagged
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Event details")).toBeVisible();
   await expect(page.getByRole("list", { name: "Canva designs" })).toHaveCount(0);
-  // The count leaves it out: it can't show here now.
-  const summary = (await optionTexts(more(page))).find((text) => text.startsWith("Cards · "))!;
+  // The count leaves it out: it can't show here now. The pull lists load
+  // after the page and add their cards to the count, so count once they're in.
+  const total = (text: string) => Number(/of (\d+)$/.exec(text)![1]);
+  const cardsTotal = async () => total((await optionTexts(more(page))).find((text) => text.startsWith("Cards · "))!);
+  await expect(page.locator("[data-pull-list]")).toHaveCount(pullListKeys.length);
+  const before = await cardsTotal();
   await openCards(page);
   const marketing = page.getByRole("listbox").last().getByRole("group", { name: "Marketing" });
   const canva = marketing.getByRole("option", { name: /^Canva designs/ });
@@ -165,8 +170,8 @@ test("Cards lists Canva designs under Marketing, greyed until a design is tagged
   }));
   await page.reload();
   await expect(page.getByRole("list", { name: "Canva designs" })).toBeVisible();
-  const total = (text: string) => Number(/of (\d+)$/.exec(text)![1]);
-  expect(total((await optionTexts(more(page))).find((text) => text.startsWith("Cards · "))!)).toBe(total(summary) + 1);
+  await expect(page.locator("[data-pull-list]")).toHaveCount(pullListKeys.length);
+  await expect.poll(cardsTotal).toBe(before + 1);
   await openCards(page);
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Canva designs", exact: true })).toHaveAttribute("aria-selected", "true");
 });
