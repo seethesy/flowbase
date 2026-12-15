@@ -163,9 +163,10 @@ test("the base proposal previews a cover page and ends with signature lines", as
   const style = page.locator(".template-style");
   await style.getByLabel("Upload logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await png(page) });
   await expect(style.getByRole("img", { name: "Logo" })).toBeVisible();
-  await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
 
+  // The preview draws the draft as it stands, the new logo included. (The
+  // upload is mocked, so once the draft is saved the server has no picture to
+  // sign for it: the draft is saved after the preview.)
   const settings = page.getByRole("region", { name: "Block settings" });
   await page.getByRole("tab", { name: "Blocks" }).click();
   await page.getByRole("listitem", { name: /^Contract, Locked text, block/ }).locator(".template-block-name").click();
@@ -190,9 +191,14 @@ test("the base proposal previews a cover page and ends with signature lines", as
   // Editor open at 1280×800 (agents workflow §4.3): the Contract's settings,
   // picked with the keyboard (the editor takes the page's clicks), stay uncrowded.
   await page.getByRole("button", { name: "Back to builder" }).click();
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
   await startEditing(page);
+  // The builder is laid out again below the list's dropdown before the keys go to it.
+  await expect(page.locator("section.template-list").getByRole("combobox", { name: "Template" })).toContainText("Base default proposal");
   const contract = page.getByRole("listitem", { name: /^Contract, Locked text, block/ });
   await contract.focus();
+  await expect(contract).toBeFocused();
   await page.keyboard.press("Enter");
   const option = settings.locator("label.template-check").filter({ hasText: "Signature lines" });
   await expect(option).toBeVisible();
