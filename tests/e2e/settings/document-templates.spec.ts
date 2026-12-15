@@ -96,3 +96,34 @@ test("BEO templates say the header prints on the first page only; proposals keep
   await expectNoCrowding(pick);
   await expect(settings.getByText("Print at the top of every page (page header)")).toHaveCount(0);
 });
+
+// FLOW-835: a proposal template's Style chooses the menu layout; the control
+// stays clear of its neighbours at 1280×800 with the page editor open.
+test("a proposal template's Style offers the Menu layout, uncrowded with the editor open (FLOW-835)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings?view=templates");
+  const list = page.locator("section.template-list");
+  await list.getByRole("button", { name: /Base default proposal/ }).click();
+  const style = page.locator("details.template-style");
+  await style.locator("summary").click();
+  const layout = style.getByRole("combobox", { name: "Menu layout" });
+  await expect(layout).toBeVisible();
+  await choose(layout, { label: "Grouped by course" });
+  await expect(layout).toContainText("Grouped by course");
+  await choose(layout, { label: "Centred list" });
+  await expect(layout).toContainText("Centred list");
+  await expect(page.getByText("Draft not published")).toBeVisible();
+  // BEO templates have no menu layout.
+  await list.getByRole("button", { name: /Base default BEO/ }).click();
+  await page.locator("details.template-style summary").click();
+  await expect(page.locator("details.template-style").getByRole("combobox", { name: "Menu layout" })).toHaveCount(0);
+
+  await list.getByRole("button", { name: /Base default proposal/ }).click();
+  await startEditing(page);
+  // The editor takes the page's clicks: open Style directly.
+  await page.locator("details.template-style").evaluate((element) => { (element as HTMLDetailsElement).open = true; });
+  const setting = page.locator("details.template-style label.template-setting").filter({ has: page.getByRole("combobox", { name: "Menu layout" }) });
+  await expect(setting).toBeVisible();
+  await expectNoCrowding(setting);
+});

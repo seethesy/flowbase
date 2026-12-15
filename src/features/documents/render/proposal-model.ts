@@ -8,7 +8,7 @@ import {
   type TemplateBlock,
   type TemplateStyle,
 } from "../../../../shared/document-template";
-import { breakdownRows, drinkGroups, type StructuredDocument } from "../../../../shared/structured-document";
+import { breakdownRows, cateringCents, drinkGroups, drinksTotalCents, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { tiptapToModel } from "../../sales/proposal-editor/tiptap-doc";
 import {
@@ -51,6 +51,10 @@ export type RenderInput = {
   // FLOW-521: a BEO's parts changed since its approval (structured.* change
   // keys without the prefix), marked on their headings.
   changedParts?: ReadonlySet<string>;
+  // FLOW-835: the house format without its prices: no price line, formula or
+  // dollar amount in the menu or drinks (names and drink lists still print).
+  // Nothing in the app sets it yet.
+  hidePrices?: boolean;
 };
 
 // Category names in the breakdown (Food, Drinks, …).
@@ -69,6 +73,11 @@ export const CUSTOM_ITEM_NOTES_SIZE = 9;
 export const CUSTOM_ITEM_NOTES_COLOR = "6b7280";
 // Images are measured in CSS pixels; a point is 4/3 of a pixel.
 const PX_PER_PT = 4 / 3;
+
+// FLOW-835: the house format's money: whole dollars without cents ($2,025),
+// anything else to the cent ($12.50); counts to two decimals (1.5 servings).
+export const money = (cents: number) => (Number.isInteger(cents / 100) ? formatCents(cents).replace(/\.00$/, "") : formatCents(cents));
+const count = (value: number) => String(Math.round(value * 100) / 100);
 
 // "7:00 PM" → "7pm", "6:30 PM" → "6:30pm".
 export const compactTime = (time: string) => {
@@ -117,6 +126,18 @@ class Builder {
   }
   get beo() {
     return this.input.document.documentType === "beo" ? this.input.document.beo : null;
+  }
+  // FLOW-835: a proposal template with a menu layout prints in the house
+  // format (custom items, drinks, the team); one saved before the choice
+  // prints exactly as it did then.
+  get house() {
+    return !this.beo && this.style.menuLayout !== undefined;
+  }
+  get prices() {
+    return !this.input.hidePrices;
+  }
+  get highlight() {
+    return hex(this.style.highlight);
   }
   // Sub-headings: underlined with the template's highlight.
   sub(title: string) {
@@ -282,7 +303,10 @@ class Builder {
       fees: doc.fees.length > 0,
     };
     if (block.optional && !has[block.section]) return;
-    this.section(block.heading || pricedSectionLabels[block.section]);
+    const heading = block.heading || pricedSectionLabels[block.section];
+    if (this.house && block.section === "drinks") return this.houseDrinks(heading);
+    if (this.house && block.section === "catering_quote" && this.style.menuLayout === "centred") return this.centredCatering(heading);
+    this.section(heading);
     switch (block.section) {
       case "catering_quote": return this.catering();
       case "drinks": return this.drinks();
@@ -294,7 +318,7 @@ class Builder {
 
   catering() {
     const { perGuestCents, menuItems, customItems } = this.input.document.catering;
-    if (perGuestCents !== null) this.para([text(`${formatCents(perGuestCents)} per guest`, { bold: true })], { align: "center" });
+    if (perGuestCents !== null && this.prices) this.para([text(`${formatCents(perGuestCents)} per guest`, { bold: true })], { align: "center" });
     // Menu items as a list (no prices), under their group's sub-heading.
     const groups = new Map<string, string[]>();
     for (const item of menuItems) if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), item.name.trim()]);
@@ -302,6 +326,7 @@ class Builder {
       if (group) this.sub(group);
       for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
     }
+    if (this.house) return this.customItems();
     // Custom items: the name and its price (none when it has no price,
     // FLOW-700), with the notes as a smaller grey subtitle on the item's own
     // line block.
@@ -325,6 +350,73 @@ class Builder {
         for (const line of pack.lines) if (line.trim()) this.para(line.trim(), { list: { type: "bullet", level: 0 } });
       }
     }
+  }
+
+  // --- FLOW-835: the house format ----------------------------------------------------
+
+  // Centred list: the heading with the Food total, one highlighted price
+  // line ("Menu $45 x 45 guests = $2,025"), then each dish on its own line in
+  // the editor's order, then the custom items, all centred.
+  centredCatering(heading: string) {
+    const { catering } = this.input.document;
+    const total = cateringCents(catering, this.input.guestCount);
+    this.section(this.prices && total ? `${heading} ${money(total)}` : heading);
+    if (this.prices && catering.perGuestCents !== null) {
+      const per = catering.perGuestCents;
+      const guests = this.input.guestCount;
+      const formula = guests ? ` ${money(per)} x ${guests} guests = ${money(per * guests)}` : ` ${money(per)} per guest`;
+      this.para([text("Menu", { bold: true, underline: true, highlight: this.highlight }), text(formula, { bold: true, highlight: this.highlight })], { align: "center", spaceBefore: 4 });
+    }
+    for (const item of catering.menuItems) if (item.name.trim()) this.para(item.name.trim(), { align: "center" });
+    this.customItems("center");
+  }
+
+  // A custom item: a highlighted line with its name underlined and its price
+  // in bold (no price: the name alone), then its details in italics beneath.
+  customItems(align?: "center") {
+    let first = true;
+    for (const item of this.input.document.catering.customItems) {
+      if (!item.name.trim()) continue;
+      const price = this.prices && item.priceCents !== null ? [text(` ${money(item.priceCents)}`, { bold: true, highlight: this.highlight })] : [];
+      this.para([text(item.name.trim(), { bold: true, underline: true, highlight: this.highlight }), ...price], { ...(align && { align }), spaceBefore: first ? 10 : 6 });
+      if (item.details.trim()) this.para([text(item.details.trim(), { italic: true })], align ? { align } : {});
+      first = false;
+    }
+  }
+
+  // Only the packages on the proposal (the event's chosen ones), centred:
+  // NON-ALCOHOLIC DRINKS and ALCOHOL PACKAGE, each with its total; a package
+  // is its name underlined with its formula and total, then its drinks on one
+  // line. Alcohol packages are numbered.
+  houseDrinks(heading: string) {
+    const groups = drinkGroups(this.input.document.drinks);
+    if (!groups.length) return this.section(heading);
+    for (const group of groups) {
+      this.section(this.prices ? `${group.label} ${money(drinksTotalCents(group.packages))}` : group.label);
+      group.packages.forEach((pack, index) => {
+        this.para([
+          ...(pack.alcoholic ? [text(`${index + 1}. `)] : []),
+          text(pack.name.trim(), { underline: true }),
+          ...this.drinkFormula(pack),
+        ], { align: "center", spaceBefore: 4 });
+        const drinks = pack.lines.map((line) => line.trim()).filter(Boolean);
+        if (drinks.length) this.para(drinks.join(" · "), { align: "center" });
+      });
+    }
+  }
+
+  // " $10 per guest x 45 guests = $450", " package = $300"; nothing when the
+  // package has no price or prices are hidden.
+  drinkFormula(pack: DrinkPackageCopy): DocRun[] {
+    const pricing = pack.pricing;
+    if (!this.prices || pricing?.priceCents === null) return [];
+    const guests = this.input.guestCount ?? 0;
+    const price = money(pricing?.priceCents ?? 0);
+    const words = !pricing || pricing.mode === "single" ? "package"
+      : pricing.mode === "per_guest" ? `${price} per guest x ${guests} guests`
+        : pricing.mode === "per_serving_hourly" ? `${price} per person x ${guests} guests x ${count(pricing.servingsPerGuestPerHour)} servings per hr x ${count(pack.barHours)} hrs`
+          : `${price} per person x ${guests} guests x ${count(pricing.servingsPerGuest)} servings`;
+    return [text(` ${words} = `), text(money(pack.priceCents), { bold: true })];
   }
 
   staffing() {

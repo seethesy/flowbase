@@ -10,6 +10,8 @@ import {
   documentTypes,
   fieldLabels,
   fieldsBlockFields,
+  menuLayoutLabels,
+  menuLayouts,
   newBlock,
   pricedSectionLabels,
   pricedSections,
@@ -284,12 +286,16 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
     else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedBlock(blocks[index].id); }
   };
 
+  // FLOW-835: a proposal template saved before the menu layout choice is
+  // saved with the layout its Style shows (Grouped by course).
+  const saved = (): TemplateContent => (template.documentType === "proposal" && !content.style.menuLayout
+    ? { ...content, style: { ...content.style, menuLayout: "grouped" } } : content);
   const saveDraft = () => save.run(async () => {
-    accept(await documentTemplatesApi.save(id, { name, content, updatedAt: template.updatedAt }));
+    accept(await documentTemplatesApi.save(id, { name, content: saved(), updatedAt: template.updatedAt }));
     onChanged();
   }, "Draft saved.");
   const publish = () => save.run(async () => {
-    if (dirty) accept(await documentTemplatesApi.save(id, { name, content, updatedAt: template.updatedAt }));
+    if (dirty) accept(await documentTemplatesApi.save(id, { name, content: saved(), updatedAt: template.updatedAt }));
     accept(await documentTemplatesApi.publish(id));
     onChanged();
   }, "Published.");
@@ -392,7 +398,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
           {/* A personal copy's style follows its company template. */}
           {template.styleFrom
             ? <p className="muted template-style-follows"><T id="templates.style.follows" values={{ name: template.styleFrom.name }}>{"Style follows {name}"}</T></p>
-            : <StyleSettings templateId={id} style={content.style} pictureUrls={pictureUrls}
+            : <StyleSettings templateId={id} documentType={template.documentType} style={content.style} pictureUrls={pictureUrls}
               onPicture={(attachmentId, url) => setPictureUrls((urls) => ({ ...urls, [attachmentId]: url }))}
               onChange={(style) => edit({ ...content, style })} />}
           <Versions template={template} />
@@ -531,8 +537,9 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
   );
 }
 
-function StyleSettings({ templateId, style, pictureUrls, onPicture, onChange }: {
+function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture, onChange }: {
   templateId: string;
+  documentType: DocumentType;
   style: TemplateStyle;
   pictureUrls: Record<string, string>;
   onPicture: (attachmentId: string, url: string) => void;
@@ -581,6 +588,14 @@ function StyleSettings({ templateId, style, pictureUrls, onPicture, onChange }: 
       <summary><T id="templates.style.title">Style</T></summary>
       <Labelled label={<T id="templates.style.body-font">Body font</T>}>{font("bodyFont", "Body font")}</Labelled>
       <Labelled label={<T id="templates.style.heading-font">Heading font</T>}>{font("headingFont", "Heading font")}</Labelled>
+      {/* FLOW-835: how the Catering quote prints its menu (proposals). */}
+      {documentType === "proposal" && (
+        <Labelled label={<T id="templates.style.menu-layout">Menu layout</T>}>
+          <Dropdown aria-label="Menu layout" value={style.menuLayout ?? "grouped"} onChange={(event) => onChange({ ...style, menuLayout: event.target.value as TemplateStyle["menuLayout"] })}>
+            {menuLayouts.map((one) => <option key={one} value={one}>{menuLayoutLabels[one]}</option>)}
+          </Dropdown>
+        </Labelled>
+      )}
       <Labelled label={<T id="templates.style.accent">Text colour</T>}>{colour("accent", "Text colour")}</Labelled>
       <Labelled label={<T id="templates.style.highlight">Sub-heading highlight</T>}>{colour("highlight", "Sub-heading highlight")}</Labelled>
       <Labelled label={<T id="templates.style.category">Category rows</T>}>{colour("categoryFill", "Category row colour")}</Labelled>

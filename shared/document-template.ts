@@ -220,6 +220,13 @@ export type BlockOf<K extends BlockKind> = Extract<TemplateBlock, { kind: K }>;
 
 export const templateFonts = ["Playfair Display", "Times New Roman", "Helvetica"] as const;
 export type TemplateFont = (typeof templateFonts)[number];
+// FLOW-835: how a proposal's Catering quote prints its menu: the house
+// format's centred dish list under one price line, or the dishes under their
+// course headings. A proposal template saved before there was a choice has
+// none and prints exactly as it did then; the builder saves "grouped" for it.
+export const menuLayouts = ["centred", "grouped"] as const;
+export type MenuLayout = (typeof menuLayouts)[number];
+export const menuLayoutLabels: Record<MenuLayout, string> = { centred: "Centred list", grouped: "Grouped by course" };
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is #rrggbb.");
 // Pictures are Documents attachments the Admin uploaded (ADR-27: none in the repo).
 const picture = z.object({ attachmentId: id, fileName: z.string().max(300).default("") });
@@ -236,6 +243,8 @@ export const templateStyleSchema = z.object({
   logo: picture.nullable().default(null),
   watermark: picture.nullable().default(null),
   watermarkOpacity: z.number().min(0.02).max(1).default(0.28),
+  // Proposals only (FLOW-835); unset on templates saved before the choice.
+  menuLayout: z.enum(menuLayouts).optional(),
   // Page margins in inches.
   margins: z.object({
     top: z.number().min(0.2).max(2).default(0.5),
