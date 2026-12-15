@@ -658,3 +658,182 @@ test("New client beside the BEO's client picker is one line, as tall as the pick
   });
   expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
 });
+
+// FLOW-847: the BEO editor on a phone (390×844), in the proposal editor's
+// phone layout: a header, a sticky row of section chips, each line a row whose
+// "⋯", note or "+ Add note" opens its sheet, and a bottom bar.
+const phoneBar = (page: Page) => page.getByRole("region", { name: "Bottom bar" });
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+// The visible controls in the editor (and its bar) under 44 px tall.
+const shortControls = (page: Page) => page.locator(".structured-editor").evaluate((root) =>
+  [...root.querySelectorAll("button, a[href], input, select, textarea, summary, [role='button'], [role='combobox']")]
+    .filter((control) => !(control instanceof HTMLInputElement && ["checkbox", "radio", "file", "hidden"].includes(control.type)))
+    .filter((control) => {
+      const box = control.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && getComputedStyle(control).visibility !== "hidden" && box.height < 43.5;
+    })
+    .map((control) => `${control.tagName.toLowerCase()} ${control.getAttribute("aria-label") ?? control.textContent?.trim().slice(0, 40)}`));
+async function openPhone(page: Page, options: Parameters<typeof seed>[0] = {}) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(options);
+  await storage(page);
+  await page.goto(beoPage());
+  await expect(section(page, "Menu").getByRole("list", { name: "Appetizers dishes" }).getByRole("listitem")).toHaveCount(4);
+}
+const noteBox = "Note for the kitchen and bar (optional)";
+
+test("on a phone the BEO editor is one column under section chips; nothing scrolls sideways and every control is a finger tall (FLOW-847 AC1, AC2)", async ({ page }) => {
+  await openPhone(page, { lines: true });
+  await expect(page.getByText("BEO · Editing")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Fall gala" })).toBeVisible();
+  await expect(page.getByText("Built from Proposal v1").first()).toBeVisible();
+  // The editor's own header in place of the page's header and toolbar; no colour key or Sections rail.
+  await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail")).toHaveCount(0);
+  const chips = page.getByRole("navigation", { name: "Sections" });
+  await expect(chips.getByRole("button")).toHaveText(["Summary", "Menu", "Drinks", "Staff", "Setup", "Timeline", "Photos", "Synthetic parking note"]);
+  // Proposal changed: one card, Review changes a full-width button in it.
+  const changed = page.getByRole("status").filter({ hasText: "Proposal changed" });
+  const [card, review] = [(await changed.boundingBox())!, (await changed.getByRole("button", { name: "Review changes" }).boundingBox())!];
+  expect(review.width).toBeGreaterThan(card.width - 40);
+  // Menu: dishes under their course, each with "+ Add note" and "⋯"; the
+  // course's kitchen note after its dishes; Override at the top right.
+  const menu = section(page, "Menu");
+  await expect(menu.getByRole("button", { name: "Add note to Synthetic dish 1", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "More for Synthetic dish 1" })).toBeVisible();
+  await expect(menu.getByText("Kitchen note for Appetizers")).toBeVisible();
+  await expect(menu.getByRole("button", { name: "Override Menu" })).toBeVisible();
+  await expect(menu.getByRole("list", { name: "Custom items" })).toContainText("Synthetic cocoa bar");
+  // Drinks under their package; Staff with "count · hours" on the right.
+  await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks drinks" }).getByRole("listitem")).toHaveText(["Synthetic lemonade", "Synthetic iced tea"].map((name) => new RegExp(name)));
+  await expect(section(page, "Staff").getByRole("listitem")).toContainText("3 · 5 h");
+  await expect(phoneBar(page)).toContainText("Draft");
+  await expect(phoneBar(page)).toContainText("No unsaved changes");
+  await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save version"]);
+
+  // AC1 and AC2.
+  expect(await sideways(page)).toBe(0);
+  expect(await shortControls(page)).toEqual([]);
+  // Scrolled to the end, the bar sits under the last section.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const bar = (await phoneBar(page).boundingBox())!;
+  await expect.poll(async () => {
+    const last = (await page.locator(".structured-beo-page > :last-child").boundingBox())!;
+    return last.y + last.height - bar.y;
+  }).toBeLessThanOrEqual(0);
+  expect(await sideways(page)).toBe(0);
+  await expectNoCrowding(menu);
+  await expectNoCrowding(section(page, "Drinks"));
+  await expectNoCrowding(phoneBar(page));
+});
+
+test("on a phone a drink's note typed in its sheet shows in italics after Done and prints in the preview after Save version (FLOW-847 AC3)", async ({ page }) => {
+  await openPhone(page, { lines: true });
+  const drinks = section(page, "Drinks");
+  await drinks.getByRole("button", { name: "More for Synthetic lemonade" }).click();
+  const sheet = page.getByRole("dialog", { name: "Synthetic lemonade" });
+  await expect(sheet).toContainText("Synthetic soft drinks · from the proposal");
+  await expect(sheet).toContainText("Prints under this line on the BEO and the kitchen sheet.");
+  await sheet.getByLabel(noteBox).fill("Synthetic: no ice");
+  await expectNoCrowding(sheet);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(drinks.getByText("Synthetic: no ice")).toHaveCSS("font-style", "italic");
+  await expect(phoneBar(page)).toContainText("Unsaved changes");
+
+  await phoneBar(page).getByRole("button", { name: "Save version" }).click();
+  await expect(phoneBar(page)).toContainText("No unsaved changes", { timeout: 30_000 });
+  expect((await storedBeo()).beo?.lineNotes).toEqual({ "drink:drinks-synthetic:custom:0": "Synthetic: no ice" });
+  // The preview takes the whole screen; the note prints in italics under its drink.
+  await phoneBar(page).getByRole("button", { name: "Preview" }).click();
+  await expect(page.getByRole("button", { name: "Back to editor" })).toBeVisible();
+  await expect(page.locator(".structured-preview--phone").getByRole("button", { name: "Request approval" })).toBeVisible();
+  const note = previewText(page, "Synthetic: no ice");
+  await expect(note.first()).toBeVisible();
+  await expect(note.first()).toHaveAttribute("font-style", "italic");
+  expect(await yOf(note)).toBeGreaterThan(await yOf(previewText(page, "Synthetic lemonade")));
+  expect(await sideways(page)).toBe(0);
+});
+
+test("on a phone + Add note opens the line's sheet with its note box focused, labelled for who reads it (FLOW-847 AC4)", async ({ page }) => {
+  await openPhone(page, { lines: true });
+  await section(page, "Staff").getByRole("button", { name: "Add note to Synthetic server", exact: true }).click();
+  const staff = page.getByRole("dialog", { name: "Synthetic server" });
+  await expect(staff.getByLabel("Note for the team (optional)")).toBeFocused();
+  await expect(staff).toContainText("Staff · from the proposal");
+  await staff.getByLabel("Note for the team (optional)").fill("Synthetic: black aprons");
+  await staff.getByRole("button", { name: "Done" }).click();
+  await expect(section(page, "Staff").getByText("Synthetic: black aprons")).toHaveCSS("font-style", "italic");
+  // Pressing the note opens the sheet again, the box focused.
+  await section(page, "Staff").getByRole("button", { name: /^Edit note for Synthetic server/ }).click();
+  await expect(staff.getByLabel("Note for the team (optional)")).toBeFocused();
+  await staff.getByRole("button", { name: "Done" }).click();
+  await section(page, "Setup & decor").getByRole("button", { name: "Add note to Synthetic linen", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Synthetic linen" }).getByLabel("Note (optional)")).toBeFocused();
+  await page.getByRole("dialog", { name: "Synthetic linen" }).getByRole("button", { name: "Done" }).click();
+  await section(page, "Menu").getByRole("button", { name: "Add note to Synthetic cocoa bar", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Synthetic cocoa bar" }).getByLabel(noteBox)).toBeFocused();
+});
+
+test("on a phone a note that started from the recipe's says so in its sheet (FLOW-847)", async ({ page }) => {
+  await openPhone(page, { withRecipes: true });
+  await section(page, "Drinks").getByRole("button", { name: /^Edit note for Synthetic mule/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Synthetic mule" });
+  await expect(sheet.getByLabel(noteBox)).toHaveValue("Shake hard, double strain");
+  await expect(sheet).toContainText("Started from the recipe's note. Prints under this line on the BEO and the kitchen sheet.");
+  await sheet.getByRole("button", { name: "Done" }).click();
+  // A dish with no note whose recipe has one offers Use recipe note.
+  await section(page, "Menu").getByRole("button", { name: "Add note to Synthetic dish 1", exact: true }).click();
+  const dish = page.getByRole("dialog", { name: "Synthetic dish 1" });
+  await dish.getByRole("button", { name: "Use recipe note" }).click();
+  await expect(dish.getByLabel(noteBox)).toHaveValue("Synthetic: sear hard");
+});
+
+test("on a phone a dish's sheet has its note and Done; overridden it also has its name, Move up, Move down and Remove from this BEO (FLOW-847 AC5)", async ({ page }) => {
+  await openPhone(page);
+  const menu = section(page, "Menu");
+  await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
+  const sheet = page.getByRole("dialog", { name: "Synthetic dish 2" });
+  await expect(sheet.getByLabel(noteBox)).toBeVisible();
+  await expect(sheet.getByRole("textbox")).toHaveCount(1);
+  await expect(sheet.getByRole("button")).toHaveText(["Done"]);
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+
+  // After Override the chip reads Overridden and the button Use the proposal's.
+  await menu.getByRole("button", { name: "Override Menu" }).click();
+  await expect(menu.locator(".doc-card-aside")).toContainText("Overridden");
+  await expect(menu.getByRole("button", { name: "Use the proposal's Menu" })).toBeVisible();
+  await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
+  await expect(sheet).toContainText("Appetizers · overridden");
+  await expect(sheet.getByLabel("Name")).toHaveValue("Synthetic dish 2");
+  await expect(sheet.getByRole("button")).toHaveText(["Move up", "Move down", "Remove from this BEO", "Done"]);
+  await expectNoCrowding(sheet);
+  await sheet.getByRole("button", { name: "Move up" }).click();
+  await sheet.getByRole("button", { name: "Done" }).click();
+  const appetizers = menu.getByRole("list", { name: "Appetizers dishes" }).getByRole("listitem");
+  await expect(appetizers.first()).toContainText("Synthetic dish 2");
+  await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
+  await sheet.getByRole("button", { name: "Remove from this BEO" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(appetizers).toHaveCount(3);
+  await expect(menu.getByRole("button", { name: "More for Synthetic dish 2" })).toHaveCount(0);
+  await expectNoCrowding(menu);
+});
+
+test("at 1280×800 the BEO editor keeps its desktop layout, with no phone chips or bar, also with the page editor open (FLOW-847 AC7)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  const toolbar = page.locator(".structured-editor-head");
+  await expect(toolbar.getByRole("button", { name: "Save as new version" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Colour key" })).toBeVisible();
+  await expect(page.locator(".page-heading").getByRole("heading", { name: "Fall gala" })).toBeVisible();
+  await expect(page.locator(".doc-phone-chips, .doc-phone-bar, .doc-phone-head, .doc-phone-row")).toHaveCount(0);
+  await expect(section(page, "Menu").locator(".structured-beo-line").filter({ hasText: "Synthetic dish 1" }).getByRole("button", { name: "Add note to Synthetic dish 1" })).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(toolbar);
+  await expectNoCrowding(section(page, "Menu"));
+  await expectNoCrowding(section(page, "Drinks"));
+});

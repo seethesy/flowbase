@@ -9,6 +9,7 @@ const chromeCss = readFileSync("src/features/sales/structured-editor/editor-chro
 const beoCss = readFileSync("src/features/beo/structured-beo.css", "utf8");
 const beoEditor = readFileSync("src/features/beo/structured-beo-editor.tsx", "utf8");
 const proposalEditor = readFileSync("src/features/sales/structured-editor/structured-editor.tsx", "utf8");
+const chromeSource = readFileSync("src/features/sales/structured-editor/editor-chrome.tsx", "utf8");
 
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 const selectorsOf = (css: string) =>
@@ -47,5 +48,18 @@ describe("the BEO editor's styles (FLOW-844 AC3)", () => {
     const shared = new Set(selectorsOf(chromeCss));
     expect(selectorsOf(beoCss).filter((selector) => shared.has(selector))).toEqual([]);
     expect(beoCss).not.toMatch(/--kind-color|inset\s+4px/);
+  });
+
+  // FLOW-847 AC6: on a phone both editors use the one header, chip row and
+  // bottom bar, defined (and styled) only in the shared chrome.
+  it("on a phone both editors use the shared header, section chips, bottom bar and line sheet", () => {
+    for (const name of ["PhoneHeader", "PhoneChips", "PhoneBar", "RowSheet", "SheetActions"])
+      expect(chromeSource).toMatch(new RegExp(`export function ${name}\\b`));
+    for (const source of [beoEditor, proposalEditor]) {
+      for (const name of ["PhoneHeader", "PhoneChips", "PhoneBar"]) expect(source).toContain(`<${name} `);
+      expect(source).not.toMatch(/function Phone(Header|Chips|Bar)\b/);
+    }
+    expect(beoEditor).toContain("<RowSheet ");
+    expect(beoCss).not.toMatch(/doc-phone-|doc-sheet-|drawer-sheet/);
   });
 });

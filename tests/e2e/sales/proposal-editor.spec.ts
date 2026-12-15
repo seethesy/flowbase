@@ -261,3 +261,193 @@ test("New client beside the proposal's client picker is one line, as tall as the
   await details.getByRole("button", { name: "New client", exact: true }).click();
   await expect(details.getByRole("group", { name: "Create client" })).toBeVisible();
 });
+
+// FLOW-846: the structured editor on a phone (390×844): one column, a sticky
+// row of section chips, rows that open a sheet, and a bottom bar with the
+// estimated total, Preview and Save version. Same seeded proposal as above.
+const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "").toLowerCase();
+const bottomBar = (page: Page) => page.getByRole("region", { name: "Bottom bar" });
+const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
+
+test("on a phone nothing scrolls sideways, every control is a finger tall and the bar never covers the last section (FLOW-846 AC1, AC2)", async ({ page }) => {
+  const { catering } = await openSmallProposal(page, 390, 844);
+  await expect(page.getByText("Proposal · Editing")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Gala proposal" })).toBeVisible();
+  await expect(page.getByText("From version 1")).toBeVisible();
+  // No colour key, Sections rail or price summary cards; a total row ends each priced section.
+  await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail, .structured-summary-rail")).toHaveCount(0);
+  await expect(catering.getByRole("complementary")).toHaveCount(0);
+  await expect(catering.locator(".doc-phone-total")).toContainText("Food total");
+  await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
+  await expect(page.getByRole("region", { name: "DRINKS" }).getByLabel("Drinks total")).toHaveText("$1,200.00");
+  await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Staffing total")).toHaveText("$450.00");
+  // Rows: the name, then the course or the price; a custom item's details under it.
+  const custom = catering.getByRole("list", { name: "Custom items" }).getByRole("listitem");
+  await expect(custom.getByLabel("Price of Synthetic cocoa bar")).toHaveText("$250.00");
+  await expect(custom.getByText("Synthetic marshmallows")).toHaveCSS("font-style", "italic");
+  await expect(page.getByRole("region", { name: "STAFFING" }).getByRole("listitem")).toContainText("3 staff × 5 hours × $30.00");
+  await expect(page.locator(".doc-handle")).toHaveCount(0);
+
+  // AC1: the page is never wider than the screen.
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(await sideways()).toBe(0);
+
+  // AC2: every visible control in the editor and its bar is at least 44 px tall.
+  const short = await page.locator(".structured-editor").evaluate((root) =>
+    [...root.querySelectorAll("button, a[href], input, select, textarea, summary, [role='button'], [role='combobox']")]
+      .filter((control) => !(control instanceof HTMLInputElement && ["checkbox", "radio", "file", "hidden"].includes(control.type)))
+      .filter((control) => {
+        const box = control.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && getComputedStyle(control).visibility !== "hidden" && box.height < 43.5;
+      })
+      .map((control) => `${control.tagName.toLowerCase()} ${control.getAttribute("aria-label") ?? control.textContent?.trim().slice(0, 40)}`));
+  expect(short).toEqual([]);
+
+  // The bar stays on screen and, scrolled to the end, sits under the last section.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const bar = (await bottomBar(page).boundingBox())!;
+  expect(bar.y + bar.height).toBeLessThanOrEqual(844 + 1);
+  await expect.poll(async () => {
+    const last = (await page.locator(".structured-editor-blocks > :last-child").boundingBox())!;
+    return last.y + last.height - bar.y;
+  }).toBeLessThanOrEqual(0);
+  expect(await sideways()).toBe(0);
+
+  await expectNoCrowding(page.getByRole("region", { name: "Event details", exact: true }));
+  await expectNoCrowding(catering);
+  await expectNoCrowding(bottomBar(page));
+});
+
+test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM (FLOW-846)", async ({ page }) => {
+  await openSmallProposal(page, 390, 844);
+  const details = page.getByRole("region", { name: "Event details", exact: true });
+  for (const [label, group] of [["Starts", "Start time"], ["Ends", "End time"]]) {
+    const row = details.locator(".structured-field").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(row.getByRole("group", { name: group, exact: true })).toBeVisible();
+    await expect(row.getByRole("group", { name: `${group} AM or PM` })).toBeVisible();
+  }
+});
+
+test("on a phone the Drinks chip brings the Drinks card under the chip row and fills the chip (FLOW-846 AC3)", async ({ page }) => {
+  await openSmallProposal(page, 390, 844);
+  const chips = page.getByRole("navigation", { name: "Sections" });
+  await expect(chips.getByRole("button")).toHaveText(["Details", "Team", "Catering", "Drinks", "Staffing", "Rentals"]);
+  await expect(chips.getByRole("button", { name: "Details" })).toHaveAttribute("aria-current", "true");
+  await chips.getByRole("button", { name: "Drinks" }).click();
+  const drinks = page.getByRole("region", { name: "DRINKS" });
+  await expect.poll(async () => {
+    const [row, card] = [(await chips.boundingBox())!, (await drinks.boundingBox())!];
+    return card.y - (row.y + row.height);
+  }).toBeGreaterThanOrEqual(0);
+  await expect.poll(async () => {
+    const [row, card] = [(await chips.boundingBox())!, (await drinks.boundingBox())!];
+    return card.y - (row.y + row.height);
+  }).toBeLessThanOrEqual(16);
+  expect((await chips.boundingBox())!.y).toBeLessThanOrEqual(1);
+  await expect(chips.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "true");
+  await expect(chips.getByRole("button", { name: "Details" })).not.toHaveAttribute("aria-current", "true");
+});
+
+test("on a phone a custom item is added with no price, edited and removed in its sheet, and Save version stores it (FLOW-846 AC4)", async ({ page }) => {
+  const { catering } = await openSmallProposal(page, 390, 844);
+  await storage(page);
+  await catering.getByRole("button", { name: "Add a custom item" }).click();
+  const adding = sheet(page, "New custom item");
+  await adding.getByLabel("Custom item name").fill("Synthetic tasting");
+  await adding.getByRole("button", { name: "Add custom item" }).click();
+  await expect(adding).toBeHidden();
+  const rows = catering.getByRole("list", { name: "Custom items" }).getByRole("listitem");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1).getByLabel("Price of Synthetic tasting")).toHaveText("No price");
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
+
+  // Edited in its sheet: the changes are in the draft as they are typed.
+  await rows.nth(1).getByRole("button", { name: "More for Synthetic tasting" }).click();
+  const editing = sheet(page, "Synthetic tasting");
+  await expectNoCrowding(editing);
+  await editing.getByLabel("Notes").fill("Synthetic tasting spoons");
+  await editing.getByRole("button", { name: "Done" }).click();
+  await expect(editing).toBeHidden();
+  await expect(rows.nth(1).getByText("Synthetic tasting spoons")).toHaveCSS("font-style", "italic");
+
+  // The seeded cocoa bar removed from its sheet.
+  await rows.first().getByRole("button", { name: "More for Synthetic cocoa bar" }).click();
+  await sheet(page, "Synthetic cocoa bar").getByRole("button", { name: "Remove" }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("Synthetic tasting");
+
+  await bottomBar(page).getByRole("button", { name: "Save version" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${small.proposal}$`), { timeout: 30_000 });
+  const [saved] = await browserDb((db) => db.select({ document: proposalVersions.document }).from(proposalVersions)
+    .where(eq(proposalVersions.proposalId, small.proposal)).orderBy(proposalVersions.number).offset(1));
+  const document = saved.document as { catering: { customItems: { name: string; priceCents: number | null; details: string }[] } };
+  expect(document.catering.customItems.map((item) => [item.name, item.priceCents, item.details])).toEqual([["Synthetic tasting", null, "Synthetic tasting spoons"]]);
+});
+
+test("on a phone Move down in a dish's sheet changes the order the preview prints (FLOW-846 AC5)", async ({ page }) => {
+  const { catering } = await openSmallProposal(page, 390, 844);
+  const menu = catering.getByRole("list", { name: "Menu items" }).getByRole("listitem");
+  await menu.first().getByRole("button", { name: "More for Synthetic sliders" }).click();
+  const dish = sheet(page, "Synthetic sliders");
+  await expect(dish.getByRole("button", { name: "Move up" })).toBeDisabled();
+  await dish.getByRole("button", { name: "Move down" }).click();
+  await dish.getByRole("button", { name: "Done" }).click();
+  await expect(dish).toBeHidden();
+  await expect(menu.first()).toContainText("Synthetic meatball bites");
+  await expect(menu.nth(1)).toContainText("Synthetic sliders");
+
+  // The preview takes the whole screen, with a back arrow and Download.
+  await bottomBar(page).getByRole("button", { name: "Preview", exact: true }).click();
+  const pages = page.locator(".document-preview-pages");
+  await expect(pages.locator("svg.document-preview-page").first()).toBeVisible();
+  await expect(page.locator(".structured-preview--phone summary").filter({ hasText: "Download" })).toBeVisible();
+  await expect.poll(async () => {
+    const shown = squash(await pages.textContent());
+    return shown.indexOf(squash("Synthetic meatball bites")) >= 0 && shown.indexOf(squash("Synthetic meatball bites")) < shown.indexOf(squash("Synthetic sliders"));
+  }).toBe(true);
+  await page.getByRole("button", { name: "Back to editor" }).click();
+  await expect(bottomBar(page)).toBeVisible();
+});
+
+test("on a phone, with Catering locked, a custom item's sheet shows its price read-only and says how to change it (FLOW-846 AC6)", async ({ page }) => {
+  const { catering } = await openSmallProposal(page, 390, 844);
+  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toBeVisible();
+  await catering.getByRole("button", { name: "More for Synthetic cocoa bar" }).click();
+  const item = sheet(page, "Synthetic cocoa bar");
+  const price = item.getByLabel("Price of Synthetic cocoa bar");
+  await expect(price).toHaveValue("$250.00");
+  await expect(price).toHaveAttribute("readonly", "");
+  await expect(item.getByRole("note")).toHaveText("Prices locked. Unlock prices on the section to change them.");
+  // Unlocked, the same sheet edits the price.
+  await item.getByRole("button", { name: "Done" }).click();
+  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await catering.getByRole("button", { name: "More for Synthetic cocoa bar" }).click();
+  await expect(item.getByLabel("Price of Synthetic cocoa bar")).toHaveValue("250.00");
+  await expect(item.getByLabel("Price of Synthetic cocoa bar")).not.toHaveAttribute("readonly", "");
+  await expect(item.getByRole("note")).toHaveCount(0);
+});
+
+test("on a phone the bar's Estimated total is the preview's Total Cost (FLOW-846 AC7)", async ({ page }) => {
+  await openSmallProposal(page, 390, 844);
+  const total = (await bottomBar(page).getByLabel("Estimated total").textContent())!;
+  expect(total).toMatch(/^\$[\d,]+\.\d\d$/);
+  await expect(page.getByRole("region", { name: "ESTIMATED BREAKDOWN" }).getByLabel("Total Cost")).toHaveText(total);
+  await bottomBar(page).getByRole("button", { name: "Preview", exact: true }).click();
+  const pages = page.locator(".document-preview-pages");
+  await expect(pages.locator("svg.document-preview-page").first()).toBeVisible();
+  // The preview prints whole dollars without ".00".
+  await expect.poll(async () => squash(await pages.textContent())).toContain(squash(`Total Cost ${total.replace(/\.00$/, "")}`));
+});
+
+test("at 1280×800 the editor keeps its desktop layout, with no phone chips or bar, also with the page editor open (FLOW-846 AC8)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  const { catering, drinks } = await openSmallProposal(page, 1280, 800);
+  await expect(page.locator(".doc-phone-chips, .doc-phone-bar, .doc-phone-head")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save as new version" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toBeVisible();
+  await expect(catering.getByRole("list", { name: "Menu items" }).getByRole("button", { name: /^Move / })).toHaveCount(dishes.length);
+  await startEditing(page);
+  await expectNoCrowding(page.getByRole("region", { name: "Event details", exact: true }));
+  await expectNoCrowding(catering);
+  await expectNoCrowding(drinks);
+});

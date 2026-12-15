@@ -27,6 +27,7 @@ import {
 import { AreaPhotos } from "./beo-photos";
 import { useResource } from "../../app/useResource";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
+import { usePhone } from "../../components/shared/use-phone";
 import { cachedBeo, isNetworkError } from "../../offline/db";
 import { beoApi } from "../../services/beo";
 import { eventsApi } from "../../services/core";
@@ -669,6 +670,9 @@ export function EventBeoEditorPage() {
     }
   });
   const beo = useResource(["event-beo", id], () => beoApi.get(id));
+  // FLOW-847: on a phone the structured editor's own header names the BEO,
+  // and the top bar's back arrow leads back to it.
+  const phone = usePhone();
   const back = (
     <TrailBackLink to={`/events/${id}/beo/${beoId}`}>
       <T id="event-beo.event-beo-page.back-to-beo">← Back to BEO</T>
@@ -689,10 +693,11 @@ export function EventBeoEditorPage() {
         <ErrorText message="BEO not found." />
       </>
     );
+  const phoneEditor = phone && beo.data.structured;
   return (
     <>
-      {back}
-      <PageHeader pageKey="events.beo" title={event.data.title} />
+      {!phoneEditor && back}
+      {!phoneEditor && <PageHeader pageKey="events.beo" title={event.data.title} />}
       <EventBeoSection event={event.data} standalone />
     </>
   );

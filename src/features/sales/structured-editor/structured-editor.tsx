@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowLeft, ArrowUp, ImagePlus, Lock, Plus, Trash2 } from "lucide-react";
 import {
@@ -11,7 +11,7 @@ import {
 import { proposalPath } from "../../../../shared/proposals";
 import type { ProposalTemplateChoice } from "../../../../shared/document-template";
 import { formatCents, parseDollars } from "../../../../shared/proposal-pricing";
-import { drinksTotalCents, rentalLineCents, staffingLineCents, withoutBlankCustomLines, type CustomSection, type DocumentPhoto, type ScheduleRow, type StructuredContext, type StructuredDocument } from "../../../../shared/structured-document";
+import { drinksTotalCents, estimatedBreakdown, rentalLineCents, staffingLineCents, withoutBlankCustomLines, type CustomSection, type DocumentPhoto, type ScheduleRow, type StructuredContext, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import type { FlowEvent } from "../../../../shared/core-records";
 import { T, useCopy } from "../../../app/copy";
@@ -20,6 +20,7 @@ import { useResource } from "../../../app/useResource";
 import { Button, ConfirmationDialog, ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { Dialog } from "../../../components/shared/dialog";
 import { TimeInput } from "../../../components/shared/time-input";
+import { usePhone } from "../../../components/shared/use-phone";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { allPages, eventsApi, venuesApi } from "../../../services/core";
 import { attachmentsApi } from "../../../services/attachments";
@@ -33,17 +34,20 @@ import { DownloadMenu } from "../../documents/export/download-menu";
 import { saveBlob } from "../../documents/export/download";
 import { proposalFileName, type ExportFormat } from "../../documents/export/file-names";
 import { DocumentPreview } from "../../documents/render/document-preview";
-import { buildProposalModel, renderValues } from "../../documents/render/proposal-model";
+import { breakdownLabels, buildProposalModel, renderValues } from "../../documents/render/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
 import type { DocImage } from "../../documents/export/doc-model";
 import { DOCX_TYPE } from "../../../../shared/proposals";
-import { BreakdownEditor, CateringEditor, FeesEditor, FoodSummary, PriceLock, RentalsEditor, StaffingEditor } from "./priced-sections";
+import { BreakdownEditor, CateringEditor, FeesEditor, FoodSummary, Price, PriceLock, RentalsEditor, StaffingEditor } from "./priced-sections";
 import { DrinksEditor, DrinksSummary } from "./drinks-section";
 import { TeamEditor } from "./team-section";
 import { RichField } from "./rich-field";
 import { RichView } from "./rich-view";
 import { clearStructuredDraft, readStructuredDraft, structuredDraftKey, writeStructuredDraft, type StructuredDraft } from "./structured-draft";
-import { Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, SectionsRail, useEditLock, useWiderThan, type ColorKeyEntry } from "./editor-chrome";
+import {
+  Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, PhoneAdd, PhoneBar, PhoneChips, PhoneHeader, PhoneRow, RowSheet, SectionsRail, SheetActions, SheetField,
+  useEditLock, useWiderThan, type ColorKeyEntry, type PhoneChip,
+} from "./editor-chrome";
 import "./structured-editor.css";
 
 // FLOW-517: the structured proposal editor. A proposal is generated from the
@@ -118,6 +122,8 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   const [pictures, setPictures] = useState<Map<string, DocImage>>(new Map());
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const wide = useWiderThan(frame, SUMMARY_RAIL_MIN);
+  // FLOW-846: at phone width the editor is one column (editor-chrome.tsx, Phone layout).
+  const phone = usePhone();
   const dirtyRef = useRef(false);
   const key = structuredDraftKey(userId, proposalId, fresh ? null : context?.versionId ?? null);
   // New from template asks which template to start from when there is more
@@ -235,6 +241,20 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   if (asking) return <TemplatePicker choices={choices} onPick={choose} onClose={() => navigate(proposalPath(proposalId))} />;
   if (!context || !document) return <LoadingSkeleton />;
 
+  if (preview && phone)
+    // FLOW-846: the whole screen, with a back arrow; Download lives here.
+    return (
+      <div className="structured-preview structured-preview--phone">
+        <div className="structured-preview-bar">
+          <Button variant="ghost" size="icon" aria-label="Back to editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
+          <strong className="structured-preview-title"><T id="structured-editor.head.preview">Client preview</T></strong>
+          <span className="structured-preview-actions">
+            <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
+          </span>
+        </div>
+        <DocumentPreview model={model} />
+      </div>
+    );
   if (preview)
     return (
       <div className="structured-preview">
@@ -250,9 +270,64 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   const custom = blocks.find((block) => block.kind === "custom");
   const priced = (section: string) => blocks.some((block) => block.kind === "priced" && block.section === section);
   const summaries = { food: priced("catering_quote"), drinks: priced("drinks") };
-  const rail = wide && (summaries.food || summaries.drinks);
+  const rail = wide && !phone && (summaries.food || summaries.drinks);
   // Someone else has it open: the values read as plain text.
   const readOnly = lock.status === "held" || lock.status === "lost" || lock.status === "refused";
+  const notices = (
+    <>
+      <EditLockNotice lock={lock} onTakeOver={takeOver}
+        held={(values) => <T id="proposal-editor.lock.held" values={values}>{"{name} is editing this proposal (since {since}). You're viewing it read-only."}</T>}
+        lost={(values) => <T id="proposal-editor.lock.lost" values={values}>{"{name} took over editing. Your changes are kept on this device; you can't save them here now."}</T>} />
+      {offer && editable && (
+        <div role="status" className="doc-editor-draft">
+          <T id="proposal-editor.draft.offer" values={{ at: formatBusinessDateTime(new Date(offer.savedAt)) }}>{"You have unsaved changes from {at} on this device."}</T>{" "}
+          <Button onClick={() => { change(offer.document); setOffer(null); }}><T id="proposal-editor.draft.restore">Restore them</T></Button>
+          <Button variant="ghost" onClick={() => { clearStructuredDraft(key); setOffer(null); }}><T id="proposal-editor.draft.discard">Discard</T></Button>
+        </div>
+      )}
+      <ErrorText message={error} />
+    </>
+  );
+  const leave = (
+    <ConfirmationDialog open={blocker.state === "blocked"} onClose={() => blocker.reset?.()}
+      title={<T id="proposal-editor.leave.title">Leave without saving?</T>}
+      confirmLabel={<T id="proposal-editor.leave.confirm">Leave</T>}
+      onConfirm={() => blocker.proceed?.()}>
+      <T id="proposal-editor.leave.body">Your changes aren't a new version yet. They stay on this device and are offered when you edit this proposal again.</T>
+    </ConfirmationDialog>
+  );
+  const blockEditors = blocks.map((block) => (
+    <BlockEditor key={block.id} block={block} context={context} document={document} editable={editable}
+      onChange={change} onError={setError} onEventSaved={refreshValues}
+      pictureUrls={pictureUrls} onPictures={(more) => setPictureUrls((current) => ({ ...current, ...more }))}
+      customAllowed={Boolean(custom)} summaryInline={!rail && !phone} />
+  ));
+  if (phone) {
+    const breakdown = blocks.find((block): block is BlockOf<"breakdown"> => block.kind === "breakdown");
+    const total = estimatedBreakdown(document, document.adjustments ?? breakdown?.adjustments ?? [], breakdownLabels, context.guestCount).totalCents;
+    return (
+      <div ref={setFrame} className={`structured-editor structured-editor--phone${readOnly ? " is-read-only" : ""}`}>
+        <PhoneHeader label={<T id="structured-editor.phone.label">Proposal · Editing</T>} title={context.proposalTitle}>
+          <span>
+            {context.versionNumber && !fresh
+              ? <T id="structured-editor.phone.from-version" values={{ number: context.versionNumber }}>{"From version {number}"}</T>
+              : <T id="structured-editor.head.new">New from template</T>}
+          </span>
+          {dirty && <Chip tone="warning"><T id="structured-editor.phone.unsaved">Unsaved changes</T></Chip>}
+        </PhoneHeader>
+        {notices}
+        <PhoneChips chips={proposalChips(blocks, document.customSections)} />
+        <div className="structured-editor-blocks">{blockEditors}</div>
+        <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated total</T><strong aria-label="Estimated total">{formatCents(total)}</strong></>}>
+          <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
+          <Button disabled={!editable || (!dirty && !fresh)} onClick={() => void save()}>
+            {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.phone.save">Save version</T>}
+          </Button>
+        </PhoneBar>
+        {leave}
+      </div>
+    );
+  }
   return (
     <div ref={setFrame} className={`structured-editor${readOnly ? " is-read-only" : ""}`}>
       <EditorToolbar
@@ -276,31 +351,14 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
           </>
         }
       />
-      <EditLockNotice lock={lock} onTakeOver={takeOver}
-        held={(values) => <T id="proposal-editor.lock.held" values={values}>{"{name} is editing this proposal (since {since}). You're viewing it read-only."}</T>}
-        lost={(values) => <T id="proposal-editor.lock.lost" values={values}>{"{name} took over editing. Your changes are kept on this device; you can't save them here now."}</T>} />
-      {offer && editable && (
-        <div role="status" className="doc-editor-draft">
-          <T id="proposal-editor.draft.offer" values={{ at: formatBusinessDateTime(new Date(offer.savedAt)) }}>{"You have unsaved changes from {at} on this device."}</T>{" "}
-          <Button onClick={() => { change(offer.document); setOffer(null); }}><T id="proposal-editor.draft.restore">Restore them</T></Button>
-          <Button variant="ghost" onClick={() => { clearStructuredDraft(key); setOffer(null); }}><T id="proposal-editor.draft.discard">Discard</T></Button>
-        </div>
-      )}
-      <ErrorText message={error} />
+      {notices}
       <ColorKey entries={proposalKey} />
       <div className={`structured-editor-body${rail ? " has-summary-rail" : ""}`}>
         <SectionsRail
           items={blocks.map((block) => ({ id: block.id, href: `#block-${block.id}`, label: blockTitle(block), kind: block.kind, custom: block.kind === "custom" }))}
           sections={document.customSections} editable={editable}
           onSections={(customSections) => change({ ...document, customSections })} />
-        <div className="structured-editor-blocks">
-          {blocks.map((block) => (
-            <BlockEditor key={block.id} block={block} context={context} document={document} editable={editable}
-              onChange={change} onError={setError} onEventSaved={refreshValues}
-              pictureUrls={pictureUrls} onPictures={(more) => setPictureUrls((current) => ({ ...current, ...more }))}
-              customAllowed={Boolean(custom)} summaryInline={!rail} />
-          ))}
-        </div>
+        <div className="structured-editor-blocks">{blockEditors}</div>
         {rail && (
           <div className="structured-summary-rail">
             {summaries.food && <FoodSummary context={context} document={document} />}
@@ -308,14 +366,36 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
           </div>
         )}
       </div>
-      <ConfirmationDialog open={blocker.state === "blocked"} onClose={() => blocker.reset?.()}
-        title={<T id="proposal-editor.leave.title">Leave without saving?</T>}
-        confirmLabel={<T id="proposal-editor.leave.confirm">Leave</T>}
-        onConfirm={() => blocker.proceed?.()}>
-        <T id="proposal-editor.leave.body">Your changes aren't a new version yet. They stay on this device and are offered when you edit this proposal again.</T>
-      </ConfirmationDialog>
+      {leave}
     </div>
   );
+}
+
+// FLOW-846: the phone's section chips: Details, Team, Catering, Drinks,
+// Staffing, Rentals, and each custom section by its name, in the template's order.
+const chipLabels: Partial<Record<string, ReactNode>> = {
+  team: <T id="structured-editor.chips.team">Team</T>,
+  catering_quote: <T id="structured-editor.chips.catering">Catering</T>,
+  drinks: <T id="structured-editor.chips.drinks">Drinks</T>,
+  staffing: <T id="structured-editor.chips.staffing">Staffing</T>,
+  rentals: <T id="structured-editor.chips.rentals">Rentals</T>,
+};
+export function proposalChips(blocks: TemplateBlock[], sections: CustomSection[]): PhoneChip[] {
+  let details = false;
+  return blocks.flatMap((block): PhoneChip[] => {
+    const id = `block-${block.id}`;
+    switch (block.kind) {
+      case "fields": {
+        const first = !details;
+        details = true;
+        return [{ id, label: first ? <T id="structured-editor.chips.details">Details</T> : blockTitle(block) }];
+      }
+      case "team": return [{ id, label: chipLabels.team }];
+      case "priced": return chipLabels[block.section] ? [{ id, label: chipLabels[block.section] }] : [];
+      case "custom": return sections.map((section) => ({ id: `custom-${section.id}`, label: section.title || <T id="structured-editor.rail.untitled">Untitled section</T> }));
+      default: return [];
+    }
+  });
 }
 
 const proposalKey: ColorKeyEntry[] = [
@@ -349,6 +429,8 @@ function BlockEditor(props: BlockProps) {
   const { block, context, document } = props;
   // FLOW-518: prices sit behind a lock per section, locked each time the editor opens.
   const [locked, setLocked] = useState(true);
+  // FLOW-846: on a phone a section's total is a row at its end instead.
+  const phone = usePhone();
   const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Settings › Templates.");
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
   const optionalHint = useCopy("structured-editor.priced.optional", "Optional: printed only when it has lines.");
@@ -381,10 +463,10 @@ function BlockEditor(props: BlockProps) {
                 : <DrinksEditor {...priced} />,
         <>
           {block.optional && <Chip tone="neutral" title={optionalHint}><T id="structured-editor.priced.optional-chip">Optional</T></Chip>}
-          {block.section === "drinks" && total("Drinks total", drinksTotalCents(document.drinks))}
-          {block.section === "staffing" && total("Staffing total", document.staffing.reduce((sum, line) => sum + staffingLineCents(line), 0),
+          {!phone && block.section === "drinks" && total("Drinks total", drinksTotalCents(document.drinks))}
+          {!phone && block.section === "staffing" && total("Staffing total", document.staffing.reduce((sum, line) => sum + staffingLineCents(line), 0),
             <T id="structured-editor.staffing.section-total">Staffing total</T>)}
-          {block.section === "rentals" && total("Rentals total", document.rentals.reduce((sum, line) => sum + rentalLineCents(line), 0),
+          {!phone && block.section === "rentals" && total("Rentals total", document.rentals.reduce((sum, line) => sum + rentalLineCents(line), 0),
             <T id="structured-editor.rentals.section-total">Rentals total</T>)}
           <PriceLock locked={locked} onToggle={() => setLocked(!locked)} section={pricedSectionLabels[block.section]} />
         </>,
@@ -411,6 +493,7 @@ function BlockEditor(props: BlockProps) {
 // --- Fields (AC1, AC2) ------------------------------------------------------------
 
 export function FieldsEditor({ block, context, document, editable, onChange, onError, onEventSaved }: BlockProps & { block: BlockOf<"fields"> }) {
+  const phone = usePhone();
   const event = useResource(["event", context.eventId], () => eventsApi.get(context.eventId));
   const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true });
   const [draft, setDraft] = useState<EventDraft | null>(null);
@@ -514,12 +597,26 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
           {!draft && <LoadingSkeleton compact />}
           {draft && (
             <dl className="structured-fields">
-              {block.fields.map((key) => (
-                <div key={key} className={`structured-field${wide.has(key) ? " structured-field--wide" : ""}`}>
-                  <dt>{labels[key]}</dt>
-                  <dd>{fieldFor(key)}</dd>
-                </div>
-              ))}
+              {block.fields.map((key) => (phone && (key === "time" || key === "duration")
+                // FLOW-846: on a phone the start and end times are a row each.
+                ? (
+                  <Fragment key={key}>
+                    <div className="structured-field">
+                      <dt><T id="structured-editor.fields.starts">Starts</T></dt>
+                      <dd><TimeInput aria-label="Start time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
+                    </div>
+                    <div className="structured-field">
+                      <dt><T id="structured-editor.fields.ends">Ends</T></dt>
+                      <dd><TimeInput aria-label="End time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
+                    </div>
+                  </Fragment>
+                )
+                : (
+                  <div key={key} className={`structured-field${wide.has(key) ? " structured-field--wide" : ""}`}>
+                    <dt>{labels[key]}</dt>
+                    <dd>{fieldFor(key)}</dd>
+                  </div>
+                )))}
             </dl>
           )}
           {saving && <small className="muted" role="status"><T id="structured-editor.fields.saving">Saving to the event…</T></small>}
@@ -559,6 +656,9 @@ export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), t
 
 // FLOW-521: a BEO's custom sections have no priced lines (`priced` false).
 export function CustomSections({ document, editable, onChange, priced = true }: Pick<BlockProps, "document" | "editable" | "onChange"> & { priced?: boolean }) {
+  // FLOW-846: on a phone the text shows as text until tapped, and the priced
+  // lines are rows that open a sheet.
+  const phone = usePhone();
   const sections = document.customSections;
   const update = (index: number, change: Partial<CustomSection>) =>
     onChange({ ...document, customSections: sections.map((section, at) => (at === index ? { ...section, ...change } : section)) });
@@ -572,9 +672,13 @@ export function CustomSections({ document, editable, onChange, priced = true }: 
             <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${section.title || `custom section ${index + 1}`}`} disabled={!editable}
               onClick={() => onChange({ ...document, customSections: sections.filter((_, at) => at !== index) })}><Trash2 size={14} aria-hidden /></Button>
           </div>
-          <RichField label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable}
-            onChange={(content) => update(index, { content })} />
-          {priced && <CustomLines section={section} editable={editable} onChange={(lines) => update(index, { lines })} />}
+          {phone
+            ? <PhoneRichText label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable} onChange={(content) => update(index, { content })} />
+            : <RichField label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable}
+              onChange={(content) => update(index, { content })} />}
+          {priced && (phone
+            ? <PhoneCustomLines section={section} editable={editable} onChange={(lines) => update(index, { lines })} />
+            : <CustomLines section={section} editable={editable} onChange={(lines) => update(index, { lines })} />)}
         </article>
       ))}
       <Button variant="outline" disabled={!editable || sections.length >= 30}
@@ -619,6 +723,65 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
         onClick={() => onChange([...section.lines, { id: newId("line"), name: "", amountCents: null }])}>
         <Plus size={14} aria-hidden /><T id="structured-editor.custom.add-line">Add priced line</T>
       </Button>
+    </div>
+  );
+}
+
+// FLOW-846: a phone shows a section's text as it reads; a tap opens the same
+// editor as on desktop, full width.
+type RichNodeLike = { text?: string; content?: RichNodeLike[] };
+const hasText = (node: RichNodeLike): boolean => Boolean(node.text?.trim()) || (node.content ?? []).some(hasText);
+function PhoneRichText({ label, value, disabled, onChange }: { label: string; value: CustomSection["content"]; disabled: boolean; onChange: (value: CustomSection["content"]) => void }) {
+  const [open, setOpen] = useState(false);
+  if (open && !disabled) return <RichField label={label} value={value} onChange={onChange} />;
+  return (
+    <button type="button" className="doc-phone-rich" aria-label={label} disabled={disabled} onClick={() => setOpen(true)}>
+      {hasText(value as RichNodeLike) ? <RichView doc={value} /> : <span className="muted"><T id="structured-editor.phone.add-text">Tap to add text</T></span>}
+    </button>
+  );
+}
+
+// FLOW-846: a custom section's priced lines on a phone: the name and the
+// amount ("No price" when it has none), "⋯" for the sheet.
+function PhoneCustomLines({ section, editable, onChange }: { section: CustomSection; editable: boolean; onChange: (lines: CustomSection["lines"]) => void }) {
+  const [sheet, setSheet] = useState<string | null>(null);
+  const noPrice = useCopy("structured-editor.priced.no-price", "No price");
+  const label = section.title || "custom section";
+  const lines = section.lines;
+  const at = lines.findIndex((line) => line.id === sheet);
+  const open = lines[at];
+  const close = () => setSheet(null);
+  const update = (change: Partial<CustomSection["lines"][number]>) => onChange(lines.map((one, index) => (index === at ? { ...one, ...change } : one)));
+  return (
+    <div className="structured-custom-lines">
+      <ol className="doc-phone-rows" aria-label={`Priced lines in ${label}`}>
+        {lines.map((line, index) => (
+          <PhoneRow key={line.id} name={line.name || "—"} label={line.name || `priced line ${index + 1}`}
+            end={line.amountCents === null ? <span className="doc-phone-row-under">{noPrice}</span> : formatCents(line.amountCents)}
+            onOpen={editable ? () => setSheet(line.id) : undefined} />
+        ))}
+      </ol>
+      <PhoneAdd disabled={!editable || lines.length >= 50} onClick={() => {
+        const id = newId("line");
+        onChange([...lines, { id, name: "", amountCents: null }]);
+        setSheet(id);
+      }}>
+        <T id="structured-editor.custom.add-line">Add priced line</T>
+      </PhoneAdd>
+      {open && (
+        <RowSheet title={open.name || "—"} description={section.title} onClose={close}
+          actions={<SheetActions editable={editable} onDone={close}
+            move={{ index: at, count: lines.length, onMove: (by) => onChange(move(lines, at, by)) }}
+            onRemove={() => { close(); onChange(lines.filter((_, index) => index !== at)); }} />}>
+          <SheetField label={<T id="structured-editor.custom.column.item">Item</T>}>
+            <input value={open.name} maxLength={200} disabled={!editable} onChange={(event) => update({ name: event.target.value })} />
+          </SheetField>
+          <SheetField label={<T id="structured-editor.custom.column.amount">Amount</T>}>
+            <Price label={`Priced line ${at + 1} amount in ${label}`} cents={open.amountCents} locked={false} disabled={!editable} allowEmpty
+              onChange={(amountCents) => update({ amountCents })} />
+          </SheetField>
+        </RowSheet>
+      )}
     </div>
   );
 }

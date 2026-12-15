@@ -446,6 +446,9 @@
   --z-page-menu: 30;
   --z-page-handle: 31;
   --z-page-handle-guide: 32;
+  /* A phone document editor's sticky section chips and bottom bar, over the
+     page's own menus and under the sidebar's scrim: */
+  --z-page-bar: 33;
   /* The app's sticky chrome (sidebar, its scrim and edge, its menus): */
   --z-sticky-scrim: 39;
   --z-sticky: 40;
