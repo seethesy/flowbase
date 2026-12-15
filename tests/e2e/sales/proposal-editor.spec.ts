@@ -225,13 +225,16 @@ test("the price summary cards sit at the top of their sections at 1280 and in a 
 test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
-  await startEditing(page);
-  await expectNoCrowding(catering);
-  await expectNoCrowding(drinks);
   // Unlocked, the prices are inputs in the same rows.
   await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
   await expect(catering.getByLabel("Price per guest")).toHaveValue("45.00");
   await expectNoCrowding(catering);
+  // The page editor opens the proposal editor afresh, its prices locked, and
+  // takes the page's clicks, so they stay locked while it is open.
+  await startEditing(page);
+  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toBeVisible();
+  await expectNoCrowding(catering);
+  await expectNoCrowding(drinks);
 });
 
 // "+ New client" beside the client picker is one line (the
@@ -254,12 +257,16 @@ test("New client beside the proposal's client picker is one line, as tall as the
   await openSmallProposal(page, 1280, 800);
   const details = page.getByRole("region", { name: "Event details", exact: true });
   await expectOneLineNewClient(details);
+  // Opened, the form takes the row under the pickers; Cancel closes it.
+  await details.getByRole("button", { name: "New client", exact: true }).click();
+  const form = details.getByRole("group", { name: "Create client" });
+  await expect(form).toBeVisible();
+  await form.getByRole("button", { name: "Cancel" }).click();
+  await expect(form).toBeHidden();
+  // The page editor takes the page's clicks, so New client stays a button.
   await startEditing(page);
   await expectOneLineNewClient(details);
   await expectNoCrowding(details);
-  // Opened, the form takes the row under the pickers.
-  await details.getByRole("button", { name: "New client", exact: true }).click();
-  await expect(details.getByRole("group", { name: "Create client" })).toBeVisible();
 });
 
 // The structured editor on a phone (390×844): one column, a sticky

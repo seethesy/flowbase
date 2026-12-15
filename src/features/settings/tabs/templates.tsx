@@ -94,9 +94,10 @@ export const showsTemplatesTab = (can: (action: Action) => boolean) =>
 // On a wide page (1280-wide screens and up) the list is a column
 // about a quarter wide beside the selected template's builder; narrower, the
 // list is one dropdown above the builder, so the builder starts on the first
-// screen. Measured on the page's content, so the docked page editor counts,
-// and on the screen, since a window under 1280 folds the sidebar and leaves
-// the page as much room as a 1280-wide one.
+// screen. Measured on the page's content in layout px, so the page keeps its
+// columns while an Admin edits it (drawn scaled beside the editor), and on the
+// screen, since a window under 1280 folds the sidebar and leaves the page as
+// much room as a 1280-wide one.
 const TWO_COLUMNS_MIN = 960;
 const TWO_COLUMNS_SCREEN = "(min-width: 1280px)";
 const screenQuery = () => (typeof window !== "undefined" && typeof window.matchMedia === "function"
