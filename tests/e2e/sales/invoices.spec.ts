@@ -135,8 +135,10 @@ test("company email and phone save, fit with the editor open and print on the in
   });
   const document = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
   const text = (await (await document.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ").replace(/\s+/g, " ");
-  for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Invoice #INV-1114", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance due $1,000.00", "Page 1 of 1"])
+  for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance due $1,000.00", "Page 1 of 1"])
     expect(text).toContain(part);
+  // FLOW-837: the "#" prints in the fallback face, its own text run in the PDF.
+  expect(text).toMatch(/Invoice #\s?INV-1114/);
   expect(text).not.toMatch(/Needs lines|Garden salad|Due date/i);
 });
 
