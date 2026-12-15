@@ -134,7 +134,10 @@ test("the SOP page doesn't crowd at 1280×800, in Edit and with the page editor 
   await page.goto(`/#/sops/${sop.id}`);
   await editRecord(page, pageKey);
   await expectNoCrowding(header(page));
-  await expectNoCrowding(block(page, "procedure"));
+  // The procedure's formatting toolbar keeps its own 2px between buttons, as
+  // on the event's Notes card.
+  await expect(block(page, "procedure").getByRole("toolbar", { name: "SOP content formatting" })).toBeVisible();
+  await expectNoCrowding(block(page, "procedure"), 2);
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(header(page));

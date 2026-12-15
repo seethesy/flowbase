@@ -136,6 +136,8 @@ test("SOP library saves an inline title", async ({ page }) => {
   await page.getByLabel("Category").fill("Production");
   await page.getByRole("textbox", { name: "SOP content" }).fill("Inspect each table.");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  // Saved: the new SOP's own page (the title input already reads as the heading).
+  await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Set up tables", level: 1 })).toBeVisible();
   await page.goto("/#/sops");
   const row = page.getByRole("row", { name: /Set up tables/ });

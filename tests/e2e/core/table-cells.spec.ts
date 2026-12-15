@@ -84,6 +84,8 @@ test("an Admin resizes columns on SOPs and My Dashboard tasks, for everyone", as
   await page.getByLabel("Category").fill("Production");
   await page.getByRole("textbox", { name: "SOP content" }).fill("Verify every crate against the manifest.");
   await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  // Saved: the new SOP's own page (the title input already reads as the heading).
+  await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Truck loading procedure" })).toBeVisible();
   for (const [path, column] of [["/#/tasks", "Due"], ["/#/sops", "Title"]] as const) {
     await page.goto(path);

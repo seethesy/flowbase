@@ -20,6 +20,8 @@ for (const entry of [
       await page.getByLabel("Category", { exact: true }).fill("Production");
       await page.getByRole("textbox", { name: "SOP content" }).fill("Keep this record text intact.");
       await page.getByRole("button", { name: "Save changes", exact: true }).click();
+      // Saved: the new SOP's own page (the title input already reads as the heading).
+      await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { name: "Sample procedure" })).toBeVisible();
       path = page.url();
     } else if (path === "task") {
@@ -60,9 +62,11 @@ for (const entry of [
       // The header's one Edit (no "Edit SOP", no Edit on the card).
       await expect(page.getByRole("button", { name: "Edit SOP", exact: true })).toHaveCount(0);
       await expect(page.locator('[data-block-id="procedure"]').getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-      await page.locator('[data-page-header="sops.detail"]').getByRole("button", { name: "Edit", exact: true }).click();
+      const sopHeader = page.locator('[data-page-header="sops.detail"]');
+      await sopHeader.getByRole("button", { name: "Edit", exact: true }).click();
       await page.getByRole("textbox", { name: "SOP content" }).fill("Changed only through the SOP editor.");
-      await page.getByRole("button", { name: "Save changes", exact: true }).click();
+      await sopHeader.getByRole("button", { name: "Save changes", exact: true }).click();
+      await expect(sopHeader.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
       await expect(page.getByText("Changed only through the SOP editor.", { exact: true })).toBeVisible();
       // A second record inherits the same page layout, while its procedure is its own data.
       await page.goto("/#/sops/new");
@@ -70,6 +74,7 @@ for (const entry of [
       await page.getByLabel("Category", { exact: true }).fill("Kitchen");
       await page.getByRole("textbox", { name: "SOP content" }).fill("Another record's own procedure.");
       await page.getByRole("button", { name: "Save changes", exact: true }).click();
+      await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
       await expect(page.getByRole("heading", { name: "Another procedure", exact: true })).toBeVisible();
       await expect(page.locator('[data-block-id="attachments"]')).toHaveCount(0);
       await expect(page.locator(selector)).toHaveCSS("grid-column-end", "span 1");
