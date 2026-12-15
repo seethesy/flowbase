@@ -141,7 +141,7 @@ export function ContentToReviewCard() {
   return (
     <OverviewCard title={<T id="marketing-overview.content.title">Content to review</T>}
       count={review.data ? <Plural id="marketing-overview.content.count" count={count} one="{count} new" other="{count} new" /> : null}
-      footer={<Link to="/marketing?status=new"><T id="marketing-overview.content.open">Open Content</T></Link>}>
+      footer={<Link to="/marketing?status=new"><T id="marketing-overview.content.open">Open content</T></Link>}>
       {review.error ? <ErrorText message={review.error} />
         : !review.data ? <LoadingSkeleton />
         : !review.data.items.length ? <Empty><T id="marketing-overview.content.empty">Nothing new to review.</T></Empty>

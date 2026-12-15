@@ -271,11 +271,11 @@ test("FLOW-851 AC1-AC4/AC7: Marketing › Overview shows four cards of what is c
   const stored = await browserDb((db) => db.select().from(s.areaNotes).where(eq(s.areaNotes.key, "marketing.overview")));
   expect(stored.map((row) => row.body)).toEqual(["Synthetic overview note"]);
 
-  // AC4: each footer opens its tab; Open Content opens Content filtered to New.
+  // AC4: each footer opens its tab; "Open content" opens Content filtered to New.
   await expect(upcoming.getByRole("link", { name: "All events" })).toHaveAttribute("href", "#/marketing/events");
   await expect(orders.getByRole("link", { name: "All orders" })).toHaveAttribute("href", "#/marketing/orders");
   await expect(tagged.getByRole("link", { name: "All influencers" })).toHaveAttribute("href", "#/marketing/influencers");
-  await content.getByRole("link", { name: "Open Content" }).click();
+  await content.getByRole("link", { name: "Open content" }).click();
   await expect(page).toHaveURL(/#\/marketing\?status=new$/);
   const status = page.getByRole("group", { name: "Status", exact: true });
   await expect(status.getByRole("button", { name: "New", exact: true })).toHaveAttribute("aria-pressed", "true");
