@@ -1046,7 +1046,12 @@
     "event-payments.event-payments-section.status": [],
     "event-payments.event-payments-section.total": [],
     "event-payments.payment-drawer.amount": [],
+    "event-payments.payment-drawer.amount-missing": [],
+    "event-payments.payment-drawer.banner": [
+      "fields"
+    ],
     "event-payments.payment-drawer.cancel": [],
+    "event-payments.payment-drawer.date-missing": [],
     "event-payments.payment-drawer.date-received": [],
     "event-payments.payment-drawer.method": [],
     "event-payments.payment-drawer.never-enter-a-card-number": [],
