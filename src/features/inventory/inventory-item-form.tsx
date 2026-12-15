@@ -210,7 +210,7 @@ function ItemFormFields({
     >
       {notice && <p role="status" className="success-message">{notice}</p>}
       <RequiredGroup>
-        <AddField label={master ? <T id="inventory-item-form.item-form-fields.item">Item</T> : <T id="inventory-item-form.new-item.name">Name</T>}
+        <AddField label={master ? <T id="inventory-item-form.new-item.item">Item</T> : <T id="inventory-item-form.new-item.name">Name</T>}
           htmlFor="new-item-name" required errorId="new-item-name-error"
           error={nameMissing ? <T id="inventory-item-form.new-item.name-missing">{"Enter the item's name."}</T> : undefined}>
           <input
