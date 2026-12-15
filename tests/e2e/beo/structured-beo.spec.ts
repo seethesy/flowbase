@@ -609,6 +609,9 @@ test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal 
   await seed({ lines: true });
   await storage(page);
   await page.goto(beoPage());
+  // The Proposal changed notice loads after the sections and pushes them
+  // down; measure once it is in place.
+  await expect(page.getByRole("status").filter({ hasText: "Proposal changed" })).toBeVisible();
   for (const name of ["Menu", "Drinks"]) {
     const part = section(page, name);
     const [heading, override] = await sameRow(part.getByRole("heading", { name, exact: true }), part.getByRole("button", { name: `Override ${name}` }));
