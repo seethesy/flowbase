@@ -38,6 +38,8 @@ export const liveEditRenames: LiveEditRenames = {
     // without an account", main button Create staff member.
     "staff.add-staff-form.add-staff-without-account": "staff.add-staff-form.title",
     "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
+    // New recipe's main button is Create recipe.
+    "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
     // Settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.
