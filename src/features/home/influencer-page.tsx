@@ -196,7 +196,7 @@ export function InfluencerPage() {
                   label={<T id="influencer-page.events-label">events</T>}
                   empty={{
                     title: <T id="influencer-page.no-events.title">Not tagged on an event yet</T>,
-                    description: <T id="influencer-page.no-events.description">Tag them on an event page's Influencers card, and the event shows here with what it did.</T>,
+                    description: <T id="influencer-page.no-events.description">Tag them on an event page's Influencers card. If the card is not there, switch it on under More › Cards.</T>,
                   }} />
                 </>
               )}

@@ -636,19 +636,25 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
     .filter((member) => member.active || pullerIds.includes(member.id))
     .map((member) => ({ value: member.id, label: member.name }));
   const tbdCount = lines.filter((line) => line.tbd).length;
+  // FLOW-850 (R8): a list with nothing on it yet (an inquiry with no menu) has
+  // nothing to check or print.
+  const hasLines = lines.length > 0;
+  const needsCheck = hasLines && (data.missingSchedule || tbdCount > 0);
   return (
     <Section
       title={title}
       action={
         <span className="page-actions">
           {/* FLOW-694: a card with a warning says so in its header. */}
-          {(data.missingSchedule || tbdCount > 0) && (
+          {needsCheck && (
             <span className="card-chip card-chip--warn"><T id="event-preparation.event-pull-list-section.needs-a-check">Needs a check</T></span>
           )}
-          <Button variant="outline" onClick={printer.print}>
-            <Printer size={14} />
-            <T id="event-preparation.event-pull-list-section.print">Print</T>
-          </Button>
+          {hasLines && (
+            <Button variant="outline" onClick={printer.print}>
+              <Printer size={14} />
+              <T id="event-preparation.event-pull-list-section.print">Print</T>
+            </Button>
+          )}
         </span>
       }
     >
@@ -667,7 +673,7 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
           })}><T id="event-preparation.event-pull-list-section.show-hidden-list">Show</T></Button>
         </p>
       ))}
-      {data.missingSchedule && (
+      {hasLines && data.missingSchedule && (
         <PullCardWarning>
           <T id="event-preparation.event-pull-list-section.readiness-check-missing-schedule-pullers">Readiness check: Missing schedule — set the pull date, time and pullers.</T>
         </PullCardWarning>
@@ -736,13 +742,12 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
       {searching && shownLines.length === 0 && (
         <p className="muted"><T id="event-preparation.event-pull-list-section.no-lines-match">No lines match.</T></p>
       )}
-      {!searching && lines.length === 0 ? (
-        // FLOW-694: an empty card's dashed box says what to do.
-        !data.exists ? (
-          <EmptyBox icon={<Package size={18} />} title={<T id="event-preparation.event-pull-list-section.no-pull-list-yet">No pull list yet</T>}>
-            <T id="event-preparation.event-pull-list-section.no-pull-list-yet-hint">Regenerate builds it from the menu and rentals, or add lines below.</T>
-          </EmptyBox>
-        ) : <p className="muted"><T id="event-preparation.event-pull-list-section.nothing-to-pull">Nothing to pull.</T></p>
+      {!searching && !hasLines ? (
+        // FLOW-694: an empty card's dashed box says what to do. FLOW-850: the
+        // same box whether or not the pull list was built yet.
+        <EmptyBox icon={<Package size={18} />} title={<T id="event-preparation.event-pull-list-section.nothing-to-pull-yet">Nothing to pull yet</T>}>
+          <T id="event-preparation.event-pull-list-section.nothing-to-pull-yet-hint">Lines appear when the event has a menu, drinks or rentals.</T>
+        </EmptyBox>
       ) : (
         <ul className="pull-lines" data-list={key}>
           {shownLines.map((line) => (

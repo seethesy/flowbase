@@ -9,6 +9,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead, UnpostedTags } from "../../../shared/influencers";
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
+import type { EventCardState } from "../../../shared/event-cards";
 
 // Influencers (FLOW-782), their event tags and posts (FLOW-784), the Social
 // leads view (FLOW-783) and the influencer Email button's fill and activity
@@ -177,6 +178,44 @@ describe("event tags and posts (FLOW-784)", () => {
     const removed = await marketer.send<EventInfluencer[]>("DELETE", `/api/events/${night}/influencers/${link}`);
     expect(removed).toEqual([]);
     expect(await marketer.send<InfluencerEvent[]>("GET", `/api/influencers/${influencer.id}/events`)).toEqual([]);
+  });
+});
+
+// FLOW-848: with no choice of its own, an event shows the Influencers card only
+// when it is on Marketing › Events or has someone tagged; the event's own
+// choice wins both ways.
+describe("the event page's Influencers card (FLOW-848)", () => {
+  const hidden = async (eventId: string) => (await admin.send<EventCardState>("GET", `/api/events/${eventId}/cards`)).hidden;
+
+  it("shows on a marketing event and on an event with someone tagged, and nowhere else", async () => {
+    const plain = await newEvent("Synthetic plain dinner");
+    const popUp = await newEvent("Synthetic pop-up", { marketing: true });
+    const tasting = await newEvent("Synthetic tasting");
+    // AC1: not a marketing event and no one tagged.
+    expect(await hidden(plain)).toContain("influencers");
+    // AC2: on Marketing › Events, even with no one tagged.
+    expect(await hidden(popUp)).not.toContain("influencers");
+    // AC8: someone tagged and no choice stored.
+    const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+    const [tag] = await marketer.send<EventInfluencer[]>("POST", `/api/events/${tasting}/influencers`, { influencerId: influencer.id }, 201);
+    expect(await hidden(tasting)).not.toContain("influencers");
+    // A removed tag no longer counts.
+    await marketer.send("DELETE", `/api/events/${tasting}/influencers/${tag.id}`);
+    expect(await hidden(tasting)).toContain("influencers");
+  });
+
+  it("follows the event's own choice over the rule (AC3, AC4)", async () => {
+    const plain = await newEvent("Synthetic plain dinner");
+    const tasting = await newEvent("Synthetic tasting");
+    const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+    await marketer.send("POST", `/api/events/${tasting}/influencers`, { influencerId: influencer.id }, 201);
+    const shown = await admin.send<EventCardState>("PUT", `/api/events/${plain}/cards`, { cards: { influencers: true } });
+    expect(shown.hidden).not.toContain("influencers");
+    const off = await admin.send<EventCardState>("PUT", `/api/events/${tasting}/cards`, { cards: { influencers: false } });
+    expect(off.hidden).toContain("influencers");
+    expect(await hidden(tasting)).toContain("influencers");
+    // Canva designs is a card the event can hide too.
+    expect((await admin.send<EventCardState>("PUT", `/api/events/${plain}/cards`, { cards: { "canva-designs": false } })).hidden).toContain("canva-designs");
   });
 });
 

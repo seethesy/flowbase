@@ -20,7 +20,8 @@ import {
 // its height in px at least (FLOW-528) and grows to fit; every cell's
 // element stretches to the row's height (FLOW-461), so a row that grows
 // stretches every element in it, and a stack's sub-rows share the extra
-// space. The caller renders each element (and, in edit mode, each empty cell
+// space (on a record page a card in a column keeps its own height instead,
+// FLOW-850: see record-columns.ts). The caller renders each element (and, in edit mode, each empty cell
 // and each line's guides). A cell of free elements (FLOW-462) is a positioned
 // area holding them at their % places, in stacking order.
 //
@@ -215,7 +216,8 @@ export function GridLayout<I extends GridItem>({
 // unless "Fill the whole space" is off (then its line's set height at least,
 // FLOW-389) or it is folded (just its header; the rest of the cell stays empty).
 // `fillDefault` is what an element without its own setting does: Settings
-// pages' cards don't fill (FLOW-534 Q2), every other page's do.
+// pages' cards don't fill (FLOW-534 Q2), nor do a record page's cards in a
+// column (FLOW-850, blockFillDefault); every other page's do.
 export function fillStyle(item: { fill?: boolean; free?: FreeRect }, grid: PageGridSpec, slot: LineRef, folded: boolean, fillDefault = true) {
   // A free element (FLOW-462) keeps its own place and size.
   if (item.free) return {};

@@ -20,12 +20,15 @@ import {
 // Settings › Inventory (Company has one card per sub-tab since FLOW-745).
 const KEY = "settings.inventory";
 // Per-guest ratio defaults alone on row 1, Categories and types and Locations
-// side by side on row 2.
-const doc = gridDoc([5000, 5000], [4000, 4000], [
+// side by side on row 2, then Pull list buffer and Drink packages a row each
+// (placed, so neither joins Locations' column, FLOW-849).
+const doc = gridDoc([5000, 5000], [4000, 4000, 2000, 2000], [
   builtin("ratio-defaults", 0, 0, 2, 1),
   builtin("categories", 0, 1),
   builtin("locations", 1, 1),
-], [{ x: 0, y: 0, w: 2, h: 1 }]);
+  builtin("pull-list-buffer", 0, 2, 2, 1),
+  builtin("drink-packages", 0, 3, 2, 1),
+], [{ x: 0, y: 0, w: 2, h: 1 }, { x: 0, y: 2, w: 2, h: 1 }, { x: 0, y: 3, w: 2, h: 1 }]);
 
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });

@@ -100,10 +100,11 @@ describe("event cards (FLOW-483)", () => {
   it("saves an event's choice for everyone, follows the Settings default otherwise, and isn't audited", async () => {
     const event = await newEvent(40);
     const path = `/api/events/${event.id}/cards`;
-    // Poster is hidden by default on an event that isn't on Marketing (FLOW-790).
-    expect((await admin.send<EventCardState>("GET", path)).hidden).toEqual(["poster", "drinks"]);
+    // Poster is hidden by default on an event that isn't on Marketing (FLOW-790),
+    // and Influencers on one with no one tagged too (FLOW-848).
+    expect((await admin.send<EventCardState>("GET", path)).hidden).toEqual(["poster", "drinks", "influencers"]);
     const saved = await admin.send<EventCardState>("PUT", path, { cards: { "kitchen-menu": false, drinks: true } });
-    expect(saved.hidden).toEqual(["poster", "kitchen-menu"]);
+    expect(saved.hidden).toEqual(["poster", "kitchen-menu", "influencers"]);
     expect((await sue.send<EventCardState>("GET", path)).hidden).toContain("kitchen-menu");
     const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, event.id));
     expect(audit.some((row) => JSON.stringify(row.changes).includes("kitchen-menu"))).toBe(false);

@@ -37,6 +37,17 @@ describe("codeColumnsGrid (FLOW-472)", () => {
     expect(doc.blocks.map((block) => block.id).sort()).toEqual(["categories", "fields", "lists", "locations"]);
   });
 
+  it("a row with a column of one block is that block's code height; stacked columns size themselves (FLOW-850)", () => {
+    // Like a vendor page: Items alone on the left, four cards stacked on the right.
+    const vendor = [{ id: "items", h: 10 }, ...["a", "b", "c", "d"].map((id) => ({ id, h: 8 }))];
+    const doc = codeColumnsGrid(vendor, { columns: [["items"], ["a", "b", "c", "d"]] });
+    expect(gridProblems(doc)).toEqual([]);
+    expect(doc.grid.rows[0].height).toBe(codeRow(10));
+    expect(doc.grid.rows[0].stacks[0].rows.map((line) => line.height)).toEqual([codeRow(8), codeRow(8), codeRow(8), codeRow(8)]);
+    // Two stacked columns: the taller total, as before.
+    expect(codeColumnsGrid(builtins, spec).grid.rows[0].height).toBe(codeRow(14) + codeRow(12) + codeRow(12));
+  });
+
   it("puts blocks the spec doesn't name in rows below", () => {
     const doc = codeColumnsGrid([...builtins, { id: "extra", h: 8 }], spec);
     expect(gridProblems(doc)).toEqual([]);

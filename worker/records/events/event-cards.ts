@@ -7,7 +7,7 @@ import {
   type EventCardState,
 } from "../../../shared/event-cards";
 import type { DbLike, Db } from "../../db/client";
-import { eventCardChoices, events, proposals, proposalVersions, eventDrinks } from "../../db/schema";
+import { eventCardChoices, eventInfluencers, events, proposals, proposalVersions, eventDrinks } from "../../db/schema";
 import { can } from "../../policy";
 import { businessDefaults } from "../beo/beo-parts";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
@@ -33,9 +33,16 @@ export async function hiddenCardsOf(db: DbLike, eventId: string): Promise<string
     choices.drinks = Boolean(active && (active.document ? active.document.drinks.length : drinks?.value.packages.length || drinks?.value.custom?.length));
   }
   // FLOW-790: with no choice, Poster shows on a marketing event only.
-  if (choices.poster === undefined) {
+  // FLOW-848: Influencers on a marketing event or one with someone tagged.
+  if (choices.poster === undefined || choices.influencers === undefined) {
     const [event] = await db.select({ marketing: events.marketing }).from(events).where(eq(events.id, eventId));
-    choices.poster = Boolean(event?.marketing);
+    const marketing = Boolean(event?.marketing);
+    if (choices.poster === undefined) choices.poster = marketing;
+    if (choices.influencers === undefined) {
+      const [tagged] = marketing ? [] : await db.select({ id: eventInfluencers.id }).from(eventInfluencers)
+        .where(and(eq(eventInfluencers.eventId, eventId), isNull(eventInfluencers.archivedAt))).limit(1);
+      choices.influencers = marketing || Boolean(tagged);
+    }
   }
   return hiddenEventCards(choices, defaults.hiddenEventCards);
 }

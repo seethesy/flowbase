@@ -13,9 +13,11 @@ import {
   convertV2,
   gridProblems,
   lineFolded,
+  MAX_GRID_ROWS,
   MAX_ROW,
   MIN_ROW,
   MIN_SHARE,
+  newLine,
   newRow,
   NEW_ROW,
   SHARE_TOTAL,
@@ -418,12 +420,112 @@ describe("code default and new built-ins", () => {
     expect(codeRow(1)).toBe(MIN_ROW);
   });
 
-  it("adds a built-in new in code as a row above the next built-in in code order, or at the bottom", () => {
-    const doc = rowsDoc([row([5000, 5000], 300)], [builtin("a", 0, 0), builtin("c", 1, 0)]);
-    const next = withCodeBlocks(doc, [{ id: "b", h: 4 }, { id: "c", h: 8 }, { id: "d", h: 8 }]);
-    expect(next.grid.rows.map((r) => [r.height, r.cols])).toEqual([[90, [10000]], [300, [5000, 5000]], [180, [10000]]]);
-    expect(next.blocks.map((b) => [b.id, b.y])).toEqual([["a", 1], ["c", 1], ["b", 0], ["d", 2]]);
+});
+
+// FLOW-849: a built-in the saved layout never placed joins at the foot of the
+// right-most column of the main row of columns (the lowest row with two or
+// more), or a new full-width row at the bottom when there is none.
+describe("a new built-in joins a saved layout at the bottom of the right column (FLOW-849)", () => {
+  const sub = (id: string, at: number, index: number): LayoutBlock => builtin(id, 0, 1, 1, 1, { at, sub: index });
+  // An event page saved in two columns, each a stack, under a full-width row.
+  const saved = () => rowsDoc(
+    [row([10000], 90), row([6667, 3333], 900, { stacks: [
+      { x: 0, w: 1, rows: [newLine([10000], 450), newLine([10000], 450)] },
+      { x: 1, w: 1, rows: [newLine([10000], 200), newLine([10000], 300)] },
+    ] })],
+    [builtin("at-a-glance", 0, 0), sub("event-details", 0, 0), sub("payments", 0, 1), sub("client", 1, 0), sub("venue", 1, 1)],
+  );
+  const code = ["at-a-glance", "event-details", "payments", "client", "venue"].map((id) => ({ id, h: 8 }));
+  const unchanged = (before: LayoutDoc, after: LayoutDoc) =>
+    before.blocks.forEach((block, index) => expect(after.blocks[index]).toEqual(block));
+
+  it("puts a new card last in the right column's stack at its code height, moving nothing (AC1)", () => {
+    const doc = saved();
+    const next = withCodeBlocks(doc, [...code.slice(0, 4), { id: "influencers", h: 4 }, code[4]]);
+    expect(next.blocks.at(-1)).toEqual(sub("influencers", 1, 2));
+    const right = next.grid.rows[1].stacks.find((stack) => stack.x === 1)!;
+    expect(right.rows.map((line) => [line.height, line.cols])).toEqual([[200, [10000]], [300, [10000]], [90, [10000]]]);
+    // Nothing placed moves or changes size: the other rows, the left column, the row's own height.
+    unchanged(doc, next);
+    expect(next.grid.rows[0]).toEqual(doc.grid.rows[0]);
+    expect(next.grid.rows[1].stacks[0]).toEqual(doc.grid.rows[1].stacks[0]);
+    expect(next.grid.rows[1].height).toBe(900);
     expect(gridProblems(next)).toEqual([]);
+  });
+
+  it("puts two new cards in code order at the bottom of the right column (AC4)", () => {
+    const next = withCodeBlocks(saved(), [{ id: "canva-designs", h: 4 }, ...code, { id: "influencers", h: 4 }]);
+    expect(next.blocks.slice(-2)).toEqual([sub("canva-designs", 1, 2), sub("influencers", 1, 3)]);
+    expect(gridProblems(next)).toEqual([]);
+  });
+
+  it("uses the lowest row with two columns and its right-most cell or merged area", () => {
+    // Two rows of columns: the lower one is the main row. Its right column is a merged area.
+    const doc = rowsDoc(
+      [row([5000, 5000], 300), row([10000], 200), row([4000, 3000, 3000], 400, { merges: [{ x: 1, w: 2 }] }), row([10000], 100)],
+      [builtin("a", 0, 0), builtin("b", 1, 0), builtin("c", 0, 1), builtin("d", 0, 2), builtin("e", 1, 2, 2), builtin("f", 0, 3)],
+    );
+    const next = withCodeBlocks(doc, [..."abcdef"].map((id) => ({ id, h: 8 })).concat({ id: "new", h: 6 }));
+    // The cell's card becomes the stack's first sub-row, at the cell's height; the new one goes under it.
+    expect(next.grid.rows[2].stacks).toEqual([{ x: 1, w: 2, rows: [newLine([10000], 400), newLine([10000], 135)] }]);
+    expect(next.blocks.find((block) => block.id === "e")).toEqual(builtin("e", 0, 2, 1, 1, { at: 1, sub: 0 }));
+    expect(next.blocks.at(-1)).toEqual(builtin("new", 0, 2, 1, 1, { at: 1, sub: 1 }));
+    expect(next.grid.rows.map((each) => each.height)).toEqual([300, 200, 400, 100]);
+    expect(next.blocks.filter((block) => block.id !== "e" && block.id !== "new")).toEqual(doc.blocks.filter((block) => block.id !== "e"));
+    expect(gridProblems(next)).toEqual([]);
+  });
+
+  it("fills an empty right-most cell", () => {
+    const doc = rowsDoc([row([5000, 5000], 300)], [builtin("a", 0, 0)]);
+    const next = withCodeBlocks(doc, [{ id: "a", h: 8 }, { id: "b", h: 4 }]);
+    expect(next.grid).toEqual(doc.grid);
+    expect(next.blocks).toEqual([builtin("a", 0, 0), builtin("b", 1, 0)]);
+  });
+
+  it("a single-column layout gets a new full-width row at the bottom, several in code order (AC3)", () => {
+    const doc = grid([10000], [450, 450], [builtin("a", 0, 0), builtin("c", 0, 1)]);
+    const next = withCodeBlocks(doc, [{ id: "a", h: 8 }, { id: "b", h: 4 }, { id: "c", h: 8 }, { id: "d", h: 12 }]);
+    expect(next.grid.rows.map((r) => [r.height, r.cols])).toEqual([[450, [10000]], [450, [10000]], [90, [10000]], [270, [10000]]]);
+    expect(next.blocks.map((b) => [b.id, b.y])).toEqual([["a", 0], ["c", 1], ["b", 2], ["d", 3]]);
+    expect(gridProblems(next)).toEqual([]);
+  });
+
+  it("a right column merged across rows or holding free elements isn't a column's foot: the card goes to the bottom", () => {
+    const free = { x: 0, y: 0, w: 5000, h: 5000, z: 0 };
+    const freeDoc = rowsDoc([row([5000, 5000], 300)], [builtin("a", 0, 0), builtin("b", 1, 0, 1, 1, { free })]);
+    expect(withCodeBlocks(freeDoc, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 8 }]).blocks.at(-1)).toEqual(builtin("n", 0, 1));
+    const down = rowsDoc([row([5000, 5000], 300, { downs: [{ x: 1, w: 1, h: 2 }] }), row([5000, 5000], 300)], [builtin("a", 0, 0), builtin("b", 1, 0)]);
+    const next = withCodeBlocks(down, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 8 }]);
+    expect(next.blocks.at(-1)).toEqual(builtin("n", 0, 2));
+    expect(gridProblems(next)).toEqual([]);
+  });
+
+  it("keeps removed, hidden and absent cards where they are", () => {
+    const doc = saved();
+    doc.blocks.push(builtin("staff", 0, 1, 1, 1, { at: 1, sub: 1, hidden: true }), builtin("gone", 0, 0, 1, 1, { removed: true }));
+    // Venue isn't rendered for this viewer: it keeps its cell.
+    const next = withCodeBlocks(doc, [...code.slice(0, 4), { id: "staff", h: 8 }, { id: "gone", h: 8 }, { id: "influencers", h: 4 }]);
+    unchanged(doc, next);
+    expect(next.blocks).toHaveLength(doc.blocks.length + 1);
+    expect(next.blocks.at(-1)).toEqual(sub("influencers", 1, 2));
+  });
+
+  it("at the row limit the card joins hidden (AC5)", () => {
+    const doc = rowsDoc(
+      [row([5000, 5000], 300), ...Array.from({ length: MAX_GRID_ROWS - 1 }, () => row([10000], 40))],
+      [builtin("a", 0, 0), builtin("b", 1, 0)],
+    );
+    const next = withCodeBlocks(doc, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 4 }]);
+    expect(next.grid).toEqual(doc.grid);
+    expect(next.blocks.at(-1)).toEqual(builtin("n", 0, MAX_GRID_ROWS - 1, 1, 1, { hidden: true }));
+    // A stack with no room for another sub-row: hidden too.
+    const full = rowsDoc([row([5000, 5000], 300, { stacks: [{ x: 1, w: 1, rows: Array.from({ length: MAX_GRID_ROWS }, () => newLine([10000], 40)) }] })], [builtin("a", 0, 0)]);
+    expect(withCodeBlocks(full, [{ id: "a", h: 8 }, { id: "n", h: 4 }]).blocks.at(-1)).toMatchObject({ id: "n", hidden: true });
+  });
+
+  it("a page with no saved layout is the code default (AC7)", () => {
+    const code2 = [{ id: "a", h: 4 }, { id: "b", h: 8 }];
+    expect(withCodeBlocks({ ...emptyLayout(), blocks: [] }, code2)).toEqual({ ...emptyLayout(), ...codeDefaultGrid(code2) });
   });
 
   it("a built-in the code dropped leaves its cell empty when the code's ids are known", () => {

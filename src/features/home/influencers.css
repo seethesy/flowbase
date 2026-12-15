@@ -53,16 +53,25 @@
 }
 
 /* The event page's Influencers card (FLOW-784). */
-.event-influencers { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.event-influencer { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.event-influencer:last-child { border-bottom: 0; }
-.event-influencer__head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.event-influencer__head .badge { text-transform: none; }
-.event-influencer__note { margin: 0; color: var(--muted); white-space: pre-wrap; }
-.event-influencer__posts { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+/* FLOW-848: one row per person, its ⋯ menu on the right; the note and the
+   posts indented under it, one line each. An empty card is one quiet line. */
+.event-influencers { margin: 0; padding: 0; list-style: none; display: grid; }
+.event-influencer { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.event-influencer:first-child { padding-top: 0; }
+.event-influencer:last-child { border-bottom: 0; padding-bottom: 0; }
+.event-influencer__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.event-influencer__who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.event-influencer__count { color: var(--muted); white-space: nowrap; }
+.event-influencer__menu.fb-select { flex: none; min-height: 32px; padding: 4px 10px; gap: 4px; }
+.event-influencer__note,
+.event-influencer__posts,
+.event-influencer__totals { margin: 0 0 0 var(--space-5); }
+.event-influencer__note { color: var(--muted); white-space: pre-wrap; font-size: 0.8125rem; }
+.event-influencer__posts { padding: 0; list-style: none; display: grid; gap: 2px; }
 .event-influencer__posts li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 0.875rem; }
 .event-influencer__posts small { color: var(--muted); }
-.event-influencer__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .event-influencer__totals { color: var(--muted); font-size: 0.8125rem; }
+.event-influencers__empty { margin: 0; }
+.btn.event-influencers-tag { min-height: 32px; padding-block: 5px; }
 .influencer-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .post-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }

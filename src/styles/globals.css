@@ -641,6 +641,29 @@ strong {
 .fixed-page-header .page-header-right { margin-left: auto; }
 .fixed-page-header.is-hidden { min-height: 0; padding: 4px 12px; }
 .record-heading.record-page-heading { display: block; margin-bottom: 0; }
+/* FLOW-850 (R7): a record header's line of parts (<li>s) with a dot between
+   two parts on the same line only. Each part carries its dot before it; the
+   line starts one dot's width to the left and that strip is clipped, so the
+   dot of a part that starts a line (the first, or one that wrapped) never
+   shows and no line starts or ends with one. --dot-gap: the part's own gap,
+   taken back so its content starts right after the dot. */
+.record-dot-line {
+  --dot-width: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--dot-width));
+  margin-right: 0;
+  padding: 0;
+  list-style: none;
+  clip-path: inset(-8px -8px -8px var(--dot-width));
+}
+.record-dot-line > li::before {
+  content: "·";
+  flex: 0 0 var(--dot-width);
+  margin-right: calc(-1 * var(--dot-gap, 0px));
+  text-align: center;
+  color: var(--muted);
+}
 .record-page-heading .record-summary:empty { display: none; }
 .record-page-heading .record-summary { display: flex; align-items: center; gap: 12px; }
 .page-header-order { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1910,6 +1933,12 @@ tbody tr.table-row-openable {
 .time-input__period > button[aria-pressed="true"] { background: var(--primary); color: var(--on-fill); }
 .time-input__period > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .time-input__clear { border: 0; background: none; color: var(--muted); padding: 0 4px; min-height: 0; box-shadow: none; text-decoration: underline; }
+/* FLOW-850: the compact time (the event header's Edit form): narrower boxes
+   and a small × to clear it, all in one group no wider than 260px. */
+.time-input--compact > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+.time-input--compact > .time-input__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; text-decoration: none; }
+.time-input--compact > .time-input__clear:hover { background: var(--hover-tint); color: var(--text); }
+.time-input--compact > .time-input__clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .time-input__error { flex-basis: 100%; color: var(--error); }
 .event-time-note { color: var(--muted); }
 /* FLOW-621: guest allergies and dietary restrictions keep their line breaks. */
@@ -5995,6 +6024,14 @@ html:has(body.workspace-dock) {
   pointer-events: none;
 }
 .layout-locked-tag {
+  font-weight: 700;
+}
+/* FLOW-849: a built-in that joined the saved layout since its last save. */
+.layout-new-tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--editor);
+  color: var(--on-fill);
   font-weight: 700;
 }
 .layout-block-badge {

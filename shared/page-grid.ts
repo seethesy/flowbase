@@ -361,7 +361,12 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: { above?: string[];
   if (!columns.length) return codeDefaultGrid(builtins);
   const heightOf = (id: string) => codeRow(builtins.find((block) => block.id === id)!.h);
   const cols = apportion(spec.columns.flatMap((ids, index) => ids.some(has) ? [spec.weights?.[index] ?? 1] : []), SHARE_TOTAL);
-  const height = clampRow(Math.max(...columns.map((ids) => sum(ids.map(heightOf)))));
+  // A column of one block is a plain cell, the row's height its minimum; a
+  // stacked column sizes itself from its sub-rows. FLOW-850: so a lone block
+  // isn't held to a stacked column's total, the row is the tallest lone
+  // block's code height; with none, the tallest column's total.
+  const lone = columns.filter((ids) => ids.length === 1).map((ids) => heightOf(ids[0]));
+  const height = clampRow(lone.length ? Math.max(...lone) : Math.max(...columns.map((ids) => sum(ids.map(heightOf)))));
   // Full-width rows above the columns (FLOW-613), then the columns' row.
   const rows: GridRow[] = above.map((id) => newRow([SHARE_TOTAL], heightOf(id)));
   const blocks: LayoutBlock[] = above.map((id, y): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }));
@@ -389,35 +394,79 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: { above?: string[];
 const trivialGrid = (grid: PageGridSpec) =>
   grid.rows.length === 1 && grid.rows[0].cols.length === 1 && !grid.rows[0].merges.length && !grid.rows[0].stacks.length;
 
-// A saved document against the built-ins the code has now. A built-in added
-// since the save (or rendered only after edit mode started) goes into a new
-// one-column row as tall as its code height, directly above the row where the
-// next built-in in code order sits, or at the bottom. With `codeIds`,
-// built-ins the code dropped leave their cell empty; without it they stay
-// (absent blocks, FLOW-320 A3).
+// The cells and merged areas of a row, left to right; a stack fills one.
+export function rowSpans(row: GridRow): Span[] {
+  const spans: Span[] = [];
+  for (let x = 0; x < row.cols.length; ) {
+    const merge = row.merges.find((m) => covers(m, x));
+    spans.push(merge ? { x: merge.x, w: merge.w } : { x, w: 1 });
+    x = merge ? merge.x + merge.w : x + 1;
+  }
+  return spans;
+}
+
+// FLOW-850: an element on this line sits in a column: in a stack's sub-row,
+// or in a row of two or more cells or merged areas.
+export const inColumn = (grid: PageGridSpec, ref: LineRef) =>
+  inStack(ref) || (grid.rows[ref.y] ? rowSpans(grid.rows[ref.y]).length > 1 : false);
+
+const replaceRow = (doc: LayoutDoc, y: number, row: GridRow, blocks: LayoutBlock[]): LayoutDoc =>
+  ({ ...doc, grid: { rows: doc.grid.rows.map((each, k) => (k === y ? row : each)) }, blocks });
+
+// FLOW-849: a new built-in at the foot of the right-most column of the main row
+// of columns, the lowest row with two or more (cells or merged areas). A stack
+// there gets a sub-row as tall as the block's code height; an empty cell takes
+// the block; a cell holding one element becomes a stack of that element, at
+// the cell's height, and the new block under it. "full" when that stack has
+// no room for another sub-row; null when there is no such column (no row of
+// columns, or its right-most cell is merged across rows or holds free
+// elements), so the block takes a new full-width row at the bottom.
+function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): LayoutDoc | "full" | null {
+  let y = doc.grid.rows.length - 1;
+  while (y >= 0 && rowSpans(doc.grid.rows[y]).length < 2) y--;
+  if (y < 0) return null;
+  const row = doc.grid.rows[y];
+  const right = rowSpans(row).at(-1)!;
+  const stack = row.stacks.find((each) => each.x === right.x);
+  if (stack) {
+    if (stack.rows.length >= MAX_GRID_ROWS) return "full";
+    const stacks = row.stacks.map((each) => (each === stack ? { ...each, rows: [...each.rows, newLine([SHARE_TOTAL], height)] } : each));
+    return replaceRow(doc, y, { ...row, stacks }, [...doc.blocks, { ...fresh, y, x: 0, w: 1, at: stack.x, sub: stack.rows.length }]);
+  }
+  const slot: Slot = { y, x: right.x, w: right.w };
+  if (downAt(doc.grid, slot) || coveredSpans(doc.grid, y).some((span) => overlaps(span, right))) return null;
+  const inCell = (block: LayoutBlock) => !inStack(block) && block.y === y && block.x === right.x;
+  const here = doc.blocks.filter((block) => inCell(block) && blockShown(block));
+  if (!here.length) return { ...doc, blocks: [...doc.blocks, place(fresh, slot)] };
+  if (here.some((block) => block.free)) return null;
+  const stacked: GridStack = { x: right.x, w: right.w, rows: [newLine([SHARE_TOTAL], row.height), newLine([SHARE_TOTAL], height)] };
+  // The cell's element (and any hidden one's last place there) moves into the stack's first sub-row.
+  const blocks = doc.blocks.map((block) => (inCell(block) && !block.removed ? place(block, { y, at: right.x, sub: 0, x: 0, w: 1 }) : block));
+  return replaceRow(doc, y, { ...row, stacks: [...row.stacks, stacked].sort((a, b) => a.x - b.x) }, [...blocks, place(fresh, { y, at: right.x, sub: 1, x: 0, w: 1 })]);
+}
+
+// A saved document against the built-ins the code has now (FLOW-849). A
+// built-in added since the save (or rendered only after edit mode started)
+// joins at the foot of the right-most column of the main row of columns
+// (joinRightColumn), as tall as its code height, or, with no row of columns,
+// in a new full-width row at the bottom; several join in code order. Nothing
+// placed moves or changes size. At the row limit it joins hidden. With
+// `codeIds`, built-ins the code dropped leave their cell empty; without it
+// they stay (absent blocks, FLOW-320 A3).
 export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: readonly string[]): LayoutDoc {
   // Nothing placed yet (a document holding only header or table edits): the code default.
   if (!doc.blocks.length && trivialGrid(doc.grid)) return { ...doc, ...codeDefaultGrid(builtins) };
   let next: LayoutDoc = codeIds
     ? { ...doc, blocks: doc.blocks.filter((block) => block.kind !== "builtin" || codeIds.includes(block.id)) }
     : doc;
-  builtins.forEach((block, index) => {
-    if (next.blocks.some((b) => b.kind === "builtin" && b.id === block.id)) return;
+  for (const block of builtins) {
+    if (next.blocks.some((b) => b.kind === "builtin" && b.id === block.id)) continue;
     const fresh: LayoutBlock = { kind: "builtin", id: block.id, x: 0, y: 0, w: 1, h: 1 };
-    if (next.grid.rows.length >= MAX_GRID_ROWS) {
-      next = { ...next, blocks: [...next.blocks, { ...fresh, y: next.grid.rows.length - 1, hidden: true }] };
-      return;
-    }
-    const later = builtins
-      .slice(index + 1)
-      .map((code) => next.blocks.find((b) => b.kind === "builtin" && b.id === code.id && blockShown(b)))
-      .find(Boolean);
-    const at = later ? later.y : next.grid.rows.length;
-    const rows = [...next.grid.rows];
-    rows.splice(at, 0, newRow([SHARE_TOTAL], codeRow(block.h)));
-    const blocks = next.blocks.map((b) => (!b.removed && b.y >= at ? { ...b, y: b.y + 1 } : b));
-    next = { ...next, grid: { rows }, blocks: [...blocks, { ...fresh, y: at }] };
-  });
+    const joined = next.grid.rows.length >= MAX_GRID_ROWS ? "full" : joinRightColumn(next, fresh, codeRow(block.h));
+    if (joined === "full") next = { ...next, blocks: [...next.blocks, { ...fresh, y: next.grid.rows.length - 1, hidden: true }] };
+    else if (joined) next = joined;
+    else next = { ...next, grid: { rows: [...next.grid.rows, newRow([SHARE_TOTAL], codeRow(block.h))] }, blocks: [...next.blocks, { ...fresh, y: next.grid.rows.length }] };
+  }
   return next;
 }
 

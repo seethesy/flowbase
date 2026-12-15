@@ -138,11 +138,18 @@ test("FLOW-783 AC1-AC3: a social lead shows on Social leads with its handle and 
   await expect(page.getByText("@party.planner")).toBeVisible();
 });
 
-test("FLOW-784 AC1-AC4: an influencer is tagged on an event with posts, and the event lists on their page", async ({ page }) => {
+test("FLOW-784 AC1-AC4, FLOW-848 AC3: an influencer is tagged on an event with posts, and the event lists on their page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
   await page.goto(`/#/events/${fallGala().id}`);
+  // FLOW-848 AC3: the gala isn't a marketing event and nobody is tagged, so
+  // the card is off until More › Cards ticks it.
+  await expect(page.getByRole("heading", { name: "Event details", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tag influencer" })).toHaveCount(0);
+  await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
+  await choose(page.getByRole("combobox", { name: "Cards", exact: true }), { label: "Influencers" });
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Tag influencer" }).click();
   let dialog = page.getByRole("dialog", { name: "Tag an influencer" });
   await choose(dialog.getByRole("combobox", { name: "Influencer" }), { label: "Sunny Eats (@sunny.eats)" });
@@ -152,12 +159,11 @@ test("FLOW-784 AC1-AC4: an influencer is tagged on an event with posts, and the 
   await expect(dialog).toHaveCount(0);
   const tagged = page.getByRole("list", { name: "Influencers" });
   await expect(tagged).toContainText("Sunny Eats");
-  await expect(tagged).toContainText("Posted");
-  await expect(tagged).toContainText("Attended");
   await expect(tagged).toContainText("Two reels");
-  // Posts with their numbers add up.
+  await expect(tagged).toContainText("0 posts");
+  // Posts with their numbers add up. FLOW-848: Add post is in the person's ⋯ menu.
   for (const [views, clicks] of [["2000", "12"], ["1500", "8"]]) {
-    await tagged.getByRole("button", { name: "Add post" }).click();
+    await choose(tagged.getByRole("combobox", { name: "More for Sunny Eats" }), "add-post");
     dialog = page.getByRole("dialog", { name: /Add a post by Sunny Eats/ });
     await dialog.getByRole("textbox", { name: "Views" }).fill(views);
     await dialog.getByRole("textbox", { name: "Link clicks" }).fill(clicks);
@@ -165,6 +171,7 @@ test("FLOW-784 AC1-AC4: an influencer is tagged on an event with posts, and the 
     await expect(dialog).toHaveCount(0);
   }
   await expect(tagged.getByRole("list", { name: "Posts by Sunny Eats" }).getByRole("listitem")).toHaveCount(2);
+  await expect(tagged).toContainText("2 posts");
   await expect(tagged).toContainText("3.5k views");
   await expect(tagged).toContainText("20 link clicks");
   // The influencer's page lists the event with the numbers.
@@ -210,7 +217,8 @@ test("FLOW-809 AC1-AC3: Email on the influencer page offers Influencers template
 });
 
 test("FLOW-782/784: Influencers, an influencer's page and the event card at 1280×800 with the editor open", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  // FLOW-848: a marketing event shows the Influencers card with nobody tagged.
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }], true);
@@ -231,6 +239,42 @@ test("FLOW-782/784: Influencers, an influencer's page and the event card at 1280
   await expect(page.getByRole("button", { name: "Tag influencer" })).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(page.locator("section", { has: page.getByRole("heading", { name: "Influencers" }) }).first());
+  await cancelEditing(page);
+});
+
+// FLOW-848 AC5: each tagged person is one row (bubble, channel, post count,
+// ⋯ menu), so two of them keep the card short. Synthetic people.
+test("FLOW-848 AC5: two tagged people are one row each and the card stays under 200px at 1280×800", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
+  await browserDb(async (db) => {
+    for (const [name, handle] of [["Sunny Eats", "sunny.eats"], ["Quiet Creator", "quiet.creator"]]) {
+      const [person] = await db.insert(s.influencers).values({ name }).returning();
+      await db.insert(s.influencerChannels).values({ influencerId: person.id, platform: "instagram", handle, followers: 48200 });
+      await db.insert(s.eventInfluencers).values({ eventId: fallGala().id, influencerId: person.id, roles: ["posted", "attended"], note: "" });
+    }
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Influencers", exact: true }) });
+  const people = page.getByRole("list", { name: "Influencers" }).locator(":scope > li");
+  await expect(people).toHaveCount(2);
+  for (const name of ["Sunny Eats", "Quiet Creator"]) {
+    const person = people.filter({ hasText: name });
+    await expect(person).toContainText("0 posts");
+    // One row: the name and its ⋯ menu share a line; no role badges, no button row.
+    const bubble = (await person.getByRole("link", { name }).boundingBox())!;
+    const menu = (await person.getByRole("combobox", { name: `More for ${name}` }).boundingBox())!;
+    expect(Math.abs(bubble.y + bubble.height / 2 - (menu.y + menu.height / 2))).toBeLessThan(6);
+    expect((await person.boundingBox())!.height).toBeLessThanOrEqual(48);
+    await expect(person.getByRole("button")).toHaveCount(0);
+  }
+  // "Tag influencer" stays the card's one action button, in its header.
+  await expect(card.getByRole("button", { name: "Tag influencer" })).toHaveCount(1);
+  await expect(card.locator(".section-heading").getByRole("button", { name: "Tag influencer" })).toBeVisible();
+  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(200);
+  await expectNoCrowding(card);
+  await startEditing(page);
+  await expectNoCrowding(card);
   await cancelEditing(page);
 });
 

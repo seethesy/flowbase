@@ -29,7 +29,8 @@ export const codeDefault = (builtins: BuiltinBlock[], columns?: CodeColumns): La
   ({ ...emptyLayout(), ...(columns ? codeColumnsGrid(builtins, columns) : codeDefaultGrid(builtins)) });
 
 // A saved document against the blocks the code has now: a built-in the code
-// added since the save goes into a new row where its code order puts it.
+// added since the save joins at the foot of the right column (FLOW-849,
+// withCodeBlocks).
 // Built-ins the code didn't render this time (another tab, another role) stay,
 // in their cells (FLOW-320 A3).
 export const withBuiltins = (doc: LayoutDoc, builtins: BuiltinBlock[]): LayoutDoc => withCodeBlocks(doc, builtins);

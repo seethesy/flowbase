@@ -975,7 +975,6 @@
     "event-influencers.edit": [],
     "event-influencers.edit-title": [],
     "event-influencers.empty": [],
-    "event-influencers.empty-hint": [],
     "event-influencers.form-description": [],
     "event-influencers.influencer": [],
     "event-influencers.influencer-required": [],
@@ -988,6 +987,12 @@
     "event-influencers.platform": [],
     "event-influencers.post": [
       "platform"
+    ],
+    "event-influencers.post-count.one": [
+      "count"
+    ],
+    "event-influencers.post-count.other": [
+      "count"
     ],
     "event-influencers.post-description": [],
     "event-influencers.post-link": [],
@@ -1195,10 +1200,10 @@
     ],
     "event-preparation.event-pull-list-section.needs-a-check": [],
     "event-preparation.event-pull-list-section.no-lines-match": [],
-    "event-preparation.event-pull-list-section.no-pull-list-yet": [],
-    "event-preparation.event-pull-list-section.no-pull-list-yet-hint": [],
     "event-preparation.event-pull-list-section.nobody": [],
     "event-preparation.event-pull-list-section.nothing-to-pull": [],
+    "event-preparation.event-pull-list-section.nothing-to-pull-yet": [],
+    "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint": [],
     "event-preparation.event-pull-list-section.print": [],
     "event-preparation.event-pull-list-section.pull-date": [
       "date"
@@ -1486,6 +1491,7 @@
     "events.docs.payment": [],
     "events.docs.proposal": [],
     "events.docs.title": [],
+    "events.event-cards-menu.canva-designs-hint": [],
     "events.event-cards-menu.deselect-all": [],
     "events.event-cards-menu.select-all": [],
     "events.event-cards-menu.summary": [
@@ -4288,6 +4294,8 @@
     "settings.drink-packages.title": [],
     "settings.drink-packages.type": [],
     "settings.event-cards.hint": [],
+    "settings.event-cards.rule.influencers": [],
+    "settings.event-cards.rule.poster": [],
     "settings.event-cards.save": [],
     "settings.event-cards.title": [],
     "settings.events.title": [],

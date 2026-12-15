@@ -140,6 +140,12 @@ export const liveEditRenames: LiveEditRenames = {
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",
       "structured-beo.section.kitchen",
+      // FLOW-848: the event's empty Influencers card is one line, with no hint.
+      "event-influencers.empty-hint",
+      // FLOW-850: an empty pull list card says "Nothing to pull yet" whether
+      // or not the list was built.
+      "event-preparation.event-pull-list-section.no-pull-list-yet",
+      "event-preparation.event-pull-list-section.no-pull-list-yet-hint",
       // FLOW-794: the single Salesperson dropdown and its wording are the
       // Salespeople picker now.
       "events.salesperson.choose",

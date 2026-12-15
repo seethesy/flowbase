@@ -377,8 +377,8 @@ export function EventDetail() {
     ) : (
       <input aria-label={label} value={draft?.[key] ?? ""} onChange={(event) => set(key, event.target.value)} />
     );
-  const timeInput = (key: "startTime" | "endTime" | "arrivalTime", label: string) => (
-    <TimeInput aria-label={label} value={draft?.[key] ?? ""} required={key === "startTime"}
+  const timeInput = (key: "startTime" | "endTime" | "arrivalTime", label: string, compact = false) => (
+    <TimeInput aria-label={label} value={draft?.[key] ?? ""} required={key === "startTime"} compact={compact}
       onChange={(event) => set(key, (event.target.value || (key === "startTime" ? "" : null)) as never)} />
   );
   const countInput = (key: "guestCount" | "servingsCount", label: string) => (
@@ -673,32 +673,39 @@ export function EventDetail() {
   // The header's fields show in Edit as they do in view mode: they aren't
   // boxes of the Event details card, so its saved boxes don't hide them.
   const headerShows = (field: string) => fieldAvailable("events", field);
+  // FLOW-850 (R3): in Edit the fields are a grid across the whole header:
+  // Date, Start and End; Venue, Address and Guests; Salespeople and the time
+  // note (data-row; narrower screens let them flow). Each time is one compact
+  // group with its own ×.
   const headerLine = draft ? (
     <div className="event-header-fields" role="group" aria-label="Event basics">
-      <label className="event-header-field"><span className="field-label"><T id="events.event-detail.date">Date</T></span>
+      <label className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.date">Date</T></span>
         <input aria-label="Date" type="date" required value={draft.date} onChange={(event) => set("date", event.target.value)} /></label>
-      <div className="event-header-field"><span className="field-label"><T id="events.event-detail.start">Start</T></span>{timeInput("startTime", "Start time")}</div>
-      <div className="event-header-field"><span className="field-label"><T id="events.event-detail.end">End</T></span>{timeInput("endTime", "End time")}</div>
-      {headerShows("venue") && <div className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.venue">Venue</T></span>{venueInput}</div>}
-      {headerShows("address") && <label className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.address">Address</T></span>{textInput("address", "Address")}</label>}
-      {headerShows("guestCount") && <label className="event-header-field event-header-field--narrow"><span className="field-label"><T id="events.event-detail.guests">Guests</T></span>{countInput("guestCount", "Guests")}</label>}
+      <div className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.start">Start</T></span>{timeInput("startTime", "Start time", true)}</div>
+      <div className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.end">End</T></span>{timeInput("endTime", "End time", true)}</div>
+      {headerShows("venue") && <div className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.venue">Venue</T></span>{venueInput}</div>}
+      {headerShows("address") && <label className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.address">Address</T></span>{textInput("address", "Address")}</label>}
+      {headerShows("guestCount") && <label className="event-header-field event-header-field--narrow" data-row="2"><span className="field-label"><T id="events.event-detail.guests">Guests</T></span>{countInput("guestCount", "Guests")}</label>}
       {/* Someone who may not pick the salesperson sees it read-only (FLOW-666 AC3). */}
-      {!internal && headerShows("assignedSalespersonId") && (salespersonInput || e.salespeople?.length) && <div className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.salespeople">Salespeople</T></span>
+      {!internal && headerShows("assignedSalespersonId") && (salespersonInput || e.salespeople?.length) && <div className="event-header-field" data-row="3"><span className="field-label"><T id="events.event-detail.salespeople">Salespeople</T></span>
         {salespersonInput ?? <span className="event-header-readonly"><SalespeopleNames people={e.salespeople} /></span>}</div>}
-      <label className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.time-note">Time note</T></span>
+      <label className="event-header-field event-header-field--note" data-row="3"><span className="field-label"><T id="events.event-detail.time-note">Time note</T></span>
         <input aria-label="Time note" maxLength={200} value={draft.timeNote ?? ""} onChange={(event) => set("timeNote", event.target.value)} /></label>
     </div>
   ) : (
-    <ul className="event-header-line" aria-label="Event basics">
+    <ul className="event-header-line record-dot-line" aria-label="Event basics">
       <li><Calendar size={15} aria-hidden />{e.dateTbd ? <T id="events.event-detail.no-date-yet">No date yet</T> : formatBusinessWeekdayDate(e.date)}</li>
-      {!e.dateTbd && <li><Clock size={15} aria-hidden />{time(e.startTime)}{e.endTime && <>{" – "}{time(e.endTime)}</>}{e.timeNote && <span className="event-time-note"> · {e.timeNote}</span>}</li>}
+      {!e.dateTbd && <li><Clock size={15} aria-hidden />{time(e.startTime)}{e.endTime && <>{" – "}{time(e.endTime)}</>}{e.timeNote && <span className="event-time-note">{"·\u00a0"}{e.timeNote}</span>}</li>}
       {(e.venue || e.address) && <li><MapPin size={15} aria-hidden />{[e.venue?.name, e.address].filter(Boolean).join(", ")}</li>}
       {e.guestCount !== null && <li><Users size={15} aria-hidden /><Plural id="events.event-detail.guests-count" count={e.guestCount} one="{count} guest" other="{count} guests" /></li>}
       {Boolean(e.salespeople?.length) && !internal && <li><SalespeopleNames people={e.salespeople} /></li>}
     </ul>
   );
   const editErrors = editError && draft && (!draft.title.trim() || !draft.date || !draft.startTime);
-  const counts = cards.data ? cardCounts(cards.data, visibleIds) : null;
+  // FLOW-848: Canva designs is listed in Cards even on an event with no design
+  // tagged, greyed: it shows only once one is.
+  const unavailableCards = can("marketing.read") && designs.data && !designs.data.length ? ["canva-designs"] : [];
+  const counts = cards.data ? cardCounts(cards.data, visibleIds, unavailableCards) : null;
   const showCards = Boolean(cards.data?.canEdit && counts?.cards.length);
   const canArchive = canEdit && can("events.write");
   const archive = async (archived: boolean) => {
@@ -724,11 +731,14 @@ export function EventDetail() {
         titleAside={statusBand}
         recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
         belowTitle={<>{headerLine}{editErrors && <p className="error-message" role="alert">{requiredText}</p>}
-          {/* FLOW-776: Edit can turn Internal on or off; on asks first when it archives anything. */}
-          {draft && <InternalSwitch checked={Boolean(draft.internal)}
-            onChange={(next) => setDraft((current) => (current ? { ...current, internal: next, ...(next && { clientId: "", pocContactId: null }) } : current))} />}
-          {/* FLOW-790: lists the event on Marketing › Events and shows its Poster card. */}
-          {draft && <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />}</>}>
+          {/* FLOW-850: the two switches share one row under the form. */}
+          {draft && <div className="event-header-switches">
+            {/* FLOW-776: Edit can turn Internal on or off; on asks first when it archives anything. */}
+            <InternalSwitch checked={Boolean(draft.internal)}
+              onChange={(next) => setDraft((current) => (current ? { ...current, internal: next, ...(next && { clientId: "", pocContactId: null }) } : current))} />
+            {/* FLOW-790: lists the event on Marketing › Events and shows its Poster card. */}
+            <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />
+          </div>}</>}>
         {/* The record header rule: Edit, Documents and More (Operations, Photos
             and videos, Email, Cards, then Archive or Restore). FLOW-694: one
             Edit for the page; Cancel and Save changes take its place while
@@ -754,8 +764,8 @@ export function EventDetail() {
             // FLOW-807: draft an email to the client from a template.
             !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
               text: "Email", onSelect: () => setEmailing(true) },
-            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.cards.length}`,
-              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.cards.length }}>{"Cards · {shown} of {total}"}</T>,
+            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,
+              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.available.length }}>{"Cards · {shown} of {total}"}</T>,
               onSelect: () => setCardsOpen(true) },
             // FLOW-667: Archive (Restore once archived).
             canArchive && (e.archivedAt
@@ -763,7 +773,7 @@ export function EventDetail() {
               : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
           ]}
           moreExtra={<>
-            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds}
+            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
               onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
             {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
           </>}
@@ -794,8 +804,10 @@ export function EventDetail() {
         {/* FLOW-790: the poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
         {<Block id="poster" name="Poster" h={4}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>}
         {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={4}><CanvaDesignsCard eventId={e.id} /></Block>}
-        {/* FLOW-784: who was tagged on this event; Marketing readers see it, writers tag. */}
-        {can("marketing.read") && <Block id="influencers" name="Influencers" h={6}><EventInfluencersCard eventId={e.id} /></Block>}
+        {/* FLOW-784: who was tagged on this event; Marketing readers see it, writers tag.
+            FLOW-848: shown on marketing events and events with someone tagged
+            unless the event's Cards say otherwise (hiddenCardsOf). */}
+        {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
         {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section)).flatMap((section) => section === "details"
           ? detailBlocks.map((block) => (
             <Block key={block.id} id={block.id} name={block.name} h={block.h}>
