@@ -109,7 +109,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/features/common/`: attachments, communications, email-draft, forms, list-fields, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, appUpdate, appearance, auth, back-state, copy, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, paging, permissions, queryAreas, queryClient, role-manager, roles-permissions, router, store, unsavedEdits, useActivityTracking, useOpenFor, useResource, live-edit/
+- `src/app/`: App, appUpdate, appearance, auth, back-state, copy, last-record, liveUpdates, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, paging, permissions, queryAreas, queryClient, record-names, role-manager, roles-permissions, router, store, unsavedEdits, useActivityTracking, useOpenFor, useResource, live-edit/
 - `src/components/shared/`: auto-grow-textarea, card-fold, column-settings, date-time-cell, dialog, email-text, empty-box, error-text, index, loading, no-access, page-size, record-bubble, record-edit, row-delete, row-link, row-open, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`

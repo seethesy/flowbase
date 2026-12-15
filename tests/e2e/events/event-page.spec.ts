@@ -18,7 +18,9 @@ test("the client's name opens the client's page (AC1)", async ({ page }) => {
   await card(page, "Client").getByRole("link", { name: "Juniper & Co." }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Fall gala");
+  // FLOW-855: the back link names the event; the breadcrumb says where the client lives.
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Juniper & Co.");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Fall gala");
   await page.reload();
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   await page.goBack();

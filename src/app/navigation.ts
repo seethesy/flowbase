@@ -5,6 +5,7 @@ import { navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setN
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
 import { canSeePayments } from "../../shared/visibility";
+import { MY_SETTINGS_VIEW, settingsView } from "../../shared/settings-tabs";
 
 // The app's navigation map (FLOW-246). The sidebar headings, the tabs at the top
 // of each heading's pages and the header breadcrumb (FLOW-247) all read it, so a
@@ -309,10 +310,27 @@ const subPages: Record<string, NavLabel> = {
   // FLOW-741: the bulk file imports, below Settings › Imports.
   "/settings/imports/files/proposals": { copyId: "import-proposals", label: "Import proposals" },
   "/settings/imports/files/beos": { copyId: "import-beos", label: "Import BEOs" },
-  // FLOW-801: Help › Manage guides.
+  // FLOW-801: Help › Manage guides, and a guide being written.
   "/help/guides": { copyId: "manage-guides", label: "Manage guides" },
+  "/help/guides/new": { copyId: "new-guide", label: "New guide" },
   // FLOW-798: every released version, below Help & resources.
   "/help/changelog": { copyId: "whats-new", label: "What's new" },
+};
+// Settings' tabs are views of one page (/settings?view=<view>); each gets a
+// crumb, "Workspace / Settings / Templates". With no view, Settings opens on
+// its first tab and the breadcrumb ends at Settings.
+const settingsViews: Record<string, NavLabel> = {
+  company: { copyId: "company", label: "Company" },
+  [MY_SETTINGS_VIEW]: { copyId: "my-settings", label: "My settings" },
+  staff: { copyId: "staff", label: "Staff" },
+  lists: { copyId: "lists", label: "Lists" },
+  events: { copyId: "events", label: "Events" },
+  inventory: { copyId: "inventory", label: "Inventory" },
+  imports: { copyId: "imports", label: "Imports" },
+  templates: { copyId: "templates", label: "Templates" },
+  connections: { copyId: "connections", label: "Connections" },
+  history: { copyId: "history", label: "History" },
+  navigation: { copyId: "navigation", label: "Navigation" },
 };
 // Path segments with no page of their own that still get a crumb, linking where
 // their pages are listed: every import page sits under Settings › Imports
@@ -332,11 +350,21 @@ export const namedRecordKinds = [
   "inventory",
   "recipes",
   "staff",
+  "tasks",
+  "sops",
+  "invoices",
+  "proposals",
+  "beos",
+  "order-lists",
+  "notes",
+  "influencers",
+  "documents",
+  "guides",
 ] as const;
 export type RecordKind = (typeof namedRecordKinds)[number];
 // What a person needs to read each named kind. A record they may not read gets
 // the "Not available" crumb, as a page hidden from their role does.
-const recordReads: Record<RecordKind, Action> = {
+const recordReads: Partial<Record<RecordKind, Action>> = {
   clients: "clients.read",
   leads: "leads.read",
   events: "events.read",
@@ -345,6 +373,17 @@ const recordReads: Record<RecordKind, Action> = {
   inventory: "inventory.read",
   recipes: "recipes.read",
   staff: "staff.read",
+  tasks: "tasks.read",
+  sops: "sops.read",
+  invoices: "payments.record",
+  proposals: "proposals.read",
+  beos: "beos.read",
+  "order-lists": "inventory.read",
+  influencers: "marketing.read",
+};
+const mayRead = (actor: Actor | null, kind: RecordKind) => {
+  const read = recordReads[kind];
+  return !actor || !read || can(actor, read);
 };
 // A named kind's label shows until the record's name loads, or if it can't.
 type RecordBase = NavLabel & { kind?: RecordKind };
@@ -359,23 +398,32 @@ const recordBases: Record<string, RecordBase> = {
   "/staff": { kind: "staff", copyId: "staff-member", label: "Staff member" },
   // An event's kitchen menu, under Kitchen › Overview.
   "/kitchen/events": { kind: "events", copyId: "event-menu", label: "Event menu" },
-  "/tasks": { copyId: "task", label: "Task" },
-  "/sops": { copyId: "sop", label: "SOP" },
+  "/tasks": { kind: "tasks", copyId: "task", label: "Task" },
+  "/sops": { kind: "sops", copyId: "sop", label: "SOP" },
+  "/sales/invoices": { kind: "invoices", copyId: "invoice", label: "Invoice" },
+  "/proposals": { kind: "proposals", copyId: "proposal", label: "Proposal" },
+  "/inventory/orders": { kind: "order-lists", copyId: "order-list", label: "Order list" },
+  "/notes": { kind: "notes", copyId: "note", label: "Note" },
+  "/marketing/influencers": { kind: "influencers", copyId: "influencer", label: "Influencer" },
+  "/documents": { kind: "documents", copyId: "document", label: "Document" },
+  // FLOW-801: a help guide's page.
+  "/help/guides": { kind: "guides", copyId: "guide", label: "Guide" },
   "/inventory/counts": { copyId: "stock-count", label: "Stock count" },
-  "/inventory/orders": { copyId: "order-list", label: "Order list" },
   "/settings/imports": { copyId: "import", label: "Import" },
   // FLOW-614: one import's own page.
   "/settings/imports/log": { copyId: "import-record", label: "Import record" },
-  // FLOW-801: a help guide's page.
-  "/help/guides": { copyId: "guide", label: "Guide" },
 };
+// A BEO belongs to its event (/events/<event id>/beo/<BEO id>) but is listed
+// under Events › BEOs, its own list; its name is its event's.
+const beoPage = /^(\/events\/([^/]+)\/beo\/[^/]+)(\/edit)?$/;
+const beoNoun: NavLabel = { copyId: "beo", label: "BEO" };
 // Path segments with no page of their own: count mode (/inventory/counts/:id)
 // sits under Inventory now the Counts list is gone (FLOW-291); an importer's
 // page and the bulk file imports (FLOW-403) under Settings, whose Records tab
 // lists them (FLOW-472).
 const passThrough = new Set(["/inventory/counts", "/settings/imports", "/settings/imports/files", "/settings/imports/log"]);
-// Pages below a record, e.g. an event's BEO.
-const recordChildren: Record<string, NavLabel> = { operations: { copyId: "operations", label: "Operations" }, beo: { copyId: "beo", label: "BEO" } };
+// Pages below a record: an event's Operations, a proposal's, BEO's or guide's editor.
+const recordChildren: Record<string, NavLabel> = { operations: { copyId: "operations", label: "Operations" }, edit: { copyId: "edit", label: "Edit" } };
 
 // The tab's own rule: its area permission or `visible` check.
 export function canSee(tab: NavTab, actor: Actor | null) {
@@ -460,25 +508,39 @@ export type Crumb = {
   plain?: boolean;
 };
 
-// The heading and tab crumbs. A page below a heading's own Overview (a lead, an
-// event, an event's kitchen menu) names the heading once, and the heading links
-// to that Overview: "Workspace / Kitchen / <event>".
+// The heading and tab crumbs. The name shows once when the tab would only repeat
+// the heading: a heading with one page, a tab with the heading's name
+// (Inventory › Inventory), or the heading's own Overview above one of its pages
+// (a lead, an event, an event's kitchen menu). The heading then links to that
+// tab: "Workspace / Kitchen / <event>".
 function placeCrumbs({ group, tab }: NavMatch, actor: Actor | null, below: boolean): Crumb[] {
   // Without a signed-in user (tests, sign-in) every tab is listed.
   const tabs = actor ? visibleTabs(group, actor) : group.tabs;
   const overview = below && tab.copyId === "overview" && (!tab.home || tab.home === group.copyId);
-  const heading: Crumb = { copyId: group.copyId, label: group.name, to: overview ? tab.to : (tabs[0] ?? tab).to, ...(group.custom ? { plain: true } : {}) };
-  if (group.tabs.length < 2 || overview) return [heading];
+  const once = group.tabs.length < 2 || overview || tab.name === group.name;
+  const heading: Crumb = { copyId: group.copyId, label: group.name, to: once ? tab.to : (tabs[0] ?? tab).to, ...(group.custom ? { plain: true } : {}) };
+  if (once) return [heading];
   return [heading, { copyId: tab.copyId, label: tab.name, to: tab.to, ...(tab.custom ? { plain: true } : {}) }];
 }
 
-// Workspace / <Heading> / <Tab> / <Record> (FLOW-247). Every crumb but the last
-// links to its page.
+// A record's name in a crumb: at most 40 characters, cut with an ellipsis (the
+// crumb shows the full name on hover).
+export const CRUMB_NAME_MAX = 40;
+export const crumbName = (name: string) =>
+  name.length > CRUMB_NAME_MAX ? `${name.slice(0, CRUMB_NAME_MAX).trimEnd()}…` : name;
+
+// Where a page lives, the same however it was reached (FLOW-247): Workspace /
+// <Heading> / <Tab> / <Record> / <page below the record>. A record listed in
+// another record's page names its own list: a proposal is under Leads ›
+// Proposals, a BEO under Events › BEOs, an invoice under Sales › Invoices.
+// Every crumb but the last links to its page. `address` is a path, with its
+// query string when Settings' tab should be named.
 export function breadcrumbTrail(
-  pathname: string,
+  address: string,
   actor: Actor | null,
   preferredGroup?: string,
 ): Crumb[] {
+  const [pathname, query = ""] = address.split("?");
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const crumbs: Crumb[] = [{ copyId: "workspace", label: "Workspace", to: "/" }];
   const notAvailable = () => finish([crumbs[0], { copyId: "not-available", label: "Not available" }]);
@@ -486,6 +548,15 @@ export function breadcrumbTrail(
   let covered: string;
   // A page hidden from the role names no heading or tab (FLOW-284).
   if (match && pageHiddenFrom(match, actor)) return notAvailable();
+  const beo = beoPage.exec(path);
+  if (beo) {
+    const list = matchNavigation("/events/beos");
+    if (!list || pageHiddenFrom(list, actor) || !mayRead(actor, "beos")) return notAvailable();
+    const [, page, event, edit] = beo;
+    crumbs.push(...placeCrumbs(list, actor, true), { ...beoNoun, to: page, record: { kind: "beos", id: decodeURIComponent(event) } });
+    if (edit) crumbs.push({ ...recordChildren.edit, to: path });
+    return finish(crumbs);
+  }
   if (match) {
     crumbs.push(...placeCrumbs(match, actor, path !== match.tab.to));
     covered = match.prefix;
@@ -494,6 +565,11 @@ export function breadcrumbTrail(
     if (!other) return finish([...crumbs, { copyId: "page-not-found", label: "Page not found" }]);
     crumbs.push({ ...otherPages[other], to: other });
     covered = other;
+    if (path === "/settings") {
+      const params = new URLSearchParams(query);
+      const view = settingsView(params.get("view"), params.get("card"), params.get("tab"));
+      if (view && Object.hasOwn(settingsViews, view)) crumbs.push({ ...settingsViews[view], to: `/settings?view=${view}` });
+    }
   }
   const rest = path.slice(covered === "/" ? 1 : covered.length + 1).split("/").filter(Boolean);
   let base = covered;
@@ -509,9 +585,9 @@ export function breadcrumbTrail(
     const record = recordBases[base];
     if (record) {
       const { kind, ...noun } = record;
-      if (kind && actor && !can(actor, recordReads[kind])) return notAvailable();
+      if (kind && !mayRead(actor, kind)) return notAvailable();
       crumbs.push({ ...noun, to: next, ...(kind ? { record: { kind, id: decodeURIComponent(segment) } } : {}) });
-      // An event's BEO: /events/:id/beo/:beoId shows as "<event> / BEO".
+      // A page below the record: "<event> / Operations", "<proposal> / Edit".
       const child = rest[index + 1] && recordChildren[rest[index + 1]];
       if (child) crumbs.push({ ...child, to: `${next}/${rest[index + 1]}` });
       break;
