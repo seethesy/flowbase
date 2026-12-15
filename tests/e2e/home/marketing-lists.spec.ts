@@ -281,7 +281,7 @@ test("Add partner saves a photographer with handles, shown on the tab and in Ven
   await expect(page.getByText("No partners yet")).toBeVisible();
   await page.getByRole("button", { name: "Add partner" }).click();
   const dialog = page.getByRole("dialog", { name: "New vendor" });
-  await dialog.getByLabel("Name *", { exact: true }).fill("Lens & Light Photo");
+  await dialog.getByLabel("Name", { exact: true }).fill("Lens & Light Photo");
   // Only the partner types are offered, and no ordering fields.
   await expect(dialog.getByRole("combobox", { name: /^Type\b/ })).toContainText("Photographer");
   await expect(dialog.getByLabel("Order cutoff", { exact: true })).toHaveCount(0);
@@ -291,7 +291,7 @@ test("Add partner saves a photographer with handles, shown on the tab and in Ven
   await dialog.getByRole("button", { name: "Add handle" }).click();
   await choose(dialog.getByRole("combobox", { name: "Handle 2 platform" }), { label: "Website" });
   await dialog.getByRole("textbox", { name: "Handle 2" }).fill("https://lensandlight.example");
-  await dialog.getByRole("button", { name: "Save vendor" }).click();
+  await dialog.getByRole("button", { name: "Create vendor" }).click();
 
   // The vendor page shows the Marketing card with its chips; no Ordering instructions card.
   await expect(page).toHaveURL(/#\/vendors\//);

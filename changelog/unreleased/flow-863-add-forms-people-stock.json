@@ -1,3 +1,4 @@
 [
-  { "kind": "Improved", "text": "Adding staff without an account and inviting staff mark the required fields and show what's missing under each field, with each form's note behind an ⓘ.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-863"] }
+  { "kind": "Improved", "text": "Adding staff without an account and inviting staff mark the required fields and show what's missing under each field, with each form's note behind an ⓘ.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-863"] },
+  { "kind": "Improved", "text": "New vendor and New item open with the name in a Required box and their tips behind ⓘ, and New item shows Ratio only for supplies the pull list scales by guests.", "area": "Inventory", "link": "/inventory", "keys": ["FLOW-864"] }
 ]

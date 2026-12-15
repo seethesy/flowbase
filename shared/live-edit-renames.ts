@@ -170,6 +170,10 @@ export const liveEditRenames: LiveEditRenames = {
       "task-lists.new-task-drawer.priority",
       "task-lists.new-task-drawer.when-you-assign-someone-else",
       "task-lists.task-dashboard-page.manager",
+      // New vendor and New item have no line under the title; the portal
+      // note sits behind the vendor portal field's ⓘ.
+      "vendors.vendor-form.saved-to-flowbase-portal-passwords",
+      "inventory-item-form.item-form-fields.saved-to-flowbase",
       // A template's list row says Live vN or Draft; "Draft changes"
       // is gone (the builder still says "Draft not published").
       "templates.list.draft",
