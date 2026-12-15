@@ -55,3 +55,18 @@
   .kitchen-event-document a::after { content: none !important; }
   .kitchen-allergies:not(.kitchen-allergies--empty) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+/* FLOW-841: the BEO's notes: a dish's or drink's in italics under its name, a
+   menu group's kitchen note in a row of its own after the group's last dish. */
+.kitchen-event-beo-note {
+  display: block;
+  font-style: italic;
+  white-space: pre-wrap;
+}
+.kitchen-event-beo-note--inline { display: inline; }
+.kitchen-event-group-note td { background: var(--surface-muted); }
+.kitchen-event-group-notes {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.kitchen-event-group-notes li + li { margin-top: 4px; }

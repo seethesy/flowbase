@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "In the BEO editor every dish, custom item, drink, staff line and setup line can carry its own note, and each menu group's kitchen note sits right under its dishes.", "area": "Documents", "keys": ["FLOW-840"] },
+  { "kind": "New", "text": "Recipes have a BEO note that a dish or drink starts with on every new BEO; notes print in italics under their lines on the BEO and show on the kitchen's event menu, never on the proposal.", "area": "Kitchen", "keys": ["FLOW-841"] },
+  { "kind": "Improved", "text": "Overridden BEO sections show each line as one compact row, and the printed BEO keeps a drink package, a menu heading with its first dish and a line with its note on one page.", "area": "Documents", "keys": ["FLOW-842"] }
+]

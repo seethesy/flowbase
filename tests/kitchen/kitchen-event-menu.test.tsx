@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { KitchenEventMenuPage, KitchenEventMenuPrint } from "../../src/features/kitchen/kitchen-event-menu";
 import { queryClient } from "../../src/app/queryClient";
-import { kitchenDrinks, type KitchenEventMenu } from "../../shared/kitchen-overview";
+import { kitchenDrinks, type KitchenDrinkLine, type KitchenEventMenu } from "../../shared/kitchen-overview";
 
 // The kitchen menu page of one event (FLOW-621). Invented data only.
 const eventId = "62100000-0000-4000-8000-000000000011";
@@ -29,9 +29,10 @@ const menu = (eventNotes: KitchenEventMenu["eventNotes"]): KitchenEventMenu => (
   eventNotes,
   dishes: [{
     id: "62100000-0000-4000-8000-000000000013", recipeId, name: "Synthetic short rib", category: "Mains",
-    display: "plated", allergens: ["Milk"], dietaryTags: ["Gluten-free"], notes: "Sauce on the side",
+    display: "plated", allergens: ["Milk"], dietaryTags: ["Gluten-free"], notes: "Sauce on the side", beoNote: "",
   }],
-  drinks: [{ name: "Synthetic lemonade", amount: "24 each" }],
+  drinks: [{ name: "Synthetic lemonade", amount: "24 each", beoNote: "" }],
+  kitchenNotes: [],
 });
 
 beforeEach(() => queryClient.clear());
@@ -116,6 +117,51 @@ describe("FLOW-621: the kitchen menu page", () => {
     expect(within(printed).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Allergens"]);
   });
 
+  // FLOW-841 AC6: the BEO's notes on the kitchen sheet, on the page and in print.
+  const withNotes = (): KitchenEventMenu => {
+    const base = menu(notes);
+    const dish = base.dishes[0];
+    return {
+      ...base,
+      dishes: [
+        { ...dish, id: "62100000-0000-4000-8000-000000000021", name: "Synthetic crostini", category: "Starters", recipeId: "62100000-0000-4000-8000-000000000022", beoNote: "Two per guest" },
+        { ...dish, beoNote: "Plate the jus last\nWarm plates" },
+        { ...dish, id: "62100000-0000-4000-8000-000000000023", name: "Synthetic tart", category: "Desserts", recipeId: "62100000-0000-4000-8000-000000000024" },
+      ],
+      drinks: [{ name: "Synthetic lemonade", amount: "24 each", beoNote: "Mint sprig" }],
+      kitchenNotes: [
+        { group: "Appetizers", note: "Fire at 6", recipeIds: ["62100000-0000-4000-8000-000000000022"] },
+        { group: "Late night", note: "Ask the captain", recipeIds: [] },
+      ],
+    };
+  };
+  for (const path of [`/kitchen/events/${eventId}`, `/print/kitchen/events/${eventId}`]) {
+    it(`FLOW-841 AC6: shows each dish's and drink's note in italics and each group's kitchen note under its group (${path.split("/")[1]})`, async () => {
+      mount(withNotes(), path);
+      const table = await screen.findByRole("table", { name: "Menu" });
+      const rows = within(table).getAllByRole("row").slice(1);
+      expect(rows.map((one) => one.textContent)).toEqual([
+        expect.stringContaining("Synthetic crostini"),
+        expect.stringContaining("Kitchen note for Appetizers: Fire at 6"),
+        expect.stringContaining("Synthetic short rib"),
+        expect.stringContaining("Synthetic tart"),
+      ]);
+      expect(rows[0].querySelector("em")?.textContent).toBe("Two per guest");
+      expect(rows[2].querySelector("em")?.textContent).toBe("Plate the jus last\nWarm plates");
+      expect(rows[3].querySelector("em")).toBeNull();
+      // A group with no dish on the sheet keeps its note under the table.
+      expect(screen.getByRole("list", { name: "Kitchen notes" }).textContent).toBe("Kitchen note for Late night: Ask the captain");
+      expect(screen.getByRole("table", { name: "Drinks (non-alcoholic)" }).querySelector("em")?.textContent).toBe("Mint sprig");
+    });
+  }
+
+  it("FLOW-841: no notes, no italics and no kitchen notes", async () => {
+    mount(menu(notes));
+    const table = await screen.findByRole("table", { name: "Menu" });
+    expect(table.querySelector("em")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Kitchen notes" })).toBeNull();
+  });
+
   it("AC5: the print preview has no links, the event notes first", async () => {
     mount(menu(notes), `/print/kitchen/events/${eventId}`);
     const document = await screen.findByText("Food ready by").then((node) => node.closest(".kitchen-event-document")!);
@@ -133,10 +179,25 @@ describe("FLOW-621: the kitchen's drinks", () => {
       { type: "alcoholic", rows: [row("Synthetic vodka", 4, "each")], menuItems: [{ name: "Synthetic sangria" }], customDrinks: ["Signature cocktail"] },
     ])).toEqual([
       // Out of stock or short, the drink is still served: its whole amount shows.
-      { name: "Synthetic cola", amount: "24 each" },
-      { name: "Synthetic ginger ale", amount: "6 each" },
-      { name: "Synthetic lemonade", amount: "" },
-      { name: "House iced tea", amount: "" },
+      { name: "Synthetic cola", amount: "24 each", beoNote: "" },
+      { name: "Synthetic ginger ale", amount: "6 each", beoNote: "" },
+      { name: "Synthetic lemonade", amount: "", beoNote: "" },
+      { name: "House iced tea", amount: "", beoNote: "" },
+    ]);
+  });
+  it("FLOW-841: gives each drink its note, a backup in use none", () => {
+    const notes: Record<string, string> = { "bar:cola": "Over ice", "bar:tonic": "Backup note", "menu:lemonade": "Mint sprig", "custom:House iced tea": "Unsweetened" };
+    const noteOf = (packageId: string, line: KitchenDrinkLine) =>
+      packageId === "p1" ? notes[line.kind === "bar" ? `bar:${line.itemId}` : line.kind === "menu" ? `menu:${line.recipeId}` : `custom:${line.name}`] ?? "" : "";
+    expect(kitchenDrinks([{
+      type: "non_alcoholic", packageId: "p1",
+      rows: [{ ...row("Synthetic cola", 20), itemId: "cola" }, { ...row("Synthetic tonic", 2), itemId: "tonic", backupNumber: 1 }],
+      menuItems: [{ name: "Synthetic lemonade", recipeId: "lemonade" }], customDrinks: ["House iced tea"],
+    }], noteOf).map((drink) => [drink.name, drink.beoNote])).toEqual([
+      ["Synthetic cola", "Over ice"],
+      ["Synthetic tonic", ""],
+      ["Synthetic lemonade", "Mint sprig"],
+      ["House iced tea", "Unsweetened"],
     ]);
   });
   it("is empty when the event has only alcoholic drinks", () => {

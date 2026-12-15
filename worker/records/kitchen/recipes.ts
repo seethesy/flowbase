@@ -141,6 +141,7 @@ async function toRecipes(
       }),
       steps: row.steps,
       finishingNote: row.finishingNote,
+      beoNote: row.beoNote,
       yield:
         row.yieldServings === null
           ? null
@@ -281,6 +282,7 @@ async function recipeSnapshot(db: DbLike, id: string) {
     })),
     steps: row.steps,
     finishingNote: row.finishingNote,
+    beoNote: row.beoNote,
     yield:
       row.yieldServings === null
         ? null
@@ -396,6 +398,7 @@ const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   description: input.description,
   steps: input.steps,
   finishingNote: input.finishingNote,
+  ...(input.beoNote !== undefined && { beoNote: input.beoNote }),
   yieldServings: input.yield?.servings ?? null,
   portionSize: input.yield?.portionSize ?? "",
   allergens: input.allergens,

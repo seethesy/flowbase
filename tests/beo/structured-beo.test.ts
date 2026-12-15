@@ -1,14 +1,27 @@
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { baseBeoContent, baseProposalContent, templateContentSchema, type PublishedTemplate } from "../../shared/document-template";
-import { beoSectionChanges, beoTimelineRows, buildBeoDocument, changedBeoParts, proposalChanges, resyncBeoDocument, type BeoBuildInput } from "../../shared/structured-beo";
-import { structuredDocumentSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
+import {
+  beoLineKey,
+  beoLines,
+  beoSectionChanges,
+  beoTimelineRows,
+  buildBeoDocument,
+  changedBeoParts,
+  drinkLineKeys,
+  droppedLineNotes,
+  proposalChanges,
+  pruneLineNotes,
+  resyncBeoDocument,
+  type BeoBuildInput,
+} from "../../shared/structured-beo";
+import { structuredDocumentSchema, type BeoParts, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { plainText, type DocModel } from "../../src/features/documents/export/doc-model";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
 import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
-import { layoutText, type TextItem } from "../../src/features/documents/render/layout";
+import { layoutDocument, layoutText, type Layout, type TextItem } from "../../src/features/documents/render/layout";
 import JSZip from "jszip";
 import { nodeFonts, SAMPLE_VALUES } from "../fixtures/proposals/structured-sample";
 
@@ -136,6 +149,285 @@ describe("FLOW-521 re-sync from a newer proposal version", () => {
     // Not overridden: Staff follows the proposal.
     const notOverridden = resyncBeoDocument(built, { ...input(v2Doc, { id: ids.v2, number: 2 }), drinks: drinks.slice(0, 1) });
     expect(notOverridden.drinks.map((pack) => pack.name)).toEqual(["Mocktail Duo"]);
+  });
+});
+
+// FLOW-840: every Menu, Drinks, Staff and Setup line can carry a note, kept
+// by the line's key in the BEO's own parts.
+describe("FLOW-840 line notes", () => {
+  const withNotes = (doc: StructuredDocument, lineNotes: Record<string, string>, overridden: BeoParts["overridden"] = []): StructuredDocument =>
+    ({ ...doc, beo: { ...doc.beo!, lineNotes, overridden } });
+  const v2 = (menuItems: StructuredDocument["catering"]["menuItems"]) => input(proposalDoc({ catering: { ...proposalDoc().catering, menuItems } }), { id: ids.v2, number: 2 });
+
+  it("gives every line a key: dishes, custom items, drinks by package and ref, staff and setup lines", () => {
+    const keys = beoLines(buildBeoDocument(input())).map((line) => line.key);
+    expect(keys).toContain("menu:m0");
+    expect(keys).toContain("custom:cocoa");
+    expect(keys).toContain("drink:drinks-0:custom:0");
+    expect(keys).toContain("staff:s1");
+    expect(keys).toContain("setup:rental-0");
+    expect(new Set(keys).size).toBe(keys.length);
+    // A drink with no ref, or the same ref twice, is told apart by its place.
+    expect(drinkLineKeys({ id: "p", lines: ["a", "b", "c", "d"], lineRefs: ["bar:x", "bar:x", "", "menu:r"] }))
+      .toEqual(["drink:p:bar:x", "drink:p:bar:x~1", "drink:p:#2", "drink:p:menu:r"]);
+  });
+
+  it("opens a BEO saved before line notes with its group notes intact and no line notes (AC8)", () => {
+    const built = buildBeoDocument(input());
+    // Saved before line notes: the parts have no lineNotes at all.
+    const oldParts: Record<string, unknown> = { ...built.beo!, kitchenNotes: { Appetizers: "Pass on trays" } };
+    delete oldParts.lineNotes;
+    const parsed = structuredDocumentSchema.parse({ ...built, beo: oldParts });
+    expect(parsed.beo?.kitchenNotes).toEqual({ Appetizers: "Pass on trays" });
+    expect(parsed.beo?.lineNotes).toEqual({});
+  });
+
+  it("keeps the notes of lines still there after a re-sync that adds a dish (AC4), and a note on an overridden line", () => {
+    const built = withNotes(buildBeoDocument(input()), {
+      [beoLineKey.menu({ id: "m0" })]: "Plate on slate",
+      [beoLineKey.staff({ id: "s1" })]: "Black aprons",
+      "drink:drinks-0:custom:0": "Shake hard",
+    });
+    const next = resyncBeoDocument(built, v2([...proposalDoc().catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }]));
+    expect(next.catering.menuItems).toHaveLength(9);
+    expect(next.beo?.lineNotes).toEqual(built.beo!.lineNotes);
+    expect(droppedLineNotes(built, next)).toEqual([]);
+  });
+
+  it("drops the note of a dish the proposal no longer has, and names it for the review (AC5)", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m0": "Plate on slate", "menu:m1": "Garnish last" });
+    const next = resyncBeoDocument(built, v2(proposalDoc().catering.menuItems.filter((item) => item.id !== "m1")));
+    expect(next.beo?.lineNotes).toEqual({ "menu:m0": "Plate on slate" });
+    expect(droppedLineNotes(built, next)).toEqual([{ key: "menu:m1", name: "Synthetic dish 2", note: "Garnish last" }]);
+  });
+
+  it("keeps an overridden Menu's notes on a re-sync, whatever the proposal did", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m1": "Garnish last" }, ["menu"]);
+    const next = resyncBeoDocument(built, v2([]));
+    expect(next.catering.menuItems).toHaveLength(8);
+    expect(next.beo?.lineNotes).toEqual({ "menu:m1": "Garnish last" });
+  });
+
+  it("moves a note with its dish in an overridden Menu, and removes it with the dish (AC6)", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m1": "Garnish last" }, ["menu"]);
+    const items = built.catering.menuItems;
+    const moved: StructuredDocument = { ...built, catering: { ...built.catering, menuItems: [items[1], items[0], ...items.slice(2)] } };
+    const notesByName = (doc: StructuredDocument) => beoLines(doc).flatMap((line) => (doc.beo!.lineNotes[line.key] ? [[line.name, doc.beo!.lineNotes[line.key]]] : []));
+    expect(notesByName(pruneLineNotes(moved))).toEqual([["Synthetic dish 2", "Garnish last"]]);
+    expect(beoLines(moved).map((line) => line.name).slice(0, 2)).toEqual(["Synthetic dish 2", "Synthetic dish 1"]);
+    const removed = pruneLineNotes({ ...moved, catering: { ...moved.catering, menuItems: moved.catering.menuItems.slice(1) } });
+    expect(removed.beo?.lineNotes).toEqual({});
+  });
+
+  it("never prints a line note on the proposal (AC9)", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m0": "Synthetic plating note", "staff:s1": "Synthetic apron note" });
+    const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
+    const model = buildProposalModel({
+      template: proposal, document: { ...built, documentType: "proposal" }, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+    });
+    const text = JSON.stringify(model.body);
+    expect(text).toContain("Synthetic dish 1");
+    expect(text).not.toContain("Synthetic plating note");
+    expect(text).not.toContain("Synthetic apron note");
+  });
+});
+
+// FLOW-841: a line that is a recipe with a BEO note starts with a copy of it
+// when it first arrives on the BEO; afterwards the note is the BEO's.
+describe("FLOW-841 starting notes and printing", () => {
+  const recipe = { rib: "5c5c0000-0000-4000-8000-0000000000b1", tart: "5c5c0000-0000-4000-8000-0000000000b2", lemonade: "5c5c0000-0000-4000-8000-0000000000b3", salad: "5c5c0000-0000-4000-8000-0000000000b4" };
+  const barCola = "5c5c0000-0000-4000-8000-0000000000c1";
+  const recipeNotes = { [recipe.rib]: "Plate the jus last\nWarm plates", [recipe.tart]: "", [recipe.lemonade]: "Mint sprig", [recipe.salad]: "Dress at the pass" };
+  const menu = (items: [string, string | null, string][]) => items.map(([id, recipeId, name]) => ({ id, recipeId, name, group: "Entrées" }));
+  const doc = (items = menu([["m0", recipe.rib, "Synthetic short rib"], ["m1", recipe.tart, "Synthetic tart"]])) =>
+    proposalDoc({ catering: { perGuestCents: null, menuItems: items, customItems: [{ id: "cocoa", name: "Synthetic cocoa bar", priceCents: null, details: "" }] } });
+  const softDrinks = {
+    ...drinks[0], id: "drinks-soft", name: "Synthetic soft drinks", lines: ["Synthetic lemonade", "Synthetic cola", "Synthetic iced tea"],
+    lineRefs: [`menu:${recipe.lemonade}`, `bar:${barCola}`, "custom:0"],
+  };
+  const noted = (document = doc(), version = { id: ids.v1, number: 1 }): BeoBuildInput => ({ ...input(document, version), drinks: [softDrinks], recipeNotes });
+
+  it("starts a new BEO's dishes and recipe-book drinks with their recipe's BEO note, nothing else (AC2)", () => {
+    const built = buildBeoDocument(noted());
+    expect(built.beo?.lineNotes).toEqual({
+      "menu:m0": "Plate the jus last\nWarm plates",
+      [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig",
+    });
+  });
+
+  it("gives a dish arriving in a re-sync its recipe's note, and a cleared note stays cleared (AC4)", () => {
+    const built = buildBeoDocument(noted());
+    // The planner edits the rib's note and clears the lemonade's.
+    const edited: StructuredDocument = { ...built, beo: { ...built.beo!, lineNotes: { "menu:m0": "Sauce on the side" } } };
+    const next = resyncBeoDocument(edited, noted(doc(menu([["m0", recipe.rib, "Synthetic short rib"], ["m1", recipe.tart, "Synthetic tart"], ["m2", recipe.salad, "Synthetic salad"]])), { id: ids.v2, number: 2 }));
+    expect(next.beo?.lineNotes).toEqual({ "menu:m0": "Sauce on the side", "menu:m2": "Dress at the pass" });
+  });
+
+  it("leaves the recipe's note alone when the BEO's copy changes (AC3)", () => {
+    const notes = { ...recipeNotes };
+    const built = buildBeoDocument({ ...noted(), recipeNotes: notes });
+    built.beo!.lineNotes["menu:m0"] = "Changed on the BEO";
+    expect(notes[recipe.rib]).toBe("Plate the jus last\nWarm plates");
+  });
+
+  const printed = (document: StructuredDocument) => buildProposalModel({
+    template: BEO_TEMPLATE, document, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+  });
+  const paragraphWith = (model: DocModel, line: string) =>
+    model.body.find((block): block is Extract<DocModel["body"][number], { kind: "paragraph" }> => block.kind === "paragraph" && plainText([block]).startsWith(line));
+  const withLineNotes = (lineNotes: Record<string, string>) => {
+    const built = buildBeoDocument({ ...noted(), recipeNotes: {} });
+    return { ...built, beo: { ...built.beo!, lineNotes } };
+  };
+
+  it("prints a line's note in italics right under it, its line breaks kept; a line with none prints as before (AC5)", () => {
+    const model = printed(withLineNotes({ "menu:m0": "Plate the jus last\nWarm plates", [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig" }));
+    const rib = paragraphWith(model, "Synthetic short rib")!;
+    expect(rib.list).toEqual({ type: "bullet", level: 0 });
+    expect(rib.content).toEqual([
+      { kind: "text", text: "Synthetic short rib" },
+      { kind: "lineBreak" },
+      { kind: "text", text: "Plate the jus last", italic: true },
+      { kind: "lineBreak" },
+      { kind: "text", text: "Warm plates", italic: true },
+    ]);
+    expect(paragraphWith(model, "Synthetic tart")!.content).toEqual([{ kind: "text", text: "Synthetic tart" }]);
+    expect(paragraphWith(model, "Synthetic lemonade")!.content.slice(1)).toEqual([{ kind: "lineBreak" }, { kind: "text", text: "Mint sprig", italic: true }]);
+    expect(paragraphWith(model, "Synthetic cola")!.content).toEqual([{ kind: "text", text: "Synthetic cola" }]);
+    // Without notes every line prints as before: no extra paragraph or line.
+    const plain = printed(withLineNotes({}));
+    expect(paragraphWith(plain, "Synthetic short rib")!.content).toEqual([{ kind: "text", text: "Synthetic short rib" }]);
+    expect(plain.body.length).toBe(model.body.length);
+  });
+
+  it("prints a staff or setup line's note in italics under the line's first cell", () => {
+    const model = printed(withLineNotes({ "staff:s1": "Black aprons", "setup:rental-0": "Ivory only" }));
+    const cells = model.body.flatMap((block) => (block.kind === "table" ? block.rows.map((row) => row.cells[0].blocks) : []));
+    const staff = cells.find((blocks) => plainText(blocks).startsWith("Synthetic server"))!;
+    expect(staff[0].kind === "paragraph" && staff[0].content).toEqual([{ kind: "text", text: "Synthetic server" }, { kind: "lineBreak" }, { kind: "text", text: "Black aprons", italic: true }]);
+    expect(plainText(cells.find((blocks) => plainText(blocks).startsWith("Synthetic rental 1"))!)).toContain("Ivory only");
+  });
+
+  it("lines the note up with its line's text in the PDF, and Word has it in italics (AC5)", async () => {
+    const model = printed(withLineNotes({ "menu:m0": "Plate the jus last" }));
+    const { layout } = await prepare(model, nodeFonts);
+    const items = layout.pages.flatMap((page) => page.items.filter((item): item is TextItem => item.kind === "text"));
+    const ribLine = items.find((item) => item.text === "Synthetic short rib")!;
+    const note = items.find((item) => item.text === "Plate the jus last")!;
+    expect(note.face).toBe("body-italic");
+    expect(note.x).toBe(ribLine.x);
+    expect(note.y).toBeGreaterThan(ribLine.y);
+    const zip = await JSZip.loadAsync(await writeDocxBytes(model));
+    const xml = await zip.file("word/document.xml")!.async("string");
+    expect(xml).toMatch(/<w:i\/>(?:(?!<\/w:r>).)*Plate the jus last/s);
+  });
+
+  it("never prints a recipe's note on the proposal (AC8)", () => {
+    const built = buildBeoDocument(noted());
+    const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
+    const model = buildProposalModel({
+      template: proposal, document: { ...built, documentType: "proposal", beo: null }, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+    });
+    const text = JSON.stringify(model.body);
+    expect(text).not.toContain("Plate the jus last");
+    expect(text).not.toContain("Mint sprig");
+  });
+});
+
+// FLOW-842: the printed BEO keeps a drink package's name and its drinks on
+// one page when they fit on one, a menu group's heading with its first dish
+// and a line with its note, in the preview/PDF layout and in Word.
+describe("FLOW-842 printed BEO keeps lines together", () => {
+  const pack = (number: number, count: number): StructuredDocument["drinks"][number] => ({
+    ...drinks[0], id: `drinks-p${number}`, name: `Synthetic package ${number}`,
+    lines: Array.from({ length: count }, (_, at) => `Synthetic package ${number} drink ${at + 1}`), lineRefs: Array.from({ length: count }, (_, at) => `custom:${at}`),
+  });
+  const packs = [pack(1, 6), pack(2, 8), pack(3, 5)];
+  // Notes on some dishes and drinks, and a staff line.
+  const lineNotes = {
+    "menu:m0": "Synthetic dish note 1\nsecond line", "menu:m5": "Synthetic dish note 6",
+    "drink:drinks-p1:custom:5": "Synthetic drink note 1-6", "drink:drinks-p2:custom:0": "Synthetic drink note 2-1\nsecond line", "drink:drinks-p3:custom:2": "Synthetic drink note 3-3",
+    "staff:s1": "Synthetic staff note",
+  };
+  // The seed BEO, with more or fewer dishes ahead of its drinks so the
+  // packages fall at every place on the page.
+  const model = (extraDishes: number, drinkPacks = packs) => {
+    const built = buildBeoDocument(input());
+    const menuItems = [
+      ...built.catering.menuItems,
+      ...Array.from({ length: extraDishes }, (_, at) => ({ id: `x${at}`, recipeId: null, name: `Synthetic extra dish ${at + 1}`, group: "Desserts" })),
+    ];
+    return buildProposalModel({
+      template: BEO_TEMPLATE, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+      document: { ...built, catering: { ...built.catering, menuItems }, drinks: drinkPacks, beo: { ...built.beo!, lineNotes } },
+    });
+  };
+  let metrics: Awaited<ReturnType<typeof prepare>>["fonts"]["metrics"];
+  const layoutOf = async (doc: DocModel): Promise<Layout> => {
+    metrics ??= (await prepare(doc, nodeFonts)).fonts.metrics;
+    return layoutDocument(doc, metrics);
+  };
+  const pageOf = (layout: Layout, text: string) =>
+    layout.pages.findIndex((page) => page.items.some((item) => item.kind === "text" && item.text === text));
+  const variants = Array.from({ length: 36 }, (_, at) => at * 2);
+
+  it("never prints a drink alone at the top of a page: a package that fits on a page moves to the next one whole (AC4)", async () => {
+    let moved = 0;
+    for (const extra of variants) {
+      const layout = await layoutOf(model(extra));
+      for (const one of packs) {
+        const head = pageOf(layout, one.name);
+        expect(head, `${extra} extra dishes`).toBeGreaterThanOrEqual(0);
+        for (const line of one.lines) expect(pageOf(layout, line), `${line} with ${extra} extra dishes`).toBe(head);
+        // The package starts a page when the page before had room for its name.
+        if (head > 0 && layoutText(layout)[head][0] === one.name) moved += 1;
+      }
+    }
+    expect(moved).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("keeps a line and its note on one page, and a group's heading with its first dish (AC5)", async () => {
+    for (const extra of variants) {
+      const layout = await layoutOf(model(extra));
+      for (const [line, note] of [
+        ["Synthetic dish 1", "Synthetic dish note 1"], ["Synthetic dish 1", "second line"], ["Synthetic dish 6", "Synthetic dish note 6"],
+        ["Synthetic package 1 drink 6", "Synthetic drink note 1-6"], ["Synthetic package 2 drink 1", "Synthetic drink note 2-1"], ["Synthetic package 3 drink 3", "Synthetic drink note 3-3"],
+      ]) expect(pageOf(layout, note), `${note} with ${extra} extra dishes`).toBe(pageOf(layout, line));
+      expect(pageOf(layout, "Synthetic staff note")).toBe(pageOf(layout, "Synthetic server"));
+      for (const [group, first] of [["Appetizers", "Synthetic dish 1"], ["Entrées", "Synthetic dish 4"], ["Desserts", "Synthetic dish 7"]])
+        expect(pageOf(layout, group), `${group} with ${extra} extra dishes`).toBe(pageOf(layout, first));
+    }
+  }, 30_000);
+
+  it("splits a package longer than a page with at least two drinks on each side of every break", async () => {
+    const long = pack(9, 70);
+    for (const extra of variants) {
+      const layout = await layoutOf(model(extra, [long]));
+      const pages = long.lines.map((line) => pageOf(layout, line));
+      expect(pages[0]).toBe(pageOf(layout, long.name));
+      const perPage = new Map<number, number>();
+      for (const page of pages) perPage.set(page, (perPage.get(page) ?? 0) + 1);
+      expect(perPage.size).toBeGreaterThan(1);
+      for (const [page, count] of perPage) expect(count, `page ${page + 1} with ${extra} extra dishes`).toBeGreaterThanOrEqual(2);
+      expect(pages).toEqual([...pages].sort((a, b) => a - b));
+    }
+  }, 30_000);
+
+  it("asks Word to keep them together too", async () => {
+    const doc = model(0);
+    const keeps = doc.body.filter((block) => block.kind === "paragraph" && (block.keepWithNext || block.keepLines)).map((block) => block.kind === "paragraph" && [plainText([block]).split("\n")[0], Boolean(block.keepWithNext), Boolean(block.keepLines)]);
+    expect(keeps).toEqual(expect.arrayContaining([
+      ["Appetizers", true, false],
+      ["Synthetic dish 1", false, true],
+      ["Synthetic package 1", true, false],
+      ["Synthetic package 1 drink 5", true, false],
+      ["Synthetic package 1 drink 6", false, true],
+    ]));
+    const xml = await (await JSZip.loadAsync(await writeDocxBytes(doc))).file("word/document.xml")!.async("string");
+    const paragraphOf = (text: string) => xml.split("</w:p>").find((one) => one.includes(`>${text}<`)) ?? "";
+    expect(paragraphOf("Synthetic package 1")).toContain("<w:keepNext/>");
+    expect(paragraphOf("Synthetic package 1 drink 6")).toContain("<w:keepLines/>");
+    expect(paragraphOf("Synthetic package 1 drink 6")).not.toContain("<w:keepNext/>");
   });
 });
 

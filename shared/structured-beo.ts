@@ -39,7 +39,82 @@ export type BeoBuildInput = {
   rentals: RentalLine[];
   transportation: string;
   components: string;
+  // The BEO note of each recipe on these lines, by recipe id: a line first
+  // added to the BEO starts with a copy of it.
+  recipeNotes?: Record<string, string>;
 };
+
+// --- Line notes ---------------------------------------------------------------------
+
+// Every Menu, Drinks, Staff and Setup line can carry one note (beo.lineNotes),
+// kept by the line's key: its part and id, so it moves with the line and
+// survives a re-sync while the line is still there. A drink is its package
+// and what the line is (lineRefs); a drink with no ref, or the same ref twice
+// in a package, is told apart by its place.
+export const BEO_LINE_NOTE_MAX = 1000;
+export const beoLineKey = {
+  menu: (item: { id: string }) => `menu:${item.id}`,
+  custom: (item: { id: string }) => `custom:${item.id}`,
+  staff: (line: { id: string }) => `staff:${line.id}`,
+  setup: (line: { id: string }) => `setup:${line.id}`,
+};
+export function drinkLineKeys(pack: Pick<DrinkPackageCopy, "id" | "lines" | "lineRefs">): string[] {
+  const seen = new Map<string, number>();
+  return pack.lines.map((_, index) => {
+    const ref = pack.lineRefs[index] ?? "";
+    if (!ref) return `drink:${pack.id}:#${index}`;
+    const count = seen.get(ref) ?? 0;
+    seen.set(ref, count + 1);
+    return `drink:${pack.id}:${ref}${count ? `~${count}` : ""}`;
+  });
+}
+const recipeOfRef = (ref: string | undefined) => (ref?.startsWith("menu:") ? ref.slice("menu:".length) || null : null);
+
+export type BeoLine = { key: string; part: BeoProposalPart; name: string; recipeId: string | null };
+type LineParts = Pick<StructuredDocument, "catering" | "drinks" | "staffing" | "rentals">;
+// The lines of Menu (dishes, then custom items), Drinks, Staff and Setup, in order.
+export function beoLines(doc: LineParts): BeoLine[] {
+  return [
+    ...doc.catering.menuItems.map((item): BeoLine => ({ key: beoLineKey.menu(item), part: "menu", name: item.name, recipeId: item.recipeId })),
+    ...doc.catering.customItems.map((item): BeoLine => ({ key: beoLineKey.custom(item), part: "menu", name: item.name, recipeId: null })),
+    ...doc.drinks.flatMap((pack) => {
+      const keys = drinkLineKeys(pack);
+      return pack.lines.map((line, index): BeoLine => ({ key: keys[index], part: "drinks", name: line, recipeId: recipeOfRef(pack.lineRefs[index]) }));
+    }),
+    ...doc.staffing.map((line): BeoLine => ({ key: beoLineKey.staff(line), part: "staff", name: line.position, recipeId: null })),
+    ...doc.rentals.map((line): BeoLine => ({ key: beoLineKey.setup(line), part: "setup", name: line.item, recipeId: null })),
+  ];
+}
+// The recipes on these lines: dishes, and drinks from the recipe book.
+export const beoRecipeIds = (doc: LineParts) => [...new Set(beoLines(doc).flatMap((line) => (line.recipeId ? [line.recipeId] : [])))];
+
+// The notes of the lines the document still has.
+function keptNotes(notes: Record<string, string>, lines: readonly BeoLine[]) {
+  const keys = new Set(lines.map((line) => line.key));
+  return Object.fromEntries(Object.entries(notes).filter(([key, note]) => keys.has(key) && note.trim()));
+}
+// A line that is a recipe with a BEO note starts with a copy of it.
+function startingNotes(lines: readonly BeoLine[], recipeNotes: Record<string, string> = {}) {
+  return Object.fromEntries(lines.flatMap((line) => {
+    const note = (line.recipeId && recipeNotes[line.recipeId]?.trim()) || "";
+    return note ? [[line.key, note.slice(0, BEO_LINE_NOTE_MAX)]] : [];
+  }));
+}
+// A removed line takes its note with it.
+export function pruneLineNotes(doc: StructuredDocument): StructuredDocument {
+  if (!doc.beo) return doc;
+  const lineNotes = keptNotes(doc.beo.lineNotes, beoLines(doc));
+  return Object.keys(lineNotes).length === Object.keys(doc.beo.lineNotes).length ? doc : { ...doc, beo: { ...doc.beo, lineNotes } };
+}
+// The notes a re-sync drops: notes on lines the re-synced document no longer has.
+export function droppedLineNotes(before: StructuredDocument, after: StructuredDocument): { key: string; name: string; note: string }[] {
+  const notes = before.beo?.lineNotes ?? {};
+  const kept = new Set(beoLines(after).map((line) => line.key));
+  return beoLines(before).flatMap((line) => {
+    const note = notes[line.key]?.trim();
+    return note && !kept.has(line.key) ? [{ key: line.key, name: line.name, note }] : [];
+  });
+}
 
 // The parts that come from the proposal, without prices.
 function proposalParts(input: Pick<BeoBuildInput, "version" | "drinks" | "rentals">): Pick<StructuredDocument, "catering" | "drinks" | "staffing" | "rentals"> {
@@ -59,6 +134,7 @@ function proposalParts(input: Pick<BeoBuildInput, "version" | "drinks" | "rental
 // AC1: a new structured BEO.
 export function buildBeoDocument(input: BeoBuildInput): StructuredDocument {
   const doc = input.version.document;
+  const parts = proposalParts(input);
   return structuredDocumentSchema.parse({
     documentType: "beo",
     templateId: input.template.templateId,
@@ -66,13 +142,14 @@ export function buildBeoDocument(input: BeoBuildInput): StructuredDocument {
     templateVersion: input.template.number,
     values: input.values,
     photos: doc.photos,
-    ...proposalParts(input),
+    ...parts,
     beo: beoPartsSchema.parse({
       builtFrom: { proposalId: input.version.proposalId, versionId: input.version.versionId, versionNumber: input.version.versionNumber },
       // The proposal's schedule starts the timeline.
       timeline: doc.schedule.map((row) => ({ id: row.id, time: row.time, what: row.description, who: "" })),
       components: input.components,
       transportation: input.transportation,
+      lineNotes: startingNotes(beoLines(parts), input.recipeNotes),
     }),
   });
 }
@@ -86,17 +163,22 @@ const partKeys: Record<BeoProposalPart, keyof Pick<StructuredDocument, "catering
 
 // AC2, AC3: the BEO brought up to the proposal's newer version. Parts not
 // overridden take the new values; overridden parts, the timeline, kitchen
-// notes, custom sections, photos and components stay as they are.
+// notes, custom sections, photos and components stay as they are. A line
+// still there keeps its note (or none, when it was cleared); a line gone takes
+// its note with it; a line new to the BEO starts with its recipe's note.
 export function resyncBeoDocument(current: StructuredDocument, input: Omit<BeoBuildInput, "template" | "components">): StructuredDocument {
   const fresh = proposalParts(input);
   const parts = current.beo ?? beoPartsSchema.parse({});
   const next: StructuredDocument = { ...current, values: input.values };
   for (const part of beoProposalParts)
     if (!parts.overridden.includes(part)) Object.assign(next, { [partKeys[part]]: fresh[partKeys[part]] });
+  const had = new Set(beoLines(current).map((line) => line.key));
+  const lines = beoLines(next);
   next.beo = {
     ...parts,
     builtFrom: { proposalId: input.version.proposalId, versionId: input.version.versionId, versionNumber: input.version.versionNumber },
     transportation: input.transportation,
+    lineNotes: { ...startingNotes(lines.filter((line) => !had.has(line.key)), input.recipeNotes), ...keptNotes(parts.lineNotes, lines) },
   };
   return next;
 }
@@ -180,6 +262,9 @@ export const structuredBeoSchema = z.object({
   // The last saved PDF (Documents), a short-lived link.
   savedPdf: z.object({ attachmentId: id, fileName: z.string(), url: z.string().nullable(), versionNumber: z.number().int() }).nullable(),
   canEdit: z.boolean(),
+  // FLOW-841: the BEO note of each recipe on the BEO's lines, by recipe id,
+  // for a line with no note ("Use recipe note").
+  recipeNotes: z.record(z.string(), z.string()).default({}),
 });
 export type StructuredBeo = z.infer<typeof structuredBeoSchema>;
 
