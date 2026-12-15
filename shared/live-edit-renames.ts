@@ -1060,6 +1060,10 @@ export const liveEditRenames: LiveEditRenames = {
       "invoices.glance.status",
       "proposal-more.more",
       "proposal-page.header.open-beo",
+      // FLOW-827: the staff and task pages' own More menus are the shared
+      // record header's More.
+      "staff.more.title",
+      "tasks.task-detail.more",
     ],
     blocks: [
       // FLOW-779: Movies and Other Events are Marketing › Events.

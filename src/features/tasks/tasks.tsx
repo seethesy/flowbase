@@ -29,6 +29,7 @@ import { TimeInput } from "../../components/shared/time-input";
 import { AtAGlance, useInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { LayoutItem } from "../../app/live-edit/layout-row";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import "./tasks.css";
 import { T, useCopy, LabelT, Plural } from "../../app/copy";
 
@@ -233,21 +234,6 @@ function TaskDetailsForm({ task, draft, set, onSubmit }: {
   </form>;
 }
 
-// More (FLOW-609): the linked SOP, and Delete task for whoever manages it.
-function TaskMoreMenu({ task, onDelete }: { task: Task; onDelete: () => void }) {
-  const choices = [
-    ...(task.sopId ? [{ value: "sop", label: <T id="tasks.task-detail.open-sop">Open SOP</T>, text: "Open SOP" }] : []),
-    ...(task.canManage ? [{ value: "delete", label: <T id="tasks.task-detail.delete">Delete task</T>, text: "Delete task" }] : []),
-  ];
-  const navigate = useNavigate();
-  if (!choices.length) return null;
-  return <Dropdown aria-label="More" value="" summary={<T id="tasks.task-detail.more">More</T>} options={choices}
-    onValueChange={(choice) => {
-      if (choice === "sop" && task.sopId) navigate(`/sops/${task.sopId}`);
-      if (choice === "delete") onDelete();
-    }} />;
-}
-
 export function TaskDetail() {
   const writeACommentPlaceholder = useCopy("tasks.task-detail.write-a-comment.placeholder", "Write a comment");
   const deleteQuestion = useCopy("tasks.task-detail.delete-confirm", "Delete this task?");
@@ -318,30 +304,37 @@ export function TaskDetail() {
       <TrailBackLink to="/tasks">
         <T id="tasks.task-detail.back">← Back</T>
       </TrailBackLink>
-      <PageHeader pageKey="tasks.detail" title={data.title}>
-        <LayoutItem id="tasks.detail.status" name="Status">
-          {/* FLOW-669: the new status shows at once; a failed save puts it back. */}
-          <TaskStatusSelect status={data.status} disabled={busy}
-            onChange={(status) => {
-              setError("");
-              optimistic({
-                queries: { queryKey: ["tasks", id], exact: true },
-                apply: (cached) => ({ ...(cached as Task), status }),
-                save: () => tasksApi.update(id, { status }),
-                commit: (_cached, next) => next,
-                queue: `task:${id}`,
-              }).catch((cause: unknown) => setError((cause as Error).message));
-            }} />
-        </LayoutItem>
-        {/* Claim (Pick up / Drop, as on the task tables, FLOW-346) next to Status. */}
-        <LayoutItem id="tasks.detail.claim" name="Claim">
-          <ClaimButton task={data} busy={busy} onDone={(next) => { task.replace(next); history.reload(); }}
-            onGone={() => navigate("/tasks", { replace: true })} onError={setError} />
-        </LayoutItem>
-        <LayoutItem id="tasks.detail.more" name="More">
-          <TaskMoreMenu task={data} onDelete={() => void confirmDialog({ title: deleteQuestion, confirmLabel: <T id="tasks.task-detail.delete-yes">Delete</T>, cancelLabel: <T id="tasks.task-detail.delete-cancel">Cancel</T>, tone: "danger" })
-            .then((ok) => { if (ok) void remove(); })} />
-        </LayoutItem>
+      {/* The record header rule: the status beside the title, Claim as the
+          main action, and More (the linked SOP, then Delete task last). */}
+      <PageHeader pageKey="tasks.detail" title={data.title} titleAside={
+        // FLOW-669: the new status shows at once; a failed save puts it back.
+        <TaskStatusSelect status={data.status} disabled={busy}
+          onChange={(status) => {
+            setError("");
+            optimistic({
+              queries: { queryKey: ["tasks", id], exact: true },
+              apply: (cached) => ({ ...(cached as Task), status }),
+              save: () => tasksApi.update(id, { status }),
+              commit: (_cached, next) => next,
+              queue: `task:${id}`,
+            }).catch((cause: unknown) => setError((cause as Error).message));
+          }} />
+      }>
+        <RecordHeaderActions
+          // Claim: Pick up, or Drop once it is yours, as on the task tables (FLOW-346).
+          main={<LayoutItem id="tasks.detail.claim" name="Claim">
+            <ClaimButton task={data} busy={busy} onDone={(next) => { task.replace(next); history.reload(); }}
+              onGone={() => navigate("/tasks", { replace: true })} onError={setError} />
+          </LayoutItem>}
+          more={[
+            data.sopId && { id: "sop", kind: "navigate", text: "Open SOP", label: <T id="tasks.task-detail.open-sop">Open SOP</T>,
+              onSelect: () => navigate(`/sops/${data.sopId}`) },
+            // FLOW-738: it asks first, then offers Undo.
+            data.canManage && { id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete task</T>,
+              onSelect: () => void confirmDialog({ title: deleteQuestion, confirmLabel: <T id="tasks.task-detail.delete-yes">Delete</T>, cancelLabel: <T id="tasks.task-detail.delete-cancel">Cancel</T>, tone: "danger" })
+                .then((ok) => { if (ok) void remove(); }) },
+          ]}
+        />
       </PageHeader>
       <ErrorText message={error || edit.error} />
       <RecordPageLayout pageKey="tasks.detail">

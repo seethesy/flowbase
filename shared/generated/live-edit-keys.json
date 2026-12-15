@@ -4551,7 +4551,6 @@
     "staff.more.invite-sent": [],
     "staff.more.resend-invite": [],
     "staff.more.sign-in-link-sent": [],
-    "staff.more.title": [],
     "staff.proposal-bio.bio": [],
     "staff.proposal-bio.hint": [],
     "staff.proposal-bio.live": [],
@@ -5089,7 +5088,6 @@
     "tasks.task-detail.managers-others.other": [
       "count"
     ],
-    "tasks.task-detail.more": [],
     "tasks.task-detail.no-assignments-yet": [],
     "tasks.task-detail.no-description": [],
     "tasks.task-detail.no-notes": [],

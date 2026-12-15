@@ -1,5 +1,5 @@
 import { TestAuth } from "../auth-provider";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,7 +77,16 @@ describe("FLOW-621: the kitchen menu page", () => {
     for (const text of ["Mains", "Plated", "Milk", "Gluten-free", "Sauce on the side"]) expect(row.textContent).toContain(text);
     expect(within(row).getByRole("link", { name: "Recipe for Synthetic short rib" }).getAttribute("href")).toBe(`/recipes/${recipeId}`);
     expect(screen.getByRole("table", { name: "Drinks (non-alcoholic)" }).textContent).toContain("24 each");
-    expect(screen.getByRole("link", { name: "Print preview" }).getAttribute("href")).toBe(`/print/kitchen/events/${eventId}`);
+    // FLOW-827: Print is the main action; Print preview is under More and
+    // opens the print page.
+    expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Print preview" })).toBeNull();
+    fireEvent.click(screen.getByRole("combobox", { name: "More" }));
+    const options = screen.getAllByRole("option");
+    expect(options.map((option) => option.textContent)).toEqual(["Print preview"]);
+    fireEvent.click(options[0]);
+    await waitFor(() => expect(screen.queryByRole("combobox", { name: "More" })).toBeNull());
+    expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
   });
 
   it("AC3: an event with no notes shows a grey No notes, not the red box (FLOW-723 AC1)", async () => {

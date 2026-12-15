@@ -9,6 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { paragraphsDoc, richTextPlain } from "../../../shared/rich-text-plain";
 import { editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { choose, optionTexts } from "../dropdown";
 import { editEvent, saveEvent } from "../event-page";
 
 // FLOW-621: Kitchen › Overview lists the upcoming events; a row opens the
@@ -145,7 +146,8 @@ test("Print preview and print show only the page content, the event notes first 
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
-  await page.getByRole("link", { name: "Print preview" }).click();
+  // FLOW-827: Print preview is under More.
+  await choose(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print preview" });
   await expect(page).toHaveURL(new RegExp(`#/print/kitchen/events/${fallGala().id}$`));
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   const document = page.locator(".kitchen-event-document");
@@ -173,6 +175,11 @@ test("the kitchen menu page with the editor open at 1280×800 is uncrowded (FLOW
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  // FLOW-827 AC7: Print as the main action and More, which lists Print preview.
+  const header = page.locator('[data-page-header="kitchen.event-menu"]');
+  expect(await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action"))))
+    .toEqual(["kitchen-event-menu.print", "record-header.more"]);
+  expect(await optionTexts(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }))).toEqual(["Print preview"]);
   await startEditing(page);
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeVisible();
   await expect(page.locator(".kitchen-allergies").first()).toBeVisible();

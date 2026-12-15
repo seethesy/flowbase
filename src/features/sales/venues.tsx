@@ -10,7 +10,7 @@ import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, Archive, RotateCcw } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   jurisdictionSchema,
@@ -38,6 +38,7 @@ import {
   InfoItem,
 } from "../../components/shared";
 import { CardEditActions, useRecordEdit } from "../../components/shared/record-edit";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { businessToday, formatBusinessDate } from "../../../shared/time";
@@ -520,6 +521,7 @@ export function VenueDetail() {
     () => allPages((cursor) => eventsApi.list({ venueId: id }, cursor)),
   );
   const [archive, setArchive] = useOpenFor(id);
+  const { can } = usePermissions();
   const edit = useRecordEdit({
     record: venue.data,
     draftOf: venueDraftOf,
@@ -585,28 +587,15 @@ export function VenueDetail() {
       <div className="record-heading record-page-heading">
       <PageHeader pageKey="venues.detail" title={v.name}
         titleAside={v.archivedAt && <span className="badge error"><T id="venues.venue-detail.archived">Archived</T></span>}>
-        <div className="page-actions">
-          {!edit.editing && (v.archivedAt ? (
-            <Allowed action="venues.write">
-              <Button
-                variant="outline"
-                onClick={async () =>
-                  venue.replace(await venuesApi.setArchived(v.id, false))
-                }
-              >
-                <RotateCcw size={14} />
-                <T id="venues.venue-detail.restore">Restore</T>
-              </Button>
-            </Allowed>
-          ) : (
-            <Allowed action="venues.write">
-              <Button variant="outline" onClick={() => setArchive(true)}>
-                <Archive size={14} />
-                <T id="venues.venue-detail.archive">Archive</T>
-              </Button>
-            </Allowed>
-          ))}
-        </div></PageHeader>
+        {/* The record header rule: Archive (Restore once archived) under More. */}
+        <RecordHeaderActions more={[
+          !edit.editing && can("venues.write") && (v.archivedAt
+            ? { id: "restore", kind: "restore", text: "Restore", label: <T id="venues.venue-detail.restore">Restore</T>,
+                onSelect: async () => venue.replace(await venuesApi.setArchived(v.id, false)) }
+            : { id: "archive", kind: "destructive", text: "Archive", label: <T id="venues.venue-detail.archive">Archive</T>,
+                onSelect: () => setArchive(true) }),
+        ]} />
+      </PageHeader>
       </div>
       <ErrorText message={edit.error} />
       <RecordPageLayout pageKey="venues.detail">

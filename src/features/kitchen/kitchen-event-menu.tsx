@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Eye, Printer } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { Printer } from "lucide-react";
 import { kitchenDisplayLabels } from "../../../shared/kitchen-menu";
 import type { KitchenEventDish, KitchenEventDrink, KitchenEventMenu } from "../../../shared/kitchen-overview";
 import { formatBusinessWeekdayDate } from "../../../shared/time";
@@ -10,6 +10,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, PageHeader } from "../../components/shared";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { PrintLayout } from "../../components/print/PrintLayout";
 import { usePrintDocument } from "../../components/print/print-document";
 import { kitchenApi } from "../../services/kitchen";
@@ -23,7 +24,7 @@ import "./kitchen-event-menu.css";
 // read-only; the guests' allergies and dietary restrictions live there), the Menu (Dish
 // with its category, Display, Allergens, Dietary, Notes, Recipe link) and the
 // non-alcoholic drinks. Read-only. Print prints only the page content on Letter
-// portrait with the event notes at the top; Print preview opens that
+// portrait with the event notes at the top; More › Print preview opens that
 // layout on its own page (/print/kitchen/events/:id), without the app around it.
 
 export const kitchenEventPrintPath = (eventId: string) => `/print/kitchen/events/${eventId}`;
@@ -155,6 +156,7 @@ export function KitchenEventMenuPage() {
   const { id = "" } = useParams();
   const menu = useResource(["kitchen-event-menu", id], () => kitchenApi.eventMenu(id));
   const printer = usePrintDocument();
+  const navigate = useNavigate();
   const back = (
     <TrailBackLink to="/kitchen/overview">
       <T id="kitchen-event-menu.back">← Kitchen overview</T>
@@ -166,17 +168,18 @@ export function KitchenEventMenuPage() {
   return (
     <>
       {back}
+      {/* The record header rule: Print as the main action; Print preview under More. */}
       <PageHeader pageKey="kitchen.event-menu" title={data.title} subtitle={subtitleOf(data)}>
-        <Button onClick={printer.print}>
-          <Printer size={16} aria-hidden />
-          <T id="kitchen-event-menu.print">Print</T>
-        </Button>
-        <Button variant="outline" asChild>
-          <Link to={kitchenEventPrintPath(data.eventId)}>
-            <Eye size={16} aria-hidden />
-            <T id="kitchen-event-menu.print-preview">Print preview</T>
-          </Link>
-        </Button>
+        <RecordHeaderActions
+          main={<Button onClick={printer.print}>
+            <Printer size={16} aria-hidden />
+            <T id="kitchen-event-menu.print">Print</T>
+          </Button>}
+          more={[
+            { id: "print-preview", kind: "navigate", text: "Print preview", label: <T id="kitchen-event-menu.print-preview">Print preview</T>,
+              onSelect: () => navigate(kitchenEventPrintPath(data.eventId)) },
+          ]}
+        />
       </PageHeader>
       <PageGrid pageKey="kitchen.event-menu">
         <Block id="allergies" name="Event notes" h={4}>

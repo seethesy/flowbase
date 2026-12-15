@@ -188,7 +188,8 @@ test("FLOW-809 AC1-AC3: Email on the influencer page offers Influencers template
     (window as unknown as { opened: string[] }).opened = [];
     window.open = ((url: string) => { (window as unknown as { opened: string[] }).opened.push(url); return null; }) as typeof window.open;
   });
-  await page.getByRole("button", { name: "Email", exact: true }).click();
+  // FLOW-827: Email is under More.
+  await choose(page.locator('[data-page-header="marketing.influencer"]').getByRole("combobox", { name: "More", exact: true }), { label: "Email" });
   const card = page.getByRole("dialog", { name: "Draft an email" });
   const templates = card.getByRole("combobox", { name: "Template" });
   // Only the Influencers templates are offered.

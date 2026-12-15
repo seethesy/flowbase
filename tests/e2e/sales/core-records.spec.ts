@@ -40,7 +40,8 @@ test("client create, edit, archive and restore", async ({ page }) => {
     page.getByRole("heading", { name: "Orchard Events Co.", level: 1 }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  // FLOW-827: Archive is under More, last.
+  await choose(page.locator('[data-page-header="clients.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Archive" });
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(
     page.getByRole("heading", { name: "Clients", exact: true }),
@@ -49,7 +50,7 @@ test("client create, edit, archive and restore", async ({ page }) => {
   await page.getByLabel("Show archived").check();
   await page.getByRole("row", { name: /Orchard Events Co\./ })
     .getByRole("cell").first().click();
-  await page.getByRole("button", { name: "Restore", exact: true }).click();
+  await choose(page.locator('[data-page-header="clients.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Restore" });
   await expect(page.getByText("Archived", { exact: true })).toHaveCount(0);
 });
 

@@ -1,5 +1,6 @@
 import { PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -8,8 +9,6 @@ import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-edi
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  Archive,
-  RotateCcw,
   ArrowLeftRight,
   ClipboardCheck,
   PackagePlus,
@@ -134,31 +133,21 @@ export function InventoryDetail() {
             {i.archivedAt && <span className="badge error"><T id="inventory-detail.inventory-detail.archived">Archived</T></span>}
             {i.belowPar && <span className="badge warning"><T id="inventory-detail.inventory-detail.below-par">Below par</T></span>}
             {(pending.data?.length ?? 0) > 0 && <span className="badge warning"><T id="inventory-detail.inventory-detail.pending-changes">Pending changes</T></span>}
-        </>}><div className="page-actions">
-          {edit.editing ? null : i.archivedAt ? (
-            actor && (can("inventory.write") || can("inventory.changes.request")) && (
-              <Button
-                variant="outline"
-                onClick={async () => {
+        </>}>
+        {/* The record header rule: Archive (Restore once archived) under More. */}
+        <RecordHeaderActions more={[
+          !edit.editing && actor && (can("inventory.write") || can("inventory.changes.request")) && (i.archivedAt
+            ? { id: "restore", kind: "restore", text: "Restore", label: <T id="inventory-detail.inventory-detail.restore">Restore</T>,
+                onSelect: async () => {
                   if (i.kind !== "consumable" && !can("rentals.apply_directly")) {
                     await inventoryChangesApi.submit([{ type: "archive", itemId: i.id, archived: false }]);
                     setChangeNotice("Restore submitted for Admin approval."); pending.reload();
                   } else item.replace(await inventoryApi.setArchived(i.id, false));
-                }}
-              >
-                <RotateCcw size={14} />
-                <T id="inventory-detail.inventory-detail.restore">Restore</T>
-              </Button>
-            )
-          ) : (
-            actor && (can("inventory.write") || can("inventory.changes.request")) && (
-              <Button variant="outline" onClick={() => setArchive(true)}>
-                <Archive size={14} />
-                <T id="inventory-detail.inventory-detail.archive">Archive</T>
-              </Button>
-            )
-          )}
-        </div></PageHeader>
+                } }
+            : { id: "archive", kind: "destructive", text: "Archive", label: <T id="inventory-detail.inventory-detail.archive">Archive</T>,
+                onSelect: () => setArchive(true) }),
+        ]} />
+      </PageHeader>
       </div>
       <ErrorText message={edit.error} />
       {changeNotice && <p role="status">{changeNotice}</p>}

@@ -1,10 +1,11 @@
 import { PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { Allowed } from "../../app/permissions";
+import { Allowed, usePermissions } from "../../app/permissions";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Archive, Pencil, RotateCcw } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { AlertTriangle, Pencil } from "lucide-react";
 import { lineCostSourceLabels, menuCategoryLabel, recipeNotCosted, type Recipe, type ScaledRecipe } from "../../../shared/recipes";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
@@ -223,6 +224,7 @@ export function RecipeDetail() {
   // recipe it was opened on, FLOW-197); editing no longer opens a drawer.
   const [editing, setEditing] = useStateFor<RecipePart | null>(id, null);
   const [archive, setArchive] = useOpenFor(id);
+  const { can } = usePermissions();
   const back = (
     <TrailBackLink to="/recipes">
       <T id="recipes.recipe-detail.recipe-book">← Recipe book</T>
@@ -252,28 +254,22 @@ export function RecipeDetail() {
       <PageHeader pageKey="recipes.detail" title={r.name} titleAside={<>
         {r.archivedAt && <span className="badge error"><T id="recipes.recipe-detail.archived">Archived</T></span>}
         <RecipeFlags recipe={r} />
-      </>}><div className="page-actions">
-          <Button asChild variant="outline"><Link to={`/print/recipes/${r.id}`}><T id="recipes.recipe-detail.kitchen-card">Kitchen card</T></Link></Button>
-          <Allowed action="recipes.write">
-            {r.archivedAt ? (
-              <Button
-                variant="outline"
-                onClick={async () => {
+      </>}>
+        {/* The record header rule: Kitchen card, then Archive (Restore once
+            archived), under More. */}
+        <RecordHeaderActions more={[
+          { id: "kitchen-card", text: "Kitchen card", label: <T id="recipes.recipe-detail.kitchen-card">Kitchen card</T>,
+            onSelect: () => navigate(`/print/recipes/${r.id}`) },
+          can("recipes.write") && (r.archivedAt
+            ? { id: "restore", kind: "restore", text: "Restore", label: <T id="recipes.recipe-detail.restore">Restore</T>,
+                onSelect: async () => {
                   recipe.replace(await recipesApi.setArchived(r.id, false));
                   void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-                }}
-              >
-                <RotateCcw size={14} />
-                <T id="recipes.recipe-detail.restore">Restore</T>
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => setArchive(true)}>
-                <Archive size={14} />
-                <T id="recipes.recipe-detail.archive">Archive</T>
-              </Button>
-            )}
-          </Allowed>
-        </div></PageHeader>
+                } }
+            : { id: "archive", kind: "destructive", text: "Archive", label: <T id="recipes.recipe-detail.archive">Archive</T>,
+                onSelect: () => setArchive(true) }),
+        ]} />
+      </PageHeader>
       </div>
       {r.duplicates.length > 0 && (
         <p role="status" className="error-message">
