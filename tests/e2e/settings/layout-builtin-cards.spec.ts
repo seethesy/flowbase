@@ -136,10 +136,10 @@ for (const entry of [
 
 test("FLOW-281: SOP columns save order and width and export only visible fields", async ({ page }) => {
   await page.goto("/#/sops/new");
-  await page.getByLabel("Title", { exact: true }).fill("Sample loading procedure");
+  await page.getByLabel("SOP title", { exact: true }).fill("Sample loading procedure");
   await page.getByLabel("Category", { exact: true }).fill("Production");
   await page.getByRole("textbox", { name: "SOP content" }).fill("Count the sample boxes.");
-  await page.getByRole("button", { name: "Save SOP" }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sample loading procedure", exact: true })).toBeVisible();
   await page.getByRole("link", { name: /SOP library/ }).click();
   await expect(page.getByRole("heading", { name: "SOP library", exact: true })).toBeVisible();

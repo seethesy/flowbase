@@ -73,7 +73,6 @@
     "associated-items.per-stock-unit": [],
     "associated-items.pick-item": [],
     "associated-items.remove": [],
-    "associated-items.save": [],
     "associated-items.subitem": [],
     "associated-items.title": [],
     "attachments.attachments.add-files": [],
@@ -3809,7 +3808,6 @@
     "recipes.recipe-detail.category": [],
     "recipes.recipe-detail.description": [],
     "recipes.recipe-detail.dish": [],
-    "recipes.recipe-detail.edit": [],
     "recipes.recipe-detail.finish": [],
     "recipes.recipe-detail.kitchen-card": [],
     "recipes.recipe-detail.method": [],
@@ -3843,7 +3841,6 @@
     "recipes.recipe-form.description": [],
     "recipes.recipe-form.e-g-6-oz": [],
     "recipes.recipe-form.e-g-garnish-with-microgreens": [],
-    "recipes.recipe-form.edit-recipe": [],
     "recipes.recipe-form.empty-for-as-needed": [],
     "recipes.recipe-form.entered-cost": [],
     "recipes.recipe-form.finishing-note": [],
@@ -4574,17 +4571,11 @@
     "sops.glance.version": [
       "version"
     ],
-    "sops.sop-detail.cancel": [],
     "sops.sop-detail.category": [],
     "sops.sop-detail.edit-history": [],
-    "sops.sop-detail.edit-sop": [],
     "sops.sop-detail.new-sop": [],
     "sops.sop-detail.procedure": [],
-    "sops.sop-detail.save-sop": [],
-    "sops.sop-detail.saving": [],
-    "sops.sop-detail.sop": [],
     "sops.sop-detail.sop-library": [],
-    "sops.sop-detail.title": [],
     "sops.sop-detail.unknown-editor": [],
     "sops.sop-detail.version-2": [
       "version"

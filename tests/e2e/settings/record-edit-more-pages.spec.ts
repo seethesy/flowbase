@@ -6,8 +6,9 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
+import { cancelRecord, editRecord, saveRecord } from "../record-page";
 
-// FLOW-415: the inventory item page, the staff page and the proposal drawer's
+// FLOW-415: the inventory item page, the staff page and the proposal page's
 // facts edit in place and follow the page layout, as the client, venue and
 // vendor pages do (FLOW-413): a field moved into a "This record" card is
 // edited there (AC1), a field no box shows has no input (AC2), and edits in two
@@ -73,66 +74,81 @@ async function checkEditMode(
   expect(writes).toHaveLength(1);
 }
 
-// FLOW-607/608: the inventory item and staff pages have no page-wide Edit; a
-// fact card's own Edit turns only that card into a form, so a field moved into
-// a "This record" card stays text there. Save is one request; Cancel discards.
-async function checkCardEdit(
+// FLOW-830/831: page-wide Edit on the inventory item and staff pages (the
+// header's Edit, Cancel and Save changes) follows the layout the same way: a
+// moved field is edited in its "This record" card, a field no box shows has no
+// input, edits in two cards save in one request, and Cancel discards them.
+async function checkPageEdit(
   page: Page,
-  { api, factsCard, moved, facts, factsValue, hidden }: { api: RegExp; factsCard: string; moved: string; facts: string; factsValue: string; hidden?: string },
+  { pageKey, api, factsCard, moved, movedValue, facts, factsValue, hidden }:
+    { pageKey: string; api: RegExp; factsCard: string; moved: string; movedValue: string; facts: string; factsValue: string; hidden?: string },
 ) {
-  const block = page.locator(`[data-block-id="${factsCard}"]`);
   const factsLocator = page.locator(`[data-field-card="${factsCard}"]`);
   const card = page.locator('[data-card-id="card-1"]');
   await expect(card).toBeVisible();
-  await expect(page.locator(".page-heading").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await block.getByRole("button", { name: "Edit", exact: true }).first().click();
-  await expect(factsLocator.getByLabel(facts, { exact: true })).toBeVisible();
-  await expect(card.getByLabel(moved, { exact: true })).toHaveCount(0);
+  await expect(page.locator(`[data-block-id="${factsCard}"]`).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await editRecord(page, pageKey);
+  await expect(card.getByLabel(moved, { exact: true })).toBeVisible();
+  await expect(factsLocator.getByLabel(moved, { exact: true })).toHaveCount(0);
   if (hidden) await expect(page.getByLabel(hidden, { exact: true })).toHaveCount(0);
   const writes: string[] = [];
   page.on("request", (request) => {
     if (api.test(request.url()) && ["PUT", "PATCH"].includes(request.method())) writes.push(request.url());
   });
+  await card.getByLabel(moved, { exact: true }).fill(movedValue);
   await factsLocator.getByLabel(facts, { exact: true }).fill(factsValue);
-  await block.getByRole("button", { name: "Save", exact: true }).click();
+  await saveRecord(page, pageKey);
+  await expect(card.getByText(movedValue, { exact: true })).toBeVisible();
   await expect(factsLocator.getByText(factsValue, { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
-  await block.getByRole("button", { name: "Edit", exact: true }).first().click();
-  await factsLocator.getByLabel(facts, { exact: true }).fill("Discarded");
-  await block.getByRole("button", { name: "Cancel", exact: true }).click();
+
+  await editRecord(page, pageKey);
+  await card.getByLabel(moved, { exact: true }).fill("Discarded");
+  await factsLocator.getByLabel(facts, { exact: true }).fill("Discarded too");
+  await cancelRecord(page, pageKey);
   await answerDialog(page, "Discard");
+  await expect(card.getByText(movedValue, { exact: true })).toBeVisible();
   await expect(factsLocator.getByText(factsValue, { exact: true })).toBeVisible();
   expect(writes).toHaveLength(1);
 }
 
-test("inventory item fact card edits in place and follows the layout (FLOW-415, FLOW-607)", async ({ page }) => {
+test("the inventory item page's Edit edits in place and follows the layout (FLOW-415, FLOW-831)", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
   expect((await putLayout(page, "inventory.detail", layoutWith("item-facts", ["name", "code"], "description"))).status).toBe(200);
   await page.reload();
-  await checkCardEdit(page, {
+  await checkPageEdit(page, {
+    pageKey: "inventory.detail",
     api: /\/api\/inventory\/items\/[^/]+$/,
     factsCard: "item-facts",
     moved: "Description",
+    movedValue: "Stackable synthetic chair",
     facts: "Code",
     factsValue: "CH-415",
     hidden: "Group",
   });
 });
 
-test("staff fact card edits in place and follows the layout (FLOW-415, FLOW-608)", async ({ page }) => {
+test("the staff page's Edit edits in place and follows the layout (FLOW-415, FLOW-830)", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await page.goto(`/#/staff/${member.id}`);
-  expect((await putLayout(page, "staff.detail", layoutWith("staff-facts", ["name", "email"], "mobile"))).status).toBe(200);
+  expect((await putLayout(page, "staff.detail", layoutWith("staff-facts", ["name", "notes"], "address"))).status).toBe(200);
   await page.reload();
-  await checkCardEdit(page, {
+  await checkPageEdit(page, {
+    pageKey: "staff.detail",
     api: /\/api\/staff\/[^/]+$/,
     factsCard: "staff-facts",
-    moved: "Mobile",
-    facts: "Name",
-    factsValue: "Jordan Example",
+    moved: "Address",
+    movedValue: "12 Example Lane",
+    facts: "Notes",
+    factsValue: "Prefers mornings",
     hidden: "Secondary email (optional)",
   });
+  // The name is the page title, so its box in the card stays a value.
+  await editRecord(page, "staff.detail");
+  await expect(page.locator('[data-field-card="staff-facts"]').getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
+  await expect(page.locator(".page-heading").getByRole("textbox", { name: "Staff member name" })).toBeVisible();
+  await cancelRecord(page, "staff.detail");
 });
 
 test("proposal page facts follow the layout (FLOW-415 AC3, AC4; FLOW-419 page)", async ({ page }) => {

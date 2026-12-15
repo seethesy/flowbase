@@ -47,7 +47,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/inventory/`: allocations, approvals, associated-items, catalog, drink-packages, import-inventory, inventory-approvals, inventory-categories, inventory-common, inventory-costs, inventory-counts, inventory-items, inventory-ledger, inventory-sections, inventory, order-lists, rental-requests, reservations, vendor-orders, vendors
 - Tables: `worker/db/schema/inventory.ts`
 - Also owns: `src/services/approvals.ts`, `src/services/inventory-categories.ts`, `src/services/order-lists.ts`, `src/services/vendors.ts`, `shared/allocation.ts`, `shared/approvals.ts`, `shared/import-inventory.ts`, `shared/inventory-changes.ts`, `shared/inventory-requirements.ts`, `shared/inventory.ts`, `shared/order-lists.ts`, `shared/rental-requests.ts`, `shared/reservations.ts`, `shared/sub-rentals.ts`, `shared/vendors.ts`
-- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (19)
+- Tests: `tests/inventory/` (14), `tests/db/inventory/` (14), `tests/e2e/inventory/` (20)
 
 ### kitchen
 
@@ -56,7 +56,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/kitchen/`: import-recipes, kitchen-menu, kitchen-overview, recipe-book-pdf, recipes
 - Tables: `worker/db/schema/kitchen.ts`
 - Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/kitchen-overview.ts`, `shared/recipes.ts`
-- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (4), `tests/e2e/kitchen/` (6)
+- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (4), `tests/e2e/kitchen/` (7)
 
 ### leads
 
@@ -91,7 +91,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/staff/`: availability, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
 - Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`
-- Tests: `tests/staff/` (9), `tests/db/staff/` (8), `tests/e2e/staff/` (13)
+- Tests: `tests/staff/` (9), `tests/db/staff/` (8), `tests/e2e/staff/` (14)
 
 ### tasks
 
@@ -100,7 +100,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/tasks/`: sops, task-templates, task-views, tasks
 - Tables: `worker/db/schema/tasks.ts`
 - Also owns: `src/services/sops.ts`, `src/services/tasks.ts`, `shared/sops.ts`, `shared/tasks.ts`
-- Tests: `tests/tasks/` (3), `tests/db/tasks/` (3), `tests/e2e/tasks/` (3)
+- Tests: `tests/tasks/` (3), `tests/db/tasks/` (3), `tests/e2e/tasks/` (4)
 
 ### core (no area)
 

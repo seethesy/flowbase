@@ -10,6 +10,7 @@ import { recipeInputSchema } from "../../../shared/recipes";
 import { consumable } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { block, cancelRecord, editRecord, expectNoCardEdit, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
 // The Tuscan Chicken ingredients in the catalog, with no unit costs yet.
@@ -110,30 +111,26 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     scaled.getByRole("row", { name: "Heavy Cream 1.2 cup 0.05 case" }),
   ).toBeVisible();
 
-  // FLOW-607: each card has its own Edit, which turns only that card into an
-  // inline form with Cancel and Save.
-  const tagsBlock = page.locator('[data-block-id="tags"]');
-  await tagsBlock.getByRole("button", { name: "Edit", exact: true }).click();
-  const tagsForm = tagsBlock.locator('form[aria-label="Edit recipe"]');
-  await tagsForm
+  // FLOW-831: the header's one Edit turns every card into inputs at once, with
+  // Cancel and Save changes in its place; no card has its own Edit.
+  await expectNoCardEdit(page, ["dish", "tags", "ingredients", "method", "associated-items"]);
+  await editRecord(page, "recipes.detail");
+  const tagsBlock = block(page, "tags");
+  await tagsBlock
     .getByRole("group", { name: "Allergens" })
     .getByLabel("Tree nuts", { exact: true })
     .check();
-  const dietary = tagsForm.getByRole("group", { name: "Dietary tags" });
+  const dietary = tagsBlock.getByRole("group", { name: "Dietary tags" });
   await expect(dietary.getByText("No ingredient contains meat.")).toBeVisible();
   await dietary.getByLabel("Gluten-free", { exact: true }).check();
-  await tagsForm.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(tagsForm).toHaveCount(0);
+  await saveRecord(page, "recipes.detail");
   await expect(tags).toContainText("Milk, Tree nuts");
   await expect(tags).toContainText("Gluten-free");
 
   // FLOW-93 AC2: a recipe saves without a yield.
-  const dishBlock = page.locator('[data-block-id="dish"]');
-  await dishBlock.getByRole("button", { name: "Edit", exact: true }).click();
-  const dishForm = dishBlock.locator('form[aria-label="Edit recipe"]');
-  await dishForm.getByLabel(/^Yield/).fill("");
-  await dishForm.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dishForm).toHaveCount(0);
+  await editRecord(page, "recipes.detail");
+  await block(page, "dish").getByLabel(/^Yield/).fill("");
+  await saveRecord(page, "recipes.detail");
   await expect(tags).toContainText("Milk, Tree nuts");
   await expect(page.getByRole("row", { name: /^Per serving Needs a yield/ })).toBeVisible();
 
@@ -251,8 +248,9 @@ test("shows a dish's subcategory, every menu category and its allergen note", as
 });
 
 // FLOW-730: a dish with no costed ingredient reads "Not costed" in the list and
-// on its page, and Associated items' buttons stay inside their card at 1280px
-// with the editor open.
+// on its page, and Associated items' buttons stay inside their card at 1280px,
+// in the page's Edit (FLOW-831: no Save associated items, only Add associated
+// item) and with the editor open.
 test("a recipe with no ingredient costs reads Not costed; Associated items' buttons stay in the card (FLOW-730)", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -274,21 +272,25 @@ test("a recipe with no ingredient costs reads Not costed; Associated items' butt
   await expect(page.getByRole("row", { name: /^Per serving Not costed/ })).toBeVisible();
   await expect(page.locator(".at-a-glance")).toContainText("Not costed");
 
-  await startEditing(page);
-  const card = page.locator('[data-block-id="associated-items"]');
-  const save = card.getByRole("button", { name: "Save associated items" });
-  await save.scrollIntoViewIfNeeded();
-  await expect(save).toBeVisible();
+  const card = block(page, "associated-items");
+  await editRecord(page, "recipes.detail");
+  await expect(card.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
+  const add = card.getByRole("button", { name: "Add associated item", exact: true });
+  await add.scrollIntoViewIfNeeded();
+  await expect(add).toBeVisible();
   const outer = (await card.locator("section").first().boundingBox())!;
-  const inner = (await save.boundingBox())!;
+  const inner = (await add.boundingBox())!;
   expect(inner.x).toBeGreaterThanOrEqual(outer.x);
   expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
   await expectNoCrowding(card.locator(".associated-items-actions"));
+  await cancelRecord(page, "recipes.detail");
+  await startEditing(page);
+  await expectNoCrowding(card);
 });
 
-// FLOW-841 AC1: the Dish card's BEO note, under Description, edited with the
-// card and kept apart from the Finishing note; the card in Edit isn't crowded
-// at 1280×800 with the editor open.
+// FLOW-841 AC1: the Dish card's BEO note, under Description, edited in the
+// page's Edit (FLOW-831) and kept apart from the Finishing note; the card isn't
+// crowded at 1280×800, in Edit and with the editor open.
 test("a recipe's BEO note saves on its Dish card, apart from the Finishing note (FLOW-841 AC1)", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -300,20 +302,19 @@ test("a recipe's BEO note saves on its Dish card, apart from the Finishing note 
     lines: [{ itemId: lime.id, quantity: 1, unit: "each", prepNote: "" }], finishingNote: "Lime wheel",
   })));
   await page.goto(`/#/recipes/${drink.id}`);
-  const dishBlock = page.locator('[data-block-id="dish"]');
-  await dishBlock.getByRole("button", { name: "Edit", exact: true }).click();
-  const dishForm = dishBlock.locator('form[aria-label="Edit recipe"]');
-  const note = dishForm.getByRole("textbox", { name: "BEO note" });
-  await expect(dishForm.getByText("Starts as this dish's note on every new BEO. For example how to make or plate it.")).toBeVisible();
+  const dishBlock = block(page, "dish");
+  await editRecord(page, "recipes.detail");
+  const note = dishBlock.getByRole("textbox", { name: "BEO note" });
+  await expect(dishBlock.getByText("Starts as this dish's note on every new BEO. For example how to make or plate it.")).toBeVisible();
   // Under Description.
-  expect((await note.boundingBox())!.y).toBeGreaterThan((await dishForm.getByText("Description", { exact: true }).boundingBox())!.y);
-  await startEditing(page);
-  await expectNoCrowding(dishForm);
+  expect((await note.boundingBox())!.y).toBeGreaterThan((await dishBlock.getByText("Description", { exact: true }).boundingBox())!.y);
+  await expectNoCrowding(dishBlock);
   await note.fill("Shake hard, double strain");
-  await dishForm.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(dishForm).toHaveCount(0);
+  await saveRecord(page, "recipes.detail");
   await expect(dishBlock).toContainText("BEO note");
   await expect(dishBlock).toContainText("Shake hard, double strain");
   const [stored] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote, finishingNote: s.recipes.finishingNote }).from(s.recipes).where(eq(s.recipes.id, drink.id)));
   expect(stored).toEqual({ beoNote: "Shake hard, double strain", finishingNote: "Lime wheel" });
+  await startEditing(page);
+  await expectNoCrowding(dishBlock);
 });

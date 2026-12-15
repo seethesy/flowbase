@@ -27,8 +27,8 @@ test("profile checkboxes are round and toggle from their label", async ({ page }
   await expect(page.getByRole("checkbox").first()).toBeVisible();
   await expectAllRound(page);
   // The profile is read-only until Edit (FLOW-249); SMS consent is in the
-  // Staff profile card's edit (FLOW-608 card edit).
-  await page.locator('[data-block-id="staff-positions"]').getByRole("button", { name: "Edit", exact: true }).click();
+  // Staff profile card, an input in the page's Edit (above the cards here).
+  await page.locator(".staff-profile-actions").getByRole("button", { name: "Edit", exact: true }).click();
   const consent = page.getByRole("checkbox", { name: /Text me work updates/ });
   await expectRound(consent);
   const before = await consent.isChecked();
