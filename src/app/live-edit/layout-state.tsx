@@ -14,7 +14,7 @@ export { PageLayoutProvider, usePageLayoutContext, type PageLayout };
 // how page parts (blocks, tables, field cards) change it. Documents are page
 // grids (FLOW-319); a saved version 1 or 2 document arrives converted (FLOW-357).
 
-const LAYOUT_STALE_MS = 30 * 60_000;
+export const LAYOUT_STALE_MS = 30 * 60_000;
 
 // A built-in block as the page's code declares it: its id, a name for the edit
 // chrome, and its height in the code default (its row height, FLOW-357).

@@ -4,6 +4,11 @@ import { seedUsers } from "../../../worker/db/seed";
 import { choose } from "../dropdown";
 import { startEditing, saveAndExit, addCard, setCardHeading, cancelEditing } from "../live-edit";
 import { crowdingIn, expectNoCrowding } from "../no-crowding";
+import { eq } from "drizzle-orm";
+import * as s from "../../../worker/db/schema";
+import { browserDb, seedRecords } from "../database";
+import { fallGala } from "../fixtures";
+import { businessDay } from "../business-day";
 
 // FLOW-295 on the real Worker and database: Sales, Marketing, Documents and
 // These headings open on an Overview tab that starts empty, an Admin adds a card there
@@ -19,7 +24,8 @@ test("each heading opens on its Overview, and the old tabs keep their URLs (AC1,
     // FLOW-340: Past Events, Network and Analytics; FLOW-341: Marketing's areas.
     ["Sales", "/sales/overview", ["Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]],
     // FLOW-779: Influencers, Content (was Photos), Partners, Events and Orders.
-    ["Marketing", "/marketing/overview", ["Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]],
+    // FLOW-851: Analytics only once it holds something.
+    ["Marketing", "/marketing/overview", ["Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]],
     // FLOW-356: Notes last on Marketing and Documents.
     ["Documents", "/documents/overview", ["Documents", "Templates", "Notes", "BEOs"]],
   ] as const) {
@@ -30,11 +36,10 @@ test("each heading opens on its Overview, and the old tabs keep their URLs (AC1,
     await expect(tabs(page, heading)).toHaveText(["Overview", ...rest]);
     await expect(tabs(page, heading).filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");
     // Sales › Overview shows its tiles (FLOW-708; the late-stage leads table is
-    // Sales › Pipeline), Marketing's has the shared Notes card (FLOW-341 A2);
-    // Documents starts with the pinned Notes card (FLOW-355), empty until a doc
-    // is pinned.
+    // Sales › Pipeline), Marketing's what is coming up (FLOW-851); Documents
+    // starts with the pinned Notes card (FLOW-355), empty until a doc is pinned.
     if (heading === "Sales") await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
-    else if (heading === "Marketing") await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
+    else if (heading === "Marketing") await expect(page.getByRole("heading", { name: "Upcoming marketing events" })).toBeVisible();
     else await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   }
   // FLOW-340: the Sales tracker is under Analytics now.
@@ -76,7 +81,7 @@ test("an Admin adds a card to the Sales overview that everyone sees (AC2)", asyn
 // there for everyone with marketing.read, and on no other tab. Every tab but
 // Notes starts with the shared Notes card (A2, FLOW-779 AC3).
 test("an Admin adds a card to Marketing › Socials only (FLOW-341)", async ({ page, browser }) => {
-  for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website", "analytics"]) {
+  for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website"]) {
     await page.goto(`/#/marketing/${area}`);
     await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
   }
@@ -123,14 +128,17 @@ test("a salesperson types Marketing › SEO notes that an Admin then sees (FLOW-
 });
 
 // FLOW-340 A1 / FLOW-341 A1: Marketing analytics is one page in two places.
-test("Marketing › Analytics and Sales › Analytics › Marketing analytics share a page (FLOW-340/341)", async ({ page }) => {
+// FLOW-851: while it holds nothing, neither place lists it, but its address
+// still opens it (marketing-tabs.spec.ts adds a card and sees both list it).
+test("an empty Marketing analytics is listed nowhere but still opens by its address (FLOW-340/341/851)", async ({ page }) => {
   await page.goto("/#/sales/analytics");
-  await page.getByRole("tab", { name: "Marketing analytics" }).click();
-  await expect(page).toHaveURL(/#\/sales\/analytics\?view=marketing$/);
-  await expect(page.getByRole("heading", { name: "Marketing analytics", level: 1 })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Sales reports" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Marketing analytics" })).toHaveCount(0);
   await page.goto("/#/marketing/analytics");
   await expect(page.getByRole("heading", { name: "Marketing analytics", level: 1 })).toBeVisible();
-  await expect(tabs(page, "Marketing").filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("Nothing here yet")).toBeVisible();
+  await expect(tabs(page, "Marketing").filter({ hasText: "Analytics" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
 });
 
 // FLOW-779 AC2/AC3: the old Movies and Other Events addresses open Events, whose
@@ -148,22 +156,192 @@ test("Movies and Other Events open Marketing › Events, which keeps its own not
   await expect(page.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("Friday movie night: popcorn bar.");
-  for (const area of ["orders", "overview"]) {
-    await page.goto(`/#/marketing/${area}`);
-    await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("");
-  }
+  await page.goto("/#/marketing/orders");
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("");
 });
 
-// FLOW-779: Marketing Overview with the editor open at 1280×800: the eleven
-// tabs (the row scrolls sideways, so none may overlap or touch) and the Notes
-// card stay clear of each other.
-test("Marketing › Overview at 1280×800 with the editor open (FLOW-779)", async ({ page }) => {
+
+// ---- Marketing › Overview: what is coming up (FLOW-851) ----------------------
+// Synthetic marketing events around today, open and closed orders, tags with
+// and without posts, New content and the Overview's old notes text.
+const day = businessDay();
+const marketingEvent = (n: number, title: string, days: number) => ({
+  ...fallGala(),
+  id: `e0000000-0000-4000-8000-00000000085${n}`,
+  title,
+  date: day.date(days),
+  startTime: "19:00",
+  endTime: "23:00",
+  startsAt: day.at("19:00", days).toISOString(),
+  endsAt: day.at("23:00", days).toISOString(),
+  client: null,
+  pocContactId: null,
+  internal: true,
+  marketing: true,
+});
+const sunnyId = "1e000000-0000-4000-8000-000000000851";
+const quietId = "1e000000-0000-4000-8000-000000000852";
+const overviewCards = ["Upcoming marketing events", "Open orders", "Tagged, not posted yet", "Content to review"] as const;
+const overviewCard = (page: Page, title: string) =>
+  page.locator("section.panel").filter({ has: page.getByRole("heading", { name: title }) });
+
+async function seedOverview() {
+  const events = [
+    marketingEvent(1, "Synthetic movie night", 5),
+    marketingEvent(2, "Synthetic tasting", 12),
+    marketingEvent(3, "Synthetic launch party", -10),
+    marketingEvent(4, "Synthetic summer fair", -90),
+  ];
+  await seedRecords({ events });
+  await browserDb(async (db) => {
+    await db.insert(s.marketingOrders).values([
+      { title: "Synthetic flyers", orderedFrom: "Synthetic print shop", placed: true, status: "placed", pickupDate: day.date(3) },
+      { title: "Synthetic banner", orderedFrom: "Synthetic sign shop", status: "not_placed" },
+      { title: "Synthetic mugs", orderedFrom: "Synthetic mug shop", status: "picked_up", pickupDate: day.date(1) },
+      { title: "Synthetic stickers", orderedFrom: "Synthetic sticker shop", status: "canceled", pickupDate: day.date(2) },
+    ]);
+    await db.insert(s.influencers).values([{ id: sunnyId, name: "Synthetic Sunny" }, { id: quietId, name: "Synthetic Quiet" }]);
+    await db.insert(s.eventInfluencers).values([
+      { eventId: events[0].id, influencerId: sunnyId },
+      { eventId: events[2].id, influencerId: quietId },
+      // More than 60 days ago: not listed.
+      { eventId: events[3].id, influencerId: sunnyId },
+    ]);
+    await db.insert(s.attachments).values(["one", "two", "three", "four"].map((name, n) => ({
+      recordType: "event",
+      recordId: events[0].id,
+      fileName: `synthetic-${name}.jpg`,
+      docType: "photo",
+      status: "ready" as const,
+      contentStatus: n === 3 ? ("ready_to_post" as const) : ("new" as const),
+      variants: [
+        { name: "thumb" as const, key: `synthetic/${name}/thumb`, contentType: "image/jpeg", size: 10 },
+        { name: "display" as const, key: `synthetic/${name}/display`, contentType: "image/jpeg", size: 20 },
+      ],
+    })));
+    // What the Overview's Notes card held: it stays stored (AC7).
+    await db.insert(s.areaNotes).values({ key: "marketing.overview", body: "Synthetic overview note" });
+  });
+  return events;
+}
+
+test("FLOW-851 AC1-AC4/AC7: Marketing › Overview shows four cards of what is coming up, and no Notes card", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  const events = await seedOverview();
   await page.goto("/#/marketing/overview");
-  await expect(tabs(page, "Marketing")).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);
+  // AC1: four cards, each with its count beside the title, two by two.
+  const upcoming = overviewCard(page, "Upcoming marketing events");
+  await expect(upcoming.getByRole("list", { name: "Upcoming marketing events" }).getByRole("listitem")).toHaveCount(2);
+  await expect(upcoming.getByRole("listitem").first()).toContainText("Synthetic movie night");
+  await expect(upcoming.getByRole("listitem").first()).toContainText("7:00 PM – 11:00 PM");
+  await expect(upcoming.getByRole("listitem").first()).toContainText("Scheduled");
+  await expect(upcoming.getByRole("listitem").nth(1)).toContainText("Synthetic tasting");
+  await expect(upcoming.locator(".marketing-card__count")).toHaveText("2");
+  const orders = overviewCard(page, "Open orders");
+  // Needed soonest first; picked up and canceled orders aren't listed.
+  await expect(orders.getByRole("list", { name: "Open orders" }).getByRole("listitem")).toHaveCount(2);
+  await expect(orders.getByRole("listitem").first()).toContainText("Synthetic flyers");
+  await expect(orders.getByRole("listitem").first()).toContainText("Synthetic print shop");
+  await expect(orders.getByRole("listitem").first()).toContainText("Placed");
+  await expect(orders.getByRole("listitem").nth(1)).toContainText("Synthetic banner");
+  await expect(orders.locator(".marketing-card__count")).toHaveText("2");
+  const tagged = overviewCard(page, "Tagged, not posted yet");
+  await expect(tagged.getByRole("list", { name: "Tagged, not posted yet" }).getByRole("listitem")).toHaveCount(2);
+  await expect(tagged.getByRole("listitem").first()).toContainText("Synthetic Sunny");
+  await expect(tagged.getByRole("listitem").first()).toContainText("Synthetic movie night");
+  await expect(tagged.getByRole("listitem").nth(1)).toContainText("Synthetic Quiet");
+  const content = overviewCard(page, "Content to review");
+  await expect(content.getByRole("list", { name: "Content to review" }).getByRole("listitem")).toHaveCount(3);
+  await expect(content.locator(".marketing-card__count")).toHaveText("3 new");
+  const [first, second, third, fourth] = await Promise.all(overviewCards.map(async (title) => (await overviewCard(page, title).boundingBox())!));
+  expect(Math.abs(first.y - second.y)).toBeLessThan(2);
+  expect(second.x).toBeGreaterThan(first.x + first.width - 1);
+  expect(third.y).toBeGreaterThan(first.y + first.height - 1);
+  expect(Math.abs(third.y - fourth.y)).toBeLessThan(2);
+  // The Canva designs stay, under the four cards; no Notes card.
+  const canva = (await overviewCard(page, "Canva designs").boundingBox())!;
+  expect(canva.y).toBeGreaterThan(third.y + third.height - 1);
+  await expect(page.getByRole("heading", { name: "Notes", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
+  // AC7: the Overview's notes text is still stored.
+  const stored = await browserDb((db) => db.select().from(s.areaNotes).where(eq(s.areaNotes.key, "marketing.overview")));
+  expect(stored.map((row) => row.body)).toEqual(["Synthetic overview note"]);
+
+  // AC4: each footer opens its tab; Open Content opens Content filtered to New.
+  await expect(upcoming.getByRole("link", { name: "All events" })).toHaveAttribute("href", "#/marketing/events");
+  await expect(orders.getByRole("link", { name: "All orders" })).toHaveAttribute("href", "#/marketing/orders");
+  await expect(tagged.getByRole("link", { name: "All influencers" })).toHaveAttribute("href", "#/marketing/influencers");
+  await content.getByRole("link", { name: "Open Content" }).click();
+  await expect(page).toHaveURL(/#\/marketing\?status=new$/);
+  const status = page.getByRole("group", { name: "Status", exact: true });
+  await expect(status.getByRole("button", { name: "New", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("list", { name: "Albums" }).getByRole("listitem")).toHaveText([/Synthetic movie night/]);
+  await page.getByRole("list", { name: "Albums" }).getByRole("link").first().click();
+  const tiles = page.getByRole("list", { name: "Photos and videos" }).getByRole("listitem");
+  await expect(tiles).toHaveCount(3);
+  for (const tile of await tiles.all()) await expect(tile.getByText("New", { exact: true })).toBeVisible();
+
+  // AC2: an order marked Picked up leaves the card after a reload.
+  await page.goto("/#/marketing/orders");
+  await page.getByRole("table").first().getByRole("row").filter({ hasText: "Synthetic flyers" }).getByText("Synthetic flyers").click();
+  const edit = page.getByRole("dialog", { name: "Edit order" });
+  await choose(edit.getByRole("combobox", { name: "Status" }), { label: "Picked up" });
+  await edit.getByRole("button", { name: "Save order" }).click();
+  await expect(edit).toHaveCount(0);
+  // AC3: recording a post takes the person off Tagged, not posted yet.
+  await page.goto(`/#/events/${events[0].id}`);
+  const influencers = page.getByRole("list", { name: "Influencers" });
+  await influencers.getByRole("button", { name: "Add post" }).click();
+  const post = page.getByRole("dialog", { name: /Add a post by Synthetic Sunny/ });
+  await post.getByRole("textbox", { name: "Views" }).fill("900");
+  await post.getByRole("button", { name: "Save post" }).click();
+  await expect(post).toHaveCount(0);
+  await page.goto("/#/marketing/overview");
+  await page.reload();
+  await expect(orders.getByRole("listitem")).toHaveCount(1);
+  await expect(orders.getByRole("listitem")).toContainText("Synthetic banner");
+  await expect(orders.locator(".marketing-card__count")).toHaveText("1");
+  await expect(tagged.getByRole("listitem")).toHaveCount(1);
+  await expect(tagged.getByRole("listitem")).toContainText("Synthetic Quiet");
+  await expect(tagged.locator(".marketing-card__count")).toHaveText("1");
+});
+
+test("FLOW-851: each card says when it has nothing to show", async ({ page }) => {
+  await page.goto("/#/marketing/overview");
+  await expect(overviewCard(page, "Upcoming marketing events")).toContainText("No marketing events coming up.");
+  await expect(overviewCard(page, "Open orders")).toContainText("No open orders.");
+  await expect(overviewCard(page, "Tagged, not posted yet")).toContainText("Everyone tagged has a post recorded.");
+  await expect(overviewCard(page, "Content to review")).toContainText("Nothing new to review.");
+});
+
+test("FLOW-851 AC5: at 390×844 the cards stack in one column with no sideways scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seedOverview();
+  await page.goto("/#/marketing/overview");
+  for (const title of overviewCards) await expect(overviewCard(page, title).getByRole("listitem").first()).toBeVisible();
+  const boxes = await Promise.all(overviewCards.map(async (title) => (await overviewCard(page, title).boundingBox())!));
+  const left = Math.min(...boxes.map((box) => box.x));
+  for (const box of boxes) {
+    expect(Math.abs(box.x - left)).toBeLessThan(2);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  // One per line: no two cards share a line.
+  const tops = boxes.map((box) => box.y).sort((a, b) => a - b);
+  for (const [n, top] of tops.entries()) if (n) expect(top).toBeGreaterThan(tops[n - 1] + 20);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+// FLOW-779, FLOW-851: Marketing Overview with the editor open at 1280×800: the
+// tabs (the row scrolls sideways, so none may overlap or touch) and the four
+// cards stay clear of each other.
+test("Marketing › Overview at 1280×800 with the editor open (FLOW-779/851)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedOverview();
+  await page.goto("/#/marketing/overview");
+  await expect(tabs(page, "Marketing")).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
+  await expect(overviewCard(page, "Content to review").getByRole("listitem")).toHaveCount(3);
   await startEditing(page);
-  await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
   expect((await crowdingIn(page.getByRole("navigation", { name: "Marketing pages" }))).filter((problem) => problem.kind !== "outside")).toEqual([]);
-  await expectNoCrowding(page.locator(".area-notes"));
+  for (const title of overviewCards) await expectNoCrowding(overviewCard(page, title));
   await cancelEditing(page);
 });

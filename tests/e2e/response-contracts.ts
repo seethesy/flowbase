@@ -95,7 +95,7 @@ import {
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
-import { contentAlbumSchema, contentItemSchema } from "../../shared/content";
+import { contentAlbumSchema, contentItemSchema, contentReviewSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
@@ -166,6 +166,7 @@ import {
   influencerListSchema,
   influencerSchema,
   socialLeadListSchema,
+  unpostedTagsSchema,
 } from "../../shared/influencers";
 import { marketingEventListSchema } from "../../shared/marketing-events";
 import { marketingOrderSchema } from "../../shared/marketing-orders";
@@ -278,6 +279,8 @@ export function responseSchema(
   // The content library (FLOW-788).
   if (resource === "content")
     return id === "albums" ? contentAlbumSchema.array()
+      // Marketing › Overview's "Content to review" card.
+      : id === "review" ? contentReviewSchema
       : id === "uploads" ? (action === "complete" ? contentItemSchema : uploadTicketSchema)
       : contentItemSchema.array();
   if (resource === "communications")
@@ -595,6 +598,8 @@ export function responseSchema(
   }
   // Influencers (FLOW-782), their events and activity (FLOW-784/809).
   if (resource === "influencers") {
+    // Marketing › Overview's "Tagged, not posted yet" card.
+    if (id === "unposted") return unpostedTagsSchema;
     if (action === "archive" || action === "restore") return z.object({ id: z.string().uuid() });
     if (action === "events") return influencerEventListSchema;
     if (action === "activity") return influencerActivityListSchema;

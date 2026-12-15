@@ -34,7 +34,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### home
 
-- `src/features/home/`: changelog-data, collector-health, content-library, dashboard, emoji-data, emoji-picker, heading-overview, help, influencer-page, influencers, marketing-cards, marketing-events, marketing-orders, marketing-partners, messages-badge, messages, notifications, operational-reports, search, whats-new
+- `src/features/home/`: changelog-data, collector-health, content-library, dashboard, emoji-data, emoji-picker, heading-overview, help, influencer-page, influencers, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, messages-badge, messages, notifications, operational-reports, search, whats-new
 - `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search
 - `worker/records/home/`: area-notes, canva-designs, collector-health, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`

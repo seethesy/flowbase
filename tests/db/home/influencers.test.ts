@@ -7,7 +7,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead } from "../../../shared/influencers";
+import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead, UnpostedTags } from "../../../shared/influencers";
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
 
 // Influencers (FLOW-782), their event tags and posts (FLOW-784), the Social
@@ -241,5 +241,44 @@ describe("the influencer Email button (FLOW-809)", () => {
     // template is not even visible to someone without clients.read.
     expect((await marketer.call("POST", `/api/email-templates/${clientsTemplate.id}/used`, { influencerId: influencer.id })).status).toBe(404);
     expect((await marketer.call("GET", "/api/email-templates/fill?influencerId=not-an-id")).status).toBe(400);
+  });
+});
+
+describe("Marketing › Overview's Tagged, not posted yet (FLOW-851)", () => {
+  const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
+  it("lists tags with no post on events from 60 days ago on, most recent event first, and drops one once a post is recorded", async () => {
+    const sunnyEats = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+    const quiet = await marketer.send<Influencer>("POST", "/api/influencers", { name: "Quiet Creator" }, 201);
+    const coming = await newEvent("Synthetic coming night", { startsAt: daysFromNow(5) });
+    const recent = await newEvent("Synthetic recent night", { startsAt: daysFromNow(-10) });
+    const old = await newEvent("Synthetic old night", { startsAt: daysFromNow(-90) });
+    const tag = async (eventId: string, influencerId: string) =>
+      (await marketer.send<EventInfluencer[]>("POST", `/api/events/${eventId}/influencers`, { influencerId }, 201))
+        .find((row) => row.influencerId === influencerId)!.id;
+    const comingSunny = await tag(coming, sunnyEats.id);
+    await tag(recent, quiet.id);
+    const recentSunny = await tag(recent, sunnyEats.id);
+    await tag(old, quiet.id);
+
+    const before = await marketer.send<UnpostedTags>("GET", "/api/influencers/unposted");
+    expect(before.count).toBe(3);
+    expect(before.rows.map((row) => [row.eventTitle, row.name])).toEqual([
+      ["Synthetic coming night", "Sunny Eats"],
+      ["Synthetic recent night", "Quiet Creator"],
+      ["Synthetic recent night", "Sunny Eats"],
+    ]);
+    expect(before.rows[0]).toMatchObject({ linkId: comingSunny, influencerId: sunnyEats.id, eventId: coming });
+
+    // Recording a post takes the tag off the card.
+    await marketer.send("POST", `/api/events/${recent}/influencers/${recentSunny}/posts`, { platform: "instagram", views: 900 }, 201);
+    const after = await marketer.send<UnpostedTags>("GET", "/api/influencers/unposted");
+    expect(after.count).toBe(2);
+    expect(after.rows.map((row) => row.linkId)).not.toContain(recentSunny);
+
+    // Only events the viewer can open count: a salesperson sees their own.
+    expect(await seller.send<UnpostedTags>("GET", "/api/influencers/unposted")).toEqual({ count: 0, rows: [] });
+    // An archived event's tags leave too.
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(sql`${schema.events.id} = ${coming}`);
+    expect((await marketer.send<UnpostedTags>("GET", "/api/influencers/unposted")).count).toBe(1);
   });
 });

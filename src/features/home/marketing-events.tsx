@@ -77,11 +77,7 @@ export function MarketingEventsTable() {
       cell: ({ row }) => <RecordBubble kind="event" id={row.original.id}>{row.original.title}</RecordBubble>,
     },
     { id: "date", header: "Date", accessorFn: (row) => row.date, cell: ({ row }) => dateLabel(row.original.date), meta: { csv: (row) => row.date } },
-    {
-      id: "time",
-      header: "Time",
-      accessorFn: (row) => `${timeLabel(row.startTime)}${row.endTime ? ` – ${timeLabel(row.endTime)}` : ""}`,
-    },
+    { id: "time", header: "Time", accessorFn: timeRange },
     {
       id: "status",
       header: "Status",
@@ -158,8 +154,12 @@ export function MarketingEventsTable() {
   );
 }
 
+// "7:00 PM – 11:00 PM", or the start alone.
+export const timeRange = (row: Pick<MarketingEventRow, "startTime" | "endTime">) =>
+  `${timeLabel(row.startTime)}${row.endTime ? ` – ${timeLabel(row.endTime)}` : ""}`;
+
 // The poster's thumbnail, the file's name for a PDF, or a dash.
-function PosterThumb({ row }: { row: MarketingEventRow }) {
+export function PosterThumb({ row }: { row: MarketingEventRow }) {
   const alt = useCopy("marketing-events.poster.alt", "Poster");
   if (!row.poster) return <span className="marketing-poster marketing-poster--none" aria-label="No poster"><ImageOff aria-hidden size={16} /></span>;
   if (row.poster.kind === "photo" && row.poster.url) return <img className="marketing-poster" src={row.poster.url} alt={`${alt}: ${row.poster.fileName}`} />;

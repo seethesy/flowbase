@@ -520,6 +520,7 @@
     "content.filter.count.other": [
       "count"
     ],
+    "content.filter.new": [],
     "content.filter.posted": [],
     "content.filter.ready": [],
     "content.lightbox.delete": [],
@@ -2821,6 +2822,28 @@
     "marketing-orders.view.close": [],
     "marketing-orders.view.event": [],
     "marketing-orders.view.picked-up": [],
+    "marketing-overview.content.count.one": [
+      "count"
+    ],
+    "marketing-overview.content.count.other": [
+      "count"
+    ],
+    "marketing-overview.content.empty": [],
+    "marketing-overview.content.open": [],
+    "marketing-overview.content.title": [],
+    "marketing-overview.events.all": [],
+    "marketing-overview.events.empty": [],
+    "marketing-overview.events.title": [],
+    "marketing-overview.orders.all": [],
+    "marketing-overview.orders.empty": [],
+    "marketing-overview.orders.needed": [
+      "date"
+    ],
+    "marketing-overview.orders.no-date": [],
+    "marketing-overview.orders.title": [],
+    "marketing-overview.tagged.all": [],
+    "marketing-overview.tagged.empty": [],
+    "marketing-overview.tagged.title": [],
     "marketing-partners.add": [],
     "marketing-partners.count": [
       "count"
@@ -5919,13 +5942,6 @@
       ],
       "fieldCards": []
     },
-    "marketing.analytics": {
-      "blocks": [
-        "canva-designs",
-        "notes"
-      ],
-      "fieldCards": []
-    },
     "marketing.events": {
       "blocks": [
         "canva-designs",
@@ -5963,9 +5979,11 @@
     "marketing.overview": {
       "blocks": [
         "canva-designs",
-        "notes",
-        "pinned-note",
-        "social-buttons"
+        "content-review",
+        "open-orders",
+        "social-buttons",
+        "tagged-unposted",
+        "upcoming-events"
       ],
       "fieldCards": []
     },

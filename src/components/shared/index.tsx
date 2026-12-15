@@ -1335,12 +1335,15 @@ export function Section({
   action,
   collapsible: collapsibleProp,
   defaultOpen: defaultOpenProp,
+  titleAside,
 }: {
   title: ReactNode;
   children: ReactNode;
   action?: ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  // After the title in its heading, e.g. a count (Marketing › Overview's cards).
+  titleAside?: ReactNode;
 }) {
   const blockId = useLayoutBlockId();
   const titleProps = isValidElement<{ id?: string; children?: ReactNode }>(title) ? title.props : null;
@@ -1357,7 +1360,7 @@ export function Section({
   return (
     <section className={folded && !keepSpace ? "panel panel--folded" : "panel"}>
       <LayoutHeader headerKey={headerKey} name={`${label} header`}>
-        <div className="section-heading"><h2>{title}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
+        <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
       {/* FLOW-530 to 532: a built-in card's parts are layout items. FLOW-698:
           a table in it takes the heading as its name. */}

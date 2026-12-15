@@ -244,6 +244,23 @@ export const eventInfluencerSchema = z.object({
 export type EventInfluencer = z.infer<typeof eventInfluencerSchema>;
 export const eventInfluencerListSchema = eventInfluencerSchema.array();
 
+// Marketing › Overview's "Tagged, not posted yet" card: a person tagged on an
+// event dated UNPOSTED_DAYS ago or later with no post recorded for that tag,
+// most recent event first. `count` is every such tag; `rows` the first few.
+export const UNPOSTED_DAYS = 60;
+export const UNPOSTED_ROWS = 5;
+export const unpostedTagSchema = z.object({
+  linkId: id,
+  influencerId: id,
+  name: z.string(),
+  eventId: id,
+  eventTitle: z.string(),
+  startsAt: timestamp,
+});
+export type UnpostedTag = z.infer<typeof unpostedTagSchema>;
+export const unpostedTagsSchema = z.object({ count: z.number().int().nonnegative(), rows: z.array(unpostedTagSchema) });
+export type UnpostedTags = z.infer<typeof unpostedTagsSchema>;
+
 // One row of the influencer page's Events table. revenueCents is null for a
 // viewer without costs.read; ticketsSold stays null until FLOW-631.
 export const influencerEventSchema = z.object({

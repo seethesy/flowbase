@@ -210,8 +210,11 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("leads.payment", "no-source", ["list"]),
   // FLOW-780/781: the social channel buttons and each tab's Canva designs.
   ...parts("marketing.overview", "no-source", ["social-buttons", "canva-designs"]),
+  // FLOW-851: Marketing › Overview's four cards of what is coming up.
+  ...parts("marketing.overview", "no-source", ["upcoming-events", "open-orders", "tagged-unposted"]),
+  ...parts("marketing.overview", "photos", ["content-review"]),
   ...parts("marketing.socials", "no-source", ["social-buttons"]),
-  ...Object.fromEntries(["socials", "influencers", "photos", "partners", "events", "orders", "seo", "website", "analytics"]
+  ...Object.fromEntries(["socials", "influencers", "photos", "partners", "events", "orders", "seo", "website"]
     .map((page) => [`marketing.${page}/canva-designs`, "no-source" as PartKind])),
   // FLOW-779: every Marketing tab's shared Notes card.
   ...parts("marketing.influencers", "notes", ["notes"]),
@@ -223,8 +226,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("marketing.events", "notes", ["notes"]),
   ...parts("marketing.orders", "notes", ["notes"]),
   ...parts("marketing.website", "notes", ["notes"]),
-  ...parts("marketing.analytics", "notes", ["notes"]),
-  ...parts("marketing.overview", "notes", ["notes", "pinned-note"]),
   // Notes docs (FLOW-355/356): rich text, and the Notes tab's list and controls.
   ...parts("documents.overview", "notes", ["pinned-note"]),
   ...parts("staffing.schedule", "notes", ["pinned-note"]),

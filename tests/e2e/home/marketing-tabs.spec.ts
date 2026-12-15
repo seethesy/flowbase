@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
-import { cancelEditing, startEditing } from "../live-edit";
+import { addCard, cancelEditing, saveAndExit, setCardHeading, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
@@ -139,4 +139,34 @@ test("FLOW-781 AC2: a design tagged to an event shows on that event's page", asy
   await expect(designs(page).getByRole("link", { name: "Gala poster" })).toBeVisible();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(designs(page).getByRole("link", { name: "Gala poster" })).toHaveAttribute("href", "https://www.canva.com/design/DAGala/view");
+});
+
+// FLOW-851 AC6: Analytics holds nothing on the seed data, so Marketing's tab
+// row and Sales › Analytics leave it out; its address still opens for an
+// Admin, who adds a card there, and then both list it and show the card.
+const marketingTabs = (page: Page) => page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link");
+test("FLOW-851 AC6: Marketing › Analytics is listed once an Admin adds a card to it", async ({ page }) => {
+  await page.goto("/#/marketing/overview");
+  await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
+  await page.goto("/#/sales/analytics");
+  await expect(page.getByRole("tab", { name: "Sales reports" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Marketing analytics" })).toHaveCount(0);
+
+  await page.goto("/#/marketing/analytics");
+  await expect(page.getByRole("heading", { name: "Marketing analytics", level: 1 })).toBeVisible();
+  await startEditing(page);
+  const builder = await addCard(page);
+  await setCardHeading(builder, "Campaign results");
+  await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
+  await builder.getByRole("checkbox", { name: "Show Client" }).check();
+  await saveAndExit(page);
+  await expect(page.getByRole("heading", { name: "Campaign results" })).toBeVisible();
+  await expect(marketingTabs(page).filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);
+  // The same page on Sales › Analytics (FLOW-340/341 A1).
+  await page.goto("/#/sales/analytics");
+  await page.getByRole("tab", { name: "Marketing analytics" }).click();
+  await expect(page).toHaveURL(/#\/sales\/analytics\?view=marketing$/);
+  await expect(page.getByRole("heading", { name: "Campaign results" })).toBeVisible();
 });

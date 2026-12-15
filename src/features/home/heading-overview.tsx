@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import type { CodeColumns } from "../../app/live-edit/layout-state";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { T } from "../../app/copy";
@@ -16,6 +17,7 @@ import { CanvaDesignsCard, SocialButtons } from "./marketing-cards";
 import { MarketingEventsTable } from "./marketing-events";
 import { MarketingPartnersTable } from "./marketing-partners";
 import { MarketingOrdersTable } from "./marketing-orders";
+import { ContentToReviewCard, OpenOrdersCard, TaggedNotPostedCard, UpcomingEventsCard } from "./marketing-overview";
 import "./heading-overview.css";
 
 // The Overview tab that opens the Marketing, Documents and Reports headings
@@ -91,16 +93,28 @@ export function AreaNotesCard({ noteKey }: { noteKey: AreaNoteKey }) {
   );
 }
 
+// FLOW-851: the social channel buttons on top, then what is coming up in four
+// cards, two by two (one column on a phone, marketing-overview.css), then the
+// Canva designs. The Overview's notes text stays stored; it no longer shows here.
+const overviewColumns: CodeColumns = {
+  above: ["social-buttons"],
+  columns: [["upcoming-events", "tagged-unposted"], ["open-orders", "content-review"]],
+  below: ["canva-designs"],
+};
+
 export function MarketingOverview() {
+  const { can } = usePermissions();
+  const marketing = can("marketing.read");
   return (
     <>
       <PageHeader pageKey="marketing.overview" title={<T id="heading-overview.marketing.title">Marketing overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>} />
-      <PageGrid pageKey="marketing.overview">
+      <PageGrid pageKey="marketing.overview" columns={overviewColumns}>
         {/* FLOW-780: the social channel buttons as a small row. */}
         <Block id="social-buttons" name="Social channels" h={2}><SocialButtons compact /></Block>
-        <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.overview" /></Block>
-        {/* FLOW-355: the pinned notes doc. */}
-        <Block id="pinned-note" name="Pinned note" h={12}><PinnedNoteBlock /></Block>
+        {marketing && <Block id="upcoming-events" name="Upcoming marketing events" h={12}><UpcomingEventsCard /></Block>}
+        {marketing && <Block id="open-orders" name="Open orders" h={12}><OpenOrdersCard /></Block>}
+        {marketing && <Block id="tagged-unposted" name="Tagged, not posted yet" h={12}><TaggedNotPostedCard /></Block>}
+        {can("auth.read") && <Block id="content-review" name="Content to review" h={12}><ContentToReviewCard /></Block>}
         {/* FLOW-781: the tab's Canva designs. */}
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="overview" /></Block>
       </PageGrid>
@@ -248,16 +262,14 @@ export function MarketingWebsite() {
 
 // Marketing analytics (FLOW-341 A1): one page, shown on Marketing › Analytics
 // and as the Marketing analytics view of Sales › Analytics (FLOW-340 A1), so a
-// card the Admin adds shows in both places. It starts with its Notes card.
+// card the Admin adds shows in both places. It starts empty and is listed in
+// either place only once an Admin adds something (FLOW-851,
+// marketing-analytics.ts); its notes text and Canva designs stay stored.
 export function MarketingAnalytics() {
   return (
     <>
       <PageHeader pageKey="marketing.analytics" title={<T id="marketing-area.analytics.title">Marketing analytics</T>} eyebrow={marketingEyebrow} />
-      <PageGrid pageKey="marketing.analytics">
-        {/* FLOW-779: the shared Notes card, on Sales › Analytics' view too. */}
-        <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.analytics" /></Block>
-        <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="analytics" /></Block>
-      </PageGrid>
+      <PageGrid pageKey="marketing.analytics"><NothingYet /></PageGrid>
     </>
   );
 }

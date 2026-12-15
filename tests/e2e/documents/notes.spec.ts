@@ -35,7 +35,8 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   await expect(rows.first()).toContainText("Kitchen rules");
   await expect(rows.first()).toContainText("Pinned");
 
-  for (const path of ["/#/documents/overview", "/#/marketing/overview", "/#/staffing/schedule"]) {
+  // FLOW-851: Marketing › Overview no longer holds the pinned Notes card.
+  for (const path of ["/#/documents/overview", "/#/staffing/schedule"]) {
     await page.goto(path);
     await expect(page.locator(".note-doc-heading h3")).toHaveText("Kitchen rules");
   }

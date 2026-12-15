@@ -1214,6 +1214,13 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.connections/system-status",
       // FLOW-771: the People view (reports.time/people) replaces Workload.
       "reports.time/workload",
+      // FLOW-851: Marketing › Overview shows four cards in place of the Notes
+      // and pinned note cards; Marketing analytics starts empty. The notes text
+      // stays stored (Marketing › Notes lists it).
+      "marketing.overview/notes",
+      "marketing.overview/pinned-note",
+      "marketing.analytics/notes",
+      "marketing.analytics/canva-designs",
     ],
   },
 };
