@@ -38,7 +38,6 @@ import {
   SearchInput,
   FilterBar,
   DataTable,
-  EditableCell,
   Section,
   ConfirmationDialog,
   EmptyState,
@@ -48,7 +47,8 @@ import {
   FormDrawer,
   InfoItem,
 } from "../../components/shared";
-import { CardEditActions, useRecordEdit } from "../../components/shared/record-edit";
+import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
+import { LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -97,96 +97,43 @@ async function saveClientChange(client: Client, change: ClientChange): Promise<C
 
 const splitTags = (value: string) => value.split(",").map((tag) => tag.trim()).filter(Boolean);
 
-// The client page's Account info card (FLOW-372): every field edits in place.
-// A Person client's name is its Primary POC's (FLOW-352), so editing it renames
-// that contact. Only managers change the Salespeople (FLOW-811: several, the
-// first the lead one), to active people whose role may be a salesperson.
-function AccountInfo({ client, onSaved, edit }: { client: Client; onSaved: (client: Client) => void; edit?: ClientEdit | null }) {
-  const { actor, can } = usePermissions();
-  const writable = can("clients.write");
-  const reassigns = writable && actor !== null && clientScope(actor) === "all";
-  const [assigning, setAssigning] = useState(false);
-  const [assignError, setAssignError] = useState("");
-  const save = (change: (value: string) => ClientChange) => async (_row: Client, value: string) =>
-    onSaved(await saveClientChange(client, change(value)));
-  const field = (label: ReactNode, value: ReactNode, editor: ReactNode | false) => (
-    <div>
-      <small className="field-label">{label}</small>
-      <strong className="field-value">{editor || value}</strong>
-    </div>
-  );
-  // Edit mode (FLOW-413): each field is its input where the value was; one
-  // Save in the heading saves them with the contacts.
-  if (edit) {
-    const { draft, inputs } = edit;
-    return (
-      <>
-        <div className="info-grid account-info">
-          <InfoItem label={<T id="clients.client-detail.name">Name</T>} editing input={inputs.name ?? undefined}>
-            {clientNameFor(draft) || "—"}
-          </InfoItem>
-          <InfoItem label={<T id="clients.client-detail.type">Type</T>} editing input={inputs.kind ?? undefined}>
-            {client.kind === "person" ? <T id="clients.client-detail.person">Person</T> : <T id="clients.client-detail.organization">Organization</T>}
-          </InfoItem>
-          <InfoItem label={<T id="clients.client-detail.salespeople">Salespeople</T>} editing input={inputs.salespeople ?? undefined}>
-            <SalespeopleNames people={client.salespeople} empty={<T id="clients.client-detail.none">None</T>} />
-          </InfoItem>
-          <InfoItem label={<T id="clients.client-detail.tags">Tags</T>} editing input={inputs.tags ?? undefined}>
-            {client.tags.join(", ") || <T id="clients.client-detail.none">None</T>}
-          </InfoItem>
-          <InfoItem label={<T id="clients.client-detail.contacts">Contacts</T>} editing>{draft.contacts.length}</InfoItem>
-        </div>
-        <InfoItem wide label={<T id="clients.client-detail.notes">Notes</T>} editing input={inputs.notes ?? undefined}>
-          {client.notes || <T id="clients.client-detail.no-notes-yet">No notes yet.</T>}
-        </InfoItem>
-      </>
-    );
-  }
+// The client page's Client facts card (FLOW-372): Name, Type, Salespeople
+// (FLOW-811: several, the first the lead one), Tags, the contact count and
+// Notes. The page's Edit turns each stored one into its input where the value
+// was (`inputs`; null or missing: read-only, as the contact count always is).
+// The name is edited in the page's title; a Person client's name is its
+// Primary POC's (FLOW-352), edited in Contacts.
+function AccountInfo({ client, draft, inputs }: { client: Client; draft: ClientDraft | null; inputs: ClientInputs }) {
+  const editing = draft !== null;
+  const input = (key: string) => inputs[key] ?? undefined;
+  const none = <T id="clients.client-detail.none">None</T>;
   return (
     <>
       <div className="info-grid account-info">
-        {field(<T id="clients.client-detail.name">Name</T>, client.name, writable && (
-          <EditableCell label="Name" row={client} edit="text" value={client.name}
-            save={save((value) => (client.kind === "person" ? { contactName: value } : { name: value }))} />
-        ))}
-        {fieldAvailable("clients", "kind") && field(<T id="clients.client-detail.type">Type</T>,
-          client.kind === "person" ? <T id="clients.client-detail.person">Person</T> : <T id="clients.client-detail.organization">Organization</T>,
-          writable && (
-            <EditableCell label="Type" row={client} edit="select" value={client.kind}
-              options={[{ value: "person", label: "Person" }, { value: "organization", label: "Organization" }]}
-              save={save((value) => ({ kind: value === "person" ? "person" : "organization" }))} />
-          ))}
-        {/* FLOW-811: the client's salespeople as bubbles; a manager changes
-            them with the events' Salespeople picker, each change saved at once. */}
-        {fieldAvailable("clients", "assignedSalespersonId") && field(<T id="clients.client-detail.salespeople">Salespeople</T>,
-          <SalespeopleNames people={client.salespeople} empty={<T id="clients.client-detail.none">None</T>} />, reassigns && (
-          <>
-            <SalespeoplePicker value={salespersonIds(client)} disabled={assigning}
-              onChange={(ids) => {
-                setAssigning(true); setAssignError("");
-                void saveClientChange(client, { salespeopleIds: ids }).then(onSaved, (cause: Error) => setAssignError(cause.message))
-                  .finally(() => setAssigning(false));
-              }} />
-            <ErrorText message={assignError} />
-          </>
-        ))}
-        {field(<T id="clients.client-detail.tags">Tags</T>, client.tags.join(", ") || <T id="clients.client-detail.none">None</T>, writable && (
-          <EditableCell label="Tags" row={client} edit="text" value={client.tags.join(", ")}
-            save={save((value) => ({ tags: splitTags(value) }))} />
-        ))}
-        {field(<T id="clients.client-detail.contacts">Contacts</T>, client.contacts.length, false)}
+        <InfoItem label={<T id="clients.client-detail.name">Name</T>} editing={editing}>
+          {(draft ? clientNameFor(draft) : client.name) || "—"}
+        </InfoItem>
+        {fieldAvailable("clients", "kind") && (
+          <InfoItem label={<T id="clients.client-detail.type">Type</T>} editing={editing} input={input("kind")}>
+            {client.kind === "person" ? <T id="clients.client-detail.person">Person</T> : <T id="clients.client-detail.organization">Organization</T>}
+          </InfoItem>
+        )}
+        {fieldAvailable("clients", "assignedSalespersonId") && (
+          <InfoItem label={<T id="clients.client-detail.salespeople">Salespeople</T>} editing={editing} input={input("salespeople")}>
+            <SalespeopleNames people={client.salespeople} empty={none} />
+          </InfoItem>
+        )}
+        <InfoItem label={<T id="clients.client-detail.tags">Tags</T>} editing={editing} input={input("tags")}>
+          {client.tags.join(", ") || none}
+        </InfoItem>
+        <InfoItem label={<T id="clients.client-detail.contacts">Contacts</T>} editing={editing}>{(draft ?? client).contacts.length}</InfoItem>
       </div>
       {/* Settings › Fields (FLOW-387) can make Notes unavailable for Clients. */}
-      {fieldAvailable("clients", "notes") && <>
-      <h3 className="form-subheading"><T id="clients.client-detail.notes">Notes</T></h3>
-      {writable ? (
-        <EditableCell label="Notes" row={client} edit="text" value={client.notes}
-          displayText={client.notes || <T id="clients.client-detail.no-notes-yet">No notes yet.</T>}
-          save={save((value) => ({ notes: value }))} />
-      ) : (
-        <p>{client.notes || <T id="clients.client-detail.no-notes-yet">No notes yet.</T>}</p>
+      {fieldAvailable("clients", "notes") && (
+        <InfoItem wide label={<T id="clients.client-detail.notes">Notes</T>} editing={editing} input={input("notes")}>
+          {client.notes || <T id="clients.client-detail.no-notes-yet">No notes yet.</T>}
+        </InfoItem>
       )}
-      </>}
     </>
   );
 }
@@ -569,7 +516,8 @@ function ClientFormFields({
   );
 }
 
-// The client page's Edit mode (FLOW-413): the record's fields and contacts.
+// The client page's Edit (page-wide, as on the event page): the record's
+// fields and contacts, one draft.
 type ClientDraft = {
   name: string;
   kind: Client["kind"];
@@ -578,7 +526,8 @@ type ClientDraft = {
   notes: string;
   contacts: ContactDraft[];
 };
-type ClientEdit = { draft: ClientDraft; inputs: Partial<Record<string, ReactNode | null>> };
+// Each field's input by its key; null: shown as its value.
+type ClientInputs = Partial<Record<string, ReactNode | null>>;
 const clientDraftOf = (client: Client): ClientDraft => ({
   name: client.name,
   kind: client.kind,
@@ -587,12 +536,14 @@ const clientDraftOf = (client: Client): ClientDraft => ({
   notes: client.notes,
   contacts: client.contacts.map(draftOf),
 });
-const clientDraftProblem = (draft: ClientDraft) => {
-  if (draft.kind === "person" && !personPoc(draft.contacts)) return "A Person client needs a Primary POC contact.";
-  if (draft.kind !== "person" && !draft.name.trim()) return "Name is required.";
-  if (draft.contacts.some((contact) => !contact.name.trim())) return "Every contact needs a name.";
-  return null;
-};
+// What stops Save changes, in the page's reading order: the name in the
+// header, then Contacts.
+const clientChecks: EditCheck<ClientDraft>[] = [
+  (draft) => draft.kind !== "person" && !draft.name.trim() && { field: "name", message: "Name is required." },
+  (draft) => draft.kind === "person" && !personPoc(draft.contacts) &&
+    { field: "contacts", message: "Contacts: a Person client needs a Primary POC contact." },
+  (draft) => contactsProblem(draft.contacts, { list: "contacts", card: "Contacts", row: "Contact" }),
+];
 // One request through the client's update API, from the version the page loaded.
 const saveClientDraft = (client: Client, draft: ClientDraft) =>
   clientsApi.update(client.id, {
@@ -613,15 +564,20 @@ const saveClientDraft = (client: Client, draft: ClientDraft) =>
     updatedAt: client.updatedAt,
   });
 
-// A client's contacts as inputs: the create drawer and the page's Edit mode
-// (FLOW-413).
-function ContactRows({ contacts, setContacts }: { contacts: ContactDraft[]; setContacts: (change: (current: ContactDraft[]) => ContactDraft[]) => void }) {
+// A client's contacts as inputs: the create drawer and the page's Edit.
+// `field` (the page's Edit) marks each input so Save changes can point at it.
+function ContactRows({ contacts, setContacts, field }: {
+  contacts: ContactDraft[];
+  setContacts: (change: (current: ContactDraft[]) => ContactDraft[]) => void;
+  field?: PageEdit<ClientDraft>["field"];
+}) {
   const update = (key: string, patch: Partial<ContactDraft>) =>
     setContacts((current) =>
       current.map((contact) =>
         contact.key === key ? { ...contact, ...patch } : contact,
       ),
     );
+  const at = (contact: ContactDraft, part: "name" | "email") => field?.(`contacts.${contact.key}.${part}`, part === "name");
   return (
     <>
         {contacts.map((contact, index) => (
@@ -635,6 +591,7 @@ function ContactRows({ contacts, setContacts }: { contacts: ContactDraft[]; setC
                 <input
                   value={contact.name}
                   onChange={(e) => update(contact.key, { name: e.target.value })}
+                  {...at(contact, "name")}
                 />
               </FormField>
               <FormField label={<T id="clients.client-form-fields.role">Role</T>}>
@@ -666,6 +623,7 @@ function ContactRows({ contacts, setContacts }: { contacts: ContactDraft[]; setC
                       onChange={(e) =>
                         update(contact.key, { email: e.target.value })
                       }
+                      {...at(contact, "email")}
                     />
                   </FormField>
                   <FormField label={<T id="clients.client-form-fields.phone">Phone</T>}>
@@ -730,9 +688,13 @@ export function ClientDetail() {
   const lastContact = useResource(["communications", "clientId", id, "last"], async () => (await communicationsApi.list({ clientId: id })).rows[0] ?? null);
   const [archive, setArchive] = useOpenFor(id);
   const { actor, can } = usePermissions();
-  const edit = useRecordEdit({
+  // One Edit for the page (as on the event page): Client facts and Contacts
+  // in one draft, saved through the client's own update.
+  const edit = usePageEdit({
     record: client.data,
+    canEdit: can("clients.write"),
     draftOf: clientDraftOf,
+    checks: clientChecks,
     save: saveClientDraft,
     load: clientsApi.get,
     onSaved: client.replace,
@@ -746,16 +708,17 @@ export function ClientDetail() {
   const c = client.data;
   if (!c) return <LoadingSkeleton />;
   const { draft, set } = edit;
+  // Only managers change the Salespeople (FLOW-811), to active people whose
+  // role may be a salesperson; for anyone else they stay read-only in Edit.
   const reassigns = can("clients.write") && actor !== null && clientScope(actor) === "all";
-  // FLOW-811: the Salespeople picker, for the list and the older lead field.
   const salespeoplePicker = reassigns && draft
     ? <SalespeoplePicker value={draft.salespeopleIds} onChange={(ids) => set("salespeopleIds", ids)} />
     : null;
-  // Each field's input; a Person client's name is its Primary POC's, edited
-  // in Contacts. Created is calculated.
-  const inputs: Partial<Record<string, ReactNode | null>> = draft
+  // Each field's input. The name is edited in the page's title (a Person
+  // client's is its Primary POC's, edited in Contacts); Created is calculated.
+  const inputs: ClientInputs = draft
     ? {
-        name: draft.kind === "person" ? null : <input aria-label="Name" value={draft.name} onChange={(event) => set("name", event.target.value)} />,
+        name: null,
         kind: (
           <Dropdown aria-label="Type" variant="field" value={draft.kind}
             options={[{ value: "organization", label: "Organization" }, { value: "person", label: "Person" }]}
@@ -768,37 +731,37 @@ export function ClientDetail() {
         ),
         salespeople: salespeoplePicker,
         assignedSalespersonId: salespeoplePicker,
-        tags: <input aria-label="Tags" value={draft.tags} onChange={(event) => set("tags", event.target.value)} />,
-        notes: <textarea aria-label="Notes" rows={3} value={draft.notes} onChange={(event) => set("notes", event.target.value)} />,
+        tags: <input aria-label="Tags" value={draft.tags} onChange={(event) => set("tags", event.target.value)} {...edit.field("tags")} />,
+        notes: <textarea aria-label="Notes" rows={3} value={draft.notes} onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />,
         createdAt: null,
       }
     : {};
-  // FLOW-607: card edit. Client facts' Edit turns only that card's field
-  // boxes into inputs; Contacts' Edit only the contact rows. One draft, saved
-  // through the client's own update.
+  // Every field box on the page (Client facts, and any "This record" card)
+  // edits the same draft.
   const editor = draft ? recordFieldEditor({ source: "clients", inputs }) : null;
-  const cardActions = (card: string) => (
-    <Allowed action="clients.write">
-      <CardEditActions edit={edit} card={card} onSave={() => void edit.submit(clientDraftProblem)} />
-    </Allowed>
-  );
   const row = c as unknown as Record<string, unknown>;
   return (
     <>
       <TrailBackLink to="/sales/network">
         <T id="clients.client-detail.all-clients">← All clients</T>
       </TrailBackLink>
-      <div className="record-heading record-page-heading">
-      <PageHeader pageKey="clients.detail" title={c.name}
+      <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
+      <PageHeader pageKey="clients.detail" eyebrowAside={<EditingMark edit={edit} />}
+        title={draft && draft.kind !== "person"
+          ? <RecordTitleInput label="Client name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
+          : draft ? clientNameFor(draft) || c.name : c.name}
         titleAside={c.archivedAt && <span className="badge error"><T id="clients.client-detail.archived">Archived</T></span>}>
-        {/* The record header rule: Archive (Restore once archived) under More. */}
-        <RecordHeaderActions more={[
-          !edit.editing && can("clients.write") && (c.archivedAt
-            ? { id: "restore", kind: "restore", text: "Restore", label: <T id="clients.client-detail.restore">Restore</T>,
-                onSelect: async () => client.replace(await clientsApi.setArchived(c.id, false)) }
-            : { id: "archive", kind: "destructive", text: "Archive", label: <T id="clients.client-detail.archive">Archive</T>,
-                onSelect: () => setArchive(true) }),
-        ]} />
+        {/* The record header rule: Edit (Cancel and Save changes while
+            editing), then More with Archive (Restore once archived). */}
+        <RecordHeaderActions
+          edit={edit.canEdit && <LayoutItem id="clients.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
+          more={[
+            can("clients.write") && (c.archivedAt
+              ? { id: "restore", kind: "restore", text: "Restore", label: <T id="clients.client-detail.restore">Restore</T>,
+                  onSelect: async () => client.replace(await clientsApi.setArchived(c.id, false)) }
+              : { id: "archive", kind: "destructive", text: "Archive", label: <T id="clients.client-detail.archive">Archive</T>,
+                  onSelect: () => setArchive(true) }),
+          ]} />
       </PageHeader>
       </div>
       <ErrorText message={edit.error} />
@@ -815,7 +778,7 @@ export function ClientDetail() {
           FLOW-607: Option A, the glance above a wide column and a rail.
           FLOW-749: Events full width under the glance, so its dates aren't cut. */}
       <RecordPageLayout pageKey="clients.detail">
-        <RecordEditing source="clients" editor={null}>
+        <RecordEditing source="clients" editor={editor}>
         <PageGrid pageKey="clients.detail" record={{ source: "clients", id: c.id, row }}
           columns={{ above: ["at-a-glance", "events"], columns: [["contacts", "communications"], ["client-facts", "files"]], weights: [2, 1] }}>
           <Block id="at-a-glance" name="At a glance" h={4}>
@@ -828,26 +791,25 @@ export function ClientDetail() {
             }} />
           </Block>
           <Block id="client-facts" name="Client facts" w={6} h={12}>
-            <RecordEditing source="clients" editor={edit.editingCard("client-facts") ? editor : null}>
             <FieldCard cardKey="client-facts" source="clients" row={row}
               title={<T id="clients.client-detail.account-info">Client facts</T>}
-              action={cardActions("client-facts")}
               fields={["name", "kind", "salespeople", "notes", "createdAt"]}>
-              <Section title={<T id="clients.client-detail.account-info">Client facts</T>} action={cardActions("client-facts")}>
+              <Section title={<T id="clients.client-detail.account-info">Client facts</T>}>
                 <div className="contact-profile client-facts-avatar">
                   <span className="company-avatar large">{initials(c.name)}</span>
-                  <strong>{c.name}</strong>
+                  <strong>{draft ? clientNameFor(draft) || c.name : c.name}</strong>
                 </div>
-                <AccountInfo client={c} onSaved={client.replace} edit={draft && edit.editingCard("client-facts") ? { draft, inputs } : null} />
+                <AccountInfo client={c} draft={draft} inputs={inputs} />
               </Section>
             </FieldCard>
-            </RecordEditing>
           </Block>
           <Block id="contacts" name="Contacts" w={6} h={12}>
-            <Section title={<T id="clients.client-detail.contacts">Contacts</T>} action={cardActions("contacts")}>
-              {draft && edit.editingCard("contacts") ? (
-                <ContactRows contacts={draft.contacts}
-                  setContacts={(change) => edit.setDraft((current) => (current ? { ...current, contacts: change(current.contacts) } : current))} />
+            <Section title={<T id="clients.client-detail.contacts">Contacts</T>}>
+              {draft ? (
+                <div {...edit.field("contacts")}>
+                  <ContactRows contacts={draft.contacts} field={edit.field}
+                    setContacts={(change) => edit.update("contacts", change)} />
+                </div>
               ) : c.contacts.length ? (
                 c.contacts.map((contact) => (
                   <div className="contact-profile" key={contact.id}>
@@ -864,7 +826,7 @@ export function ClientDetail() {
               ) : (
                 <EmptyState
                   title={<T id="clients.client-detail.no-contacts">No contacts</T>}
-                  description={<T id="clients.client-detail.add-contacts-from-edit">{"Add contacts with this card's Edit."}</T>}
+                  description={<T id="clients.client-detail.add-contacts-from-edit">{"Add contacts with the page's Edit."}</T>}
                 />
               )}
             </Section>

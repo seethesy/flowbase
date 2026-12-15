@@ -5,6 +5,7 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { editRecord, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { actorFor } from "../../../shared/access";
@@ -19,8 +20,9 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 import { createNote } from "../../../worker/records/notes/notes-docs";
 
 // FLOW-607 to FLOW-610: the Option A record pages. The header holds the
-// record's title and its own actions, never a page-wide Edit; At a glance sits
-// above a wide column and a rail; each fact card's own Edit turns only that
+// record's title and its own actions; At a glance sits above a wide column and
+// a rail. The client, venue and vendor pages have one page-wide Edit in the
+// header; the others' fact cards each have their own Edit that turns only that
 // card into a form. Checked at 1280×800, with the editor open for crowding.
 const admin = actorFor(signedInUser.id, seedUsers[0].role);
 const heading = (page: Page) => page.locator(".page-heading").first();
@@ -28,12 +30,13 @@ const glance = (page: Page) => page.locator('section[aria-label="At a glance"]')
 const block = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
 const editButton = (scope: Locator) => scope.getByRole("button", { name: "Edit", exact: true });
 
-// The page opens on the record: its title in the header, no page-wide Edit.
-async function openRecord(page: Page, path: string, title: string | RegExp) {
+// The page opens on the record: its title in the header, and a page-wide Edit
+// there only on a page that has one.
+async function openRecord(page: Page, path: string, title: string | RegExp, { pageEdit = false } = {}) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(path);
   await expect(heading(page).locator("h1")).toHaveText(title);
-  await expect(editButton(heading(page))).toHaveCount(0);
+  await expect(editButton(heading(page))).toHaveCount(pageEdit ? 1 : 0);
 }
 
 // Exactly these At a glance tiles (a tile with no value is left out).
@@ -60,6 +63,25 @@ async function editCard(page: Page, { card, other, input, value, save = "Save", 
   await expect(saved ?? scope).toContainText(value);
 }
 
+// Page-wide Edit: the header's Edit turns the card's fields into inputs (the
+// card has no Edit of its own); Save changes stores the change, so it is there
+// after a reload.
+async function editWholePage(page: Page, { pageKey, card, input, value, saved }: {
+  pageKey: string; card: string; input: (card: Locator) => Locator; value: string; saved?: Locator;
+}) {
+  const scope = block(page, card);
+  await expect(input(scope)).toHaveCount(0);
+  await expect(editButton(scope)).toHaveCount(0);
+  await editRecord(page, pageKey);
+  await expect(input(scope)).toBeVisible();
+  await expect(editButton(scope)).toHaveCount(0);
+  await input(scope).fill(value);
+  await saveRecord(page, pageKey);
+  await expect(input(scope)).toHaveCount(0);
+  await page.reload();
+  await expect(saved ?? scope).toContainText(value);
+}
+
 // With the page editor open, the header and the glance don't crowd.
 async function expectRoomyWhileEditing(page: Page, { withGlance = true } = {}) {
   await startEditing(page);
@@ -71,19 +93,35 @@ const venueId = "d0000000-0000-4000-8000-000000000607";
 const vendorId = "e0000000-0000-4000-8000-000000000607";
 const sopDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Wipe every station before close." }] }] };
 
-const fact607: {
+type RecordCase = {
   name: string; seed: () => Promise<string>; title: string; glance: string[];
   card: string; other?: string; input: (card: Locator) => Locator; value: string; save?: string; saved?: (page: Page) => Locator;
-}[] = [
+};
+
+// The pages with one page-wide Edit in the header.
+const pageEdit: (RecordCase & { pageKey: string })[] = [
   {
     name: "client",
+    pageKey: "clients.detail",
     seed: async () => { await seedRecords({ clients: [juniper()] }); return `/#/clients/${juniper().id}`; },
     title: juniper().name,
     glance: ["kind", "assignedSalespersonId", "eventCount", "lastContactAt"],
-    card: "client-facts", other: "contacts",
-    input: (card) => card.getByRole("textbox", { name: "Name", exact: true }),
-    value: "Juniper Holdings",
+    card: "client-facts",
+    input: (card) => card.getByRole("textbox", { name: "Notes", exact: true }),
+    value: "Prefers email",
   },
+];
+
+for (const record of pageEdit)
+  test(`the ${record.name} page has a glance and one page-wide Edit`, async ({ page }) => {
+    const path = await record.seed();
+    await openRecord(page, path, record.title, { pageEdit: true });
+    await expectGlance(page, record.glance);
+    await editWholePage(page, { ...record, saved: record.saved?.(page) });
+    await expectRoomyWhileEditing(page);
+  });
+
+const fact607: RecordCase[] = [
   {
     name: "venue",
     seed: async () => {

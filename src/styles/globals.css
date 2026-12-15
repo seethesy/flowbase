@@ -1583,13 +1583,20 @@ tbody tr.table-row-openable {
 }
 .info-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* A long value wraps inside its column instead of widening it past the
+     card's edge, where it would be cut off (a narrow right-column card). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 25px 20px;
   margin: 18px 0;
 }
+.info-grid > * { min-width: 0; }
 .info-grid small {
   display: block;
   margin-bottom: 4px;
+}
+.info-grid strong,
+.field-value {
+  overflow-wrap: break-word;
 }
 .info-grid strong {
   display: block;
@@ -1609,6 +1616,19 @@ tbody tr.table-row-openable {
    between whole times instead. */
 .info-item-inputs > .time-input { flex: 0 0 auto; flex-wrap: nowrap; }
 .record-heading h1 .record-title-input { width: 100%; font: inherit; }
+/* Page-wide Edit (page-edit.tsx): the page title as an input. */
+.record-title-input {
+  width: min(560px, 100%);
+  font: inherit;
+  font-weight: 700;
+  padding: 6px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--title-input-ring);
+}
+/* A field Save changes needs is marked; the one that stopped it is outlined. */
+.field-label.is-required::after { content: " *"; }
+[data-edit-field][aria-invalid="true"] { border-color: var(--error); }
 .info-row {
   display: flex;
   align-items: center;
@@ -1632,6 +1652,8 @@ tbody tr.table-row-openable {
   gap: 12px;
   margin: 18px 0;
 }
+/* Long names and lines wrap inside a narrow card. */
+.contact-profile > div { min-width: 0; overflow-wrap: break-word; }
 .contact-profile strong {
   /* A line of its own, so its box holds the record bubble it may carry
      (an inline strong is only as tall as its text). */

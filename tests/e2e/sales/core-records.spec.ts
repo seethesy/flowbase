@@ -7,11 +7,14 @@ import { seedUsers } from "../../../worker/db/seed";
 import type { Page } from "@playwright/test";
 import { editEvent, eventBasics, saveEvent } from "../event-page";
 import { openSalespeople } from "../salespeople-picker";
+import { editRecord, recordHeader, saveRecord } from "../record-page";
 
-// FLOW-607: no page-wide Edit; each fact card has its own Edit, Cancel and Save.
+// The client page's one Edit, in its header (page-wide, as on the event page):
+// the name is edited in the title; Save changes saves every card at once.
 const card = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
-const editCard = (page: Page, id: string) => card(page, id).getByRole("button", { name: "Edit", exact: true }).first().click();
-const saveCard = (page: Page, id: string) => card(page, id).getByRole("button", { name: "Save", exact: true }).click();
+const editClient = (page: Page) => editRecord(page, "clients.detail");
+const saveClient = (page: Page) => saveRecord(page, "clients.detail");
+const clientName = (page: Page) => recordHeader(page, "clients.detail").getByRole("textbox", { name: "Client name" });
 
 test("client create, edit, archive and restore", async ({ page }) => {
   await seedRecords();
@@ -32,10 +35,10 @@ test("client create, edit, archive and restore", async ({ page }) => {
     page.getByRole("heading", { name: "Orchard Events", level: 1 }),
   ).toBeVisible();
 
-  // The Client facts card edits in place (FLOW-413, FLOW-607).
-  await editCard(page, "client-facts");
-  await page.getByLabel("Name", { exact: true }).fill("Orchard Events Co.");
-  await saveCard(page, "client-facts");
+  // The page's Edit edits in place, the name in the title.
+  await editClient(page);
+  await clientName(page).fill("Orchard Events Co.");
+  await saveClient(page);
   await expect(
     page.getByRole("heading", { name: "Orchard Events Co.", level: 1 }),
   ).toBeVisible();
@@ -131,28 +134,25 @@ test("a stale client save from a second page shows the conflict and the current 
   const second = await context.newPage();
   await page.goto(`/#/clients/${client.id}`);
   await second.goto(`/#/clients/${client.id}`);
-  // Both pages edit Client facts on the same version (in place, FLOW-413, FLOW-607).
-  await editCard(page, "client-facts");
-  await editCard(second, "client-facts");
+  // Both pages edit the client on the same version.
+  await editClient(page);
+  await editClient(second);
 
-  await second.getByLabel("Name", { exact: true }).fill("Juniper Holdings");
-  await saveCard(second, "client-facts");
+  await clientName(second).fill("Juniper Holdings");
+  await saveClient(second);
   await expect(
     second.getByRole("heading", { name: "Juniper Holdings", level: 1 }),
   ).toBeVisible();
 
-  await page.getByLabel("Name", { exact: true }).fill("Juniper Events");
-  await saveCard(page, "client-facts");
+  await clientName(page).fill("Juniper Events");
+  await recordHeader(page, "clients.detail").getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "This client changed since you opened it",
   );
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
-    "Juniper Holdings",
-  );
+  await expect(clientName(page)).toHaveValue("Juniper Holdings");
   // Saving from the current version works.
-  await page.getByLabel("Name", { exact: true }).fill("Juniper Events");
-  await saveCard(page, "client-facts");
-  await expect(card(page, "client-facts").getByRole("button", { name: "Edit", exact: true }).first()).toBeVisible();
+  await clientName(page).fill("Juniper Events");
+  await saveClient(page);
   await expect(
     page.getByRole("heading", { name: "Juniper Events", level: 1 }),
   ).toBeVisible();
@@ -170,27 +170,27 @@ test("a Person client takes its POC's name, and renaming the POC renames it (FLO
   await dialog.getByRole("button", { name: "Save client" }).click();
   await expect(page.getByRole("heading", { name: "Rowan Hale", level: 1 })).toBeVisible();
 
-  // Edit is in place (FLOW-413, FLOW-607): the name isn't an input; the POC's
-  // is, in the Contacts card.
-  await editCard(page, "client-facts");
-  await expect(page.getByLabel("Name", { exact: true })).toHaveCount(0);
-  await card(page, "client-facts").getByRole("button", { name: "Cancel", exact: true }).click();
-  await editCard(page, "contacts");
-  await page.getByLabel("Contact name *", { exact: true }).fill("Rowan Hale-Ito");
-  await saveCard(page, "contacts");
+  // The page's Edit: the title isn't an input; the POC's name is, in Contacts,
+  // and the title follows it as typed.
+  await editClient(page);
+  await expect(clientName(page)).toHaveCount(0);
+  await card(page, "contacts").getByLabel("Contact name *", { exact: true }).fill("Rowan Hale-Ito");
+  await expect(page.getByRole("heading", { name: "Rowan Hale-Ito", level: 1 })).toBeVisible();
+  await saveClient(page);
   await expect(page.getByRole("heading", { name: "Rowan Hale-Ito", level: 1 })).toBeVisible();
 
   // Back to Organization: the name stays and is editable again.
-  await editCard(page, "client-facts");
-  await choose(page.getByLabel("Type", { exact: true }), { label: "Organization" });
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Rowan Hale-Ito");
-  await page.getByLabel("Name", { exact: true }).fill("Hale Events");
-  await saveCard(page, "client-facts");
+  await editClient(page);
+  await choose(card(page, "client-facts").getByLabel("Type", { exact: true }), { label: "Organization" });
+  await expect(clientName(page)).toHaveValue("Rowan Hale-Ito");
+  await clientName(page).fill("Hale Events");
+  await saveClient(page);
   await expect(page.getByRole("heading", { name: "Hale Events", level: 1 })).toBeVisible();
 });
 
-// FLOW-372: one page of cards, no tabs or Proposal tracker; Client facts (FLOW-607) edits
-// in place; the Salespeople picker lists people by their role's levels (FLOW-688).
+// FLOW-372: one page of cards, no tabs or Proposal tracker; Client facts edits
+// in place with the page's Edit; the Salespeople picker lists people by their
+// role's levels (FLOW-688).
 test("client page: cards on one page, Client facts edits in place", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto(`/#/clients/${juniper().id}`);
@@ -200,10 +200,8 @@ test("client page: cards on one page, Client facts edits in place", async ({ pag
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   await expect(page.getByText("Olivia Bennett", { exact: true })).toBeVisible();
 
-  await page.getByTitle("Tags", { exact: true }).click();
-  await page.getByRole("textbox", { name: "Tags" }).fill("vip, gala");
-  await page.keyboard.press("Enter");
-  await expect(page.getByTitle("Tags", { exact: true })).toHaveText("vip, gala");
+  await editClient(page);
+  await page.locator(".account-info").getByRole("textbox", { name: "Tags" }).fill("vip, gala");
 
   // FLOW-811: the client's Salespeople picker.
   const options = await (await openSalespeople(page.locator(".account-info"))).getByRole("option").allTextContents();
@@ -213,6 +211,8 @@ test("client page: cards on one page, Client facts edits in place", async ({ pag
   for (const user of seedUsers.filter((user) => user.role !== "admin"))
     expect(options.some((text) => text.includes(user.name)), `${user.role} ${user.name}`).toBe(offered.includes(user.role));
   await page.keyboard.press("Escape");
+  await saveClient(page);
+  await expect(page.locator(".account-info")).toContainText("vip, gala");
   await page.reload();
-  await expect(page.getByTitle("Tags", { exact: true })).toHaveText("vip, gala");
+  await expect(page.locator(".account-info")).toContainText("vip, gala");
 });

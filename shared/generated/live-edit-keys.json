@@ -4460,7 +4460,9 @@
     "shared.people-picker.no-account": [],
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
+    "shared.record-edit.editing": [],
     "shared.record-edit.save": [],
+    "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
     "shared.row-delete.confirm": [],
     "shared.row-delete.label": [
