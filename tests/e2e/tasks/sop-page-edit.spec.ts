@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { databaseTest, test, expect, mockBrowserAuth, signedInUser } from "../auth-fixture";
 import { browserDb } from "../database";
 import { answerDialog } from "../dialog";
-import { expectNoCrowding } from "../no-crowding";
+import { crowdingIn, expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
@@ -135,9 +135,12 @@ test("the SOP page doesn't crowd at 1280×800, in Edit and with the page editor 
   await editRecord(page, pageKey);
   await expectNoCrowding(header(page));
   // The procedure's formatting toolbar keeps its own 2px between buttons, as
-  // on the event's Notes card.
-  await expect(block(page, "procedure").getByRole("toolbar", { name: "SOP content formatting" })).toBeVisible();
-  await expectNoCrowding(block(page, "procedure"), 2);
+  // on the event's Notes card; everything else in the card keeps the usual gap.
+  const procedure = block(page, "procedure");
+  const toolbar = procedure.getByRole("toolbar", { name: "SOP content formatting" });
+  await expectNoCrowding(toolbar, 2);
+  const toolbarGaps = new Set((await crowdingIn(toolbar)).filter((c) => c.kind === "gap").map((c) => JSON.stringify(c)));
+  expect((await crowdingIn(procedure)).filter((c) => !toolbarGaps.has(JSON.stringify(c)))).toEqual([]);
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(header(page));
