@@ -5223,6 +5223,7 @@
       "owner"
     ],
     "templates.builder.preview": [],
+    "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
     "templates.copy.cancel": [],
@@ -5230,7 +5231,6 @@
     "templates.copy.name.placeholder": [],
     "templates.copy.open": [],
     "templates.list.default": [],
-    "templates.list.draft": [],
     "templates.list.files-link": [],
     "templates.list.live": [
       "number"
@@ -5247,6 +5247,7 @@
     "templates.new.open": [],
     "templates.preview.back": [],
     "templates.preview.note": [],
+    "templates.preview.problems": [],
     "templates.rich.tokens-hint": [],
     "templates.settings.add-adjustment": [],
     "templates.settings.adjustments": [],
@@ -5277,7 +5278,6 @@
     "templates.style.menu-layout": [],
     "templates.style.opacity": [],
     "templates.style.remove": [],
-    "templates.style.title": [],
     "templates.style.total": [],
     "templates.style.upload": [],
     "templates.style.uploading": [],
@@ -5608,6 +5608,7 @@
     "staffing.schedule.my-shifts.",
     "tasks.all.table.",
     "tasks.dashboard.table.",
+    "templates.builder.",
     "time-tracking.time-reports.",
     "trail.",
     "usage.usage-page.limit-unit.",

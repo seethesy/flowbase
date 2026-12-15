@@ -38,6 +38,24 @@ export const blockKindLabels: Record<BlockKind, string> = {
   page_break: "Page break",
 };
 
+// FLOW-845: a block's kind is named for the document it is in. A proposal's
+// priced block is a "Priced section"; a BEO or an invoice has no prices of its
+// own, so there the same block is a "Section from the event", named for the
+// part of the event it shows. Wording only: nothing stored changes.
+export const EVENT_SECTION_LABEL = "Section from the event";
+export const eventPartLabels: Record<PricedSection, string> = {
+  catering_quote: "Menu",
+  drinks: "Drinks",
+  staffing: "Staff",
+  rentals: "Setup / decor",
+  fees: "Fees",
+};
+export const blockKindLabelFor = (kind: BlockKind, documentType: DocumentType): string =>
+  kind === "priced" && documentType !== "proposal" ? EVENT_SECTION_LABEL : blockKindLabels[kind];
+// What a priced block's Section setting offers, in the template's words.
+export const pricedSectionLabelsFor = (documentType: DocumentType): Record<PricedSection, string> =>
+  documentType === "proposal" ? pricedSectionLabels : eventPartLabels;
+
 // --- Field tokens ---------------------------------------------------------------
 
 // The event values a template can show: the generator's keys (shared/proposal-drafts.ts),

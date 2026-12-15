@@ -142,9 +142,10 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(toolbar.getByRole("button", { name: "Preview" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Request approval" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Save as new version" })).toBeVisible();
-  // FLOW-844: the proposal editor's order and words.
+  // FLOW-844: the proposal editor's order and words; FLOW-845: the event's
+  // sections in the BEO template builder's words.
   await expect(page.getByRole("list", { name: "Colour key" }).getByRole("listitem"))
-    .toHaveText(["Locked text", "Field", "From the proposal", "Overridden", "Custom section", "Photos"]);
+    .toHaveText(["Locked text", "Field", "Section from the event", "Overridden", "Custom section", "Photos"]);
   const rail = page.getByRole("navigation", { name: "Sections" });
   await expect(rail.getByRole("link")).toHaveText(["Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Photos", "Custom sections", "Synthetic parking note"]);
   await expect(page.getByRole("region", { name: "BEO document" }).getByRole("region", { name: "Event summary" })).toContainText("Field");

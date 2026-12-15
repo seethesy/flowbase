@@ -27,8 +27,9 @@ test("reorders a block and publishes the draft as version 2 (AC2, AC4)", async (
   await expect(page.getByText("Live version 2")).toBeVisible();
   await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Preview with a sample event" }).click();
-  await expect(page.getByRole("button", { name: "Back to the builder" })).toBeVisible();
+  // FLOW-845: Preview (the page is too narrow for the preview beside the builder).
+  await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Back to builder" })).toBeVisible();
   await expect(page.locator("svg.document-preview-page").first()).toBeVisible();
 });
 
@@ -36,19 +37,18 @@ test("previews the default invoice with its number and deposit", async ({ page }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
   await page.getByRole("button", { name: /Base default invoice/ }).click();
-  await page.getByRole("button", { name: "Preview with a sample event" }).click();
+  await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
   const preview = page.locator("svg.document-preview-page").first();
   await expect(preview).toBeVisible();
   await expect(preview).toContainText("INV-1205");
   // FLOW-704: the statement's totals.
   await expect(preview).toContainText("Balance due");
-  await page.getByRole("button", { name: "Back to the builder" }).click();
+  await page.getByRole("button", { name: "Back to builder" }).click();
   // Editor open (FLOW-525: a click selects, so the page acts before it opens).
   // The builder's card remounts in edit mode; the picked template stays.
   await startEditing(page);
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue(/Base default invoice/);
-  const actions = page.locator(".template-builder-actions");
-  await expect(actions.getByRole("button", { name: "Preview with a sample event" })).toBeVisible();
+  await expect(page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true })).toBeVisible();
   await expectNoCrowding(page.locator(".template-builder-head"));
 });
 
@@ -106,8 +106,9 @@ test("a proposal template's Style offers the Menu layout, uncrowded with the edi
   await page.goto("/#/settings?view=templates");
   const list = page.locator("section.template-list");
   await list.getByRole("button", { name: /Base default proposal/ }).click();
-  const style = page.locator("details.template-style");
-  await style.locator("summary").click();
+  // FLOW-845: Style is a tab of the builder.
+  await page.getByRole("tab", { name: "Style" }).click();
+  const style = page.locator(".template-style");
   const layout = style.getByRole("combobox", { name: "Menu layout" });
   await expect(layout).toBeVisible();
   await choose(layout, { label: "Grouped by course" });
@@ -117,14 +118,17 @@ test("a proposal template's Style offers the Menu layout, uncrowded with the edi
   await expect(page.getByText("Draft not published")).toBeVisible();
   // BEO templates have no menu layout.
   await list.getByRole("button", { name: /Base default BEO/ }).click();
-  await page.locator("details.template-style summary").click();
-  await expect(page.locator("details.template-style").getByRole("combobox", { name: "Menu layout" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Style" }).click();
+  await expect(page.locator(".template-style").getByRole("combobox", { name: "Body font" })).toBeVisible();
+  await expect(page.locator(".template-style").getByRole("combobox", { name: "Menu layout" })).toHaveCount(0);
 
   await list.getByRole("button", { name: /Base default proposal/ }).click();
   await startEditing(page);
-  // The editor takes the page's clicks: open Style directly.
-  await page.locator("details.template-style").evaluate((element) => { (element as HTMLDetailsElement).open = true; });
-  const setting = page.locator("details.template-style label.template-setting").filter({ has: page.getByRole("combobox", { name: "Menu layout" }) });
+  // The editor takes the page's clicks: the arrow key moves to the Style tab.
+  await page.getByRole("tab", { name: "Blocks" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Style" })).toHaveAttribute("aria-selected", "true");
+  const setting = page.locator(".template-style label.template-setting").filter({ has: page.getByRole("combobox", { name: "Menu layout" }) });
   await expect(setting).toBeVisible();
   await expectNoCrowding(setting);
 });
@@ -150,18 +154,19 @@ test("the base proposal previews a cover page and ends with signature lines (FLO
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
   await page.locator("section.template-list").getByRole("button", { name: /Base default proposal/ }).click();
-  const style = page.locator("details.template-style");
-  await style.locator("summary").click();
+  await page.getByRole("tab", { name: "Style" }).click();
+  const style = page.locator(".template-style");
   await style.getByLabel("Upload logo").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: await png(page) });
   await expect(style.getByRole("img", { name: "Logo" })).toBeVisible();
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("button", { name: "Save draft" })).toBeDisabled();
 
   const settings = page.getByRole("region", { name: "Block settings" });
+  await page.getByRole("tab", { name: "Blocks" }).click();
   await page.getByRole("listitem", { name: /^Contract, Locked text, block/ }).locator(".template-block-name").click();
   await expect(settings.getByRole("checkbox", { name: "Signature lines" })).toBeChecked();
 
-  await page.getByRole("button", { name: "Preview with a sample event" }).click();
+  await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
   const pages = page.locator("svg.document-preview-page");
   await expect(pages).toHaveCount(6);
   // AC1: the logo banner, the title, the details and the schedule, and nothing else.
@@ -179,7 +184,7 @@ test("the base proposal previews a cover page and ends with signature lines (FLO
 
   // Editor open at 1280×800 (agents workflow §4.3): the Contract's settings,
   // picked with the keyboard (the editor takes the page's clicks), stay uncrowded.
-  await page.getByRole("button", { name: "Back to the builder" }).click();
+  await page.getByRole("button", { name: "Back to builder" }).click();
   await startEditing(page);
   const contract = page.getByRole("listitem", { name: /^Contract, Locked text, block/ });
   await contract.focus();
@@ -195,4 +200,140 @@ test("the base proposal previews a cover page and ends with signature lines (FLO
   ].map((one) => (typeof one === "number" ? { top: one, bottom: one } : { top: one.top, bottom: one.bottom })));
   expect(box.top - above.bottom).toBeGreaterThanOrEqual(4);
   expect(below.top - box.bottom).toBeGreaterThanOrEqual(4);
+});
+
+// FLOW-845: the list beside the builder, Blocks and Style tabs, the live
+// preview beside the builder on a wide page, plain block names.
+type Box = { x: number; y: number; width: number; height: number };
+const boxOf = async (locator: Locator): Promise<Box> => (await locator.boundingBox())!;
+const middle = (box: Box) => box.y + box.height / 2;
+
+test("the page opens on the default proposal template with the list beside its builder, the Blocks list in view (FLOW-845 AC1, AC2)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings?view=templates");
+  const list = page.locator("section.template-list");
+  // AC1: the first template listed, the default proposal, is selected and open.
+  const first = list.locator(".template-list-item").first();
+  await expect(first).toHaveAccessibleName(/^Base default proposal/);
+  await expect(first).toHaveAttribute("aria-current", "true");
+  await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default proposal");
+  await expect(list.locator("h3")).toHaveText(["Proposal", "BEO", "Invoice"]);
+  // Two columns: the list, about a quarter of the width, then the builder.
+  const [listBox, builderBox] = [await boxOf(list), await boxOf(page.locator(".template-builder"))];
+  expect(builderBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+  expect(listBox.width).toBeLessThan((listBox.width + builderBox.width) * 0.35);
+  // One compact row a template: the star, Default and Live v1 on the name's line.
+  const row = await boxOf(first);
+  expect(row.height).toBeLessThanOrEqual(36);
+  const [name, tag] = [await boxOf(first.locator(".template-list-name")), await boxOf(first.getByText("Live v1", { exact: true }))];
+  expect(Math.abs(middle(name) - middle(tag))).toBeLessThan(4);
+  await expect(first.getByText("Default", { exact: true })).toBeVisible();
+  // New template at the top right of the list column.
+  const add = await boxOf(list.getByRole("button", { name: "New template" }));
+  expect(listBox.x + listBox.width - (add.x + add.width)).toBeLessThanOrEqual(2);
+  expect(add.y + add.height).toBeLessThanOrEqual(row.y);
+  await expectNoCrowding(list);
+  await expectNoCrowding(page.locator(".template-builder-head"));
+  // AC2: the Blocks list is on the first screen, the Style tab beside Blocks.
+  await expect(page.getByRole("region", { name: "Blocks" }).getByRole("listitem").first()).toBeInViewport();
+  await expect(page.getByRole("tab", { name: "Blocks" })).toHaveAttribute("aria-selected", "true");
+  // Save draft, Publish and Make default in one row beside the name.
+  const nameBox = await boxOf(page.getByRole("textbox", { name: "Template name" }));
+  for (const action of ["Save draft", "Publish", "Make default"]) {
+    const box = await boxOf(page.locator(".template-builder-actions").getByRole("button", { name: action }));
+    expect(box.x).toBeGreaterThan(nameBox.x + nameBox.width);
+    expect(Math.abs(middle(box) - middle(nameBox))).toBeLessThan(24);
+  }
+
+  // Editor open: the list is one dropdown above the builder; neither crowds.
+  await startEditing(page);
+  await expect(list.getByRole("combobox", { name: "Template" })).toContainText("Base default proposal");
+  await expectNoCrowding(list);
+  await expectNoCrowding(page.locator(".template-builder-head"));
+});
+
+test("below 1280 wide the list is one dropdown above the builder", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  await page.setViewportSize({ width: 1180, height: 800 });
+  await page.goto("/#/settings?view=templates");
+  const list = page.locator("section.template-list");
+  const picker = list.getByRole("combobox", { name: "Template" });
+  await expect(picker).toContainText("Base default proposal");
+  await expect(list.locator(".template-list-item")).toHaveCount(0);
+  expect((await boxOf(page.locator(".template-builder"))).y).toBeGreaterThan((await boxOf(picker)).y);
+  await picker.click();
+  await page.getByRole("listbox").last().getByRole("option", { name: /^Base default BEO/ }).click();
+  await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default BEO");
+  await expect(page.getByRole("region", { name: "Blocks" }).getByRole("listitem").first()).toBeInViewport();
+});
+
+test("at 1440 the preview is beside the builder and follows a Style change (FLOW-845 AC3)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#/settings?view=templates");
+  await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default proposal");
+  const toggle = page.getByRole("switch", { name: "Preview" });
+  await expect(toggle).toBeChecked();
+  const panel = page.getByRole("complementary", { name: "Preview" });
+  await expect(panel.locator("svg.document-preview-page").first()).toBeVisible();
+  const [panelBox, blocksBox] = [await boxOf(panel), await boxOf(page.getByRole("region", { name: "Blocks" }))];
+  expect(panelBox.x).toBeGreaterThanOrEqual(blocksBox.x + blocksBox.width);
+  // A heading in the preview takes the new text and heading colour, with nothing else pressed.
+  const heading = panel.locator("svg.document-preview-page text").filter({ hasText: /^ABOUT OUR COMPANY/ }).first();
+  await expect(heading).toBeAttached();
+  await expect(heading).not.toHaveAttribute("fill", "#aa3300");
+  await page.getByRole("tab", { name: "Style" }).click();
+  await page.getByLabel("Text and heading colour").fill("#aa3300");
+  await expect(heading).toHaveAttribute("fill", "#aa3300", { timeout: 2_000 });
+  // The switch hides the panel and shows it again.
+  await toggle.uncheck();
+  await expect(panel).toHaveCount(0);
+  await toggle.check();
+  await expect(panel.locator("svg.document-preview-page").first()).toBeVisible();
+});
+
+test("at 1280 Preview opens over the builder and Back to builder keeps unsaved changes (FLOW-845 AC4)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings?view=templates");
+  const name = page.getByRole("textbox", { name: "Template name" });
+  await expect(name).toHaveValue("Base default proposal");
+  await expect(page.getByRole("switch", { name: "Preview" })).toHaveCount(0);
+  await name.fill("Synthetic house proposal");
+  await page.getByRole("button", { name: "Remove Photos" }).click();
+  await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.locator("svg.document-preview-page").first()).toBeVisible();
+  await expect(name).toHaveCount(0);
+  await page.getByRole("button", { name: "Back to builder" }).click();
+  await expect(name).toHaveValue("Synthetic house proposal");
+  await expect(page.getByRole("listitem", { name: /^Photos, Photos, block/ })).toHaveCount(0);
+  await expect(page.getByText("Draft not published")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save draft" })).toBeEnabled();
+});
+
+test("a BEO template's priced blocks are Sections from the event named for their part; a proposal's stay Priced sections (FLOW-845 AC5, AC6)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Settings › Templates is a desktop builder.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings?view=templates");
+  const list = page.locator("section.template-list");
+  const builder = page.locator(".template-builder");
+  // AC6: the proposal's Catering quote is a Priced section.
+  await expect(page.getByRole("listitem", { name: /^Catering quote, Priced section, block/ })).toBeVisible();
+  // AC5: in the BEO template, none is.
+  await list.getByRole("button", { name: /Base default BEO/ }).click();
+  await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default BEO");
+  for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])
+    await expect(page.getByRole("listitem", { name: new RegExp(`^${part.replace("/", "\\/")}, Section from the event, block`) })).toBeVisible();
+  await expect(builder.getByText("Priced section")).toHaveCount(0);
+  await page.getByRole("listitem", { name: /^Menu, Section from the event, block/ }).locator(".template-block-name").click();
+  const settings = page.getByRole("region", { name: "Block settings" });
+  await expect(settings.getByRole("heading", { name: "Section from the event" })).toBeVisible();
+  await expect(settings.getByRole("combobox", { name: "Section" })).toContainText("Menu");
+  const add = page.getByRole("combobox", { name: "Add block" });
+  await add.click();
+  const options = page.getByRole("listbox").last();
+  await expect(options.getByRole("option", { name: "Section from the event" })).toBeVisible();
+  await expect(options.getByRole("option", { name: "Priced section" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
 });

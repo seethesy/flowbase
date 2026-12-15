@@ -367,11 +367,12 @@ const changeText = (one: { key: string; label: string; from: string; to: string 
 const partOfChange: Record<string, BeoProposalPart> = { menu: "menu", drinks: "drinks", staff: "staff", setup: "setup" };
 
 // FLOW-844: in the proposal editor's order and words (locked, field, the
-// event's sections, custom, photos); Overridden is the BEO's own.
+// event's sections, custom, photos); Overridden is the BEO's own. FLOW-845:
+// the event's sections are named as the BEO template builder names them.
 const beoKey: ColorKeyEntry[] = [
   { kind: "locked", label: <T id="structured-beo.key.locked">Locked text</T> },
   { kind: "fields", label: <T id="structured-beo.key.field">Field</T> },
-  { kind: "proposal", label: <T id="structured-beo.key.proposal">From the proposal</T> },
+  { kind: "proposal", label: <T id="structured-beo.key.proposal">Section from the event</T> },
   { kind: "overridden", label: <T id="structured-beo.key.overridden">Overridden</T> },
   { kind: "custom", label: <T id="structured-beo.key.custom">Custom section</T> },
   { kind: "photos", label: <T id="structured-beo.key.photos">Photos</T> },

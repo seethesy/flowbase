@@ -2,5 +2,7 @@
   { "kind": "Improved", "text": "The proposal editor is shorter and calmer: soft section cards, one-line dish rows you can drag, and a strip with the per-guest price and the food total.", "area": "Documents", "keys": ["FLOW-843"] },
   { "kind": "New", "text": "The proposal editor explains its totals in two cards, How Food is totalled and How Drinks print, beside the sections on wide screens.", "area": "Documents", "keys": ["FLOW-843"] },
   { "kind": "Improved", "text": "The BEO editor looks like the proposal editor: soft section cards with a state chip, one header with Approve as the main button, and the menu and drinks as plain lines until you override them.", "area": "Documents", "keys": ["FLOW-844"] },
-  { "kind": "Fixed", "text": "New client beside the client picker is one tidy button in the proposal editor, the BEO editor and the event page's Edit.", "area": "Events", "keys": ["FLOW-844"] }
+  { "kind": "Fixed", "text": "New client beside the client picker is one tidy button in the proposal editor, the BEO editor and the event page's Edit.", "area": "Events", "keys": ["FLOW-844"] },
+  { "kind": "Improved", "text": "Settings › Templates opens on the default proposal template, with the template list beside the builder, Blocks and Style as tabs, and a live preview beside the builder on wide screens.", "area": "Settings", "keys": ["FLOW-845"] },
+  { "kind": "Improved", "text": "BEO and invoice templates call their event blocks Section from the event and name them Menu, Drinks, Staff or Setup; the BEO editor's colour key uses the same words.", "area": "Settings", "keys": ["FLOW-845"] }
 ]

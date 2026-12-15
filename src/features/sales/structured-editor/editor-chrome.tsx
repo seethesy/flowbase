@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 import { EDIT_LOCK_RENEW_SECONDS, type ProposalEditLock } from "../../../../shared/proposals";
 import type { CustomSection } from "../../../../shared/structured-document";
@@ -153,10 +153,13 @@ export function useReorder<Item>(items: Item[], editable: boolean, onMove: (next
 }
 
 // Whether an element is at least `min` px wide (the proposal editor's summary
-// rail). Pass the element from a callback ref, so it is watched once it mounts.
+// rail, Settings › Templates' columns and preview). Pass the element from a
+// callback ref, so it is watched once it mounts.
 export function useWiderThan(element: HTMLElement | null, min: number) {
   const [wide, setWide] = useState(false);
-  useEffect(() => {
+  // Measured before the browser paints, so a wide page never shows its narrow
+  // layout first.
+  useLayoutEffect(() => {
     if (!element || typeof ResizeObserver === "undefined") return;
     const check = () => setWide(element.getBoundingClientRect().width >= min);
     check();
