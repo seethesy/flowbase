@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { adjustmentSchema, pricedSectionLabels, publishedTemplateSchema, richDocSchema, type PricedSection } from "./document-template";
 import { drinkPricingSchema, drinkTypeSchema, eventDrinksInputSchema } from "./drinks";
+import type { InvoiceContent } from "./invoices";
 import type { PricedLine, ProposalPricing } from "./proposal-pricing";
 import { id } from "./schema-primitives";
 
@@ -19,10 +20,13 @@ const cents = z.number().int().min(-100_000_000_00).max(100_000_000_00);
 export const scheduleRowSchema = z.object({ id: lineId, time: text(60), description: text(500) });
 export type ScheduleRow = z.infer<typeof scheduleRowSchema>;
 
+// FLOW-838: the amount is optional (null: no amount). A line with no amount
+// adds nothing to totals, prints with an empty amount cell and isn't copied
+// to an invoice; $0.00 typed on purpose stays $0.00.
 export const customLineSchema = z.object({
   id: lineId,
   name: z.string().trim().min(1, "Every priced line needs a name.").max(200),
-  amountCents: cents,
+  amountCents: cents.nullable(),
 });
 export const customSectionSchema = z.object({
   id: lineId,
@@ -31,6 +35,17 @@ export const customSectionSchema = z.object({
   lines: z.array(customLineSchema).max(50).default([]),
 });
 export type CustomSection = z.infer<typeof customSectionSchema>;
+export type CustomLine = z.infer<typeof customLineSchema>;
+// FLOW-838: a custom section's lines that carry an amount, and their total.
+export const pricedCustomLines = (section: Pick<CustomSection, "lines">) =>
+  section.lines.filter((line): line is CustomLine & { amountCents: number } => line.amountCents !== null);
+export const customSectionCents = (section: Pick<CustomSection, "lines">) =>
+  pricedCustomLines(section).reduce((sum, line) => sum + line.amountCents, 0);
+// Lines left with no name and no amount are dropped when the document is saved.
+export const withoutBlankCustomLines = <Doc extends { customSections: CustomSection[] }>(doc: Doc): Doc => ({
+  ...doc,
+  customSections: doc.customSections.map((section) => ({ ...section, lines: section.lines.filter((line) => line.name.trim() || line.amountCents !== null) })),
+});
 
 export const documentPhotoSchema = z.object({
   id: lineId,
@@ -192,9 +207,10 @@ export function estimatedBreakdown(
   const sections: EstimatedBreakdown["sections"] = [];
   for (const [section, cents] of Object.entries(totals) as [PricedSection, number][])
     if (cents) sections.push({ key: section, section, label: sectionLabels[section], cents });
+  // FLOW-838: a custom section with no line amounts isn't in the breakdown.
   for (const custom of doc.customSections)
-    if (custom.lines.length)
-      sections.push({ key: `custom:${custom.id}`, section: null, label: custom.title, cents: custom.lines.reduce((sum, line) => sum + line.amountCents, 0) });
+    if (pricedCustomLines(custom).length)
+      sections.push({ key: `custom:${custom.id}`, section: null, label: custom.title, cents: customSectionCents(custom) });
   const beforeFeesCents = sections.reduce((sum, row) => sum + row.cents, 0);
   const base = (applies: Adjustment["appliesTo"]) =>
     applies === "all" ? beforeFeesCents : applies.reduce((sum, section) => sum + totals[section], 0);
@@ -248,10 +264,37 @@ export function structuredPricing(doc: StructuredDocument, adjustments: readonly
   for (const line of doc.fees)
     add({ id: `fees:${line.id}`, kind: "service", section: "Fees", name: line.name, quantity: 1, unitPriceCents: line.amountCents });
   for (const custom of doc.customSections)
-    for (const line of custom.lines)
+    for (const line of pricedCustomLines(custom))
       add({ id: `custom:${custom.id}:${line.id}`, kind: "service", section: custom.title.slice(0, 100), name: line.name, quantity: 1, unitPriceCents: line.amountCents });
   const breakdown = estimatedBreakdown(doc, adjustments, pricedSectionLabels, guestCount);
   return { lines, percentRows: [], subtotalCents: Math.max(0, breakdown.beforeFeesCents), totalCents: Math.max(0, breakdown.totalCents) };
+}
+
+// An invoice's lines and adjustments from a proposal's structured document
+// (worker/records/sales/invoices.ts). Section totals are kept, including
+// negative custom lines and discounts. FLOW-704: each fee is its own line (the
+// PDF prints one row per fee); a negative fee is a discount. FLOW-838: a custom
+// section line with no amount isn't copied (a section with none isn't a line).
+export function structuredInvoiceContent(doc: StructuredDocument, breakdown: EstimatedBreakdown): Pick<InvoiceContent, "lines" | "adjustments"> {
+  const feeLines = doc.fees.filter((line) => line.amountCents > 0)
+    .map((line) => ({ id: `fees:${line.id}`, section: pricedSectionLabels.fees, description: line.name.trim() || "Fee", amountCents: line.amountCents }));
+  const sectionLine = (section: EstimatedBreakdown["sections"][number]) => ({ id: section.key, section: section.label, description: section.label, amountCents: Math.max(0, section.cents) });
+  const describe: Record<string, string[]> = {
+    catering_quote: [...doc.catering.menuItems.map((item) => item.name), ...doc.catering.customItems.map((item) => [item.name, item.details].filter(Boolean).join(" — "))],
+    drinks: doc.drinks.flatMap((pack) => [pack.name, ...pack.lines]),
+    staffing: doc.staffing.map((line) => `${line.position}: ${line.count} × ${line.hours} hours`),
+    rentals: doc.rentals.map((line) => `${line.item} × ${line.quantity}`),
+    ...Object.fromEntries(doc.customSections.map((section) => [`custom:${section.id}`, pricedCustomLines(section).map((line) => line.name)])),
+  };
+  const lines = [
+    ...breakdown.sections.filter((section) => section.section && section.key !== "fees").map(sectionLine),
+    ...feeLines,
+    ...breakdown.sections.filter((section) => !section.section).map(sectionLine),
+  ].map((line) => ({ ...line, description: (describe[line.id]?.join("\n") || line.description).slice(0, 2000) }));
+  const adjustments: InvoiceContent["adjustments"] = breakdown.adjustments.map((line) => ({ label: line.label, amountCents: line.cents, type: line.type }));
+  for (const section of breakdown.sections.filter((section) => section.cents < 0 && section.key !== "fees")) adjustments.push({ label: section.label, amountCents: section.cents, type: "discount" });
+  for (const line of doc.fees.filter((line) => line.amountCents < 0)) adjustments.push({ label: line.name.trim().slice(0, 100) || "Fee", amountCents: line.amountCents, type: "discount" });
+  return { lines, adjustments };
 }
 
 // --- The editor's catalog and associated rentals (FLOW-518) ------------------------

@@ -8,7 +8,7 @@ import {
   type TemplateBlock,
   type TemplateStyle,
 } from "../../../../shared/document-template";
-import { breakdownRows, cateringCents, drinkGroups, drinksTotalCents, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
+import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { tiptapToModel } from "../../sales/proposal-editor/tiptap-doc";
 import {
@@ -488,11 +488,17 @@ class Builder {
     for (const section of this.input.document.customSections) {
       this.section(section.title, "custom");
       this.body.push(...fillRuns(tiptapToModel(section.content), this.values));
-      if (section.lines.length && !this.beo)
+      const lines = section.lines.filter((line) => line.name.trim() || line.amountCents !== null);
+      if (!lines.length || this.beo) continue;
+      // FLOW-838: a line with no amount has an empty amount cell; with no
+      // amount on any line the section is a plain list, with no Amount column
+      // or Total row.
+      if (pricedCustomLines(section).length)
         this.table(["Item", "Amount"], [
-          ...section.lines.map((line) => ({ cells: [line.name, formatCents(line.amountCents)] })),
-          { cells: ["Total", formatCents(section.lines.reduce((sum, line) => sum + line.amountCents, 0))], kind: "total" as const },
+          ...lines.map((line) => ({ cells: [line.name, line.amountCents === null ? "" : formatCents(line.amountCents)] })),
+          { cells: ["Total", formatCents(customSectionCents(section))], kind: "total" as const },
         ]);
+      else for (const line of lines) this.para(line.name.trim(), { list: { type: "bullet", level: 0 } });
     }
   }
 

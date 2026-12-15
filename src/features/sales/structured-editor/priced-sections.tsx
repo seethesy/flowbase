@@ -69,9 +69,11 @@ export function Price({ label, cents, locked, disabled, onChange, allowEmpty = f
   allowEmpty?: boolean;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
-  if (locked) return <span className="price-text" aria-label={label}>{cents === null ? "—" : formatCents(cents)}</span>;
+  // FLOW-838: no price reads "No price", locked or as the empty box's placeholder.
+  const noPrice = useCopy("structured-editor.priced.no-price", "No price");
+  if (locked) return <span className="price-text" aria-label={label}>{cents === null ? noPrice : formatCents(cents)}</span>;
   return (
-    <input className="price-input" aria-label={label} inputMode="decimal" disabled={disabled}
+    <input className="price-input" aria-label={label} inputMode="decimal" disabled={disabled} placeholder={allowEmpty ? noPrice : undefined}
       value={typed ?? (cents === null ? "" : (cents / 100).toFixed(2))}
       onChange={(event) => {
         setTyped(event.target.value);
@@ -270,6 +272,14 @@ export function CateringEditor({ context, document, editable, onChange, onError 
       )}
 
       <h4><T id="structured-editor.catering.custom-heading">Custom items · priced on their own, added on top</T></h4>
+      {/* FLOW-838: column headings over the custom item rows. */}
+      {catering.customItems.length > 0 && (
+        <div className="priced-row-custom priced-custom-columns">
+          <span><T id="structured-editor.catering.custom.column.item">Item</T></span>
+          <span><T id="structured-editor.catering.custom.column.details">Details</T></span>
+          <span><T id="structured-editor.catering.custom.column.price">Price</T></span>
+        </div>
+      )}
       <ol className="priced-list">
         {catering.customItems.map((item, index) => {
           const update = (change: Partial<typeof item>) => setCatering({ customItems: catering.customItems.map((one, at) => (at === index ? { ...one, ...change } : one)) });

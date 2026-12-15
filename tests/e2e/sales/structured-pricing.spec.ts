@@ -5,6 +5,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 import { insertItems } from "../../fixtures/inventory-tables";
+import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
 // FLOW-518 as the seeded Admin on the structured editor (New from template):
@@ -171,4 +172,72 @@ test("a custom item needs no price: it adds nothing to the Food total, and its N
   await form.getByLabel("Custom item price").fill("250");
   await form.getByRole("button", { name: "Add custom item" }).click();
   await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
+});
+
+// FLOW-838: a custom section line saves with a name alone (AC1); Add priced
+// line starts empty (AC4); custom items have the column headings Item,
+// Details and Price, and no price reads "No price" (AC5). The rows and their
+// headings stay uncrowded at 1280×800 with the page editor open.
+test("a custom section line needs no amount, and custom rows have column headings and say No price (FLOW-838 AC1, AC4, AC5)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await seed();
+  await storage(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
+
+  // AC5: a custom item with no price, under the Item, Details and Price headings.
+  const catering = page.getByRole("region", { name: "CATERING QUOTE" });
+  await catering.getByRole("combobox", { name: "Add item" }).fill("Late-night sliders");
+  await page.keyboard.press("ArrowDown");
+  await page.getByRole("listbox", { name: "Add item" }).getByRole("option", { name: /Create a custom item/ }).click();
+  const form = page.getByRole("form", { name: "Custom item" });
+  await form.getByLabel("Custom item notes").fill("Served at 10 PM");
+  await form.getByRole("button", { name: "Add custom item" }).click();
+  await expect(form).toBeHidden();
+  const headings = catering.locator(".priced-custom-columns span");
+  await expect(headings).toHaveText(["Item", "Details", "Price"]);
+  // Locked: the words "No price", the label still naming the item.
+  await expect(catering.getByLabel("Price of Late-night sliders")).toHaveText("No price");
+  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await expect(catering.getByLabel("Price of Late-night sliders")).toHaveValue("");
+  await expect(catering.getByLabel("Price of Late-night sliders")).toHaveAttribute("placeholder", "No price");
+
+  // AC4: Add priced line adds an empty row under the Item and Amount headings.
+  await page.getByRole("button", { name: "Add custom section" }).click();
+  await page.getByRole("textbox", { name: "Title of custom section 1" }).fill("Extras");
+  const section = page.locator("article.structured-custom");
+  await section.getByRole("button", { name: "Add priced line" }).click();
+  const name = section.getByRole("textbox", { name: "Priced line 1 name in Extras" });
+  const amount = section.getByRole("textbox", { name: "Priced line 1 amount in Extras" });
+  await expect(name).toHaveValue("");
+  await expect(amount).toHaveValue("");
+  await expect(amount).toHaveAttribute("placeholder", "No price");
+  await expect(section.locator(".structured-custom-columns span")).toHaveText(["Item", "Amount"]);
+  // AC1: a name alone; a second line left empty is dropped on save.
+  await name.fill("Valet attendants");
+  await section.getByRole("button", { name: "Add priced line" }).click();
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
+  const [saved] = await browserDb((db) => db.select({ document: s.proposalVersions.document }).from(s.proposalVersions).where(eq(s.proposalVersions.proposalId, gala.proposal)));
+  const document = saved.document as { customSections: { lines: { name: string; amountCents: number | null }[] }[]; catering: { customItems: { name: string; priceCents: number | null }[] } };
+  expect(document.customSections[0].lines.map((line) => [line.name, line.amountCents])).toEqual([["Valet attendants", null]]);
+  expect(document.catering.customItems.map((item) => [item.name, item.priceCents])).toEqual([["Late-night sliders", null]]);
+
+  // Reopened with the page editor open: the headings sit over their columns
+  // and the rows are uncrowded.
+  await page.goto(`/#/proposals/${gala.proposal}/edit`);
+  await expect(page.getByRole("region", { name: "CATERING QUOTE" }).locator(".priced-custom-columns")).toBeVisible();
+  await startEditing(page);
+  const reopened = page.getByRole("region", { name: "CATERING QUOTE" });
+  const row = reopened.locator("li.priced-row-custom");
+  await expect(row.getByLabel("Price of Late-night sliders")).toHaveText("No price");
+  const left = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!.x;
+  const columns = reopened.locator(".priced-custom-columns span");
+  expect(Math.abs(await left(columns.nth(0)) - await left(row.getByLabel("Custom item 1 name")))).toBeLessThanOrEqual(2);
+  expect(Math.abs(await left(columns.nth(1)) - await left(row.getByLabel("Custom item 1 notes")))).toBeLessThanOrEqual(2);
+  expect(Math.abs(await left(columns.nth(2)) - await left(row.getByLabel("Price of Late-night sliders")))).toBeLessThanOrEqual(2);
+  await expectNoCrowding(row);
+  const line = page.locator("article.structured-custom .structured-custom-line").filter({ has: page.getByRole("textbox", { name: "Priced line 1 name in Extras" }) });
+  await expect(line.getByRole("textbox", { name: "Priced line 1 name in Extras" })).toHaveValue("Valet attendants");
+  await expectNoCrowding(line);
 });
