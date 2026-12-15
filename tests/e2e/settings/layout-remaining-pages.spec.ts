@@ -80,11 +80,12 @@ for (const entry of [
       await expect(page.locator(selector)).toHaveCSS("grid-column-end", "span 1");
     }
     if (entry.path === "task") {
-      // The Notes card's own Edit still saves (there is no checklist).
+      // The header's Edit still saves the Notes card (there is no checklist).
+      const taskHeader = page.locator('[data-page-header="tasks.detail"]');
       const notes = page.locator('[data-block-id="notes"]');
-      await notes.getByRole("button", { name: "Edit", exact: true }).click();
+      await taskHeader.getByRole("button", { name: "Edit", exact: true }).click();
       await notes.getByLabel("Task notes").fill("Check sample crate");
-      await notes.getByRole("button", { name: "Save", exact: true }).click();
+      await taskHeader.getByRole("button", { name: "Save changes", exact: true }).click();
       await expect(notes.getByText("Check sample crate", { exact: true })).toBeVisible();
     }
   });

@@ -115,15 +115,15 @@ test("task list opens the task from its title, which is renamed on the Task deta
   await row.getByRole("link", { name: "Pack crates" }).click();
   await expect(page).toHaveURL(/#\/tasks\/[0-9a-f-]{36}$/);
   await expect(page.locator("tbody tr input.table-edit-input")).toHaveCount(0);
-  // Rename it on the Task details page (the Details card's
-  // Edit); the list shows the new title.
-  const details = page.locator('[data-block-id="details"]');
-  await details.getByRole("button", { name: "Edit", exact: true }).click();
-  await details.getByRole("textbox", { name: "Task title", exact: true }).fill("Pack checked crates");
+  // Rename it on the Task details page (the header's Edit turns the
+  // title into an input); the list shows the new title.
+  const header = page.locator('[data-page-header="tasks.detail"]');
+  await header.getByRole("button", { name: "Edit", exact: true }).click();
+  await header.getByRole("textbox", { name: "Task title", exact: true }).fill("Pack checked crates");
   const saved = page.waitForResponse((response) =>
     response.url().includes("/api/tasks/") && response.request().method() === "PATCH",
   );
-  await details.getByRole("button", { name: "Save", exact: true }).click();
+  await header.getByRole("button", { name: "Save changes", exact: true }).click();
   expect((await saved).ok()).toBeTruthy();
   await expect(page.getByRole("heading", { name: "Pack checked crates", level: 1 })).toBeVisible();
   await page.goto("/#/tasks/all");
