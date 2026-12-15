@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
@@ -45,7 +45,9 @@ async function seedInfluencers() {
   });
 }
 const influencerRow = async (id = sunnyId) => (await browserDb((db) => db.select().from(s.influencers).where(eq(s.influencers.id, id))))[0];
-const channelRows = () => browserDb((db) => db.select().from(s.influencerChannels).where(eq(s.influencerChannels.influencerId, sunnyId)));
+// The influencer's live channels (a save archives the old rows and writes the new set).
+const channelRows = () => browserDb((db) => db.select().from(s.influencerChannels)
+  .where(and(eq(s.influencerChannels.influencerId, sunnyId), isNull(s.influencerChannels.archivedAt))));
 // Counts the influencer's PATCHes from here on.
 const influencerWrites = (page: Page) => {
   const writes: string[] = [];
@@ -122,8 +124,9 @@ test("Edit turns the profile fields and channels into inputs on the page; a new 
   await saveRecord(page, pageKey);
   expect(writes).toHaveLength(1);
   await expect.poll(async () => (await influencerRow()).bio).toBe("Street food and night markets.");
+  // Handles are stored bare, without the typed "@".
   expect((await channelRows()).map((row) => [row.platform, row.handle, row.followers]).sort()).toEqual([
-    ["instagram", "sunny.eats", 48_200], ["tiktok", "sunny.eats", 12_000], ["youtube", "@sunny.tv", 900],
+    ["instagram", "sunny.eats", 48_200], ["tiktok", "sunny.eats", 12_000], ["youtube", "sunny.tv", 900],
   ].sort());
   await expect(page.getByRole("list", { name: "Channels" }).getByRole("listitem")).toHaveCount(3);
   await expect(block(page, "profile")).toContainText("Street food and night markets.");

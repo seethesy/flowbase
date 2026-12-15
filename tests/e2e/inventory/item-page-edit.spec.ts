@@ -71,7 +71,9 @@ test("Edit shows Item facts and the kind's details at once, with Cancel and Save
   await facts.getByRole("textbox", { name: "Code", exact: true }).fill("CH-831");
   await facts.getByLabel("Dimensions", { exact: true }).fill("18 × 18 × 36 inches");
   await saveRecord(page, pageKey);
-  await expect(facts).toContainText("CH-831");
+  // Read, the code shows under the item's type At a glance; Item facts keeps the dimensions.
+  await expect(block(page, "at-a-glance")).toContainText("CH-831");
+  await expect(facts).toContainText("18 × 18 × 36 inches");
   const row = await masterRow(chairs().id);
   expect(row.code).toBe("CH-831");
   expect(row.name).toBe("Chiavari Chair");
