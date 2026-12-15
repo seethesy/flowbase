@@ -84,3 +84,8 @@
      the row may shrink to the screen and wrap. */
   .event-page-heading .fixed-page-header .page-header-right { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; padding-top: 0; }
 }
+
+/* FLOW-848: a card the Cards menu lists greyed (it can't show on this event
+   now), with why under its name. The list is in a portal. */
+.event-cards-menu__unavailable { display: inline-flex; flex-direction: column; gap: 2px; }
+.event-cards-menu__unavailable > small { color: var(--muted); font-size: 11px; white-space: normal; }

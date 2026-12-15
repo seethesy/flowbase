@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "The Influencers card shows only on marketing events and events with someone tagged, with one tidy row per person; turn it on for any event under More › Cards.", "area": "Events", "keys": ["FLOW-848"] },
+  { "kind": "Improved", "text": "More › Cards on an event lists Canva designs under Marketing, greyed until a design is tagged with the event.", "area": "Events", "keys": ["FLOW-848"] }
+]

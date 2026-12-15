@@ -61,7 +61,7 @@ Emails people write again and again, with fill-in fields (`shared/email-template
 
 ## Settings › Events › Event cards (FLOW-483)
 
-The Admin's default for which cards an event page shows (`src/features/settings/event-cards-settings.tsx`), by section: Lead, Event, Sales, Food & drinks, Inventory, Pull lists, Operations, Files & history (`eventCards` in `shared/event-cards.ts`; Event details is always shown and isn't listed). It is the `hiddenEventCards` field of the `defaults` settings document (default: Drinks, Bar Pull List and Misc Pull List hidden); Save merges onto the latest saved defaults. An event's own choice, made in the event's Cards menu, wins over it.
+The Admin's default for which cards an event page shows (`src/features/settings/event-cards-settings.tsx`), by section: Lead, Event, Sales, Food & drinks, Inventory, Pull lists, Operations, Files & history (`eventCards` in `shared/event-cards.ts`; Event details is always shown and isn't listed). It is the `hiddenEventCards` field of the `defaults` settings document (default: Drinks, Bar Pull List and Misc Pull List hidden); Save merges onto the latest saved defaults. An event's own choice, made in the event's Cards menu, wins over it. Cards that follow the event instead say so under their name: Poster "Shown on marketing events", Influencers "Shown on marketing events and events with someone tagged" (`cardRules`).
 
 ## Settings › Connections (FLOW-627)
 

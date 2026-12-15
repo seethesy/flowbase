@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
-import { T, useCopy } from "../../app/copy";
+import { ExternalLink, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, EmptyState, ErrorText, FormDrawer, FormField, LoadingSkeleton, RecordBubble, Section } from "../../components/shared";
+import { Button, ErrorText, FormDrawer, FormField, LoadingSkeleton, RecordBubble, Section } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { formatBusinessDate } from "../../../shared/time";
@@ -50,38 +50,50 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
       setError((cause as Error).message);
     }
   };
+  // FLOW-848: one row per person (bubble, largest channel, posts) with
+  // Add post, Edit and Remove in its ⋯ menu; the note and posts sit under it.
+  const act = (tag: EventInfluencer, choice: string) => {
+    if (choice === "add-post") setPosting(tag);
+    if (choice === "edit") setEditing(tag);
+    if (choice === "remove") void run(() => eventInfluencersApi.remove(eventId, tag.id));
+  };
   return (
     <Section title={<T id="event-influencers.title">Influencers</T>}
-      action={writer && <Button variant="outline" onClick={() => setAdding(true)}><Plus aria-hidden size={16} /> <T id="event-influencers.tag">Tag influencer</T></Button>}>
+      action={writer && <Button variant="outline" className="event-influencers-tag" onClick={() => setAdding(true)}><Plus aria-hidden size={16} /> <T id="event-influencers.tag">Tag influencer</T></Button>}>
       <ErrorText message={tags.error || error} />
       {!tags.data ? (!tags.error && <LoadingSkeleton compact />)
-        : !tags.data.length ? <EmptyState title={<T id="event-influencers.empty">No influencers tagged</T>}
-          description={writer ? <T id="event-influencers.empty-hint">Tag who posted about, attended or hosted this event.</T> : null} />
+        // FLOW-848: an empty card is one quiet line, so it stays short.
+        : !tags.data.length ? <p className="muted event-influencers__empty"><T id="event-influencers.empty">No influencers tagged</T></p>
         : (
           <ul className="event-influencers" aria-label="Influencers">
             {tags.data.map((tag) => (
               <li key={tag.id} className="event-influencer">
-                <div className="event-influencer__head">
-                  <RecordBubble kind="influencer" id={tag.influencerId}>{tag.name}</RecordBubble>
-                  {tag.largest && (
-                    <span className="channel-chip" title={influencerPlatformLabels[tag.largest.platform]}>
-                      <PlatformIcon platform={tag.largest.platform} /> {handleLabel(tag.largest.handle)}
-                      {tag.largest.followers !== null && <small>{formatFollowers(tag.largest.followers)}</small>}
-                    </span>
+                <div className="event-influencer__row">
+                  <span className="event-influencer__who">
+                    <RecordBubble kind="influencer" id={tag.influencerId}>{tag.name}</RecordBubble>
+                    {tag.largest && (
+                      <span className="channel-chip" title={influencerPlatformLabels[tag.largest.platform]}>
+                        <PlatformIcon platform={tag.largest.platform} /> {handleLabel(tag.largest.handle)}
+                        {tag.largest.followers !== null && <small>{formatFollowers(tag.largest.followers)}</small>}
+                      </span>
+                    )}
+                    <small className="event-influencer__count">
+                      <Plural id="event-influencers.post-count" count={tag.posts.length} one="{count} post" other="{count} posts" />
+                    </small>
+                  </span>
+                  {writer && (
+                    <Dropdown variant="filter" className="event-influencer__menu" aria-label={`More for ${tag.name}`} value=""
+                      summary={<MoreHorizontal size={16} aria-hidden="true" />}
+                      options={[
+                        { value: "add-post", label: <T id="event-influencers.add-post">Add post</T>, text: "Add post" },
+                        { value: "edit", label: <T id="event-influencers.edit">Edit</T>, text: "Edit" },
+                        { value: "remove", label: <T id="event-influencers.remove">Remove</T>, text: "Remove", danger: true },
+                      ]}
+                      onValueChange={(choice) => act(tag, choice)} />
                   )}
-                  {tag.roles.map((role) => <span key={role} className="badge neutral">{influencerRoleLabels[role]}</span>)}
                 </div>
                 {tag.note && <p className="event-influencer__note">{tag.note}</p>}
                 <PostList tag={tag} writer={writer} onRemove={(post) => run(() => eventInfluencersApi.removePost(eventId, tag.id, post.id))} />
-                {writer && (
-                  <div className="event-influencer__actions">
-                    <Button variant="ghost" onClick={() => setPosting(tag)}><Plus size={14} aria-hidden /><T id="event-influencers.add-post">Add post</T></Button>
-                    <Button variant="ghost" aria-label={`Edit ${tag.name}`} onClick={() => setEditing(tag)}><Pencil size={14} aria-hidden /><T id="event-influencers.edit">Edit</T></Button>
-                    <Button variant="destructive-ghost" aria-label={`Remove ${tag.name}`} onClick={() => void run(() => eventInfluencersApi.remove(eventId, tag.id))}>
-                      <Trash2 size={14} aria-hidden /><T id="event-influencers.remove">Remove</T>
-                    </Button>
-                  </div>
-                )}
               </li>
             ))}
           </ul>

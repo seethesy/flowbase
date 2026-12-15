@@ -698,7 +698,10 @@ export function EventDetail() {
     </ul>
   );
   const editErrors = editError && draft && (!draft.title.trim() || !draft.date || !draft.startTime);
-  const counts = cards.data ? cardCounts(cards.data, visibleIds) : null;
+  // FLOW-848: Canva designs is listed in Cards even on an event with no design
+  // tagged, greyed: it shows only once one is.
+  const unavailableCards = can("marketing.read") && designs.data && !designs.data.length ? ["canva-designs"] : [];
+  const counts = cards.data ? cardCounts(cards.data, visibleIds, unavailableCards) : null;
   const showCards = Boolean(cards.data?.canEdit && counts?.cards.length);
   const canArchive = canEdit && can("events.write");
   const archive = async (archived: boolean) => {
@@ -754,8 +757,8 @@ export function EventDetail() {
             // FLOW-807: draft an email to the client from a template.
             !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
               text: "Email", onSelect: () => setEmailing(true) },
-            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.cards.length}`,
-              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.cards.length }}>{"Cards · {shown} of {total}"}</T>,
+            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,
+              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.available.length }}>{"Cards · {shown} of {total}"}</T>,
               onSelect: () => setCardsOpen(true) },
             // FLOW-667: Archive (Restore once archived).
             canArchive && (e.archivedAt
@@ -763,7 +766,7 @@ export function EventDetail() {
               : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
           ]}
           moreExtra={<>
-            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds}
+            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
               onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
             {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
           </>}
@@ -794,8 +797,10 @@ export function EventDetail() {
         {/* FLOW-790: the poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
         {<Block id="poster" name="Poster" h={4}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>}
         {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={4}><CanvaDesignsCard eventId={e.id} /></Block>}
-        {/* FLOW-784: who was tagged on this event; Marketing readers see it, writers tag. */}
-        {can("marketing.read") && <Block id="influencers" name="Influencers" h={6}><EventInfluencersCard eventId={e.id} /></Block>}
+        {/* FLOW-784: who was tagged on this event; Marketing readers see it, writers tag.
+            FLOW-848: shown on marketing events and events with someone tagged
+            unless the event's Cards say otherwise (hiddenCardsOf). */}
+        {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
         {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section)).flatMap((section) => section === "details"
           ? detailBlocks.map((block) => (
             <Block key={block.id} id={block.id} name={block.name} h={block.h}>

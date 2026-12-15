@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Section } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { eventCardGroups, eventCards } from "../../../shared/event-cards";
 import { settingsApi, useBusinessSettings } from "../../services/settings";
 import { SaveMessages, useSaveState } from "./tabs/common";
+
+// FLOW-848: the cards that follow the event when it has no choice of its own
+// (hiddenCardsOf, worker/records/events/event-cards.ts) say which events show them.
+const cardRules: Record<string, ReactNode> = {
+  poster: <T id="settings.event-cards.rule.poster">Shown on marketing events</T>,
+  influencers: <T id="settings.event-cards.rule.influencers">Shown on marketing events and events with someone tagged</T>,
+};
 
 // FLOW-483: Settings › Records › Event cards (Admin). Which cards a new event
 // shows, by section. An event's own choice (its Cards menu) wins over these.
@@ -51,6 +58,7 @@ export function EventCardsSettingsCard() {
                   onChange={(e) => toggle(card.id, e.target.checked)}
                 />
                 {card.name}
+                {cardRules[card.id] && <small className="settings-event-cards__rule">{cardRules[card.id]}</small>}
               </label>
             ))}
           </fieldset>

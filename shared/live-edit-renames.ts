@@ -137,6 +137,8 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // FLOW-848: the event's empty Influencers card is one line, with no hint.
+      "event-influencers.empty-hint",
       // FLOW-794: the single Salesperson dropdown and its wording are the
       // Salespeople picker now.
       "events.salesperson.choose",
