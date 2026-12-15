@@ -73,7 +73,6 @@
     "associated-items.per-stock-unit": [],
     "associated-items.pick-item": [],
     "associated-items.remove": [],
-    "associated-items.save": [],
     "associated-items.subitem": [],
     "associated-items.title": [],
     "attachments.attachments.add-files": [],
@@ -225,10 +224,9 @@
     "beo-page.glance.was-at-approval": [
       "count"
     ],
-    "beo-page.header.open-proposal": [],
+    "beo-page.header.edit": [],
     "beo-page.more.download-pdf": [],
     "beo-page.more.download-word": [],
-    "beo-page.more.more": [],
     "beo-page.title": [
       "event"
     ],
@@ -358,6 +356,8 @@
     "calendar.week-card.this-week": [],
     "calendar.week-card.time": [],
     "canva-designs.add": [],
+    "canva-designs.chip.all": [],
+    "canva-designs.chips": [],
     "canva-designs.empty": [],
     "canva-designs.form.add-title": [],
     "canva-designs.form.cancel": [],
@@ -520,6 +520,7 @@
     "content.filter.count.other": [
       "count"
     ],
+    "content.filter.new": [],
     "content.filter.posted": [],
     "content.filter.ready": [],
     "content.lightbox.delete": [],
@@ -973,7 +974,6 @@
     "event-influencers.edit": [],
     "event-influencers.edit-title": [],
     "event-influencers.empty": [],
-    "event-influencers.empty-hint": [],
     "event-influencers.form-description": [],
     "event-influencers.influencer": [],
     "event-influencers.influencer-required": [],
@@ -986,6 +986,12 @@
     "event-influencers.platform": [],
     "event-influencers.post": [
       "platform"
+    ],
+    "event-influencers.post-count.one": [
+      "count"
+    ],
+    "event-influencers.post-count.other": [
+      "count"
     ],
     "event-influencers.post-description": [],
     "event-influencers.post-link": [],
@@ -1193,10 +1199,10 @@
     ],
     "event-preparation.event-pull-list-section.needs-a-check": [],
     "event-preparation.event-pull-list-section.no-lines-match": [],
-    "event-preparation.event-pull-list-section.no-pull-list-yet": [],
-    "event-preparation.event-pull-list-section.no-pull-list-yet-hint": [],
     "event-preparation.event-pull-list-section.nobody": [],
     "event-preparation.event-pull-list-section.nothing-to-pull": [],
+    "event-preparation.event-pull-list-section.nothing-to-pull-yet": [],
+    "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint": [],
     "event-preparation.event-pull-list-section.print": [],
     "event-preparation.event-pull-list-section.pull-date": [
       "date"
@@ -1304,7 +1310,6 @@
       "proposalStageLabels"
     ],
     "event-proposals.proposal-drawer.current": [],
-    "event-proposals.proposal-drawer.edit-document": [],
     "event-proposals.proposal-drawer.i-confirm-the-pdf-shows": [],
     "event-proposals.proposal-drawer.lost": [
       "lostReason"
@@ -1485,6 +1490,7 @@
     "events.docs.payment": [],
     "events.docs.proposal": [],
     "events.docs.title": [],
+    "events.event-cards-menu.canva-designs-hint": [],
     "events.event-cards-menu.deselect-all": [],
     "events.event-cards-menu.select-all": [],
     "events.event-cards-menu.summary": [
@@ -1510,7 +1516,6 @@
       "count"
     ],
     "events.event-detail.internal-event": [],
-    "events.event-detail.more": [],
     "events.event-detail.no-access": [],
     "events.event-detail.no-client": [],
     "events.event-detail.no-date-yet": [],
@@ -1606,7 +1611,7 @@
     "events.new-event.title-missing": [],
     "events.new-event.venue.placeholder": [],
     "events.operations.back": [],
-    "events.operations.edit-lead": [],
+    "events.operations.edit": [],
     "events.operations.lead": [],
     "events.operations.lead-summary": [],
     "events.operations.no-access": [],
@@ -1626,7 +1631,6 @@
     "events.quick-client.add-anyway": [],
     "events.quick-client.add-client": [],
     "events.quick-client.cancel": [],
-    "events.quick-client.create-client": [],
     "events.quick-client.email.placeholder": [],
     "events.quick-client.name.placeholder": [],
     "events.quick-client.new-client": [],
@@ -1687,7 +1691,6 @@
     ],
     "heading-overview.notes.save": [],
     "heading-overview.notes.saved": [],
-    "heading-overview.notes.title": [],
     "heading-overview.recent-documents.empty": [],
     "heading-overview.recent-documents.title": [],
     "heading-overview.recent-documents.view-all": [],
@@ -1980,10 +1983,7 @@
     "influencer-form.bio": [],
     "influencer-form.cancel": [],
     "influencer-form.channels": [],
-    "influencer-form.contact": [],
-    "influencer-form.contact-hidden": [],
     "influencer-form.description": [],
-    "influencer-form.edit": [],
     "influencer-form.email": [],
     "influencer-form.favorite": [],
     "influencer-form.followers": [],
@@ -2009,16 +2009,25 @@
     ],
     "influencer-page.archive-title": [],
     "influencer-page.archived": [],
-    "influencer-page.edit": [],
     "influencer-page.email": [],
     "influencer-page.events": [],
     "influencer-page.events-count": [],
     "influencer-page.events-label": [],
     "influencer-page.events.from": [],
     "influencer-page.events.to": [],
-    "influencer-page.eyebrow": [],
     "influencer-page.facts": [],
     "influencer-page.followers": [],
+    "influencer-page.glance.area": [],
+    "influencer-page.glance.channels.one": [
+      "count"
+    ],
+    "influencer-page.glance.channels.other": [
+      "count"
+    ],
+    "influencer-page.glance.events": [],
+    "influencer-page.glance.followers": [],
+    "influencer-page.glance.last-post": [],
+    "influencer-page.glance.niche": [],
     "influencer-page.hidden": [],
     "influencer-page.last": [],
     "influencer-page.no-access": [],
@@ -2321,7 +2330,7 @@
     "inventory-order.order-tab.approvals": [],
     "inventory-order.reorder.add-to-order-list": [],
     "inventory-order.reorder.added": [],
-    "inventory-order.reorder.added-here": [],
+    "inventory-order.reorder.added-unsaved": [],
     "inventory-order.reorder.bar-inventory": [],
     "inventory-order.reorder.everything-is-above-par": [],
     "inventory-order.reorder.inventory": [],
@@ -2455,6 +2464,7 @@
     "invoices.adjustments": [],
     "invoices.all-statuses": [],
     "invoices.amount": [],
+    "invoices.back": [],
     "invoices.cancel": [],
     "invoices.client": [],
     "invoices.date": [],
@@ -2483,10 +2493,7 @@
       "count"
     ],
     "invoices.glance.not-sent": [],
-    "invoices.glance.sent-on": [
-      "date"
-    ],
-    "invoices.glance.status": [],
+    "invoices.glance.sent": [],
     "invoices.glance.today": [],
     "invoices.glance.total": [],
     "invoices.history": [],
@@ -2543,6 +2550,10 @@
     "kitchen-event-menu.menu.dietary": [],
     "kitchen-event-menu.menu.dish": [],
     "kitchen-event-menu.menu.display": [],
+    "kitchen-event-menu.menu.kitchen-note": [
+      "group"
+    ],
+    "kitchen-event-menu.menu.kitchen-note-menu": [],
     "kitchen-event-menu.menu.no-dishes": [],
     "kitchen-event-menu.menu.notes": [],
     "kitchen-event-menu.menu.open-recipe": [],
@@ -2769,6 +2780,12 @@
     "marketing-area.seo.title": [],
     "marketing-area.socials.title": [],
     "marketing-area.website.title": [],
+    "marketing-events.card.guests.one": [
+      "count"
+    ],
+    "marketing-events.card.guests.other": [
+      "count"
+    ],
     "marketing-events.count": [
       "count"
     ],
@@ -2821,6 +2838,28 @@
     "marketing-orders.view.close": [],
     "marketing-orders.view.event": [],
     "marketing-orders.view.picked-up": [],
+    "marketing-overview.content.count.one": [
+      "count"
+    ],
+    "marketing-overview.content.count.other": [
+      "count"
+    ],
+    "marketing-overview.content.empty": [],
+    "marketing-overview.content.open": [],
+    "marketing-overview.content.title": [],
+    "marketing-overview.events.all": [],
+    "marketing-overview.events.empty": [],
+    "marketing-overview.events.title": [],
+    "marketing-overview.orders.all": [],
+    "marketing-overview.orders.empty": [],
+    "marketing-overview.orders.needed": [
+      "date"
+    ],
+    "marketing-overview.orders.no-date": [],
+    "marketing-overview.orders.title": [],
+    "marketing-overview.tagged.all": [],
+    "marketing-overview.tagged.empty": [],
+    "marketing-overview.tagged.title": [],
     "marketing-partners.add": [],
     "marketing-partners.count": [
       "count"
@@ -2844,6 +2883,11 @@
     "marketing-socials.empty": [],
     "marketing-socials.link.placeholder": [],
     "marketing-socials.title": [],
+    "marketing-tab-links.designs": [
+      "count"
+    ],
+    "marketing-tab-links.notes": [],
+    "marketing-tab-links.notes.has-text": [],
     "marketing.influencers.add": [],
     "marketing.influencers.count": [
       "count"
@@ -2852,6 +2896,10 @@
     "marketing.influencers.empty.title": [],
     "marketing.influencers.favorites-only": [],
     "marketing.influencers.followers.any": [],
+    "marketing.influencers.followers.title": [
+      "count",
+      "platform"
+    ],
     "marketing.influencers.hidden": [],
     "marketing.influencers.label": [],
     "marketing.influencers.new-social-lead": [],
@@ -2964,36 +3012,49 @@
     "nav.client": [],
     "nav.client-recipe-book": [],
     "nav.collector-health": [],
+    "nav.company": [],
+    "nav.connections": [],
     "nav.content": [],
     "nav.contracts": [],
     "nav.dashboard": [],
+    "nav.document": [],
     "nav.documents": [],
+    "nav.edit": [],
     "nav.employee-profile": [],
     "nav.event": [],
+    "nav.event-menu": [],
     "nav.events": [],
     "nav.guide": [],
     "nav.help-resources": [],
+    "nav.history": [],
     "nav.import": [],
     "nav.import-beos": [],
     "nav.import-proposals": [],
     "nav.import-record": [],
     "nav.imports": [],
+    "nav.influencer": [],
     "nav.influencers": [],
     "nav.ingredients": [],
     "nav.inventory": [],
+    "nav.invoice": [],
     "nav.invoices": [],
     "nav.item": [],
     "nav.kitchen": [],
     "nav.lead": [],
     "nav.lead-dashboard": [],
     "nav.leads": [],
+    "nav.lists": [],
     "nav.manage-guides": [],
     "nav.marketing": [],
     "nav.menus": [],
     "nav.messages": [],
+    "nav.my-settings": [],
+    "nav.navigation": [],
     "nav.network": [],
+    "nav.new-guide": [],
     "nav.new-sop": [],
     "nav.not-available": [],
+    "nav.note": [],
     "nav.notes": [],
     "nav.operations": [],
     "nav.order": [],
@@ -3009,6 +3070,7 @@
     "nav.pipeline": [],
     "nav.pricing": [],
     "nav.production": [],
+    "nav.proposal": [],
     "nav.proposals": [],
     "nav.recipe": [],
     "nav.recipes": [],
@@ -3019,6 +3081,7 @@
     "nav.socials": [],
     "nav.sop": [],
     "nav.sops": [],
+    "nav.staff": [],
     "nav.staff-directory": [],
     "nav.staff-member": [],
     "nav.staffing": [],
@@ -3192,7 +3255,7 @@
     "operations.operations-page.failed-ingest-receipts": [],
     "operations.operations-page.ingest": [],
     "operations.operations-page.none": [],
-    "order-lists.add-items.description": [],
+    "order-lists.add-items.description-unsaved": [],
     "order-lists.add-items.title": [],
     "order-lists.approval.draft": [],
     "order-lists.approval.open-approvals": [],
@@ -3244,8 +3307,8 @@
     "order-lists.order-list-detail.print-list": [],
     "order-lists.order-list-detail.purchase-qty": [],
     "order-lists.order-list-detail.remove": [],
-    "order-lists.order-list-detail.save-edits": [],
     "order-lists.order-list-detail.submit-for-approval": [],
+    "order-lists.order-list-detail.vendor": [],
     "order-lists.order-lists.build-a-shopping-list-from": [],
     "order-lists.order-lists.build-list": [],
     "order-lists.order-lists.from": [],
@@ -3280,6 +3343,10 @@
     "order-lists.record-order-form.order-total": [],
     "order-lists.record-order-form.portal-order-number": [],
     "order-lists.record-order-form.record-the-portal-order": [],
+    "order-lists.submit-unsaved.body": [],
+    "order-lists.submit-unsaved.keep-editing": [],
+    "order-lists.submit-unsaved.save-and-submit": [],
+    "order-lists.submit-unsaved.title": [],
     "order-lists.vendor-order-panel.approved": [
       "approvedQuantity"
     ],
@@ -3450,7 +3517,6 @@
     "proposal-editor.word.read-only": [],
     "proposal-more.approve": [],
     "proposal-more.awaiting-approval": [],
-    "proposal-more.more": [],
     "proposal-more.request-approval": [],
     "proposal-more.review.description": [],
     "proposal-more.review.title": [],
@@ -3501,7 +3567,7 @@
     "proposal-page.glance.version": [
       "number"
     ],
-    "proposal-page.header.open-beo": [],
+    "proposal-page.header.edit": [],
     "proposal-page.header.print": [],
     "proposal-page.lines.actions": [],
     "proposal-page.lines.add": [],
@@ -3748,10 +3814,10 @@
     "recipes.recipe-detail.archive": [],
     "recipes.recipe-detail.archive-this-recipe": [],
     "recipes.recipe-detail.archived": [],
+    "recipes.recipe-detail.beo-note": [],
     "recipes.recipe-detail.category": [],
     "recipes.recipe-detail.description": [],
     "recipes.recipe-detail.dish": [],
-    "recipes.recipe-detail.edit": [],
     "recipes.recipe-detail.finish": [],
     "recipes.recipe-detail.kitchen-card": [],
     "recipes.recipe-detail.method": [],
@@ -3778,12 +3844,13 @@
     "recipes.recipe-form.allergens-and-dietary-tags": [],
     "recipes.recipe-form.also-listed-under": [],
     "recipes.recipe-form.also-listed-under-hint": [],
+    "recipes.recipe-form.beo-note": [],
+    "recipes.recipe-form.beo-note-hint": [],
     "recipes.recipe-form.cancel": [],
     "recipes.recipe-form.category": [],
     "recipes.recipe-form.description": [],
     "recipes.recipe-form.e-g-6-oz": [],
     "recipes.recipe-form.e-g-garnish-with-microgreens": [],
-    "recipes.recipe-form.edit-recipe": [],
     "recipes.recipe-form.empty-for-as-needed": [],
     "recipes.recipe-form.entered-cost": [],
     "recipes.recipe-form.finishing-note": [],
@@ -4233,6 +4300,8 @@
     "settings.drink-packages.title": [],
     "settings.drink-packages.type": [],
     "settings.event-cards.hint": [],
+    "settings.event-cards.rule.influencers": [],
+    "settings.event-cards.rule.poster": [],
     "settings.event-cards.save": [],
     "settings.event-cards.title": [],
     "settings.events.title": [],
@@ -4451,7 +4520,10 @@
     "shared.people-picker.no-account": [],
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
+    "shared.record-edit.editing": [],
     "shared.record-edit.save": [],
+    "shared.record-edit.save-changes": [],
+    "shared.record-header.more": [],
     "shared.row-delete.confirm": [],
     "shared.row-delete.label": [
       "name"
@@ -4509,17 +4581,11 @@
     "sops.glance.version": [
       "version"
     ],
-    "sops.sop-detail.cancel": [],
     "sops.sop-detail.category": [],
     "sops.sop-detail.edit-history": [],
-    "sops.sop-detail.edit-sop": [],
     "sops.sop-detail.new-sop": [],
     "sops.sop-detail.procedure": [],
-    "sops.sop-detail.save-sop": [],
-    "sops.sop-detail.saving": [],
-    "sops.sop-detail.sop": [],
     "sops.sop-detail.sop-library": [],
-    "sops.sop-detail.title": [],
     "sops.sop-detail.unknown-editor": [],
     "sops.sop-detail.version-2": [
       "version"
@@ -4556,7 +4622,6 @@
     "staff.more.invite-sent": [],
     "staff.more.resend-invite": [],
     "staff.more.sign-in-link-sent": [],
-    "staff.more.title": [],
     "staff.proposal-bio.bio": [],
     "staff.proposal-bio.hint": [],
     "staff.proposal-bio.live": [],
@@ -4720,6 +4785,8 @@
     "stock-counts.start-count.start-stock-count": [],
     "stock-counts.start-count.which-locations": [],
     "structured-beo.approval.title": [],
+    "structured-beo.chip.setup": [],
+    "structured-beo.chip.summary": [],
     "structured-beo.drinks.add-line": [],
     "structured-beo.drinks.none": [],
     "structured-beo.head.built-from": [
@@ -4755,12 +4822,31 @@
     "structured-beo.menu.for-guests": [
       "guests"
     ],
+    "structured-beo.menu.kitchen-note": [
+      "group"
+    ],
+    "structured-beo.menu.kitchen-note-menu": [],
     "structured-beo.menu.none": [],
     "structured-beo.menu.other": [],
+    "structured-beo.note.add": [],
+    "structured-beo.note.edit": [
+      "name"
+    ],
+    "structured-beo.note.use-recipe": [],
     "structured-beo.part.from-proposal": [],
     "structured-beo.part.overridden": [],
     "structured-beo.part.override": [],
     "structured-beo.part.use-proposal": [],
+    "structured-beo.phone.custom-items": [],
+    "structured-beo.phone.draft": [],
+    "structured-beo.phone.label": [],
+    "structured-beo.phone.save": [],
+    "structured-beo.phone.staff-end": [
+      "count",
+      "hours"
+    ],
+    "structured-beo.phone.staff-hours": [],
+    "structured-beo.phone.unsaved": [],
     "structured-beo.preview.back": [],
     "structured-beo.preview.note": [],
     "structured-beo.proposal-changed.keeps": [],
@@ -4775,6 +4861,7 @@
     "structured-beo.rail.overridden": [],
     "structured-beo.review.apply": [],
     "structured-beo.review.cancel": [],
+    "structured-beo.review.dropped-notes": [],
     "structured-beo.review.keeps": [],
     "structured-beo.review.kept": [],
     "structured-beo.review.title": [
@@ -4782,7 +4869,6 @@
     ],
     "structured-beo.section.custom": [],
     "structured-beo.section.drinks": [],
-    "structured-beo.section.kitchen": [],
     "structured-beo.section.menu": [],
     "structured-beo.section.photos": [],
     "structured-beo.section.setup": [],
@@ -4793,6 +4879,19 @@
     "structured-beo.setup.details": [],
     "structured-beo.setup.item": [],
     "structured-beo.setup.qty": [],
+    "structured-beo.sheet.from-proposal": [
+      "group"
+    ],
+    "structured-beo.sheet.from-recipe": [],
+    "structured-beo.sheet.name": [],
+    "structured-beo.sheet.note": [],
+    "structured-beo.sheet.note-kitchen": [],
+    "structured-beo.sheet.note-team": [],
+    "structured-beo.sheet.overridden": [
+      "group"
+    ],
+    "structured-beo.sheet.prints": [],
+    "structured-beo.sheet.remove": [],
     "structured-beo.staff.add": [],
     "structured-beo.staff.count": [],
     "structured-beo.staff.hours": [],
@@ -4802,6 +4901,7 @@
     "structured-beo.summary.transportation": [],
     "structured-beo.tag.custom": [],
     "structured-beo.tag.field": [],
+    "structured-beo.tag.locked": [],
     "structured-beo.tag.photos": [],
     "structured-beo.timeline.actions": [],
     "structured-beo.timeline.add": [],
@@ -4824,6 +4924,10 @@
     "structured-editor.catering.custom-items": [],
     "structured-editor.catering.custom.add": [],
     "structured-editor.catering.custom.cancel": [],
+    "structured-editor.catering.custom.chip": [],
+    "structured-editor.catering.custom.column.details": [],
+    "structured-editor.catering.custom.column.item": [],
+    "structured-editor.catering.custom.column.price": [],
     "structured-editor.catering.custom.details": [],
     "structured-editor.catering.custom.name": [],
     "structured-editor.catering.custom.price": [],
@@ -4832,10 +4936,19 @@
     ],
     "structured-editor.catering.menu-items": [],
     "structured-editor.catering.no-menu": [],
+    "structured-editor.catering.per-guest": [],
     "structured-editor.catering.search.placeholder": [],
     "structured-editor.catering.total": [],
+    "structured-editor.chips.catering": [],
+    "structured-editor.chips.details": [],
+    "structured-editor.chips.drinks": [],
+    "structured-editor.chips.rentals": [],
+    "structured-editor.chips.staffing": [],
+    "structured-editor.chips.team": [],
     "structured-editor.custom.add": [],
     "structured-editor.custom.add-line": [],
+    "structured-editor.custom.column.amount": [],
+    "structured-editor.custom.column.item": [],
     "structured-editor.drinks.create-custom": [],
     "structured-editor.drinks.custom-label": [],
     "structured-editor.drinks.custom-title": [],
@@ -4862,13 +4975,16 @@
     "structured-editor.fields.date": [],
     "structured-editor.fields.duration": [],
     "structured-editor.fields.email": [],
+    "structured-editor.fields.ends": [],
     "structured-editor.fields.event-title": [],
     "structured-editor.fields.event-type": [],
     "structured-editor.fields.from-contact": [],
     "structured-editor.fields.guests": [],
     "structured-editor.fields.location": [],
     "structured-editor.fields.phone": [],
+    "structured-editor.fields.saves": [],
     "structured-editor.fields.saving": [],
+    "structured-editor.fields.starts": [],
     "structured-editor.fields.synced": [],
     "structured-editor.fields.time": [],
     "structured-editor.head.new": [],
@@ -4887,6 +5003,35 @@
     "structured-editor.key.priced": [],
     "structured-editor.locked.hint": [],
     "structured-editor.page.subtitle-new": [],
+    "structured-editor.phone.add-custom": [],
+    "structured-editor.phone.add-dish": [],
+    "structured-editor.phone.add-drinks": [],
+    "structured-editor.phone.add-staff": [],
+    "structured-editor.phone.add-text": [],
+    "structured-editor.phone.amount": [],
+    "structured-editor.phone.course": [],
+    "structured-editor.phone.custom-item": [],
+    "structured-editor.phone.drinks-total": [],
+    "structured-editor.phone.estimated-total": [],
+    "structured-editor.phone.fee-name": [],
+    "structured-editor.phone.from-version": [
+      "number"
+    ],
+    "structured-editor.phone.label": [],
+    "structured-editor.phone.menu-item": [],
+    "structured-editor.phone.new-custom": [],
+    "structured-editor.phone.package": [],
+    "structured-editor.phone.preview": [],
+    "structured-editor.phone.price": [],
+    "structured-editor.phone.save": [],
+    "structured-editor.phone.servings": [],
+    "structured-editor.phone.servings-hourly": [],
+    "structured-editor.phone.staff-line": [
+      "count",
+      "hours",
+      "rate"
+    ],
+    "structured-editor.phone.unsaved": [],
     "structured-editor.photos.from-event": [],
     "structured-editor.photos.limit": [
       "count",
@@ -4902,7 +5047,9 @@
     "structured-editor.preview.back": [],
     "structured-editor.preview.note": [],
     "structured-editor.priced.locked": [],
+    "structured-editor.priced.no-price": [],
     "structured-editor.priced.optional": [],
+    "structured-editor.priced.optional-chip": [],
     "structured-editor.priced.unlocked": [],
     "structured-editor.rail.reorder-hint": [],
     "structured-editor.rail.title": [],
@@ -4921,6 +5068,11 @@
     "structured-editor.schedule.time.placeholder": [],
     "structured-editor.schedule.title": [],
     "structured-editor.search.already-added": [],
+    "structured-editor.sheet.done": [],
+    "structured-editor.sheet.move-down": [],
+    "structured-editor.sheet.move-up": [],
+    "structured-editor.sheet.prices-locked": [],
+    "structured-editor.sheet.remove": [],
     "structured-editor.staffing.add": [],
     "structured-editor.staffing.count": [],
     "structured-editor.staffing.hours": [],
@@ -4928,6 +5080,18 @@
     "structured-editor.staffing.rate": [],
     "structured-editor.staffing.section-total": [],
     "structured-editor.staffing.total": [],
+    "structured-editor.summary.drinks.alcoholic": [],
+    "structured-editor.summary.drinks.non-alcoholic": [],
+    "structured-editor.summary.drinks.note": [],
+    "structured-editor.summary.drinks.title": [],
+    "structured-editor.summary.food.custom": [],
+    "structured-editor.summary.food.note": [],
+    "structured-editor.summary.food.per-guest": [
+      "guests",
+      "price"
+    ],
+    "structured-editor.summary.food.title": [],
+    "structured-editor.summary.food.total": [],
     "structured-editor.team.empty": [],
     "structured-editor.team.hint": [],
     "structured-editor.team.missing": [
@@ -4935,6 +5099,15 @@
     ],
     "structured-editor.team.open-profile": [],
     "structured-editor.team.search.placeholder": [],
+    "tab-notes.add": [],
+    "tab-notes.cancel": [],
+    "tab-notes.edit": [],
+    "tab-notes.empty": [],
+    "tab-notes.empty-hint": [],
+    "tab-notes.textbox": [
+      "tab"
+    ],
+    "tab-notes.title": [],
     "task-lists.approval-actions.approve": [],
     "task-lists.approval-actions.send-back": [],
     "task-lists.dashboard-group.view-all": [],
@@ -5051,9 +5224,6 @@
     "task-templates.template-editor.time": [],
     "task-templates.template-editor.type": [],
     "task-templates.template-editor.when": [],
-    "tasks.reassign.assigned-to": [],
-    "tasks.reassign.overseer": [],
-    "tasks.reassign.pick-one-or-more-people": [],
     "tasks.task-detail.another-event": [],
     "tasks.task-detail.assigned": [],
     "tasks.task-detail.assigned-to": [],
@@ -5067,9 +5237,9 @@
     "tasks.task-detail.delete-confirm": [],
     "tasks.task-detail.delete-yes": [],
     "tasks.task-detail.deleted": [],
+    "tasks.task-detail.description": [],
     "tasks.task-detail.details": [],
     "tasks.task-detail.due": [],
-    "tasks.task-detail.due-date": [],
     "tasks.task-detail.due-days-ago.one": [
       "count"
     ],
@@ -5082,7 +5252,6 @@
     "tasks.task-detail.due-in-days.other": [
       "count"
     ],
-    "tasks.task-detail.due-time": [],
     "tasks.task-detail.due-today": [],
     "tasks.task-detail.event": [],
     "tasks.task-detail.history-by": [
@@ -5094,7 +5263,6 @@
     "tasks.task-detail.managers-others.other": [
       "count"
     ],
-    "tasks.task-detail.more": [],
     "tasks.task-detail.no-assignments-yet": [],
     "tasks.task-detail.no-description": [],
     "tasks.task-detail.no-notes": [],
@@ -5102,12 +5270,11 @@
     "tasks.task-detail.open-sop": [],
     "tasks.task-detail.overseer": [],
     "tasks.task-detail.removed": [],
-    "tasks.task-detail.status": [],
     "tasks.task-detail.status-since": [
       "date"
     ],
     "tasks.task-detail.system": [],
-    "tasks.task-detail.title": [],
+    "tasks.task-detail.type": [],
     "tasks.task-detail.undo": [],
     "tasks.task-detail.write-a-comment.placeholder": [],
     "templates.blocks.hint": [],
@@ -5129,6 +5296,7 @@
       "owner"
     ],
     "templates.builder.preview": [],
+    "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
     "templates.copy.cancel": [],
@@ -5136,7 +5304,6 @@
     "templates.copy.name.placeholder": [],
     "templates.copy.open": [],
     "templates.list.default": [],
-    "templates.list.draft": [],
     "templates.list.files-link": [],
     "templates.list.live": [
       "number"
@@ -5153,6 +5320,7 @@
     "templates.new.open": [],
     "templates.preview.back": [],
     "templates.preview.note": [],
+    "templates.preview.problems": [],
     "templates.rich.tokens-hint": [],
     "templates.settings.add-adjustment": [],
     "templates.settings.adjustments": [],
@@ -5170,6 +5338,7 @@
     "templates.settings.repeat": [],
     "templates.settings.schedule": [],
     "templates.settings.section": [],
+    "templates.settings.signature-lines": [],
     "templates.style.accent": [],
     "templates.style.body-font": [],
     "templates.style.category": [],
@@ -5179,9 +5348,9 @@
     "templates.style.heading-font": [],
     "templates.style.highlight": [],
     "templates.style.logo": [],
+    "templates.style.menu-layout": [],
     "templates.style.opacity": [],
     "templates.style.remove": [],
-    "templates.style.title": [],
     "templates.style.total": [],
     "templates.style.upload": [],
     "templates.style.uploading": [],
@@ -5512,6 +5681,7 @@
     "staffing.schedule.my-shifts.",
     "tasks.all.table.",
     "tasks.dashboard.table.",
+    "templates.builder.",
     "time-tracking.time-reports.",
     "trail.",
     "usage.usage-page.limit-unit.",
@@ -5919,24 +6089,16 @@
       ],
       "fieldCards": []
     },
-    "marketing.analytics": {
-      "blocks": [
-        "canva-designs",
-        "notes"
-      ],
-      "fieldCards": []
-    },
     "marketing.events": {
       "blocks": [
-        "canva-designs",
-        "events",
-        "notes"
+        "events"
       ],
       "fieldCards": []
     },
     "marketing.influencer": {
       "blocks": [
         "activity",
+        "at-a-glance",
         "events",
         "facts",
         "notes",
@@ -5946,16 +6108,12 @@
     },
     "marketing.influencers": {
       "blocks": [
-        "canva-designs",
-        "list",
-        "notes"
+        "list"
       ],
       "fieldCards": []
     },
     "marketing.orders": {
       "blocks": [
-        "canva-designs",
-        "notes",
         "orders"
       ],
       "fieldCards": []
@@ -5963,48 +6121,30 @@
     "marketing.overview": {
       "blocks": [
         "canva-designs",
-        "notes",
-        "pinned-note",
-        "social-buttons"
+        "content-review",
+        "open-orders",
+        "social-buttons",
+        "tagged-unposted",
+        "upcoming-events"
       ],
       "fieldCards": []
     },
     "marketing.partners": {
       "blocks": [
-        "canva-designs",
-        "notes",
         "partners"
       ],
       "fieldCards": []
     },
     "marketing.photos": {
       "blocks": [
-        "canva-designs",
         "filters",
-        "gallery",
-        "notes"
-      ],
-      "fieldCards": []
-    },
-    "marketing.seo": {
-      "blocks": [
-        "canva-designs",
-        "notes"
+        "gallery"
       ],
       "fieldCards": []
     },
     "marketing.socials": {
       "blocks": [
-        "canva-designs",
-        "notes",
         "social-buttons"
-      ],
-      "fieldCards": []
-    },
-    "marketing.website": {
-      "blocks": [
-        "canva-designs",
-        "notes"
       ],
       "fieldCards": []
     },
@@ -6030,7 +6170,8 @@
     },
     "notes.list": {
       "blocks": [
-        "notes-list"
+        "notes-list",
+        "tab-notes"
       ],
       "fieldCards": []
     },

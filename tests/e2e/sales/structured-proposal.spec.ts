@@ -4,7 +4,9 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { mockAttachmentsApi } from "../mock-api";
-import { events, proposalEditLocks, proposals, proposalVersions } from "../../../worker/db/schema";
+import { documentTemplateVersions, drinkPackages, eventDrinks, events, proposalEditLocks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
 
 // As the seeded Admin: New from template opens the structured editor
 // with the event's details, a custom section is added, the client preview
@@ -152,10 +154,119 @@ test("a second person opening the editor sees who is editing and can't save", as
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   await expect(page.getByText(/is editing this proposal \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add custom section" })).toBeDisabled();
+  // Read-only values read as plain text, not disabled boxes.
+  await expect(page.getByLabel("# of Guests")).toBeDisabled();
+  await expect(page.getByLabel("# of Guests")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(page.getByLabel("# of Guests")).toHaveCSS("opacity", "1");
   await expect(page.getByRole("button", { name: "Save as new version" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Take over" }).click();
   await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take over" }).click();
   await expect(page.getByText(/is editing this proposal/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Add custom section" })).toBeEnabled();
+});
+
+// The client preview prints the menu and drinks in the house layout.
+// A saved version on a 45-guest event with a 4 hour bar (18:00–22:00): two
+// dishes, a $250 custom item, and the event's chosen packages (one
+// non-alcoholic, two alcoholic). The default template prints the menu as a
+// Centred list. Invented names only.
+const house = { proposal: "f0000000-0000-4000-8000-000000000835", version: "f0000000-0000-4000-8000-0000000008a1" };
+const squash = (value: string | null) => (value ?? "").replace(/\s+/g, "");
+
+async function seedHouseProposal() {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 45, endTime: "22:00" }] });
+  await browserDb(async (db) => {
+    await ensureBaseTemplates(db);
+    const template = await defaultPublishedTemplate(db, "proposal");
+    await db.update(documentTemplateVersions)
+      .set({ content: { ...template.content, style: { ...template.content.style, menuLayout: "centred" } } })
+      .where(eq(documentTemplateVersions.id, template.id));
+    const [lemonade] = await db.insert(recipes).values({ name: "Synthetic lemonade", category: "Drinks" }).returning();
+    const [mocktail, rail] = await db.insert(drinkPackages).values([
+      { name: "Synthetic Mocktail Duo", type: "non_alcoholic", pricing: { mode: "per_guest", priceCents: 1_000 }, lines: [], menuItems: [lemonade.id] },
+      { name: "Synthetic Rail Bar", type: "alcoholic", pricing: { mode: "per_serving_hourly", priceCents: 800, servingsPerGuestPerHour: 1.5 }, lines: [], menuItems: [] },
+      // On offer, not chosen for this event.
+      { name: "Synthetic Premium Bar", type: "alcoholic", pricing: { mode: "per_guest", priceCents: 4_000 }, lines: [], menuItems: [] },
+    ]).returning();
+    await db.insert(eventDrinks).values({ eventId: fallGala().id, value: {
+      packages: [{ packageId: mocktail.id, quantities: {}, removed: [] }, { packageId: rail.id, quantities: {}, removed: [] }],
+      extras: [],
+      custom: [{ id: "f0000000-0000-4000-8000-0000000008c1", name: "Synthetic Winter Cocktails", type: "alcoholic", pricing: { mode: "single", priceCents: 30_000 },
+        lines: [{ kind: "custom", name: "Synthetic spiced mule" }] }],
+    } });
+    const document = structuredDocumentSchema.parse({
+      templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number, values: { guestCount: "45" },
+      catering: {
+        perGuestCents: 4_500,
+        menuItems: [{ id: "m1", name: "Synthetic sliders", group: "Appetizers" }, { id: "m2", name: "Synthetic meatballs", group: "Appetizers" }],
+        customItems: [{ id: "c1", name: "Synthetic Cocoa Bar", priceCents: 25_000, details: "Synthetic marshmallows and peppermint" }],
+      },
+    });
+    await db.insert(proposals).values({ id: house.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposalVersions).values({
+      id: house.version, proposalId: house.proposal, number: 1, status: "ready", completedAt: new Date("2026-11-01T12:00:00Z"),
+      pdf: { key: "proposal/synthetic/proposal.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 },
+      document, templateVersionId: template.id,
+    });
+    await db.update(proposals).set({ currentVersionId: house.version }).where(eq(proposals.id, house.proposal));
+  });
+}
+
+test("the client preview prints a centred menu under one price line, the custom item, and the chosen packages as numbered lines", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await seedHouseProposal();
+  await storage(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/proposals/${house.proposal}/edit`);
+  await page.getByRole("button", { name: "Client preview" }).click();
+  const pages = page.locator(".document-preview-pages");
+  await expect(pages.locator("svg.document-preview-page").first()).toBeVisible();
+  // Lines can wrap anywhere, so the text is compared without spaces.
+  const shown = () => pages.textContent().then(squash);
+  // Food 45 × $45 + $250; one Menu line; the dishes without course headings or bullets.
+  await expect.poll(shown).toContain(squash("CATERING QUOTE $2,275"));
+  await expect.poll(shown).toContain(squash("Menu $45 x 45 guests = $2,025"));
+  await expect.poll(shown).toContain(squash("Synthetic sliders Synthetic meatballs"));
+  await expect(pages).not.toContainText("Appetizers");
+  await expect(pages.locator("circle")).toHaveCount(0);
+  // The custom item, its details in italics.
+  await expect.poll(shown).toContain(squash("Synthetic Cocoa Bar $250"));
+  await expect(pages.locator('text[font-style="italic"]').filter({ hasText: "Synthetic marshmallows" }).first()).toBeVisible();
+  // One non-alcoholic line and two numbered alcohol lines, each with its formula.
+  await expect.poll(shown).toContain(squash("NON-ALCOHOLIC DRINKS $450"));
+  await expect.poll(shown).toContain(squash("Synthetic Mocktail Duo $10 per guest x 45 guests = $450"));
+  await expect.poll(shown).toContain(squash("ALCOHOL PACKAGE $2,460"));
+  await expect.poll(shown).toContain(squash("Synthetic Rail Bar $8 per person x 45 guests x 1.5 servings per hr x 4 hrs = $2,160"));
+  await expect.poll(shown).toContain(squash("Synthetic Winter Cocktails package = $300"));
+  await expect.poll(shown).toMatch(/1\.SyntheticRailBar|1\.SyntheticWinterCocktails/);
+  await expect.poll(shown).toMatch(/2\.SyntheticRailBar|2\.SyntheticWinterCocktails/);
+  // A package on offer but not chosen isn't printed.
+  await expect(pages).not.toContainText("Synthetic Premium Bar");
+});
+
+// The "#" of "# of Guests" prints in the label's weight and
+// colour, from the one fallback face (Times New Roman), not Playfair
+// Display's faint hairline "#".
+test("the client preview prints the \"#\" of \"# of Guests\" in the label's weight and colour", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await seedHouseProposal();
+  await storage(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/proposals/${house.proposal}/edit`);
+  await page.getByRole("button", { name: "Client preview" }).click();
+  const cover = page.locator(".document-preview-pages svg.document-preview-page").first();
+  await expect(cover).toBeVisible();
+  const items = () => cover.locator("text").evaluateAll((nodes) => nodes.map((node) => ({
+    text: node.textContent, fill: node.getAttribute("fill"), weight: node.getAttribute("font-weight"), family: node.getAttribute("font-family") ?? "",
+  })));
+  await expect.poll(async () => (await items()).some((one) => one.text === "#")).toBe(true);
+  const all = await items();
+  const at = all.findIndex((one) => one.text === "#");
+  const [hash, label] = [all[at], all[at + 1]];
+  expect(label.text?.trim()).toBe("of Guests:");
+  expect(hash.fill).toBe(label.fill);
+  expect(hash.weight).toBe(label.weight);
+  expect(hash.family).toContain("Times New Roman");
+  expect(label.family).toContain("Playfair Display");
 });

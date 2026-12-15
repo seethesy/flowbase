@@ -5,6 +5,7 @@ import { beoPartLabels, beoParts } from "../../../shared/beo";
 import { seedUsers } from "../../../worker/db/seed";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
+import { choose } from "../dropdown";
 
 // The printable BEO: sections in order, role-limited contacts, and a
 // footer with the BEO status and the time it was printed. Printing is done by the
@@ -81,7 +82,8 @@ test("Print on an older BEO's page prints in place, header on page 1 only", asyn
   await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
   await page.evaluate(() => { window.scrollTo(0, 300); window.print = () => { document.body.dataset.printed = "yes"; }; });
   const scrolled = await page.evaluate(() => window.scrollY);
-  await page.getByRole("button", { name: "Print", exact: true }).click();
+  // Print is under the header's More.
+  await choose(page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print" });
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}$`));
   const printout = page.locator("body > .print-portal.beo-print-portal");

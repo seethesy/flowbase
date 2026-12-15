@@ -43,6 +43,8 @@ export type DropdownOption = {
   hint?: string;
   // The <optgroup> label it sits under; the list shows it as a heading.
   group?: string;
+  // A destructive choice (a More menu's Archive or Delete), in red.
+  danger?: boolean;
 };
 
 export type DropdownChangeEvent = {
@@ -519,6 +521,7 @@ export function Dropdown(props: DropdownProps) {
                         checkboxes && "fb-select-option--checkbox",
                         index === active && "is-active",
                         isSelected && "is-selected",
+                        option.danger && "fb-select-option--danger",
                       )}
                       onPointerMove={() => !option.disabled && setActive(index)}
                       onMouseDown={(event) => event.preventDefault()}

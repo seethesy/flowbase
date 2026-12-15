@@ -6,6 +6,7 @@ import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
+import { editRecord } from "../record-page";
 import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { reportBlocks, reportElements, reportTables, saveCodeLayout, sweepScreens } from "./default-styling-helpers";
@@ -320,16 +321,16 @@ test.describe("field labels and values", () => {
       });
     });
     await page.goto(`/#/sales/invoices/${id}`);
-    // Line items read until the card's own Edit; At a glance labels
-    // show from the start.
+    // Line items read until the header's Edit; At a
+    // glance labels show from the start.
     const lines = page.locator('[data-block-id="document"]');
     await expect(lines.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
     await expect(page.locator('.at-a-glance [data-glance="total"]')).toBeVisible();
     await expectLabelsAndValues(page, "invoice", false);
-    // The Line items card in card edit.
-    await lines.getByRole("button", { name: "Edit", exact: true }).click();
+    // The Line items card while the page is in Edit.
+    await editRecord(page, "sales.invoice");
     await expect(lines.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
-    await expectLabelsAndValues(page, "invoice in card edit", false);
+    await expectLabelsAndValues(page, "invoice in Edit", false);
   });
 
   test("Field labels Plain in Page defaults changes every label on that page only, uncrowded with the editor open", async ({ page }) => {

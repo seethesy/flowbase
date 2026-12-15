@@ -4,7 +4,7 @@ import { discardChanges } from "../../components/shared/dialog";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { usePermissions } from "../../app/permissions";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Pencil } from "lucide-react";
 import { eventStatusSchema, pastEventStatuses, type FlowEvent } from "../../../shared/core-records";
 import { eventsApi } from "../../services/core";
@@ -24,6 +24,8 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordEditing } from "../../app/live-edit/record-editing";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
+import { RecordHeaderActions } from "../../components/shared/record-header";
+import { EventDocsMenu } from "./event-docs";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { EventNotesBody } from "./event-notes";
@@ -77,6 +79,7 @@ export function EventOperationsPage() {
   // Edit lead turns the lead cards' fields into inputs,
   // saved together. The event's own fields are edited on the event page.
   const [editing, setEditing] = useState(false);
+  const navigate = useNavigate();
   const [saving, setSaving] = useState(false);
   const [statusError, setStatusError] = useState("");
   const unsent = useUnsentCheck();
@@ -218,22 +221,26 @@ export function EventOperationsPage() {
       {back}
       <div className="record-heading record-page-heading event-page-heading">
       <PageHeader pageKey="events.operations" titleAside={statusBand} title={e.title}>
-        <LayoutItem id="events.operations.open-event" name="Open event">
-          <Button variant="outline" asChild><Link to={`/events/${id}`}><T id="events.operations.open-event">Open event</T></Link></Button>
-        </LayoutItem>
-        {canEditLead && <LayoutItem id="events.operations.edit-lead" name="Edit lead">
-          {editing ? (
-            <span className="page-actions">
-              <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
-              <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save">Save</T></Button>
-            </span>
-          ) : (
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <Pencil size={14} aria-hidden />
-              <T id="events.operations.edit-lead">Edit lead</T>
-            </Button>
-          )}
-        </LayoutItem>}
+        {/* The record header rule: Edit (the lead cards, for leads.update),
+            Documents and More › Open event. */}
+        <RecordHeaderActions
+          edit={canEditLead && <LayoutItem id="events.operations.edit-lead" name="Edit">
+            {editing ? (
+              <span className="page-actions">
+                <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
+                <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save">Save</T></Button>
+              </span>
+            ) : (
+              <Button variant="outline" onClick={() => setEditing(true)}>
+                <Pencil size={14} aria-hidden />
+                <T id="events.operations.edit">Edit</T>
+              </Button>
+            )}
+          </LayoutItem>}
+          documents={<EventDocsMenu eventId={e.id} />}
+          more={[{ id: "open-event", kind: "navigate", label: <T id="events.operations.open-event">Open event</T>, text: "Open event",
+            onSelect: () => navigate(`/events/${id}`) }]}
+        />
       </PageHeader>
       </div>
       {editing && <UnsavedLeaveGuard dirty={dirty} />}

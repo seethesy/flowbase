@@ -6,6 +6,16 @@
 .order-vendor table { width: 100%; border-collapse: collapse; }
 .order-vendor th, .order-vendor td { padding: 8px; text-align: left; }
 .order-vendor input[type="number"] { width: 75px; }
+/* The page's Edit: every row's inputs fit the card, so the table
+   never scrolls; Order by and Events read under the item. */
+.order-vendor .order-lines-edit { table-layout: fixed; }
+.order-vendor .order-lines-edit td { white-space: normal; overflow-wrap: anywhere; }
+.order-vendor .order-lines-edit .order-line-quantity-head { width: 136px; }
+.order-vendor .order-lines-edit .order-line-remove-head { width: 104px; }
+.order-vendor .order-lines-edit input,
+.order-vendor .order-lines-edit .fb-select { width: 100%; min-width: 0; }
+.order-line-quantity { display: flex; align-items: center; gap: 6px; }
+.order-line-meta { display: block; margin-top: 2px; color: var(--muted); }
 @media print {
   .order-list-page .back-link, .order-list-page button, .order-list-page .order-screen-only { display: none !important; }
   .order-list-page { color: #000; background: #fff; }

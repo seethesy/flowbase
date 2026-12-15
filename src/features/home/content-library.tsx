@@ -16,6 +16,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { contentApi, downloadOriginal, uploadMedia } from "../../services/content";
 import {
   checkMediaFile,
+  albumStatusCount,
   contentStatusFilters,
   contentStatusLabels,
   eventAlbumId,
@@ -30,8 +31,7 @@ import {
 import { formatBusinessDate } from "../../../shared/time";
 import type { FlowEvent } from "../../../shared/core-records";
 import { EventPicker } from "../events/event-picker";
-import { AreaNotesCard } from "./heading-overview";
-import { CanvaDesignsCard } from "./marketing-cards";
+import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
 
 // Marketing › Content: the content library. One card per album
@@ -61,7 +61,6 @@ const albumLabel = (album: ContentAlbum) => album.name;
 export function ContentLibraryPage() {
   const { can } = usePermissions();
   const canManage = can("marketing.write");
-  const canReadMarketing = can("marketing.read");
   const [params, setParams] = useSearchParams();
   const albumId = params.get("album") ?? "";
   const statusParam = params.get("status") ?? "";
@@ -206,6 +205,10 @@ export function ContentLibraryPage() {
           <button type="button" className={clsx("pill content-filter", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
             <T id="content.filter.all">All</T>
           </button>
+          {/* Where Marketing › Overview's "Content to review" card opens. */}
+          <button type="button" className={clsx("pill content-filter", status === "new" && "is-on")} aria-pressed={status === "new"} onClick={() => setParam("status", "new")}>
+            <T id="content.filter.new">New</T>
+          </button>
           <button type="button" className={clsx("pill content-filter", status === "ready_to_post" && "is-on")} aria-pressed={status === "ready_to_post"} onClick={() => setParam("status", "ready_to_post")}>
             <T id="content.filter.ready">Ready to post</T>
           </button>
@@ -233,7 +236,7 @@ export function ContentLibraryPage() {
     albums.loading && !albums.data ? <LoadingSkeleton /> : (
       <ul className="content-albums" aria-label="Albums">
         {(albums.data ?? [])
-          .filter((entry) => !status || (status === "ready_to_post" ? entry.readyCount : entry.postedCount) > 0)
+          .filter((entry) => !status || albumStatusCount(entry, status) > 0)
           .map((entry) => (
             <li key={entry.id} className="content-album">
               <Link to={`/marketing?album=${encodeURIComponent(entry.id)}${status ? `&status=${status}` : ""}`} className="content-album__open">
@@ -319,6 +322,8 @@ export function ContentLibraryPage() {
         </TrailBackLink>
       )}
       <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow}>
+        {/* The tab's note on Marketing › Notes, its designs on Overview. */}
+        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="content" /></LayoutItem>
         <Button onClick={() => setUploadOpen(true)}><Plus size={16} /><T id="content.page.upload">Upload</T></Button>
       </PageHeader>
       <ErrorText message={error} />
@@ -334,8 +339,6 @@ export function ContentLibraryPage() {
             </p>
           </>
         )}</Block>
-        {canReadMarketing && <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.content" /></Block>}
-        {canReadMarketing && <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="content" /></Block>}
       </PageGrid>
 
       <RadixDialog.Root open={Boolean(current)} onOpenChange={(open) => !open && setOpenId(null)}>

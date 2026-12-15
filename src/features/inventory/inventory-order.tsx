@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { InventoryItem, InventoryList } from "../../../shared/inventory";
-import type { OrderList } from "../../../shared/order-lists";
+import type { OrderLine } from "../../../shared/order-lists";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { usePagedList, usePagedSearch } from "../../app/paging";
@@ -33,8 +33,9 @@ const titles: Record<InventoryList, ReactNode> = {
 // One list's reorder table: its items at or below par (the shared rule),
 // never services. Row and bulk "Add to order list" put items on the
 // newest draft order list with what they need. An order list's Add items
-// shows these tables with `into`, adding onto that list instead.
-export function ReorderTable({ list, into, onAdded }: { list: InventoryList; into?: string; onAdded?: (list: OrderList) => void }) {
+// shows these tables with `onPick`: the lines go to that
+// page's unsaved Edit instead, saved with its Save changes.
+export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (lines: OrderLine[]) => void }) {
   const { can } = usePermissions();
   // The Search box searches every item to reorder on the server.
   const { search, term } = usePagedSearch();
@@ -47,10 +48,15 @@ export function ReorderTable({ list, into, onAdded }: { list: InventoryList; int
     setError("");
     setAdded("");
     try {
-      const draft = await orderListsApi.addToDraft(ids, into);
+      if (onPick) {
+        onPick(await orderListsApi.suggestedLines(ids));
+        setAdded("picked");
+        clear?.();
+        return;
+      }
+      const draft = await orderListsApi.addToDraft(ids);
       setAdded(draft.id);
       clear?.();
-      onAdded?.(draft);
       // The order lists table above shows the change.
       void queryClient.invalidateQueries({ queryKey: ["order-lists"] });
     } catch (cause) {
@@ -106,8 +112,8 @@ export function ReorderTable({ list, into, onAdded }: { list: InventoryList; int
         <h2>{titles[list]}</h2>
       </div>
       <ErrorText message={error} />
-      {added && into ? (
-        <p role="status"><T id="inventory-order.reorder.added-here">Added to this order list.</T></p>
+      {added && onPick ? (
+        <p role="status"><T id="inventory-order.reorder.added-unsaved">Added to the list. Save changes to keep it.</T></p>
       ) : added && (
         <p role="status">
           <T id="inventory-order.reorder.added">Added to the draft order list.</T>{" "}

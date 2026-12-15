@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import type { AreaNote, AreaNoteInput, AreaNoteKey } from "../../../shared/area-notes";
+import { areaNoteKeys, type AreaNote, type AreaNoteInput, type AreaNoteKey } from "../../../shared/area-notes";
 import type { DbLike } from "../../db/client";
 import { areaNotes, users } from "../../db/schema";
 
@@ -18,6 +18,19 @@ export async function getAreaNote(db: DbLike, key: AreaNoteKey): Promise<AreaNot
     updatedAt: row ? row.updatedAt.toISOString() : null,
     updatedByName: row?.updatedByName ?? null,
   };
+}
+
+// Marketing › Notes' "Tab notes": every note with text, in the
+// tabs' order. A tab with no text (or never saved) is left out.
+export async function listAreaNotes(db: DbLike): Promise<AreaNote[]> {
+  const rows = await db
+    .select({ key: areaNotes.key, body: areaNotes.body, updatedAt: areaNotes.updatedAt, updatedByName: users.name })
+    .from(areaNotes)
+    .leftJoin(users, eq(users.id, areaNotes.updatedBy))
+    .where(ne(sql`btrim(${areaNotes.body})`, ""));
+  return rows
+    .map((row) => ({ key: row.key, body: row.body, updatedAt: row.updatedAt.toISOString(), updatedByName: row.updatedByName ?? null }))
+    .sort((a, b) => areaNoteKeys.indexOf(a.key) - areaNoteKeys.indexOf(b.key));
 }
 
 export async function saveAreaNote(db: DbLike, actor: Actor, key: AreaNoteKey, input: AreaNoteInput): Promise<AreaNote> {

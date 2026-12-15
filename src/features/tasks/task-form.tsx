@@ -28,12 +28,13 @@ export function useActiveStaff(enabled = true) {
   return (staff.data ?? []).filter((member) => member.active);
 }
 
-// Upcoming events, for the event filter and the new-task form.
-export function useUpcomingEvents() {
+// Upcoming events, for the event filter, the new-task form and the task
+// page's Edit (loaded only once `enabled`).
+export function useUpcomingEvents(enabled = true) {
   const events = useResource(
     ["tasks", "event-options"],
     async () => (await eventsApi.list({})).rows,
-    { reference: true },
+    { reference: true, enabled },
   );
   return events.data ?? [];
 }

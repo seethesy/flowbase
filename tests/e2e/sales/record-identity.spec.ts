@@ -3,6 +3,7 @@ import { test, expect } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import type { Client } from "../../../shared/core-records";
+import { editRecord, recordHeader } from "../record-page";
 
 // A draft, a late response or a finished save for one record must never
 // land on another. Runs on the real stack with both clients seeded; responses are
@@ -38,9 +39,10 @@ function recordPuts(page: Page) {
   });
   return puts;
 }
-// The Client facts card's own Edit and Save.
-const facts = (page: Page) => page.locator('[data-block-id="client-facts"]');
-const editFacts = (page: Page) => facts(page).getByRole("button", { name: "Edit", exact: true }).first().click();
+// The client page's one Edit, in its header: the name is edited in the title.
+const editFacts = (page: Page) => editRecord(page, "clients.detail");
+const nameInput = (page: Page) => recordHeader(page, "clients.detail").getByRole("textbox", { name: "Client name" });
+const saveChanges = (page: Page) => recordHeader(page, "clients.detail").getByRole("button", { name: "Save changes", exact: true }).click();
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 });
 
@@ -60,11 +62,11 @@ test("a delayed record never offers the previous record's data to edit", async (
 
   releaseBeta();
   await expect(heading(page, beta.name)).toBeVisible();
-  // The card edits in place.
+  // The page edits in place.
   await editFacts(page);
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(beta.name);
-  await facts(page).getByRole("button", { name: "Save", exact: true }).click();
-  await expect(facts(page).getByRole("button", { name: "Edit", exact: true }).first()).toBeVisible();
+  await expect(nameInput(page)).toHaveValue(beta.name);
+  await saveChanges(page);
+  await expect(recordHeader(page, "clients.detail").getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   expect(puts).toHaveLength(1);
   expect(puts[0].url).toMatch(exactly(beta.id));
   expect(puts[0].body.name).toBe(beta.name);
@@ -77,15 +79,15 @@ test("navigating away closes an open draft without saving it", async ({
   const puts = recordPuts(page);
   await page.goto(`/#/clients/${alpha.id}`);
   await editFacts(page);
-  await page.getByLabel("Name", { exact: true }).fill("Alpha draft");
+  await nameInput(page).fill("Alpha draft");
 
   // A hash typed into the address bar is a browser move the router can't hold
   // (no history index), so no question: the draft is left behind.
   await goTo(page, `#/clients/${beta.id}`);
   await expect(heading(page, beta.name)).toBeVisible();
-  await expect(page.getByLabel("Name", { exact: true })).toHaveCount(0);
+  await expect(nameInput(page)).toHaveCount(0);
   await editFacts(page);
-  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(beta.name);
+  await expect(nameInput(page)).toHaveValue(beta.name);
   expect(puts).toEqual([]);
 });
 
@@ -96,9 +98,9 @@ test("a save that finishes after navigating away doesn't replace the record on s
   const puts = recordPuts(page);
   await page.goto(`/#/clients/${alpha.id}`);
   await editFacts(page);
-  await page.getByLabel("Name", { exact: true }).fill("Juniper Events");
+  await nameInput(page).fill("Juniper Events");
   const releaseSave = await hold(page, exactly(alpha.id), "PUT");
-  await facts(page).getByRole("button", { name: "Save", exact: true }).click();
+  await saveChanges(page);
 
   // The save is still in flight while the address changes.
   await goTo(page, `#/clients/${beta.id}`);

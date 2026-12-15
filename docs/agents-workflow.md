@@ -204,7 +204,7 @@ Cloud sessions have no worktree and lose their container, so only step 4 applies
 When asked to implement several tickets, or a batch (`batch-<slug>:` title prefix, §8), always use one Batch PR. To merge several open PRs into one, see §5.2.
 
 ### 5.1 Batch PR
-- A batch: fetch the FLOW team's issues whose title starts with `batch-<slug>:` (they carry the `batch` label), then implement in the order of each ticket's `Batch:` line. The `implement-batch` skill runs this section (`implement-epic` for a whole Linear project).
+- A batch: fetch the FLOW team's issues whose title starts with `batch-<slug>:` (they carry the `batch` label), then implement in the order of each ticket's `Batch:` line. The `implement-batch` skill runs this section; `implement-epic` runs a whole Linear project or a named list of batches as one PR, with one worker subagent per batch.
 - **Plan first**: before coding, write the AC-to-test map: for each AC, the test file that proves it, and the existing tests the change will break. Keep it as the PR body's Tests section.
 - Branch: lowest key, e.g. `claude/FLOW-12-short-slug`.
 - PR title: every key, e.g. `FLOW-12, FLOW-13: <summary>`. Body: one `Closes` line per delivered ticket (§4.5) and one AC checklist per ticket.

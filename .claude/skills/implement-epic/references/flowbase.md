@@ -4,21 +4,24 @@
 
 ## Scope
 
-- An epic is a Linear project in team `FLOW` (`E00 Platform Foundation` … `E19 Marketing`). The repository is `seethesy/Flowbase` unless the developer names `flowbase-ops`; `Flowbase-Data` is private real data and read-only (§1).
+- An epic is a Linear project in team `FLOW` (`E00 Platform Foundation` … `E22 Phone & Tablet`), or the list of batches or keys the developer names, which may span several projects. A named list is the whole scope. The repository is `seethesy/Flowbase` unless the developer names `flowbase-ops`; `Flowbase-Data` is private real data and read-only (§1).
 - Leave out Done, Canceled and Duplicate issues, `manual-task` issues (the developer's), and issues with an unanswered question or `needs-decision` (§4.1). List each in the report with its reason.
 - Issues have no parents or sub-issues here; the project is the grouping.
 
 ## Units of delivery
 
 - The batch is the unit: issues whose title starts with `batch-<slug>:` and that carry the `batch` label, in their `Batch: n of m` order (§5.1). Order batches by their "blocks" relations, then by key. An unbatched issue is a batch of one.
-- Default: **one Batch PR per batch** (§5.1), each from current `main` once the batches it depends on are merged. A batch that depends on an unmerged batch waits; an open PR does not satisfy a blocker. When the developer asks for fewer PRs, use the `combine-prs` skill to merge finished batch PRs into one.
-- A cloud session has one assigned branch: there, deliver the epic as one PR on that branch holding every batch in order, with one AC checklist and `Closes` line per delivered issue, unless the developer asks otherwise.
-- Open every PR **ready for review**, not as a draft (§4.5). Never merge.
+- Default: **one epic PR** holding every batch, on one branch: the branch a cloud session assigns, or locally `claude/FLOW-<lowest key>-<slug>` from your base branch (§4.2). One `Closes FLOW-<n>` line and one AC checklist per delivered issue, issue-scoped commits, and the batch graph in the Summary. Open one Batch PR per batch instead (§5.1) only when the developer asks; then a batch that depends on an unmerged batch waits, because an open PR does not satisfy a blocker.
+- Open the PR **ready for review**, not as a draft (§4.5). Never merge. It runs CI's affected tests; for an epic that touches shared layout, editors or many pages, also dispatch the full suite on the branch (§2, "risky cross-cutting change").
 
-## Parallel work
+## Orchestrator and workers
 
-- Never split one batch's code across workers (§4.3). Separate batches may run in parallel only in separate worktrees and branches (Claude Code: `isolation: "worktree"`), never in the main checkout or the other agent's worktree (§1).
-- Two batches that both add Drizzle migrations will clash on numbers. Run them one after another, or renumber at combine time as the `combine-prs` skill describes.
+- Claude Code runs the epic as the skill's orchestrator: one worker subagent per batch, never one batch split across workers (§4.3). Codex has no subagents: it runs the batches itself, one after another, in graph order.
+- Each worker gets its own worktree and local branch (`epic/<batch-slug>`) cut from the integration branch's current tip, outside the main checkout (§1), for example `../wt/<batch-slug>`. Copy `node_modules` into it as hard links (`cp -al <checkout>/node_modules <worktree>/node_modules`), not a symlink: with a symlink, Vite refuses files outside the worktree root and some Vitest suites fail.
+- Keep the brief and the ledger in `.git/flowbase-epic/` of the integration checkout (`worker-brief.md`, `<scope-slug>.md`). The brief points workers at this file, `docs/agents-workflow.md` and the `implement-batch` reference, forbids pushing, PRs, GitHub comments and Linear writes, and asks for `npm run verify` on the worker branch before the report.
+- Batches that add Drizzle migrations take the next free number in their own worktree; the orchestrator renumbers clashes when it merges them (file name, `drizzle/meta/_journal.json`, and any test that names the file), as the `combine-prs` skill describes.
+- After each merge run `npm run live-edit:keys` and `npm run repo-map` if the merged batches touched wording keys or routes, then `npm run verify` on the integration branch before the next merge that depends on it.
+- Remove each worker worktree once its branch is merged and the PR is open (`git worktree remove`, then `git branch -D epic/<slug>`).
 
 ## Baseline and checks
 
@@ -27,7 +30,7 @@
 
 ## Ledger and resume
 
-Keep the ledger outside tracked files: `.git/flowbase-epic/<project-slug>.md` in your own worktree. A cloud session's container is lost when it ends, so also put the next ready frontier and the blocked issues in the last PR's Follow-ups section and the final report.
+Keep the ledger outside tracked files: `.git/flowbase-epic/<scope-slug>.md` in the integration checkout. A cloud session's container is lost when it ends, so also put the next ready frontier and the blocked issues in the last PR's Follow-ups section and the final report.
 
 ## Report
 

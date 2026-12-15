@@ -284,7 +284,7 @@ export function InternalSwitch({ checked, onChange, disabled = false }: { checke
 
 // The "Show on Marketing › Events" switch, on New event and in the
 // event page's Edit. The flag lists the event on that tab and adds its Poster
-// card; nothing else about the event changes.
+// and Influencers cards; nothing else about the event changes.
 export function MarketingSwitch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   return (
     <label className="internal-switch" data-checked={checked || undefined}>

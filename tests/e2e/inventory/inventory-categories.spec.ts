@@ -1,4 +1,5 @@
 import { test, expect } from "../auth-fixture";
+import { editRecord } from "../record-page";
 
 test("Admin creates a category and type inside the New Item form and saves both", async ({ page }) => {
   await page.goto("/#/inventory");
@@ -18,8 +19,8 @@ test("Admin creates a category and type inside the New Item form and saves both"
   await dialog.getByRole("button", { name: "Save item" }).click();
   await expect(dialog).toHaveCount(0);
   await page.reload();
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  // The item page edits in place.
+  // The item page edits in place, from its header's Edit.
+  await editRecord(page, "inventory.detail");
   await expect(page.getByRole("combobox", { name: "Category", exact: true })).toContainText("Synthetic equipment");
   await expect(page.getByRole("combobox", { name: "Type", exact: true })).toContainText("Synthetic type");
 });

@@ -38,7 +38,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a glance, card edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
+| Record pages (Option A layout, At a glance, page-wide Edit, card edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
 | Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
@@ -87,7 +87,9 @@ a `Block`: with a saved layout only blocks render.
   fields to show.
 - Row items: give a `PageHeader` child, `Section` action or `FilterBar` child
   a wording key or wrap it in `<LayoutItem id="<area>.<thing>" name="…">`
-  (`tests/settings/layout-row-coverage.test.ts` fails otherwise).
+  (`tests/settings/layout-row-coverage.test.ts` fails otherwise). A record
+  page's header buttons go through `RecordHeaderActions` (Page headers, below),
+  whose `main` and `edit` are checked the same way.
 - Filters: put a table's `FilterBar` inside the `<Block>` that holds the
   table, with `state` (what Clear resets and a saved view keeps) and
   `actionsOf` the table's `tableKey` when it has no layout `table` key
@@ -195,10 +197,27 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (`locked: true`) can't be moved, swapped away, merged over, stacked or
   deleted until unlocked.
 - **Code default** (edit mode with no saved layout): one column, a row per
-  built-in block, heights from `h`. A built-in added to the code after a save
-  goes into a new full-width row above the next built-in in code order; one
-  the code dropped isn't returned by `GET /api/layout` and its cell stays
-  empty.
+  built-in block, heights from `h`. A built-in the saved layout never placed
+  (added to the code after the save, or shown only on some records) joins it
+  on every read (`withCodeBlocks` in `shared/page-grid.ts`), as tall as its
+  `h`: at the foot of the right-most column of the main row of columns, the
+  lowest row with two or more cells or merged areas (a new sub-row of that
+  column's stack; an empty cell takes it; a cell holding one element becomes
+  a stack with the new one under it). With no such row, or when that column
+  is merged across rows or holds free elements, it takes a new full-width row
+  at the bottom. Several join in code order; nothing already placed moves or
+  changes size. At the row limit (40 rows, or 40 sub-rows in that stack) it
+  joins hidden. A removed or hidden built-in stays as it is. In the editor a
+  joined card has a "New" chip in its name tag until the layout is next
+  saved. One the code dropped isn't returned by `GET /api/layout` and its
+  cell stays empty.
+  On the Marketing pages a built-in listed under removed blocks in
+  `shared/live-edit-renames.ts` closes up instead (`closeUp` in
+  `shared/page-grid.ts`): a row, column or stack row only it held goes, the
+  columns left share 100% again, and the other cards keep their places.
+- **A page with no blocks in code** (an empty state such as "Nothing here
+  yet") shows that content in view mode while its saved layout shows no
+  block, as it does with nothing saved.
 
 ### View mode
 
@@ -216,7 +235,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `.layout-card-empty`) centers in the space. A row too tall for its content
   is fixed with Fit content, never by shrinking organizers. "Fill the whole space" off (`fill: false`) keeps the element its
   own height, at least its row's. On `settings.*` pages cards don't fill
-  unless set to (`pageFillDefault`). In the editor the space a row
+  unless set to (`pageFillDefault`), and on a record page neither
+  does a card in a column of the page's own grid (in a stack, or in a row of
+  two or more cells or merged areas: `blockFillDefault` in
+  `record-columns.ts`, `inColumn` in `shared/page-grid.ts`; a grid inside a
+  card keeps the usual fill), so a short card keeps its own height beside a
+  tall one. In the editor the space a row
   stretched a card by is labelled "Stretched to match row"
   (`stretch-note.tsx`): measured against what the card shows (a selected
   organizer's inner grid, else its body) and again whenever that changes, so
@@ -252,18 +276,25 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 - **Record pages**: the record heading and tab bar stay above and
   the grid spans the content area's full width (`.detail-grid`). Their toolbar
   says the layout applies to every record of that type.
-- **Option A record pages** (for the event; for client,
-  venue, vendor, inventory item, recipe, SOP, order list and note;
-  staff; task; invoice): the page's code default is
+- **Option A record pages** (the event, client, venue, vendor, inventory
+  item, recipe, SOP, order list, note, staff, task and invoice pages): the page's code default is
   `PageGrid` `columns` with At a glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
   rail (`weights: [2, 1]`). `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
-  as `minmax(0, 1fr) 320px`, the last card in each column stretches to the
-  column's foot, and below 680 px of content width the rail drops under the
-  wide column; in the editor the row's column guides sit on those drawn
-  columns (`record-page.css`). A saved layout keeps its own grid. Which card sits in which
-  column is in each page's notes (`docs/features/`).
+  as `minmax(0, 1fr) 320px`, and below 680 px of content width the rail
+  drops under the wide column; in the editor the row's column guides sit on
+  those drawn columns (`record-page.css`). A saved layout keeps its own grid.
+  With or without one, the columns start level and each card in them is as
+  tall as its own content, at least its line's height (its code height, or
+  the height an Admin set), and is not stretched to the other column: a
+  column's stack keeps its sub-rows at their own heights
+  (`align-content: start`) and the space under the shorter column is page
+  background. "Fill the whole space" on still stretches a card. In the code
+  default a row of columns is as tall as its tallest lone card's code height
+  (a column of one card), or the tallest stacked column's total when every
+  column is stacked (`codeColumnsGrid`). Which card sits in which column is
+  in each page's notes (`docs/features/`).
 - **At a glance**: a row of tiles (section
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
@@ -456,27 +487,50 @@ in cards.
   The card's canvas has no Add menus. One press on a field box selects that
   box (`data-select-direct`, below); a press on the card's frame or header
   selects the card.
-- **Card edit** (on the client, venue, vendor, inventory
-  item, recipe, SOP, staff, task and invoice pages; the event page
-  has one page-wide **Edit** left of Documents, see core-records.md): these record pages have no page-wide
-  Edit in their header. Each fact card has its
-  own **Edit** in its heading (shown only to whoever may change that card);
-  it turns only that card into a form, with **Cancel** and **Save** in the
-  card's heading (`CardEditActions`; the recipe, SOP and invoice cards put
-  them at the card's foot, `.card-edit-actions`). While one card is a form
-  the other cards hide their Edit. The card keeps its layout: every field box
-  it shows becomes that field's input where it shows, and a field shown
-  nowhere in it has no input. Save sends one request through the record's own
-  update with the loaded `updatedAt` where the record has one. The client,
-  venue, vendor, item, staff and task pages keep one draft of the record in
-  `useRecordEdit` (`start(card)`, `editingCard(card)`), and so do the
-  proposal facts: a stale save reloads and says so, Cancel asks before
-  dropping changes, and leaving the page with unsaved changes asks first
-  (`UnsavedLeaveGuard`). The event (one draft for its page Edit), recipe, SOP and invoice pages keep their
-  own form state (the invoice asks the same way and refuses a stale save
-  with 409). On the item page, Item facts' Edit also shows the kind's details in "More details" under the card, and
-  Purchasing's Edit its buying facts; a non-Admin's change to a Master item
-  is submitted for approval.
+- **Page-wide Edit** (every record page: event, client, venue, vendor, staff,
+  SOP, inventory item, recipe, task, order list, invoice and influencer): one
+  **Edit** in the header (layout item `<page key>.edit`, shown only to whoever
+  may change the record) turns every
+  stored field on every card into its input in place, under the same label;
+  cards keep their place and size as far as the inputs allow, and no dialog
+  opens. While editing, **Cancel** and **Save changes** take Edit's place, the
+  eyebrow reads "· Editing" after the page name, More stays, and the title
+  becomes an input when the name is a stored field. No card has its own Edit,
+  Save or Cancel. Calculated values, related-record tables, history and files
+  stay read-only; lists of stored rows (contacts, areas, handles) get their
+  add and remove controls; actions that aren't field edits (Add files, Archive,
+  row links) work outside Edit as before. A field the viewer's role can't
+  change stays a value. Every field box on the page, in the record's field
+  card or in a "This record" card, edits the same draft (`RecordEditing`
+  around the page's grid with `recordFieldEditor`). **Save changes** runs the
+  page's checks in reading order: the first problem names its card and field
+  ("Contacts › Contact 2 email: Enter a valid email address."), marks the input
+  (`aria-invalid`) and scrolls to it, and nothing is sent. Otherwise it sends
+  one update from the version Edit started on; a failed save stays in Edit
+  with every typed value and says what failed, and a save refused because the
+  record changed reloads it and says so. Cancel asks before dropping changes,
+  and so does leaving the page (`UnsavedLeaveGuard`). Required fields are
+  marked (`InfoItem required`, `aria-required`). The shared part is
+  `src/components/shared/page-edit.tsx`: `usePageEdit({ record, canEdit,
+  draftOf, checks, save, load, onSaved, what })` holds the draft and returns
+  `draft`, `editing`, `dirty`, `saving`, `error`, `problem`, `set`, `update`
+  (a list of rows), `field` (spread on an input: `data-edit-field`,
+  `aria-invalid`, `aria-required`), `start`, `cancel` and `submit`; a check is
+  `(draft) => { field, message } | null` (`contactsProblem` checks a contacts
+  list); a save in several steps throws `PartlySaved` with the saved record
+  when a later step fails. `PageEditActions` is the header's Edit, Cancel and
+  Save changes with the leave guard; `EditingMark` the eyebrow's "· Editing";
+  `RecordTitleInput` the title as an input. A page wraps its contact rows in
+  `.record-contact-rows`, so in a narrow card (a record page's 320px right
+  column) each input takes its own line; a partner's handle rows do the same
+  (platform and Remove on one line, the handle on the next). The event page
+  keeps its own draft state for the same behaviour.
+- **Card edit** (only the proposal page's facts, `useRecordEdit` and
+  `CardEditActions` in `src/components/shared/record-edit.tsx`): a card's own
+  **Edit** in its heading turns only that card into a form with **Cancel** and
+  **Save**; Save sends one request with the loaded `updatedAt`, a stale save
+  reloads and says so, Cancel asks before dropping changes, and leaving the
+  page with unsaved changes asks first (`UnsavedLeaveGuard`).
 
 ## Tables
 
@@ -595,7 +649,12 @@ in cards.
   filters), then on the right the page's `actions`, **Saved views** and the
   `DataTable`'s Columns and Export CSV (`TableActions` portals them into the
   row named by `actionsOf`, default `table`). It wraps on narrow widths and
-  carries `data-block` (its block's id). Filters that pick values are
+  carries `data-block` (its block's id). `twoRows` (Marketing › Events) puts
+  the filters, the count and Clear (shown only while a filter is set) on the
+  first row and the actions on a second row at the right: Saved views, the
+  table's Columns and Export CSV, then the page's `actions` last, its main
+  button at the right end; on a phone that button takes the row's whole
+  width. Filters that pick values are
   `MultiFilter`s: "Status" with none, "Status · 2" with two (`filterCount`);
   list APIs take repeated params (`?status=a&status=b`, `queryList` in
   `worker/hono.ts`). Saved views are kept per person and table in
@@ -604,7 +663,7 @@ in cards.
   `actions`); Team tasks and the Sales tracker show theirs in the same
   `SavedViewsMenu`. Date windows, Mine/Everyone and free-text inputs
   stay single: a date is a `DateFilter` pill ("From" in the pill, never an
-  uppercase form label) and a text filter a fixed-width `filter-search-pill`
+  uppercase form label) and a text filter a fixed-width `filter-search-pill`.
 - **Tables fit their page** (`src/components/shared/table-scroll.tsx`):
   a plain-text cell stays on one line, cut with an ellipsis (full text on
   hover), and a stored date, instant or 24-hour time shows in the shared
@@ -615,7 +674,10 @@ in cards.
   empty={{ title, description }}`, else "Nothing here yet"); "No records
   found / Try adjusting your search or filters" shows only while its filter
   row has a filter set (`useTableFiltering`) or the Admin's added filters
-  narrow it.
+  narrow it. A table with a `meta.grow` column (Marketing › Events' Event)
+  fits its card: that column takes the spare width and cuts its text with
+  "…", cells are a little tighter (`table-fit`), and only columns an Admin
+  adds past the card's width scroll inside it.
 
 ## Page headers
 
@@ -632,6 +694,29 @@ their saved overrides. Record names remain record data; record pages identify
 their type in the page-name line. A page name that only repeats the title starts
 hidden; the Content tab's **Show page name** (`pageNameShown`) shows
 or hides it. Section tabs always sit above the title, Settings' too.
+
+**Record page header rule** (`src/components/shared/record-header.tsx`). Every
+record page's header shows, beside the title and its status (`titleAside`, not
+counted as a button), at most these buttons, left to right: the page's one main
+action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
+Save while editing), **Documents** (the event's Documents menu, on events,
+proposals, BEOs and invoices only) and **More**. A page passes them to
+`<RecordHeaderActions main edit documents more moreExtra />` inside its
+`PageHeader`. `more` is a list of items (`{ id, label, text, kind, onSelect,
+disabled, hint }`; `cond && { … }` leaves one out), and More lists them in a
+stable order whatever order they come in: `navigate` first, then `tool` (the
+default), then `cards`, then the destructive one last (`destructive`: Archive,
+Delete, Deactivate, in red; `restore` takes Archive's place once a record is
+archived). A page with nothing for More shows no More button. A greyed-out
+item shows `hint` as its tooltip; `moreExtra` is what an item opens beside
+More (the event's Cards list, an email draft). A page lists only the items the
+viewer may use, with the checks the buttons had. PageHeader opens the rule into
+one layout item per button (Documents is `events.docs.menu`, More
+`record-header.more`; `main` and `edit` carry their own `<T id>` or
+`LayoutItem`), so the Admin can still move and style each one. The layout
+editor's own controls (Edit page in the top bar, Collapse or Expand all) are
+not record actions and stay where they are. On a phone the buttons wrap under
+the title.
 
 ## Row items
 

@@ -40,7 +40,13 @@ export const eventCards: readonly EventCard[] = [
   { id: "misc-pull-list", name: "Misc Pull List", group: "Pull lists" },
   { id: "production", name: "Production", group: "Operations" },
   { id: "staff", name: "Staff", group: "Operations" },
-  // Who was tagged on the event and the posts they made.
+  // The Canva designs tagged with the event. Listed so it
+  // can be hidden on one event; it shows only while a design is tagged, so the
+  // Cards menu greys it out on an event with none.
+  { id: "canva-designs", name: "Canva designs", group: "Marketing" },
+  // Who was tagged on the event and the posts they made. With
+  // no choice it follows the event: shown on a marketing event or one
+  // with someone tagged, hidden on the others (hiddenCardsOf).
   { id: "influencers", name: "Influencers", group: "Marketing" },
 ];
 export const eventCardIds = eventCards.map((card) => card.id);

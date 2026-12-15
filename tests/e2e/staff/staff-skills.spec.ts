@@ -4,6 +4,7 @@ import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { editRecord, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
@@ -34,7 +35,9 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await page.goto(`/#/staff/${staffUser.id}`);
   const card = skillsCard(page);
   await expect(card.getByText("No skills yet.")).toBeVisible();
-  await card.getByRole("button", { name: "Edit", exact: true }).click();
+  // The page's one Edit: the card has none of its own.
+  await expectNoCardEdit(page, ["staff-skills"]);
+  await editRecord(page, "staff.detail");
   await card.getByRole("button", { name: "Add Bartending", exact: true }).click();
   await card.getByLabel("Note for Bartending").fill("Certified until 2027-06");
   // A new skill, typed with its category, joins the list and the person.
@@ -43,7 +46,7 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await card.getByRole("button", { name: "Add skill", exact: true }).click();
   await expect(card.getByRole("button", { name: "Remove Ice carving" })).toBeVisible();
   const saved = page.waitForResponse((response) => response.url().endsWith(`/api/staff/${staffUser.id}/skills`) && response.request().method() === "PUT");
-  await card.getByRole("button", { name: "Save", exact: true }).click();
+  await saveRecord(page, "staff.detail");
   expect((await saved).status()).toBe(200);
   await expect(card.getByText("Bartending")).toBeVisible();
   await expect(card.getByText("Certified until 2027-06")).toBeVisible();
@@ -88,7 +91,13 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
   await page.goto(`/#/staff/${staffUser.id}`);
   const card = skillsCard(page);
   await expect(card.getByText("Serving")).toBeVisible();
-  await expect(card.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expectNoCardEdit(page, ["staff-skills"]);
+  // Their own page's Edit (their phone and texts) leaves the skills as they are.
+  await editRecord(page, "staff.detail");
+  await expect(card.getByText("Serving")).toBeVisible();
+  await expect(card.getByRole("button", { name: /^(Add|Remove) / })).toHaveCount(0);
+  await expect(card.getByLabel("New skill", { exact: true })).toHaveCount(0);
+  await recordHeader(page, "staff.detail").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto("/#/staff");
   await expect(rowOf(page, staffUser.name)).toContainText("Serving");
   await expect(page.getByRole("combobox", { name: "Add skill" })).toHaveCount(0);
@@ -106,11 +115,12 @@ test("archiving Grill on Settings › Lists › Skills keeps it greyed on people
   await page.goto(`/#/staff/${kitchenStaff.id}`);
   const card = skillsCard(page);
   await expect(card.locator(".skill-chip.is-archived")).toHaveText("Grill");
-  await card.getByRole("button", { name: "Edit", exact: true }).click();
+  await editRecord(page, "staff.detail");
   await expect(card.getByRole("button", { name: "Remove Grill" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Add Prep cook" })).toBeVisible();
+  await recordHeader(page, "staff.detail").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto(`/#/staff/${staffUser.id}`);
-  await skillsCard(page).getByRole("button", { name: "Edit", exact: true }).click();
+  await editRecord(page, "staff.detail");
   await expect(skillsCard(page).getByRole("button", { name: "Add Grill" })).toHaveCount(0);
 });
 

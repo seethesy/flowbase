@@ -38,13 +38,13 @@ export function TeamEditor({ context, document, editable, onChange }: {
   };
   return (
     <div className="team-section">
-      <p className="muted"><T id="structured-editor.team.hint">Titles and bios come from each person's profile.</T></p>
-      {team.length === 0 && <p className="muted"><T id="structured-editor.team.empty">No team members yet.</T></p>}
+      {/* The hint sits at the card's top right; members are small cards. */}
+      {team.length === 0 && <p className="doc-card-hint"><T id="structured-editor.team.empty">No team members yet.</T></p>}
       <ol className="team-list">
         {team.map((member, index) => (
           <li key={member.id} className="team-member" aria-label={member.name}>
             <div className="team-member-head">
-              <span><strong>{member.name}</strong>{member.title.trim() && ` · ${member.title.trim()}`}</span>
+              <span className="team-member-name"><strong>{member.name}</strong>{member.title.trim() && ` · ${member.title.trim()}`}</span>
               <RowTools label={member.name} index={index} count={team.length} editable={editable}
                 onMove={(by) => setTeam(move(team, index, by))} onRemove={() => setTeam(team.filter((_, at) => at !== index))} />
             </div>

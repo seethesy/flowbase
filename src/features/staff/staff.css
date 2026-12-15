@@ -2,3 +2,6 @@
 .staff-position-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 /* multi-line address and notes keep their line breaks. */
 .staff-address, .staff-notes { white-space: pre-line; }
+/* My profile has no record header: its Edit (Cancel and Save changes while
+   editing) sits at the right, above the cards. */
+.staff-profile-actions { justify-content: flex-end; margin-bottom: var(--space-3); }

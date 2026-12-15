@@ -3,6 +3,7 @@ import { test, expect } from "../auth-fixture";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
+import { optionTexts } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
 
@@ -52,11 +53,12 @@ test("a Closed event opens on Notes with the Lead folded last; no Event details 
   expect(ids).not.toContain("event-details");
   await expect(page.locator(".beo-section")).toHaveCount(0);
   await expect(opsCard(page, "beo")).toContainText("BEO");
-  // The header: title, status and Open event; no second Edit or Archive.
+  // The header: title, status, then Edit (the lead cards), Documents and More
+  // › Open event; no Archive.
   const heading = page.locator(".record-heading");
   await expect(heading.getByRole("combobox", { name: "Event status" })).toBeVisible();
-  await expect(heading.getByRole("link", { name: "Open event", exact: true })).toHaveAttribute("href", `#/events/${fallGala().id}`);
-  await expect(heading.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(heading.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
+  expect(await optionTexts(heading.getByRole("combobox", { name: "More", exact: true }))).toEqual(["Open event"]);
   await expect(heading.getByRole("button", { name: "Archive", exact: true })).toHaveCount(0);
   // The editor open at 1280×800 crowds nothing.
   await startEditing(page);
@@ -126,8 +128,8 @@ test("the event page's title row holds the actions, the client shows at most twi
   const [titleBox, editBox] = [(await title.boundingBox())!, (await edit.boundingBox())!];
   expect(editBox.y).toBeLessThan(titleBox.y + titleBox.height);
   expect(editBox.y + editBox.height).toBeGreaterThan(titleBox.y);
-  // Operations is a link on the title row; the back row is "← All events" only.
-  await expect(header.getByRole("link", { name: "Operations", exact: true })).toBeVisible();
+  // Operations is in the header's More; the back row is "← All events" only.
+  expect(await optionTexts(header.getByRole("combobox", { name: "More", exact: true }))).toContain("Operations");
   const backRow = page.locator("#main-content .page-top-row").first();
   await expect(backRow.getByRole("link")).toHaveText(["← All events"]);
   // At a glance keeps Staff and Readiness.

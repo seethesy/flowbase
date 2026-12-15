@@ -6,6 +6,7 @@ import {
   KITCHEN_OVERVIEW_DAYS,
   kitchenDrinks,
   kitchenRoles,
+  type KitchenDrinkLine,
   type KitchenEventMenu,
   type KitchenEventMenus,
   type KitchenLineInput,
@@ -13,10 +14,12 @@ import {
   type KitchenOverviewRow,
 } from "../../../shared/kitchen-overview";
 import { mayEditKitchenMenu } from "../../../shared/policy";
+import { beoLineKey, drinkLineKeys } from "../../../shared/structured-beo";
+import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { events, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recipes, users, venues } from "../../db/schema";
+import { beos, events, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recipes, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { salespeopleOf, type SalespersonRef } from "../sales/salespeople";
 
@@ -123,6 +126,53 @@ export async function getKitchenEventMenus(db: DbLike, actor: Actor, now = new D
   };
 }
 
+// The notes the kitchen sheet shows under its dishes, drinks and
+// groups: the event's BEO made in the BEO editor (only its notes, so a role
+// that can't read BEOs sees nothing else of it), else each recipe's BEO note.
+type SheetNotes = {
+  dish: (recipeId: string) => string;
+  drink: (packageId: string, line: KitchenDrinkLine) => string;
+  groups: KitchenEventMenu["kitchenNotes"];
+};
+async function sheetNotes(db: DbLike, eventId: string, recipeIds: string[]): Promise<SheetNotes> {
+  const [beo] = await db.select({ document: beos.document }).from(beos).where(and(eq(beos.eventId, eventId), isNull(beos.archivedAt)));
+  const parsed = beo?.document ? structuredDocumentSchema.safeParse(beo.document) : null;
+  const doc: StructuredDocument | null = parsed?.success && parsed.data.beo ? parsed.data : null;
+  if (!doc?.beo) {
+    const ids = [...new Set(recipeIds)];
+    const rows = ids.length ? await db.select({ id: recipes.id, beoNote: recipes.beoNote }).from(recipes).where(inArray(recipes.id, ids)) : [];
+    const byRecipe = new Map(rows.map((row) => [row.id, row.beoNote.trim()]));
+    return {
+      dish: (recipeId) => byRecipe.get(recipeId) ?? "",
+      drink: (_packageId, line) => (line.kind === "menu" ? byRecipe.get(line.recipeId) ?? "" : ""),
+      groups: [],
+    };
+  }
+  const { lineNotes, kitchenNotes } = doc.beo;
+  const note = (key: string | undefined) => (key ? lineNotes[key]?.trim() ?? "" : "");
+  const groupOrder = [...new Set(doc.catering.menuItems.map((item) => item.group))];
+  const rank = (group: string) => (groupOrder.includes(group) ? groupOrder.indexOf(group) : groupOrder.length);
+  return {
+    dish: (recipeId) => doc.catering.menuItems.filter((item) => item.recipeId === recipeId).map((item) => note(beoLineKey.menu(item))).find(Boolean) ?? "",
+    drink: (packageId, line) => {
+      const pack = doc.drinks.find((one) => one.packageId === packageId || one.id === `drinks-${packageId}`);
+      if (!pack) return "";
+      const keys = drinkLineKeys(pack);
+      const at = pack.lineRefs.findIndex((ref, index) =>
+        line.kind === "bar" ? ref === `bar:${line.itemId}` : line.kind === "menu" ? ref === `menu:${line.recipeId}` : ref.startsWith("custom:") && pack.lines[index] === line.name);
+      return at < 0 ? "" : note(keys[at]);
+    },
+    groups: Object.entries(kitchenNotes)
+      .filter(([, text]) => text.trim())
+      .sort(([a], [b]) => rank(a) - rank(b))
+      .map(([group, text]) => ({
+        group,
+        note: text.trim(),
+        recipeIds: doc.catering.menuItems.filter((item) => item.group === group && item.recipeId).map((item) => item.recipeId as string),
+      })),
+  };
+}
+
 // The kitchen menu page of one event: its glance facts, the guests'
 // allergies and dietary restrictions, its dishes and its non-alcoholic drinks.
 // Anyone who may open the event reads it.
@@ -143,6 +193,10 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
         .orderBy(asc(kitchenMenuLines.course), asc(kitchenMenuLines.createdAt), asc(kitchenMenuLines.id))
     : [];
   const drinks = await eventDrinksFor(db, event);
+  const notes = await sheetNotes(db, eventId, [
+    ...lines.map(({ recipe }) => recipe.id),
+    ...drinks.packages.flatMap((pack) => pack.menuItems.map((item) => item.recipeId)),
+  ]);
   return {
     eventId,
     title: event.title,
@@ -162,8 +216,10 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
       allergens: recipe.allergens,
       dietaryTags: recipe.dietaryTags,
       notes: line.notes,
+      beoNote: notes.dish(recipe.id),
     })),
-    drinks: kitchenDrinks(drinks.packages),
+    drinks: kitchenDrinks(drinks.packages, notes.drink),
+    kitchenNotes: notes.groups,
   };
 }
 

@@ -80,10 +80,12 @@ test("the events table shows the date with the start time beneath, read-only", a
 test("an Admin resizes columns on SOPs and My Dashboard tasks, for everyone", async ({ page }) => {
   await seedTasks([{ title: "Fold napkins", assigneeIds: [admin.id], dueAt: businessTimeToUtc(addLocalDays(today(), 3), "12:00").toISOString() }]);
   await page.goto("/#/sops/new");
-  await page.getByLabel("Title").fill("Truck loading procedure");
+  await page.getByLabel("SOP title", { exact: true }).fill("Truck loading procedure");
   await page.getByLabel("Category").fill("Production");
   await page.getByRole("textbox", { name: "SOP content" }).fill("Verify every crate against the manifest.");
-  await page.getByRole("button", { name: "Save SOP" }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  // Saved: the new SOP's own page (the title input already reads as the heading).
+  await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Truck loading procedure" })).toBeVisible();
   for (const [path, column] of [["/#/tasks", "Due"], ["/#/sops", "Title"]] as const) {
     await page.goto(path);

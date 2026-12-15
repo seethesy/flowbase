@@ -67,10 +67,13 @@ type ServiceDetails = NonNullable<InventoryItem["service"]>;
 type IncludedLine = ServiceDetails["includes"][number];
 export type ServiceAddon = ServiceDetails["addons"][number];
 
+// An item with a name but no Item and no Subitem (an older Master item) starts
+// Item from its name, so Name ("Item – Subitem") opens filled and a save that
+// leaves them alone keeps the name.
 export const initialItemFields = (item: InventoryItem | undefined): ItemFields => ({
   code: item?.code ?? "",
   name: item?.name ?? "",
-  item: item?.item ?? "",
+  item: item?.item || (item?.subitem ? "" : item?.name ?? ""),
   subitem: item?.subitem ?? "",
   category: item?.category ?? "",
   description: item?.description ?? "",

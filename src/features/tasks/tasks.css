@@ -3,7 +3,7 @@
 .task-description {
   white-space: pre-wrap;
 }
-/* The Task page's Details card and its form. */
+/* The Task page's Details card. */
 .task-detail-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -17,14 +17,13 @@
 .task-detail-facts .info-item--wide {
   grid-column: 1 / -1;
 }
-.task-due-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 .task-notes {
   margin: 0;
   white-space: pre-wrap;
+}
+/* The Notes card's input in the page's Edit. */
+.task-notes-input {
+  width: 100%;
 }
 .task-comments {
   list-style: none;

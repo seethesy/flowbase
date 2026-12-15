@@ -1,6 +1,14 @@
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import { fallGala, juniper, lead } from "../fixtures";
+import { invoices, proposals } from "../../../worker/db/schema";
+import { createTask } from "../../../worker/records/tasks/tasks";
+import { taskInputSchema } from "../../../shared/tasks";
+import { baseInvoiceContent } from "../../../shared/document-template";
+import { editorBar, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
 
 // Sidebar headings, tabs and collapse edge, and the breadcrumb, header and
 // profile menu. seedUsers: each role full-time then part-time.
@@ -116,4 +124,146 @@ test("the profile menu closes on an outside click, Escape and navigation", async
   await page.evaluate(() => (window.location.hash = "#/settings"));
   await expect(page).toHaveURL(/#\/settings$/);
   await expect(item).toHaveCount(0);
+});
+
+// The breadcrumb says where a page lives, the same however it was
+// reached; the back link names the page someone came from. Desktop only:
+// phones show a back arrow and the page's name instead.
+const crumbsOf = (page: Page) => page.getByRole("navigation", { name: "Breadcrumb" });
+const crumbText = async (crumbs: Locator) => (await crumbs.innerText()).replace(/\s+/g, " ").trim();
+const longTitle = "Synthetic holiday party for Northwind Traders, with dinner and dancing";
+const proposalId = "f0000000-0000-4000-8000-000000008551";
+const invoiceId = "e5400000-0000-4000-8000-000000008551";
+
+async function seedProposal() {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb((db) => db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: longTitle, stage: "negotiation" }));
+}
+
+test("Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones show a back arrow and the page's name.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedProposal();
+  await page.goto(`/#/proposals/${proposalId}/edit`);
+  await expect(page.locator("#main-content h1").first()).toContainText(longTitle);
+  // From the editor (the header's profile menu), then Settings' Templates tab.
+  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await page.getByRole("link", { name: "Manage users" }).click();
+  await expect(page).toHaveURL(/#\/settings\?view=staff$/);
+  await page.getByRole("tab", { name: "Templates" }).click();
+  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
+  const crumbs = crumbsOf(page);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
+  await expect(crumbs).not.toContainText(longTitle.slice(0, 20));
+  const fromEditor = await crumbText(crumbs);
+  // From the sidebar: the same breadcrumb. (The breadcrumb's own Settings
+  // crumb is a link too.)
+  await page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("tab", { name: "Templates" }).click();
+  await expect(page).toHaveURL(/#\/settings\?view=templates$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
+  expect(await crumbText(crumbs)).toBe(fromEditor);
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Settings"]);
+});
+
+test("a task's crumb is its title and an invoice's its number, on a direct visit and after a reload", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones show a back arrow and the page's name.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  const taskId = await browserDb(async (db) => {
+    await db.insert(invoices).values({ id: invoiceId, eventId: fallGala().id, number: "INV-8551", amountTotal: 100000, balanceDue: 100000, method: "zelle", documentId: invoiceId, content: { lines: [{ id: "food", section: "Catering quote", description: "Garden salad", amountCents: 100000 }], adjustments: [], paymentText: "Pay Example Catering" }, template: baseInvoiceContent(), company: { name: "Example Catering", address: "100 Example Way", logo: null }, eventTitle: "Fall gala", eventDate: "2026-11-14", clientName: "Juniper Example", recipient: "juniper@example.com" });
+    return createTask(db, null, taskInputSchema.parse({ title: "Synthetic load the truck", managerIds: [] }));
+  });
+  const crumbs = crumbsOf(page);
+  const current = crumbs.locator('[aria-current="page"]');
+  await page.goto(`/#/tasks/${taskId}`);
+  await expect(current).toHaveText("Synthetic load the truck");
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Dashboard", "Tasks"]);
+  await page.reload();
+  await expect(current).toHaveText("Synthetic load the truck");
+  await page.goto(`/#/sales/invoices/${invoiceId}`);
+  await expect(current).toHaveText("INV-8551");
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Sales", "Invoices"]);
+  await page.reload();
+  await expect(current).toHaveText("INV-8551");
+});
+
+test("a record page's breadcrumb is the same from its list and from a link on another record", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones show a back arrow and the page's name.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  const crumbs = crumbsOf(page);
+  const clientCrumbs = /^\s*Workspace\s*\/\s*Sales\s*\/\s*Network\s*\/\s*Juniper & Co\.\s*$/;
+  // The client from its list, Sales › Network: the row opens it (its name
+  // is not a link of its own).
+  await page.goto("/#/sales/network");
+  await page.locator("#main-content").getByRole("row", { name: /Juniper & Co\./ }).getByText("Juniper & Co.", { exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
+  await expect(crumbs).toHaveText(clientCrumbs);
+  const fromList = await crumbText(crumbs);
+  // The client from its event's page: the same crumbs; the back link names the event.
+  await page.goto(`/#/events/${fallGala().id}`);
+  await page.locator('[data-block-id="client"]').getByRole("link", { name: "Juniper & Co.", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
+  await expect(page.locator(".back-link")).toHaveText("← Fall gala");
+  await expect(crumbs).toHaveText(clientCrumbs);
+  expect(await crumbText(crumbs)).toBe(fromList);
+  await expect(crumbs).not.toContainText("Fall gala");
+  // The event from its list and from the client's page.
+  const eventCrumbs = /^\s*Workspace\s*\/\s*Events\s*\/\s*Fall gala\s*$/;
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(crumbs).toHaveText(eventCrumbs);
+  const direct = await crumbText(crumbs);
+  await page.goto(`/#/clients/${juniper().id}`);
+  await page.locator("#main-content").getByRole("link", { name: "Fall gala" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}`));
+  await expect(crumbs).toHaveText(eventCrumbs);
+  expect(await crumbText(crumbs)).toBe(direct);
+});
+
+test("after opening an event from a lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const ada = lead({ name: "Synthetic Ada Park", source: "Bark", sourceLeadId: "bark-855" });
+  const other = lead({ name: "Synthetic Ada P.", source: "Thumbtack", sourceLeadId: "tt-855", email: ada.email });
+  await seedLeads([ada, other], [{ leadId: other.id, matchedLeadId: ada.id, reason: "email" }]);
+  // The lead's page lists the other record it may duplicate; that opens its event page.
+  await page.goto(`/#/events/${ada.id}/operations`);
+  const leadName = (await page.locator("#main-content h1").first().innerText()).trim();
+  expect(leadName).not.toBe("");
+  await page.locator("section", { hasText: "Possible duplicates" }).getByRole("link", { name: "Synthetic Ada P." }).click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${other.id}$`));
+  const back = page.locator("#main-content .back-link").first();
+  await expect(back).toHaveText(`← ${leadName}`);
+  // The breadcrumb still says where the event lives.
+  await expect(crumbsOf(page)).not.toContainText(leadName);
+  await back.click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${ada.id}/operations$`));
+});
+
+test("at 1280×800 the proposal editor's breadcrumb fits on one line, clear of the search box", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones show a back arrow and the page's name.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedProposal();
+  await page.goto(`/#/proposals/${proposalId}/edit`);
+  const crumbs = crumbsOf(page);
+  // The proposal's name, cut to 40 characters; the whole name on hover.
+  const name = crumbs.locator(".crumb-name");
+  await expect(name).toHaveText(`${longTitle.slice(0, 40).trimEnd()}…`);
+  await expect(name).toHaveAttribute("title", longTitle);
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText("Edit");
+  // Workspace first; if the bar is too narrow, only the middle collapses to "…".
+  await expect(crumbs.getByRole("link").first()).toHaveText("Workspace");
+  await expect(crumbs.getByRole("link").last()).toHaveText(`${longTitle.slice(0, 40).trimEnd()}…`);
+  // One line: every crumb on the same row, and the bar ends before the search box.
+  const boxes = await crumbs.locator(".crumb").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+  expect(new Set(boxes.map(Math.round)).size).toBe(1);
+  const bar = (await crumbs.boundingBox())!;
+  const search = (await page.getByRole("button", { name: "Search anything" }).boundingBox())!;
+  expect(bar.x + bar.width).toBeLessThanOrEqual(search.x);
+  expect(await crumbs.evaluate((nav) => nav.scrollWidth <= nav.clientWidth + 1)).toBe(true);
+  await expectNoCrowding(page.locator(".top-header"));
+  // The editor-open check: the editor's top bar takes the header's place.
+  await startEditing(page);
+  await expectNoCrowding(editorBar(page));
 });

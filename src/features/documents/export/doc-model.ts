@@ -37,6 +37,14 @@ export type DocParagraph = {
   list?: { type: "bullet" | "number" | "arrow"; level: number };
   // Extra space above, in points (a gap between groups).
   spaceBefore?: number;
+  // Keep-together, as Word's "Keep with next" and "Keep
+  // lines together" (keepsWithNext, keepsLines; layout.ts paginates by them):
+  // printed on the same page as the block after it (a heading and its first
+  // lines, a custom item and its details, a drink package's name and its
+  // drinks, the signature lines), and its lines not split across a page
+  // break (a line and its note).
+  keepWithNext?: boolean;
+  keepLines?: boolean;
   content: DocInline[];
 };
 // Merged cells as in HTML: a cell spans columns and rows, and the cells it covers
@@ -65,6 +73,23 @@ export type DocPage = {
   pageNumbers?: boolean | "of";
 };
 
+// The one font a character prints in when the document's font has
+// no glyph for it, or only a poor one ("#" in Playfair Display is a faint
+// hairline), in the same weight, style and colour.
+export const FALLBACK_FONT = "Times New Roman" as const;
+export const POOR_GLYPHS: Partial<Record<DocPage["font"], string>> = { "Playfair Display": "#" };
+// A text cut into runs of characters that do or don't print in the fallback font.
+export function fallbackPieces(text: string, fallback: (char: string) => boolean) {
+  const pieces: { text: string; fallback: boolean }[] = [];
+  for (const char of text) {
+    const one = fallback(char);
+    const last = pieces.at(-1);
+    if (last && last.fallback === one) last.text += char;
+    else pieces.push({ text: char, fallback: one });
+  }
+  return pieces;
+}
+
 export type DocModel = {
   header: DocParagraph[];
   // The header on page 1 only (BEOs); otherwise on every page.
@@ -74,7 +99,13 @@ export type DocModel = {
   page?: DocPage;
 };
 
-export const text = (value: string, style: Omit<DocRun, "kind" | "text"> = {}): DocRun => ({ kind: "text", text: value, ...style });
+// The keep-together rules the layout and the Word file share. A
+// heading always keeps with what follows it; a paragraph kept with the next
+// block also keeps its own lines together, as does one marked keepLines.
+export const keepsWithNext = (block: DocBlock | undefined) => block?.kind === "paragraph" && Boolean(block.keepWithNext || block.heading);
+export const keepsLines = (block: DocBlock | undefined) => block?.kind === "paragraph" && (Boolean(block.keepLines) || keepsWithNext(block));
+
+export const text =(value: string, style: Omit<DocRun, "kind" | "text"> = {}): DocRun => ({ kind: "text", text: value, ...style });
 export const paragraph = (content: DocInline[] | string, options: Omit<DocParagraph, "kind" | "content"> = {}): DocParagraph => ({
   kind: "paragraph",
   ...options,

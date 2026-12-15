@@ -22,6 +22,8 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // Settings › Templates' Style is a tab of the builder.
+    "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
@@ -53,9 +55,8 @@ export const liveEditRenames: LiveEditRenames = {
     // This Week and Next Week are card titles, not buttons.
     "calendar.calendar-page.this-week": "calendar.week-card.this-week",
     "calendar.calendar-page.next-week": "calendar.week-card.next-week",
-    // The BEO editor's Timeline and Kitchen notes are sections of their own.
+    // The BEO editor's Timeline is a section of its own.
     "structured-beo.timeline.title": "structured-beo.section.timeline",
-    "structured-beo.menu.kitchen-notes": "structured-beo.section.kitchen",
     // The Archived page's table moved to Settings › History › Deleted records.
     "archived.archived-page.column.deleted": "settings.deleted-records.column.deleted",
     "archived.archived-page.column.deleted-by": "settings.deleted-records.column.deleted-by",
@@ -137,6 +138,56 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A template's list row says Live vN or Draft; "Draft changes"
+      // is gone (the builder still says "Draft not published").
+      "templates.list.draft",
+      // "+ New client" beside the client picker everywhere; the
+      // Create client opener's own wording is gone.
+      "events.quick-client.create-client",
+      // The SOP page has the page-wide Edit; its own Edit SOP form
+      // (Title, Cancel, Save SOP, Saving…) and the loading title are gone.
+      "sops.sop-detail.cancel",
+      "sops.sop-detail.edit-sop",
+      "sops.sop-detail.save-sop",
+      "sops.sop-detail.saving",
+      "sops.sop-detail.sop",
+      "sops.sop-detail.title",
+      // The recipe and inventory item pages have the page-wide Edit;
+      // the recipe cards' own Edit, the Edit recipe drawer and Save associated
+      // items are gone.
+      "associated-items.save",
+      "recipes.recipe-detail.edit",
+      "recipes.recipe-form.edit-recipe",
+      // The task page's Details form and the order list page's Save
+      // edits are gone (one page-wide Edit edits both pages in place); Add
+      // items adds lines to the page's unsaved Edit, worded anew.
+      "tasks.task-detail.title",
+      "tasks.task-detail.status",
+      "tasks.task-detail.due-date",
+      "tasks.task-detail.due-time",
+      "tasks.reassign.assigned-to",
+      "tasks.reassign.pick-one-or-more-people",
+      "tasks.reassign.overseer",
+      "order-lists.order-list-detail.save-edits",
+      "order-lists.add-items.description",
+      "inventory-order.reorder.added-here",
+      // The influencer page's Edit is the page-wide Edit (no Edit
+      // influencer dialog), and its page name is the shared record label.
+      "influencer-page.edit",
+      "influencer-page.eyebrow",
+      "influencer-form.edit",
+      "influencer-form.contact",
+      "influencer-form.contact-hidden",
+      // The BEO editor's Kitchen notes section is gone; each menu
+      // group's kitchen note is under its dishes, worded "Kitchen note for …".
+      "structured-beo.menu.kitchen-notes",
+      "structured-beo.section.kitchen",
+      // The event's empty Influencers card is one line, with no hint.
+      "event-influencers.empty-hint",
+      // An empty pull list card says "Nothing to pull yet" whether
+      // or not the list was built.
+      "event-preparation.event-pull-list-section.no-pull-list-yet",
+      "event-preparation.event-pull-list-section.no-pull-list-yet-hint",
       // The single Salesperson dropdown and its wording are the
       // Salespeople picker now.
       "events.salesperson.choose",
@@ -1046,6 +1097,27 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing-area.events.empty",
       "marketing-area.orders.empty",
       "marketing-area.partners.empty",
+      // Record headers share one More (shared.record-header.more);
+      // the Operations page's Edit lead is its Edit.
+      "events.event-detail.more",
+      "events.operations.edit-lead",
+      // The proposal, BEO and invoice pages take the same header:
+      // Documents replaces Open BEO and Open proposal, Edit is Edit, and the
+      // invoice's status shows once, beside its number.
+      "beo-page.header.open-proposal",
+      "beo-page.more.more",
+      "event-proposals.proposal-drawer.edit-document",
+      "invoices.glance.sent-on",
+      "invoices.glance.status",
+      "proposal-more.more",
+      "proposal-page.header.open-beo",
+      // The staff and task pages' own More menus are the shared
+      // record header's More.
+      "staff.more.title",
+      "tasks.task-detail.more",
+      // The Marketing tabs' Notes cards gave way to Marketing ›
+      // Notes' Tab notes, which name each note by its tab.
+      "heading-overview.notes.title",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.
@@ -1214,6 +1286,32 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.connections/system-status",
       // The People view (reports.time/people) replaces Workload.
       "reports.time/workload",
+      // Marketing › Overview shows four cards in place of the Notes
+      // and pinned note cards; Marketing analytics starts empty. The notes text
+      // stays stored (Marketing › Notes lists it).
+      "marketing.overview/notes",
+      "marketing.overview/pinned-note",
+      "marketing.analytics/notes",
+      "marketing.analytics/canva-designs",
+      // A Marketing tab's notes show on Marketing › Notes (Tab notes)
+      // and its Canva designs on Overview; the cards leave the tabs. The texts
+      // and designs stay stored per tab.
+      "marketing.socials/notes",
+      "marketing.socials/canva-designs",
+      "marketing.influencers/notes",
+      "marketing.influencers/canva-designs",
+      "marketing.photos/notes",
+      "marketing.photos/canva-designs",
+      "marketing.partners/notes",
+      "marketing.partners/canva-designs",
+      "marketing.events/notes",
+      "marketing.events/canva-designs",
+      "marketing.orders/notes",
+      "marketing.orders/canva-designs",
+      "marketing.seo/notes",
+      "marketing.seo/canva-designs",
+      "marketing.website/notes",
+      "marketing.website/canva-designs",
     ],
   },
 };

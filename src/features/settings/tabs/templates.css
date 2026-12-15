@@ -3,22 +3,53 @@
 .template-list h2 { margin: 0; font-size: 1rem; }
 .template-list h3 { margin: 6px 0 2px; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .template-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.template-list-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; }
+/* The title with New template (or Make my copy) at its top right. */
+.template-list-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.template-list-add { flex: none; margin-left: auto; }
+.template-list-hint { font-size: 0.8125rem; }
+/* One compact line per template: the name, then Default (with its star) and
+   Live vN or Draft. A long name is cut short; the row's title has it whole. */
+.template-list-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); cursor: pointer; text-align: left; font-size: 0.8125rem; }
 .template-list-item.is-selected { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); }
+.template-list-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.template-list-tags { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); font-size: 0.75rem; color: var(--muted); }
+.template-list-default { display: inline-flex; align-items: center; gap: 2px; }
+.template-list-tags .pill { padding: 0 6px; }
+/* The narrow page's list: one dropdown, each option on one line. */
+.template-picker { width: 100%; max-width: 480px; }
+.template-picker-option { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .template-new { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.template-builder { display: flex; flex-direction: column; gap: 10px; }
+.template-builder { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* The name with its state under it; Save draft, Publish and Make default in
+   one row beside it. */
 .template-builder-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.template-name { font-size: 1.05rem; font-weight: 600; min-width: 220px; }
+.template-builder-title { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.template-name { font-size: 1.05rem; font-weight: 600; width: 100%; max-width: 420px; }
+.template-builder-state { font-size: 0.8125rem; }
 .template-builder-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.template-builder-columns { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(300px, 1.2fr); gap: 14px; align-items: start; }
-@media (max-width: 860px) { .template-builder-columns { grid-template-columns: 1fr; } }
+/* The Blocks and Style tabs, with the Preview switch (or button) at the right. */
+.template-builder-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.template-preview-switch { flex: none; }
+.template-builder-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.template-builder-body.has-preview { grid-template-columns: minmax(0, 1fr) minmax(280px, 40%); }
+.template-builder-main { min-width: 0; }
+.template-builder-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; align-items: start; }
+.template-builder-columns[hidden], .template-builder-style[hidden] { display: none; }
+/* The live preview beside the builder: the first page in view, the rest scrolls. */
+.template-preview-panel { position: sticky; top: var(--space-2); max-height: calc(100vh - var(--space-4)); overflow: auto; border-radius: var(--radius); background: var(--soft); padding: 0 var(--space-2); }
+.template-preview-problems { padding: var(--space-3) 0; }
 .template-blocks h3, .template-settings h3 { margin: 0 0 4px; font-size: 0.95rem; }
 .template-blocks ol { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .template-block-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--border); border-left: 4px solid var(--kind-color, var(--border)); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .template-block-row.is-selected { outline: 2px solid var(--primary); }
 .template-block-row:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.template-block-name { flex: 1 1 auto; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.template-block-tools { display: inline-flex; }
+/* The block's name with its kind under it, so both read in a
+   narrower column; the row's controls at its end. */
+.template-block-text { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.template-block-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.template-block-kind { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; }
+.template-block-tools { flex: none; display: inline-flex; }
+.template-block-tools .btn-icon { width: 30px; min-height: 30px; padding: 6px; }
 .template-settings { display: flex; flex-direction: column; gap: 10px; }
 .template-block-settings { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
 .template-setting { display: flex; flex-direction: column; gap: 2px; font-size: 0.875rem; }
@@ -28,8 +59,9 @@
 .template-adjustments { display: flex; flex-direction: column; gap: 4px; }
 .template-adjustments h4 { margin: 4px 0; }
 .template-adjustment { display: grid; grid-template-columns: 1.4fr 0.8fr 1fr 0.7fr 1.3fr auto; gap: 4px; align-items: center; }
-.template-style { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.template-style summary { font-weight: 600; cursor: pointer; }
+/* The Style tab, its settings side by side where they fit. */
+.template-style { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); align-items: start; }
+.template-style > .error-message { grid-column: 1 / -1; }
 .template-picture { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .template-picture img { max-height: 48px; max-width: 160px; border: 1px solid var(--border); border-radius: 4px; }
 .template-versions ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; font-size: 0.875rem; }

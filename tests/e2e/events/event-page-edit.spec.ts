@@ -3,7 +3,7 @@ import { test, expect } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
-import { setTime } from "../time-input";
+import { setTime, timeGroup } from "../time-input";
 import { expectNoCrowding } from "../no-crowding";
 import { select, startEditing } from "../live-edit";
 import { answerDialog } from "../dialog";
@@ -29,10 +29,8 @@ test("no card has its own Edit; the page has one Edit, left of Documents, then M
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(page.locator(".eyebrow").first()).toHaveText("Event");
   const actions = await eventHeader(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
-  // The Operations link joins the title row, before Edit.
-  // Email sits after Documents. The Photos and videos link
-  // to the event's album sits between Documents and Email.
-  expect(actions).toEqual(["events.detail.operations", "events.detail.edit", "events.docs.menu", "events.detail.content-album", "events.detail.email", "events.detail.more"]);
+  // The record header rule: Edit, Documents and More, nothing else.
+  expect(actions).toEqual(["events.detail.edit", "events.docs.menu", "record-header.more"]);
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
   for (const block of ["event-details", "event-notes", "client", "venue", "staff"])
     await expect(page.locator(`[data-block-id="${block}"]`).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
@@ -104,4 +102,98 @@ test("the header and Event details don't crowd at 1280×800, in Edit and with th
   await expectNoCrowding(page.locator(".record-page-heading"));
   await select(page, page.locator('[data-block-id="event-details"]').first(), "Event details");
   await expectNoCrowding(page.locator('[data-block-id="event-details"]').first());
+});
+
+// In Edit the form is a grid across the whole header under the
+// name; Cancel and Save changes stay on the name's row, top right; a time is
+// one compact group with its own ×; the two switches share a row.
+test("in Edit at 1280×800 the form spans the header, Cancel and Save changes sit on the name's row, and a time is one compact group", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await editEvent(page);
+  const header = eventHeader(page);
+  const form = eventBasics(page);
+  await expect(form).toBeVisible();
+  const headerBox = (await header.boundingBox())!;
+  const formBox = (await form.boundingBox())!;
+  const name = (await header.getByRole("textbox", { name: "Event name" }).boundingBox())!;
+  // The form's right edge is within 24px of the header's, under the name.
+  expect(headerBox.x + headerBox.width - (formBox.x + formBox.width)).toBeLessThanOrEqual(24);
+  expect(formBox.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
+  for (const label of ["Cancel", "Save changes"]) {
+    const button = (await header.getByRole("button", { name: label, exact: true }).boundingBox())!;
+    // On the name's row, right of it, above the form.
+    expect(Math.abs(button.y + button.height / 2 - (name.y + name.height / 2)), label).toBeLessThanOrEqual(12);
+    expect(button.x, label).toBeGreaterThan(name.x + name.width);
+    expect(button.y + button.height, label).toBeLessThanOrEqual(formBox.y + 1);
+  }
+  // The grid: Date, Start and End; Venue, Address and Guests; Salespeople.
+  // No field is narrower than its label or its value.
+  const fields = await form.evaluate((group) => Object.fromEntries([...group.querySelectorAll<HTMLElement>(":scope > .event-header-field")].map((field) => {
+    const box = field.getBoundingClientRect();
+    const [label, control] = [...field.children] as HTMLElement[];
+    return [label.textContent ?? "", { top: Math.round(box.top), width: box.width, needs: Math.max(label.scrollWidth, control?.scrollWidth ?? 0) }];
+  })));
+  for (const [label, field] of Object.entries(fields)) expect(field.width + 1, `${label} is wide enough`).toBeGreaterThanOrEqual(field.needs);
+  const sameRow = (a: string, b: string) => expect(Math.abs(fields[a].top - fields[b].top), `${a} beside ${b}`).toBeLessThanOrEqual(2);
+  sameRow("Start", "Date");
+  sameRow("End", "Date");
+  expect(fields.Venue.top).toBeGreaterThan(fields.Date.top + 10);
+  sameRow("Address", "Venue");
+  sameRow("Guests", "Venue");
+  expect(fields.Salespeople.top).toBeGreaterThan(fields.Venue.top + 10);
+  // Start time is one group of at most 260px: hour, minute, AM, PM and its ×.
+  const start = timeGroup(form, "Start time");
+  const startBox = (await start.boundingBox())!;
+  expect(startBox.width).toBeLessThanOrEqual(260);
+  for (const part of [
+    start.getByRole("combobox", { name: "Start time hour", exact: true }),
+    start.getByRole("combobox", { name: "Start time minute", exact: true }),
+    start.getByRole("button", { name: "AM", exact: true }),
+    start.getByRole("button", { name: "PM", exact: true }),
+    start.getByRole("button", { name: "Clear Start time", exact: true }),
+  ]) {
+    const box = (await part.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(startBox.x - 1);
+    expect(box.x + box.width).toBeLessThanOrEqual(startBox.x + startBox.width + 1);
+  }
+  // The × clears its time: End set, then cleared.
+  await setTime(form, "End time", "23:00");
+  await timeGroup(form, "End time").getByRole("button", { name: "Clear End time", exact: true }).click();
+  await expect(timeGroup(form, "End time").getByRole("combobox", { name: "End time hour", exact: true })).toHaveValue("");
+  await expect(timeGroup(form, "End time").getByRole("button", { name: "Clear End time", exact: true })).toHaveCount(0);
+  // The Internal event and Show on Marketing › Events switches share one row.
+  const internal = (await header.getByRole("switch", { name: "Internal event" }).boundingBox())!;
+  const marketing = (await header.getByRole("switch", { name: "Show on Marketing › Events" }).boundingBox())!;
+  expect(Math.abs(internal.y - marketing.y)).toBeLessThanOrEqual(1);
+  expect(internal.y).toBeGreaterThan(formBox.y + formBox.height - 1);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await cancelEvent(page);
+  await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+});
+
+
+// In Edit, "+ New client" beside the client picker is one line
+// (the icon and the words share it) and as tall as the picker.
+test("in Edit, New client beside the client picker is one line, as tall as the picker, at 1280×800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await page.goto(`/#/events/${fallGala().id}`);
+  await editEvent(page);
+  const details = page.locator('[data-block-id="event-details"]').first();
+  const button = details.getByRole("button", { name: "New client", exact: true });
+  const picker = details.getByRole("combobox", { name: "Client" });
+  const [buttonBox, pickerBox] = [(await button.boundingBox())!, (await picker.boundingBox())!];
+  expect(Math.abs(buttonBox.height - pickerBox.height)).toBeLessThanOrEqual(1);
+  const middles = await button.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0).map((rect) => rect.top + rect.height / 2);
+  });
+  expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
+  // On the picker's line, or under it at its left edge; never squeezed into it.
+  expect(buttonBox.y >= pickerBox.y + pickerBox.height - 1 ? Math.abs(buttonBox.x - pickerBox.x) <= 1 : buttonBox.x >= pickerBox.x + pickerBox.width + 4).toBe(true);
+  await expectNoCrowding(details);
+  await cancelEvent(page);
 });

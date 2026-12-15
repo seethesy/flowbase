@@ -4,7 +4,7 @@ import { CardParts, FilterRow, LayoutRow, splitHeadingActions, useInPartsCard } 
 import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
 import { LoadingIndicator, TableRefreshBar } from "./loading";
-import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { discardChanges } from "./dialog";
@@ -139,6 +139,10 @@ declare module "@tanstack/react-table" {
     // The wording key of a header given as text, when it isn't
     // <copyKey>.column.<header> (a Table organizer's field labels).
     headerCopyId?: string;
+    // The column takes the table's spare width and cuts its text
+    // with "…", so the table fits its card (table-fit); columns added past
+    // the card's width scroll inside it.
+    grow?: boolean;
   }
 }
 
@@ -362,6 +366,7 @@ export function FilterBar({
   actionsOf,
   views = true,
   actions,
+  twoRows = false,
 }: {
   table?: string;
   children: ReactNode;
@@ -369,6 +374,10 @@ export function FilterBar({
   actionsOf?: string;
   views?: boolean;
   actions?: ReactNode;
+  // The filters, the count and Clear (only once a filter is set) on
+  // the first row; Saved views, the table's actions and then `actions` (the
+  // page's main button) at the right of the second.
+  twoRows?: boolean;
 }) {
   const blockId = useLayoutBlockId();
   const bar = table
@@ -377,9 +386,9 @@ export function FilterBar({
   const key = actionsOf ?? table;
   return (
     // data-block: the organizer (page block) it sits in, for the organizer check.
-    <div className="filter-row" data-filter-row={key} data-block={blockId ?? undefined}>
+    <div className={twoRows ? "filter-row filter-row--two-rows" : "filter-row"} data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
-      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} />
+      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} twoRows={twoRows} />
     </div>
   );
 }
@@ -807,6 +816,7 @@ function DataTableView<Row>({
   if (pageIndex > pageCount - 1 && !paging?.hasMore) setPageIndex(pageCount - 1);
   const more = Boolean(paging?.hasMore);
   const pageRows = table.getRowModel().rows;
+  const fits = table.getVisibleLeafColumns().some((column) => column.columnDef.meta?.grow);
   const numericColumns = new Set(table.getVisibleLeafColumns().filter((column) => {
     const meta = column.columnDef.meta;
     if (meta?.numeric !== undefined) return meta.numeric;
@@ -878,7 +888,7 @@ function DataTableView<Row>({
           })}
         </ul>
       ) : <TableScroll>
-        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first"].filter(Boolean).join(" ") || undefined}>
+        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {
@@ -907,6 +917,7 @@ function DataTableView<Row>({
                     data-numeric={numericColumns.has(h.column.id) || undefined}
                     data-align={alignOf(meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(h.column.id))}
                     data-actions={h.column.id === "actions" || undefined}
+                    data-grow={meta?.grow || undefined}
                   >
                     {columnHeader ? columnHeader(h.column.id, content) : content}
                     {onResize && <ColumnResizeHandle
@@ -932,6 +943,7 @@ function DataTableView<Row>({
               >
                 {row.getVisibleCells().map((cell, i) => (
                   <td key={cell.id} data-numeric={numericColumns.has(cell.column.id) || undefined} data-actions={cell.column.id === "actions" || undefined}
+                    data-grow={cell.column.columnDef.meta?.grow || undefined}
                     data-align={alignOf(cell.column.columnDef.meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(cell.column.id))}
                     data-long-text={cell.column.columnDef.meta?.longText}
                     title={cellTitle(cell)}
@@ -1010,6 +1022,9 @@ export type FormCardSize = "md" | "lg" | "xl";
 // either; a card that was typed in asks first ("Discard your unsaved
 // changes?"). Submitting its form counts as saved; `failed` (the save's error)
 // makes the card ask again. Cancel and a successful save close at once.
+// With `sheet` it is a phone sheet: "bottom" rises from the bottom
+// of the screen with a grip in place of the ✕ (a swipe down on its head closes
+// it, as Esc does); "full" takes the whole screen.
 export function DetailDrawer({
   open,
   onClose,
@@ -1020,6 +1035,7 @@ export function DetailDrawer({
   footer,
   card,
   failed,
+  sheet,
 }: {
   open: boolean;
   onClose: () => void;
@@ -1032,10 +1048,13 @@ export function DetailDrawer({
   footer?: ReactNode;
   card?: FormCardSize;
   failed?: ReactNode;
+  sheet?: "bottom" | "full";
 }) {
   const previousFocus = useRef<HTMLElement | null>(
     document.activeElement as HTMLElement,
   );
+  const content = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ pointer: number; from: number; by: number } | null>(null);
   const dirty = useRef(false);
   const dirtyAtSubmit = useRef(false);
   const asking = useRef(false);
@@ -1052,11 +1071,36 @@ export function DetailDrawer({
     });
   };
   const typed = () => { dirty.current = true; };
+  // A bottom sheet follows a finger dragging its head down, and closes when
+  // let go far enough down; otherwise it springs back.
+  const follow = (by: number) => { if (content.current) content.current.style.transform = by ? `translateY(${by}px)` : ""; };
+  const swipeDown = sheet === "bottom" ? {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      swipe.current = { pointer: event.pointerId, from: event.clientY, by: 0 };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = swipe.current;
+      if (!drag || drag.pointer !== event.pointerId) return;
+      drag.by = Math.max(0, event.clientY - drag.from);
+      follow(drag.by);
+    },
+    onPointerUp: () => {
+      const by = swipe.current?.by ?? 0;
+      swipe.current = null;
+      follow(0);
+      if (by > 72) requestClose();
+    },
+    onPointerCancel: () => { swipe.current = null; follow(0); },
+  } : {};
+  const kind = sheet ? `drawer drawer-sheet drawer-sheet--${sheet}` : card ? `drawer form-card form-card-${card}` : `drawer ${wide ? "wide" : ""}`;
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && requestClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={card ? "dialog-overlay form-card-scrim" : "dialog-overlay"} />
         <Dialog.Content
+          ref={content}
           onOpenAutoFocus={(event) => {
             // React autoFocus fields may focus before Radix emits this event.
             // Retain the render-time opener when focus is already in the drawer.
@@ -1070,7 +1114,7 @@ export function DetailDrawer({
             e.preventDefault();
             previousFocus.current?.focus();
           }}
-          className={card ? `drawer form-card form-card-${card}` : `drawer ${wide ? "wide" : ""}`}
+          className={kind}
           {...(card ? {
             onInput: typed,
             onChange: typed,
@@ -1079,14 +1123,17 @@ export function DetailDrawer({
           // A drawer that passes no description shows none.
           {...(description ? {} : { "aria-describedby": undefined })}
         >
-          <div className="drawer-head">
+          <div className="drawer-head" {...swipeDown}>
+            {sheet === "bottom" && <span className="drawer-sheet-grip" aria-hidden="true" />}
             <div>
               <Dialog.Title>{title}</Dialog.Title>
               {description && <Dialog.Description>{description}</Dialog.Description>}
             </div>
-            <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
-              <X size={20} />
-            </Button>
+            {sheet !== "bottom" && (
+              <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
+                <X size={20} />
+              </Button>
+            )}
           </div>
           <div className="drawer-body">{children}</div>
           {footer && <div className="drawer-foot form-actions">{footer}</div>}
@@ -1335,12 +1382,15 @@ export function Section({
   action,
   collapsible: collapsibleProp,
   defaultOpen: defaultOpenProp,
+  titleAside,
 }: {
   title: ReactNode;
   children: ReactNode;
   action?: ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  // After the title in its heading, e.g. a count (Marketing › Overview's cards).
+  titleAside?: ReactNode;
 }) {
   const blockId = useLayoutBlockId();
   const titleProps = isValidElement<{ id?: string; children?: ReactNode }>(title) ? title.props : null;
@@ -1357,7 +1407,7 @@ export function Section({
   return (
     <section className={folded && !keepSpace ? "panel panel--folded" : "panel"}>
       <LayoutHeader headerKey={headerKey} name={`${label} header`}>
-        <div className="section-heading"><h2>{title}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
+        <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
       {/* a built-in card's parts are layout items.
           a table in it takes the heading as its name. */}

@@ -3,9 +3,11 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import * as s from "../../../worker/db/schema";
 import { fallGala, juniper, lead } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
+import { block, editRecord, saveRecord } from "../record-page";
 
 // Batch influencers on the real Worker and database: the Influencers list and
 // page, the Social leads view, the event page's
@@ -49,9 +51,10 @@ test("an influencer with two channels is listed with the largest channel, starre
 
   const table = influencersTable(page);
   const sunny = table.getByRole("row", { name: /Sunny Eats/ });
-  // The Followers column says which channel is largest; both handles are chips.
+  // The Followers column shows the largest channel's count, naming it on hover;
+  // both handles are chips.
   await expect(sunny).toContainText("48.2k");
-  await expect(sunny).toContainText("Instagram");
+  await expect(sunny.locator(".followers-text")).toHaveAttribute("title", "Instagram · 48,200 followers");
   await expect(sunny.getByRole("link", { name: /@sunny.eats/ }).first()).toHaveAttribute("href", "https://www.instagram.com/sunny.eats/");
   // No "leads from them" and no Avg guests column.
   await expect(table.getByRole("columnheader", { name: /guests/i })).toHaveCount(0);
@@ -77,12 +80,11 @@ test("an influencer with two channels is listed with the largest channel, starre
   await expect(page.getByRole("button", { name: "Unstar Sunny Eats" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Channels" }).getByRole("link")).toHaveCount(2);
   await expect(page.getByText("Not tagged on an event yet")).toBeVisible();
-  // Edit from the page.
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit influencer" });
-  await dialog.getByRole("textbox", { name: "Area" }).fill("Queens");
-  await dialog.getByRole("button", { name: "Save influencer" }).click();
-  await expect(dialog).toHaveCount(0);
+  // Edit from the page: the page-wide Edit, no dialog.
+  await editRecord(page, "marketing.influencer");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await block(page, "profile").getByRole("textbox", { name: "Area", exact: true }).fill("Queens");
+  await saveRecord(page, "marketing.influencer");
   await expect(page.getByText("Food · Queens")).toBeVisible();
 });
 
@@ -141,6 +143,13 @@ test("an influencer is tagged on an event with posts, and the event lists on the
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
   await page.goto(`/#/events/${fallGala().id}`);
+  // The gala isn't a marketing event and nobody is tagged, so
+  // the card is off until More › Cards ticks it.
+  await expect(page.getByRole("heading", { name: "Event details", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tag influencer" })).toHaveCount(0);
+  await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
+  await choose(page.getByRole("combobox", { name: "Cards", exact: true }), { label: "Influencers" });
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Tag influencer" }).click();
   let dialog = page.getByRole("dialog", { name: "Tag an influencer" });
   await choose(dialog.getByRole("combobox", { name: "Influencer" }), { label: "Sunny Eats (@sunny.eats)" });
@@ -150,12 +159,11 @@ test("an influencer is tagged on an event with posts, and the event lists on the
   await expect(dialog).toHaveCount(0);
   const tagged = page.getByRole("list", { name: "Influencers" });
   await expect(tagged).toContainText("Sunny Eats");
-  await expect(tagged).toContainText("Posted");
-  await expect(tagged).toContainText("Attended");
   await expect(tagged).toContainText("Two reels");
-  // Posts with their numbers add up.
+  await expect(tagged).toContainText("0 posts");
+  // Posts with their numbers add up. Add post is in the person's ⋯ menu.
   for (const [views, clicks] of [["2000", "12"], ["1500", "8"]]) {
-    await tagged.getByRole("button", { name: "Add post" }).click();
+    await choose(tagged.getByRole("combobox", { name: "More for Sunny Eats" }), "add-post");
     dialog = page.getByRole("dialog", { name: /Add a post by Sunny Eats/ });
     await dialog.getByRole("textbox", { name: "Views" }).fill(views);
     await dialog.getByRole("textbox", { name: "Link clicks" }).fill(clicks);
@@ -163,6 +171,7 @@ test("an influencer is tagged on an event with posts, and the event lists on the
     await expect(dialog).toHaveCount(0);
   }
   await expect(tagged.getByRole("list", { name: "Posts by Sunny Eats" }).getByRole("listitem")).toHaveCount(2);
+  await expect(tagged).toContainText("2 posts");
   await expect(tagged).toContainText("3.5k views");
   await expect(tagged).toContainText("20 link clicks");
   // The influencer's page lists the event with the numbers.
@@ -188,7 +197,8 @@ test("Email on the influencer page offers Influencers templates, fills them and 
     (window as unknown as { opened: string[] }).opened = [];
     window.open = ((url: string) => { (window as unknown as { opened: string[] }).opened.push(url); return null; }) as typeof window.open;
   });
-  await page.getByRole("button", { name: "Email", exact: true }).click();
+  // Email is under More.
+  await choose(page.locator('[data-page-header="marketing.influencer"]').getByRole("combobox", { name: "More", exact: true }), { label: "Email" });
   const card = page.getByRole("dialog", { name: "Draft an email" });
   const templates = card.getByRole("combobox", { name: "Template" });
   // Only the Influencers templates are offered.
@@ -207,7 +217,8 @@ test("Email on the influencer page offers Influencers templates, fills them and 
 });
 
 test("Influencers, an influencer's page and the event card at 1280×800 with the editor open", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  // A marketing event shows the Influencers card with nobody tagged.
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }], true);
@@ -231,6 +242,42 @@ test("Influencers, an influencer's page and the event card at 1280×800 with the
   await cancelEditing(page);
 });
 
+// Each tagged person is one row (bubble, channel, post count,
+// ⋯ menu), so two of them keep the card short. Synthetic people.
+test("two tagged people are one row each and the card stays under 200px at 1280×800", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
+  await browserDb(async (db) => {
+    for (const [name, handle] of [["Sunny Eats", "sunny.eats"], ["Quiet Creator", "quiet.creator"]]) {
+      const [person] = await db.insert(s.influencers).values({ name }).returning();
+      await db.insert(s.influencerChannels).values({ influencerId: person.id, platform: "instagram", handle, followers: 48200 });
+      await db.insert(s.eventInfluencers).values({ eventId: fallGala().id, influencerId: person.id, roles: ["posted", "attended"], note: "" });
+    }
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Influencers", exact: true }) });
+  const people = page.getByRole("list", { name: "Influencers" }).locator(":scope > li");
+  await expect(people).toHaveCount(2);
+  for (const name of ["Sunny Eats", "Quiet Creator"]) {
+    const person = people.filter({ hasText: name });
+    await expect(person).toContainText("0 posts");
+    // One row: the name and its ⋯ menu share a line; no role badges, no button row.
+    const bubble = (await person.getByRole("link", { name }).boundingBox())!;
+    const menu = (await person.getByRole("combobox", { name: `More for ${name}` }).boundingBox())!;
+    expect(Math.abs(bubble.y + bubble.height / 2 - (menu.y + menu.height / 2))).toBeLessThan(6);
+    expect((await person.boundingBox())!.height).toBeLessThanOrEqual(48);
+    await expect(person.getByRole("button")).toHaveCount(0);
+  }
+  // "Tag influencer" stays the card's one action button, in its header.
+  await expect(card.getByRole("button", { name: "Tag influencer" })).toHaveCount(1);
+  await expect(card.locator(".section-heading").getByRole("button", { name: "Tag influencer" })).toBeVisible();
+  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(200);
+  await expectNoCrowding(card);
+  await startEditing(page);
+  await expectNoCrowding(card);
+  await cancelEditing(page);
+});
+
 test("the Marketing role adds and stars influencers too", async ({ page, browser }) => {
   await page.goto("/#/marketing/influencers");
   const context = await browser.newContext();
@@ -240,4 +287,57 @@ test("the Marketing role adds and stars influencers too", async ({ page, browser
   await addInfluencer(other, "Quiet Creator", [{ platform: "TikTok", handle: "quiet.creator", followers: "900" }]);
   await expect(influencersTable(other).getByRole("button", { name: "Star Quiet Creator" })).toBeEnabled();
   await context.close();
+});
+
+// Followers is the largest channel's count alone, right
+// aligned on one line with the channel named on hover, and sorts by the
+// number with no count last. Synthetic influencers.
+test("Followers cells are one right-aligned line with no icon, and sort largest first with no count last", async ({ page }) => {
+  await browserDb(async (db) => {
+    const rows = await db.insert(s.influencers).values([
+      { name: "Synthetic Big" }, { name: "Synthetic Mid" }, { name: "Synthetic Small" }, { name: "Synthetic Uncounted" }, { name: "Synthetic Unlisted" },
+    ]).returning({ id: s.influencers.id, name: s.influencers.name });
+    const id = (name: string) => rows.find((row) => row.name === name)!.id;
+    await db.insert(s.influencerChannels).values([
+      { influencerId: id("Synthetic Big"), platform: "instagram", handle: "synthetic.big", followers: 1_200_000 },
+      { influencerId: id("Synthetic Big"), platform: "tiktok", handle: "synthetic.big", followers: 3_000 },
+      { influencerId: id("Synthetic Mid"), platform: "instagram", handle: "synthetic.mid", followers: 12_400 },
+      { influencerId: id("Synthetic Small"), platform: "facebook", handle: "synthetic.small", followers: 900 },
+      { influencerId: id("Synthetic Uncounted"), platform: "tiktok", handle: "synthetic.uncounted", followers: null },
+    ]);
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing/influencers");
+  const table = influencersTable(page);
+  await expect(table.getByRole("row", { name: /Synthetic Big/ })).toBeVisible();
+  const headers = (await table.getByRole("columnheader").allInnerTexts()).map((text) => text.replace(/[↑↓]/g, "").trim());
+  const column = headers.indexOf("Followers");
+  expect(column).toBeGreaterThan(-1);
+  const followers = (name: string) => table.getByRole("row", { name: new RegExp(name) }).getByRole("cell").nth(column);
+
+  // The number alone, one line, right aligned, its heading too.
+  for (const [name, shown] of [["Synthetic Big", "1.2M"], ["Synthetic Mid", "12.4k"], ["Synthetic Small", "900"], ["Synthetic Uncounted", "—"], ["Synthetic Unlisted", "—"]]) {
+    const cell = followers(name);
+    await expect(cell, name).toHaveText(shown);
+    await expect(cell.locator("svg"), name).toHaveCount(0);
+    await expect(cell, name).toHaveCSS("text-align", "right");
+    const lines = await cell.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+    });
+    expect(lines, name).toBe(1);
+  }
+  await expect(table.getByRole("columnheader", { name: /Followers/ })).toHaveCSS("text-align", "right");
+  await expect(followers("Synthetic Mid").locator(".followers-text")).toHaveAttribute("title", "Instagram · 12,400 followers");
+  await expectNoCrowding(table);
+
+  // Sorted by the number, largest first, no count last either way.
+  const names = async () => (await table.getByRole("row").allInnerTexts()).slice(1).map((text) => text.match(/Synthetic \w+/)?.[0] ?? "");
+  await table.getByRole("columnheader", { name: /Followers/ }).getByRole("button").click();
+  await expect.poll(async () => (await names()).slice(0, 3)).toEqual(["Synthetic Big", "Synthetic Mid", "Synthetic Small"]);
+  expect((await names()).slice(3).sort()).toEqual(["Synthetic Uncounted", "Synthetic Unlisted"]);
+  await table.getByRole("columnheader", { name: /Followers/ }).getByRole("button").click();
+  await expect.poll(async () => (await names()).slice(0, 3)).toEqual(["Synthetic Small", "Synthetic Mid", "Synthetic Big"]);
+  expect((await names()).slice(3).sort()).toEqual(["Synthetic Uncounted", "Synthetic Unlisted"]);
 });

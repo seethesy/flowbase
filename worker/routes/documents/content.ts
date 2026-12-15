@@ -11,6 +11,7 @@ import { ApiError, idParam, parseBody, queryParam, recordRunner, type AppEnv, ty
 import {
   completeMediaUpload,
   listAlbums,
+  listContentToReview,
   listItems,
   moveItems,
   setStatus,
@@ -26,6 +27,9 @@ export function contentRoutes(options: { withDb?: RunWithDb; resolveActor?: Reso
   routes.use("*", requireActor(options.resolveActor));
   routes.get("/albums", requirePermission("auth.read"), async (c) =>
     c.json(await record(c, (db, actor) => listAlbums(db, actor, c.env ?? {}))));
+  // Marketing › Overview's "Content to review" card: the New items.
+  routes.get("/review", requirePermission("auth.read"), async (c) =>
+    c.json(await record(c, (db, actor) => listContentToReview(db, actor, c.env ?? {}))));
   routes.get("/items", requirePermission("auth.read"), async (c) => {
     const album = albumIdSchema.safeParse(queryParam(c, "album") ?? "");
     if (!album.success) throw new ApiError(400, "INVALID_FILTER", "Unknown album.");

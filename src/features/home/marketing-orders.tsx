@@ -35,7 +35,7 @@ import "./marketing-lists.css";
 
 const errorText = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 // The pill colour of each status (the shared tones in globals.css).
-const statusTone: Record<MarketingOrderStatus, string> = { not_placed: "neutral", placed: "info", ready: "warning", picked_up: "success", canceled: "error" };
+export const orderStatusTone: Record<MarketingOrderStatus, string> = { not_placed: "neutral", placed: "info", ready: "warning", picked_up: "success", canceled: "error" };
 const dollars = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
 // People who can be named for a pickup: active, with an account (so they get the notice).
 const usePickupPeople = (enabled: boolean) =>
@@ -110,7 +110,7 @@ export function MarketingOrdersTable() {
       header: "Status",
       accessorFn: (order) => marketingOrderStatusLabels[order.status],
       cell: ({ row }) => (
-        <span className={statusPillClass(statusTone[row.original.status])} data-open={isOpenOrder(row.original.status) || undefined}>
+        <span className={statusPillClass(orderStatusTone[row.original.status])} data-open={isOpenOrder(row.original.status) || undefined}>
           <LabelT id="labels.marketing-order-status" value={row.original.status}>{marketingOrderStatusLabels[row.original.status]}</LabelT>
         </span>
       ),

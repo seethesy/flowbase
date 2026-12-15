@@ -5,6 +5,7 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { editRecord, saveRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { actorFor } from "../../../shared/access";
@@ -19,21 +20,24 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 import { createNote } from "../../../worker/records/notes/notes-docs";
 
 // The Option A record pages. The header holds the
-// record's title and its own actions, never a page-wide Edit; At a glance sits
-// above a wide column and a rail; each fact card's own Edit turns only that
-// card into a form. Checked at 1280×800, with the editor open for crowding.
+// record's title and its own actions; At a glance sits above a wide column and
+// a rail. The client, venue, vendor, staff, SOP, inventory item and recipe
+// pages have one page-wide Edit in the header; the others' fact cards each have
+// their own Edit that turns only that card into a form. Checked at 1280×800,
+// with the editor open for crowding.
 const admin = actorFor(signedInUser.id, seedUsers[0].role);
 const heading = (page: Page) => page.locator(".page-heading").first();
 const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
 const block = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
 const editButton = (scope: Locator) => scope.getByRole("button", { name: "Edit", exact: true });
 
-// The page opens on the record: its title in the header, no page-wide Edit.
-async function openRecord(page: Page, path: string, title: string | RegExp) {
+// The page opens on the record: its title in the header, and a page-wide Edit
+// there only on a page that has one.
+async function openRecord(page: Page, path: string, title: string | RegExp, { pageEdit = false } = {}) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(path);
   await expect(heading(page).locator("h1")).toHaveText(title);
-  await expect(editButton(heading(page))).toHaveCount(0);
+  await expect(editButton(heading(page))).toHaveCount(pageEdit ? 1 : 0);
 }
 
 // Exactly these At a glance tiles (a tile with no value is left out).
@@ -42,19 +46,20 @@ async function expectGlance(page: Page, keys: string[]) {
   for (const key of keys) await expect(glance(page).locator(`[data-glance="${key}"]`)).toBeVisible();
 }
 
-// A card's own Edit turns only that card into a form (another card hides its
-// Edit meanwhile); Save stores the change, so it is there after a reload.
-async function editCard(page: Page, { card, other, input, value, save = "Save", saved }: {
-  card: string; other?: string; input: (card: Locator) => Locator; value: string; save?: string; saved?: Locator;
+// Page-wide Edit: the header's Edit turns the card's fields into inputs (the
+// card has no Edit of its own); Save changes stores the change, so it is there
+// after a reload.
+async function editWholePage(page: Page, { pageKey, card, input, value, saved }: {
+  pageKey: string; card: string; input: (card: Locator) => Locator; value: string; saved?: Locator;
 }) {
   const scope = block(page, card);
   await expect(input(scope)).toHaveCount(0);
-  if (other) await expect(editButton(block(page, other)).first()).toBeVisible();
-  await editButton(scope).first().click();
+  await expect(editButton(scope)).toHaveCount(0);
+  await editRecord(page, pageKey);
   await expect(input(scope)).toBeVisible();
-  if (other) await expect(editButton(block(page, other))).toHaveCount(0);
+  await expect(editButton(scope)).toHaveCount(0);
   await input(scope).fill(value);
-  await scope.getByRole("button", { name: save, exact: true }).click();
+  await saveRecord(page, pageKey);
   await expect(input(scope)).toHaveCount(0);
   await page.reload();
   await expect(saved ?? scope).toContainText(value);
@@ -71,47 +76,70 @@ const venueId = "d0000000-0000-4000-8000-000000000607";
 const vendorId = "e0000000-0000-4000-8000-000000000607";
 const sopDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Wipe every station before close." }] }] };
 
-const fact607: {
+type RecordCase = {
   name: string; seed: () => Promise<string>; title: string; glance: string[];
-  card: string; other?: string; input: (card: Locator) => Locator; value: string; save?: string; saved?: (page: Page) => Locator;
-}[] = [
+  card: string; input: (card: Locator) => Locator; value: string; saved?: (page: Page) => Locator;
+};
+
+// The pages with one page-wide Edit in the header.
+const pageEdit: (RecordCase & { pageKey: string })[] = [
   {
     name: "client",
+    pageKey: "clients.detail",
     seed: async () => { await seedRecords({ clients: [juniper()] }); return `/#/clients/${juniper().id}`; },
     title: juniper().name,
     glance: ["kind", "assignedSalespersonId", "eventCount", "lastContactAt"],
-    card: "client-facts", other: "contacts",
-    input: (card) => card.getByRole("textbox", { name: "Name", exact: true }),
-    value: "Juniper Holdings",
+    card: "client-facts",
+    input: (card) => card.getByRole("textbox", { name: "Notes", exact: true }),
+    value: "Prefers email",
   },
   {
     name: "venue",
+    pageKey: "venues.detail",
     seed: async () => {
       await browserDb((db) => db.insert(s.venues).values({ id: venueId, name: "The Glasshouse", address: "100 Garden Way" }));
       return `/#/venues/${venueId}`;
     },
     title: "The Glasshouse",
     glance: ["jurisdiction", "eventsHeld", "nextEvent"],
-    card: "venue-facts", other: "venue-contacts",
+    card: "venue-facts",
     input: (card) => card.getByRole("combobox", { name: "Address", exact: true }),
     value: "200 Synthetic Way",
   },
   {
     name: "vendor",
+    pageKey: "vendors.detail",
     seed: async () => {
       await browserDb((db) => db.insert(s.vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor" }));
       return `/#/vendors/${vendorId}`;
     },
     title: "Imperio",
     glance: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
-    card: "vendor-facts", other: "ordering-instructions",
+    card: "vendor-facts",
     input: (card) => card.getByRole("textbox", { name: "Order cutoff", exact: true }),
     value: "Tuesday 2 pm",
-    // The cutoff is in At a glance, so the read card leaves it out.
+    // The cutoff is in At a glance, so the read card leaves it out
+    // (in Edit, Ordering facts has its input).
+    saved: (page) => glance(page),
+  },
+  {
+    name: "SOP",
+    pageKey: "sops.detail",
+    seed: async () => {
+      const sop = await browserDb((db) => createSop(db, admin, sopInputSchema.parse({ title: "Synthetic closing procedure", category: "Kitchen", content: sopDoc })));
+      return `/#/sops/${sop.id}`;
+    },
+    title: "Synthetic closing procedure",
+    glance: ["owner", "version", "updatedAt"],
+    card: "procedure",
+    input: (card) => card.getByRole("textbox", { name: "Category", exact: true }),
+    value: "Kitchen close",
+    // The category is Owner's line in At a glance.
     saved: (page) => glance(page),
   },
   {
     name: "inventory item",
+    pageKey: "inventory.detail",
     seed: async () => { await seedInventory({ items: [chairs()] }); return `/#/inventory/${chairs().id}`; },
     title: chairs().name,
     // A rental seen by an Admin: every tile has a value.
@@ -122,38 +150,25 @@ const fact607: {
   },
   {
     name: "recipe",
+    pageKey: "recipes.detail",
     seed: async () => {
       const dish = await browserDb((db) => createRecipe(db, admin, recipeInputSchema.parse({ name: "Synthetic herb chicken", category: "Mains", yield: { servings: 20 } })));
       return `/#/recipes/${dish.id}`;
     },
     title: "Synthetic herb chicken",
     glance: ["category", "yield", "costPerServing"],
-    card: "dish", other: "method",
-    input: (card) => card.locator('form[aria-label="Edit recipe"]').getByLabel(/^Description/),
+    card: "dish",
+    input: (card) => card.getByRole("textbox", { name: "Description", exact: true }),
     value: "Roasted with a synthetic herb crust",
-  },
-  {
-    name: "SOP",
-    seed: async () => {
-      const sop = await browserDb((db) => createSop(db, admin, sopInputSchema.parse({ title: "Synthetic closing procedure", category: "Kitchen", content: sopDoc })));
-      return `/#/sops/${sop.id}`;
-    },
-    title: "Synthetic closing procedure",
-    glance: ["owner", "version", "updatedAt"],
-    card: "procedure",
-    input: (card) => card.getByLabel("Title", { exact: true }),
-    value: "Synthetic closing procedure v2",
-    save: "Save SOP",
-    saved: (page) => heading(page).locator("h1"),
   },
 ];
 
-for (const record of fact607)
-  test(`the ${record.name} page has a glance, no page Edit and card edit`, async ({ page }) => {
+for (const record of pageEdit)
+  test(`the ${record.name} page has a glance and one page-wide Edit`, async ({ page }) => {
     const path = await record.seed();
-    await openRecord(page, path, record.title);
+    await openRecord(page, path, record.title, { pageEdit: true });
     await expectGlance(page, record.glance);
-    await editCard(page, { ...record, saved: record.saved?.(page) });
+    await editWholePage(page, { ...record, saved: record.saved?.(page) });
     await expectRoomyWhileEditing(page);
   });
 
@@ -163,7 +178,8 @@ test("the order list page has a glance, approval and history", async ({ page }) 
       createdBy: signedInUser.id, updatedBy: signedInUser.id }).returning();
     return list.id;
   });
-  await openRecord(page, `/#/inventory/orders/${listId}`, /^Order list/);
+  // A draft list has the page-wide Edit.
+  await openRecord(page, `/#/inventory/orders/${listId}`, /^Order list/, { pageEdit: true });
   for (const key of ["status", "dates", "lines", "vendors"]) await expect(glance(page).locator(`[data-glance="${key}"]`)).toBeVisible();
   for (const id of ["vendors", "approval", "history"]) await expect(block(page, id)).toBeVisible();
   await expectRoomyWhileEditing(page);
@@ -177,22 +193,21 @@ test("the note page has no glance; the note, then links and history", async ({ p
   await expectRoomyWhileEditing(page, { withGlance: false });
 });
 
-test("the staff page has Status and More in the header, a glance and card edit", async ({ page }) => {
+test("the staff page has Status, Edit and More in the header, a glance and page-wide Edit", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
-  await openRecord(page, `/#/staff/${member.id}`, member.name);
+  await openRecord(page, `/#/staff/${member.id}`, member.name, { pageEdit: true });
   const status = heading(page).getByRole("combobox", { name: "Status", exact: true });
   await expect(status.locator(".status-pill")).toHaveText("Active");
   await expect(heading(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
   // Skills in place of Status, which the header shows.
   await expectGlance(page, ["role", "positions", "skills", "mobile", "email", "drives"]);
   await expect(glance(page).locator('[data-glance="skills"]')).toContainText("0");
-  await editCard(page, {
-    card: "staff-facts", other: "staff-positions",
-    input: (card) => card.getByRole("textbox", { name: "Name", exact: true }),
-    value: "Jordan Example",
-    // The name is the page title, so the read card leaves it out.
-    saved: heading(page).locator("h1"),
-  });
+  // The name is the page title, an input in the page's Edit.
+  await editRecord(page, "staff.detail");
+  await expect(block(page, "staff-facts").getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
+  await heading(page).getByRole("textbox", { name: "Staff member name" }).fill("Jordan Example");
+  await saveRecord(page, "staff.detail");
+  await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Jordan Example");
   await expectRoomyWhileEditing(page);
 });
@@ -201,12 +216,12 @@ test("the staff page has Status and More in the header, a glance and card edit",
 const seedTask = (input: TaskInput) =>
   browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [signedInUser.id], ...input })));
 
-test("the task page's glance, removed fields, status bubble and Details card edit", async ({ page }) => {
+test("the task page's glance, removed fields, status bubble and Details in the page's Edit", async ({ page }) => {
   const worker = seedUsers.find((user) => user.role === "staff")!;
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const dueAt = businessTimeToUtc(addLocalDays(utcToBusinessTime(new Date()).date, 3), "17:00").toISOString();
   const taskId = await seedTask({ title: "Synthetic linen count", status: "in_progress", dueAt, assigneeIds: [worker.id], eventId: fallGala().id });
-  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic linen count");
+  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic linen count", { pageEdit: true });
 
   // Status, Due, Assigned to, Event and Managers; status as its bubble.
   await expectGlance(page, ["status", "dueAt", "assignees", "eventTitle", "overseer"]);
@@ -228,16 +243,15 @@ test("the task page's glance, removed fields, status bubble and Details card edi
   for (const label of ["Status", "Due", "Assigned to", "Managers", "Event"])
     await expect(details.locator("dt", { hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
 
-  // Details' Edit turns only Details into a form; Save stores it.
-  const form = details.locator('form[aria-label="Edit details"]');
-  await expect(editButton(block(page, "notes"))).toBeVisible();
-  await editButton(details).click();
-  await expect(form).toBeVisible();
-  await expect(editButton(block(page, "notes"))).toHaveCount(0);
+  // The header's Edit turns Details and Notes into
+  // inputs at once (no card has its own Edit); Save changes stores them.
+  for (const card of ["details", "notes"]) await expect(editButton(block(page, card))).toHaveCount(0);
+  await editRecord(page, "tasks.detail");
+  await expect(details.getByRole("combobox", { name: "Assigned to", exact: true })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Task notes" })).toBeVisible();
+  await heading(page).getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
+  await saveRecord(page, "tasks.detail");
   await expect(page.getByRole("textbox", { name: "Task notes" })).toHaveCount(0);
-  await form.getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
-  await details.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(form).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.tasks).where(eq(s.tasks.id, taskId)))[0].title)).toBe("Synthetic linen recount");
   await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Synthetic linen recount");
@@ -246,7 +260,7 @@ test("the task page's glance, removed fields, status bubble and Details card edi
 
 test("Pick up assigns an unassigned task and logs it in Assignment history", async ({ page }) => {
   const taskId = await seedTask({ title: "Synthetic ice delivery" });
-  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic ice delivery");
+  await openRecord(page, `/#/tasks/${taskId}`, "Synthetic ice delivery", { pageEdit: true });
   const history = block(page, "assignments");
   await expect(history).toContainText("Nobody has been assigned yet.");
   await heading(page).getByRole("button", { name: "Pick up Synthetic ice delivery", exact: true }).click();
@@ -275,15 +289,19 @@ const tile = (page: Page, key: string) => glance(page).locator(`[data-glance="${
 
 test("the invoice header, glance and columns; Send is unavailable", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
-  await expect(action("status").locator(".status-pill")).toHaveText("Pending");
-  await expect(action("view-pdf").getByRole("button", { name: "View PDF" })).toBeVisible();
+  // The status beside the number; View PDF and Send under More.
+  await expect(heading(page).locator(".record-title-line .status-pill")).toHaveText("Pending");
   await expect(action("mark-paid").getByRole("button", { name: "Mark paid" })).toBeEnabled();
+  await heading(page).getByRole("combobox", { name: "More", exact: true }).click();
+  const options = page.getByRole("listbox", { name: "More" }).getByRole("option");
+  await expect(options).toHaveText(["View PDF", "Send"]);
   // Send is disabled and says why on hover.
-  await expect(action("send").getByRole("button", { name: "Send", exact: true })).toBeDisabled();
-  await expect(action("send").locator(".invoice-send")).toHaveAttribute("title", /Sending is unavailable/);
-  await expectGlance(page, ["client", "event", "eventDate", "total", "balanceDue", "status"]);
+  await expect(options.last()).toHaveAttribute("aria-disabled", "true");
+  await expect(options.last()).toHaveAttribute("title", /Sending is unavailable/);
+  await page.keyboard.press("Escape");
+  await expectGlance(page, ["client", "event", "eventDate", "total", "balanceDue", "sent"]);
   await expect(tile(page, "total")).toContainText("$1,000.00");
   // The wide column (Line items, Fees, Payment instructions) left of the rail
   // (Client, Event, Payments recorded, History), each in order.
@@ -296,22 +314,22 @@ test("the invoice header, glance and columns; Send is unavailable", async ({ pag
   await expectRoomyWhileEditing(page);
 });
 
-test("Line items' Edit adds a line; Save updates the figures and stores it", async ({ page }) => {
+test("the page-wide Edit adds a line; Save changes updates the figures and stores it", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const lines = block(page, "document");
-  await expect(editButton(block(page, "adjustments"))).toBeVisible();
-  await editButton(lines).click();
-  await expect(lines.locator('form[aria-label="Edit line items"]')).toBeVisible();
+  for (const card of ["document", "adjustments", "payment-instructions"]) await expect(editButton(block(page, card))).toHaveCount(0);
+  await expect(lines.getByRole("button", { name: "Add line" })).toHaveCount(0);
+  // The header's Edit makes all three cards editable together.
+  await editRecord(page, "sales.invoice");
   await expect(lines).toContainText("The stored PDF refreshes after saving.");
-  for (const other of ["adjustments", "payment-instructions"]) await expect(editButton(block(page, other))).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toBeVisible();
   await lines.getByRole("button", { name: "Add line" }).click();
   await lines.getByRole("textbox", { name: "Description", exact: true }).last().fill("Synthetic dessert table");
   await lines.getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("250");
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
-  await lines.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(lines.locator('form[aria-label="Edit line items"]')).toHaveCount(0);
+  await saveRecord(page, "sales.invoice");
+  await expect(lines.getByRole("textbox", { name: "Description", exact: true })).toHaveCount(0);
   await expect(lines.getByRole("cell", { name: "Synthetic dessert table" })).toBeVisible();
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
   await expect(figure(page, "total")).toHaveText("$1,250.00");
@@ -327,7 +345,7 @@ test("Line items' Edit adds a line; Save updates the figures and stores it", asy
 
 test("Mark paid records a payment in Payments recorded and History", async ({ page }) => {
   await seedInvoice();
-  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
+  await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   await expect(figure(page, "balance")).toHaveText("$1,000.00");
   await heading(page).getByRole("button", { name: "Mark paid" }).click();
   const dialog = page.getByRole("dialog");

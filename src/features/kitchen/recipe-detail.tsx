@@ -1,15 +1,18 @@
 import { PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { Allowed } from "../../app/permissions";
+import { usePermissions } from "../../app/permissions";
+import { RecordHeaderActions } from "../../components/shared/record-header";
+import { LayoutItem } from "../../app/live-edit/layout-row";
+import { EditingMark, PageEditActions, PartlySaved, RecordTitleInput, usePageEdit } from "../../components/shared/page-edit";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { AlertTriangle, Archive, Pencil, RotateCcw } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { AlertTriangle } from "lucide-react";
 import { lineCostSourceLabels, menuCategoryLabel, recipeNotCosted, type Recipe, type ScaledRecipe } from "../../../shared/recipes";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
-import { useOpenFor, useStateFor } from "../../app/useOpenFor";
+import { useOpenFor } from "../../app/useOpenFor";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { Button, ConfirmationDialog, FormField, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
@@ -18,9 +21,16 @@ import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks } from "../common/list-fields";
 import { Plural, T, LabelT } from "../../app/copy";
 import { RecipeFlags, lineQuantity, markedList } from "./recipe-list";
-import { RecipeForm, type RecipePart } from "./recipe-form";
+import {
+  recipeChecks, recipeDraftOf, recipeInputOf, RecipeDishFields, RecipeIngredientFields, RecipeMethodFields, RecipeTagFields,
+  type RecipeDraft, type RecipeDraftEdit,
+} from "./recipe-form";
 import "../inventory/inventory.css";
-import { AssociatedItemsSection } from "../inventory/associated-items-section";
+import {
+  associatedChanged, associatedInputOf, associatedProblem, associatedRowsOf, AssociatedItemsSection,
+  type AssociatedItemView, type AssociatedRow,
+} from "../inventory/associated-items-section";
+import { associatedItemsApi } from "../../services/associated-items";
 
 // A recipe's page in the recipe book: one record per dish, with its cost,
 // allergens and dietary tags and a scaling tool. The
@@ -32,11 +42,16 @@ function CategoryBadge({ category }: { category: string }) {
   return <span className="badge neutral">{mark(category)}</span>;
 }
 
-function TagsSection({ recipe, action, form }: { recipe: Recipe; action?: ReactNode; form?: ReactNode }) {
+// The record the page's Edit starts from: the recipe with its associated items
+// (null when they couldn't load), and the draft of both.
+type RecipeRecord = Recipe & { associated: AssociatedItemView[] | null };
+type RecipePageDraft = RecipeDraft & { associated: AssociatedRow[] | null };
+
+function TagsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
   const markAllergen = useArchivedMarks("allergen");
   const markDietaryTag = useArchivedMarks("dietary_tag");
   return (
-    <Section title={<T id="recipes.tags-section.allergens-and-dietary-tags">Allergens and dietary tags</T>} action={action}>
+    <Section title={<T id="recipes.tags-section.allergens-and-dietary-tags">Allergens and dietary tags</T>}>
       {form ?? <>
       <small><T id="recipes.tags-section.allergens">Allergens</T></small>
       <p>{markedList(recipe.allergens, markAllergen) || <T id="recipes.tags-section.none">None</T>}</p>
@@ -52,11 +67,11 @@ function TagsSection({ recipe, action, form }: { recipe: Recipe; action?: ReactN
   );
 }
 
-function IngredientsSection({ recipe, action, form }: { recipe: Recipe; action?: ReactNode; form?: ReactNode }) {
+function IngredientsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
   // No ingredient has a cost.
   const notCosted = recipeNotCosted(recipe);
   return (
-    <Section title={<T id="recipes.ingredients-section.ingredients">Ingredients</T>} action={action}>
+    <Section title={<T id="recipes.ingredients-section.ingredients">Ingredients</T>}>
       {form ?? <>
       {recipe.lines.length ? (
         <table className="stock-table">
@@ -135,6 +150,8 @@ function IngredientsSection({ recipe, action, form }: { recipe: Recipe; action?:
   );
 }
 
+// Scale is a calculator: its Servings is never part of the page's draft, so it
+// works the same in and out of Edit and never marks the page changed.
 function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requestedServings: number | null }) {
   const [servings, setServings] = useState(
     requestedServings !== null ? String(requestedServings) : recipe.yield ? String(recipe.yield.servings) : "",
@@ -219,10 +236,46 @@ export function RecipeDetail() {
   const requestedServings = Number.isFinite(requested) && requested > 0 && searchParams.has("servings") ? requested : null;
   const navigate = useNavigate();
   const recipe = useResource(["recipes", id], () => recipesApi.get(id));
-  // Card edit. The card being edited, if any (it belongs to the
-  // recipe it was opened on); editing no longer opens a drawer.
-  const [editing, setEditing] = useStateFor<RecipePart | null>(id, null);
+  const associated = useResource(["associated-items", "recipe", id], () => associatedItemsApi.list("recipe", id));
   const [archive, setArchive] = useOpenFor(id);
+  const { can } = usePermissions();
+  // Edit waits for the associated items (or their error).
+  const record: RecipeRecord | undefined = recipe.data && (associated.data || associated.error)
+    ? { ...recipe.data, associated: associated.data ?? null }
+    : undefined;
+  // One Edit for the page (as on the client page): Dish,
+  // Ingredients, Method, Allergens and dietary tags and Associated items at
+  // once. The recipe saves first, then the associated items; calculated costs
+  // and Scale stay as they are.
+  const edit = usePageEdit<RecipeRecord, RecipePageDraft>({
+    record,
+    canEdit: can("recipes.write"),
+    draftOf: (current) => ({ ...recipeDraftOf(current), associated: associatedRowsOf(current.associated) }),
+    checks: [...recipeChecks, (draft) => associatedProblem(draft.associated)],
+    save: async (base, draft) => {
+      const { associated: rows, ...recipeDraft } = draft;
+      let result: RecipeRecord = base;
+      if (JSON.stringify(recipeDraft) !== JSON.stringify(recipeDraftOf(base))) {
+        result = { ...(await recipesApi.update(base.id, recipeInputOf(recipeDraft, base, !base.costHidden))), associated: base.associated };
+        void queryClient.invalidateQueries({ queryKey: ["recipes"] });
+      }
+      if (rows && associatedChanged(rows, base.associated)) {
+        try {
+          result = { ...result, associated: await associatedItemsApi.save("recipe", base.id, associatedInputOf(rows)) };
+        } catch (cause) {
+          if (result !== base) throw new PartlySaved(result, cause);
+          throw cause;
+        }
+      }
+      return result;
+    },
+    load: async (recipeId) => ({ ...(await recipesApi.get(recipeId)), associated: await associatedItemsApi.list("recipe", recipeId) }),
+    onSaved: ({ associated: rows, ...next }) => {
+      recipe.replace(next);
+      if (rows) associated.replace(rows);
+    },
+    what: "recipe",
+  });
   const back = (
     <TrailBackLink to="/recipes">
       <T id="recipes.recipe-detail.recipe-book">← Recipe book</T>
@@ -234,47 +287,42 @@ export function RecipeDetail() {
       title={<T id="recipes.recipe-detail.no-access">You can't open this recipe</T>} />;
   const r = recipe.data;
   if (!r) return <LoadingSkeleton />;
-  const editButton = (part: RecipePart) => editing ? null : (
-    <Allowed action="recipes.write">
-      <Button variant="outline" onClick={() => setEditing(part)}>
-        <Pencil size={14} />
-        <T id="recipes.recipe-detail.edit">Edit</T>
-      </Button>
-    </Allowed>
-  );
-  const form = (part: RecipePart) => editing === part
-    ? <RecipeForm recipe={r} part={part} onClose={() => setEditing(null)} onSaved={recipe.replace} />
-    : null;
+  const { draft } = edit;
+  const parts: RecipeDraftEdit | null = draft && { draft, set: edit.set, update: edit.update, field: edit.field };
+  // Each card's inputs, in the card, while the page is in Edit.
+  const form = (part: ReactNode) => (parts ? <div className="card-edit-form">{part}</div> : undefined);
   return (
     <>
       {back}
-      <div className="record-heading record-page-heading">
-      <PageHeader pageKey="recipes.detail" title={r.name} titleAside={<>
+      <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
+      <PageHeader pageKey="recipes.detail" eyebrowAside={<EditingMark edit={edit} />}
+        title={draft
+          ? <RecordTitleInput label="Recipe name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
+          : r.name}
+        titleAside={<>
         {r.archivedAt && <span className="badge error"><T id="recipes.recipe-detail.archived">Archived</T></span>}
         <RecipeFlags recipe={r} />
-      </>}><div className="page-actions">
-          <Button asChild variant="outline"><Link to={`/print/recipes/${r.id}`}><T id="recipes.recipe-detail.kitchen-card">Kitchen card</T></Link></Button>
-          <Allowed action="recipes.write">
-            {r.archivedAt ? (
-              <Button
-                variant="outline"
-                onClick={async () => {
+      </>}>
+        {/* The record header rule: Edit (Cancel and Save changes while
+            editing), then Kitchen card and Archive (Restore once archived)
+            under More. */}
+        <RecordHeaderActions
+          edit={edit.canEdit && <LayoutItem id="recipes.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
+          more={[
+          { id: "kitchen-card", text: "Kitchen card", label: <T id="recipes.recipe-detail.kitchen-card">Kitchen card</T>,
+            onSelect: () => navigate(`/print/recipes/${r.id}`) },
+          can("recipes.write") && (r.archivedAt
+            ? { id: "restore", kind: "restore", text: "Restore", label: <T id="recipes.recipe-detail.restore">Restore</T>,
+                onSelect: async () => {
                   recipe.replace(await recipesApi.setArchived(r.id, false));
                   void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-                }}
-              >
-                <RotateCcw size={14} />
-                <T id="recipes.recipe-detail.restore">Restore</T>
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => setArchive(true)}>
-                <Archive size={14} />
-                <T id="recipes.recipe-detail.archive">Archive</T>
-              </Button>
-            )}
-          </Allowed>
-        </div></PageHeader>
+                } }
+            : { id: "archive", kind: "destructive", text: "Archive", label: <T id="recipes.recipe-detail.archive">Archive</T>,
+                onSelect: () => setArchive(true) }),
+        ]} />
+      </PageHeader>
       </div>
+      <ErrorText message={edit.error} />
       {r.duplicates.length > 0 && (
         <p role="status" className="error-message">
           <AlertTriangle size={14} /><T id="recipes.recipe-detail.another-dish-in-this-category">{" Another dish in this category has the same name: "}</T>
@@ -307,11 +355,15 @@ export function RecipeDetail() {
           }} />
       </Block>
       <Block id="dish" name="Dish" w={6} h={10}>
-        <Section title={<T id="recipes.recipe-detail.dish">Dish</T>} action={editButton("dish")}>
-          {form("dish") ?? <>
+        <Section title={<T id="recipes.recipe-detail.dish">Dish</T>}>
+          {/* The BEO note is one of the Dish card's inputs. */}
+          {(parts && form(<RecipeDishFields edit={parts} />)) ?? <>
           <small><T id="recipes.recipe-detail.description">Description</T></small>
           <p>{r.description || "—"}</p>
-          {/* the subcategory and every other menu category. */}
+          {/* The starting note of the dish's lines on new BEOs. */}
+          <small><T id="recipes.recipe-detail.beo-note">BEO note</T></small>
+          <p className="recipe-beo-note">{r.beoNote || "—"}</p>
+          {/* The subcategory and every other menu category. */}
           <small><T id="recipes.recipe-detail.category">Category</T></small>
           <p>
             <CategoryBadge category={r.category} />
@@ -327,12 +379,17 @@ export function RecipeDetail() {
           </>}
         </Section>
       </Block>
-      <Block id="tags" name="Allergens and dietary tags" w={6} h={10}><TagsSection recipe={r} action={editButton("tags")} form={form("tags")} /></Block>
-      <Block id="ingredients" name="Ingredients" h={16}><IngredientsSection recipe={r} action={editButton("ingredients")} form={form("ingredients")} /></Block>
-      <Block id="associated-items" name="Associated items" h={18}><AssociatedItemsSection source="recipe" id={r.id} /></Block>
+      <Block id="tags" name="Allergens and dietary tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
+      <Block id="ingredients" name="Ingredients" h={16}>
+        <IngredientsSection recipe={r} form={parts && form(<RecipeIngredientFields edit={parts} recipe={r} showCost={!r.costHidden} />)} />
+      </Block>
+      <Block id="associated-items" name="Associated items" h={18}>
+        <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
+          onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field} />
+      </Block>
       <Block id="method" name="Method" h={12}>
-      <Section title={<T id="recipes.recipe-detail.method">Method</T>} action={editButton("method")}>
-        {form("method") ?? <>
+      <Section title={<T id="recipes.recipe-detail.method">Method</T>}>
+        {(parts && form(<RecipeMethodFields edit={parts} />)) ?? <>
         {r.steps.length ? (
           <ol>
             {r.steps.map((step, index) => (

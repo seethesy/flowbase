@@ -1,6 +1,6 @@
 ---
 name: implement-epic
-description: Implement the eligible unfinished coding issues in a Linear project as a coordinated epic. Resolve dependencies, execute independent work in parallel when safe, preserve repository conventions and architecture, verify acceptance criteria, integrate changes, and report incomplete work. Use when asked to implement, execute, or resume a Linear project or epic; not for planning-only requests, single-issue work, audits, or unspecified projects.
+description: Implement the eligible unfinished coding issues in a Linear project, or in a named set of batches or issues, as one coordinated epic. An orchestrator builds a dependency graph, runs subagent workers in parallel isolated worktrees where safe, integrates their work in graph order on one branch, verifies acceptance criteria, delivers a single PR, and reports incomplete work. Use when asked to implement, execute, or resume a Linear project, an epic, or a list of batches; not for planning-only requests, single-issue work, audits, or unspecified projects.
 ---
 
 # Implement Epic
@@ -11,7 +11,7 @@ description: Implement the eligible unfinished coding issues in a Linear project
 
 Implement a Linear project's existing requirements end to end, optimizing for correct, maintainable code, implementation throughput, and minimal coordination overhead. Treat the project as a dependency graph, not an ordered checklist. A project is the scope boundary; its issues are the units of implementation and traceability.
 
-Use for explicit requests to implement or resume a Linear project or epic, including a specified subset of its issues. Do not use to create a project, refine requirements, audit without implementation, or implement a single issue. Do not interpret a request for a plan or progress report as permission to change code.
+Use for explicit requests to implement or resume a Linear project or epic, including a specified subset of its issues, or a named set of batches or issues that may span several projects. A named list is the whole scope: treat it exactly like a project, and never add other backlog work to it. Do not use to create a project, refine requirements, audit without implementation, or implement a single issue. Do not interpret a request for a plan or progress report as permission to change code.
 
 Default to autonomous execution within approved scope. Make low-risk, reversible implementation decisions using established conventions. Do not invent product requirements or resolve consequential developer decisions by guessing. Continue independent work when a subset is blocked.
 
@@ -67,9 +67,24 @@ Use the least costly strategy that preserves isolation, traceability, and qualit
 | Shared schema, migrations, contracts, lockfiles, or high-conflict files | Serialize conflicting work; integrate shared foundations before consumers |
 | Cross-repository dependency | Coordinate in graph order; verify compatible contracts and required cross-repo integration or release evidence |
 
-Default to one integration branch per repository based on the authorized target branch. Use project/issue identifiers and established branch naming conventions. Default to one reviewable epic PR per repository when publication is permitted and the repository allows grouped PRs; use smaller dependency-ordered or stacked PRs when required by repository policy, reviewability, release boundaries, or risk. Never bypass protected branches or merge requirements. If using separate PRs, ensure downstream work actually has access to prerequisite code and document merge order.
+**One epic, one branch, one PR.** Use one integration branch per repository, based on the authorized target branch, and deliver the whole scope as one PR from it, with issue-scoped commits and a per-issue section in the PR body to keep it reviewable. Use project/issue identifiers and established branch naming conventions. Split into dependency-ordered or stacked PRs only when the developer asks for it or repository policy requires it; then ensure downstream work actually has access to prerequisite code and document merge order. Never bypass protected branches or merge requirements.
 
-If subagents are available, use fresh context for independent batches when helpful. Bound concurrency by actual capacity, conflict risk and integration throughput; do not spawn a worker merely because a node is ready. If unsupported, execute the same workflow sequentially. No mandatory dependency on a named `tdd`, `code-review`, or other skill: invoke verified available capabilities when beneficial, otherwise perform the equivalent work directly.
+### Orchestrator and workers
+
+When subagents are available and the graph has two or more units that can run at once, or the developer asks for an orchestrator, run the epic as an orchestrator with workers. Without subagents, run the same graph sequentially yourself.
+
+- **The coordinator is the orchestrator.** It owns the graph, the ledger, the worker briefs, integration and the PR. While workers run it does not implement units itself; it prepares the next units, the delivery notes and the PR body.
+- **Unit of work.** A worker owns the smallest cohesive unit the repository allows one agent to own: a batch where the repository groups issues into batches, otherwise one issue or a tightly coupled cluster. Never split one unit across workers.
+- **Draw the graph first.** Before dispatching, write the unit graph into the ledger: each unit with its issues, explicit edges (tracker "blocks" relations) and inferred edges with their reason (same file region, shared contract, migration order), the waves it implies, and the critical path. Show a compact version to the developer with the first progress update and put it in the PR body.
+- **One worktree per worker.** Create it yourself from the current integration tip, which already holds every integrated prerequisite, on a local worker branch. Give it its own dependency folder (a copy or hard-linked copy of the installed packages); a symlinked dependency folder can make tools resolve files outside the worktree root.
+- **One written brief, short prompts.** Write the shared rules once in a brief file outside tracked files (sandbox limits, which repository rules to read, commit format, checks to run, the report format) and give each worker a short prompt: its issue keys, its worktree and branch, and coordination notes: which files a parallel worker is changing, what a later unit will build on, decisions already made.
+- **Effort and concurrency.** Pass the effort level the developer asked for to every worker. Run about four to six workers at once at most, bounded by CPU, memory, conflict risk and how fast you can integrate.
+- **Pipeline, not lockstep.** Dispatch a unit as soon as all its prerequisites are integrated and verified; do not wait for the rest of its wave.
+- **Workers stay local.** A worker never pushes, opens or comments on a PR, or writes to the tracker. It commits on its worker branch and returns a compact report: commits, per-issue AC evidence, changed paths, migrations, checks run, assumptions and collisions to expect.
+- **Integrate in graph order.** Merge each returned branch into the integration branch (merge, not rebase), resolve conflicts preserving both intents, renumber clashing migrations or other sequence-numbered files, regenerate generated files, and rerun the affected checks. Then cut worktrees for the units this unblocked from the new tip.
+- **Stalled or failed workers.** Continue a worker with a follow-up message rather than redoing its work in parallel. After two failed attempts on the same blocker, keep its verified commits out of the PR if they are unsafe, report it, and carry on with the units that do not depend on it.
+
+Do not spawn a worker merely because a node is ready when running it yourself is cheaper. No mandatory dependency on a named `tdd`, `code-review`, or other skill: invoke verified available capabilities when beneficial, otherwise perform the equivalent work directly.
 
 ### 4. Implement ready issues
 
@@ -128,6 +143,7 @@ Do not require a separate planning artifact or user approval of the graph before
 **Epic result**
 
 - Project: name, ID/link; repository and target/integration refs; final SHA(s); PR link(s) or local-only status.
+- Graph: the units, their edges (explicit and inferred) and the order they were integrated in; for unfinished work, the next ready frontier.
 - Implementation: `Complete` (all in-scope implementation requirements verified, including already-satisfied work), `Partial` (some useful progress but requirements/checks outstanding), `Blocked` (no safe progress possible), or `No changes needed` (all eligible requirements already verified or no eligible coding work; explain which). Use `Partial` or `Blocked` if outstanding required work exists, even when all ready nodes are exhausted.
 - Delivery: `Local only`, `Draft PR`, `Ready for review`, or `Merged` (only if directly verified); report per repository/PR when mixed. Separately report actual Linear status; never equate implementation with closure.
 - Coverage: counts of all original in-scope issues by disposition, newly discovered work separately, and the material assumptions or scope decisions.

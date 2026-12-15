@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ImageOff, Plus } from "lucide-react";
+import { FileText, ImageOff, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, EmptyState, ErrorText, FilterBar, LoadingSkeleton, RecordBubble } from "../../components/shared";
@@ -74,14 +74,13 @@ export function MarketingEventsTable() {
     {
       accessorKey: "title",
       header: "Event",
-      cell: ({ row }) => <RecordBubble kind="event" id={row.original.id}>{row.original.title}</RecordBubble>,
+      // The Event column takes the card's spare width; a long name
+      // ends in "…" rather than widening the table.
+      cell: ({ row }) => <RecordBubble kind="event" id={row.original.id} oneLine>{row.original.title}</RecordBubble>,
+      meta: { grow: true },
     },
     { id: "date", header: "Date", accessorFn: (row) => row.date, cell: ({ row }) => dateLabel(row.original.date), meta: { csv: (row) => row.date } },
-    {
-      id: "time",
-      header: "Time",
-      accessorFn: (row) => `${timeLabel(row.startTime)}${row.endTime ? ` – ${timeLabel(row.endTime)}` : ""}`,
-    },
+    { id: "time", header: "Time", accessorFn: timeRange },
     {
       id: "status",
       header: "Status",
@@ -92,9 +91,7 @@ export function MarketingEventsTable() {
       id: "venue",
       header: "Venue",
       accessorFn: (row) => row.venue?.name ?? row.address ?? "",
-      cell: ({ row }) => row.original.venue
-        ? <RecordBubble kind="venue" id={row.original.venue.id}>{row.original.venue.name}</RecordBubble>
-        : row.original.address || "—",
+      cell: ({ row }) => <VenueText row={row.original} />,
     },
     { id: "guests", header: "Guests", accessorFn: (row) => row.guestCount ?? "", cell: ({ row }) => row.original.guestCount ?? "—" },
     {
@@ -119,11 +116,14 @@ export function MarketingEventsTable() {
         </Link>
       ),
     },
-    { id: "designs", header: "Canva designs", accessorFn: (row) => row.designCount, cell: ({ row }) => row.original.designCount || "—" },
+    // Not shown by default; an Admin adds it in the table's Columns,
+    // and a saved column set with it keeps it.
+    { id: "designs", header: "Canva designs", accessorFn: (row) => row.designCount, cell: ({ row }) => row.original.designCount || "—", meta: { defaultHidden: true } },
   ];
   return (
     <>
-      <FilterBar table="marketing.events-table" state={filters}
+      {/* Filters on the first row, the actions on the second. */}
+      <FilterBar table="marketing.events-table" state={filters} twoRows
         actions={can("events.write") && (
           <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-events.new-event">New event</T></Button>
         )}>
@@ -144,6 +144,7 @@ export function MarketingEventsTable() {
         : (
           <DataTable copyKey="marketing.events-table" data={rows} columns={columns}
             rowHref={(row) => `/events/${row.id}`}
+            phoneCard={(row) => <EventCard row={row} />}
             label={<T id="marketing-events.label">marketing events</T>}
             exportName="marketing-events"
             empty={<EmptyState
@@ -158,10 +159,50 @@ export function MarketingEventsTable() {
   );
 }
 
-// The poster's thumbnail, the file's name for a PDF, or a dash.
-function PosterThumb({ row }: { row: MarketingEventRow }) {
+// The venue's bubble, else the address, cut to one line; a dash with neither.
+function VenueText({ row }: { row: MarketingEventRow }) {
+  if (row.venue) return <span className="marketing-events__venue"><RecordBubble kind="venue" id={row.venue.id} oneLine>{row.venue.name}</RecordBubble></span>;
+  return row.address ? <span className="marketing-events__venue" title={row.address}>{row.address}</span> : <>—</>;
+}
+
+// An event as a phone card: the poster on the left, the name with the
+// status at the top right, its date and time on one line, then the venue and
+// guests. The status shares the name's line, so the date and time have the
+// card's full width. A tap anywhere opens the event, as the row does.
+function EventCard({ row }: { row: MarketingEventRow }) {
+  return (
+    <>
+      <PosterThumb row={row} />
+      <span className="phone-card-main">
+        <span className="marketing-events__card-head">
+          <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
+          <StatusPill status={row.status} internal={row.internal} />
+        </span>
+        <span className="phone-card-meta"><span>{dateLabel(row.date)}</span><span>{timeRange(row)}</span></span>
+        {(row.venue || row.address || row.guestCount !== null) && (
+          <span className="phone-card-meta">
+            {(row.venue || row.address) && <span className="marketing-events__card-venue">{row.venue?.name ?? row.address}</span>}
+            {row.guestCount !== null && <span><Plural id="marketing-events.card.guests" count={row.guestCount} one="{count} guest" other="{count} guests" /></span>}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
+// "7:00 PM – 11:00 PM", or the start alone.
+export const timeRange = (row: Pick<MarketingEventRow, "startTime" | "endTime">) =>
+  `${timeLabel(row.startTime)}${row.endTime ? ` – ${timeLabel(row.endTime)}` : ""}`;
+
+// The poster's 40px thumbnail; a file icon for a PDF (its name on hover), or
+// a crossed-out picture with no poster.
+export function PosterThumb({ row }: { row: MarketingEventRow }) {
   const alt = useCopy("marketing-events.poster.alt", "Poster");
   if (!row.poster) return <span className="marketing-poster marketing-poster--none" aria-label="No poster"><ImageOff aria-hidden size={16} /></span>;
   if (row.poster.kind === "photo" && row.poster.url) return <img className="marketing-poster" src={row.poster.url} alt={`${alt}: ${row.poster.fileName}`} />;
-  return <span className="marketing-poster marketing-poster--file" title={row.poster.fileName}>{row.poster.fileName}</span>;
+  return (
+    <span className="marketing-poster marketing-poster--none" role="img" aria-label={`${alt}: ${row.poster.fileName}`} title={row.poster.fileName}>
+      <FileText aria-hidden size={16} />
+    </span>
+  );
 }

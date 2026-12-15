@@ -7,8 +7,11 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   taskStatuses,
   taskStatusLabels,
+  taskTypeLabels,
+  taskTypes,
   type Task,
   type TaskStatus,
+  type TaskType,
   type TaskUpdate,
 } from "../../../shared/tasks";
 import { businessTimeToUtc, businessToday, formatBusinessTime, formatBusinessWeekdayDate, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
@@ -16,8 +19,9 @@ import { daysBetween } from "../../../shared/sub-rentals";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { optimistic } from "../../app/optimistic";
-import { Button, FormField, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble } from "../../components/shared";
-import { CardEditActions, useRecordEdit } from "../../components/shared/record-edit";
+import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble } from "../../components/shared";
+import { InfoItem } from "../../components/shared/record-edit";
+import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck } from "../../components/shared/page-edit";
 import { confirmDialog } from "../../components/shared/dialog";
 import { staffApi } from "../../services/staff";
 import { tasksApi } from "../../services/tasks";
@@ -28,7 +32,9 @@ import { dateTimeLabel } from "../inventory/inventory-labels";
 import { TimeInput } from "../../components/shared/time-input";
 import { AtAGlance, useInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
+import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { LayoutItem } from "../../app/live-edit/layout-row";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import "./tasks.css";
 import { T, useCopy, LabelT, Plural } from "../../app/copy";
 
@@ -36,8 +42,8 @@ import { T, useCopy, LabelT, Plural } from "../../app/copy";
 // see the task changes its status, claims it and comments. Whoever manages it
 // edits its details, reassigns it and changes its managers. The lists
 // and dashboard are in task-lists.tsx. The Option A record page, with
-// At a glance, card edit on Details and Notes, and no Priority or Checklist
-// (both stay stored).
+// At a glance and no Priority or Checklist (both stay stored). One
+// Edit in the header for Details and Notes together.
 
 const names = (people: { name: string }[]) =>
   people.map((person) => person.name).join(", ") || "—";
@@ -99,67 +105,87 @@ function managersGlance(people: { name: string }[]): { value: ReactNode; sub: Re
   };
 }
 
-type TaskDraft = {
+// The task page's Edit: Details and Notes in one draft. The status
+// isn't in it: the header's Status dropdown changes it at any time.
+export type TaskDraft = {
   title: string;
-  status: TaskStatus;
+  type: TaskType;
   dueDate: string;
   dueTime: string;
   assigneeIds: string[];
   managerIds: string[];
   eventId: string;
+  description: string;
   notes: string;
 };
-const draftOf = (task: Task): TaskDraft => {
+export const taskDraftOf = (task: Task): TaskDraft => {
   const due = task.dueAt ? utcToBusinessTime(new Date(task.dueAt)) : null;
   return {
     title: task.title,
-    status: task.status,
+    type: task.type,
     dueDate: due?.date ?? "",
     dueTime: due?.time ?? "",
     assigneeIds: task.assignees.map((person) => person.id),
     managerIds: task.managers.map((person) => person.id),
     eventId: task.eventId ?? "",
+    description: task.description,
     notes: task.notes,
   };
 };
 const dueAtOf = (draft: TaskDraft) =>
   draft.dueDate ? businessTimeToUtc(draft.dueDate, draft.dueTime || "17:00").toISOString() : null;
 const sameIds = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
-// Only what the card changed is sent, so a Notes save never touches the
-// assignees and a Details save never touches the notes.
+// Only what changed is sent: an assignee's save carries only the notes (the
+// rest needs whoever manages the task), and a status changed in the header
+// meanwhile is left alone.
 export function taskPatch(task: Task, draft: TaskDraft): TaskUpdate {
-  const before = draftOf(task);
+  const before = taskDraftOf(task);
   const patch: TaskUpdate = {};
   if (draft.title.trim() !== before.title) patch.title = draft.title.trim();
-  if (draft.status !== before.status) patch.status = draft.status;
+  if (draft.type !== before.type) patch.type = draft.type;
   if (draft.dueDate !== before.dueDate || draft.dueTime !== before.dueTime) patch.dueAt = dueAtOf(draft);
   if (!sameIds(draft.assigneeIds, before.assigneeIds)) patch.assigneeIds = draft.assigneeIds;
   if (!sameIds(draft.managerIds, before.managerIds)) patch.managerIds = draft.managerIds;
   if (draft.eventId !== before.eventId) patch.eventId = draft.eventId || null;
+  if (draft.description !== before.description) patch.description = draft.description;
   if (draft.notes !== before.notes) patch.notes = draft.notes;
   return patch;
 }
-const draftProblem = (draft: TaskDraft) =>
-  !draft.title.trim() ? "Enter a title."
-    : draft.dueDate && !isBusinessTime(draft.dueDate, draft.dueTime || "17:00") ? "That time doesn't exist on that date in New York. Pick another time."
-      : null;
+// What Save changes checks, in reading order: the title, then Details.
+export const taskChecks: EditCheck<TaskDraft>[] = [
+  (draft) => !draft.title.trim() && { field: "title", message: "Enter a title." },
+  (draft) => Boolean(draft.dueDate) && !isBusinessTime(draft.dueDate, draft.dueTime || "17:00") &&
+    { field: "dueAt", message: "Details › Due: that time doesn't exist on that date in New York. Pick another time." },
+];
 
-// A card's own Edit, or its Cancel and Save, for whoever may change it.
-const cardActions = (allowed: boolean, edit: Parameters<typeof CardEditActions>[0]["edit"], card: string, onSave: () => void) =>
-  allowed ? <CardEditActions edit={edit} card={card} onSave={onSave} /> : undefined;
+type TaskInputs = Partial<Record<string, ReactNode | null>>;
 
-// Details: its Edit (for whoever manages the task) turns only this
-// card into a form with Status, Due, Assigned to, Managers and Event.
-// Read, it leaves out what the header (Status) and At a glance already show,
-// so each fact is on the page once.
-function TaskDetailsCard({ task, edit, onSave }: {
-  task: Task;
-  edit: ReturnType<typeof useRecordEdit<Task, TaskDraft>>;
-  onSave: () => void;
-}) {
-  const editing = edit.editingCard("details");
+// Details: read, it leaves out what the header (Status) and At a
+// glance already show, so each fact is on the page once. In the
+// page's Edit every stored field is its input in place, for
+// whoever manages the task; for an assignee it stays as it reads.
+function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | null }) {
   const inGlance = useInGlance("tasks");
+  const input = (field: string) => (inputs && field in inputs ? (inputs[field] ?? undefined) : undefined);
+  const eventValue = !task.eventId ? "—" : task.eventTitle
+    ? <><RecordBubble kind="event" id={task.eventId}>{task.eventTitle}</RecordBubble>{task.eventDate && <> · {formatBusinessWeekdayDate(task.eventDate)}</>}</>
+    : <T id="tasks.task-detail.another-event">Another event</T>;
+  const typeLabel = <LabelT id="labels.task-type" value={task.type}>{taskTypeLabels[task.type]}</LabelT>;
+  const title = <T id="tasks.task-detail.details">Details</T>;
+  if (inputs)
+    return <Section title={title}>
+      <div className="info-grid">
+        <InfoItem label={<T id="tasks.task-detail.type">Type</T>} editing input={input("type")}>{typeLabel}</InfoItem>
+        <InfoItem label={<T id="tasks.task-detail.due">Due</T>} editing input={input("dueAt")}>{task.dueAt ? dateTimeLabel(task.dueAt) : "—"}</InfoItem>
+        <InfoItem wide label={<T id="tasks.task-detail.assigned-to">Assigned to</T>} editing input={input("assignees")}>{names(task.assignees)}</InfoItem>
+        <InfoItem wide label={<T id="tasks.task-detail.overseer">Managers</T>} editing input={input("overseer")}>{names(task.managers)}</InfoItem>
+        <InfoItem wide label={<T id="tasks.task-detail.event">Event</T>} editing input={input("eventTitle")}>{eventValue}</InfoItem>
+        <InfoItem wide label={<T id="tasks.task-detail.description">Description</T>} editing input={input("description")}>{task.description || "—"}</InfoItem>
+      </div>
+    </Section>;
   const facts = [
+    !inGlance("type") && task.type !== "none" && <div key="type"><dt className="field-label"><T id="tasks.task-detail.type">Type</T></dt>
+      <dd className="field-value">{typeLabel}</dd></div>,
     !inGlance("dueAt") && <div key="due"><dt className="field-label"><T id="tasks.task-detail.due">Due</T></dt>
       <dd className="field-value">{task.dueAt ? dateTimeLabel(task.dueAt) : "—"}</dd></div>,
     !inGlance("assignees") && <div key="assignees"><dt className="field-label"><T id="tasks.task-detail.assigned-to">Assigned to</T></dt>
@@ -167,85 +193,16 @@ function TaskDetailsCard({ task, edit, onSave }: {
     !inGlance("overseer") && <div key="managers"><dt className="field-label"><T id="tasks.task-detail.overseer">Managers</T></dt>
       <dd className="field-value">{names(task.managers)}</dd></div>,
     !inGlance("eventTitle") && <div key="event" className="info-item--wide"><dt className="field-label"><T id="tasks.task-detail.event">Event</T></dt>
-      <dd className="field-value">{!task.eventId ? "—" : task.eventTitle
-        ? <><RecordBubble kind="event" id={task.eventId}>{task.eventTitle}</RecordBubble>{task.eventDate && <> · {formatBusinessWeekdayDate(task.eventDate)}</>}</>
-        : <T id="tasks.task-detail.another-event">Another event</T>}</dd></div>,
+      <dd className="field-value">{eventValue}</dd></div>,
   ].filter(Boolean);
-  return <Section title={<T id="tasks.task-detail.details">Details</T>} action={cardActions(task.canManage, edit, "details", onSave)}>
-    {editing && edit.draft
-      ? <TaskDetailsForm task={task} draft={edit.draft} set={edit.set} onSubmit={onSave} />
-      : facts.length || task.description
-        ? <dl className="info-grid task-detail-facts">
-          {facts}
-          {task.description && <p className="task-description info-item--wide">{task.description}</p>}
-        </dl>
-        : <p className="task-empty"><T id="tasks.task-detail.no-description">No description.</T></p>}
+  return <Section title={title}>
+    {facts.length || task.description
+      ? <dl className="info-grid task-detail-facts">
+        {facts}
+        {task.description && <p className="task-description info-item--wide">{task.description}</p>}
+      </dl>
+      : <p className="task-empty"><T id="tasks.task-detail.no-description">No description.</T></p>}
   </Section>;
-}
-
-function TaskDetailsForm({ task, draft, set, onSubmit }: {
-  task: Task;
-  draft: TaskDraft;
-  set: <K extends keyof TaskDraft>(key: K, value: TaskDraft[K]) => void;
-  onSubmit: () => void;
-}) {
-  const staff = useResource(["staff"], () => staffApi.list(), { reference: true });
-  const upcoming = useUpcomingEvents();
-  const people = (staff.data ?? []).filter(
-    (member) => member.active || draft.assigneeIds.includes(member.id) || draft.managerIds.includes(member.id),
-  );
-  // The task's own event stays a choice even when it is past.
-  const events = task.eventId && !upcoming.some((event) => event.id === task.eventId)
-    ? [{ id: task.eventId, title: task.eventTitle ?? "Another event", date: task.eventDate }, ...upcoming]
-    : upcoming;
-  return <form className="card-edit-form task-details-form" aria-label="Edit details"
-    onSubmit={(event: FormEvent) => { event.preventDefault(); onSubmit(); }}>
-    <FormField label={<T id="tasks.task-detail.title">Title</T>}>
-      <input aria-label="Task title" required maxLength={200} value={draft.title} onChange={(event) => set("title", event.target.value)} />
-    </FormField>
-    <FormField label={<T id="tasks.task-detail.status">Status</T>}>
-      <Dropdown aria-label="Task status" value={draft.status} onChange={(event) => set("status", event.target.value as TaskStatus)}>
-        {taskStatuses.map((status) => <option key={status} value={status}>{taskStatusLabels[status]}</option>)}
-      </Dropdown>
-    </FormField>
-    <div className="task-due-fields">
-      <FormField label={<T id="tasks.task-detail.due-date">Due date</T>}>
-        <input type="date" aria-label="Due date" value={draft.dueDate} onChange={(event) => set("dueDate", event.target.value)} />
-      </FormField>
-      <FormField label={<T id="tasks.task-detail.due-time">Due time</T>}>
-        <TimeInput aria-label="Due time" value={draft.dueTime} onChange={(event) => set("dueTime", event.target.value)} />
-      </FormField>
-    </div>
-    <FormField label={<T id="tasks.reassign.assigned-to">Assigned to</T>} hint={<T id="tasks.reassign.pick-one-or-more-people">Pick one or more people.</T>}>
-      <PeoplePicker staff={people} kind="assignees" value={draft.assigneeIds} onChange={(ids) => set("assigneeIds", ids)} />
-    </FormField>
-    <FormField label={<T id="tasks.reassign.overseer">Managers</T>}>
-      <PeoplePicker staff={people} kind="managers" value={draft.managerIds} onChange={(ids) => set("managerIds", ids)} />
-    </FormField>
-    <FormField label={<T id="tasks.task-detail.event">Event</T>}>
-      <Dropdown aria-label="Event" value={draft.eventId} onChange={(event) => set("eventId", event.target.value)}>
-        <option value="">-</option>
-        {events.map((event) => <option key={event.id} value={event.id}>
-          {event.title}{event.date ? ` (${formatBusinessWeekdayDate(event.date)})` : ""}
-        </option>)}
-      </Dropdown>
-    </FormField>
-  </form>;
-}
-
-// More: the linked SOP, and Delete task for whoever manages it.
-function TaskMoreMenu({ task, onDelete }: { task: Task; onDelete: () => void }) {
-  const choices = [
-    ...(task.sopId ? [{ value: "sop", label: <T id="tasks.task-detail.open-sop">Open SOP</T>, text: "Open SOP" }] : []),
-    ...(task.canManage ? [{ value: "delete", label: <T id="tasks.task-detail.delete">Delete task</T>, text: "Delete task" }] : []),
-  ];
-  const navigate = useNavigate();
-  if (!choices.length) return null;
-  return <Dropdown aria-label="More" value="" summary={<T id="tasks.task-detail.more">More</T>} options={choices}
-    onValueChange={(choice) => {
-      if (choice === "sop" && task.sopId) navigate(`/sops/${task.sopId}`);
-      if (choice === "delete") onDelete();
-    }} />;
 }
 
 export function TaskDetail() {
@@ -260,9 +217,16 @@ export function TaskDetail() {
   const [busy, setBusy] = useState(false);
   const [comment, setComment] = useState("");
   const [archived, setArchived] = useState(false);
-  const edit = useRecordEdit<Task, TaskDraft>({
+  // Whoever manages the task edits Details and Notes; an assignee edits Notes.
+  const managing = Boolean(task.data?.canManage);
+  const assigned = Boolean(task.data?.assignees.some((person) => person.id === actor?.userId));
+  // One Edit for the page: Details and Notes in one draft, saved
+  // through the task's own update.
+  const edit = usePageEdit<Task, TaskDraft>({
     record: task.data,
-    draftOf,
+    canEdit: managing || assigned,
+    draftOf: taskDraftOf,
+    checks: taskChecks,
     save: async (record, draft) => {
       const patch = taskPatch(record, draft);
       return Object.keys(patch).length ? tasksApi.update(record.id, patch) : record;
@@ -271,6 +235,9 @@ export function TaskDetail() {
     onSaved: (next) => { task.replace(next); history.reload(); },
     what: "task",
   });
+  const choosing = edit.editing && managing;
+  const staff = useResource(["staff"], () => staffApi.list(), { reference: true, enabled: choosing });
+  const upcoming = useUpcomingEvents(choosing);
   if (task.error) return <ErrorText message={task.error} />;
   if (!task.data) return <LoadingSkeleton />;
   const data = task.data;
@@ -308,43 +275,98 @@ export function TaskDetail() {
   const remove = async () => {
     try { await tasksApi.setArchived(id, true); setArchived(true); } catch (cause) { setError((cause as Error).message); }
   };
-  const save = () => void edit.submit(draftProblem);
-  const mayWriteNotes = data.canManage || data.assignees.some((person) => person.id === actor?.userId);
+  const { draft, set } = edit;
+  // Details' inputs, for whoever manages the task. Inactive people already on
+  // the task stay choices; so does the task's own event when it is past.
+  const people = (staff.data ?? []).filter(
+    (member) => member.active || draft?.assigneeIds.includes(member.id) || draft?.managerIds.includes(member.id),
+  );
+  const events = data.eventId && !upcoming.some((event) => event.id === data.eventId)
+    ? [{ id: data.eventId, title: data.eventTitle ?? "Another event", date: data.eventDate }, ...upcoming]
+    : upcoming;
+  const inputs: TaskInputs | null = draft && managing
+    ? {
+        title: null,
+        status: null,
+        type: (
+          <Dropdown aria-label="Type" variant="field" value={draft.type}
+            options={taskTypes.map((value) => ({ value, label: <LabelT id="labels.task-type" value={value}>{taskTypeLabels[value]}</LabelT>, text: taskTypeLabels[value] }))}
+            onValueChange={(next) => set("type", next as TaskType)} />
+        ),
+        dueAt: (
+          <span className="info-item-inputs" {...edit.field("dueAt")}>
+            <input type="date" aria-label="Due date" value={draft.dueDate} onChange={(event) => set("dueDate", event.target.value)} />
+            <TimeInput aria-label="Due time" value={draft.dueTime} onChange={(event) => set("dueTime", event.target.value)} />
+          </span>
+        ),
+        assignees: <PeoplePicker label="Assigned to" staff={people} kind="assignees" value={draft.assigneeIds} onChange={(ids) => set("assigneeIds", ids)} />,
+        overseer: <PeoplePicker label="Managers" staff={people} kind="managers" value={draft.managerIds} onChange={(ids) => set("managerIds", ids)} />,
+        eventTitle: (
+          <Dropdown aria-label="Event" variant="field" value={draft.eventId} onValueChange={(next) => set("eventId", next)}
+            options={[{ value: "", label: "-" }, ...events.map((event) => ({
+              value: event.id,
+              label: `${event.title}${event.date ? ` (${formatBusinessWeekdayDate(event.date)})` : ""}`,
+            }))]} />
+        ),
+        description: (
+          <textarea aria-label="Description" rows={3} maxLength={5000} value={draft.description}
+            onChange={(event) => set("description", event.target.value)} {...edit.field("description")} />
+        ),
+      }
+    : null;
+  // Every field box on the page (Details, and any "This record" card) edits
+  // the same draft.
+  const editor = draft ? recordFieldEditor({ source: "tasks", inputs: inputs ?? {} }) : null;
   const managers = managersGlance(data.managers);
   const row = data as unknown as Record<string, unknown>;
-  const notesEditing = edit.editingCard("notes");
   return (
     <>
       <TrailBackLink to="/tasks">
         <T id="tasks.task-detail.back">← Back</T>
       </TrailBackLink>
-      <PageHeader pageKey="tasks.detail" title={data.title}>
-        <LayoutItem id="tasks.detail.status" name="Status">
-          {/* the new status shows at once; a failed save puts it back. */}
-          <TaskStatusSelect status={data.status} disabled={busy}
-            onChange={(status) => {
-              setError("");
-              optimistic({
-                queries: { queryKey: ["tasks", id], exact: true },
-                apply: (cached) => ({ ...(cached as Task), status }),
-                save: () => tasksApi.update(id, { status }),
-                commit: (_cached, next) => next,
-                queue: `task:${id}`,
-              }).catch((cause: unknown) => setError((cause as Error).message));
-            }} />
-        </LayoutItem>
-        {/* Claim (Pick up / Drop, as on the task tables) next to Status. */}
-        <LayoutItem id="tasks.detail.claim" name="Claim">
-          <ClaimButton task={data} busy={busy} onDone={(next) => { task.replace(next); history.reload(); }}
-            onGone={() => navigate("/tasks", { replace: true })} onError={setError} />
-        </LayoutItem>
-        <LayoutItem id="tasks.detail.more" name="More">
-          <TaskMoreMenu task={data} onDelete={() => void confirmDialog({ title: deleteQuestion, confirmLabel: <T id="tasks.task-detail.delete-yes">Delete</T>, cancelLabel: <T id="tasks.task-detail.delete-cancel">Cancel</T>, tone: "danger" })
-            .then((ok) => { if (ok) void remove(); })} />
-        </LayoutItem>
+      {/* The record header rule: the status beside the title, Pick up as the
+          main action, Edit (Cancel and Save changes while editing), and More
+          (the linked SOP, then Delete task last). */}
+      <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
+      <PageHeader pageKey="tasks.detail" eyebrowAside={<EditingMark edit={edit} />}
+        title={draft && managing
+          ? <RecordTitleInput label="Task title" value={draft.title} onChange={(title) => set("title", title)} {...edit.field("title", true)} />
+          : data.title}
+        titleAside={
+        // The new status shows at once; a failed save puts it back.
+        <TaskStatusSelect status={data.status} disabled={busy}
+          onChange={(status) => {
+            setError("");
+            optimistic({
+              queries: { queryKey: ["tasks", id], exact: true },
+              apply: (cached) => ({ ...(cached as Task), status }),
+              save: () => tasksApi.update(id, { status }),
+              commit: (_cached, next) => next,
+              queue: `task:${id}`,
+            }).catch((cause: unknown) => setError((cause as Error).message));
+          }} />
+      }>
+        <RecordHeaderActions
+          // Claim: Pick up, or Drop once it is yours, as on the task tables.
+          main={<LayoutItem id="tasks.detail.claim" name="Claim">
+            <ClaimButton task={data} busy={busy} onDone={(next) => { task.replace(next); history.reload(); }}
+              onGone={() => navigate("/tasks", { replace: true })} onError={setError} />
+          </LayoutItem>}
+          edit={edit.canEdit && <LayoutItem id="tasks.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
+          more={[
+            data.sopId && { id: "sop", kind: "navigate", text: "Open SOP", label: <T id="tasks.task-detail.open-sop">Open SOP</T>,
+              onSelect: () => navigate(`/sops/${data.sopId}`) },
+            // It asks first, then offers Undo.
+            data.canManage && { id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete task</T>,
+              onSelect: () => void confirmDialog({ title: deleteQuestion, confirmLabel: <T id="tasks.task-detail.delete-yes">Delete</T>, cancelLabel: <T id="tasks.task-detail.delete-cancel">Cancel</T>, tone: "danger" })
+                .then((ok) => { if (ok) void remove(); }) },
+          ]}
+        />
       </PageHeader>
+      </div>
       <ErrorText message={error || edit.error} />
       <RecordPageLayout pageKey="tasks.detail">
+      <RecordEditing source="tasks" editor={editor}>
       <PageGrid pageKey="tasks.detail" record={{ source: "tasks", id, row }}
         columns={{ above: ["at-a-glance"], columns: [["details", "notes", "comments"], ["assignments", "attachments"]], weights: [2, 1] }}>
       <Block id="at-a-glance" name="At a glance" h={4}>
@@ -366,15 +388,13 @@ export function TaskDetail() {
           }} />
       </Block>
       <Block id="details" name="Task details" h={10}>
-        <TaskDetailsCard task={data} edit={edit} onSave={save} />
+        <TaskDetailsCard task={data} inputs={inputs} />
       </Block>
       <Block id="notes" name="Notes" h={8}>
-        <Section title={<T id="tasks.task-detail.notes">Notes</T>}
-          action={cardActions(mayWriteNotes, edit, "notes", save)}>
-          {notesEditing && edit.draft
-            ? <form className="card-edit-form" aria-label="Edit notes" onSubmit={(event) => { event.preventDefault(); save(); }}>
-              <textarea aria-label="Task notes" rows={5} maxLength={5000} value={edit.draft.notes} onChange={(event) => edit.set("notes", event.target.value)} />
-            </form>
+        <Section title={<T id="tasks.task-detail.notes">Notes</T>}>
+          {draft
+            ? <textarea className="task-notes-input" aria-label="Task notes" rows={5} maxLength={5000} value={draft.notes}
+              onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />
             : data.notes ? <p className="task-notes">{data.notes}</p>
               : <p className="task-empty"><T id="tasks.task-detail.no-notes">No notes yet.</T></p>}
         </Section>
@@ -410,6 +430,7 @@ export function TaskDetail() {
       </Block>
       <Block id="attachments" name="Task attachments" h={8}><Attachments recordType="task" recordId={id} /></Block>
       </PageGrid>
+      </RecordEditing>
       </RecordPageLayout>
     </>
   );

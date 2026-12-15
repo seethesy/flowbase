@@ -105,7 +105,7 @@ export function RecipeList() {
       lines: current.lines.map((line) => ({ id: line.id, itemId: line.itemId,
         quantity: line.quantity, unit: line.unit, prepNote: line.prepNote,
         ...(!current.costHidden && { enteredCostCents: line.enteredCostCents }) })),
-      steps: current.steps, finishingNote: current.finishingNote, yield: current.yield,
+      steps: current.steps, finishingNote: current.finishingNote, beoNote: current.beoNote, yield: current.yield,
       allergens: current.allergens, dietaryTags: current.dietaryTags, active: current.active,
       ...change,
     });

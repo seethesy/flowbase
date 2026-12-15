@@ -5,10 +5,12 @@ import { pressFrame } from "./page-grid-helpers";
 // Default styling: the routed pages the sweeps
 // visit, and saving each page's code layout so it draws on its page grid, as
 // pages with a saved layout do (a page with none renders its code as is).
+// A page with no cards in its code (Marketing › SEO and Website) shows only
+// its "Nothing here yet" and has no grid to measure.
 export const sweepScreens = [
   "/", "/leads", "/leads/dashboard", "/leads/contracts", "/leads/payment", "/proposals",
   "/sales/overview", "/sales/pipeline", "/sales/time-tracking", "/marketing/overview", "/documents/overview",
-  "/sales/past-events", "/sales/network", "/sales/analytics", "/marketing/socials", "/marketing/seo",
+  "/sales/past-events", "/sales/network", "/sales/analytics", "/marketing/socials",
   "/inventory", "/inventory/order",
   "/inventory/order/approvals", "/kitchen/ingredients", "/inventory/bar",
   "/recipes", "/kitchen/overview", "/kitchen/menus", "/events/overview",

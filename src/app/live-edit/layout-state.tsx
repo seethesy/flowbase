@@ -14,7 +14,7 @@ export { PageLayoutProvider, usePageLayoutContext, type PageLayout };
 // how page parts (blocks, tables, field cards) change it. Documents are page
 // grids; a saved version 1 or 2 document arrives converted.
 
-const LAYOUT_STALE_MS = 30 * 60_000;
+export const LAYOUT_STALE_MS = 30 * 60_000;
 
 // A built-in block as the page's code declares it: its id, a name for the edit
 // chrome, and its height in the code default (its row height).
@@ -29,7 +29,8 @@ export const codeDefault = (builtins: BuiltinBlock[], columns?: CodeColumns): La
   ({ ...emptyLayout(), ...(columns ? codeColumnsGrid(builtins, columns) : codeDefaultGrid(builtins)) });
 
 // A saved document against the blocks the code has now: a built-in the code
-// added since the save goes into a new row where its code order puts it.
+// added since the save joins at the foot of the right column
+// (withCodeBlocks).
 // Built-ins the code didn't render this time (another tab, another role) stay,
 // in their cells.
 export const withBuiltins = (doc: LayoutDoc, builtins: BuiltinBlock[]): LayoutDoc => withCodeBlocks(doc, builtins);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { FilePenLine, FileText } from "lucide-react";
+import { FilePenLine } from "lucide-react";
 import type { BeoStatus, BeoView } from "../../../shared/beo";
 import type { FlowEvent } from "../../../shared/core-records";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
@@ -12,7 +12,6 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 import { usePageLayout } from "../../app/live-edit/layout-state";
 import { GlanceTiles, type GlanceTile } from "../../app/live-edit/glance";
 import { Button, ErrorText, InfoItem, LoadingSkeleton, PageHeader, Section, RecordBubble } from "../../components/shared";
-import { Dropdown } from "../../components/ui/Dropdown";
 import { cachedBeo, isNetworkError } from "../../offline/db";
 import { beoApi } from "../../services/beo";
 import { eventsApi } from "../../services/core";
@@ -21,14 +20,17 @@ import { proposalsApi } from "../../services/proposals";
 import { when } from "../events/event-list";
 import { ChangeLogCard, DocumentCard, DocumentClientCard, DocumentEventCard, clientKindText, useClientSummary } from "../sales/document-page";
 import { ProposalPdfView, type ProposalPdf } from "../sales/proposal-pdf-view";
-import { BeoPrintButton, BeoPrintDocument, useBeoPrint } from "./beo-print";
+import { BeoPrintDocument, useBeoPrint } from "./beo-print";
+import { PrintBusy } from "../../components/print/print-document";
+import { RecordHeaderActions, type MoreItems } from "../../components/shared/record-header";
+import { EventDocsMenu } from "../events/event-docs";
 import { useBeoDownload } from "./beo-download";
 import { BeoStatusPill, BeoStatusSelect } from "./beo-status";
 import { ImportBeoDrawer } from "./import-beo";
 
 // The BEO's own page, /events/<event id>/beo/<beo id>, in Option A
-// with the Proposal page's layout: the header (Status bubble, Print,
-// Open BEO editor, More), At a glance, the Document preview and BEO details,
+// with the Proposal page's layout: the header (Status bubble, Edit
+// for the BEO editor, Documents, More), At a glance, the Document preview and BEO details,
 // and a rail of Event, Client, Versions and the Change log. The BEO's parts
 // are edited in the BEO editor (/edit), not here. The beo id in the
 // address must belong to the event.
@@ -144,19 +146,19 @@ export function BeoPage() {
         </>)
       : activeProposal ? <T id="beo-page.glance.not-built-from">This BEO wasn't built from it.</T> : null,
   };
-  const proposalTarget = sourceProposal?.id ?? activeProposal?.id ?? null;
 
-  const moreOptions = [
-    ...(!data.exists && data.canEdit ? [{ value: "generate", label: <T id="event-beo.event-beo-section.generate-beo">Generate BEO</T> }] : []),
-    ...(data.canEdit ? [{ value: "import", label: <T id="beo.import.button">Import BEO</T> }] : []),
-    { value: "pdf", label: <T id="beo-page.more.download-pdf">Download PDF</T> },
-    { value: "docx", label: <T id="beo-page.more.download-word">Download Word</T> },
+  // More, by the record header rule: Print, Download PDF, Download Word, then
+  // Generate BEO (before there is one) and Import BEO for whoever may edit it.
+  const downloadAs = (format: "pdf" | "docx") => void download.download(format).catch((cause: Error) => setError(cause.message));
+  const more: MoreItems = [
+    // Print opens the print dialog over this page.
+    { id: "print", text: "Print", label: <T id="event-beo.event-beo-section.print">Print</T>, disabled: printer.busy, onSelect: printer.print },
+    { id: "pdf", text: "Download PDF", label: <T id="beo-page.more.download-pdf">Download PDF</T>, onSelect: () => downloadAs("pdf") },
+    { id: "docx", text: "Download Word", label: <T id="beo-page.more.download-word">Download Word</T>, onSelect: () => downloadAs("docx") },
+    !data.exists && data.canEdit && { id: "generate", text: "Generate BEO", label: <T id="event-beo.event-beo-section.generate-beo">Generate BEO</T>,
+      onSelect: () => void run(() => beoApi.generate(id)) },
+    data.canEdit && { id: "import", text: "Import BEO", label: <T id="beo.import.button">Import BEO</T>, onSelect: () => setImporting(true) },
   ];
-  const more = (value: string) => {
-    if (value === "generate") return void run(() => beoApi.generate(id));
-    if (value === "import") return setImporting(true);
-    if (value === "pdf" || value === "docx") void download.download(value).catch((cause: Error) => setError(cause.message));
-  };
 
   const tiles: GlanceTile[] = [
     { key: "event", label: <T id="beo-page.glance.event">Event</T>, value: <RecordBubble kind="event" id={e.id}>{e.title}</RecordBubble>, subline: when(e) },
@@ -180,22 +182,16 @@ export function BeoPage() {
           {choices.length ? <BeoStatusSelect value={status} choices={choices} onChange={changeStatus} /> : <BeoStatusPill status={status} data-testid="beo-status" />}
         </span>
       }>
-        {proposalTarget && (
-          <LayoutItem id="beo-page.open-proposal" name="Open proposal">
-            <Button variant="outline" asChild><Link to={`/proposals/${proposalTarget}`}><FileText size={14} aria-hidden /><T id="beo-page.header.open-proposal">Open proposal</T></Link></Button>
-          </LayoutItem>
-        )}
-        <LayoutItem id="beo-page.print" name="Print">
-          <BeoPrintButton printer={printer} />
-        </LayoutItem>
-        {data.id && (
-          <LayoutItem id="beo-page.open-editor" name="Open BEO editor">
-            <Button variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)}><FilePenLine size={14} aria-hidden /><T id="event-beo.structured.open-editor">Open BEO editor</T></Link></Button>
-          </LayoutItem>
-        )}
-        <LayoutItem id="beo-page.more" name="More">
-          <Dropdown aria-label="More" value="" summary={<T id="beo-page.more.more">More</T>} options={moreOptions} onValueChange={more} />
-        </LayoutItem>
+        {/* The record header rule: Edit (the BEO editor), Documents (the
+            event's, this BEO marked) and More. */}
+        <RecordHeaderActions
+          edit={data.id && <LayoutItem id="beo-page.open-editor" name="Edit">
+            <Button variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)}><FilePenLine size={14} aria-hidden /><T id="beo-page.header.edit">Edit</T></Link></Button>
+          </LayoutItem>}
+          documents={<EventDocsMenu eventId={e.id} current="beo" />}
+          more={more}
+          moreExtra={printer.busy && <PrintBusy />}
+        />
       </PageHeader>
       {download.drawer}
       {printer.printout}

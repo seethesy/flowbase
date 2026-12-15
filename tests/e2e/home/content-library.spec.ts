@@ -5,6 +5,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
+import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { eventAlbumId, type ContentAlbum, type ContentItem } from "../../../shared/content";
 
@@ -161,7 +162,7 @@ const statusFilter = (page: Page) => page.getByRole("group", { name: "Status", e
 // A tile's title is its image's alt text and its buttons' names, not text.
 const tileOf = (page: Page, title: string) => tiles(page).filter({ has: page.getByRole("button", { name: `Open ${title}`, exact: true }) });
 
-test("General first, then event albums newest first; All, Ready to post and Posted but no New filter", async ({ page }) => {
+test("General first, then event albums newest first; All, New, Ready to post and Posted filters", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
@@ -169,11 +170,14 @@ test("General first, then event albums newest first; All, Ready to post and Post
   await expect(albums(page).nth(0)).toContainText("Not tied to an event · 1 item");
   await expect(albums(page).nth(1)).toContainText("Nov 22, 2026 · 5 items · 1 video");
   await expect(albums(page).nth(2)).toContainText("1 ready to post");
-  await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "Ready to post", "Posted"]);
-  await expect(statusFilter(page).getByRole("button", { name: "New" })).toHaveCount(0);
+  await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "New", "Ready to post", "Posted"]);
   // The filter narrows the albums to those with such items.
   await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
   await expect(albums(page)).toHaveText([/Synthetic brunch/]);
+  // New is where Marketing › Overview's Content to review card opens.
+  await statusFilter(page).getByRole("button", { name: "New", exact: true }).click();
+  await expect(page).toHaveURL(/status=new/);
+  await expect(albums(page)).toHaveText([/General/, /Synthetic gala/]);
 });
 
 test("select four items (shift-click for a range), Mark ready to post, then the filter lists them", async ({ page }) => {
@@ -281,9 +285,10 @@ test("delete with Undo, and the event page links to the event's album", async ({
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(tiles(page)).toHaveCount(5);
 
+  // The event header's More › Photos and videos opens its album.
   await page.goto(`/#/events/${fallGala().id}`);
-  const link = page.getByRole("link", { name: "Photos and videos" });
-  await expect(link).toHaveAttribute("href", new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
+  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Photos and videos" });
+  await expect(page).toHaveURL(new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
 });
 
 test("Content at 1280×800 with the editor open", async ({ page }) => {

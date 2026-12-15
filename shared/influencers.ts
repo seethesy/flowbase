@@ -244,6 +244,23 @@ export const eventInfluencerSchema = z.object({
 export type EventInfluencer = z.infer<typeof eventInfluencerSchema>;
 export const eventInfluencerListSchema = eventInfluencerSchema.array();
 
+// Marketing › Overview's "Tagged, not posted yet" card: a person tagged on an
+// event dated UNPOSTED_DAYS ago or later with no post recorded for that tag,
+// most recent event first. `count` is every such tag; `rows` the first few.
+export const UNPOSTED_DAYS = 60;
+export const UNPOSTED_ROWS = 5;
+export const unpostedTagSchema = z.object({
+  linkId: id,
+  influencerId: id,
+  name: z.string(),
+  eventId: id,
+  eventTitle: z.string(),
+  startsAt: timestamp,
+});
+export type UnpostedTag = z.infer<typeof unpostedTagSchema>;
+export const unpostedTagsSchema = z.object({ count: z.number().int().nonnegative(), rows: z.array(unpostedTagSchema) });
+export type UnpostedTags = z.infer<typeof unpostedTagsSchema>;
+
 // One row of the influencer page's Events table. revenueCents is null for a
 // viewer without costs.read; ticketsSold stays null until ticket sales are linked.
 export const influencerEventSchema = z.object({
@@ -261,9 +278,21 @@ export const influencerEventSchema = z.object({
   postCount: z.number().int(),
   views: z.number().nullable(),
   linkClicks: z.number().nullable(),
+  // The latest Posted on of its posts (null when none has a date).
+  lastPostedOn: localDate.nullable(),
 });
 export type InfluencerEvent = z.infer<typeof influencerEventSchema>;
 export const influencerEventListSchema = influencerEventSchema.array();
+
+// The influencer page's At a glance. Followers adds up every channel
+// with a count (null when none has one); Last post is the latest Posted on
+// across the events they are tagged on.
+export function followerTotal(channels: readonly Pick<InfluencerChannel, "followers">[]): { total: number | null; counted: number } {
+  const counted = channels.filter((channel) => channel.followers !== null);
+  return { total: counted.length ? counted.reduce((sum, channel) => sum + (channel.followers ?? 0), 0) : null, counted: counted.length };
+}
+export const lastPostedOn = (events: readonly Pick<InfluencerEvent, "lastPostedOn">[]): string | null =>
+  events.reduce<string | null>((latest, event) => (event.lastPostedOn && (!latest || event.lastPostedOn > latest) ? event.lastPostedOn : latest), null);
 
 // ---- Activity ------------------------------------------------------------------
 

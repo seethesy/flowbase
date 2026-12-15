@@ -3,6 +3,7 @@ import { consumable } from "../fixtures";
 import { seedInventory } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { saveRecord } from "../record-page";
 import { seedUsers } from "../../../worker/db/seed";
 import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 
@@ -41,7 +42,7 @@ test("an approver sees one waiting order list on the Dashboard and approves it f
   await page.goto("/#/inventory/order");
   await page.getByRole("button", { name: "New order list", exact: true }).click();
   await page.getByRole("dialog", { name: "New order list" }).getByRole("button", { name: "Build list" }).click();
-  await expect(page.getByLabel("Quantity for Synthetic napkins")).toBeVisible();
+  await expect(page.getByRole("row", { name: /Synthetic napkins/ })).toBeVisible();
   await page.getByRole("button", { name: "Submit for approval" }).click();
   await expect(page.getByText("Edits are locked until Admin approves or rejects this list.")).toBeVisible();
 
@@ -96,15 +97,18 @@ test("a new empty order list offers Add items, dates read month and day, and the
   await startEditing(page);
   await expectNoCrowding(page.locator("section", { has: page.getByText("No items on this list yet") }).last());
   await page.reload();
-  // Something runs low; Add items puts it on this list.
+  // Something runs low; Add items puts it on this list. Add items
+  // starts the page's Edit, and Save changes keeps the added line.
   await seedInventory({ items: [napkins()] });
   await page.getByRole("button", { name: "Add items", exact: true }).click();
   const drawer = page.getByRole("dialog", { name: "Add items" });
   await drawer.getByRole("button", { name: "Add Synthetic napkins to order list" }).click();
-  await expect(drawer.getByText("Added to this order list.")).toBeVisible();
+  await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByLabel("Quantity for Synthetic napkins")).toBeVisible();
   await expect(page.getByText("No items on this list yet")).toHaveCount(0);
+  await saveRecord(page, "inventory.order-detail");
+  await expect(page.getByRole("row", { name: /Synthetic napkins/ })).toBeVisible();
   // The order lists table's Dates column shows month and day.
   await page.goto("/#/inventory/order");
   const listRow = page.getByRole("row", { name: /Draft/ });

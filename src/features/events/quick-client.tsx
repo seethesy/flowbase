@@ -6,12 +6,14 @@ import { Allowed } from "../../app/permissions";
 import { Button, ErrorText } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { ApiRequestError, clientsApi } from "../../services/core";
+import "./quick-client.css";
 
 // "Create client" on the event form and the event page: a name,
 // Person or Organization, and an email and phone for its Primary POC. The new
 // client is chosen for the event. A possible duplicate asks once before adding.
 // `link` shows the opener as a small "+ New client" link (the New
-// event form) in place of the Create client button.
+// event form). Elsewhere it is a one-line "+ New client" outline
+// button as tall as the client picker beside it (see quick-client.css).
 export function QuickClient({ onCreated, link = false }: { onCreated: (client: Client) => void; link?: boolean }) {
   const namePlaceholder = useCopy("events.quick-client.name.placeholder", "Client name");
   const emailPlaceholder = useCopy("events.quick-client.email.placeholder", "Email");
@@ -64,8 +66,8 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
       {!open ? (
         link ? <button type="button" className="link-button quick-client-link" onClick={() => setOpen(true)}>
           <Plus size={16} aria-hidden="true" /><T id="events.quick-client.new-client">New client</T>
-        </button> : <Button type="button" variant="outline" onClick={() => setOpen(true)}>
-          <T id="events.quick-client.create-client">Create client</T>
+        </button> : <Button type="button" variant="outline" className="quick-client-button" onClick={() => setOpen(true)}>
+          <Plus size={14} aria-hidden="true" /><T id="events.quick-client.new-client">New client</T>
         </Button>
       ) : (
         <div className="quick-client" role="group" aria-label="Create client">

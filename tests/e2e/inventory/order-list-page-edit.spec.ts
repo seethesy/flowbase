@@ -1,0 +1,193 @@
+import { eq } from "drizzle-orm";
+import type { Page } from "@playwright/test";
+import { test, expect, signedInUser } from "../auth-fixture";
+import { browserDb, seedInventory } from "../database";
+import { consumable } from "../fixtures";
+import { choose } from "../dropdown";
+import { answerDialog } from "../dialog";
+import { expectNoCrowding } from "../no-crowding";
+import { cancelEditing, startEditing } from "../live-edit";
+import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
+import * as s from "../../../worker/db/schema";
+import type { OrderLine } from "../../../shared/order-lists";
+
+// The order list page's one Edit (page-wide, as on the client page). On a list
+// that can still change, the header's Edit makes each Items row editable
+// (quantity, vendor, note, Remove) and Add items adds rows to the unsaved page;
+// Save changes saves them in one request; Submit for approval with unsaved
+// changes asks to save first. Invented data only.
+const pageKey = "inventory.order-detail";
+const listId = "e8320000-0000-4000-8000-000000000001";
+const vendorId = "e8320000-0000-4000-8000-000000000002";
+const listCards = ["at-a-glance", "vendors", "approval", "history"];
+const header = (page: Page) => recordHeader(page, pageKey);
+const vendors = (page: Page) => block(page, "vendors");
+const quantity = (page: Page, item: string) => vendors(page).getByRole("spinbutton", { name: `Quantity for ${item}` });
+
+const lineFor = (item: { id: string; name: string }, quantity: number): OrderLine => ({
+  itemId: item.id, itemName: item.name, vendorId: null, vendorName: "Synthetic Farms", orderingInstructions: "",
+  quantity, purchaseUnit: "case", shortage: quantity, orderBy: null, eventIds: [], eventTitles: [], note: "",
+});
+// A list from Synthetic Farms (typed, not in the vendor directory) with two
+// lines, and Synthetic Produce Co in the directory.
+async function seedList(status: "draft" | "submitted" = "draft") {
+  const herb = consumable("Synthetic herb");
+  const lemons = consumable("Synthetic lemons");
+  await seedInventory({ items: [herb, lemons] });
+  await browserDb(async (db) => {
+    await db.insert(s.vendors).values({ id: vendorId, name: "Synthetic Produce Co", type: "food_distributor", orderingInstructions: "Order by noon." });
+    await db.insert(s.orderLists).values({ id: listId, fromDate: "2026-11-01", toDate: "2026-11-30", status,
+      lines: [lineFor(herb, 2), lineFor(lemons, 1)], createdBy: signedInUser.id, updatedBy: signedInUser.id });
+  });
+  return { herb, lemons };
+}
+const listRow = async () => (await browserDb((db) => db.select().from(s.orderLists).where(eq(s.orderLists.id, listId))))[0];
+// Counts the list's PUTs from here on.
+const listWrites = (page: Page) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(`/api/order-lists/${listId}`) && request.method() === "PUT") writes.push(request.url());
+  });
+  return writes;
+};
+
+test("Edit makes the item rows editable, with Cancel and Save changes in the header and no Save edits", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { herb } = await seedList();
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await expect(header(page).locator("h1")).toHaveText(/^Order list/);
+  // The header rule: Submit for approval (the main action), Edit, then More.
+  const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
+  expect(actions).toEqual(["order-lists.order-list-detail.submit-for-approval", "inventory.order-detail.edit", "record-header.more"]);
+  await expect(page.getByRole("button", { name: "Save edits" })).toHaveCount(0);
+  // Read, the rows have no inputs.
+  await expect(vendors(page).getByRole("spinbutton")).toHaveCount(0);
+  await expect(vendors(page).getByRole("textbox")).toHaveCount(0);
+  await expectNoCardEdit(page, listCards);
+
+  const writes = listWrites(page);
+  await editRecord(page, pageKey);
+  await expectEditing(page, pageKey);
+  await expect(page.locator(".eyebrow").first()).toHaveText("Order list · Editing");
+  await expect(page.getByRole("button", { name: "Save edits" })).toHaveCount(0);
+  await expect(quantity(page, "Synthetic herb")).toHaveValue("2");
+  await expect(vendors(page).getByRole("textbox", { name: "Note for Synthetic herb" })).toHaveValue("");
+  await expect(vendors(page).getByRole("combobox", { name: "Vendor for Synthetic herb" })).toBeVisible();
+  await expect(vendors(page).getByRole("button", { name: "Remove Synthetic lemons" })).toBeVisible();
+  await expectNoCardEdit(page, listCards);
+
+  // One Save changes: a quantity, a note, another vendor and a removed row.
+  await quantity(page, "Synthetic herb").fill("3");
+  await vendors(page).getByRole("textbox", { name: "Note for Synthetic herb" }).fill("Large bunches");
+  await choose(vendors(page).getByRole("combobox", { name: "Vendor for Synthetic herb" }), { label: "Synthetic Produce Co" });
+  // The row moves to its new vendor's card, with that vendor's instructions.
+  const produce = vendors(page).locator(".order-vendor").filter({ has: page.getByRole("heading", { name: "Synthetic Produce Co", exact: true }) });
+  await expect(produce).toContainText("Order by noon.");
+  await vendors(page).getByRole("button", { name: "Remove Synthetic lemons" }).click();
+  await saveRecord(page, pageKey);
+  expect(writes).toHaveLength(1);
+  const row = await listRow();
+  expect(row.lines).toHaveLength(1);
+  expect(row.lines[0]).toMatchObject({ itemId: herb.id, quantity: 3, note: "Large bunches",
+    vendorId, vendorName: "Synthetic Produce Co", orderingInstructions: "Order by noon." });
+  await expect(vendors(page).getByRole("row", { name: /Synthetic herb/ })).toContainText("Large bunches");
+  await expect(vendors(page).getByRole("row", { name: /Synthetic lemons/ })).toHaveCount(0);
+});
+
+test("Save changes names the quantity that stops it and keeps every typed value", async ({ page }) => {
+  await seedList();
+  await page.goto(`/#/inventory/orders/${listId}`);
+  const writes = listWrites(page);
+  await editRecord(page, pageKey);
+  await vendors(page).getByRole("textbox", { name: "Note for Synthetic lemons" }).fill("Kept as typed");
+  await quantity(page, "Synthetic herb").fill("");
+  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Synthetic Farms › Synthetic herb: enter a purchase quantity of 0 or more." })).toBeVisible();
+  await expect(quantity(page, "Synthetic herb")).toHaveAttribute("aria-invalid", "true");
+  await expect(quantity(page, "Synthetic herb")).toBeFocused();
+  await expectEditing(page, pageKey);
+  await expect(vendors(page).getByRole("textbox", { name: "Note for Synthetic lemons" })).toHaveValue("Kept as typed");
+  expect(writes).toHaveLength(0);
+});
+
+test("Add items adds rows to the unsaved page; Cancel leaves the list as it was, Save changes keeps them", async ({ page }) => {
+  await seedList();
+  await seedInventory({ items: [consumable("Synthetic limes", { subtype: "supply", onHand: 1, details: { parLevel: 6 } })] });
+  await page.goto(`/#/inventory/orders/${listId}`);
+  const writes = listWrites(page);
+  const addLimes = async () => {
+    await vendors(page).getByRole("button", { name: "Add items", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Add items" });
+    await drawer.getByRole("button", { name: "Add Synthetic limes to order list" }).click();
+    await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(drawer).toHaveCount(0);
+  };
+  // Add items starts Edit when the page isn't in it.
+  await addLimes();
+  await expectEditing(page, pageKey);
+  await expect(quantity(page, "Synthetic limes")).toBeVisible();
+  expect(writes).toHaveLength(0);
+  expect((await listRow()).lines).toHaveLength(2);
+  await cancelRecord(page, pageKey);
+  await answerDialog(page, "Discard");
+  await expect(vendors(page).getByRole("row", { name: /Synthetic limes/ })).toHaveCount(0);
+
+  await editRecord(page, pageKey);
+  await addLimes();
+  await saveRecord(page, pageKey);
+  expect(writes).toHaveLength(1);
+  expect((await listRow()).lines.map((line) => line.itemName)).toEqual(["Synthetic herb", "Synthetic lemons", "Synthetic limes"]);
+  await expect(vendors(page).getByRole("row", { name: /Synthetic limes/ })).toBeVisible();
+});
+
+test("Submit for approval with unsaved quantity changes asks to save first, and never submits the old quantities", async ({ page }) => {
+  const { herb } = await seedList();
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await editRecord(page, pageKey);
+  await quantity(page, "Synthetic herb").fill("5");
+  const submit = header(page).getByRole("button", { name: "Submit for approval" });
+  await submit.click();
+  await expect(page.getByRole("alertdialog", { name: "Save your changes first?" })).toBeVisible();
+  // Keep editing: nothing is saved or submitted, and the typed value stays.
+  await answerDialog(page, "Keep editing");
+  await expectEditing(page, pageKey);
+  await expect(quantity(page, "Synthetic herb")).toHaveValue("5");
+  let row = await listRow();
+  expect(row.status).toBe("draft");
+  expect(row.lines.find((line) => line.itemId === herb.id)?.quantity).toBe(2);
+  // Save and submit: the new quantity is saved, then the list goes for approval.
+  await submit.click();
+  await answerDialog(page, "Save and submit");
+  await expect(page.getByText("Edits are locked until Admin approves or rejects this list.")).toBeVisible();
+  row = await listRow();
+  expect(row.status).toBe("submitted");
+  expect(row.lines.find((line) => line.itemId === herb.id)?.quantity).toBe(5);
+  await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+});
+
+test("a submitted order list shows no Edit", async ({ page }) => {
+  await seedList("submitted");
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await expect(header(page).locator("h1")).toHaveText(/^Order list/);
+  await expect(page.getByText("Edits are locked until Admin approves or rejects this list.")).toBeVisible();
+  await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(header(page).getByRole("button", { name: "Submit for approval" })).toHaveCount(0);
+  await expect(vendors(page).getByRole("button", { name: "Add items" })).toHaveCount(0);
+  await expect(vendors(page).getByRole("spinbutton")).toHaveCount(0);
+  await expectNoCardEdit(page, listCards);
+});
+
+test("the order list page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedList();
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await editRecord(page, pageKey);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await expectNoCrowding(vendors(page));
+  await cancelRecord(page, pageKey);
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await expectNoCrowding(vendors(page));
+  await cancelEditing(page);
+});

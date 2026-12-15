@@ -1,4 +1,11 @@
-/* The shared Notes card on Marketing tabs. */
+/* A Marketing tab's note, on Marketing › Notes' Tab notes:
+   the tab's name and Edit, then the text or the editor. */
+.tab-notes { display: grid; gap: 16px; }
+.tab-note { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); scroll-margin-top: 96px; }
+.tab-note:last-child { padding-bottom: 0; border-bottom: 0; }
+.tab-note__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.tab-note__head h3 { margin: 0; font-size: 15px; }
+.tab-note__text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .area-notes { display: grid; gap: 8px; }
 .area-notes textarea { width: 100%; min-height: 10rem; resize: vertical; font-family: inherit; }
 .area-notes__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
