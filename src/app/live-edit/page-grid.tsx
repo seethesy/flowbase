@@ -277,8 +277,10 @@ export function PageGrid({
       return <PageLayoutProvider value={layout}><NothingForRole /></PageLayoutProvider>;
   }
   // No saved layout: the page as its code lays it out, minus the cards this role
-  // can't read (FLOW-269).
-  if (!layout.doc && !layout.editing && !columns)
+  // can't read (FLOW-269). FLOW-853: likewise a page with no blocks in its code
+  // whose saved layout shows none (only header edits, or only cards the code
+  // has since removed): its own content, such as "Nothing yet", not an empty grid.
+  if (!layout.editing && ((!layout.doc && !columns) || (!elements.length && !doc.blocks.some(blockShown))))
     return (
       <PageLayoutProvider value={layout}>
         {Children.toArray(children).filter(

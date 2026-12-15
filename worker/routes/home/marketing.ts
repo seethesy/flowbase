@@ -40,8 +40,10 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
   routes.get("/social-leads", requirePermission("marketing.read"), async (c) =>
     c.json(await record(c, (db, actor) => listSocialLeads(db, actor))));
 
-  // ?tab=<Marketing tab> or ?eventId=<event>: one of the two.
+  // ?tab=<Marketing tab> or ?eventId=<event>: one of the two; FLOW-853:
+  // ?all=true, every design (Marketing › Overview).
   routes.get("/designs", requirePermission("marketing.read"), async (c) => {
+    if (queryParam(c, "all") === "true") return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { all: true })));
     const eventId = queryParam(c, "eventId");
     if (eventId) {
       const id = uuid.safeParse(eventId);

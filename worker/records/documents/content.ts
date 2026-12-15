@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { DOWNLOAD_URL_SECONDS, MAX_VARIANT_BYTES, UPLOAD_URL_SECONDS, type UploadTicket } from "../../../shared/attachments";
 import {
+  CONTENT_REVIEW_ITEMS,
   albumIdOf,
   eventAlbumId,
   GENERAL_ALBUM,
@@ -15,6 +16,7 @@ import {
   type AlbumRef,
   type ContentAlbum,
   type ContentItem,
+  type ContentReview,
   type ContentStatus,
   type contentUploadRequestSchema,
 } from "../../../shared/content";
@@ -211,6 +213,18 @@ export async function listItems(db: Db, actor: Actor, env: Partial<Bindings>, al
   const eventOf = await eventsOf(db, rows);
   const shown = rows.filter((row) => albumIdOf(albumOf(row, eventOf(row))) === album && (!status || row.contentStatus === status));
   return (await toItems(db, env, shown)).sort(newestFirst);
+}
+
+// GET /api/content/review: Marketing › Overview's "Content to review" card.
+// How many items are still New, and the newest few of them (as an album
+// lists them: by date, then upload time), with their links.
+export async function listContentToReview(db: Db, actor: Actor, env: Partial<Bindings>): Promise<ContentReview> {
+  const fresh = (await visibleRows(db, actor)).filter((row) => row.contentStatus === "new");
+  const dated = (row: Row) => row.photoDate ?? utcToBusinessTime(row.createdAt).date;
+  const newest = [...fresh]
+    .sort((a, b) => dated(b).localeCompare(dated(a)) || b.createdAt.getTime() - a.createdAt.getTime())
+    .slice(0, CONTENT_REVIEW_ITEMS);
+  return { count: fresh.length, items: (await toItems(db, env, newest)).sort(newestFirst) };
 }
 
 // The latest version of each listed document the actor may see; an id that

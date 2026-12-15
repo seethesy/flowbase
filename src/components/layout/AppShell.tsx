@@ -31,6 +31,7 @@ import { AppUpdateNotice } from "../AppUpdateNotice";
 import { GlobalSearch } from "../../features/home/search";
 import { NotificationBell } from "../../features/home/notifications";
 import { useUnreadMessages } from "../../features/home/messages-badge";
+import { useMarketingAnalyticsShown } from "../../features/home/marketing-analytics";
 import { useActivityTracking } from "../../app/useActivityTracking";
 import { LiveEditControls, LiveEditLayer } from "../../app/live-edit/live-edit";
 import { EditorProvider } from "../../app/live-edit/editor-context";
@@ -46,6 +47,7 @@ import {
   breadcrumbTrail,
   crumbName,
   firstVisiblePage,
+  MARKETING_ANALYTICS_PATH,
   matchNavigation,
   navKey,
   pageHiddenFrom,
@@ -370,9 +372,11 @@ function SectionTab({ group, tab, active }: { group: NavGroup; tab: NavTab; acti
 // In live edit they are always shown, with Add tab (FLOW-405).
 function SectionTabs() {
   useNavigationVersion();
-  const { actor } = usePermissions();
+  const { actor, can } = usePermissions();
   const { editing } = useLiveEdit();
   const { match } = useNavMatch();
+  // FLOW-851: Marketing › Analytics is listed once it holds something.
+  useMarketingAnalyticsShown(can("marketing.read") && Boolean(match?.group.tabs.some((tab) => tab.to === MARKETING_ANALYTICS_PATH)));
   if (!match) return null;
   const tabs = visibleTabs(match.group, actor);
   if (tabs.length < 2 && !editing) return null;

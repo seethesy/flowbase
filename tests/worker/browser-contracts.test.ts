@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { z } from "zod";
-import { areaNoteSchema } from "../../shared/area-notes";
+import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -10,7 +10,9 @@ import {
   influencerListSchema,
   influencerSchema,
   socialLeadListSchema,
+  unpostedTagsSchema,
 } from "../../shared/influencers";
+import { contentReviewSchema } from "../../shared/content";
 import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { juniper } from "../e2e/fixtures";
@@ -54,6 +56,8 @@ it("maps the Google Calendar responses to their shared contracts (FLOW-268)", ()
 it("maps the shared Marketing notes to their contract (FLOW-341)", () => {
   expect(responseSchema("/api/area-notes/marketing.socials", "GET", 200)).toBe(areaNoteSchema);
   expect(responseSchema("/api/area-notes/marketing.socials", "PUT", 200)).toBe(areaNoteSchema);
+  // FLOW-853: every tab note with text, for Marketing › Notes.
+  expect(responseSchema("/api/area-notes", "GET", 200)).toBe(areaNoteListSchema);
 });
 
 it("maps the help guides to their contracts (FLOW-800)", () => {
@@ -90,6 +94,11 @@ it("maps the influencers, event tags and social leads to their contracts (FLOW-7
   expect(responseSchema(`/api/events/${id}/influencers/${id}`, "PATCH", 200)).toBe(eventInfluencerListSchema);
   expect(responseSchema(`/api/events/${id}/influencers/${id}/posts`, "POST", 201)).toBe(eventInfluencerListSchema);
   expect(responseSchema("/api/marketing/social-leads", "GET", 200)).toBe(socialLeadListSchema);
+});
+
+it("maps Marketing › Overview's cards to their contracts (FLOW-851)", () => {
+  expect(responseSchema("/api/influencers/unposted", "GET", 200)).toBe(unpostedTagsSchema);
+  expect(responseSchema("/api/content/review", "GET", 200)).toBe(contentReviewSchema);
 });
 
 it("maps the skills responses to their shared contracts (FLOW-805/806)", () => {

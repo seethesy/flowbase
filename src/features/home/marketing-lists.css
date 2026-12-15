@@ -1,8 +1,13 @@
 /* Marketing › Events, Partners and Orders tables (FLOW-790, FLOW-791, FLOW-792). */
-.marketing-poster { display: block; width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--border); object-fit: cover; background: var(--surface-2); }
+.marketing-poster { display: block; flex: none; width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--border); object-fit: cover; background: var(--surface-2); }
 .marketing-poster--none { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
-.marketing-poster--file { width: auto; height: auto; max-width: 160px; padding: 4px 8px; font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marketing-list__link { white-space: nowrap; }
+/* Events (FLOW-852): the venue cut to one line so the table fits its card; on
+   a phone each event is a card with its status at the top right. */
+.marketing-events__venue { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.marketing-events__venue > .record-bubble { max-width: 100%; }
+.marketing-events__card-venue { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marketing-events__card-status { flex: none; align-self: flex-start; }
 
 /* Partner handles (FLOW-791): one chip per platform, opening the profile. */
 .handle-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }

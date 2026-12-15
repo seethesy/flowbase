@@ -49,6 +49,7 @@ test("Network has Clients, Venues, Corporate and Industry (FLOW-340 A1)", async 
   await page.getByRole("tab", { name: "Corporate" }).click();
   await expect(page).toHaveURL(/view=corporate$/);
   await expect(page.getByRole("heading", { name: "Corporate", level: 1 })).toBeVisible();
+  // Marketing analytics joins them once it holds something (FLOW-851, marketing-tabs.spec.ts).
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Sales tracker", "Sales reports", "Marketing analytics"]);
+  await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Sales tracker", "Sales reports"]);
 });

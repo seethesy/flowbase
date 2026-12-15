@@ -3,7 +3,8 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import * as s from "../../../worker/db/schema";
 import { fallGala, juniper, lead } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
 
@@ -49,9 +50,10 @@ test("FLOW-782 AC1-AC4: an influencer with two channels is listed with the large
 
   const table = influencersTable(page);
   const sunny = table.getByRole("row", { name: /Sunny Eats/ });
-  // The Followers column says which channel is largest; both handles are chips.
+  // The Followers column shows the largest channel's count, naming it on hover
+  // (FLOW-853); both handles are chips.
   await expect(sunny).toContainText("48.2k");
-  await expect(sunny).toContainText("Instagram");
+  await expect(sunny.locator(".followers-text")).toHaveAttribute("title", "Instagram · 48,200 followers");
   await expect(sunny.getByRole("link", { name: /@sunny.eats/ }).first()).toHaveAttribute("href", "https://www.instagram.com/sunny.eats/");
   // No "leads from them" and no Avg guests column (Art, Q20).
   await expect(table.getByRole("columnheader", { name: /guests/i })).toHaveCount(0);
@@ -241,4 +243,57 @@ test("FLOW-782: the Marketing role adds and stars influencers too", async ({ pag
   await addInfluencer(other, "Quiet Creator", [{ platform: "TikTok", handle: "quiet.creator", followers: "900" }]);
   await expect(influencersTable(other).getByRole("button", { name: "Star Quiet Creator" })).toBeEnabled();
   await context.close();
+});
+
+// FLOW-853 AC6/AC7: Followers is the largest channel's count alone, right
+// aligned on one line with the channel named on hover, and sorts by the
+// number with no count last. Synthetic influencers.
+test("FLOW-853 AC6/AC7: Followers cells are one right-aligned line with no icon, and sort largest first with no count last", async ({ page }) => {
+  await browserDb(async (db) => {
+    const rows = await db.insert(s.influencers).values([
+      { name: "Synthetic Big" }, { name: "Synthetic Mid" }, { name: "Synthetic Small" }, { name: "Synthetic Uncounted" }, { name: "Synthetic Unlisted" },
+    ]).returning({ id: s.influencers.id, name: s.influencers.name });
+    const id = (name: string) => rows.find((row) => row.name === name)!.id;
+    await db.insert(s.influencerChannels).values([
+      { influencerId: id("Synthetic Big"), platform: "instagram", handle: "synthetic.big", followers: 1_200_000 },
+      { influencerId: id("Synthetic Big"), platform: "tiktok", handle: "synthetic.big", followers: 3_000 },
+      { influencerId: id("Synthetic Mid"), platform: "instagram", handle: "synthetic.mid", followers: 12_400 },
+      { influencerId: id("Synthetic Small"), platform: "facebook", handle: "synthetic.small", followers: 900 },
+      { influencerId: id("Synthetic Uncounted"), platform: "tiktok", handle: "synthetic.uncounted", followers: null },
+    ]);
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing/influencers");
+  const table = influencersTable(page);
+  await expect(table.getByRole("row", { name: /Synthetic Big/ })).toBeVisible();
+  const headers = (await table.getByRole("columnheader").allInnerTexts()).map((text) => text.replace(/[↑↓]/g, "").trim());
+  const column = headers.indexOf("Followers");
+  expect(column).toBeGreaterThan(-1);
+  const followers = (name: string) => table.getByRole("row", { name: new RegExp(name) }).getByRole("cell").nth(column);
+
+  // AC6: the number alone, one line, right aligned, its heading too.
+  for (const [name, shown] of [["Synthetic Big", "1.2M"], ["Synthetic Mid", "12.4k"], ["Synthetic Small", "900"], ["Synthetic Uncounted", "—"], ["Synthetic Unlisted", "—"]]) {
+    const cell = followers(name);
+    await expect(cell, name).toHaveText(shown);
+    await expect(cell.locator("svg"), name).toHaveCount(0);
+    await expect(cell, name).toHaveCSS("text-align", "right");
+    const lines = await cell.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+    });
+    expect(lines, name).toBe(1);
+  }
+  await expect(table.getByRole("columnheader", { name: /Followers/ })).toHaveCSS("text-align", "right");
+  await expect(followers("Synthetic Mid").locator(".followers-text")).toHaveAttribute("title", "Instagram · 12,400 followers");
+  await expectNoCrowding(table);
+
+  // AC7: sorted by the number, largest first, no count last either way.
+  const names = async () => (await table.getByRole("row").allInnerTexts()).slice(1).map((text) => text.match(/Synthetic \w+/)?.[0] ?? "");
+  await table.getByRole("columnheader", { name: /Followers/ }).getByRole("button").click();
+  await expect.poll(async () => (await names()).slice(0, 3)).toEqual(["Synthetic Big", "Synthetic Mid", "Synthetic Small"]);
+  expect((await names()).slice(3).sort()).toEqual(["Synthetic Uncounted", "Synthetic Unlisted"]);
+  await table.getByRole("columnheader", { name: /Followers/ }).getByRole("button").click();
+  await expect.poll(async () => (await names()).slice(0, 3)).toEqual(["Synthetic Small", "Synthetic Mid", "Synthetic Big"]);
+  expect((await names()).slice(3).sort()).toEqual(["Synthetic Uncounted", "Synthetic Unlisted"]);
 });

@@ -1227,6 +1227,20 @@ td[data-actions] > * {
   min-width: 0;
 }
 .filter-row-slot { display: contents; }
+/* FLOW-852: a filter row on two rows (FilterBar twoRows): the filters, the
+   count and Clear, then the actions on a row of their own at the right, the
+   page's main button last. On a phone each filter fits the screen and the
+   main button takes the whole width, first in its row. */
+.filter-row--two-rows > .filter-row-actions { flex-basis: 100%; }
+.filter-row-primary { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+  .filter-row--two-rows > .filter-bar,
+  .filter-row--two-rows > .layout-selectable { flex: 1 1 100%; max-width: 100%; }
+  .filter-row--two-rows .filter-bar > *,
+  .filter-row--two-rows .filter-date-pill input { min-width: 0; max-width: 100%; }
+  .filter-row--two-rows .filter-row-primary { order: -1; flex: 1 1 100%; }
+  .filter-row--two-rows .filter-row-primary > .btn { flex: 1 1 auto; justify-content: center; }
+}
 /* Folding a table's organizer hides its filter row too (AC1), also where the
    row sits above the card that folds. */
 .page-grid-block[data-folded] .filter-row { display: none; }
@@ -4309,6 +4323,27 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .table-card table.table-with-resize {
   width: max-content;
   min-width: 100%;
+}
+/* FLOW-852: a table that fits its card (a column with meta.grow): that column
+   takes the spare width and cuts its text with "…" instead of widening the
+   table, and the cells are a little tighter. Columns added past the card's
+   width scroll inside it, with TableScroll's fade at the edge. */
+.table-card table.table-fit {
+  width: 100%;
+  min-width: 100%;
+}
+table.table-fit :is(th, td) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+table.table-fit th[data-grow] {
+  width: 100%;
+}
+table.table-fit td[data-grow] {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .column-resize-handle {
   position: absolute;

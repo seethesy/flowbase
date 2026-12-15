@@ -8,9 +8,12 @@ import {
   matchNavigation,
   navigationGroups,
   navKey,
+  setMarketingAnalyticsFilled,
   visibleGroups,
   type RecordKind,
 } from "../../src/app/navigation";
+import { analyticsFilled } from "../../src/features/home/marketing-analytics";
+import { emptyLayout, type LayoutBlock, type SavedLayout } from "../../shared/layout";
 import { copySlug } from "../../shared/copy";
 
 // FLOW-246 (sidebar headings and tabs) and FLOW-247 (breadcrumb mapping).
@@ -48,8 +51,9 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Photos"]);
     // FLOW-779: Influencers, Content (was Photos), Partners, Events (was Movies
-    // and Other Events) and Orders; Analytics is the same page as on Sales (A1).
-    expect(tabs(admin, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);
+    // and Other Events) and Orders; Analytics is the same page as on Sales (A1),
+    // listed only once it holds something (FLOW-851, below).
+    expect(tabs(admin, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     // FLOW-330: Templates after Documents.
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
   });
@@ -62,7 +66,7 @@ describe("navigation groups", () => {
     expect(tabs(staff, "Leads")).toEqual(["BEOs"]);
     // Network for the venues they may read (FLOW-340).
     expect(tabs(staff, "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
-    expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);
+    expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     // Payroll is Admin and Technical only (FLOW-270 AC2).
@@ -72,6 +76,28 @@ describe("navigation groups", () => {
     expect(headings(staff)).toHaveLength(10);
     // Signed out, only pages that need no permission remain.
     expect(visibleGroups(null).map((group) => group.name)).toEqual(["Dashboard", "Documents"]);
+  });
+
+  it("lists Marketing › Analytics once an Admin has added a card or text to it (FLOW-851)", () => {
+    const saved = (blocks: LayoutBlock[]): SavedLayout =>
+      ({ pageKey: "marketing.analytics", layout: { ...emptyLayout(), blocks }, updatedAt: "2026-12-01T00:00:00.000Z", updatedBy: null });
+    const text: LayoutBlock = { kind: "text", id: "t1", x: 0, y: 0, w: 1, h: 1, variant: "text", text: "Synthetic" };
+    // Nothing saved, or only the old built-in Notes and Canva cards: not listed.
+    expect(analyticsFilled(undefined)).toBe(false);
+    expect(analyticsFilled(null)).toBe(false);
+    expect(analyticsFilled(saved([{ kind: "builtin", id: "notes", x: 0, y: 0, w: 1, h: 1 }]))).toBe(false);
+    expect(analyticsFilled(saved([{ ...text, removed: true }]))).toBe(false);
+    expect(analyticsFilled(saved([text]))).toBe(true);
+    try {
+      setMarketingAnalyticsFilled(true);
+      expect(tabs(admin, "Marketing")).toContain("Analytics");
+      expect(matchNavigation("/marketing/analytics")?.tab.name).toBe("Analytics");
+    } finally {
+      setMarketingAnalyticsFilled(false);
+    }
+    expect(tabs(admin, "Marketing")).not.toContain("Analytics");
+    // Its address still belongs to the Marketing heading.
+    expect(trail("/marketing/analytics")).toEqual(["Workspace>/", "Marketing>/marketing/overview", "Analytics"]);
   });
 
   it("keeps existing URLs under their heading, including record pages", () => {

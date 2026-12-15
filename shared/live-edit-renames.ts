@@ -1064,6 +1064,9 @@ export const liveEditRenames: LiveEditRenames = {
       // record header's More.
       "staff.more.title",
       "tasks.task-detail.more",
+      // FLOW-853: the Marketing tabs' Notes cards gave way to Marketing ›
+      // Notes' Tab notes, which name each note by its tab.
+      "heading-overview.notes.title",
     ],
     blocks: [
       // FLOW-779: Movies and Other Events are Marketing › Events.
@@ -1232,6 +1235,32 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.connections/system-status",
       // FLOW-771: the People view (reports.time/people) replaces Workload.
       "reports.time/workload",
+      // FLOW-851: Marketing › Overview shows four cards in place of the Notes
+      // and pinned note cards; Marketing analytics starts empty. The notes text
+      // stays stored (Marketing › Notes lists it).
+      "marketing.overview/notes",
+      "marketing.overview/pinned-note",
+      "marketing.analytics/notes",
+      "marketing.analytics/canva-designs",
+      // FLOW-853: a Marketing tab's notes show on Marketing › Notes (Tab notes)
+      // and its Canva designs on Overview; the cards leave the tabs. The texts
+      // and designs stay stored per tab.
+      "marketing.socials/notes",
+      "marketing.socials/canva-designs",
+      "marketing.influencers/notes",
+      "marketing.influencers/canva-designs",
+      "marketing.photos/notes",
+      "marketing.photos/canva-designs",
+      "marketing.partners/notes",
+      "marketing.partners/canva-designs",
+      "marketing.events/notes",
+      "marketing.events/canva-designs",
+      "marketing.orders/notes",
+      "marketing.orders/canva-designs",
+      "marketing.seo/notes",
+      "marketing.seo/canva-designs",
+      "marketing.website/notes",
+      "marketing.website/canva-designs",
     ],
   },
 };

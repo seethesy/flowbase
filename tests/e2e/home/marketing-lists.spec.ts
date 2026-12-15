@@ -1,17 +1,20 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
-import { cancelEditing, startEditing } from "../live-edit";
+import { cancelEditing, saveAndExit, startEditing, tableSettings } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
 
 // Batch marketing-lists on the real Worker and database: Marketing › Events
-// (FLOW-790), Partners (FLOW-791) and Orders (FLOW-792). Synthetic data only.
+// (FLOW-790, its fit and bar FLOW-852), Partners (FLOW-791) and Orders
+// (FLOW-792). Synthetic data only.
 const staffUser = () => seedUsers.find((user) => user.role === "staff")!;
 const table = (page: Page) => page.getByRole("table").first();
+// The bar above Marketing › Events' table (FLOW-852).
+const eventsBar = (page: Page) => page.locator('.filter-row[data-filter-row="marketing.events-table"]');
 
 // A movie night flagged for the tab, dated well ahead so it is upcoming.
 const movieNight = () => ({
@@ -92,15 +95,180 @@ test("FLOW-790 AC3/AC4: the Poster card shows on a flagged event, takes one of i
   await expect(table(page).getByRole("img", { name: "Poster: casablanca-poster.jpg" })).toBeVisible();
 });
 
-test("FLOW-790: Marketing › Events at 1280×800 with the editor open", async ({ page }) => {
+test("FLOW-790/FLOW-852: Marketing › Events at 1280×800 with the editor open", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [movieNight()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/events");
   await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(table(page));
+  await expectNoCrowding(eventsBar(page));
   await expect(page.getByRole("button", { name: "New event" })).toBeVisible();
   await cancelEditing(page);
+});
+
+// FLOW-852: the table's default columns and its fit.
+const defaultColumns = ["Poster", "Event", "Date", "Time", "Status", "Venue", "Guests", "Menu", "Schedule"];
+// A long-named event that isn't internal, with an end time, beside the movie night.
+const openHouse = () => ({
+  ...fallGala(),
+  id: "e0000000-0000-4000-8000-0000000008a2",
+  title: "Spring open house and tasting on the garden terrace with the pastry team",
+  date: "2027-04-17",
+  startTime: "19:00",
+  endTime: "23:00",
+  startsAt: "2027-04-17T23:00:00.000Z",
+  endsAt: "2027-04-18T03:00:00.000Z",
+  status: "pitching" as const,
+  marketing: true,
+});
+const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
+const middle = (box: { y: number; height: number }) => box.y + box.height / 2;
+// How many lines a cell's text takes.
+const linesOf = (cell: Locator) => cell.evaluate((element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+});
+
+// AC1: every default heading inside the card, the table not scrolling
+// sideways, and the page not either.
+async function expectEventsTableFits(page: Page) {
+  await expect(table(page).getByRole("columnheader")).toHaveText(defaultColumns.map((name) => new RegExp(`^${name}`)));
+  const fit = await table(page).evaluate((element) => {
+    const scroll = element.closest(".table-scroll")!;
+    const frame = scroll.getBoundingClientRect();
+    return {
+      scrollWidth: scroll.scrollWidth,
+      clientWidth: scroll.clientWidth,
+      cut: [...element.querySelectorAll("thead th")]
+        .filter((th) => {
+          const box = th.getBoundingClientRect();
+          return box.left < frame.left - 1 || box.right > frame.right + 1;
+        })
+        .map((th) => th.textContent),
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  });
+  expect(fit.cut).toEqual([]);
+  expect(fit.scrollWidth).toBe(fit.clientWidth);
+  expect(fit.page).toBeLessThanOrEqual(0);
+}
+
+for (const size of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+  test(`FLOW-852 AC1: at ${size.width}×${size.height} the Events table fits its card with every default heading shown`, async ({ page }) => {
+    await seedRecords({ clients: [juniper()], events: [movieNight(), openHouse()] });
+    await page.setViewportSize(size);
+    await page.goto("/#/marketing/events");
+    await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
+    await expectEventsTableFits(page);
+    await expect(table(page).getByRole("columnheader", { name: /Canva designs/ })).toHaveCount(0);
+    // A 40px poster; the long name ends in "…" in the Event column; date and
+    // time on one line each.
+    const row = table(page).getByRole("row").filter({ hasText: "Spring open house" });
+    const poster = await boxOf(row.locator(".marketing-poster"));
+    expect(Math.round(poster.width)).toBe(40);
+    const cells = row.getByRole("cell");
+    await expect(cells.nth(2)).toHaveText("Apr 17, 2027");
+    await expect(cells.nth(3)).toHaveText("7:00 PM – 11:00 PM");
+    expect(await linesOf(cells.nth(1))).toBe(1);
+    expect(await linesOf(cells.nth(2))).toBe(1);
+    expect(await linesOf(cells.nth(3))).toBe(1);
+    // Menu and Schedule keep their links when empty.
+    await expect(row.getByRole("link", { name: "Add menu" })).toBeVisible();
+    await expect(row.getByRole("link", { name: "Add schedule" })).toBeVisible();
+    if (size.width === 1280) {
+      await expectNoCrowding(eventsBar(page));
+      await expectNoCrowding(table(page).locator("thead"));
+    }
+  });
+}
+
+test("FLOW-852 AC2/AC6: the Events bar is filters, then actions with New event last; Clear shows once a filter is set and resets them all", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [movieNight(), openHouse()] });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing/events");
+  await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
+  const bar = eventsBar(page);
+  const status = bar.getByRole("combobox", { name: /^Status/ });
+  const from = bar.getByLabel("From", { exact: true });
+  const to = bar.getByLabel("To", { exact: true });
+  const internal = bar.getByRole("combobox", { name: "Internal events" });
+  const past = bar.getByRole("checkbox", { name: "Show past events" });
+  const clear = bar.getByRole("button", { name: "Clear all filters" });
+  // No filter set: no Clear.
+  await expect(clear).toHaveCount(0);
+
+  // AC2: row one the filters and the count, row two the actions; each on one line.
+  const rowOne = await Promise.all([status, from, to, internal, bar.locator("label.checkbox-filter"), bar.getByText("2 events")].map(boxOf));
+  const rowTwo = await Promise.all([
+    bar.getByRole("combobox", { name: "Saved views" }),
+    bar.getByRole("button", { name: "Export CSV" }),
+    bar.getByRole("button", { name: "New event" }),
+  ].map(boxOf));
+  for (const line of [rowOne, rowTwo])
+    for (const item of line) expect(Math.abs(middle(item) - middle(line[0]))).toBeLessThan(8);
+  const rowOneBottom = Math.max(...rowOne.map((item) => item.y + item.height));
+  expect(Math.min(...rowTwo.map((item) => item.y))).toBeGreaterThanOrEqual(rowOneBottom - 1);
+  // Nothing on a third row.
+  const frame = await boxOf(bar);
+  expect(frame.y + frame.height).toBeLessThanOrEqual(Math.max(...rowTwo.map((item) => item.y + item.height)) + 2);
+  // Saved views, Export CSV, then New event at the right end of row two.
+  const [saved, exported, created] = rowTwo;
+  expect(saved.x + saved.width).toBeLessThanOrEqual(exported.x + 1);
+  expect(exported.x + exported.width).toBeLessThanOrEqual(created.x + 1);
+  expect(frame.x + frame.width - (created.x + created.width)).toBeLessThan(40);
+  // The card's fold arrow is level with row one.
+  const fold = await boxOf(page.getByRole("button", { name: "Fold Events" }));
+  expect(middle(fold)).toBeGreaterThan(rowOne[0].y);
+  expect(middle(fold)).toBeLessThan(rowOneBottom);
+  await expectNoCrowding(bar);
+  await expectNoCrowding(table(page).locator("thead"));
+
+  // AC6: Status set to Scheduled shows Clear.
+  await choose(status, ["closed"]);
+  await expect(status).toContainText("Status · 1");
+  await expect(clear).toBeVisible();
+  await expect(table(page).getByText(openHouse().title)).toHaveCount(0);
+  // With every other filter set too, Clear resets them all.
+  await from.fill("2027-01-01");
+  await to.fill("2027-12-31");
+  await choose(internal, "only");
+  await past.check();
+  await expectNoCrowding(bar);
+  await clear.click();
+  await expect(clear).toHaveCount(0);
+  await expect(status).not.toContainText("·");
+  await expect(from).toHaveValue("");
+  await expect(to).toHaveValue("");
+  await expect(internal).toContainText("Internal: shown");
+  await expect(past).not.toBeChecked();
+  await expect(table(page).getByText(openHouse().title)).toBeVisible();
+  await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
+});
+
+test("FLOW-852 AC3/AC4: Canva designs is in the Columns menu, unticked, and a column set saved with it keeps it", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [movieNight()] });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing/events");
+  await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
+  await expect(table(page).getByRole("columnheader", { name: /Canva designs/ })).toHaveCount(0);
+  await startEditing(page);
+  const content = await tableSettings(page);
+  const shown = content.getByRole("list", { name: "Columns" });
+  const notShown = content.getByRole("list", { name: "Not shown" });
+  // AC3: listed, unticked.
+  await expect(notShown.getByRole("checkbox", { name: "Show Canva designs", exact: true })).not.toBeChecked();
+  await expect(shown.getByRole("checkbox", { name: "Show Canva designs", exact: true })).toHaveCount(0);
+  // AC4: a column set saved with it (as one saved before it left the
+  // defaults) keeps it, after a reload too.
+  await notShown.getByRole("checkbox", { name: "Show Canva designs", exact: true }).click();
+  await expect(shown.getByRole("checkbox", { name: "Show Canva designs", exact: true })).toBeChecked();
+  await saveAndExit(page);
+  await page.reload();
+  await expect(table(page).getByRole("columnheader", { name: /Canva designs/ })).toBeVisible();
+  // An extra column scrolls inside the card if it must; the page never does.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test("FLOW-791 AC1/AC2/AC3: Add partner saves a photographer with handles, shown on the tab and in Vendors", async ({ page }) => {

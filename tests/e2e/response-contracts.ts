@@ -95,7 +95,7 @@ import {
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
-import { contentAlbumSchema, contentItemSchema } from "../../shared/content";
+import { contentAlbumSchema, contentItemSchema, contentReviewSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
@@ -155,7 +155,7 @@ import {
 import { kitchenEventMenuSchema, kitchenEventMenusSchema, kitchenLineResultSchema, kitchenOverviewSchema } from "../../shared/kitchen-overview";
 import { fieldAvailabilitySchema } from "../../shared/field-availability";
 import { roleHolderSchema, roleInfoSchema } from "../../shared/access";
-import { areaNoteSchema } from "../../shared/area-notes";
+import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -166,6 +166,7 @@ import {
   influencerListSchema,
   influencerSchema,
   socialLeadListSchema,
+  unpostedTagsSchema,
 } from "../../shared/influencers";
 import { marketingEventListSchema } from "../../shared/marketing-events";
 import { marketingOrderSchema } from "../../shared/marketing-orders";
@@ -278,6 +279,8 @@ export function responseSchema(
   // The content library (FLOW-788).
   if (resource === "content")
     return id === "albums" ? contentAlbumSchema.array()
+      // Marketing › Overview's "Content to review" card.
+      : id === "review" ? contentReviewSchema
       : id === "uploads" ? (action === "complete" ? contentItemSchema : uploadTicketSchema)
       : contentItemSchema.array();
   if (resource === "communications")
@@ -557,8 +560,8 @@ export function responseSchema(
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
   if (resource === "order-lists")
     return !id && method === "GET" ? orderListSchema.array() : orderListSchema;
-  // Shared Marketing notes (FLOW-341 A2).
-  if (resource === "area-notes") return areaNoteSchema;
+  // Shared Marketing notes (FLOW-341 A2); FLOW-853: the list of those with text.
+  if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
   // Marketing's social links (FLOW-780) and Canva designs (FLOW-781).
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;
@@ -595,6 +598,8 @@ export function responseSchema(
   }
   // Influencers (FLOW-782), their events and activity (FLOW-784/809).
   if (resource === "influencers") {
+    // Marketing › Overview's "Tagged, not posted yet" card.
+    if (id === "unposted") return unpostedTagsSchema;
     if (action === "archive" || action === "restore") return z.object({ id: z.string().uuid() });
     if (action === "events") return influencerEventListSchema;
     if (action === "activity") return influencerActivityListSchema;

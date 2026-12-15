@@ -686,6 +686,21 @@ describe("events", () => {
     expect((await admin.call("GET", "/api/area-notes/sales.network")).status).toBe(404);
   });
 
+  it("lists every tab note with text, in the tabs' order, for Marketing › Notes (FLOW-853)", async () => {
+    expect(await admin.get("/api/area-notes")).toEqual([]);
+    await admin.call("PUT", "/api/area-notes/marketing.orders", { body: "Synthetic: reorder flyers." });
+    await admin.call("PUT", "/api/area-notes/marketing.events", { body: "Synthetic: movie night popcorn." });
+    // Blank text is not listed; the note stays stored as it is.
+    await admin.call("PUT", "/api/area-notes/marketing.seo", { body: "   " });
+    const listed = await admin.get<{ key: string; body: string; updatedByName: string | null }[]>("/api/area-notes");
+    expect(listed.map((note) => [note.key, note.body])).toEqual([
+      ["marketing.events", "Synthetic: movie night popcorn."],
+      ["marketing.orders", "Synthetic: reorder flyers."],
+    ]);
+    expect(listed[0].updatedByName).not.toBeNull();
+    expect(await admin.get("/api/area-notes/marketing.seo")).toMatchObject({ body: "   " });
+  });
+
   it("filters exactly the requested New York dates across daylight saving (FLOW-200)", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     for (const [title, date, startTime] of [

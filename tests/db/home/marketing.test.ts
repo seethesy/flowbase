@@ -131,6 +131,9 @@ describe("Canva designs (FLOW-781)", () => {
     expect(eventsTab.map((design) => design.title)).toEqual(["Movie night poster"]);
     const forEvent = await marketer.send<CanvaDesign[]>("GET", `/api/marketing/designs?eventId=${night}`);
     expect(forEvent.map((design) => [design.title, design.eventTitle])).toEqual([["Movie night poster", "Synthetic movie night"]]);
+    // FLOW-853: ?all=true lists every design, newest first, each with its tab.
+    const all = await staff.send<CanvaDesign[]>("GET", "/api/marketing/designs?all=true");
+    expect(all.map((design) => [design.title, design.tab])).toEqual([["Movie night poster", "socials"], ["Spring menu", "overview"]]);
 
     // Staff read but don't change them.
     expect((await staff.call("POST", "/api/marketing/designs", { title: "Mine", url: poster })).status).toBe(403);

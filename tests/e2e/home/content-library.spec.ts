@@ -162,7 +162,7 @@ const statusFilter = (page: Page) => page.getByRole("group", { name: "Status", e
 // A tile's title is its image's alt text and its buttons' names, not text.
 const tileOf = (page: Page, title: string) => tiles(page).filter({ has: page.getByRole("button", { name: `Open ${title}`, exact: true }) });
 
-test("FLOW-789 AC1/AC5: General first, then event albums newest first; All, Ready to post and Posted but no New filter", async ({ page }) => {
+test("FLOW-789 AC1/AC5, FLOW-851: General first, then event albums newest first; All, New, Ready to post and Posted filters", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
@@ -170,11 +170,14 @@ test("FLOW-789 AC1/AC5: General first, then event albums newest first; All, Read
   await expect(albums(page).nth(0)).toContainText("Not tied to an event · 1 item");
   await expect(albums(page).nth(1)).toContainText("Nov 22, 2026 · 5 items · 1 video");
   await expect(albums(page).nth(2)).toContainText("1 ready to post");
-  await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "Ready to post", "Posted"]);
-  await expect(statusFilter(page).getByRole("button", { name: "New" })).toHaveCount(0);
+  await expect(statusFilter(page).getByRole("button")).toHaveText(["All", "New", "Ready to post", "Posted"]);
   // The filter narrows the albums to those with such items.
   await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
   await expect(albums(page)).toHaveText([/Synthetic brunch/]);
+  // FLOW-851: New is where Marketing › Overview's Content to review card opens.
+  await statusFilter(page).getByRole("button", { name: "New", exact: true }).click();
+  await expect(page).toHaveURL(/status=new/);
+  await expect(albums(page)).toHaveText([/General/, /Synthetic gala/]);
 });
 
 test("FLOW-789 AC2: select four items (shift-click for a range), Mark ready to post, then the filter lists them", async ({ page }) => {

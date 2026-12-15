@@ -12,10 +12,13 @@ import { notesApi } from "../../services/notes";
 import { NoteBody, noteHistorySource, PinnedNotesCard } from "./note-doc";
 import { VersionHistoryButton, VersionHistoryList } from "./version-history";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
+import { usePermissions } from "../../app/permissions";
+import { TabNotes } from "../home/tab-notes";
 
 // Notes (FLOW-355/356): the Notes tab on Staffing, Marketing and Documents
-// (the same list of every notes doc, pinned first), a doc's full page, and the
-// pages that carry the pinned Notes card.
+// (the same list of every notes doc, pinned first; Marketing's with its tabs'
+// notes above, FLOW-853), a doc's full page, and the pages that carry the
+// pinned Notes card.
 
 const UNDO_MS = 10_000;
 export type NotesHeading = "staffing" | "marketing" | "documents";
@@ -102,6 +105,7 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
 
 // The Notes tab (FLOW-356): the same list on all three headings.
 export function NotesListPage({ heading }: { heading: NotesHeading }) {
+  const { can } = usePermissions();
   const notes = useResource(["notes", "list"], notesApi.list);
   const newTitle = useCopy("notes.list.new-title.placeholder", "New note title");
   const navigate = useNavigate();
@@ -132,8 +136,10 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
         title={<T id="notes.list.title">Notes</T>}
         subtitle={<T id="notes.list.subtitle">Every notes doc. The pinned one shows in the Notes cards.</T>}
       />
-      {/* One layout for the three tabs: they show the same list. */}
+      {/* One layout for the three tabs: they show the same list. FLOW-853:
+          Marketing's adds its tabs' notes above it. */}
       <PageGrid pageKey="notes.list">
+        {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab notes" h={12}><TabNotes /></Block>}
         <Block id="notes-list" name="Notes" h={20}>
           <section className="panel notes-list">
             <form

@@ -60,6 +60,11 @@ const withOverview = (groupId: string, to: string, tabs: NavTab[], opens?: Actio
   ...tabs,
 ];
 
+// Marketing › Analytics is listed only once it holds something (FLOW-851,
+// setMarketingAnalyticsFilled below).
+export const MARKETING_ANALYTICS_PATH = "/marketing/analytics";
+let marketingAnalyticsFilled = false;
+
 export const navigationGroups: NavGroup[] = [
   {
     copyId: "dashboard",
@@ -168,7 +173,8 @@ export const navigationGroups: NavGroup[] = [
   // Marketing's tabs (FLOW-779): Content (FLOW-271's Photos, renamed) keeps the
   // old Marketing tab's URL; Events replaces Movies and Other Events, whose old
   // addresses forward to it. Every tab but Notes is its own page
-  // (marketing.<copyId>, heading-overview.tsx) with the shared Notes card.
+  // (marketing.<copyId>, heading-overview.tsx); its header links to its note
+  // on Notes (FLOW-853).
   {
     copyId: "marketing",
     name: "Marketing",
@@ -184,7 +190,10 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "seo", name: "SEO", to: "/marketing/seo", visible: "marketing.read" },
       { copyId: "website", name: "Website", to: "/marketing/website", visible: "marketing.read" },
       // The same page as Sales › Analytics › Marketing analytics (FLOW-341 A1).
-      { copyId: "analytics", name: "Analytics", to: "/marketing/analytics", visible: "marketing.read" },
+      // FLOW-851: listed once an Admin has added a card or text to it (and in
+      // live edit, to add one); its address keeps working either way.
+      { copyId: "analytics", name: "Analytics", to: MARKETING_ANALYTICS_PATH,
+        visible: (actor) => can(actor, "marketing.read") && (marketingAnalyticsFilled || navShowingAll()) },
       { copyId: "notes", name: "Notes", to: "/marketing/notes", visible: "marketing.read" },
     ], "marketing.read"),
   },
@@ -244,6 +253,13 @@ export function setNavLayoutPreview(doc: NavLayoutDoc | null | undefined) {
 export function setNavShowingEverything(on: boolean) {
   if (navShowingAll() === on) return;
   setNavShowingAll(on);
+  navChanged();
+}
+// Whether Marketing analytics holds anything the Admin added (FLOW-851), from
+// its saved page layout (useMarketingAnalyticsShown, marketing-analytics.ts).
+export function setMarketingAnalyticsFilled(on: boolean) {
+  if (marketingAnalyticsFilled === on) return;
+  marketingAnalyticsFilled = on;
   navChanged();
 }
 export function useNavigationVersion() {

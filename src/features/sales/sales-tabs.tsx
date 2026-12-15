@@ -10,6 +10,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
 import type { EventPeriod } from "../../../shared/core-records";
 import { MarketingAnalytics, NothingYet } from "../home/heading-overview";
+import { useMarketingAnalyticsShown } from "../home/marketing-analytics";
 import { EventTable } from "../events/event-list";
 import { ClientList } from "./clients";
 import { VenueList } from "./venues";
@@ -124,14 +125,16 @@ export function SalesNetworkPage() {
 }
 
 // The Sales tracker, the sales reports and Marketing analytics (FLOW-340 A1); the
-// last is the same page as Marketing › Analytics (FLOW-341 A1).
+// last is the same page as Marketing › Analytics (FLOW-341 A1), listed like that
+// tab only once it holds something (FLOW-851).
 export function SalesAnalyticsPage() {
   const { can } = usePermissions();
+  const marketing = useMarketingAnalyticsShown(can("marketing.read"));
   return (
     <SubPages copyKey="sales.analytics" views={[
       { view: "tracker", name: "Sales tracker", page: <SalesTracker /> },
       { view: "reports", name: "Sales reports", page: <SalesReports /> },
-      ...(can("marketing.read") ? [{ view: "marketing" as const, name: "Marketing analytics", page: <MarketingAnalytics /> }] : []),
+      ...(can("marketing.read") && marketing ? [{ view: "marketing" as const, name: "Marketing analytics", page: <MarketingAnalytics /> }] : []),
     ]} />
   );
 }
