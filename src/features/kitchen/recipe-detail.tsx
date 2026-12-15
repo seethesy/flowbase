@@ -307,6 +307,9 @@ export function RecipeDetail() {
           {form("dish") ?? <>
           <small><T id="recipes.recipe-detail.description">Description</T></small>
           <p>{r.description || "—"}</p>
+          {/* FLOW-841: the starting note of the dish's lines on new BEOs. */}
+          <small><T id="recipes.recipe-detail.beo-note">BEO note</T></small>
+          <p className="recipe-beo-note">{r.beoNote || "—"}</p>
           {/* FLOW-426: the subcategory and every other menu category. */}
           <small><T id="recipes.recipe-detail.category">Category</T></small>
           <p>

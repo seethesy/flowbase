@@ -1,4 +1,4 @@
-import { FALLBACK_FONT, fallbackPieces, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "../export/doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "../export/doc-model";
 
 // FLOW-516: page layout of a structured document. The model is laid out once
 // into pages of positioned text, boxes, lines and pictures; the PDF draws those
@@ -87,9 +87,16 @@ class Flow {
   fits(height: number) {
     return this.y + height <= this.box.bottom + 0.01;
   }
+  get atTop() {
+    return this.y <= this.box.top + 0.01;
+  }
+  // The height of an empty page.
+  get room() {
+    return this.box.bottom - this.box.top;
+  }
   // Starts a new page unless this is the top of one.
   ensure(height: number) {
-    if (!this.fits(height) && this.y > this.box.top + 0.01) this.newPage();
+    if (!this.fits(height) && !this.atTop) this.newPage();
   }
   push(item: LayoutItem) {
     this.page.items.push(item);
@@ -200,17 +207,20 @@ class Flow {
     }
   }
 
-  paragraph(block: DocParagraph) {
+  private linesOf(block: DocParagraph) {
     const indent = block.list ? LIST_INDENT * (block.list.level + 1) : 0;
-    const width = this.width - indent;
-    const lines = this.lines(block, width);
-    const before = block.spaceBefore ?? (block.heading ? 6 : 0);
+    return { indent, width: this.width - indent, lines: this.lines(block, this.width - indent) };
+  }
+
+  paragraph(block: DocParagraph) {
+    const { indent, width, lines } = this.linesOf(block);
+    const before = spaceAbove(block);
     // A heading stays with the line after it: keep room for two lines.
     const keep = lines[0].height + (block.heading ? this.settings.fontSize * LINE * 2 : 0);
     // FLOW-837: no line of a paragraph alone at the foot or the top of a page
     // (Word's widow and orphan control).
-    const split = this.splitAt(lines, before);
-    if (this.y > this.box.top + 0.01) {
+    const split = this.splitAt(block, lines, before);
+    if (!this.atTop) {
       if (!this.fits(before + keep) || split === 0) this.newPage();
       else this.y += before;
     }
@@ -234,13 +244,16 @@ class Flow {
 
   // How many of a paragraph's lines go on this page before it turns: all of
   // them, or 0 to start on the next page. A paragraph of up to three lines
-  // moves whole; a longer one leaves at least two lines on each page.
-  private splitAt(lines: Line[], before: number) {
-    if (this.y <= this.box.top + 0.01) return lines.length;
+  // moves whole, as does one whose lines are kept together (a line with its
+  // note, keepsLines) unless it is longer than a page; a longer one leaves at
+  // least two lines on each page.
+  private splitAt(block: DocParagraph, lines: Line[], before: number) {
+    if (this.atTop) return lines.length;
     let used = before;
     let fit = 0;
     while (fit < lines.length && this.fits(used + lines[fit].height)) used += lines[fit++].height;
     if (fit === lines.length) return fit;
+    if (keepsLines(block) && lines.reduce((sum, line) => sum + line.height, 0) <= this.room) return 0;
     if (lines.length - fit < 2) fit = lines.length - 2;
     return fit < 2 ? 0 : fit;
   }
@@ -277,7 +290,7 @@ class Flow {
     const rows = this.tableRows(block);
     const heights = rows.map((row) => row.height);
     const heads = headingRows(block);
-    if (this.y > this.box.top + 0.01) {
+    if (!this.atTop) {
       const whole = 4 + heights.reduce((sum, height) => sum + height, 0);
       if (!this.keptAbove && !this.fits(whole) && whole <= this.room) this.newPage();
       else if (!this.fits(tableStart(heights, heads))) this.newPage();
@@ -318,7 +331,7 @@ class Flow {
   rule(block: DocRule) {
     const before = block.spaceBefore ?? 6;
     const after = block.spaceAfter ?? 6;
-    if (this.y > this.box.top + 0.01) {
+    if (!this.atTop) {
       if (!this.fits(before + block.width)) this.newPage();
       else this.y += before;
     }
@@ -334,7 +347,7 @@ class Flow {
     else this.paragraph(block);
   }
 
-  // --- FLOW-836/837: the body, with page breaks and blocks kept together --------
+  // --- FLOW-836/837/842: the body, with page breaks and blocks kept together
 
   // A page break waits for something to follow it, and is skipped when the
   // page is still empty: no blank page between two breaks or at the end.
@@ -342,67 +355,119 @@ class Flow {
   // The block just placed keeps with this one (a heading above a table).
   private keptAbove = false;
 
-  get room() {
-    return this.box.bottom - this.box.top;
-  }
-
-  body(blocks: DocBlock[]) {
-    blocks.forEach((block, index) => {
+  body(blocks: readonly DocBlock[]) {
+    for (let at = 0; at < blocks.length;) {
+      const block = blocks[at];
       if (block.kind === "pageBreak") {
-        if (this.y > this.box.top + 0.01) this.breakPending = true;
-        this.keptAbove = false;
-        return;
+        if (!this.atTop) this.breakPending = true;
+        at += 1;
+        continue;
       }
       if (this.breakPending) {
         this.breakPending = false;
         this.newPage();
       }
-      if (keepsWithNext(block) && !keepsWithNext(blocks[index - 1])) this.keepChain(blocks, index);
-      this.block(block);
-      this.keptAbove = keepsWithNext(block);
-    });
-  }
-
-  // A heading, and a block kept with the next one, go to a new page with the
-  // blocks they keep with when those don't fit in the space left but would
-  // fit on an empty page: with the start of the last one (a paragraph's
-  // first two lines, or all of a short one; a table whole when it fits on a
-  // page, as it moves whole anyway, else its heading rows and first row).
-  private keepChain(blocks: DocBlock[], start: number) {
-    let kept = 0;
-    let last: DocBlock | undefined;
-    for (let at = start; at < blocks.length; at++) {
-      const one = blocks[at];
-      if (one.kind === "pageBreak") break;
-      if (!keepsWithNext(one)) {
-        last = one;
-        break;
-      }
-      kept += this.measure(one);
+      const run = keptRun(blocks, at);
+      this.run(run);
+      at += run.length;
     }
-    const whole = last?.kind === "table" ? this.measure(last) : Infinity;
-    const height = kept + (!last ? 0 : kept + whole <= this.room ? whole : this.measure(last, true));
-    if (!this.fits(height) && this.y > this.box.top + 0.01 && height <= this.room) this.newPage();
   }
 
-  // The height a block takes, or with start only what must stay with the
-  // block above it.
+  // A run: blocks each kept with the next one (keepsWithNext: a heading, a
+  // custom item's name, a drink package's name and each of its drinks but the
+  // last, the Contract's last paragraph and the signature lines) and the
+  // block they keep with. Of that last block the run holds only its start (a
+  // paragraph's first two lines, or all of a short one or one whose lines are
+  // kept together; a table's heading rows and first row), or all of a table
+  // that fits on a page with the run, as that moves whole anyway. The run
+  // prints where it is when it fits, else on a new page when it fits on one.
+  // A run longer than a page splits between its blocks: its headings, the
+  // block after them and two more before the first break (a package's name
+  // and two drinks), and at least two blocks on each side of every break.
+  private run(members: readonly DocBlock[]) {
+    const count = members.length;
+    const last = count - 1;
+    const ends = !keepsWithNext(members[last]);
+    // Each block's height after another block, and the space above it that
+    // it doesn't take at the top of a page.
+    const heights = members.map((member, index) => this.measure(member, ends && index === last));
+    const above = members.map(spaceAbove);
+    const gaps = members.map((member, index) => gapAfter(member, ends && index === last));
+    const tail = members[last];
+    if (ends && last > 0 && tail.kind === "table") {
+      const whole = this.measure(tail);
+      if (heights.slice(0, last).reduce((sum, height) => sum + height, 0) - above[0] + whole - gapAfter(tail) <= this.room) {
+        heights[last] = whole;
+        gaps[last] = gapAfter(tail);
+      }
+    }
+    // The height of members from..to-1 printed from here (or from the top of a page).
+    const height = (from: number, to: number, atTop = this.atTop) =>
+      heights.slice(from, to).reduce((sum, one) => sum + one, 0) - (atTop ? above[from] : 0) - gaps[to - 1];
+    const place = (from: number, to: number) => {
+      for (let at = from; at < to; at += 1) {
+        this.keptAbove = at > 0;
+        this.block(members[at]);
+      }
+      this.keptAbove = false;
+    };
+    if (count === 1 || this.fits(height(0, count))) return place(0, count);
+    if (!this.atTop && height(0, count, true) <= this.room) {
+      this.newPage();
+      return place(0, count);
+    }
+    const lead = Math.max(0, members.findIndex((member) => !(member.kind === "paragraph" && member.heading)));
+    for (let start = 0; start < count;) {
+      // How many fit on this page from here.
+      let fit = 0;
+      while (start + fit < count && this.fits(height(start, start + fit + 1))) fit += 1;
+      if (start + fit >= count) return place(start, count);
+      const least = start === 0 ? lead + 3 : 2;
+      if (fit < least && !this.atTop) {
+        this.newPage();
+        continue;
+      }
+      const take = Math.max(Math.min(fit, count - start - 2), Math.min(least, fit), 1);
+      place(start, start + take);
+      start += take;
+    }
+  }
+
+  // The height a block takes after another block, with the gap after it, or
+  // with start only what must stay with the block above it: a paragraph's
+  // first two lines (all of a short one, or of one whose lines are kept
+  // together), a table's heading rows and first row.
   measure(block: DocBlock, start = false): number {
     if (block.kind === "pageBreak") return 0;
-    if (block.kind === "rule") return (block.spaceBefore ?? 6) + block.width + (block.spaceAfter ?? 6);
+    if (block.kind === "rule") return spaceAbove(block) + block.width + gapAfter(block);
     if (block.kind === "table") {
       const heights = this.tableRows(block).map((row) => row.height);
-      return start ? tableStart(heights, headingRows(block)) : 4 + heights.reduce((sum, height) => sum + height, 0) + 6;
+      return start ? tableStart(heights, headingRows(block)) : 4 + heights.reduce((sum, height) => sum + height, 0) + gapAfter(block);
     }
-    const indent = block.list ? LIST_INDENT * (block.list.level + 1) : 0;
-    const lines = this.lines(block, this.width - indent);
-    const shown = start && lines.length > 3 ? lines.slice(0, 2) : lines;
-    return (block.spaceBefore ?? (block.heading ? 6 : 0)) + shown.reduce((sum, line) => sum + line.height, 0) + 3;
+    const { lines } = this.linesOf(block);
+    const shown = start && lines.length > 3 && !keepsLines(block) ? lines.slice(0, 2) : lines;
+    return spaceAbove(block) + shown.reduce((sum, line) => sum + line.height, 0) + gapAfter(block);
   }
 }
 
-// FLOW-837: a heading always keeps with what follows it.
-const keepsWithNext = (block: DocBlock | undefined) => block?.kind === "paragraph" && Boolean(block.keepWithNext || block.heading);
+// The blocks from `start` that each keep with the next one, and the block
+// they keep with (not a page break); a block that keeps with none alone.
+function keptRun(blocks: readonly DocBlock[], start: number): DocBlock[] {
+  const run: DocBlock[] = [];
+  for (let at = start; at < blocks.length; at += 1) {
+    const block = blocks[at];
+    if (block.kind === "pageBreak") break;
+    run.push(block);
+    if (!keepsWithNext(block)) break;
+  }
+  return run;
+}
+// The space above a block, which it doesn't take at the top of a page, and
+// the gap after it (none after a table's start).
+const spaceAbove = (block: DocBlock) =>
+  block.kind === "paragraph" ? block.spaceBefore ?? (block.heading ? 6 : 0) : block.kind === "rule" ? block.spaceBefore ?? 6 : 0;
+const gapAfter = (block: DocBlock, start = false) =>
+  block.kind === "paragraph" ? 3 : block.kind === "rule" ? block.spaceAfter ?? 6 : block.kind === "table" && !start ? 6 : 0;
 // The table's heading rows (every cell a header cell) at its top.
 const headingRows = (block: DocTable) => {
   const body = block.rows.findIndex((row) => !row.cells.every((one) => one.header));

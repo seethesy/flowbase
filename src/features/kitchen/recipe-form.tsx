@@ -123,6 +123,8 @@ export function RecipeForm({
       (activeCategories.includes("Mains") ? "Mains" : (activeCategories[0] ?? "")),
   );
   const [description, setDescription] = useState(recipe?.description ?? "");
+  // FLOW-841: the dish's (or drink's) starting note on new BEO lines.
+  const [beoNote, setBeoNote] = useState(recipe?.beoNote ?? "");
   // FLOW-426: subcategory, other menu categories and the allergen note.
   const [subcategory, setSubcategory] = useState(recipe?.subcategory ?? "");
   const [otherCategories, setOtherCategories] = useState<string[]>(
@@ -208,6 +210,7 @@ export function RecipeForm({
       otherCategories: otherCategories.filter((label) => label !== category).map((label) =>
         recipe?.otherCategories.find((entry) => entry.category === label) ?? { category: label, subcategory: "" }),
       description,
+      beoNote,
       lines: lines.map((line) => ({
         id: line.id,
         itemId: line.itemId,
@@ -291,6 +294,15 @@ export function RecipeForm({
           rows={2}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
+        />
+      </FormField>
+      <FormField label={<T id="recipes.recipe-form.beo-note">BEO note</T>} hint={<T id="recipes.recipe-form.beo-note-hint">{"Starts as this dish's note on every new BEO. For example how to make or plate it."}</T>}>
+        <textarea
+          aria-label="BEO note"
+          rows={2}
+          maxLength={1000}
+          value={beoNote}
+          onChange={(e) => setBeoNote(e.target.value)}
         />
       </FormField>
       <div className="form-grid">

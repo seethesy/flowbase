@@ -53,9 +53,8 @@ export const liveEditRenames: LiveEditRenames = {
     // FLOW-613: This Week and Next Week are card titles, not buttons.
     "calendar.calendar-page.this-week": "calendar.week-card.this-week",
     "calendar.calendar-page.next-week": "calendar.week-card.next-week",
-    // FLOW-615: the BEO editor's Timeline and Kitchen notes are sections of their own.
+    // FLOW-615: the BEO editor's Timeline is a section of its own.
     "structured-beo.timeline.title": "structured-beo.section.timeline",
-    "structured-beo.menu.kitchen-notes": "structured-beo.section.kitchen",
     // FLOW-475: the Archived page's table moved to Settings › History › Deleted records.
     "archived.archived-page.column.deleted": "settings.deleted-records.column.deleted",
     "archived.archived-page.column.deleted-by": "settings.deleted-records.column.deleted-by",
@@ -137,6 +136,10 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
+      // group's kitchen note is under its dishes, worded "Kitchen note for …".
+      "structured-beo.menu.kitchen-notes",
+      "structured-beo.section.kitchen",
       // FLOW-794: the single Salesperson dropdown and its wording are the
       // Salespeople picker now.
       "events.salesperson.choose",

@@ -37,9 +37,14 @@ export type DocParagraph = {
   list?: { type: "bullet" | "number" | "arrow"; level: number };
   // Extra space above, in points (a gap between groups).
   spaceBefore?: number;
-  // FLOW-836/837: printed on the same page as the block after it (a heading
-  // and its first line, a line and its details, the signature lines).
+  // FLOW-836/837/842: keep-together, as Word's "Keep with next" and "Keep
+  // lines together" (keepsWithNext, keepsLines; layout.ts paginates by them):
+  // printed on the same page as the block after it (a heading and its first
+  // lines, a custom item and its details, a drink package's name and its
+  // drinks, the signature lines), and its lines not split across a page
+  // break (a line and its note).
   keepWithNext?: boolean;
+  keepLines?: boolean;
   content: DocInline[];
 };
 // Merged cells as in HTML: a cell spans columns and rows, and the cells it covers
@@ -94,7 +99,13 @@ export type DocModel = {
   page?: DocPage;
 };
 
-export const text = (value: string, style: Omit<DocRun, "kind" | "text"> = {}): DocRun => ({ kind: "text", text: value, ...style });
+// FLOW-837/842: the keep-together rules the layout and the Word file share. A
+// heading always keeps with what follows it; a paragraph kept with the next
+// block also keeps its own lines together, as does one marked keepLines.
+export const keepsWithNext = (block: DocBlock | undefined) => block?.kind === "paragraph" && Boolean(block.keepWithNext || block.heading);
+export const keepsLines = (block: DocBlock | undefined) => block?.kind === "paragraph" && (Boolean(block.keepLines) || keepsWithNext(block));
+
+export const text =(value: string, style: Omit<DocRun, "kind" | "text"> = {}): DocRun => ({ kind: "text", text: value, ...style });
 export const paragraph = (content: DocInline[] | string, options: Omit<DocParagraph, "kind" | "content"> = {}): DocParagraph => ({
   kind: "paragraph",
   ...options,

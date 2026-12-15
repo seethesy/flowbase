@@ -2538,6 +2538,10 @@
     "kitchen-event-menu.menu.dietary": [],
     "kitchen-event-menu.menu.dish": [],
     "kitchen-event-menu.menu.display": [],
+    "kitchen-event-menu.menu.kitchen-note": [
+      "group"
+    ],
+    "kitchen-event-menu.menu.kitchen-note-menu": [],
     "kitchen-event-menu.menu.no-dishes": [],
     "kitchen-event-menu.menu.notes": [],
     "kitchen-event-menu.menu.open-recipe": [],
@@ -3757,6 +3761,7 @@
     "recipes.recipe-detail.archive": [],
     "recipes.recipe-detail.archive-this-recipe": [],
     "recipes.recipe-detail.archived": [],
+    "recipes.recipe-detail.beo-note": [],
     "recipes.recipe-detail.category": [],
     "recipes.recipe-detail.description": [],
     "recipes.recipe-detail.dish": [],
@@ -3787,6 +3792,8 @@
     "recipes.recipe-form.allergens-and-dietary-tags": [],
     "recipes.recipe-form.also-listed-under": [],
     "recipes.recipe-form.also-listed-under-hint": [],
+    "recipes.recipe-form.beo-note": [],
+    "recipes.recipe-form.beo-note-hint": [],
     "recipes.recipe-form.cancel": [],
     "recipes.recipe-form.category": [],
     "recipes.recipe-form.description": [],
@@ -4764,8 +4771,17 @@
     "structured-beo.menu.for-guests": [
       "guests"
     ],
+    "structured-beo.menu.kitchen-note": [
+      "group"
+    ],
+    "structured-beo.menu.kitchen-note-menu": [],
     "structured-beo.menu.none": [],
     "structured-beo.menu.other": [],
+    "structured-beo.note.add": [],
+    "structured-beo.note.edit": [
+      "name"
+    ],
+    "structured-beo.note.use-recipe": [],
     "structured-beo.part.from-proposal": [],
     "structured-beo.part.overridden": [],
     "structured-beo.part.override": [],
@@ -4784,6 +4800,7 @@
     "structured-beo.rail.overridden": [],
     "structured-beo.review.apply": [],
     "structured-beo.review.cancel": [],
+    "structured-beo.review.dropped-notes": [],
     "structured-beo.review.keeps": [],
     "structured-beo.review.kept": [],
     "structured-beo.review.title": [
@@ -4791,7 +4808,6 @@
     ],
     "structured-beo.section.custom": [],
     "structured-beo.section.drinks": [],
-    "structured-beo.section.kitchen": [],
     "structured-beo.section.menu": [],
     "structured-beo.section.photos": [],
     "structured-beo.section.setup": [],

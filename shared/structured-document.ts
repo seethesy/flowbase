@@ -129,6 +129,10 @@ export const beoPartsSchema = z.object({
   timeline: z.array(beoTimelineRowSchema).max(100).default([]),
   // Free text per menu section (the menu item's group), by group name.
   kitchenNotes: z.record(z.string().max(100), z.string().max(2000)).default({}),
+  // One optional note per line of Menu, Drinks, Staff and Setup (an
+  // instruction for the team), by the line's key (beoLines in
+  // shared/structured-beo.ts). The BEO's own: never on the proposal.
+  lineNotes: z.record(z.string().max(300), z.string().max(1000)).default({}),
   components: text(500),
   transportation: text(500),
 });

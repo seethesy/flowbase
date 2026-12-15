@@ -23,7 +23,7 @@ import {
   WidthType,
   type ParagraphChild,
 } from "docx";
-import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "./doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "./doc-model";
 
 // FLOW-402: the .docx writer (the `docx` library, in the browser). US Letter with
 // one-inch margins; content width 6.5 in = 9360 twips. FLOW-401 saves edits
@@ -91,9 +91,10 @@ function writeParagraph(block: DocParagraph, numbering: Numbering) {
     heading: block.heading ? headings[block.heading - 1] : undefined,
     alignment: block.align ? alignments[block.align] : undefined,
     spacing: block.spaceBefore ? { before: Math.round(block.spaceBefore * 20) } : undefined,
-    // FLOW-836/837: Word's "keep with next" and "keep lines together"; a
-    // heading always keeps with what follows it.
-    ...((block.keepWithNext || block.heading) && { keepNext: true, keepLines: true }),
+    // FLOW-837/842: the same keep-together as the layout (keepsWithNext,
+    // keepsLines), as Word's "keep with next" and "keep lines together".
+    keepNext: keepsWithNext(block) || undefined,
+    keepLines: keepsLines(block) || undefined,
     numbering: block.list
       ? {
           reference: block.list.type === "bullet" ? "flowbase-bullets" : block.list.type === "arrow" ? "flowbase-arrows" : "flowbase-numbers",

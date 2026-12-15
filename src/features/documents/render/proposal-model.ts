@@ -9,6 +9,7 @@ import {
   type TemplateStyle,
 } from "../../../../shared/document-template";
 import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
+import { beoLineKey, drinkLineKeys } from "../../../../shared/structured-beo";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { tiptapToModel } from "../../sales/proposal-editor/tiptap-doc";
 import {
@@ -78,6 +79,13 @@ const PX_PER_PT = 4 / 3;
 // anything else to the cent ($12.50); counts to two decimals (1.5 servings).
 export const money = (cents: number) => (Number.isInteger(cents / 100) ? formatCents(cents).replace(/\.00$/, "") : formatCents(cents));
 const count = (value: number) => String(Math.round(value * 100) / 100);
+
+// FLOW-841: a BEO line's note, in italics, its line breaks kept.
+const noteRuns = (note: string): DocInline[] =>
+  note.trim().split(/\r?\n/).flatMap((line, index): DocInline[] => [...(index ? [{ kind: "lineBreak" } as const] : []), text(line.trimEnd(), { italic: true })]);
+// A line with its note under it, in the same paragraph so the note lines up
+// with the line's text.
+const withNote = (content: DocInline[], note: string): DocInline[] => (note ? [...content, { kind: "lineBreak" }, ...noteRuns(note)] : content);
 
 // "7:00 PM" → "7pm", "6:30 PM" → "6:30pm".
 export const compactTime = (time: string) => {
@@ -151,10 +159,16 @@ class Builder {
     const last = this.body.at(-1);
     if (last && last.kind !== "pageBreak") this.body.push({ kind: "pageBreak" });
   }
+  // FLOW-836/842: the last paragraph prints on the same page as the next one.
+  keepLast() {
+    const last = this.body.at(-1);
+    if (last?.kind === "paragraph") this.body[this.body.length - 1] = { ...last, keepWithNext: true };
+  }
 
   // Tables: header row with black borders, bold centered; body cells light grey
   // borders, centered; category rows light yellow; total rows darker yellow, bold.
-  table(head: string[], rows: ({ cells: string[]; kind?: "category" | "total" })[], widths?: number[]) {
+  // FLOW-841: a row's note prints in italics under its first cell's text.
+  table(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string })[], widths?: number[]) {
     const center = (value: string, style: Omit<DocRun, "kind" | "text"> = {}) => [paragraph([text(value, style)], { align: "center" })];
     const made: DocTable = {
       kind: "table",
@@ -166,8 +180,10 @@ class Builder {
           if (row.kind === "category" && row.cells.length === 1)
             return { cells: [{ blocks: center(row.cells[0], { bold: true }), colSpan: head.length, fill: hex(this.style.categoryFill) }] };
           return {
-            cells: row.cells.map((value) => ({
-              blocks: center(value, row.kind === "total" ? { bold: true } : {}),
+            cells: row.cells.map((value, index) => ({
+              blocks: index === 0 && row.note
+                ? [paragraph(withNote([text(value)], row.note), { align: "center" })]
+                : center(value, row.kind === "total" ? { bold: true } : {}),
               ...(row.kind === "category" && { fill: hex(this.style.categoryFill) }),
               ...(row.kind === "total" && { fill: hex(this.style.totalFill), strong: true }),
             })),
@@ -201,8 +217,7 @@ class Builder {
   // client (their name beneath) and for the company (the salesperson's name
   // beneath). They stay on one page with the contract's last paragraph.
   signatures() {
-    const last = this.body.at(-1);
-    if (last?.kind === "paragraph") this.body[this.body.length - 1] = { ...last, keepWithNext: true };
+    this.keepLast();
     const sides = [["Client signature", this.values.clientName], ["Company signature", this.values.salesperson]] as const;
     sides.forEach(([label, name], index) => {
       this.para([text(`${label} `), text("_".repeat(32)), text("   Date "), text("_".repeat(14))], { spaceBefore: 26, keepWithNext: true });
@@ -267,23 +282,32 @@ class Builder {
   beoPart(block: BlockOf<"priced">, beo: NonNullable<StructuredDocument["beo"]>) {
     const doc = this.input.document;
     const heading = block.heading || pricedSectionLabels[block.section];
+    // FLOW-841: each line's note, in italics under it; a line with none prints as before.
+    const noteOf = (key: string) => (beo.lineNotes[key] ?? "").trim();
     switch (block.section) {
       case "catering_quote": {
         const { menuItems, customItems } = doc.catering;
         if (block.optional && !menuItems.length && !customItems.length) return;
         const guests = (this.values.guestCount ?? "").trim();
         this.section(guests ? `${heading} for ${guests} guests` : heading, "menu", "kitchen-notes");
-        const groups = new Map<string, string[]>();
-        for (const item of menuItems) if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), item.name.trim()]);
-        for (const [group, names] of groups) {
-          if (group) this.sub(group);
-          for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
+        const groups = new Map<string, { name: string; note: string }[]>();
+        for (const item of menuItems)
+          if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), { name: item.name.trim(), note: noteOf(beoLineKey.menu(item)) }]);
+        for (const [group, dishes] of groups) {
+          // FLOW-842: a group's heading stays with its first dish, and a
+          // line with its note.
+          if (group) {
+            this.sub(group);
+            this.keepLast();
+          }
+          for (const dish of dishes) this.para(withNote([text(dish.name)], dish.note), { list: { type: "bullet", level: 0 }, ...(dish.note && { keepLines: true }) });
           const note = (beo.kitchenNotes[group] ?? "").trim();
           if (note) this.para([text("Kitchen notes: ", { bold: true }), text(note, { italic: true })]);
         }
         for (const item of customItems) {
           if (!item.name.trim()) continue;
-          this.para([text(item.name.trim(), { bold: true })], { spaceBefore: 4 });
+          const note = noteOf(beoLineKey.custom(item));
+          this.para(withNote([text(item.name.trim(), { bold: true })], note), { spaceBefore: 4, ...(note && { keepLines: true }) });
           if (item.details.trim()) this.para(item.details.trim(), { list: { type: "bullet", level: 0 } });
         }
         return;
@@ -292,22 +316,30 @@ class Builder {
         if (block.optional && !doc.drinks.length) return;
         this.section(heading, "drinks");
         for (const pack of doc.drinks) {
-          this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4 });
-          for (const line of pack.lines) if (line.trim()) this.para(line.trim(), { list: { type: "bullet", level: 0 } });
+          const keys = drinkLineKeys(pack);
+          const drinks = pack.lines.flatMap((line, at) => (line.trim() ? [{ name: line.trim(), note: noteOf(keys[at]) }] : []));
+          // FLOW-842: a package's name and its drinks print as one run, each
+          // drink with its note.
+          this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4, ...(drinks.length > 0 && { keepWithNext: true }) });
+          drinks.forEach((drink, at) => this.para(withNote([text(drink.name)], drink.note), {
+            list: { type: "bullet", level: 0 },
+            ...(at < drinks.length - 1 && { keepWithNext: true }),
+            ...(drink.note && { keepLines: true }),
+          }));
         }
         return;
       case "staffing":
         if (block.optional && !doc.staffing.length) return;
         this.section(heading, "staff");
         if (doc.staffing.length)
-          this.table(["Position", "# of staff", "Hours"], doc.staffing.map((line) => ({ cells: [line.position, String(line.count), String(line.hours)] })), [3, 1, 1]);
+          this.table(["Position", "# of staff", "Hours"], doc.staffing.map((line) => ({ cells: [line.position, String(line.count), String(line.hours)], note: noteOf(beoLineKey.staff(line)) })), [3, 1, 1]);
         return;
       case "rentals": {
         const lines = doc.rentals.filter((line) => line.quantity > 0);
         if (block.optional && !lines.length) return;
         this.section(heading, "setup");
         if (lines.length)
-          this.table(["Item", "Details", "Qty"], lines.map((line) => ({ cells: [line.item, line.details, String(line.quantity)] })), [3, 3, 1]);
+          this.table(["Item", "Details", "Qty"], lines.map((line) => ({ cells: [line.item, line.details, String(line.quantity)], note: noteOf(beoLineKey.setup(line)) })), [3, 3, 1]);
         return;
       }
       case "fees":
