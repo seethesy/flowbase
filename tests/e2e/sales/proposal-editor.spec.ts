@@ -225,13 +225,16 @@ test("the price summary cards sit at the top of their sections at 1280 and in a 
 test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
-  await startEditing(page);
-  await expectNoCrowding(catering);
-  await expectNoCrowding(drinks);
   // Unlocked, the prices are inputs in the same rows.
   await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
   await expect(catering.getByLabel("Price per guest")).toHaveValue("45.00");
   await expectNoCrowding(catering);
+  // The page editor opens the proposal editor afresh, its prices locked, and
+  // takes the page's clicks, so they stay locked while it is open.
+  await startEditing(page);
+  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toBeVisible();
+  await expectNoCrowding(catering);
+  await expectNoCrowding(drinks);
 });
 
 // "+ New client" beside the client picker is one line (the
