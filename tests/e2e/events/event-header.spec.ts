@@ -3,7 +3,7 @@ import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
-import { startEditing } from "../live-edit";
+import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { cancelEvent, editEvent, eventHeader } from "../event-page";
 import { seedUsers } from "../../../worker/db/seed";
@@ -115,8 +115,9 @@ test("Event operations shows Edit, Documents and More; More › Open event opens
   expect(await optionTexts(more(header))).toEqual(["Open event"]);
   await startEditing(page);
   await expectNoCrowding(header);
-  await page.goto(`/#/events/${fallGala().id}/operations`);
-  await choose(more(page.locator('[data-page-header="events.operations"]')), { label: "Open event" });
+  // Out of the page editor, where a press on More does nothing.
+  await cancelEditing(page);
+  await choose(more(header), { label: "Open event" });
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
 });
 

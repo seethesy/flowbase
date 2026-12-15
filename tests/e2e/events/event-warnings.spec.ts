@@ -4,8 +4,8 @@ import { seedLeads } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// The Lead contact card has no Edit button of its own (the page's
-// Edit lead edits it), and the record's warnings sit beside the status,
+// The Lead contact card has no Edit button of its own (the header's
+// Edit edits it), and the record's warnings sit beside the status,
 // where a click says why and Dismiss hides them for everyone.
 const card = (page: import("@playwright/test").Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
@@ -16,8 +16,8 @@ test("the page's Edit changes the lead's email and phone; the Lead contact card 
   await page.goto(`/#/events/${seeded.id}/operations`);
   await expect(card(page, "Lead contact")).toBeVisible();
   await expect(card(page, "Lead contact").getByRole("button", { name: /Edit/ })).toHaveCount(0);
-  // The ops page has no event Edit; its header's Edit (was Edit lead) edits the lead cards.
-  await expect(page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  // The ops page's header Edit edits the lead cards; there is no Edit lead.
+  await expect(page.locator(".record-heading").getByRole("button", { name: "Edit lead", exact: true })).toHaveCount(0);
   await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
   await card(page, "Lead contact").getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
   await card(page, "Lead contact").getByRole("textbox", { name: "Phone" }).fill("2025550199");
