@@ -1,0 +1,2 @@
+/* The chosen event in an add form: its bubble, on the line a list would use. */
+.event-picker__picked { display: flex; align-items: center; min-height: 40px; min-width: 0; }

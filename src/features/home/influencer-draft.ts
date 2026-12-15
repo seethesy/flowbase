@@ -1,7 +1,7 @@
 import { email } from "../../../shared/schema-primitives";
 import type { Influencer, InfluencerChannel, InfluencerPatch, InfluencerPlatform } from "../../../shared/influencers";
 
-// The influencer's channels as rows to edit: Add influencer's form and the
+// The influencer's channels as rows to edit: New influencer's form and the
 // influencer page's Edit share them.
 export type ChannelRow = { key: string; platform: InfluencerPlatform; handle: string; link: string; followers: number | null; followersReadOn: string | null };
 let nextKey = 0;

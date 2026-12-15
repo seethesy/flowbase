@@ -326,11 +326,11 @@ test("Marketing › Partners at 1280×800 with the editor open", async ({ page }
   await cancelEditing(page);
 });
 
-test("Add order with a UPS tracking link and a pickup person; the pickup person sees Picked up", async ({ page, browser }) => {
+test("New order with a UPS tracking link and a pickup person; the pickup person sees Picked up", async ({ page, browser }) => {
   await page.goto("/#/marketing/orders");
   await expect(page.getByText("No orders yet")).toBeVisible();
-  await page.getByRole("button", { name: "Add order" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add order" });
+  await page.getByRole("button", { name: "New order" }).click();
+  const dialog = page.getByRole("dialog", { name: "New order" });
   await dialog.getByRole("textbox", { name: "What" }).fill("200 movie night flyers");
   await dialog.getByRole("textbox", { name: "Ordered from" }).fill("UPS Store");
   await dialog.getByLabel("Placed on", { exact: true }).fill("2026-12-01");
@@ -338,7 +338,9 @@ test("Add order with a UPS tracking link and a pickup person; the pickup person 
   await dialog.getByRole("textbox", { name: "UPS tracking number" }).fill("1Z999AA10123456784");
   await choose(dialog.getByRole("combobox", { name: "Pickup by" }), staffUser().id);
   await dialog.getByLabel("Pickup date", { exact: true }).fill("2026-12-12");
-  await dialog.getByRole("button", { name: "Add order", exact: true }).click();
+  // The chosen person shows as a bubble.
+  await expect(dialog.locator(".picked-bubble .record-bubble")).toHaveText(staffUser().name);
+  await dialog.getByRole("button", { name: "Create order", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
   const row = table(page).getByRole("row").filter({ hasText: "200 movie night flyers" });
@@ -363,7 +365,7 @@ test("Add order with a UPS tracking link and a pickup person; the pickup person 
   await other.goto("/#/marketing/orders");
   const theirs = other.getByRole("table").first().getByRole("row").filter({ hasText: "200 movie night flyers" });
   await expect(theirs).toBeVisible();
-  await expect(other.getByRole("button", { name: "Add order" })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "New order" })).toHaveCount(0);
   await theirs.getByText("200 movie night flyers").click();
   const view = other.getByRole("dialog", { name: "200 movie night flyers" });
   await expect(view.getByText("Ready for pickup")).toBeVisible();
@@ -374,11 +376,89 @@ test("Add order with a UPS tracking link and a pickup person; the pickup person 
   await context.close();
 });
 
-test("Marketing › Orders at 1280×800 with the editor open", async ({ page }) => {
+// The form is a modal card, so the page editor can't be open behind it: the
+// New order button is checked with the editor open, the form at the same
+// size without it.
+test("Marketing › Orders at 1280×800 with the editor open, and New order's Required box", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/orders");
-  await expect(page.getByRole("button", { name: "Add order" })).toBeVisible();
+  const opener = page.getByRole("button", { name: "New order" });
+  await expect(opener).toBeVisible();
   await startEditing(page);
-  await expectNoCrowding(page.getByRole("button", { name: "Add order" }).locator("xpath=ancestor::*[contains(@class,'filter-row')][1]"));
+  await expectNoCrowding(opener.locator("xpath=ancestor::*[contains(@class,'filter-row')][1]"));
   await cancelEditing(page);
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "New order" });
+  const required = dialog.getByRole("region", { name: "Required" });
+  await expect(required).toBeVisible();
+  await expectNoCrowding(required);
+  for (const label of await dialog.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expect(dialog.getByRole("button", { name: "Create order" })).toBeInViewport();
+});
+
+// New order: no line under the title, What in the Required box, the rest
+// optional in the order they are used, the tracking and pickup notes
+// behind ⓘ; Edit order keeps its title, its line and Save order.
+test("New order has What in the Required box, Create order, and its notes behind ⓘ", async ({ page }) => {
+  await page.goto("/#/marketing/orders");
+  await page.getByRole("button", { name: "New order" }).click();
+  const dialog = page.getByRole("dialog", { name: "New order" });
+  await expect(dialog).not.toHaveAttribute("aria-describedby");
+  await expect(dialog.getByText(/^Tracked by hand/)).toBeHidden();
+  await expect(dialog.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create order"]);
+  await expect(dialog.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^What\s*Required$/]);
+  await expect(dialog.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child"))
+    .toHaveText(["Ordered from", "Placed on", "Status", "Event", "Pickup by", "Pickup date", "UPS tracking number", "Cost ($)", "Notes"]);
+  const tracking = dialog.getByRole("button", { name: "About UPS tracking number" });
+  await expect(tracking).toHaveAccessibleDescription("Tracked by hand: paste the UPS tracking number.");
+  await tracking.hover();
+  await expect(dialog.getByText("Tracked by hand: paste the UPS tracking number.")).toBeVisible();
+  const pickup = dialog.getByRole("button", { name: "About Pickup by" });
+  await expect(pickup).toHaveAccessibleDescription("They are told when named, and again when it is ready.");
+  await pickup.hover();
+  await expect(dialog.getByText("They are told when named, and again when it is ready.")).toBeVisible();
+});
+
+test("Create order with What empty shows the message under What and creates nothing", async ({ page }) => {
+  await page.goto("/#/marketing/orders");
+  await page.getByRole("button", { name: "New order" }).click();
+  const dialog = page.getByRole("dialog", { name: "New order" });
+  await expect(dialog.locator(".add-field__error")).toHaveCount(0);
+  await dialog.getByRole("textbox", { name: "Ordered from" }).fill("UPS Store");
+  await dialog.getByRole("button", { name: "Create order" }).click();
+  await expect(dialog.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Say what was ordered."]);
+  await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "What" })).toBeFocused();
+  expect(await browserDb((db) => db.select().from(s.marketingOrders))).toHaveLength(0);
+});
+
+test("New order shows the chosen event and Pickup by person as bubbles, × clears them, and the order keeps the event", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto("/#/marketing/orders");
+  await page.getByRole("button", { name: "New order" }).click();
+  const dialog = page.getByRole("dialog", { name: "New order" });
+  await dialog.getByRole("textbox", { name: "What" }).fill("Gala table signs");
+  await dialog.getByRole("combobox", { name: "Event" }).click();
+  await page.getByRole("searchbox", { name: "Search options" }).fill("Fall");
+  await choose(dialog.getByRole("combobox", { name: "Event" }), fallGala().id);
+  const eventBubble = dialog.locator(".picked-bubble").filter({ hasText: fallGala().title });
+  await expect(eventBubble).toBeVisible();
+  await expect(dialog.getByRole("combobox", { name: "Event" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: `Remove ${fallGala().title}` }).click();
+  await expect(eventBubble).toHaveCount(0);
+  await choose(dialog.getByRole("combobox", { name: "Event" }), fallGala().id);
+  await expect(eventBubble).toBeVisible();
+
+  await choose(dialog.getByRole("combobox", { name: "Pickup by" }), staffUser().id);
+  const personBubble = dialog.locator(".picked-bubble").filter({ hasText: staffUser().name });
+  await expect(personBubble).toBeVisible();
+  await expect(dialog.getByRole("combobox", { name: "Pickup by" })).toHaveCount(0);
+  await dialog.getByRole("button", { name: `Remove ${staffUser().name}` }).click();
+  await expect(dialog.getByRole("combobox", { name: "Pickup by" })).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Create order" }).click();
+  await expect(dialog).toHaveCount(0);
+  const [row] = await browserDb((db) => db.select().from(s.marketingOrders));
+  expect(row.eventId).toBe(fallGala().id);
+  expect(row.pickupById).toBeNull();
 });
