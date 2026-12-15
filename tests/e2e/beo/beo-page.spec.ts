@@ -197,7 +197,8 @@ test("Documents opens the proposal; the Proposal tile names the source plainly",
   await docs.click();
   await expect(page.getByRole("listbox", { name: "Documents" }).locator('[role="option"][data-value="beo"]')).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Escape");
-  await choose(docs, { label: "Active proposal" });
+  // The option is picked by its type: its label also carries the version and date.
+  await choose(docs, "proposal");
   await expect(page).toHaveURL(new RegExp(`#/proposals/${source}$`));
 });
 
