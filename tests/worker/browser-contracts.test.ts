@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { z } from "zod";
-import { areaNoteSchema } from "../../shared/area-notes";
+import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -56,6 +56,8 @@ it("maps the Google Calendar responses to their shared contracts (FLOW-268)", ()
 it("maps the shared Marketing notes to their contract (FLOW-341)", () => {
   expect(responseSchema("/api/area-notes/marketing.socials", "GET", 200)).toBe(areaNoteSchema);
   expect(responseSchema("/api/area-notes/marketing.socials", "PUT", 200)).toBe(areaNoteSchema);
+  // FLOW-853: every tab note with text, for Marketing › Notes.
+  expect(responseSchema("/api/area-notes", "GET", 200)).toBe(areaNoteListSchema);
 });
 
 it("maps the help guides to their contracts (FLOW-800)", () => {

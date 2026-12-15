@@ -198,7 +198,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   built-in block, heights from `h`. A built-in added to the code after a save
   goes into a new full-width row above the next built-in in code order; one
   the code dropped isn't returned by `GET /api/layout` and its cell stays
-  empty.
+  empty. On the Marketing pages a built-in listed under removed blocks in
+  `shared/live-edit-renames.ts` closes up instead (`closeUp` in
+  `shared/page-grid.ts`): a row, column or stack row only it held goes, the
+  columns left share 100% again, and the other cards keep their places.
+- **A page with no blocks in code** (an empty state such as "Nothing here
+  yet") shows that content in view mode while its saved layout shows no
+  block, as it does with nothing saved.
 
 ### View mode
 

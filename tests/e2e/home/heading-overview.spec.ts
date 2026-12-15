@@ -78,15 +78,14 @@ test("an Admin adds a card to the Sales overview that everyone sees (AC2)", asyn
 });
 
 // FLOW-341 AC2: each Marketing area is its own page; a card added on one shows
-// there for everyone with marketing.read, and on no other tab. Every tab but
-// Notes starts with the shared Notes card (A2, FLOW-779 AC3).
+// there for everyone with marketing.read, and on no other tab. FLOW-853: no
+// tab holds a Notes card; each header links to the tab's note on Notes.
 test("an Admin adds a card to Marketing › Socials only (FLOW-341)", async ({ page, browser }) => {
-  for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website"]) {
-    await page.goto(`/#/marketing/${area}`);
-    await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
+  for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website", ""]) {
+    await page.goto(`/#/marketing${area ? `/${area}` : ""}`);
+    await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
   }
-  await page.goto("/#/marketing");
-  await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
   await page.goto("/#/marketing/socials");
   await startEditing(page);
   const builder = await addCard(page);
@@ -96,7 +95,7 @@ test("an Admin adds a card to Marketing › Socials only (FLOW-341)", async ({ p
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Posting plan" })).toBeVisible();
   await page.goto("/#/marketing/events");
-  await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Posting plan" })).toHaveCount(0);
 
   const context = await browser.newContext();
@@ -107,24 +106,26 @@ test("an Admin adds a card to Marketing › Socials only (FLOW-341)", async ({ p
   await context.close();
 });
 
-// FLOW-341 A2: anyone who sees Marketing types in a tab's Notes, and everyone
-// sees the saved text with who saved it.
+// FLOW-341 A2: anyone who sees Marketing types in a tab's notes, and everyone
+// sees the saved text with who saved it. FLOW-853: on Marketing › Notes' Tab
+// notes, where "Add a note for a tab" starts one.
 test("a salesperson types Marketing › SEO notes that an Admin then sees (FLOW-341 A2)", async ({ page, browser }) => {
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
-  await other.goto("/#/marketing/seo");
-  await other.getByRole("textbox", { name: "Notes" }).fill("Refresh the wedding page keywords.");
+  await other.goto("/#/marketing/notes");
+  await choose(other.getByRole("combobox", { name: "Add a note for a tab" }), "marketing.seo");
+  await other.getByRole("textbox", { name: "SEO notes" }).fill("Refresh the wedding page keywords.");
   await other.getByRole("button", { name: "Save notes" }).click();
   await expect(other.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
   await context.close();
 
-  await page.goto("/#/marketing/seo");
-  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("Refresh the wedding page keywords.");
-  await expect(page.getByText(`Last saved by ${salesperson.name}`)).toBeVisible();
-  // Each tab keeps its own notes.
-  await page.goto("/#/marketing/socials");
-  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("");
+  await page.goto("/#/marketing/notes");
+  const seo = page.getByRole("region", { name: "SEO" });
+  await expect(seo).toContainText("Refresh the wedding page keywords.");
+  await expect(seo.getByText(`Last saved by ${salesperson.name}`)).toBeVisible();
+  // Each tab keeps its own notes: Socials has none, so it isn't listed.
+  await expect(page.getByRole("region", { name: "Socials" })).toHaveCount(0);
 });
 
 // FLOW-340 A1 / FLOW-341 A1: Marketing analytics is one page in two places.
@@ -142,7 +143,8 @@ test("an empty Marketing analytics is listed nowhere but still opens by its addr
 });
 
 // FLOW-779 AC2/AC3: the old Movies and Other Events addresses open Events, whose
-// note is its own and stays after a reload; the new tabs say what will be there.
+// note is its own and stays after a reload. FLOW-853: the note is written on
+// Marketing › Notes, which the Events header's Notes link opens.
 test("Movies and Other Events open Marketing › Events, which keeps its own note (FLOW-779)", async ({ page }) => {
   for (const old of ["movies", "other-events"]) {
     await page.goto(`/#/marketing/${old}`);
@@ -151,19 +153,21 @@ test("Movies and Other Events open Marketing › Events, which keeps its own not
   }
   // FLOW-790: the tab now holds the events table; empty until an event is flagged.
   await expect(page.getByText("No marketing events yet")).toBeVisible();
-  await page.getByRole("textbox", { name: "Notes" }).fill("Friday movie night: popcorn bar.");
+  await page.locator(".page-heading").getByRole("link", { name: /^Notes/ }).click();
+  await expect(page).toHaveURL(/#\/marketing\/notes\?note=events$/);
+  await page.getByRole("textbox", { name: "Events notes" }).fill("Friday movie night: popcorn bar.");
   await page.getByRole("button", { name: "Save notes" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("Friday movie night: popcorn bar.");
-  await page.goto("/#/marketing/orders");
-  await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("");
+  await expect(page.getByRole("region", { name: "Events" })).toContainText("Friday movie night: popcorn bar.");
+  await expect(page.getByRole("region", { name: "Orders" })).toHaveCount(0);
 });
 
 
 // ---- Marketing › Overview: what is coming up (FLOW-851) ----------------------
 // Synthetic marketing events around today, open and closed orders, tags with
-// and without posts, New content and the Overview's old notes text.
+// and without posts, New content and the Overview's old notes text (on
+// Marketing › Notes since FLOW-853).
 const day = businessDay();
 const marketingEvent = (n: number, title: string, days: number) => ({
   ...fallGala(),

@@ -31,8 +31,7 @@ import {
 import { formatBusinessDate } from "../../../shared/time";
 import type { FlowEvent } from "../../../shared/core-records";
 import { EventPicker } from "../events/event-picker";
-import { AreaNotesCard } from "./heading-overview";
-import { CanvaDesignsCard } from "./marketing-cards";
+import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
 
 // Marketing › Content (FLOW-789): the content library. One card per album
@@ -62,7 +61,6 @@ const albumLabel = (album: ContentAlbum) => album.name;
 export function ContentLibraryPage() {
   const { can } = usePermissions();
   const canManage = can("marketing.write");
-  const canReadMarketing = can("marketing.read");
   const [params, setParams] = useSearchParams();
   const albumId = params.get("album") ?? "";
   const statusParam = params.get("status") ?? "";
@@ -324,6 +322,8 @@ export function ContentLibraryPage() {
         </TrailBackLink>
       )}
       <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow}>
+        {/* FLOW-853: the tab's note on Marketing › Notes, its designs on Overview. */}
+        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="content" /></LayoutItem>
         <Button onClick={() => setUploadOpen(true)}><Plus size={16} /><T id="content.page.upload">Upload</T></Button>
       </PageHeader>
       <ErrorText message={error} />
@@ -339,8 +339,6 @@ export function ContentLibraryPage() {
             </p>
           </>
         )}</Block>
-        {canReadMarketing && <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.content" /></Block>}
-        {canReadMarketing && <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="content" /></Block>}
       </PageGrid>
 
       <RadixDialog.Root open={Boolean(current)} onOpenChange={(open) => !open && setOpenId(null)}>

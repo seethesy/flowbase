@@ -20,10 +20,11 @@ import { at, query, request } from "./core";
 export const marketingApi = {
   socials: () => request(socialLinksSchema, "/api/marketing/socials"),
   saveSocials: (input: SocialLinksInput) => request(socialLinksSchema, "/api/marketing/socials", "PUT", input),
-  designs: (filter: { tab: DesignTab } | { eventId: string }) =>
+  // FLOW-853: `{ all: true }` lists every design (Marketing › Overview).
+  designs: (filter: { tab: DesignTab } | { eventId: string } | { all: true }) =>
     request(
       canvaDesignListSchema,
-      `/api/marketing/designs?${"tab" in filter ? `tab=${filter.tab}` : `eventId=${encodeURIComponent(filter.eventId)}`}`,
+      `/api/marketing/designs?${"all" in filter ? "all=true" : "tab" in filter ? `tab=${filter.tab}` : `eventId=${encodeURIComponent(filter.eventId)}`}`,
     ),
   createDesign: (input: CanvaDesignInput) => request(canvaDesignSchema, "/api/marketing/designs", "POST", input),
   updateDesign: (id: string, patch: CanvaDesignPatch) =>

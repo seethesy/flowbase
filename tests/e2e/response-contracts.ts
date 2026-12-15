@@ -155,7 +155,7 @@ import {
 import { kitchenEventMenuSchema, kitchenEventMenusSchema, kitchenLineResultSchema, kitchenOverviewSchema } from "../../shared/kitchen-overview";
 import { fieldAvailabilitySchema } from "../../shared/field-availability";
 import { roleHolderSchema, roleInfoSchema } from "../../shared/access";
-import { areaNoteSchema } from "../../shared/area-notes";
+import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -560,8 +560,8 @@ export function responseSchema(
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
   if (resource === "order-lists")
     return !id && method === "GET" ? orderListSchema.array() : orderListSchema;
-  // Shared Marketing notes (FLOW-341 A2).
-  if (resource === "area-notes") return areaNoteSchema;
+  // Shared Marketing notes (FLOW-341 A2); FLOW-853: the list of those with text.
+  if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
   // Marketing's social links (FLOW-780) and Canva designs (FLOW-781).
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;

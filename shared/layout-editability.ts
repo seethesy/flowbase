@@ -208,24 +208,17 @@ export const partBlocks: Record<string, PartKind> = {
   // FLOW-708: Sales › Overview's tiles and Needs action.
   ...parts("sales.overview", "report", ["sales-tiles", "needs-action"]),
   ...parts("leads.payment", "no-source", ["list"]),
-  // FLOW-780/781: the social channel buttons and each tab's Canva designs.
+  // FLOW-780/781: the social channel buttons and the Canva designs (FLOW-853:
+  // every tab's, on Overview only).
   ...parts("marketing.overview", "no-source", ["social-buttons", "canva-designs"]),
   // FLOW-851: Marketing › Overview's four cards of what is coming up.
   ...parts("marketing.overview", "no-source", ["upcoming-events", "open-orders", "tagged-unposted"]),
   ...parts("marketing.overview", "photos", ["content-review"]),
   ...parts("marketing.socials", "no-source", ["social-buttons"]),
-  ...Object.fromEntries(["socials", "influencers", "photos", "partners", "events", "orders", "seo", "website"]
-    .map((page) => [`marketing.${page}/canva-designs`, "no-source" as PartKind])),
-  // FLOW-779: every Marketing tab's shared Notes card.
-  ...parts("marketing.influencers", "notes", ["notes"]),
   // FLOW-782/784/809: the influencer page's profile, facts, notes and activity.
   ...parts("marketing.influencer", "record", ["profile", "facts"]),
   ...parts("marketing.influencer", "notes", ["notes"]),
   ...parts("marketing.influencer", "history", ["activity"]),
-  ...parts("marketing.partners", "notes", ["notes"]),
-  ...parts("marketing.events", "notes", ["notes"]),
-  ...parts("marketing.orders", "notes", ["notes"]),
-  ...parts("marketing.website", "notes", ["notes"]),
   // Notes docs (FLOW-355/356): rich text, and the Notes tab's list and controls.
   ...parts("documents.overview", "notes", ["pinned-note"]),
   ...parts("staffing.schedule", "notes", ["pinned-note"]),
@@ -235,12 +228,11 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staffing.schedule", "form", ["time-off"]),
   ...parts("notes.doc", "notes", ["note"]),
   ...parts("notes.list", "mixed", ["notes-list"]),
+  // FLOW-853: Marketing › Notes' Tab notes, each Marketing tab's shared note.
+  ...parts("notes.list", "notes", ["tab-notes"]),
   // Settings › Fields (FLOW-387): one Available toggle per field.
   ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
-  ...parts("marketing.photos", "notes", ["notes"]),
-  ...parts("marketing.seo", "notes", ["notes"]),
-  ...parts("marketing.socials", "notes", ["notes"]),
   ...parts("notifications.settings", "form", ["preferences"]),
   // FLOW-710: Help & resources and Page not found.
   ...parts("help.page", "no-source", ["how-to", "contact", "whats-new"]),

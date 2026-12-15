@@ -25,5 +25,23 @@
     "keys": [
       "FLOW-852"
     ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Each Marketing tab's notes now live on Marketing › Notes and its Canva designs on Overview, with filter chips per tab; each tab links to both from its header.",
+    "area": "Marketing",
+    "link": "/marketing/notes",
+    "keys": [
+      "FLOW-853"
+    ]
+  },
+  {
+    "kind": "Fixed",
+    "text": "Marketing › Influencers shows Followers as one right-aligned number, naming the channel on hover, and sorts people with no count last.",
+    "area": "Marketing",
+    "link": "/marketing/influencers",
+    "keys": [
+      "FLOW-853"
+    ]
   }
 ]

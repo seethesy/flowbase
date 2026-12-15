@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canvaDesignInputSchema,
+  designInTab,
   isCanvaLink,
   isHttpsLink,
   savedLinkCount,
@@ -43,5 +44,19 @@ describe("Canva design links (FLOW-781)", () => {
       title: "Poster", url: "https://canva.link/abc", tab: "overview", eventId: null, preview: null,
     });
     expect(canvaDesignInputSchema.safeParse({ title: "Poster", url: "https://canva.link/abc", preview: "data:image/svg+xml;base64,PHN2Zz4=" }).success).toBe(false);
+  });
+});
+
+// FLOW-853: which chip on Overview (and which tab header's Designs count) a
+// design belongs to.
+describe("a design's tab (FLOW-853)", () => {
+  it("is its own tab, and Events also has every design tagged with an event", () => {
+    const onOrders = { tab: "orders" as const, eventId: null };
+    const forEvent = { tab: "socials" as const, eventId: "e0000000-0000-4000-8000-000000000853" };
+    expect(designInTab(onOrders, "orders")).toBe(true);
+    expect(designInTab(onOrders, "events")).toBe(false);
+    expect(designInTab(forEvent, "socials")).toBe(true);
+    expect(designInTab(forEvent, "events")).toBe(true);
+    expect(designInTab(forEvent, "overview")).toBe(false);
   });
 });

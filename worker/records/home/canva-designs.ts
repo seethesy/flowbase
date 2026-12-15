@@ -22,20 +22,23 @@ const snapshot = (row: Row) => ({
   preview: row.preview ? "picture" : null,
 });
 
-// A tab's designs, or one event's. The Events tab also lists every design
-// tagged with an event. An event the viewer can't open keeps its design but
-// not its name.
+// A tab's designs, one event's, or every design (FLOW-853: Marketing ›
+// Overview's one Canva designs card, with a chip per tab). The Events tab also
+// lists every design tagged with an event. An event the viewer can't open
+// keeps its design but not its name.
 export async function listCanvaDesigns(
   db: DbLike,
   actor: Actor,
-  filter: { tab: DesignTab } | { eventId: string },
+  filter: { tab: DesignTab } | { eventId: string } | { all: true },
 ): Promise<CanvaDesign[]> {
   if ("eventId" in filter) await findVisibleEvent(db, actor, filter.eventId);
-  const which = "eventId" in filter
-    ? eq(canvaDesigns.eventId, filter.eventId)
-    : filter.tab === "events"
-      ? or(eq(canvaDesigns.tab, "events"), isNotNull(canvaDesigns.eventId))
-      : eq(canvaDesigns.tab, filter.tab);
+  const which = "all" in filter
+    ? undefined
+    : "eventId" in filter
+      ? eq(canvaDesigns.eventId, filter.eventId)
+      : filter.tab === "events"
+        ? or(eq(canvaDesigns.tab, "events"), isNotNull(canvaDesigns.eventId))
+        : eq(canvaDesigns.tab, filter.tab);
   const rows = await db
     .select({ design: canvaDesigns, eventTitle: events.title })
     .from(canvaDesigns)

@@ -358,6 +358,8 @@
     "calendar.week-card.this-week": [],
     "calendar.week-card.time": [],
     "canva-designs.add": [],
+    "canva-designs.chip.all": [],
+    "canva-designs.chips": [],
     "canva-designs.empty": [],
     "canva-designs.form.add-title": [],
     "canva-designs.form.cancel": [],
@@ -1688,7 +1690,6 @@
     ],
     "heading-overview.notes.save": [],
     "heading-overview.notes.saved": [],
-    "heading-overview.notes.title": [],
     "heading-overview.recent-documents.empty": [],
     "heading-overview.recent-documents.title": [],
     "heading-overview.recent-documents.view-all": [],
@@ -2873,6 +2874,11 @@
     "marketing-socials.empty": [],
     "marketing-socials.link.placeholder": [],
     "marketing-socials.title": [],
+    "marketing-tab-links.designs": [
+      "count"
+    ],
+    "marketing-tab-links.notes": [],
+    "marketing-tab-links.notes.has-text": [],
     "marketing.influencers.add": [],
     "marketing.influencers.count": [
       "count"
@@ -2881,6 +2887,10 @@
     "marketing.influencers.empty.title": [],
     "marketing.influencers.favorites-only": [],
     "marketing.influencers.followers.any": [],
+    "marketing.influencers.followers.title": [
+      "count",
+      "platform"
+    ],
     "marketing.influencers.hidden": [],
     "marketing.influencers.label": [],
     "marketing.influencers.new-social-lead": [],
@@ -4964,6 +4974,15 @@
     ],
     "structured-editor.team.open-profile": [],
     "structured-editor.team.search.placeholder": [],
+    "tab-notes.add": [],
+    "tab-notes.cancel": [],
+    "tab-notes.edit": [],
+    "tab-notes.empty": [],
+    "tab-notes.empty-hint": [],
+    "tab-notes.textbox": [
+      "tab"
+    ],
+    "tab-notes.title": [],
     "task-lists.approval-actions.approve": [],
     "task-lists.approval-actions.send-back": [],
     "task-lists.dashboard-group.view-all": [],
@@ -5950,9 +5969,7 @@
     },
     "marketing.events": {
       "blocks": [
-        "canva-designs",
-        "events",
-        "notes"
+        "events"
       ],
       "fieldCards": []
     },
@@ -5968,16 +5985,12 @@
     },
     "marketing.influencers": {
       "blocks": [
-        "canva-designs",
-        "list",
-        "notes"
+        "list"
       ],
       "fieldCards": []
     },
     "marketing.orders": {
       "blocks": [
-        "canva-designs",
-        "notes",
         "orders"
       ],
       "fieldCards": []
@@ -5995,40 +6008,20 @@
     },
     "marketing.partners": {
       "blocks": [
-        "canva-designs",
-        "notes",
         "partners"
       ],
       "fieldCards": []
     },
     "marketing.photos": {
       "blocks": [
-        "canva-designs",
         "filters",
-        "gallery",
-        "notes"
-      ],
-      "fieldCards": []
-    },
-    "marketing.seo": {
-      "blocks": [
-        "canva-designs",
-        "notes"
+        "gallery"
       ],
       "fieldCards": []
     },
     "marketing.socials": {
       "blocks": [
-        "canva-designs",
-        "notes",
         "social-buttons"
-      ],
-      "fieldCards": []
-    },
-    "marketing.website": {
-      "blocks": [
-        "canva-designs",
-        "notes"
       ],
       "fieldCards": []
     },
@@ -6054,7 +6047,8 @@
     },
     "notes.list": {
       "blocks": [
-        "notes-list"
+        "notes-list",
+        "tab-notes"
       ],
       "fieldCards": []
     },

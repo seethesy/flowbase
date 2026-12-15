@@ -167,6 +167,29 @@ describe("PageGrid", () => {
     expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
     expect(screen.queryByRole("toolbar", { name: "Page layout" })).toBeNull();
   });
+
+  it("shows a page's own content when it has no blocks and its saved layout shows none (FLOW-853)", async () => {
+    // Marketing › SEO after its Notes and Canva designs cards closed up: no
+    // blocks left, so "Nothing yet" shows rather than an empty grid.
+    saved["test.empty"] = {
+      pageKey: "test.empty",
+      updatedAt: "2026-11-20T12:00:00.000Z",
+      updatedBy: null,
+      layout: { version: 8, grid: { rows: [{ height: 180, cols: [10000], merges: [], stacks: [] }] }, blocks: [], tables: {}, fieldBoxes: {} },
+    };
+    mount(
+      <div data-testid="page">
+        <PageGrid pageKey="test.empty">
+          <p>Nothing yet</p>
+        </PageGrid>
+      </div>,
+    );
+    await waitFor(() =>
+      expect(vi.mocked(fetch).mock.calls.some(([input]) => String(input) === "/api/layout/test.empty")).toBe(true),
+    );
+    expect(await screen.findByText("Nothing yet")).toBeTruthy();
+    expect(screen.getByTestId("page").querySelector(".page-grid")).toBeNull();
+  });
 });
 
 describe("Columns (FLOW-254)", () => {

@@ -47,8 +47,7 @@ import {
 import { influencersApi } from "../../services/influencers";
 import { centsLabel } from "../inventory/inventory-labels";
 import { NewLeadForm } from "../leads/lead-entry";
-import { AreaNotesCard } from "./heading-overview";
-import { CanvaDesignsCard } from "./marketing-cards";
+import { MarketingTabLinks } from "./marketing-tab-links";
 import "./influencers.css";
 
 // Marketing › Influencers (FLOW-782): the influencers Marketing works with,
@@ -121,10 +120,17 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
   );
 }
 
-// The largest channel's count and which channel it is (Art, Q21).
+// The largest channel's follower count in its short form ("12.4k"), right
+// aligned in its column; hovering names the channel, "Instagram · 12,400
+// followers" (Art, Q21). FLOW-853: no icon or network name in the cell, which
+// Handles already shows, so it stays one line.
 export function FollowersText({ largest }: { largest: InfluencerChannel | null }) {
+  const title = useCopy("marketing.influencers.followers.title", "{platform} · {count} followers", {
+    platform: largest ? influencerPlatformLabels[largest.platform] : "",
+    count: (largest?.followers ?? 0).toLocaleString("en-US"),
+  });
   if (!largest || largest.followers === null) return <span className="muted">—</span>;
-  return <span className="followers-text"><PlatformIcon platform={largest.platform} /> {formatFollowers(largest.followers)} <small className="muted">· {influencerPlatformLabels[largest.platform]}</small></span>;
+  return <span className="followers-text" title={title}>{formatFollowers(largest.followers)}</span>;
 }
 
 const marketingEyebrow = <T id="heading-overview.marketing.eyebrow">Marketing</T>;
@@ -141,6 +147,8 @@ export function MarketingInfluencers() {
   return (
     <>
       <PageHeader pageKey="marketing.influencers" title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
+        {/* FLOW-853: the tab's note on Marketing › Notes, its designs on Overview. */}
+        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="influencers" /></LayoutItem>
         {view === "influencers" ? (
           <Allowed action="marketing.write">
             <LayoutItem id="marketing.influencers.add" name="Add influencer">
@@ -166,8 +174,6 @@ export function MarketingInfluencers() {
             ? <InfluencersTable list={influencers} />
             : <SocialLeadsTable list={socialLeads} />}
         </Block>
-        <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.influencers" /></Block>
-        <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="influencers" /></Block>
       </PageGrid>
       {adding && view === "influencers" && (
         // FLOW-782 AC1: saving opens the new influencer's page.
@@ -236,9 +242,12 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
       cell: ({ row }) => <ChannelChips channels={row.original.channels} largest={row.original.largest} />,
     },
     {
+      // FLOW-853: sorted by the number, largest first; no count sorts last.
       id: "followers",
       header: "Followers",
-      accessorFn: (row) => row.largest?.followers ?? 0,
+      accessorFn: (row) => row.largest?.followers ?? undefined,
+      sortUndefined: "last",
+      sortDescFirst: true,
       meta: { numeric: true, csv: (row) => row.largest?.followers ?? "" },
       cell: ({ row }) => <FollowersText largest={row.original.largest} />,
     },

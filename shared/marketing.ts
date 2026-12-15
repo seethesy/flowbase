@@ -140,3 +140,9 @@ export const canvaDesignSchema = z.object({
 });
 export type CanvaDesign = z.infer<typeof canvaDesignSchema>;
 export const canvaDesignListSchema = z.array(canvaDesignSchema);
+
+// FLOW-853: whether a design shows under a tab's chip on Marketing › Overview
+// (and counts on that tab's "Designs (n)" link): its own tab, and on Events
+// also every design tagged with an event, as the API's ?tab=events lists.
+export const designInTab = (design: Pick<CanvaDesign, "tab" | "eventId">, tab: DesignTab) =>
+  design.tab === tab || (tab === "events" && design.eventId !== null);

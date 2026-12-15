@@ -715,6 +715,36 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
   return { grid: { rows }, items: placed.sort((a, b) => slotOrder(slotOf(a), slotOf(b))) };
 }
 
+// FLOW-853: built-ins the code took out for good close up on a saved layout,
+// as absent blocks do in view mode (viewGrid), so they leave no gap in view or
+// edit mode and the next Save keeps it closed. A row, column or stack row only
+// they held goes; the columns left in a line share 100% again; every other
+// block keeps its cell and its order. A hidden or deleted block's restore hint
+// moves with its row, or to the next row left when its row goes.
+export function closeUp(doc: LayoutDoc, ids: ReadonlySet<string>): LayoutDoc {
+  const closing = (block: LayoutBlock) => block.kind === "builtin" && ids.has(block.id);
+  if (!doc.blocks.some(closing)) return doc;
+  const shown = doc.blocks.filter(blockShown);
+  const view = viewGrid(doc.grid, shown, shown.filter((block) => !closing(block)));
+  const shares = <L extends GridLine>(line: L): L => (sum(line.cols) === SHARE_TOTAL ? line : { ...line, cols: lineCols(line.cols) });
+  const rows = view.grid.rows.map((row) => ({ ...shares(row), stacks: row.stacks.map((stack) => ({ ...stack, rows: stack.rows.map(shares) })) }));
+  // The rows viewGrid drops: not under a cell merged down, and every block
+  // shown on them closing.
+  const spanned = new Set(doc.grid.rows.flatMap((row, y) => (row.downs ?? []).flatMap((down) => Array.from({ length: down.h }, (_, k) => y + k))));
+  const closes = (y: number) => {
+    const inRow = shown.filter((block) => block.y === y);
+    return !spanned.has(y) && inRow.length > 0 && inRow.every(closing);
+  };
+  let next = 0;
+  const rowAt = doc.grid.rows.map((_, y) => (closes(y) ? next : next++));
+  const last = Math.max(0, rows.length - 1);
+  const placed = new Map(view.items.map((block) => [block.id, block]));
+  const blocks = doc.blocks
+    .filter((block) => !closing(block))
+    .map((block) => placed.get(block.id) ?? { ...block, y: Math.min(rowAt[block.y] ?? last, last) });
+  return { ...doc, grid: { rows: rows.length ? rows : [newRow()] }, blocks };
+}
+
 // A line's minimum height on screen: its px (FLOW-528).
 export const linePixels = (line: GridLine) => line.height;
 // View mode (FLOW-422): a line collapses when every element in it, and every

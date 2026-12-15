@@ -4,6 +4,7 @@ import { renameLayoutDoc } from "../../shared/live-edit-renames";
 import {
   apportion,
   asLatest,
+  closeUp,
   boxRowsToPx,
   convertV4,
   codeDefaultGrid,
@@ -430,6 +431,45 @@ describe("code default and new built-ins", () => {
     const merged = withCodeBlocks(doc, [{ id: "a", h: 8 }], ["a"]);
     expect(merged.blocks.map((b) => b.id)).toEqual(["a"]);
     expect(merged.grid.rows).toHaveLength(2);
+  });
+
+  describe("built-ins removed for good close up (FLOW-853)", () => {
+    const gone = new Set(["notes", "canva-designs"]);
+
+    it("drops a row only they held, so the cards below move up and nothing else changes", () => {
+      // Partners' old code default: the table, then Notes beside Canva designs.
+      const doc = rowsDoc([row([10000], 540), row([6667, 3333], 300), row([10000], 180)], [
+        builtin("partners", 0, 0), builtin("notes", 0, 1), builtin("canva-designs", 1, 1), builtin("note-card", 0, 2),
+      ]);
+      const closed = closeUp(doc, gone);
+      expect(closed.grid.rows.map((r) => [r.height, r.cols])).toEqual([[540, [10000]], [180, [10000]]]);
+      expect(closed.blocks).toEqual([builtin("partners", 0, 0), builtin("note-card", 0, 1)]);
+      expect(gridProblems(closed)).toEqual([]);
+    });
+
+    it("drops a column only they held; the columns left share 100% again; a row authored empty stays", () => {
+      const doc = rowsDoc([row([2500, 5000, 2500], 300), row([10000], 120)], [builtin("a", 0, 0), builtin("notes", 1, 0), builtin("b", 2, 0)]);
+      const closed = closeUp(doc, gone);
+      expect(closed.grid.rows.map((r) => r.cols)).toEqual([[5000, 5000], [10000]]);
+      expect(closed.blocks).toEqual([builtin("a", 0, 0), builtin("b", 1, 0)]);
+      expect(gridProblems(closed)).toEqual([]);
+    });
+
+    it("moves a hidden block's restore hint with its row and leaves a page of only removed cards one empty row", () => {
+      const doc = rowsDoc([row([10000], 300), row([10000], 300)], [
+        builtin("notes", 0, 0), builtin("canva-designs", 0, 1), builtin("old", 0, 1, 1, 1, { hidden: true }),
+      ]);
+      const closed = closeUp(doc, gone);
+      expect(closed.grid.rows).toEqual([newRow()]);
+      expect(closed.blocks).toEqual([builtin("old", 0, 0, 1, 1, { hidden: true })]);
+      const kept = rowsDoc([row([10000], 300), row([10000], 200)], [builtin("notes", 0, 0), builtin("a", 0, 1), builtin("old", 0, 0, 1, 1, { hidden: true })]);
+      expect(closeUp(kept, gone).blocks).toEqual([builtin("a", 0, 0), builtin("old", 0, 0, 1, 1, { hidden: true })]);
+    });
+
+    it("returns a layout without them as it is", () => {
+      const doc = grid([10000], [300], [builtin("a", 0, 0)]);
+      expect(closeUp(doc, gone)).toBe(doc);
+    });
   });
 });
 

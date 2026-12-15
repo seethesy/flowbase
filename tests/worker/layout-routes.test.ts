@@ -64,6 +64,33 @@ it("gives every signed-in role the page's layout, or null for the code default",
   }
 });
 
+it("closes up a Marketing tab's removed Notes and Canva designs cards: no gap, the table keeps its place (FLOW-853)", async () => {
+  const rows = (...specs: [number, number[]][]) => specs.map(([height, cols]) => ({ height, cols, merges: [], stacks: [] }));
+  const saved = (pageKey: string, grid: unknown, blocks: unknown[]) =>
+    vi.mocked(getLayout).mockResolvedValue({
+      pageKey,
+      layout: { version: 8, grid, blocks, tables: {}, fieldBoxes: {} } as never,
+      updatedAt: "2026-12-03T00:00:00.000Z",
+      updatedBy: userId,
+    });
+  saved("marketing.partners", { rows: rows([540, [10000]], [300, [6667, 3333]]) }, [
+    { kind: "builtin", id: "partners", x: 0, y: 0, w: 1, h: 1 },
+    { kind: "builtin", id: "notes", x: 0, y: 1, w: 1, h: 1 },
+    { kind: "builtin", id: "canva-designs", x: 1, y: 1, w: 1, h: 1 },
+  ]);
+  const partners = (await (await send("/api/layout/marketing.partners")).json()).layout;
+  expect(partners.grid.rows).toEqual(rows([540, [10000]]));
+  expect(partners.blocks).toEqual([{ kind: "builtin", id: "partners", x: 0, y: 0, w: 1, h: 1 }]);
+  // Elsewhere a dropped built-in still leaves its cell empty.
+  saved("events.detail", { rows: rows([300, [10000]], [300, [10000]]) }, [
+    { kind: "builtin", id: "event-details", x: 0, y: 0, w: 1, h: 1 },
+    { kind: "builtin", id: "bar-plan", x: 0, y: 1, w: 1, h: 1 },
+  ]);
+  const event = (await (await send("/api/layout/events.detail")).json()).layout;
+  expect(event.grid.rows).toHaveLength(2);
+  expect(event.blocks.map((block: { id: string }) => block.id)).toEqual(["event-details"]);
+});
+
 it("keeps Settings form box layouts readable only by Admin", async () => {
   vi.mocked(getLayout).mockResolvedValue({
     pageKey: "settings.company",

@@ -171,7 +171,8 @@ export const navigationGroups: NavGroup[] = [
   // Marketing's tabs (FLOW-779): Content (FLOW-271's Photos, renamed) keeps the
   // old Marketing tab's URL; Events replaces Movies and Other Events, whose old
   // addresses forward to it. Every tab but Notes is its own page
-  // (marketing.<copyId>, heading-overview.tsx) with the shared Notes card.
+  // (marketing.<copyId>, heading-overview.tsx); its header links to its note
+  // on Notes (FLOW-853).
   {
     copyId: "marketing",
     name: "Marketing",
