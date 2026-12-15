@@ -144,6 +144,12 @@ export const liveEditRenames: LiveEditRenames = {
       "sops.sop-detail.saving",
       "sops.sop-detail.sop",
       "sops.sop-detail.title",
+      // FLOW-831: the recipe and inventory item pages have the page-wide Edit;
+      // the recipe cards' own Edit, the Edit recipe drawer and Save associated
+      // items are gone.
+      "associated-items.save",
+      "recipes.recipe-detail.edit",
+      "recipes.recipe-form.edit-recipe",
       // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",

@@ -1,12 +1,13 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { barCategories, ratioBasisLabels, ratioBasisSchema, type InventoryItem, type Section as StockSection } from "../../../shared/inventory";
+import type { ReactNode } from "react";
+import type { Action } from "../../../shared/policy";
+import { barCategories, inventoryListOf, ratioBasisLabels, ratioBasisSchema, type InventoryItem, type Section as StockSection } from "../../../shared/inventory";
 import { unitLabel, unitSchema } from "../../../shared/units";
 import { canSeeRentalCosts } from "../../../shared/visibility";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { T, LabelT } from "../../app/copy";
 import { FormField, Section } from "../../components/shared";
-import { useRecordEdit } from "../../components/shared/record-edit";
+import type { EditCheck, PageEdit } from "../../components/shared/page-edit";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { allPages, inventoryApi, inventoryChangesApi, sectionsApi } from "../../services/core";
@@ -20,14 +21,15 @@ import { buildItemInput, initialItemFields, type FieldName, type ItemFormState }
 import { ItemRentalSection } from "./inventory-item-rental";
 import { ItemServiceSection } from "./inventory-item-service";
 
-// The inventory item page's Edit mode (FLOW-415): Edit turns the page into its
-// own form, following the page layout like the client, venue and vendor pages
-// (FLOW-413). The fields the item's field card shows (name, code, category,
-// group, unit, description, and any other registry field placed in a card)
-// are inputs in the box that shows them; the kind-specific details (rental,
-// service, consumable) are inputs in their own sections. A non-Admin's change
-// to a Master item is submitted for approval instead of saved, as the edit
-// drawer did.
+// The inventory item page's Edit (FLOW-415, page-wide since FLOW-831): the
+// header's Edit turns the page's cards into inputs at once, following the page
+// layout like the client, venue and vendor pages (FLOW-413). The fields the
+// item's field card shows (code, category, group, unit, description, and any
+// other registry field placed in a card) are inputs in the box that shows
+// them; the kind-specific details (rental, service, includes) are inputs in
+// More details under Item facts, and a consumable's buying facts and par level
+// in Purchasing. A non-Admin's change to a Master item is submitted for
+// approval instead of saved, as the edit drawer did.
 
 // Everything the item form edits; who saves it adds the rest at save time.
 export type ItemDraft = Omit<ItemFormState, "allergens" | "rentalCostsVisible" | "costHidden">;
@@ -48,7 +50,27 @@ export const itemDraftOf = (item: InventoryItem): ItemDraft => ({
   housePick: item.bar?.housePick ?? false,
 });
 
-export const itemDraftProblem = (draft: ItemDraft) => (draft.fields.name.trim() ? null : "Name is required.");
+// A Kitchen ingredient's or Bar item's name is typed (the page's title in
+// Edit); a Master item's is its Item and Subitem, "Item – Subitem".
+export const typesName = (draft: { kind: InventoryItem["kind"]; subtype: string | null }) =>
+  draft.kind === "consumable" && draft.subtype !== "supply";
+
+// What Save changes checks for the item, in reading order: the name (the
+// page's title, or a Master item's Item in Item facts).
+export const itemChecks: EditCheck<ItemDraft>[] = [
+  (draft) => typesName(draft) && !draft.fields.name.trim() && { field: "name", message: "Name is required." },
+  (draft) => !typesName(draft) && !draft.fields.item.trim() && { field: "item", message: "Item facts › Item: Name is required; enter the item." },
+];
+
+// Who may change the item, as the API decides it: Kitchen ingredients with
+// Recipes write, other consumables with Inventory write, and Master rentals and
+// services either directly (Inventory write with apply-directly) or as a change
+// submitted for approval.
+export function canEditItem(item: InventoryItem, can: (action: Action) => boolean) {
+  if (inventoryListOf(item) === "kitchen") return can("recipes.write");
+  if (item.kind === "consumable") return can("inventory.write");
+  return (can("rentals.apply_directly") && can("inventory.write")) || can("inventory.changes.request");
+}
 
 // Whether this user's save of the item goes to the Admin for approval.
 export function useItemNeedsApproval(item: { kind: InventoryItem["kind"] } | undefined) {
@@ -56,50 +78,48 @@ export function useItemNeedsApproval(item: { kind: InventoryItem["kind"] } | und
   return Boolean(item) && item!.kind !== "consumable" && !can("rentals.apply_directly");
 }
 
-export function useItemEdit({
-  item,
-  onSaved,
-  onSubmitted,
-}: {
-  item: InventoryItem | undefined;
-  onSaved: (item: InventoryItem) => void;
-  // The change went to the Admin for approval; the item is unchanged.
-  onSubmitted: () => void;
-}) {
+// Saves the item's part of the page's draft from the version Edit started
+// on: the update with its updatedAt, or, for a non-Admin's change to a Master
+// item, the change submitted for approval (the item stays as it is).
+export function useItemSave(onSubmitted: () => void) {
   const { actor, can } = usePermissions();
-  return useRecordEdit({
-    record: item,
-    draftOf: itemDraftOf,
-    load: inventoryApi.get,
-    onSaved,
-    what: "item",
-    save: async (record, draft) => {
-      const payload = buildItemInput({
-        ...draft,
-        allergens: record.consumable?.allergens ?? [],
-        rentalCostsVisible: actor !== null && canSeeRentalCosts(actor),
-        costHidden: record.consumable?.costHidden ?? false,
-      });
-      if (draft.kind !== "consumable" && !can("rentals.apply_directly")) {
-        if (!actor || !can("inventory.changes.request")) throw new Error("Your role can't propose Master inventory changes.");
-        await inventoryChangesApi.submit([{ type: "replace", itemId: record.id, item: payload }]);
-        onSubmitted();
-        return record;
-      }
-      return inventoryApi.update(record.id, { ...payload, updatedAt: record.updatedAt });
-    },
-  });
+  return async (record: InventoryItem, draft: ItemDraft): Promise<InventoryItem> => {
+    const payload = buildItemInput({
+      ...draft,
+      allergens: record.consumable?.allergens ?? [],
+      rentalCostsVisible: actor !== null && canSeeRentalCosts(actor),
+      costHidden: record.consumable?.costHidden ?? false,
+    });
+    if (draft.kind !== "consumable" && !can("rentals.apply_directly")) {
+      if (!actor || !can("inventory.changes.request")) throw new Error("Your role can't propose Master inventory changes.");
+      await inventoryChangesApi.submit([{ type: "replace", itemId: record.id, item: payload }]);
+      onSubmitted();
+      return record;
+    }
+    return inventoryApi.update(record.id, { ...payload, updatedAt: record.updatedAt });
+  };
 }
 
-// The draft's text fields as the item form's sections take them.
-export function itemFormOf(draft: ItemDraft, setDraft: Dispatch<SetStateAction<ItemDraft | null>>): ItemFieldsProps {
+// How the item's sections change the page's draft (which may hold more than
+// the item, such as a bar item's associated items).
+export type ItemSetDraft = (change: (current: ItemDraft) => ItemDraft) => void;
+export const itemSetDraftOf = <D extends ItemDraft>(setDraft: PageEdit<D>["setDraft"]): ItemSetDraft =>
+  (change) => setDraft((current) => (current ? { ...current, ...change(current) } : current));
+
+// The draft's text fields as the item form's sections take them. Item and
+// Subitem make a Master item's name, as in the New item form.
+export function itemFormOf(draft: ItemDraft, setDraft: ItemSetDraft): ItemFieldsProps {
   const setFields: ItemFieldsProps["setFields"] = (change) =>
-    setDraft((current) =>
-      current ? { ...current, fields: typeof change === "function" ? change(current.fields) : change } : current,
-    );
+    setDraft((current) => ({ ...current, fields: typeof change === "function" ? change(current.fields) : change }));
   return {
     fields: draft.fields,
-    set: (key: FieldName) => (value: string) => setFields((fields) => ({ ...fields, [key]: value })),
+    set: (key: FieldName) => (value: string) => setFields((fields) => ({
+      ...fields,
+      [key]: value,
+      ...(!typesName(draft) && (key === "item" || key === "subitem") && {
+        name: [key === "item" ? value : fields.item, key === "subitem" ? value : fields.subitem].map((part) => part.trim()).filter(Boolean).join(" – "),
+      }),
+    })),
     setFields,
   };
 }
@@ -107,15 +127,16 @@ export function itemFormOf(draft: ItemDraft, setDraft: Dispatch<SetStateAction<I
 // The page's inputs by registry field key, for the field boxes (FLOW-415 AC1,
 // AC2). Calculated values (stock, below par, last updated) and the kind, which
 // doesn't change, show as values.
-export function itemFieldInputs(draft: ItemDraft, form: ItemFieldsProps): Partial<Record<string, ReactNode | null>> {
+// A typed name is edited in the page's title, so its box shows the value.
+export function itemFieldInputs(draft: ItemDraft, form: ItemFieldsProps, field: PageEdit<ItemDraft>["field"]): Partial<Record<string, ReactNode | null>> {
   const { fields, set } = form;
-  const text = (key: FieldName, label: string) => (
-    <input aria-label={label} value={fields[key]} onChange={(event) => set(key)(event.target.value)} />
+  const text = (key: FieldName, label: string, required = false) => (
+    <input aria-label={label} value={fields[key]} onChange={(event) => set(key)(event.target.value)} {...field(key, required)} />
   );
   const isBar = draft.kind === "consumable" && draft.subtype === "bar";
   return {
-    name: draft.kind === "consumable" && draft.subtype !== "supply" ? text("name", "Item") : <input aria-label="Name" value={[fields.item.trim(), fields.subitem.trim()].filter(Boolean).join(" – ")} readOnly />,
-    item: text("item", "Item"),
+    name: typesName(draft) ? null : <input aria-label="Name" value={[fields.item.trim(), fields.subitem.trim()].filter(Boolean).join(" – ")} readOnly />,
+    item: text("item", "Item", true),
     subitem: text("subitem", "Subitem"),
     code: text("code", "Code"),
     // FLOW-728: outside Bar the old free-text category is no longer edited; it
@@ -162,7 +183,7 @@ export function ItemEditDetails({
 }: {
   item: InventoryItem;
   draft: ItemDraft;
-  setDraft: Dispatch<SetStateAction<ItemDraft | null>>;
+  setDraft: ItemSetDraft;
 }) {
   const { actor } = usePermissions();
   const form = itemFormOf(draft, setDraft);
@@ -171,7 +192,7 @@ export function ItemEditDetails({
   const needsApproval = useItemNeedsApproval(item);
   const settings = useBusinessSettings();
   const update = <K extends keyof ItemDraft>(key: K) => (value: ItemDraft[K]) =>
-    setDraft((current) => (current ? { ...current, [key]: value } : current));
+    setDraft((current) => ({ ...current, [key]: value }));
   const defaultRatio = settings.defaults.ratioDefaults.find(
     (row) => row.category.toLowerCase() === fields.category.trim().toLowerCase(),
   );
@@ -243,13 +264,10 @@ export function ItemPurchasingEdit({
   item,
   draft,
   setDraft,
-  action,
 }: {
   item: InventoryItem;
   draft: ItemDraft;
-  setDraft: Dispatch<SetStateAction<ItemDraft | null>>;
-  // The card's Cancel and Save (card edit, FLOW-607).
-  action?: ReactNode;
+  setDraft: ItemSetDraft;
 }) {
   const form = itemFormOf(draft, setDraft);
   const vendorOptions = useVendorOptions(draft.fields);
@@ -262,7 +280,7 @@ export function ItemPurchasingEdit({
     { reference: true },
   );
   return (
-    <Section title={<T id="inventory-detail.inventory-detail.purchasing">Purchasing</T>} action={action}>
+    <Section title={<T id="inventory-detail.inventory-detail.purchasing">Purchasing</T>}>
       <ItemConsumableSection
         form={form}
         subtype={draft.subtype}

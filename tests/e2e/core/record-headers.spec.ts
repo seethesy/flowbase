@@ -81,16 +81,18 @@ test("AC1: vendor and partner pages show Edit and More, which lists Archive", as
   await expectHeader(page, { title: "Synthetic Lens Studio", ids: ["vendors.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-test("AC1: an inventory item page shows only More, which lists Archive", async ({ page }) => {
+// FLOW-831: the inventory item and recipe pages have the page-wide Edit
+// before More.
+test("AC1: an inventory item page shows Edit and More, which lists Archive", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await open(page, `/#/inventory/${chairs().id}`);
-  await expectHeader(page, { title: chairs().name, ids: ["record-header.more"], items: ["Archive"] });
+  await expectHeader(page, { title: chairs().name, ids: ["inventory.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-test("AC2: a recipe page shows only More, which lists Kitchen card then Archive; Kitchen card opens the card", async ({ page }) => {
+test("AC2: a recipe page shows Edit and More, which lists Kitchen card then Archive; Kitchen card opens the card", async ({ page }) => {
   const dish = await browserDb((db) => createRecipe(db, admin, recipeInputSchema.parse({ name: "Synthetic herb chicken", category: "Mains", yield: { servings: 20 } })));
   await open(page, `/#/recipes/${dish.id}`);
-  await expectHeader(page, { title: "Synthetic herb chicken", ids: ["record-header.more"], items: ["Kitchen card", "Archive"] });
+  await expectHeader(page, { title: "Synthetic herb chicken", ids: ["recipes.detail.edit", "record-header.more"], items: ["Kitchen card", "Archive"] });
   await expect(header(page).getByRole("link", { name: "Kitchen card" })).toHaveCount(0);
 });
 

@@ -21,10 +21,10 @@ import { createNote } from "../../../worker/records/notes/notes-docs";
 
 // FLOW-607 to FLOW-610: the Option A record pages. The header holds the
 // record's title and its own actions; At a glance sits above a wide column and
-// a rail. The client, venue, vendor, staff and SOP pages have one page-wide
-// Edit in the header; the others' fact cards each have their own Edit that
-// turns only that card into a form. Checked at 1280×800, with the editor open
-// for crowding.
+// a rail. The client, venue, vendor, staff, SOP, inventory item and recipe
+// pages have one page-wide Edit in the header; the others' fact cards each have
+// their own Edit that turns only that card into a form. Checked at 1280×800,
+// with the editor open for crowding.
 const admin = actorFor(signedInUser.id, seedUsers[0].role);
 const heading = (page: Page) => page.locator(".page-heading").first();
 const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
@@ -44,24 +44,6 @@ async function openRecord(page: Page, path: string, title: string | RegExp, { pa
 async function expectGlance(page: Page, keys: string[]) {
   await expect(glance(page).locator(".glance-tile")).toHaveCount(keys.length);
   for (const key of keys) await expect(glance(page).locator(`[data-glance="${key}"]`)).toBeVisible();
-}
-
-// A card's own Edit turns only that card into a form (another card hides its
-// Edit meanwhile); Save stores the change, so it is there after a reload.
-async function editCard(page: Page, { card, other, input, value, save = "Save", saved }: {
-  card: string; other?: string; input: (card: Locator) => Locator; value: string; save?: string; saved?: Locator;
-}) {
-  const scope = block(page, card);
-  await expect(input(scope)).toHaveCount(0);
-  if (other) await expect(editButton(block(page, other)).first()).toBeVisible();
-  await editButton(scope).first().click();
-  await expect(input(scope)).toBeVisible();
-  if (other) await expect(editButton(block(page, other))).toHaveCount(0);
-  await input(scope).fill(value);
-  await scope.getByRole("button", { name: save, exact: true }).click();
-  await expect(input(scope)).toHaveCount(0);
-  await page.reload();
-  await expect(saved ?? scope).toContainText(value);
 }
 
 // Page-wide Edit: the header's Edit turns the card's fields into inputs (the
@@ -96,7 +78,7 @@ const sopDoc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "
 
 type RecordCase = {
   name: string; seed: () => Promise<string>; title: string; glance: string[];
-  card: string; other?: string; input: (card: Locator) => Locator; value: string; save?: string; saved?: (page: Page) => Locator;
+  card: string; input: (card: Locator) => Locator; value: string; saved?: (page: Page) => Locator;
 };
 
 // The pages with one page-wide Edit in the header.
@@ -155,20 +137,9 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
     // The category is Owner's line in At a glance.
     saved: (page) => glance(page),
   },
-];
-
-for (const record of pageEdit)
-  test(`the ${record.name} page has a glance and one page-wide Edit`, async ({ page }) => {
-    const path = await record.seed();
-    await openRecord(page, path, record.title, { pageEdit: true });
-    await expectGlance(page, record.glance);
-    await editWholePage(page, { ...record, saved: record.saved?.(page) });
-    await expectRoomyWhileEditing(page);
-  });
-
-const fact607: RecordCase[] = [
   {
     name: "inventory item",
+    pageKey: "inventory.detail",
     seed: async () => { await seedInventory({ items: [chairs()] }); return `/#/inventory/${chairs().id}`; },
     title: chairs().name,
     // A rental seen by an Admin: every tile has a value.
@@ -179,24 +150,25 @@ const fact607: RecordCase[] = [
   },
   {
     name: "recipe",
+    pageKey: "recipes.detail",
     seed: async () => {
       const dish = await browserDb((db) => createRecipe(db, admin, recipeInputSchema.parse({ name: "Synthetic herb chicken", category: "Mains", yield: { servings: 20 } })));
       return `/#/recipes/${dish.id}`;
     },
     title: "Synthetic herb chicken",
     glance: ["category", "yield", "costPerServing"],
-    card: "dish", other: "method",
-    input: (card) => card.locator('form[aria-label="Edit recipe"]').getByLabel(/^Description/),
+    card: "dish",
+    input: (card) => card.getByRole("textbox", { name: "Description", exact: true }),
     value: "Roasted with a synthetic herb crust",
   },
 ];
 
-for (const record of fact607)
-  test(`FLOW-607: the ${record.name} page has a glance, no page Edit and card edit`, async ({ page }) => {
+for (const record of pageEdit)
+  test(`the ${record.name} page has a glance and one page-wide Edit`, async ({ page }) => {
     const path = await record.seed();
-    await openRecord(page, path, record.title);
+    await openRecord(page, path, record.title, { pageEdit: true });
     await expectGlance(page, record.glance);
-    await editCard(page, { ...record, saved: record.saved?.(page) });
+    await editWholePage(page, { ...record, saved: record.saved?.(page) });
     await expectRoomyWhileEditing(page);
   });
 

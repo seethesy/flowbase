@@ -31,14 +31,22 @@ import {
   ErrorText,
   InfoItem,
 } from "../../components/shared";
-import { CardEditActions } from "../../components/shared/record-edit";
+import { EditingMark, PageEditActions, PartlySaved, RecordTitleInput, usePageEdit } from "../../components/shared/page-edit";
+import { LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { ItemGlance } from "./inventory-glance";
 import { Attachments } from "../common/attachments";
 import { CostHistory, MovementHistory } from "./inventory-histories";
-import { ItemEditDetails, ItemPurchasingEdit, itemDraftProblem, itemFieldInputs, itemFormOf, useItemEdit } from "./inventory-item-edit";
+import {
+  canEditItem, ItemEditDetails, ItemPurchasingEdit, itemChecks, itemDraftOf, itemFieldInputs, itemFormOf, itemSetDraftOf, typesName, useItemSave,
+  type ItemDraft,
+} from "./inventory-item-edit";
 import { ItemPlanning } from "./inventory-planning";
-import { AssociatedItemsSection } from "./associated-items-section";
+import {
+  associatedChanged, associatedInputOf, associatedProblem, associatedRowsOf, AssociatedItemsSection,
+  type AssociatedItemView, type AssociatedRow,
+} from "./associated-items-section";
+import { associatedItemsApi } from "../../services/associated-items";
 import {
   centsLabel,
   purchaseLabel,
@@ -51,6 +59,11 @@ import { effectiveRatio } from "../../../shared/inventory-requirements";
 import { useBusinessSettings } from "../../services/settings";
 import { canSeeRentalCosts } from "../../../shared/visibility";
 import { Plural, T, LabelT } from "../../app/copy";
+
+// The record the page's Edit starts from: the item, with a bar item's
+// associated items (null for other items), and the draft of both.
+type ItemRecord = InventoryItem & { associated: AssociatedItemView[] | null };
+type ItemPageDraft = ItemDraft & { associated: AssociatedRow[] | null };
 
 // One of Item facts' read facts (FLOW-749): its label over its value, in the
 // card's two-column grid; `wide` spans both columns.
@@ -79,14 +92,49 @@ export function InventoryDetail() {
     item.replace(next);
     setVersion((current) => current + 1);
   };
-  // FLOW-415: Edit mode in place, following the page layout.
-  const edit = useItemEdit({
-    item: item.data,
-    onSaved: saved,
-    onSubmitted: () => {
-      setChangeNotice("Submitted for Admin approval. The published item is unchanged until approval.");
-      pending.reload();
+  const isBar = item.data?.list === "bar";
+  const associated = useResource(["associated-items", "bar", id], () => associatedItemsApi.list("bar", id), { enabled: isBar });
+  const saveItem = useItemSave(() => {
+    setChangeNotice("Submitted for Admin approval. The published item is unchanged until approval.");
+    pending.reload();
+  });
+  // A bar item's Edit waits for its associated items (or their error).
+  const record: ItemRecord | undefined = item.data && (!isBar || associated.data || associated.error)
+    ? { ...item.data, associated: isBar ? associated.data ?? null : null }
+    : undefined;
+  // One Edit for the page (FLOW-831, as on the client page): Item facts with
+  // the kind's details, Purchasing and a bar item's Associated items at once.
+  // The item saves first (or goes for approval), then the associated items.
+  // Stock actions (Record movement, Count, Transfer) stay outside Edit.
+  const edit = usePageEdit<ItemRecord, ItemPageDraft>({
+    record,
+    canEdit: Boolean(record && canEditItem(record, can)),
+    draftOf: (current) => ({ ...itemDraftOf(current), associated: associatedRowsOf(current.associated) }),
+    checks: [...itemChecks, (draft) => associatedProblem(draft.associated)],
+    save: async (base, draft) => {
+      const { associated: rows, ...itemDraft } = draft;
+      let result: ItemRecord = base;
+      if (JSON.stringify(itemDraft) !== JSON.stringify(itemDraftOf(base)))
+        result = { ...(await saveItem(base, itemDraft)), associated: base.associated };
+      if (rows && associatedChanged(rows, base.associated)) {
+        try {
+          result = { ...result, associated: await associatedItemsApi.save("bar", base.id, associatedInputOf(rows)) };
+        } catch (cause) {
+          if (result !== base) throw new PartlySaved(result, cause);
+          throw cause;
+        }
+      }
+      return result;
     },
+    load: async (itemId) => {
+      const loaded = await inventoryApi.get(itemId);
+      return { ...loaded, associated: loaded.list === "bar" ? await associatedItemsApi.list("bar", itemId) : null };
+    },
+    onSaved: ({ associated: rows, ...next }) => {
+      saved(next);
+      if (rows) associated.replace(rows);
+    },
+    what: "item",
   });
   // Back to the item's own list (FLOW-289).
   const list = item.data?.list;
@@ -111,31 +159,36 @@ export function InventoryDetail() {
   if (!i) return <LoadingSkeleton />;
   const c = i.consumable;
   const ratio = effectiveRatio(i, settings.defaults);
-  const mayEdit = Boolean(actor && (can("inventory.write") || can("inventory.changes.request")));
-  const { draft, setDraft } = edit;
-  const inputs = draft ? itemFieldInputs(draft, itemFormOf(draft, setDraft)) : {};
+  const { draft } = edit;
+  const setItemDraft = itemSetDraftOf(edit.setDraft);
+  const form = draft ? itemFormOf(draft, setItemDraft) : null;
+  const inputs = draft && form ? itemFieldInputs(draft, form, edit.field) : {};
+  // Every field box on the page (Item facts, and any "This record" card) edits
+  // the same draft.
   const editor = draft ? recordFieldEditor({ source: "inventory", inputs }) : null;
   const factInput = (field: string) => (field in inputs ? (inputs[field] ?? undefined) : undefined);
-  // FLOW-607: card edit. Item facts' Edit edits the item's facts and its
-  // kind's details; Purchasing's Edit its buying facts. One draft, one save
-  // (or one change sent for approval).
-  const editingFacts = Boolean(draft) && edit.editingCard("item-facts");
-  const cardActions = (card: string) => (
-    <CardEditActions edit={edit} card={card} onEdit={() => setChangeNotice("")} onSave={() => void edit.submit(itemDraftProblem)} />
-  );
+  // Edit clears the last approval notice.
+  const pageEdit = { ...edit, start: () => { setChangeNotice(""); edit.start(); } };
   const row = i as unknown as Record<string, unknown>;
   return (
     <>
       {back}
-      <div className="record-heading record-page-heading">
-      <PageHeader pageKey="inventory.detail" title={i.name} titleAside={<>
+      <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
+      <PageHeader pageKey="inventory.detail" eyebrowAside={<EditingMark edit={edit} />}
+        title={draft && form && typesName(draft)
+          ? <RecordTitleInput label="Item name" value={draft.fields.name} onChange={form.set("name")} {...edit.field("name", true)} />
+          : i.name}
+        titleAside={<>
             {!i.active && <span className="badge error"><T id="inventory-detail.inventory-detail.inactive">Inactive</T></span>}
             {i.archivedAt && <span className="badge error"><T id="inventory-detail.inventory-detail.archived">Archived</T></span>}
             {i.belowPar && <span className="badge warning"><T id="inventory-detail.inventory-detail.below-par">Below par</T></span>}
             {(pending.data?.length ?? 0) > 0 && <span className="badge warning"><T id="inventory-detail.inventory-detail.pending-changes">Pending changes</T></span>}
         </>}>
-        {/* The record header rule: Archive (Restore once archived) under More. */}
-        <RecordHeaderActions more={[
+        {/* The record header rule: Edit (Cancel and Save changes while
+            editing), then Archive (Restore once archived) under More. */}
+        <RecordHeaderActions
+          edit={edit.canEdit && <LayoutItem id="inventory.detail.edit" name="Edit"><PageEditActions edit={pageEdit} /></LayoutItem>}
+          more={[
           !edit.editing && actor && (can("inventory.write") || can("inventory.changes.request")) && (i.archivedAt
             ? { id: "restore", kind: "restore", text: "Restore", label: <T id="inventory-detail.inventory-detail.restore">Restore</T>,
                 onSelect: async () => {
@@ -157,22 +210,21 @@ export function InventoryDetail() {
         </li>
       ))}</ul></Section>}
       <RecordPageLayout pageKey="inventory.detail">
-        <RecordEditing source="inventory" editor={null}>
+        <RecordEditing source="inventory" editor={editor}>
         <PageGrid pageKey="inventory.detail" record={{ source: "inventory", id: i.id, row }}
           columns={{ above: ["at-a-glance"], columns: [["item-facts", "stock", "planning", "movement-history"], ["purchasing", "cost-history", "included-items", "associated-items", "task-templates", "photos"]], weights: [2, 1] }}>
         <Block id="at-a-glance" name="At a glance" h={4}>
           <ItemGlance item={i} />
         </Block>
         <Block id="item-facts" name="Item facts" w={6} h={16}>
-        <RecordEditing source="inventory" editor={editingFacts ? editor : null}>
         <FieldCard cardKey="item-facts" source="inventory" row={row}
           title={<T id="inventory-detail.inventory-detail.item-details">Item facts</T>}
-          action={mayEdit && cardActions("item-facts")}
           fields={["name", "item", "subitem", "code", "category", "group", "unit", "description"]}>
-        <Section title={<T id="inventory-detail.inventory-detail.item-details">Item facts</T>} action={mayEdit && cardActions("item-facts")}>
-          {editingFacts ? (
+        <Section title={<T id="inventory-detail.inventory-detail.item-details">Item facts</T>}>
+          {draft ? (
             <div className="info-grid">
-              <InfoItem label={<T id="inventory-item-form.item-form-fields.name">Name *</T>} editing input={factInput("name")}>{i.name}</InfoItem>
+              {/* A typed name is the page's title in Edit. */}
+              {!typesName(draft) && <InfoItem label={<T id="inventory-item-form.item-form-fields.name">Name *</T>} editing input={factInput("name")}>{i.name}</InfoItem>}
               {i.list === "master" && <InfoItem label={<T id="inventory-item-form.item-form-fields.item">Item *</T>} editing input={factInput("item")}>{i.item}</InfoItem>}
               {i.list === "master" && <InfoItem label={<T id="inventory-item-form.item-form-fields.subitem">Subitem</T>} editing input={factInput("subitem")}>{i.subitem || "—"}</InfoItem>}
               <InfoItem label={<T id="inventory-item-form.item-form-fields.code-sku">Code / SKU</T>} editing input={factInput("code")}>{i.code || "—"}</InfoItem>
@@ -248,13 +300,12 @@ export function InventoryDetail() {
           </dl>)}
         </Section>
         </FieldCard>
-        {draft && editingFacts && <ItemEditDetails item={i} draft={draft} setDraft={setDraft} />}
-        </RecordEditing>
+        {draft && <ItemEditDetails item={i} draft={draft} setDraft={setItemDraft} />}
         </Block>
         {c && (
           <Block id="purchasing" name="Purchasing" w={6} h={14}>
-          {draft && edit.editingCard("purchasing") ? <ItemPurchasingEdit item={i} draft={draft} setDraft={setDraft} action={cardActions("purchasing")} /> : (
-          <Section title={<T id="inventory-detail.inventory-detail.purchasing">Purchasing</T>} action={mayEdit && cardActions("purchasing")}>
+          {draft ? <ItemPurchasingEdit item={i} draft={draft} setDraft={setItemDraft} /> : (
+          <Section title={<T id="inventory-detail.inventory-detail.purchasing">Purchasing</T>}>
             <small><T id="inventory-detail.inventory-detail.bought-as">Bought as</T></small>
             <p>{purchaseLabel(c)}</p>
             <small><T id="inventory-detail.inventory-detail.recipe-unit">Recipe unit</T></small>
@@ -315,7 +366,8 @@ export function InventoryDetail() {
           </Block>
         )}
         {i.list === "bar" && <Block id="associated-items" name="Associated items" w={12} h={18}>
-          <AssociatedItemsSection source="bar" id={i.id} />
+          <AssociatedItemsSection source="bar" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
+            onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field} />
         </Block>}
         <Block id="stock" name="Stock" w={12} h={12}>
       {i.kind === "service" ? (
