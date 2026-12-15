@@ -1,0 +1,9 @@
+/* The client picker row (EventClientInput): the client and contact pickers
+   share the line and keep a readable width; "+ New client" is one line at
+   its own width. When the row is too narrow it moves under the pickers,
+   left-aligned, and the Create client form takes the full width. */
+.client-inputs { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px; }
+.client-inputs > .fb-select { flex: 1 1 180px; min-width: 160px; }
+.client-inputs > .quick-client-button { flex: none; white-space: nowrap; }
+.client-inputs > .quick-client,
+.client-inputs > .error-message { flex: 1 1 100%; }

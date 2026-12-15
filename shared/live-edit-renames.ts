@@ -22,6 +22,8 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // FLOW-845: Settings › Templates' Style is a tab of the builder.
+    "templates.style.title": "templates.builder.tab.style",
     // FLOW-814: Google Calendar's buttons moved from the calendar to My settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
@@ -136,6 +138,12 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // FLOW-845: a template's list row says Live vN or Draft; "Draft changes"
+      // is gone (the builder still says "Draft not published").
+      "templates.list.draft",
+      // FLOW-844: "+ New client" beside the client picker everywhere; the
+      // Create client opener's own wording is gone.
+      "events.quick-client.create-client",
       // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",

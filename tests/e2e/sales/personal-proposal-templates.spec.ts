@@ -37,9 +37,11 @@ test("AC1: a salesperson copies the default proposal template, publishes it and 
   await expect(mine.getByRole("button", { name: /Sam's proposal/ })).toBeVisible();
 
   // AC2: the copy's builder has no style settings; the style follows the company's.
+  await page.getByRole("tab", { name: "Style" }).click();
   await expect(page.getByText("Style follows Base default proposal")).toBeVisible();
   await expect(page.getByText("Body font")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Make default" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Blocks" }).click();
   await page.getByRole("button", { name: "Remove Photos" }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Live version 1")).toBeVisible();
@@ -49,6 +51,19 @@ test("AC1: a salesperson copies the default proposal template, publishes it and 
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Sam's proposal");
   await expectNoCrowding(page.locator(".template-builder-head"));
   await expectNoCrowding(mine);
+  // FLOW-845 AC7: the Admin's layout: their list in a column beside the
+  // builder, one compact row a template, Make my copy at the list's top right.
+  const [listBox, builderBox] = [(await mine.boundingBox())!, (await page.locator(".template-builder").boundingBox())!];
+  expect(builderBox.x).toBeGreaterThanOrEqual(listBox.x + listBox.width);
+  const mineRow = mine.getByRole("button", { name: /Sam's proposal/ });
+  await expect(mineRow).toHaveAttribute("aria-current", "true");
+  expect((await mineRow.boundingBox())!.height).toBeLessThanOrEqual(36);
+  await expect(mineRow).toContainText("Live v1");
+  const copy = (await mine.getByRole("button", { name: "Make my copy" }).boundingBox())!;
+  expect(listBox.x + listBox.width - (copy.x + copy.width)).toBeLessThanOrEqual(2);
+  expect(copy.y + copy.height).toBeLessThanOrEqual((await mineRow.boundingBox())!.y);
+  await expect(page.getByRole("tab", { name: "Blocks" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("region", { name: "Blocks" }).getByRole("listitem").first()).toBeInViewport();
 
   // New from template asks which template, the company default first.
   await page.goto(`/#/proposals/${proposalId}/edit?new=template`);

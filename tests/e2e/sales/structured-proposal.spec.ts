@@ -154,6 +154,10 @@ test("a second person opening the editor sees who is editing and can't save (FLO
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   await expect(page.getByText(/is editing this proposal \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add custom section" })).toBeDisabled();
+  // FLOW-843: read-only values read as plain text, not disabled boxes.
+  await expect(page.getByLabel("# of Guests")).toBeDisabled();
+  await expect(page.getByLabel("# of Guests")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(page.getByLabel("# of Guests")).toHaveCSS("opacity", "1");
   await expect(page.getByRole("button", { name: "Save as new version" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Take over" }).click();

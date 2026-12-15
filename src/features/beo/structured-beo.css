@@ -1,84 +1,64 @@
-/* FLOW-521: the BEO in the structured editor. FLOW-615: in the proposal
-   editor's style, a white document canvas beside the Sections rail. */
-.structured-kind-proposal { --kind-color: var(--doc-proposal); }
-.structured-kind-overridden { --kind-color: var(--doc-proposal); }
-.structured-key-swatch.structured-kind-overridden { background: var(--doc-proposal); }
-.structured-beo-built-from { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 0.75rem; color: var(--doc-proposal); border: 1px solid var(--doc-proposal); }
-.structured-beo-changed { padding: 10px 14px; border: 1px solid var(--doc-proposal); border-radius: var(--radius); background: color-mix(in srgb, var(--doc-proposal) 8%, var(--surface)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.structured-beo-changed-text { flex: 1 1 320px; min-width: 0; }
-.structured-beo-changed p { margin: 2px 0; }
-.structured-beo-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; list-style: none; margin: 4px 0 0; padding: 0; }
-.structured-beo-chips li { padding: 1px 8px; border-radius: 999px; border: 1px solid currentColor; font-size: 0.75rem; }
-.structured-beo-review { margin: 0 0 8px; padding-left: 18px; }
-.structured-beo-approval ul { margin: 4px 0; padding-left: 18px; }
-.structured-beo-approval { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
-.structured-beo-approval h3 { margin: 0 0 4px; font-size: 0.9rem; }
-.structured-rail-note { margin-left: 6px; color: var(--doc-proposal); font-size: 0.75rem; }
-.structured-rail-add { margin-top: 8px; width: 100%; justify-content: center; border: 1px dashed var(--doc-custom); color: var(--doc-custom); }
+/* FLOW-521: the BEO in the structured editor. FLOW-615, FLOW-844: in the
+   proposal editor's look: the frame, cards, chips, rows, tables and strips
+   are the shared ones (editor-chrome.css); this file keeps only what is the
+   BEO's own. */
+.structured-beo-title { font-size: 0.9375rem; font-weight: 600; }
 
-.structured-beo .structured-editor-head { padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+/* Proposal changed: one tinted strip under the header. */
+.structured-beo-changed { padding: var(--space-2) var(--space-3); }
+.structured-beo-changed-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.structured-beo-chips { display: flex; flex-wrap: wrap; gap: var(--space-1) 6px; list-style: none; margin: 2px 0 0; padding: 0; }
+.structured-beo-review { margin: 0 0 var(--space-2); padding-left: 18px; }
+.structured-beo-approval ul { margin: 0; padding-left: 18px; }
+.structured-rail-add { margin-top: var(--space-2); width: 100%; justify-content: center; border: 1px dashed var(--doc-custom); color: var(--doc-custom); }
 
-/* The document canvas. */
-.structured-beo-page { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 20px 24px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 3px var(--paper-shadow-soft); }
-.structured-beo-locked { border: 1px dashed var(--doc-locked); border-left-width: 3px; border-radius: 6px; padding: 8px 12px; background: var(--soft); }
-.structured-beo-section { border-left: 3px solid var(--kind-color, var(--border)); padding: 2px 0 2px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.structured-beo-section.structured-kind-overridden { border-left-style: dashed; }
-.structured-beo-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.structured-beo-section-head h3 { margin: 0; font-size: 1rem; }
-.structured-beo-section-action { margin-left: auto; }
-/* FLOW-597: the shared pill; a section's kind sets only its colors. */
-.structured-beo-tag { --pill-fg: var(--kind-color, var(--muted)); }
-.structured-beo-tag.structured-kind-overridden { --pill-bg: var(--doc-proposal); --pill-fg: var(--surface); border-color: var(--doc-proposal); }
-.structured-beo-part { display: flex; flex-direction: column; gap: 8px; }
-.structured-beo-group h4 { margin: 4px 0; }
+/* Sections. */
+.structured-beo-part { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 0; }
+.structured-beo-part > .btn { align-self: flex-start; }
+.structured-beo-group { display: flex; flex-direction: column; gap: var(--space-1); }
+.structured-beo-group > .btn { align-self: flex-start; }
 /* A group's kitchen note, under its dishes. */
-.structured-beo-kitchen { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 0.8125rem; }
-.structured-beo-kitchen textarea { min-height: 40px; border-color: var(--doc-field); }
+.structured-beo-kitchen { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; font-size: 0.8125rem; color: var(--muted); }
+.structured-beo-kitchen textarea { min-height: 36px; color: var(--text); }
 
 /* Lines with their notes: the name, the note control and the row's controls
    on one row, the note under it. The note comes before the controls in the
-   keyboard order. */
+   keyboard order. From the proposal a line is plain text; overridden, it is a
+   compact bordered row (doc-row). */
 .structured-beo-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.structured-beo-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main note tools" "body body body"; align-items: center; column-gap: 6px; min-height: 28px; }
-.structured-beo-line-main { grid-area: main; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.structured-beo-lines > .structured-beo-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main note tools" "body body body"; align-items: center; column-gap: 6px; min-height: 22px; font-size: 0.8125rem; }
+.structured-beo-lines > .structured-beo-line.doc-row { min-height: 32px; }
+.structured-beo-line-main { grid-area: main; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .structured-beo-line-main input { flex: 1 1 auto; min-width: 0; }
 .structured-beo-line-note { grid-area: note; }
-.structured-beo-line-body { grid-area: body; padding: 0 0 4px 14px; min-width: 0; }
+.structured-beo-line-body { grid-area: body; padding: 0 0 2px 14px; min-width: 0; }
 .structured-beo-line .priced-row-tools { grid-area: tools; }
-.structured-beo-add-note { padding: 2px 8px; font-size: 0.75rem; color: var(--muted); }
+.structured-beo-add-note { color: var(--muted); font-weight: 500; }
 .structured-beo-note-text { font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
-.structured-beo-note { display: block; margin: 0; padding: 2px 6px; font-size: 0.8125rem; color: var(--muted); text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; }
+.structured-beo-note { display: block; margin: 0; padding: 1px 6px; font-size: 0.8125rem; color: var(--muted); text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; }
 button.structured-beo-note { width: 100%; cursor: text; }
-button.structured-beo-note:hover, button.structured-beo-note:focus-visible { border-color: var(--doc-field); }
+button.structured-beo-note:hover, button.structured-beo-note:focus-visible { border-color: var(--border-dark); }
 .structured-beo-note-box { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.structured-beo-note-box textarea { width: 100%; font-size: 0.8125rem; font-style: italic; border-color: var(--doc-field); }
-.structured-beo-note-action { padding: 2px 8px; font-size: 0.75rem; }
-.structured-beo .priced-row-tools { gap: 4px; }
+.structured-beo-note-box textarea { width: 100%; min-height: 32px; font-size: 0.8125rem; font-style: italic; }
 .structured-beo-row-end { white-space: nowrap; text-align: right; }
-.structured-beo-row-end > * + * { margin-left: 4px; }
+.structured-beo-row-end > * + * { margin-left: var(--space-1); }
 .structured-beo-row-end > * { vertical-align: middle; }
 .structured-beo-note-row td { padding-top: 0; }
-/* FLOW-842: an overridden section's rows stay one line tall: a compact name
-   box with the row's controls at its end; a package's name row keeps its
-   controls beside the name. */
-.structured-beo-line-main input,
-.structured-beo .drink-card-head input,
-.structured-beo .priced-table input { min-height: 30px; padding: 4px 8px; }
+/* A row and the note under it read as one line of the table. */
+.structured-beo tbody tr:has(+ .structured-beo-note-row) { border-bottom: 0; }
+/* FLOW-842: a package's name row keeps its controls beside the name. */
 .structured-beo .drink-card-head { flex-wrap: nowrap; }
 .structured-beo .drink-card-head > input { flex: 1 1 auto; min-width: 0; }
 .structured-beo .drink-card-head .priced-row-tools { flex: none; }
 
-/* Timeline: the event's timeline (FLOW-126). */
+/* Timeline: the event's timeline (FLOW-126), a table with column headings. */
 .structured-beo-timeline { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
-.structured-beo-timeline-table { width: 100%; border-collapse: collapse; }
-.structured-beo-timeline-table th { font-size: 0.8125rem; color: var(--muted); text-align: left; font-weight: 600; padding: 2px 4px; border-bottom: 1px solid var(--border); }
-.structured-beo-timeline-table td { padding: 3px 4px; vertical-align: middle; }
 .structured-beo-timeline-table td:first-child { width: 120px; }
 .structured-beo-timeline-table td:last-child { width: 36px; }
-.structured-beo-timeline-table input { width: 100%; min-width: 0; border-color: var(--doc-field); }
+.structured-beo-timeline-table input { width: 100%; min-width: 0; }
 .structured-beo-timeline-date { display: block; font-size: 0.6875rem; }
-.structured-beo-timeline-who { display: flex; align-items: center; gap: 4px; }
+.structured-beo-timeline-who { display: flex; align-items: center; gap: var(--space-1); }
 .structured-beo-who-chip { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; border-radius: 999px; background: var(--soft); }
-.structured-beo-timeline-built { border: 1px dashed var(--doc-proposal); border-radius: 6px; padding: 6px 10px; }
-.structured-beo-timeline-built p, .structured-beo-timeline-built ul { margin: 0 0 4px; }
+.structured-beo-timeline-built { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); border: 1px dashed var(--doc-proposal); border-radius: 7px; padding: 6px 10px; font-size: 0.8125rem; }
+.structured-beo-timeline-built ul { margin: 0; padding-left: 18px; }
 .beo-print-pdf { width: 100%; height: 80vh; border: 1px solid var(--border); }

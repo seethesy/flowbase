@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Lock, LockOpen, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, LockOpen, Plus, Trash2, X } from "lucide-react";
 import {
   adjustmentTypes,
   pricedSections,
@@ -25,12 +25,15 @@ import { RoundCheck } from "../../../components/ui/round-check";
 import { proposalsApi } from "../../../services/proposals";
 import { ListSuggestions } from "../../common/list-fields";
 import { breakdownLabels } from "../../documents/render/proposal-model";
+import { Chip, useReorder } from "./editor-chrome";
 
 // FLOW-518: the structured editor's priced sections. Every section adds,
 // removes and reorders its lines. Prices sit behind a lock per section, locked
 // each time the editor opens: locked prices are text Tab skips; unlocking makes
 // them inputs. Totals come from the shared pure functions
-// (shared/structured-document.ts), in whole cents.
+// (shared/structured-document.ts), in whole cents. FLOW-843: the lock and the
+// section's total sit at the card's top right (the section's card holds the
+// lock); lines are compact rows and tables.
 
 export type PricedProps = {
   context: StructuredContext;
@@ -38,6 +41,10 @@ export type PricedProps = {
   editable: boolean;
   onChange: (document: StructuredDocument) => void;
   onError: (message: string) => void;
+  // The section's prices are locked (text) or unlocked (inputs).
+  locked: boolean;
+  // The section's summary card sits at its top (no room for the rail).
+  summaryInline?: boolean;
 };
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const move = <Item,>(list: Item[], index: number, by: number) => {
@@ -49,9 +56,10 @@ const move = <Item,>(list: Item[], index: number, by: number) => {
 
 // --- Building blocks ------------------------------------------------------------------
 
+// A state chip that is a button: neutral while locked, a warning once unlocked.
 export function PriceLock({ locked, onToggle, section }: { locked: boolean; onToggle: () => void; section: string }) {
   return (
-    <button type="button" className={`price-lock${locked ? "" : " price-lock-open"}`} aria-pressed={!locked}
+    <button type="button" className={`pill doc-chip price-lock ${locked ? "doc-chip--neutral" : "doc-chip--warning price-lock-open"}`} aria-pressed={!locked}
       aria-label={locked ? `Unlock prices in ${section}` : `Lock prices in ${section}`} onClick={onToggle}>
       {locked ? <Lock size={12} aria-hidden /> : <LockOpen size={12} aria-hidden />}
       {locked ? <T id="structured-editor.priced.locked">Prices locked</T> : <T id="structured-editor.priced.unlocked">Price unlocked</T>}
@@ -181,8 +189,7 @@ export const useCatalog = (proposalId: string) =>
 
 // --- Catering quote (AC1, AC7, AC9) ----------------------------------------------------
 
-export function CateringEditor({ context, document, editable, onChange, onError }: PricedProps) {
-  const [locked, setLocked] = useState(true);
+export function CateringEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
   const [form, setForm] = useState<{ name: string; price: string; details: string } | null>(null);
   const [formError, setFormError] = useState("");
   const catalog = useCatalog(context.proposalId);
@@ -193,6 +200,8 @@ export function CateringEditor({ context, document, editable, onChange, onError 
   const customTotal = catering.customItems.reduce((sum, item) => sum + (item.priceCents ?? 0), 0);
   const setCatering = (change: Partial<StructuredDocument["catering"]>, next: StructuredDocument = document) =>
     onChange({ ...next, catering: { ...next.catering, ...change } });
+  const menuOrder = useReorder(catering.menuItems, editable, (menuItems) => setCatering({ menuItems }));
+  const customOrder = useReorder(catering.customItems, editable, (customItems) => setCatering({ customItems }));
 
   // A menu item's associated rentals go to Rentals, never to the quote (AC9).
   const syncRentals = async (menuItems: StructuredDocument["catering"]["menuItems"]) => {
@@ -226,29 +235,68 @@ export function CateringEditor({ context, document, editable, onChange, onError 
 
   return (
     <div className="priced-section">
-      <div className="priced-section-head">
-        <PriceLock locked={locked} onToggle={() => setLocked(!locked)} section="Catering quote" />
+      {/* FLOW-843: the per-guest formula with the food total, as one strip. */}
+      <div className="doc-strip priced-formula">
+        <span className="priced-formula-words">
+          <Price label="Price per guest" cents={catering.perGuestCents} locked={locked} disabled={!editable} allowEmpty onChange={(perGuestCents) => setCatering({ perGuestCents })} />
+          {" "}<T id="structured-editor.catering.per-guest">per guest</T>{" × "}
+          <T id="structured-editor.catering.guests" values={{ count: guests }}>{"{count} guests"}</T>{" = "}
+          <strong aria-label="Per guest amount">{formatCents(perGuestTotal)}</strong>
+          {" + "}<T id="structured-editor.catering.custom-items">custom items</T>{" "}<strong>{formatCents(customTotal)}</strong>
+        </span>
+        <span className="doc-strip-end">
+          <T id="structured-editor.catering.total">Food total</T>{" "}<strong aria-label="Food total">{formatCents(cateringCents(catering, context.guestCount))}</strong>
+        </span>
       </div>
-      <p className="priced-formula">
-        <Price label="Price per guest" cents={catering.perGuestCents} locked={locked} disabled={!editable} allowEmpty onChange={(perGuestCents) => setCatering({ perGuestCents })} />
-        {" × "}<T id="structured-editor.catering.guests" values={{ count: guests }}>{"{count} guests"}</T>{" = "}
-        <strong aria-label="Per guest amount">{formatCents(perGuestTotal)}</strong>
-        {" + "}<T id="structured-editor.catering.custom-items">custom items</T>{" "}{formatCents(customTotal)}
-      </p>
+      {summaryInline && <FoodSummary context={context} document={document} inline />}
 
-      <h4><T id="structured-editor.catering.menu-items">Menu items</T></h4>
-      {catering.menuItems.length === 0 && <p className="muted"><T id="structured-editor.catering.no-menu">No menu items yet.</T></p>}
-      <ol className="priced-list">
+      <p className="doc-label"><T id="structured-editor.catering.menu-items">Menu items · included in the per-guest price · drag to reorder</T></p>
+      {catering.menuItems.length === 0 && <p className="doc-card-hint"><T id="structured-editor.catering.no-menu">No menu items yet.</T></p>}
+      <ol className="doc-rows priced-list" aria-label="Menu items">
         {catering.menuItems.map((item, index) => (
-          <li key={item.id} className="priced-row">
-            <span className="priced-name">{item.name}</span>
-            {item.group && <small className="muted">{item.group}</small>}
-            <RowTools label={item.name} index={index} count={catering.menuItems.length} editable={editable}
-              onMove={(by) => setCatering({ menuItems: move(catering.menuItems, index, by) })}
-              onRemove={() => void syncRentals(catering.menuItems.filter((_, at) => at !== index))} />
+          <li key={item.id} className="doc-row priced-row" {...menuOrder.row(index)}>
+            {menuOrder.handle(index, item.name)}
+            <span className="doc-row-name priced-name">{item.name}</span>
+            <span className="doc-row-end">
+              {item.group && <Chip tone="neutral">{item.group}</Chip>}
+              <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${item.name}`} disabled={!editable}
+                onClick={() => void syncRentals(catering.menuItems.filter((_, at) => at !== index))}><X size={14} aria-hidden /></Button>
+            </span>
           </li>
         ))}
       </ol>
+
+      {catering.customItems.length > 0 && (
+        <>
+          <p className="doc-label"><T id="structured-editor.catering.custom-heading">Custom items · priced on their own, added on top</T></p>
+          {/* FLOW-838: column headings over the custom item rows. */}
+          <div className="priced-row-custom priced-custom-columns">
+            <span><T id="structured-editor.catering.custom.column.item">Item</T></span>
+            <span><T id="structured-editor.catering.custom.column.details">Details</T></span>
+            <span><T id="structured-editor.catering.custom.column.price">Price</T></span>
+          </div>
+          <ol className="doc-rows priced-list" aria-label="Custom items">
+            {catering.customItems.map((item, index) => {
+              const update = (change: Partial<typeof item>) => setCatering({ customItems: catering.customItems.map((one, at) => (at === index ? { ...one, ...change } : one)) });
+              const name = item.name || `custom item ${index + 1}`;
+              return (
+                <li key={item.id} className="doc-row doc-row--tinted priced-row priced-row-custom" {...customOrder.row(index)}>
+                  {customOrder.handle(index, name)}
+                  <input aria-label={`Custom item ${index + 1} name`} value={item.name} maxLength={200} disabled={!editable} onChange={(event) => update({ name: event.target.value })} />
+                  <span className="priced-custom-details">
+                    <input aria-label={`Custom item ${index + 1} notes`} value={item.details} maxLength={1000} disabled={!editable} onChange={(event) => update({ details: event.target.value })} />
+                    <Chip kind="custom"><T id="structured-editor.catering.custom.chip">Custom</T></Chip>
+                  </span>
+                  <Price label={`Price of ${name}`} cents={item.priceCents} locked={locked} disabled={!editable} allowEmpty onChange={(priceCents) => update({ priceCents })} />
+                  <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${name}`} disabled={!editable}
+                    onClick={() => setCatering({ customItems: catering.customItems.filter((_, at) => at !== index) })}><X size={14} aria-hidden /></Button>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
+
       <SearchAdd label="Add item" placeholder={searchPlaceholder} options={options} disabled={!editable}
         onPick={pick} createLabel={(typed) => <><Plus size={16} aria-hidden="true" /><T id="structured-editor.catering.create-custom" values={{ typed }}>{'Create a custom item "{typed}"'}</T></>}
         onCreate={(typed) => { setForm({ name: typed, price: "", details: "" }); setFormError(""); }} />
@@ -270,86 +318,92 @@ export function CateringEditor({ context, document, editable, onChange, onError 
           </span>
         </form>
       )}
-
-      <h4><T id="structured-editor.catering.custom-heading">Custom items · priced on their own, added on top</T></h4>
-      {/* FLOW-838: column headings over the custom item rows. */}
-      {catering.customItems.length > 0 && (
-        <div className="priced-row-custom priced-custom-columns">
-          <span><T id="structured-editor.catering.custom.column.item">Item</T></span>
-          <span><T id="structured-editor.catering.custom.column.details">Details</T></span>
-          <span><T id="structured-editor.catering.custom.column.price">Price</T></span>
-        </div>
-      )}
-      <ol className="priced-list">
-        {catering.customItems.map((item, index) => {
-          const update = (change: Partial<typeof item>) => setCatering({ customItems: catering.customItems.map((one, at) => (at === index ? { ...one, ...change } : one)) });
-          return (
-            <li key={item.id} className="priced-row priced-row-custom">
-              <input aria-label={`Custom item ${index + 1} name`} value={item.name} maxLength={200} disabled={!editable} onChange={(event) => update({ name: event.target.value })} />
-              <input aria-label={`Custom item ${index + 1} notes`} value={item.details} maxLength={1000} disabled={!editable} onChange={(event) => update({ details: event.target.value })} />
-              <Price label={`Price of ${item.name || `custom item ${index + 1}`}`} cents={item.priceCents} locked={locked} disabled={!editable} allowEmpty onChange={(priceCents) => update({ priceCents })} />
-              <RowTools label={item.name || `custom item ${index + 1}`} index={index} count={catering.customItems.length} editable={editable}
-                onMove={(by) => setCatering({ customItems: move(catering.customItems, index, by) })}
-                onRemove={() => setCatering({ customItems: catering.customItems.filter((_, at) => at !== index) })} />
-            </li>
-          );
-        })}
-      </ol>
-      <p className="priced-total"><T id="structured-editor.catering.total">Food total</T> <strong aria-label="Food total">{formatCents(cateringCents(catering, context.guestCount))}</strong></p>
     </div>
+  );
+}
+
+// FLOW-843: how the Food total is worked out, beside the sections (or at the
+// top of Catering quote when there is no room).
+export function FoodSummary({ context, document, inline = false }: { context: StructuredContext; document: StructuredDocument; inline?: boolean }) {
+  const noPrice = useCopy("structured-editor.priced.no-price", "No price");
+  const catering = document.catering;
+  const guests = context.guestCount ?? 0;
+  return (
+    <aside className={`doc-summary${inline ? " doc-summary--inline" : ""}`} aria-label="How Food is totalled">
+      <div className="doc-summary-main">
+        <h4><T id="structured-editor.summary.food.title">How Food is totalled</T></h4>
+        <ul className="doc-summary-lines">
+          <li className="doc-summary-line">
+            <span><T id="structured-editor.summary.food.per-guest" values={{ price: catering.perGuestCents === null ? noPrice : formatCents(catering.perGuestCents), guests }}>{"Per guest {price} × {guests}"}</T></span>
+            <span>{formatCents((catering.perGuestCents ?? 0) * guests)}</span>
+          </li>
+          {catering.customItems.map((item) => (
+            <li key={item.id} className="doc-summary-line">
+              <span>{item.name}{" "}<T id="structured-editor.summary.food.custom">(custom)</T></span>
+              <span>{item.priceCents === null ? noPrice : formatCents(item.priceCents)}</span>
+            </li>
+          ))}
+          <li className="doc-summary-line doc-summary-line--total">
+            <span><T id="structured-editor.summary.food.total">Food in the breakdown</T></span>
+            <span>{formatCents(cateringCents(catering, context.guestCount))}</span>
+          </li>
+        </ul>
+      </div>
+      <p className="doc-summary-note"><T id="structured-editor.summary.food.note">Adding a menu item doesn't change the price; only custom items add to it. Rentals for the menu (chafing dishes, heat lamps) go in Rentals.</T></p>
+    </aside>
   );
 }
 
 // --- Staffing (AC2) ----------------------------------------------------------------------
 
-export function StaffingEditor({ document, editable, onChange }: PricedProps) {
-  const [locked, setLocked] = useState(true);
+export function StaffingEditor({ document, editable, onChange, locked }: PricedProps) {
   const positionsId = useId();
   const lines = document.staffing;
   const set = (staffing: StructuredDocument["staffing"]) => onChange({ ...document, staffing });
   return (
     <div className="priced-section">
-      <div className="priced-section-head"><PriceLock locked={locked} onToggle={() => setLocked(!locked)} section="Staffing" /></div>
       <ListSuggestions id={positionsId} list="staff_position" />
-      <table className="priced-table" aria-label="Staffing lines">
-        <thead><tr>
-          <th><T id="structured-editor.staffing.position">Position</T></th>
-          <th><T id="structured-editor.staffing.rate">Hourly rate</T></th>
-          <th><T id="structured-editor.staffing.hours">Staff hours</T></th>
-          <th><T id="structured-editor.staffing.count"># of staff</T></th>
-          <th><T id="structured-editor.staffing.total">Total</T></th>
-          <th />
-        </tr></thead>
-        <tbody>
-          {lines.map((line, index) => {
-            const update = (change: Partial<typeof line>) => set(lines.map((one, at) => (at === index ? { ...one, ...change } : one)));
-            const name = line.position || `staffing line ${index + 1}`;
-            return (
-              <tr key={line.id}>
-                <td><input aria-label={`Position ${index + 1}`} list={positionsId} value={line.position} maxLength={200} disabled={!editable} onChange={(event) => update({ position: event.target.value })} /></td>
-                <td><Price label={`Hourly rate for ${name}`} cents={line.hourlyRateCents} locked={locked} disabled={!editable} onChange={(cents) => update({ hourlyRateCents: cents ?? 0 })} /></td>
-                <td><NumberInput label={`Staff hours for ${name}`} value={line.hours} disabled={!editable} onChange={(hours) => update({ hours })} /></td>
-                <td><NumberInput label={`Number of staff for ${name}`} value={line.count} disabled={!editable} onChange={(count) => update({ count: Math.round(count) })} /></td>
-                <td>{formatCents(staffingLineCents(line))}</td>
-                <td><RowTools label={name} index={index} count={lines.length} editable={editable} onMove={(by) => set(move(lines, index, by))} onRemove={() => set(lines.filter((_, at) => at !== index))} /></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <Button variant="outline" disabled={!editable || lines.length >= 100}
-        onClick={() => set([...lines, { id: newId("staff"), position: "", hourlyRateCents: 0, hours: 0, count: 1 }])}>
-        <Plus size={14} aria-hidden /><T id="structured-editor.staffing.add">Add staffing line</T>
-      </Button>
-      <p className="priced-total"><T id="structured-editor.staffing.section-total">Staffing total</T> <strong aria-label="Staffing total">{formatCents(lines.reduce((sum, line) => sum + staffingLineCents(line), 0))}</strong></p>
+      {lines.length > 0 && (
+        <table className="doc-table doc-table--striped priced-table" aria-label="Staffing lines">
+          <thead><tr>
+            <th><T id="structured-editor.staffing.position">Position</T></th>
+            <th><T id="structured-editor.staffing.rate">Hourly rate</T></th>
+            <th><T id="structured-editor.staffing.hours">Staff hours</T></th>
+            <th><T id="structured-editor.staffing.count"># of staff</T></th>
+            <th className="doc-table-number"><T id="structured-editor.staffing.total">Total</T></th>
+            <th />
+          </tr></thead>
+          <tbody>
+            {lines.map((line, index) => {
+              const update = (change: Partial<typeof line>) => set(lines.map((one, at) => (at === index ? { ...one, ...change } : one)));
+              const name = line.position || `staffing line ${index + 1}`;
+              return (
+                <tr key={line.id}>
+                  <td><input aria-label={`Position ${index + 1}`} list={positionsId} value={line.position} maxLength={200} disabled={!editable} onChange={(event) => update({ position: event.target.value })} /></td>
+                  <td><Price label={`Hourly rate for ${name}`} cents={line.hourlyRateCents} locked={locked} disabled={!editable} onChange={(cents) => update({ hourlyRateCents: cents ?? 0 })} /></td>
+                  <td><NumberInput label={`Staff hours for ${name}`} value={line.hours} disabled={!editable} onChange={(hours) => update({ hours })} /></td>
+                  <td><NumberInput label={`Number of staff for ${name}`} value={line.count} disabled={!editable} onChange={(count) => update({ count: Math.round(count) })} /></td>
+                  <td className="doc-table-number">{formatCents(staffingLineCents(line))}</td>
+                  <td className="doc-table-tools"><RowTools label={name} index={index} count={lines.length} editable={editable} onMove={(by) => set(move(lines, index, by))} onRemove={() => set(lines.filter((_, at) => at !== index))} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <span className="priced-section-actions">
+        <Button variant="outline" disabled={!editable || lines.length >= 100}
+          onClick={() => set([...lines, { id: newId("staff"), position: "", hourlyRateCents: 0, hours: 0, count: 1 }])}>
+          <Plus size={14} aria-hidden /><T id="structured-editor.staffing.add">Add staffing line</T>
+        </Button>
+      </span>
     </div>
   );
 }
 
 // --- Rentals (AC3) ------------------------------------------------------------------------
 
-export function RentalsEditor({ context, document, editable, onChange }: PricedProps) {
-  const [locked, setLocked] = useState(true);
+export function RentalsEditor({ context, document, editable, onChange, locked }: PricedProps) {
   const catalog = useCatalog(context.proposalId);
   const searchPlaceholder = useCopy("structured-editor.rentals.search.placeholder", "Search the Master Inventory");
   const lines = document.rentals;
@@ -366,66 +420,66 @@ export function RentalsEditor({ context, document, editable, onChange }: PricedP
   };
   return (
     <div className="priced-section">
-      <div className="priced-section-head">
-        <PriceLock locked={locked} onToggle={() => setLocked(!locked)} section="Rentals" />
-        <small className="muted"><T id="structured-editor.rentals.linked">The event's linked inventory items: saving the version updates them.</T></small>
-      </div>
-      <table className="priced-table" aria-label="Rental lines">
-        <thead><tr>
-          <th><T id="structured-editor.rentals.item">Rental item</T></th>
-          <th><T id="structured-editor.rentals.details">Details</T></th>
-          <th><T id="structured-editor.rentals.unit-price">Unit price</T></th>
-          <th><T id="structured-editor.rentals.qty">Qty</T></th>
-          <th><T id="structured-editor.rentals.total">Total</T></th>
-          <th />
-        </tr></thead>
-        <tbody>
-          {lines.map((line, index) => {
-            const update = (change: Partial<RentalLine>) => set(lines.map((one, at) => (at === index ? { ...one, ...change } : one)));
-            return (
-              <tr key={line.id}>
-                <td>{line.item}{line.source === "associated" && <small className="muted"> · <T id="structured-editor.rentals.associated">from the menu</T></small>}</td>
-                <td><input aria-label={`Details for ${line.item}`} value={line.details} maxLength={500} disabled={!editable} onChange={(event) => update({ details: event.target.value })} /></td>
-                <td><Price label={`Unit price of ${line.item}`} cents={line.unitPriceCents} locked={locked} disabled={!editable} onChange={(cents) => update({ unitPriceCents: cents ?? 0 })} /></td>
-                <td><NumberInput label={`Quantity of ${line.item}`} value={line.quantity} disabled={!editable} onChange={(quantity) => update({ quantity })} /></td>
-                <td>{formatCents(rentalLineCents(line))}</td>
-                <td><RowTools label={line.item} index={index} count={lines.length} editable={editable} onMove={(by) => set(move(lines, index, by))} onRemove={() => set(lines.filter((_, at) => at !== index))} /></td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <p className="doc-card-hint"><T id="structured-editor.rentals.linked">The event's linked inventory items: saving the version updates them.</T></p>
+      {lines.length > 0 && (
+        <table className="doc-table doc-table--striped priced-table" aria-label="Rental lines">
+          <thead><tr>
+            <th><T id="structured-editor.rentals.item">Rental item</T></th>
+            <th><T id="structured-editor.rentals.details">Details</T></th>
+            <th><T id="structured-editor.rentals.unit-price">Unit price</T></th>
+            <th><T id="structured-editor.rentals.qty">Qty</T></th>
+            <th className="doc-table-number"><T id="structured-editor.rentals.total">Total</T></th>
+            <th />
+          </tr></thead>
+          <tbody>
+            {lines.map((line, index) => {
+              const update = (change: Partial<RentalLine>) => set(lines.map((one, at) => (at === index ? { ...one, ...change } : one)));
+              return (
+                <tr key={line.id}>
+                  <td>{line.item}{line.source === "associated" && <small className="muted"> · <T id="structured-editor.rentals.associated">from the menu</T></small>}</td>
+                  <td><input aria-label={`Details for ${line.item}`} value={line.details} maxLength={500} disabled={!editable} onChange={(event) => update({ details: event.target.value })} /></td>
+                  <td><Price label={`Unit price of ${line.item}`} cents={line.unitPriceCents} locked={locked} disabled={!editable} onChange={(cents) => update({ unitPriceCents: cents ?? 0 })} /></td>
+                  <td><NumberInput label={`Quantity of ${line.item}`} value={line.quantity} disabled={!editable} onChange={(quantity) => update({ quantity })} /></td>
+                  <td className="doc-table-number">{formatCents(rentalLineCents(line))}</td>
+                  <td className="doc-table-tools"><RowTools label={line.item} index={index} count={lines.length} editable={editable} onMove={(by) => set(move(lines, index, by))} onRemove={() => set(lines.filter((_, at) => at !== index))} /></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
       <SearchAdd label="Add rental" placeholder={searchPlaceholder} options={options} disabled={!editable} onPick={pick} />
-      <p className="priced-total"><T id="structured-editor.rentals.section-total">Rentals total</T> <strong aria-label="Rentals total">{formatCents(lines.reduce((sum, line) => sum + rentalLineCents(line), 0))}</strong></p>
     </div>
   );
 }
 
 // --- Fees ----------------------------------------------------------------------------------
 
-export function FeesEditor({ document, editable, onChange }: PricedProps) {
-  const [locked, setLocked] = useState(true);
+export function FeesEditor({ document, editable, onChange, locked }: PricedProps) {
   const lines = document.fees;
   const set = (fees: StructuredDocument["fees"]) => onChange({ ...document, fees });
   return (
     <div className="priced-section">
-      <div className="priced-section-head"><PriceLock locked={locked} onToggle={() => setLocked(!locked)} section="Fees" /></div>
-      <ol className="priced-list">
-        {lines.map((line, index) => {
-          const update = (change: Partial<typeof line>) => set(lines.map((one, at) => (at === index ? { ...one, ...change } : one)));
-          const name = line.name || `fee ${index + 1}`;
-          return (
-            <li key={line.id} className="priced-row">
-              <input aria-label={`Fee ${index + 1} name`} value={line.name} maxLength={200} disabled={!editable} onChange={(event) => update({ name: event.target.value })} />
-              <Price label={`Amount of ${name}`} cents={line.amountCents} locked={locked} disabled={!editable} onChange={(cents) => update({ amountCents: cents ?? 0 })} />
-              <RowTools label={name} index={index} count={lines.length} editable={editable} onMove={(by) => set(move(lines, index, by))} onRemove={() => set(lines.filter((_, at) => at !== index))} />
-            </li>
-          );
-        })}
-      </ol>
-      <Button variant="outline" disabled={!editable || lines.length >= 50} onClick={() => set([...lines, { id: newId("fee"), name: "Delivery fee", amountCents: 0 }])}>
-        <Plus size={14} aria-hidden /><T id="structured-editor.fees.add">Add fee line</T>
-      </Button>
+      {lines.length > 0 && (
+        <ol className="doc-rows priced-list">
+          {lines.map((line, index) => {
+            const update = (change: Partial<typeof line>) => set(lines.map((one, at) => (at === index ? { ...one, ...change } : one)));
+            const name = line.name || `fee ${index + 1}`;
+            return (
+              <li key={line.id} className="doc-row priced-row">
+                <input aria-label={`Fee ${index + 1} name`} value={line.name} maxLength={200} disabled={!editable} onChange={(event) => update({ name: event.target.value })} />
+                <Price label={`Amount of ${name}`} cents={line.amountCents} locked={locked} disabled={!editable} onChange={(cents) => update({ amountCents: cents ?? 0 })} />
+                <RowTools label={name} index={index} count={lines.length} editable={editable} onMove={(by) => set(move(lines, index, by))} onRemove={() => set(lines.filter((_, at) => at !== index))} />
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <span className="priced-section-actions">
+        <Button variant="outline" disabled={!editable || lines.length >= 50} onClick={() => set([...lines, { id: newId("fee"), name: "Delivery fee", amountCents: 0 }])}>
+          <Plus size={14} aria-hidden /><T id="structured-editor.fees.add">Add fee line</T>
+        </Button>
+      </span>
     </div>
   );
 }
@@ -434,7 +488,7 @@ export function FeesEditor({ document, editable, onChange }: PricedProps) {
 
 const typeLabels: Record<Adjustment["type"], string> = { fee: "Fee", discount: "Discount", tax: "Tax" };
 
-export function BreakdownEditor({ block, context, document, editable, onChange }: PricedProps & { block: BlockOf<"breakdown"> }) {
+export function BreakdownEditor({ block, context, document, editable, onChange }: Omit<PricedProps, "locked"> & { block: BlockOf<"breakdown"> }) {
   const adjustments = document.adjustments ?? block.adjustments;
   const breakdown = estimatedBreakdown(document, adjustments, breakdownLabels, context.guestCount);
   const amounts = new Map(breakdown.adjustments.map((row) => [row.id, row.cents]));
@@ -445,7 +499,7 @@ export function BreakdownEditor({ block, context, document, editable, onChange }
     set([...adjustments, { id: newId(type), label: type === "discount" ? "Discount" : "Fee", type, mode: "percent", amount: 0, appliesTo: "all" }]);
   return (
     <div className="priced-section breakdown-editor">
-      <table className="priced-table" aria-label="Estimated breakdown">
+      <table className="doc-table priced-table" aria-label="Estimated breakdown">
         <tbody>
           {breakdown.sections.map((row) => (
             <tr key={row.key} className="breakdown-section"><th scope="row">{row.label}</th><td colSpan={4} /><td>{formatCents(row.cents)}</td><td /></tr>

@@ -1,9 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { Action } from "../../shared/policy";
-import { baseProposalContent, type DocumentTemplate } from "../../shared/document-template";
+import { baseBeoContent, baseProposalContent, blockKindLabelFor, type DocumentTemplate } from "../../shared/document-template";
 
 // Personal proposal templates: a copy of a company template is edited in the
 // same builder, but its style follows the company template, so the builder
@@ -74,4 +74,46 @@ it("keeps the style controls on a company template", async () => {
   expect(screen.queryByText(/Style follows/)).toBeNull();
   expect(screen.getByText("Body font")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Make default/ })).toBeTruthy();
+});
+
+// FLOW-845: a block's kind is named for the template's document: a BEO's
+// priced blocks are "Section from the event", named for the part they show;
+// a proposal's stay "Priced section". Blocks and Style are tabs.
+it("names a BEO template's priced blocks Section from the event, by the part they show (AC5)", async () => {
+  allowed = new Set(["settings.manage", "proposals.write"]);
+  mount(template({ name: "Base default BEO", documentType: "beo", draft: baseBeoContent() }));
+  await screen.findByRole("button", { name: "Publish" });
+  for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])
+    expect(screen.getByRole("listitem", { name: new RegExp(`^${part.replace("/", "\\/")}, Section from the event, block`) })).toBeTruthy();
+  expect(screen.queryByText("Priced section")).toBeNull();
+  expect(screen.queryByRole("listitem", { name: /Priced section/ })).toBeNull();
+});
+
+it("keeps Priced section on a proposal template's priced blocks (AC6)", async () => {
+  allowed = new Set(["settings.manage", "proposals.write"]);
+  mount(template({}));
+  await screen.findByRole("button", { name: "Publish" });
+  expect(screen.getByRole("listitem", { name: /^Catering quote, Priced section, block/ })).toBeTruthy();
+  expect(screen.queryByText("Section from the event")).toBeNull();
+});
+
+it("shows Blocks and Style as tabs, Blocks first", async () => {
+  allowed = new Set(["settings.manage", "proposals.write"]);
+  mount(template({}));
+  await screen.findByRole("button", { name: "Publish" });
+  const [blocks, style] = screen.getAllByRole("tab");
+  expect([blocks.textContent, style.textContent]).toEqual(["Blocks", "Style"]);
+  expect(blocks.getAttribute("aria-selected")).toBe("true");
+  expect(screen.getByText("Body font").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+  fireEvent.click(style);
+  expect(screen.getByText("Body font").closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(false);
+  expect(screen.queryByRole("region", { name: "Blocks" })).toBeNull();
+  expect(screen.getByRole("region", { name: "Blocks", hidden: true }).closest("[role=tabpanel]")?.hasAttribute("hidden")).toBe(true);
+});
+
+it("names the kinds by document type", () => {
+  expect(blockKindLabelFor("priced", "proposal")).toBe("Priced section");
+  expect(blockKindLabelFor("priced", "beo")).toBe("Section from the event");
+  expect(blockKindLabelFor("priced", "invoice")).toBe("Section from the event");
+  expect(blockKindLabelFor("locked", "beo")).toBe("Locked text");
 });
