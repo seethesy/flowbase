@@ -1,13 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { baseProposalContent } from "../../shared/document-template";
+import { baseBeoContent, baseProposalContent } from "../../shared/document-template";
 import { DetailDrawer } from "../../src/components/shared";
 import { PhoneRow, SheetActions } from "../../src/features/sales/structured-editor/editor-chrome";
 import { blankCustomSection, proposalChips } from "../../src/features/sales/structured-editor/structured-editor";
+import { beoChips } from "../../src/features/beo/structured-beo-editor";
 
-// FLOW-846: the structured proposal editor on a phone. The section chips
-// follow the template's order; a row's sheet rises from the bottom with a grip
-// and its buttons; a row has "⋯" only while it can be edited. Synthetic names only.
+// FLOW-846, FLOW-847: the structured proposal and BEO editors on a phone. The
+// section chips follow the template's order; a row's sheet rises from the
+// bottom with a grip and its buttons; a row has "⋯" only while it can be
+// edited. Synthetic names only.
 
 describe("the phone's section chips (FLOW-846)", () => {
   it("are Details, Team, Catering, Drinks, Staffing, Rentals, then each custom section by its name", () => {
@@ -20,6 +22,20 @@ describe("the phone's section chips (FLOW-846)", () => {
     render(<ol>{chips.map((chip) => <li key={chip.id}>{chip.label}</li>)}</ol>);
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
       "Details", "Team", "Catering", "Drinks", "Staffing", "Rentals", "Synthetic extras", "Untitled section",
+    ]);
+  });
+});
+
+describe("the BEO's section chips on a phone (FLOW-847)", () => {
+  it("are Summary, Menu, Drinks, Staff, Setup, Timeline, Photos, then each custom section by its name", () => {
+    const parking = { ...blankCustomSection(), id: "parking", title: "Synthetic parking note" };
+    const chips = beoChips(baseBeoContent().blocks, [parking]);
+    expect(chips.map((chip) => chip.id)).toEqual([
+      "beo-summary", "beo-menu", "beo-drinks", "beo-staff", "beo-setup", "beo-timeline", "beo-photos", "custom-parking",
+    ]);
+    render(<ol>{chips.map((chip) => <li key={chip.id}>{chip.label}</li>)}</ol>);
+    expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Summary", "Menu", "Drinks", "Staff", "Setup", "Timeline", "Photos", "Synthetic parking note",
     ]);
   });
 });

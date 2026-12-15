@@ -275,7 +275,7 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   await expect(page.getByRole("heading", { level: 1, name: "Gala proposal" })).toBeVisible();
   await expect(page.getByText("From version 1")).toBeVisible();
   // No colour key, Sections rail or price summary cards; a total row ends each priced section.
-  await expect(page.locator(".structured-key, .structured-editor-rail, .structured-summary-rail")).toHaveCount(0);
+  await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail, .structured-summary-rail")).toHaveCount(0);
   await expect(catering.getByRole("complementary")).toHaveCount(0);
   await expect(catering.locator(".doc-phone-total")).toContainText("Food total");
   await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");

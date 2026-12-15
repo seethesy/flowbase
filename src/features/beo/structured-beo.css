@@ -62,3 +62,28 @@ button.structured-beo-note:hover, button.structured-beo-note:focus-visible { bor
 .structured-beo-timeline-built { align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); border: 1px dashed var(--doc-proposal); border-radius: 7px; padding: 6px 10px; font-size: 0.8125rem; }
 .structured-beo-timeline-built ul { margin: 0; padding-left: 18px; }
 .beo-print-pdf { width: 100%; height: 80vh; border: 1px solid var(--border); }
+
+/* FLOW-847: on a phone (editor-chrome.css has the shared phone parts: chips,
+   rows, sheets, the bottom bar). Proposal changed is one card with Review
+   changes a full-width button; each course's kitchen note is a tinted row;
+   the timeline is a row per entry: the time on the left, what happens on the
+   right, who / notes under them. */
+@media (max-width: 640px) {
+  .structured-beo-changed { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .structured-beo-changed-text { flex: none; }
+  .structured-beo-changed > .btn { width: 100%; margin-left: 0; justify-content: center; }
+  .structured-beo-group { gap: 0; }
+  .structured-beo-kitchen { margin: var(--space-1) 0 var(--space-2); padding: var(--space-2) 10px; border-radius: 6px; background: color-mix(in srgb, var(--doc-proposal) 8%, var(--surface)); }
+  .structured-beo-kitchen > span { color: var(--doc-proposal); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+  .structured-beo-kitchen textarea { font-size: 0.9375rem; }
+  .structured-beo-timeline { align-items: stretch; }
+  .structured-beo-timeline > .btn { width: 100%; justify-content: center; }
+  .structured-beo-timeline-table, .structured-beo-timeline-table tbody { display: block; }
+  .structured-beo-timeline-table thead { display: none; }
+  .structured-beo-timeline-table tr { display: grid; grid-template-columns: 124px minmax(0, 1fr) 44px; gap: var(--space-2); align-items: start; padding: var(--space-2) 0; }
+  .structured-beo-timeline-table td, .structured-beo-timeline-table td:is(:first-child, :last-child) { display: block; width: auto; min-width: 0; padding: 0; }
+  .structured-beo-timeline-table td:nth-child(2) { grid-column: 2 / 4; }
+  .structured-beo-timeline-table td:nth-child(3) { grid-column: 1 / 3; }
+  .structured-beo-timeline-table td:nth-child(4) { grid-column: 3; }
+  .structured-beo-timeline-table .time-input > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+}
