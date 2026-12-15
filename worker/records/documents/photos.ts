@@ -17,7 +17,7 @@ import { can } from "../../policy";
 import { parentVisibility } from "../../attachments/records";
 import { fileStorage } from "../../attachments/storage";
 
-// Photo galleries (FLOW-271, FLOW-298): every Document of type Photo, read from
+// Photo galleries: every Document of type Photo, read from
 // the attachment rows the Documents library and record pages already use.
 type Row = typeof attachments.$inferSelect;
 const documentIdOf = (row: Row) => row.documentId ?? row.id;

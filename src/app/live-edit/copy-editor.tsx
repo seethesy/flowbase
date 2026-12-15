@@ -7,13 +7,13 @@ import { useLiveEdit, type EditorTarget } from "../copy";
 import { WordingEditor } from "./wording-editor";
 import { useDeletion } from "./layout-deletion";
 
-// The inline wording editor (FLOW-240): one text, or a plural's two forms side
-// by side, each in the chip box (FLOW-457). Loaded on demand by LiveEditLayer.
+// The inline wording editor: one text, or a plural's two forms side
+// by side, each in the chip box. Loaded on demand by LiveEditLayer.
 // Edit chrome, so its wording isn't wrapped in <T>.
 
-// One wording key's text in the editor: the chip box (FLOW-457), its checks,
+// One wording key's text in the editor: the chip box, its checks,
 // the stale-override note and Use original. Also a built-in card's Title in
-// its Content tab (FLOW-764).
+// its Content tab.
 export function WordingField({
   id,
   defaultText,
@@ -25,7 +25,7 @@ export function WordingField({
   defaultText: string;
   label: string;
   autoFocus?: boolean;
-  // FLOW-525: a key typed on the selected text, added at the end.
+  // A key typed on the selected text, added at the end.
   append?: string;
 }) {
   const live = useLiveEdit();
@@ -90,7 +90,7 @@ export function WordingField({
   );
 }
 
-// Where deleted words were, for the Deleted panel (FLOW-464): their block's
+// Where deleted words were, for the Deleted panel: their block's
 // name in the editor ("Tasks"), when they sit in one.
 export function textPlace(anchor: HTMLElement): string | null {
   const frame = anchor.closest(".layout-block-frame");
@@ -105,7 +105,7 @@ export function CopyEditor({ target }: { target: EditorTarget }) {
   const live = useLiveEdit();
   const deletion = useDeletion();
   const [position, setPosition] = useState({ top: 0, left: 0 });
-  // A plural's two forms side by side (FLOW-457); otherwise the one text.
+  // A plural's two forms side by side; otherwise the one text.
   const forms = target.plural
     ? [
         { id: target.plural.one.id, defaultText: target.plural.one.defaultText, label: "One" },
@@ -150,7 +150,7 @@ export function CopyEditor({ target }: { target: EditorTarget }) {
         ))}
       </div>
       <div className="live-copy-editor-actions">
-        {/* FLOW-764: no internal wording key here; the words are what the Admin edits. */}
+        {/* no internal wording key here; the words are what the Admin edits. */}
         {target.remove && (
           <Button
             variant="destructive-ghost"

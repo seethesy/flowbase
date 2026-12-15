@@ -65,16 +65,16 @@ import { findItem } from "../inventory/inventory-items";
 import { findSop } from "./sops";
 import { groupBy, indexBy, keyset, type Page, type PageRequest, type SortKey } from "../core/paging";
 
-// Task engine (FLOW-58). This is the service every module uses to create and
+// Task engine. This is the service every module uses to create and
 // update tasks; there are no task tables per module. createTask and updateTask
 // take the caller's transaction, so a module creates its kitchen, production or
 // truck-loading tasks in the same transaction as its own change. actor is null
 // when the system creates or changes a task on its own.
 //
 // Every change writes an audit row (entity "task"), and a change of assignees
-// emits task.assigned with the users added and removed (AC2), which is how the
-// new assignees are notified (FLOW-43). Claiming emits task.claimed for the
-// managers, and moving to done emits task.completed (FLOW-59/60).
+// emits task.assigned with the users added and removed, which is how the
+// new assignees are notified. Claiming emits task.claimed for the
+// managers, and moving to done emits task.completed.
 
 type TaskRow = typeof tasks.$inferSelect;
 export type NewTask = z.output<typeof taskInputSchema>;
@@ -86,12 +86,12 @@ const managedBy = (userId: string) =>
 const unassigned = sql`not exists (select 1 from ${taskAssignees} where ${taskAssignees.taskId} = ${tasks.id} and ${taskAssignees.archivedAt} is null)`;
 
 // Tasks this user is assigned to, manages or created (also the calendar's
-// "their tasks", FLOW-63).
+// "their tasks").
 export const involving = (userId: string) =>
   or(eq(tasks.createdBy, userId), managedBy(userId), assignedTo(userId));
 
-// Everyone also sees the open unassigned tasks, so any employee can pick one up
-// (FLOW-272). Assigned tasks stay limited by taskScope.
+// Everyone also sees the open unassigned tasks, so any employee can pick one up.
+// Assigned tasks stay limited by taskScope.
 export function visibleTasks(actor: Actor): SQL | undefined {
   return taskScope(actor) === "all"
     ? undefined
@@ -109,7 +109,7 @@ function dueIn(bucket: TaskDueBucket, now: Date): SQL | undefined {
   return or(isNull(tasks.dueAt), gte(tasks.dueAt, tomorrow));
 }
 
-// FLOW-703: All tasks' Search box, over what its table shows by default: the
+// All tasks' Search box, over what its table shows by default: the
 // task, its event (only one the viewer may open), assignees, managers, status,
 // priority, type and position. It only narrows what the viewer sees anyway.
 function searchWhere(actor: Actor, search: string) {
@@ -130,7 +130,7 @@ function searchWhere(actor: Actor, search: string) {
   );
 }
 
-// A task list's filters and, on GET /api/tasks, its search (FLOW-703).
+// A task list's filters and, on GET /api/tasks, its search.
 export type TaskListFilter = TaskFilter & { search?: string };
 
 // The conditions of a task list: visibility, then every given filter.
@@ -147,7 +147,7 @@ function listWhere(actor: Actor, filter: TaskListFilter, now: Date) {
         ? undefined
         : ne(tasks.status, "done"),
     filter.eventId ? inArray(tasks.eventId, taskFilterValues(filter.eventId)) : undefined,
-    // FLOW-586: any of the chosen assignees, or nobody when Unassigned is chosen too.
+    // Any of the chosen assignees, or nobody when Unassigned is chosen too.
     filter.assigneeId || filter.unassigned
       ? or(...taskFilterValues(filter.assigneeId).map(assignedTo), filter.unassigned ? unassigned : undefined)
       : undefined,
@@ -239,7 +239,7 @@ async function assertManagers(db: DbLike, ids: string[]) {
   if (!wanted.length) return;
   const found = await db.select({ id: users.id }).from(users).where(and(inArray(users.id, wanted),
     eq(users.status, "active"), inArray(users.role, roleKeysBasedOn(taskManagerRoles)), eq(users.hasAccount, true), isNull(users.archivedAt)));
-  // FLOW-365: Admin, Technical, Sales Manager, Salesperson or Marketing accounts.
+  // Admin, Technical, Sales Manager, Salesperson or Marketing accounts.
   if (found.length !== wanted.length) throw new ApiError(400, "INVALID_REQUEST", "Choose active Admin, Technical, Sales Manager, Salesperson or Marketing accounts as managers.");
 }
 
@@ -340,7 +340,7 @@ async function checklistOf(db: DbLike, id: string) {
   return items.map((item) => ({ label: item.label, done: item.doneAt !== null }));
 }
 
-// FLOW-670: the snapshot's parts are read together, and the row is taken from
+// The snapshot's parts are read together, and the row is taken from
 // the caller when it already has it.
 async function taskSnapshot(db: DbLike, id: string, known?: TaskRow): Promise<TaskSnapshot> {
   const [row, assigneeIds, managerIds, checklist] = await Promise.all([
@@ -488,7 +488,7 @@ export async function updateTask(
 ) {
   const row = await findTaskRow(db, actor, id, true);
   const changing = managedFields.filter((key) => patch[key] !== undefined);
-  // FLOW-670: the audit's "before" is read once, and its managers and assignees
+  // The audit's "before" is read once, and its managers and assignees
   // answer the access checks.
   const before = await taskSnapshot(db, id, row);
   const currentManagers = before.managerIds;
@@ -515,7 +515,7 @@ export async function updateTask(
         : undefined,
     sopId: patch.sopId !== row.sopId ? patch.sopId : undefined,
   });
-  // FLOW-365: a "needs approval" task its assignee finishes waits in
+  // A "needs approval" task its assignee finishes waits in
   // awaiting_approval; only one of its managers (or an Admin) approves it into
   // done or sends it back.
   const approver = !actor || mayApproveTask(actor, currentManagers);
@@ -579,7 +579,7 @@ export async function updateTask(
     await db.insert(taskManagers).values(addedManagers.map((userId) => ({
       taskId: id, userId, createdBy: by, updatedBy: by,
     })));
-  // FLOW-670: the "after" is the updated row with the people just written; the
+  // The "after" is the updated row with the people just written; the
   // checklist is unchanged.
   await writeAudit(db, actor, {
     entityType: "task",
@@ -659,7 +659,7 @@ export async function taskAssignments(db: DbLike, actor: Actor, id: string) {
 export async function setTaskArchived(db: DbLike, actor: Actor, id: string, archived: boolean) {
   const [row] = await db.select().from(tasks).where(and(eq(tasks.id, id), visibleTasks(actor))).for("update");
   if (!row) throw notFound("Task");
-  // FLOW-670: one snapshot read; its managers answer the access check.
+  // One snapshot read; its managers answer the access check.
   const before = await taskSnapshot(db, id, row);
   if (!mayManageTask(actor, { createdBy: row.createdBy, managerIds: before.managerIds })) throw forbidden();
   if (Boolean(row.archivedAt) === archived) return { id, archived };
@@ -678,7 +678,7 @@ export async function setTaskArchived(db: DbLike, actor: Actor, id: string, arch
   return { id, archived };
 }
 
-// FLOW-670: archives (or restores) many tasks in one request and one transaction,
+// Archives (or restores) many tasks in one request and one transaction,
 // for a table's Delete and its Undo. A task this person may not change, or can't
 // see, is skipped with the reason; the rest are changed together.
 export async function setTasksArchived(db: DbLike, actor: Actor, ids: string[], archived: boolean) {
@@ -971,7 +971,7 @@ async function toSummaries(
   });
 }
 
-// The event's business date (YYYY-MM-DD), or null with no date yet (FLOW-609).
+// The event's business date (YYYY-MM-DD), or null with no date yet.
 function eventDateOf(event: { startsAt: Date; dateTbd: boolean } | undefined) {
   return event && !event.dateTbd ? utcToBusinessTime(event.startsAt).date : null;
 }
@@ -1031,16 +1031,16 @@ export async function getTask(db: DbLike, actor: Actor, id: string): Promise<Tas
   };
 }
 
-// A task with no due date sorts after every dated one (FLOW-750).
+// A task with no due date sorts after every dated one.
 const NO_DUE_DATE = new Date("9999-12-31T00:00:00.000Z");
 export type TaskListOrder = "newest" | "due";
 
-// Every task the actor can see, whichever module created it (AC1), newest first,
-// or with order "due" (FLOW-750, Team tasks) soonest due first, so overdue tasks
+// Every task the actor can see, whichever module created it, newest first,
+// or with order "due" (Team tasks) soonest due first, so overdue tasks
 // lead and tasks with no due date come last.
-// Without mine=true this is the communal list (FLOW-59): FT+ see every task;
-// everyone else sees the tasks they're on plus the open unassigned ones
-// (FLOW-272), which they can pick up.
+// Without mine=true this is the communal list: FT+ see every task;
+// everyone else sees the tasks they're on plus the open unassigned ones,
+// which they can pick up.
 export async function listTasksPage(
   db: DbLike,
   actor: Actor,
@@ -1087,7 +1087,7 @@ async function section(
   })) };
 }
 
-// Unassigned open tasks that need someone (FLOW-61 AC1): those on events that
+// Unassigned open tasks that need someone: those on events that
 // start between today and NEEDS_DELEGATION_DAYS from now (business dates), and
 // those on no event that are due by then or have no due date. Archived and lost
 // events don't count.
@@ -1104,9 +1104,9 @@ function needsDelegationWhere(now: Date) {
   );
 }
 
-// The task dashboard (FLOW-61): the actor's own open tasks by when they're due,
+// The task dashboard: the actor's own open tasks by when they're due,
 // the open tasks they manage, and for managers "Needs delegation". Each count
-// matches the task list with the same filters (AC2): mine=true&assigneeId=<me>&
+// matches the task list with the same filters: mine=true&assigneeId=<me>&
 // due=<bucket>, mine=true&overseerId=<me>, and unassigned=true for Needs
 // delegation, which also keeps to the next 14 days.
 export async function taskDashboard(
@@ -1163,7 +1163,7 @@ export async function taskDashboard(
 // scan first sees it (e.g. after an outage) is not announced.
 const DUE_LOOKBACK_MS = 7 * 24 * 60 * 60_000;
 
-// Emits task.due once for each open task whose due time has passed (FLOW-43's
+// Emits task.due once for each open task whose due time has passed (the
 // "task due" trigger). One statement per cron run: the key names the task and
 // its due time, so a repeated scan adds nothing, and moving the due time later
 // announces it again when the new time comes.
@@ -1184,7 +1184,7 @@ export async function emitDueTaskEvents(db: DbLike, now = new Date()) {
   return (result as unknown as { count?: number }).count ?? 0;
 }
 
-// How long before its due time a task counts as due soon (FLOW-60).
+// How long before its due time a task counts as due soon.
 export const DUE_SOON_MS = 24 * 60 * 60_000;
 
 // Emits task.due_soon once for each open, assigned task that will be due within

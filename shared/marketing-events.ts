@@ -2,7 +2,7 @@ import { z } from "zod";
 import { eventStatusSchema } from "./core-records";
 import { id, localDate, timestamp } from "./schema-primitives";
 
-// Marketing › Events (FLOW-790, Art's Q2/Q10 A): one tab for the events
+// Marketing › Events: one tab for the events
 // Marketing runs (movie nights, pop-ups, open houses). An event is listed when
 // its "Show on Marketing › Events" flag (events.marketing) is on; a movie
 // night is just an event. The menu is the event's kitchen menu and the timed
@@ -38,7 +38,7 @@ export const marketingEventRowSchema = z.object({
   menuDishes: z.number().int().nullable(),
   // Entries on the event's timeline.
   scheduleCount: z.number().int(),
-  // Canva designs tagged with the event (FLOW-781).
+  // Canva designs tagged with the event.
   designCount: z.number().int(),
   updatedAt: timestamp,
 });

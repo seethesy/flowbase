@@ -23,7 +23,7 @@ const clientRow = async () => (await browserDb((db) => db.select().from(s.client
 const contactRows = () => browserDb((db) => db.select().from(s.clientContacts).where(eq(s.clientContacts.clientId, juniper().id)).orderBy(asc(s.clientContacts.sortOrder)));
 const contact = (page: import("@playwright/test").Page, n: number) => block(page, "contacts").getByRole("group", { name: `Contact ${n}`, exact: true });
 
-test("AC1, AC2: Edit makes the name, type, salespeople, notes and every contact editable at once; no card has its own Edit", async ({ page }) => {
+test("Edit makes the name, type, salespeople, notes and every contact editable at once; no card has its own Edit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto(`/#/clients/${juniper().id}`);
@@ -57,7 +57,7 @@ test("AC1, AC2: Edit makes the name, type, salespeople, notes and every contact 
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 
-test("AC3: the name and one contact's phone, changed together, save in one press", async ({ page }) => {
+test("the name and one contact's phone, changed together, save in one press", async ({ page }) => {
   await seed();
   await page.goto(`/#/clients/${juniper().id}`);
   const writes: string[] = [];
@@ -77,7 +77,7 @@ test("AC3: the name and one contact's phone, changed together, save in one press
   await expect(block(page, "contacts")).toContainText("(202) 555-0199");
 });
 
-test("AC4: an invalid contact email saves nothing, names the field and keeps every typed value", async ({ page }) => {
+test("an invalid contact email saves nothing, names the field and keeps every typed value", async ({ page }) => {
   await seed();
   await page.goto(`/#/clients/${juniper().id}`);
   const writes: string[] = [];
@@ -106,7 +106,7 @@ test("AC4: an invalid contact email saves nothing, names the field and keeps eve
   await expect.poll(async () => (await clientRow()).notes).toBe("Prefers email");
 });
 
-test("AC5: with unsaved changes, a sidebar link or Cancel asks before discarding", async ({ page }) => {
+test("with unsaved changes, a sidebar link or Cancel asks before discarding", async ({ page }) => {
   await seed();
   await page.goto(`/#/clients/${juniper().id}`);
   await editRecord(page, pageKey);
@@ -131,7 +131,7 @@ test("AC5: with unsaved changes, a sidebar link or Cancel asks before discarding
   expect(await contactRows()).toHaveLength(2);
 });
 
-test("AC6: a role that can't change clients sees no Edit", async ({ page, browser }) => {
+test("a role that can't change clients sees no Edit", async ({ page, browser }) => {
   await seed();
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
   // The Admin makes Clients read-only for Salespeople.
@@ -156,7 +156,7 @@ test("AC6: a role that can't change clients sees no Edit", async ({ page, browse
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
-test("AC7: a long value in Client facts wraps onto a second line at 1280 wide, in and out of Edit", async ({ page }) => {
+test("a long value in Client facts wraps onto a second line at 1280 wide, in and out of Edit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   // One long word: it can only wrap by breaking inside it.
   const tags = ["Northwindconsolidatedhospitalitygroupholdings"];

@@ -15,19 +15,19 @@ import { downloadProposal } from "../documents/export/proposal-export";
 import { DeleteProposalDialog } from "./delete-proposal";
 import { ProposalReview } from "./proposal-review";
 
-// FLOW-611: the proposal page's More menu. It holds what the removed Review,
+// The proposal page's More menu. It holds what the removed Review,
 // Stage history and Stage and booking cards did besides the status. With the
 // record header rule it lists Print, Download,
 // Request approval, Record addendum sent, Generate BEO, Upload new version,
 // New from template and Delete, last. An action the proposal can't take yet is
-// listed greyed out, with the reason as its tooltip (FLOW-743); one the viewer
+// listed greyed out, with the reason as its tooltip; one the viewer
 // may never take is left out.
 export const proposalMoreActions = ["print", "download", "approval", "addendum", "generate-beo", "upload", "new-from-template", "delete"] as const;
 type MoreAction = (typeof proposalMoreActions)[number];
 
 type ProposalMoreContext = {
   eventTitle: string;
-  // The page's Print (FLOW-682): it waits for the PDF, busy meanwhile.
+  // The page's Print: it waits for the PDF, busy meanwhile.
   print: { busy: boolean; start: () => void };
   run: (change: () => Promise<ProposalDetail>) => Promise<boolean>;
   onChanged: () => void;
@@ -43,7 +43,7 @@ export function useProposalMore() {
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<"addendum" | "review" | "delete" | null>(null);
-  // FLOW-743: why a greyed-out item can't be chosen yet, as its tooltip.
+  // Why a greyed-out item can't be chosen yet, as its tooltip.
   const why = {
     addendum: useCopy("proposal-more.why.addendum", "Needs an approved version that was sent, with changes since it was approved."),
     generateBeo: useCopy("proposal-more.why.generate-beo", "A BEO is generated once the proposal reaches Closing or Closed."),
@@ -66,7 +66,7 @@ export function useProposalMore() {
         const beo = await proposalsApi.generateBeo(p.id);
         navigate(`/events/${p.eventId}/beo/${beo.id}`);
       } catch (cause) {
-        // FLOW-337 A1: an unreviewed version goes to its review first.
+        // An unreviewed version goes to its review first.
         if (cause instanceof ApiRequestError && cause.code === "MAPPING_REQUIRED") setOpen("review");
         setError((cause as Error).message);
       }
@@ -141,7 +141,7 @@ export function useProposalMore() {
   };
 }
 
-// Record addendum sent (FLOW-126): the changes it covers and when it went out.
+// Record addendum sent: the changes it covers and when it went out.
 function AddendumForm({ eventId, versionId, changes, onClose, onSaved }: {
   eventId: string;
   versionId: string;

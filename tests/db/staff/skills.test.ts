@@ -24,7 +24,7 @@ import {
   updateSkill,
 } from "../../../worker/records/staff/skills";
 
-// Staff skills (FLOW-805/806) against the real database: who may change them,
+// Staff skills against the real database: who may change them,
 // the archive rule, bulk add and remove, new skills typed on a staff page,
 // and positions' suggested skills. Invented people only.
 
@@ -83,7 +83,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("the skill list (FLOW-805)", () => {
+describe("the skill list", () => {
   it("is seeded in categories, in order", async () => {
     const catalog = await getSkillCatalog(db);
     expect(catalog.categories.filter((category) => !category.archived).map((category) => category.name))
@@ -107,8 +107,8 @@ describe("the skill list (FLOW-805)", () => {
   });
 });
 
-describe("people's skills (FLOW-805)", () => {
-  it("an Admin adds Bartending to Jamie; the directory shows it (AC1)", async () => {
+describe("people's skills", () => {
+  it("an Admin adds Bartending to Jamie; the directory shows it", async () => {
     const bartending = await skillId("Bartending");
     const saved = await setStaffSkills(db, admin, jamie.userId, { skills: [{ skillId: bartending, note: "Certified until 2027-06" }] });
     expect(saved).toMatchObject([{ name: "Bartending", category: "Bar", note: "Certified until 2027-06", archived: false }]);
@@ -121,7 +121,7 @@ describe("people's skills (FLOW-805)", () => {
     expect(audit).toHaveLength(1);
   });
 
-  it("nobody else changes skills, their own neither (AC3, Q18), unless an Admin gives their role Write", async () => {
+  it("nobody else changes skills, their own neither, unless an Admin gives their role Write", async () => {
     const stocking = await skillId("Stocking");
     await expect(setStaffSkills(db, jamie, jamie.userId, { skills: [{ skillId: stocking, note: "" }] })).rejects.toMatchObject({ status: 403 });
     await expect(bulkStaffSkill(db, jamie, { action: "add", skillId: stocking, userIds: [robin.userId] })).rejects.toMatchObject({ status: 403 });
@@ -134,7 +134,7 @@ describe("people's skills (FLOW-805)", () => {
     await expect(setSkillArchived(db, jamie, stocking, true)).rejects.toMatchObject({ status: 403 });
   });
 
-  it("adds Stocking to three people at once and removes it again (AC2)", async () => {
+  it("adds Stocking to three people at once and removes it again", async () => {
     const stocking = await skillId("Stocking");
     await setStaffSkills(db, admin, robin.userId, { skills: [{ skillId: stocking, note: "Since May" }] });
     const added = await bulkStaffSkill(db, admin, { action: "add", skillId: stocking, userIds: [jamie.userId, robin.userId, casey.userId] });
@@ -148,7 +148,7 @@ describe("people's skills (FLOW-805)", () => {
     expect(await namesOf(robin.userId)).toEqual(["Stocking"]);
   });
 
-  it("an archived skill stays, greyed, on people who have it and can't be added to more (AC4)", async () => {
+  it("an archived skill stays, greyed, on people who have it and can't be added to more", async () => {
     const grill = await skillId("Grill");
     await setStaffSkills(db, admin, casey.userId, { skills: [{ skillId: grill, note: "" }] });
     await setSkillArchived(db, admin, grill, true);
@@ -162,7 +162,7 @@ describe("people's skills (FLOW-805)", () => {
     await expect(bulkStaffSkill(db, admin, { action: "add", skillId: grill, userIds: [jamie.userId] })).rejects.toMatchObject({ status: 400 });
   });
 
-  it("an Admin typing Ice carving in Kitchen adds it to the list and to the person (AC5)", async () => {
+  it("an Admin typing Ice carving in Kitchen adds it to the list and to the person", async () => {
     const kitchen = await categoryId("Kitchen");
     const carving = await addSkill(db, admin, { name: "Ice carving", categoryId: kitchen });
     await setStaffSkills(db, admin, casey.userId, { skills: [{ skillId: carving.id, note: "" }] });
@@ -174,7 +174,7 @@ describe("people's skills (FLOW-805)", () => {
   });
 });
 
-describe("staffing (FLOW-806)", () => {
+describe("staffing", () => {
   it("gives the sheet's people their skill ids and positions their suggested skills", async () => {
     const bartending = await skillId("Bartending");
     await setStaffSkills(db, admin, jamie.userId, { skills: [{ skillId: bartending, note: "" }] });

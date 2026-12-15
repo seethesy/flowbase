@@ -22,10 +22,10 @@ import { emitDomainEvent, runDueJobs, type JobRegistry } from "../../../worker/j
 import { EMAIL_JOB, deliver } from "../../../worker/notifications/fanout";
 import type { EmailMessage, EmailProvider } from "../../../worker/notifications/email";
 
-// Notifications (FLOW-43) through the real jobs system and database: fan-out
+// Notifications through the real jobs system and database: fan-out
 // from domain events, one notification per recipient even when a job is
-// retried (AC1), per-type email preferences (AC2), and email failures retried
-// and logged by the jobs system (AC3).
+// retried, per-type email preferences, and email failures retried
+// and logged by the jobs system.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -164,8 +164,8 @@ describe("fan-out", () => {
     });
     expect(await notificationsOf("drew")).toHaveLength(1);
     expect(await notificationsOf("manager")).toEqual([]);
-    // Reassigning tells the person added and the person taken off (FLOW-60
-    // AC3), and nobody who stayed.
+    // Reassigning tells the person added and the person taken off,
+    // and nobody who stayed.
     await manager.send<Task>("PATCH", `/api/tasks/${task.id}`, {
       assigneeIds: [people.casey, people.sam],
     });
@@ -213,7 +213,7 @@ describe("fan-out", () => {
     expect(due[0]).toMatchObject({ title: "Task overdue: Confirm rentals", link: `/tasks/${task.id}` });
   });
 
-  it("tells a person about their shifts once their roles have been quiet for 10 minutes, once (FLOW-665)", async () => {
+  it("tells a person about their shifts once their roles have been quiet for 10 minutes, once", async () => {
     // The cron's notice sweep, 11 minutes from now.
     const sweep = () => sendScheduleNotices(db, new Date(Date.now() + 11 * 60_000));
     const juniper = await sam.send<Client>("POST", "/api/clients", {
@@ -304,7 +304,7 @@ describe("fan-out", () => {
   });
 
   it("notifies only the newly assigned salesperson about a lead", async () => {
-    // A lead is an Events record at Inquiry (FLOW-375).
+    // A lead is an Events record at Inquiry.
     const [lead] = await db.insert(schema.events).values({
       title: "Juniper inquiry", startsAt: new Date("2026-12-05T17:00:00Z"), dateTbd: true,
       channel: "manual", source: "Manual", contactName: "Juniper inquiry",
@@ -316,7 +316,7 @@ describe("fan-out", () => {
     await drain();
     expect(await notificationsOf("sam")).toMatchObject([{
       type: "lead_assigned", title: "Lead assigned: Juniper inquiry",
-      // FLOW-386: every record opens the Event page.
+      // Every record opens the Event page.
       link: `/events/${lead.id}`,
     }]);
     await admin.send("POST", `/api/leads/${lead.id}/assign`, {
@@ -367,7 +367,7 @@ describe("fan-out", () => {
   });
 });
 
-describe("AC1: exactly one notification per recipient", () => {
+describe("exactly one notification per recipient", () => {
   it("creates nothing more when the event's job runs again", async () => {
     await newTask({ title: "Steam linens", assigneeIds: [people.casey, people.drew] });
     const [event] = await db
@@ -396,7 +396,7 @@ describe("AC1: exactly one notification per recipient", () => {
     await manager.send<Task>("PATCH", `/api/tasks/${task.id}`, { assigneeIds: [] });
     await manager.send<Task>("PATCH", `/api/tasks/${task.id}`, { assigneeIds: [people.casey] });
     await drain();
-    // Assigned, taken off (FLOW-60 AC3), assigned again.
+    // Assigned, taken off, assigned again.
     expect((await notificationsOf("casey")).map((n) => n.title).sort()).toEqual([
       "Task assigned: Polish glasses",
       "Task assigned: Polish glasses",
@@ -405,7 +405,7 @@ describe("AC1: exactly one notification per recipient", () => {
   });
 });
 
-describe("AC2: email preferences", () => {
+describe("email preferences", () => {
   it("stops emails for a type turned off, while the in-app notification still appears", async () => {
     const off = await casey.send<NotificationPreference[]>("PUT", "/api/notifications/preferences", {
       email: { task_assigned: false },
@@ -463,7 +463,7 @@ describe("AC2: email preferences", () => {
   });
 });
 
-describe("AC3: email failures", () => {
+describe("email failures", () => {
   it("retries a failed send through the jobs system, logs it, and sends once it works", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -558,7 +558,7 @@ describe("SMS stub routing", () => {
       value: { urgentNotificationTypes: ["task_assigned"], monthlySmsCap: 10 } });
     await db.update(schema.users).set({ smsConsentAt: new Date() })
       .where(eq(schema.users.id, people.casey));
-    // SMS is opt-in per type (FLOW-249).
+    // SMS is opt-in per type.
     await casey.send("PUT", "/api/notifications/preferences", { sms: { task_assigned: true } });
     await send("urgent-1", "task_assigned", people.casey);
     await send("ordinary-1", "collector_failure", people.casey);

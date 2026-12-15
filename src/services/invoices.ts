@@ -4,7 +4,7 @@ import { at, request, requestPage } from "./core";
 export const invoicesApi = {
   list: (eventId?: string) => request(invoiceSchema.array(), `/api/invoices${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ""}`),
   get: (id: string) => request(invoiceSchema, at("invoices", id)),
-  // FLOW-610: the invoice's own history (made, each edit).
+  // The invoice's own history (made, each edit).
   history: (id: string) => requestPage(historyEntrySchema, `${at("invoices", id)}/history`),
   save: (id: string, content: InvoiceContent, updatedAt: string) => request(invoiceSchema, at("invoices", id), "PUT", { content, updatedAt }),
 };

@@ -6,12 +6,12 @@ import { PhoneRow, SheetActions } from "../../src/features/sales/structured-edit
 import { blankCustomSection, proposalChips } from "../../src/features/sales/structured-editor/structured-editor";
 import { beoChips } from "../../src/features/beo/structured-beo-editor";
 
-// FLOW-846, FLOW-847: the structured proposal and BEO editors on a phone. The
+// The structured proposal and BEO editors on a phone. The
 // section chips follow the template's order; a row's sheet rises from the
 // bottom with a grip and its buttons; a row has "⋯" only while it can be
 // edited. Synthetic names only.
 
-describe("the phone's section chips (FLOW-846)", () => {
+describe("the phone's section chips", () => {
   it("are Details, Team, Catering, Drinks, Staffing, Rentals, then each custom section by its name", () => {
     const extras = { ...blankCustomSection(), id: "extras", title: "Synthetic extras" };
     const untitled = { ...blankCustomSection(), id: "blank", title: "" };
@@ -26,7 +26,7 @@ describe("the phone's section chips (FLOW-846)", () => {
   });
 });
 
-describe("the BEO's section chips on a phone (FLOW-847)", () => {
+describe("the BEO's section chips on a phone", () => {
   it("are Summary, Menu, Drinks, Staff, Setup, Timeline, Photos, then each custom section by its name", () => {
     const parking = { ...blankCustomSection(), id: "parking", title: "Synthetic parking note" };
     const chips = beoChips(baseBeoContent().blocks, [parking]);
@@ -40,7 +40,7 @@ describe("the BEO's section chips on a phone (FLOW-847)", () => {
   });
 });
 
-describe("a row's sheet on a phone (FLOW-846)", () => {
+describe("a row's sheet on a phone", () => {
   it("rises from the bottom with a grip in place of ✕, and Esc closes it", () => {
     const onClose = vi.fn();
     render(<DetailDrawer open sheet="bottom" onClose={onClose} title="Synthetic sliders" footer={<button type="button">Done</button>}>{null}</DetailDrawer>);

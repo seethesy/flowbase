@@ -42,14 +42,14 @@ beforeEach(async () => {
     await db.insert(s.proposalVersionMappings).values({ versionId: ids.versions[i], data });
     await db.insert(s.paymentScheduleItems).values({ eventId: ids.events[i], kind: "balance", amountCents: totalCents, dueDate: "2026-12-20" });
     await db.insert(s.payments).values({ eventId: ids.events[i], method: "cash", amountCents: 20_000, receivedOn: "2026-11-10" });
-    // The lead is the event's own record (FLOW-375): its source is on it.
+    // The lead is the event's own record: its source is on it.
     await db.update(s.events).set({ contactName: `Lead ${i}`, channel: "manual", source: i === 1 ? "Bark" : "Referral" })
       .where(eq(s.events.id, ids.events[i]));
   }
 });
 afterAll(async () => { await db.execute(sql`truncate table sales_views`); await client.end(); });
 
-describe("sales dataset (FLOW-117/118/121)", () => {
+describe("sales dataset", () => {
   it("updates the proposal stage and scopes a salesperson's rows", async () => {
     const before = salesDataSchema.parse(await (await call(admin.id, "admin", "/api/sales")).json());
     expect(before.rows.find((row) => row.id === ids.proposals[0])?.stage).toBe("closed");

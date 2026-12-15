@@ -11,7 +11,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
 import { CONTENT_REVIEW_ITEMS, eventAlbumId, type ContentAlbum, type ContentItem, type ContentReview } from "../../../shared/content";
 
-// The content library (FLOW-788) against the real schema and routes: albums,
+// The content library against the real schema and routes: albums,
 // uploads with originals and videos, the status, access per role, size limits.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -51,7 +51,7 @@ const ownIds = Object.values(ids);
 const ownList = sql.raw(`(${ownIds.map((id) => `'${id}'`).join(", ")})`);
 const clearOwn = () => db.execute(sql`delete from attachments where created_by in ${ownList}`);
 // The synthetic events, with the shift and slot a test adds and the
-// salespeople list FLOW-793's trigger fills in (none of them cascades).
+// salespeople list its trigger fills in (none of them cascades).
 const clearEvents = async () => {
   await db.execute(sql`delete from event_salespeople where event_id in (select id from events where title like 'Synthetic content event%')`);
   await db.execute(sql`delete from event_staff_slots where shift_id in
@@ -69,10 +69,10 @@ beforeAll(async () => {
   await db
     .insert(schema.users)
     .values([
-      { id: ids.admin, email: "admin@flow-788.example", name: "Synthetic Admin", role: "admin", mobile: "2025557881", status: "active" as const },
-      { id: ids.sam, email: "sam@flow-788.example", name: "Synthetic Sam", role: "salesperson", mobile: "2025557882", status: "active" as const },
-      { id: ids.stan, email: "stan@flow-788.example", name: "Synthetic Stan", role: "staff", mobile: "2025557883", status: "active" as const },
-      { id: ids.mia, email: "mia@flow-788.example", name: "Synthetic Mia", role: "marketing", mobile: "2025557884", status: "active" as const },
+      { id: ids.admin, email: "admin@content-library.example", name: "Synthetic Admin", role: "admin", mobile: "2025557881", status: "active" as const },
+      { id: ids.sam, email: "sam@content-library.example", name: "Synthetic Sam", role: "salesperson", mobile: "2025557882", status: "active" as const },
+      { id: ids.stan, email: "stan@content-library.example", name: "Synthetic Stan", role: "staff", mobile: "2025557883", status: "active" as const },
+      { id: ids.mia, email: "mia@content-library.example", name: "Synthetic Mia", role: "marketing", mobile: "2025557884", status: "active" as const },
     ])
     .onConflictDoNothing();
 });
@@ -137,7 +137,7 @@ const items = async (caller: Caller, album: string, status?: string) => {
   return (await response.json()) as ContentItem[];
 };
 
-it("lets staff upload to an event album and download the original (AC1), but not set the status (AC2)", async () => {
+it("lets staff upload to an event album and download the original, but not set the status", async () => {
   // Staff upload to General and to an event they can open; event B is not theirs.
   const general = await upload(stan, "general");
   expect(typeof general).toBe("string");
@@ -155,7 +155,7 @@ it("lets staff upload to an event album and download the original (AC1), but not
   expect(listed[0].urls?.original).toMatch(/response-content-disposition=inline/);
   expect(listed[0].urls?.thumb).toMatch(/thumb\.jpg/);
 
-  // AC2: staff can't set the status; marketing.write can, for several at once.
+  // Staff can't set the status; marketing.write can, for several at once.
   expect((await stan("POST", "/api/content/status", { ids: [general, onEvent], status: "ready_to_post" })).status).toBe(403);
   const marked = await mia("POST", "/api/content/status", { ids: [general, onEvent], status: "ready_to_post" });
   expect(marked.status).toBe(200);
@@ -169,7 +169,7 @@ it("lets staff upload to an event album and download the original (AC1), but not
   expect((await items(admin, "general"))[0].status).toBe("ready_to_post");
 });
 
-it("sets approved photos to Ready to post (AC3: migration 0187) and leaves the rest New", async () => {
+it("sets approved photos to Ready to post (migration 0187) and leaves the rest New", async () => {
   const approved = await upload(admin, "general");
   const plain = await upload(admin, "general");
   await db.execute(sql`update attachments set approved_for_marketing = true where document_id = ${approved}`);
@@ -179,7 +179,7 @@ it("sets approved photos to Ready to post (AC3: migration 0187) and leaves the r
   expect(listed.find((item) => item.id === plain)?.status).toBe("new");
 });
 
-it("lists General first with event albums newest first and the folders after; General can't be deleted (AC4)", async () => {
+it("lists General first with event albums newest first and the folders after; General can't be deleted", async () => {
   const [folder] = await db.insert(schema.photoFolders).values({ name: "Synthetic content folder" }).returning();
   await upload(admin, "general");
   await upload(admin, eventAlbumId(eventA));
@@ -204,7 +204,7 @@ it("lists General first with event albums newest first and the folders after; Ge
   expect(video.urls?.original).toMatch(/original\.mp4/);
 });
 
-it("accepts a 150 MB video and refuses a 250 MB file or an unsupported type (AC5)", async () => {
+it("accepts a 150 MB video and refuses a 250 MB file or an unsupported type", async () => {
   expect(typeof (await upload(stan, "general", { type: "video/quicktime", size: 150 * MB, name: "clip.mov" }))).toBe("string");
   expect(await upload(stan, "general", { type: "video/mp4", size: 250 * MB })).toBe(400);
   expect(await upload(stan, "general", { type: "application/pdf", size: MB, name: "notes.pdf" })).toBe(400);
@@ -250,7 +250,7 @@ it("moves items between albums and deletes with marketing.write only", async () 
   expect(documents.map((document) => document.id)).toContain(id);
 });
 
-it("counts the New items and lists the newest few for Marketing › Overview's Content to review (FLOW-851)", async () => {
+it("counts the New items and lists the newest few for Marketing › Overview's Content to review", async () => {
   const review = async () => {
     const response = await stan("GET", "/api/content/review");
     expect(response.status).toBe(200);

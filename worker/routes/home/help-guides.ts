@@ -12,8 +12,8 @@ import {
   updateGuide,
 } from "../../records/home/help-guides";
 
-// Help guides (FLOW-800): everyone signed in reads the guides they may see;
-// only Admins (help.manage, Q15) create, edit, reorder, publish and delete.
+// Help guides: everyone signed in reads the guides they may see;
+// only Admins (help.manage) create, edit, reorder, publish and delete.
 export function helpGuideRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);

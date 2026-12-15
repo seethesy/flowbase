@@ -3,14 +3,14 @@ import { afterResponseDb, type AppEnv, type RunWithDb } from "./hono";
 import type { Publish } from "./realtime";
 import { syncBeo } from "./records/beo/beo";
 
-// FLOW-144: after any successful write under /api/events/<id> (the event itself,
+// After any successful write under /api/events/<id> (the event itself,
 // its kitchen menu, roster, timeline or pull list), compares the event's BEO with
 // its last snapshot, so every edit made after approval is logged and told to the
 // staff. The BEO's own routes check themselves. A failed check is logged and
 // never fails the edit that was already saved: the next check compares against
 // the same snapshot, so nothing is lost. Events without a BEO cost one query.
 //
-// FLOW-670: the check runs after the response (it assembles the whole BEO, which
+// The check runs after the response (it assembles the whole BEO, which
 // a pull list check shouldn't wait for). When it records a change, a second
 // "changed" ping tells open BEO screens to show it.
 const eventPath = /^\/api\/events\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\/(.*))?$/i;

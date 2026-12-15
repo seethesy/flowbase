@@ -3,7 +3,7 @@ import { copyKeySchema } from "./copy";
 import type { StoredLayoutDoc } from "./layout";
 import { liveEditRenames, resolveBlockId, resolveCopyKey, type LiveEditRenames } from "./live-edit-renames";
 
-// Saved edits that no longer match a screen (FLOW-277): wording rows whose key
+// Saved edits that no longer match a screen: wording rows whose key
 // no screen renders, and layout blocks or field cards whose id the page no
 // longer has. The Admin sees them in edit mode and deletes or moves each one.
 
@@ -13,7 +13,7 @@ export type LiveEditManifest = {
   copyPrefixes: string[];
   layout: Record<string, { blocks: string[]; fieldCards: string[] }>;
   tables: string[];
-  // Every sidebar heading and tab key (FLOW-284).
+  // Every sidebar heading and tab key.
   nav?: string[];
 };
 // The manifest itself (shared/generated/live-edit-keys.json) is read by the

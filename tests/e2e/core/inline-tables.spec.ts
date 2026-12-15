@@ -15,7 +15,7 @@ async function saveInline(page: Page, path: string, method = "PUT") {
   expect((await saved).ok()).toBeTruthy();
 }
 
-// The cell under a column header in the row whose name matches (FLOW-275).
+// The cell under a column header in the row whose name matches.
 async function cellOf(page: Page, row: RegExp, header: string) {
   await expect(page.getByRole("row", { name: row })).toBeVisible();
   const headers = (await page.locator("thead th").allTextContents())
@@ -34,7 +34,7 @@ async function pickInline(page: Page, trigger: Locator, option: string, path: st
   expect((await saved).ok()).toBeTruthy();
 }
 
-test("client table saves an inline field; the name opens the client (FLOW-369)", async ({ page }) => {
+test("client table saves an inline field; the name opens the client", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/sales/network");
   const row = page.getByRole("row", { name: /Juniper & Co\./ });
@@ -49,7 +49,7 @@ test("client table saves an inline field; the name opens the client (FLOW-369)",
   await expect(page.getByRole("heading", { name: "Juniper & Co.", level: 1 })).toBeVisible();
 });
 
-test("event table saves an inline field on the client page (FLOW-373: the calendar's table is read-only)", async ({ page }) => {
+test("event table saves an inline field on the client page (the calendar's table is read-only)", async ({ page }) => {
   const event = { ...fallGala(), date: utcToBusinessTime(new Date()).date };
   await seedRecords({ clients: [juniper()], events: [event] });
   await page.goto(`/#/clients/${juniper().id}`);
@@ -70,7 +70,7 @@ test("venue table saves an inline address", async ({ page }) => {
   await expect(page).toHaveURL(/#\/venues\/[^/]+$/);
   await page.goto("/#/sales/network?view=venues");
   const row = page.getByRole("row", { name: /Synthetic venue/ });
-  // FLOW-369: no Open column, so Address is the second cell.
+  // No Open column, so Address is the second cell.
   await row.getByRole("cell").nth(1).getByRole("button").click();
   await page.locator("tbody tr input.table-edit-input").fill("100 Test Lane");
   await saveInline(page, "/api/venues/");
@@ -91,7 +91,7 @@ test("Inventory, Ingredient and Bar tables save inline item names", async ({ pag
   ]) {
     await page.goto(`/#${path}`);
     const row = page.getByRole("row", { name: new RegExp(before) });
-    // Master Inventory now also offers the base Item as a column (FLOW-485).
+    // Master Inventory now also offers the base Item as a column.
     // Edit the first, display-name column when both carry the same text.
     await row.getByRole("button", { name: before }).first().click();
     await page.locator("tbody tr input.table-edit-input").fill(after);
@@ -101,8 +101,8 @@ test("Inventory, Ingredient and Bar tables save inline item names", async ({ pag
   }
 });
 
-// FLOW-441: the task lists show the title as a link to the task; it is renamed
-// only on the Task details page. Other inline edits stay (AC3).
+// The task lists show the title as a link to the task; it is renamed
+// only on the Task details page. Other inline edits stay.
 test("task list opens the task from its title, which is renamed on the Task details page", async ({ page }) => {
   await page.goto("/#/tasks/all");
   await page.getByRole("button", { name: "New task" }).click();
@@ -111,12 +111,12 @@ test("task list opens the task from its title, which is renamed on the Task deta
   await drawer.getByRole("button", { name: "Add task" }).click();
   const row = page.getByRole("region", { name: "Tasks" }).getByRole("row", { name: /Pack crates/ });
   await expect(row.getByRole("button", { name: "Rename Pack crates" })).toHaveCount(0);
-  // AC1: the title opens the Task details page; no input appears.
+  // The title opens the Task details page; no input appears.
   await row.getByRole("link", { name: "Pack crates" }).click();
   await expect(page).toHaveURL(/#\/tasks\/[0-9a-f-]{36}$/);
   await expect(page.locator("tbody tr input.table-edit-input")).toHaveCount(0);
-  // AC2: rename it on the Task details page (the Details card's Edit since
-  // FLOW-609); the list shows the new title.
+  // Rename it on the Task details page (the Details card's
+  // Edit); the list shows the new title.
   const details = page.locator('[data-block-id="details"]');
   await details.getByRole("button", { name: "Edit", exact: true }).click();
   await details.getByRole("textbox", { name: "Task title", exact: true }).fill("Pack checked crates");
@@ -146,7 +146,7 @@ test("SOP library saves an inline title", async ({ page }) => {
   await expect(page.getByRole("row", { name: /Set up guest tables/ })).toBeVisible();
 });
 
-// FLOW-369: the vendor's name opens it (renamed on its page); no Open column.
+// The vendor's name opens it (renamed on its page); no Open column.
 test("vendor table opens a vendor from its name", async ({ page }) => {
   await page.goto("/#/vendors");
   await page.getByRole("button", { name: "New vendor", exact: true }).click();
@@ -177,7 +177,7 @@ test("recipe table saves an inline dish name", async ({ page }) => {
   await expect(page.getByRole("row", { name: /Synthetic entrée/ })).toBeVisible();
 });
 
-// FLOW-275: the remaining stored fields on Inventory, Ingredients and Bar.
+// The remaining stored fields on Inventory, Ingredients and Bar.
 test("Inventory, Ingredient and Bar tables save the remaining item fields inline", async ({ page }) => {
   await seedInventory({ items: [
     chairs(), consumable("Synthetic herb"),
@@ -215,7 +215,7 @@ test("All tasks saves a task's priority and position in place", async ({ page })
   await drawer.getByLabel("Title").fill("Stack chairs");
   await drawer.getByRole("button", { name: "Add task" }).click();
   await expect(drawer).toHaveCount(0);
-  // All tasks is the task table (FLOW-345): Priority and Position edit in place.
+  // All tasks is the task table: Priority and Position edit in place.
   await pickInline(page, (await cellOf(page, /Stack chairs/, "Priority")).getByRole("button"), "High", "/api/tasks/");
   const saved = page.waitForResponse((response) =>
     response.url().includes("/api/tasks/") && response.request().method() === "PATCH",
@@ -235,7 +235,7 @@ test("the Sales tracker renames a proposal in place and the name persists", asyn
   await browserDb(async (db) => {
     await db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", notes: "Keep these notes" });
   });
-  // The Sales tracker is under Sales › Analytics (FLOW-340).
+  // The Sales tracker is under Sales › Analytics.
   await page.goto("/#/sales/analytics");
   const row = page.getByRole("row", { name: /Gala proposal/ });
   await row.getByTitle("Proposal title").click();
@@ -248,11 +248,11 @@ test("the Sales tracker renames a proposal in place and the name persists", asyn
     (await db.select({ notes: proposals.notes }).from(proposals))[0]?.notes)).toBe("Keep these notes");
 });
 
-// FLOW-275: how an ingredient is bought, saved inline and still there after a reload.
+// How an ingredient is bought, saved inline and still there after a reload.
 test("Ingredients save how an item is bought inline", async ({ page }) => {
   await seedInventory({ items: [consumable("Synthetic thyme", { details: { purchaseUnit: "each", packCount: null } })] });
   await page.goto("/#/kitchen/ingredients");
-  // FLOW-728: Pack count starts hidden; Columns shows it.
+  // Pack count starts hidden; Columns shows it.
   await startEditing(page);
   await (await tableSettings(page)).getByRole("checkbox", { name: "Show Pack count", exact: true }).click();
   await saveAndExit(page);
@@ -269,7 +269,7 @@ test("Ingredients save how an item is bought inline", async ({ page }) => {
 test("event table changes an event's status with the pill dropdown", async ({ page }) => {
   const event = { ...fallGala(), date: utcToBusinessTime(new Date()).date };
   await seedRecords({ clients: [juniper()], events: [event] });
-  // A client's Events card (the calendar's table is read-only, FLOW-373).
+  // A client's Events card (the calendar's table is read-only).
   await page.goto(`/#/clients/${juniper().id}`);
   await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Negotiation", `/api/events/${event.id}/status`, "POST");
   await page.reload();
@@ -279,14 +279,14 @@ test("event table changes an event's status with the pill dropdown", async ({ pa
 test("an event's Tasks section changes a task's status in place", async ({ page }) => {
   const event = { ...fallGala(), date: "2026-09-17", startTime: "18:00" };
   await seedRecords({ clients: [juniper()], events: [event] });
-  // FLOW-601: the event's Tasks card is on Operations.
+  // The event's Tasks card is on Operations.
   await page.goto(`/#/events/${event.id}/operations`);
   await page.getByRole("button", { name: "Add task", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Fold napkins");
   await drawer.getByRole("button", { name: "Add task" }).click();
   await expect(drawer).toHaveCount(0);
-  // FLOW-719: the Tasks card is the shared task table.
+  // The Tasks card is the shared task table.
   const tasks = page.getByRole("region", { name: "Event tasks" });
   const status = async () => {
     await expect(tasks.getByRole("row", { name: /Fold napkins/ })).toBeVisible();
@@ -300,7 +300,7 @@ test("an event's Tasks section changes a task's status in place", async ({ page 
 
 test("Documents table saves an inline name after reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
-  // Every stored document carries its document id (FLOW-263; migration 0066).
+  // Every stored document carries its document id (migration 0066).
   const documentId = randomUUID();
   const [document] = await browserDb((db) => db.insert(attachments).values({
     id: documentId, documentId, recordType: "client", recordId: juniper().id, fileName: "synthetic-menu.pdf",

@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from "react";
 
-// A table row that opens its record on click (FLOW-296). The controls inside a
+// A table row that opens its record on click. The controls inside a
 // row (status pills, owner pickers, inline editors, links, buttons) keep their
 // clicks, pointer-downs and Enter/Space to themselves, so changing a value never
 // opens the record. A dropdown's menu renders in a portal outside the row, but

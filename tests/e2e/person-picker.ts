@@ -1,6 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
-// FLOW-774: the staffing sheet's (and the event card's) person picker. Opens
+// The staffing sheet's (and the event card's) person picker. Opens
 // the picker from its Person box, types into its search and presses Enter:
 // the first match is picked, or the text is kept as typed when it names nobody.
 export async function pickPerson(box: Locator, text: string) {

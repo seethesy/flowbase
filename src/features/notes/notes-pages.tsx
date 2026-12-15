@@ -15,9 +15,9 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { usePermissions } from "../../app/permissions";
 import { TabNotes } from "../home/tab-notes";
 
-// Notes (FLOW-355/356): the Notes tab on Staffing, Marketing and Documents
+// Notes: the Notes tab on Staffing, Marketing and Documents
 // (the same list of every notes doc, pinned first; Marketing's with its tabs'
-// notes above, FLOW-853), a doc's full page, and the pages that carry the
+// notes above), a doc's full page, and the pages that carry the
 // pinned Notes card.
 
 const UNDO_MS = 10_000;
@@ -29,10 +29,10 @@ const headingNames: Record<NotesHeading, ReactNode> = {
 };
 
 // Every notes screen reads the same data, so a change on one tab shows on the
-// others (FLOW-356 AC2).
+// others.
 const refreshNotes = () => queryClient.invalidateQueries({ queryKey: ["notes"] });
 
-// The pinned doc as a page block (FLOW-355 AC4).
+// The pinned doc as a page block.
 export function PinnedNoteBlock() {
   return (
     <Section title={<T id="notes.pinned-card.title">Notes</T>}>
@@ -78,7 +78,7 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
       </div>
       {renaming === null && (
         <div className="notes-list__actions">
-          {/* FLOW-812: everyone who reads a note sees its History. */}
+          {/* everyone who reads a note sees its History. */}
           <VersionHistoryButton title={note.title} canRestore={note.canEdit}
             source={noteHistorySource(note.id, () => note, () => undefined, () => void refreshNotes())} />
           {note.canEdit && <>
@@ -103,7 +103,7 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
   );
 }
 
-// The Notes tab (FLOW-356): the same list on all three headings.
+// The Notes tab: the same list on all three headings.
 export function NotesListPage({ heading }: { heading: NotesHeading }) {
   const { can } = usePermissions();
   const notes = useResource(["notes", "list"], notesApi.list);
@@ -136,7 +136,7 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
         title={<T id="notes.list.title">Notes</T>}
         subtitle={<T id="notes.list.subtitle">Every notes doc. The pinned one shows in the Notes cards.</T>}
       />
-      {/* One layout for the three tabs: they show the same list. FLOW-853:
+      {/* One layout for the three tabs: they show the same list.
           Marketing's adds its tabs' notes above it. */}
       <PageGrid pageKey="notes.list">
         {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab notes" h={12}><TabNotes /></Block>}
@@ -185,14 +185,14 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
   );
 }
 
-// A doc's full page (FLOW-355), with the same permissions as on its page.
-// FLOW-607: Option A with no glance (a note has no key facts): the Note in the
+// A doc's full page, with the same permissions as on its page.
+// Option A with no glance (a note has no key facts): the Note in the
 // wide column, Linked records and History in the rail.
 export function NoteDocPage() {
   const { id = "" } = useParams();
   const note = useResource(["notes", "doc", id], () => notesApi.get(id));
   const doc = note.data;
-  // FLOW-812: a restore from the History card puts the note back to that
+  // A restore from the History card puts the note back to that
   // version: the editor starts again from it.
   const [restored, setRestored] = useState(0);
   const latest = useRef(doc);
@@ -222,7 +222,7 @@ export function NoteDocPage() {
         <Block id="history" name="History" h={12}>
           <Section title={<T id="notes.doc.history">History</T>}>
             {doc && <p><T id="notes.list.edited" values={{ name: doc.updatedBy ?? "—", when: formatBusinessDateTime(doc.updatedAt) }}>{"Last edited by {name}, {when}"}</T></p>}
-            {/* FLOW-812: every saved version, grouped by person and sitting. */}
+            {/* every saved version, grouped by person and sitting. */}
             {doc && <VersionHistoryList canRestore={doc.canEdit}
               source={noteHistorySource(doc.id, () => latest.current ?? doc, (saved) => {
                 note.replace(saved);

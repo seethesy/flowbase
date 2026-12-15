@@ -10,7 +10,7 @@ import type { Role } from "../../../shared/access";
 import type { Communication } from "../../../shared/communications";
 import { bodyText, fillText, missingFields, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
 
-// Email templates (FLOW-807) through the real API and database: the seeded
+// Email templates through the real API and database: the seeded
 // templates, who may change each audience, personal templates, filling from an
 // event and the communication log note.
 const url = process.env.DATABASE_URL;
@@ -129,7 +129,7 @@ describe("who may change templates", () => {
     await as("sam").update(made.id, { name: "Mine now", audience: "clients", subject: "", body }, 403);
   });
 
-  it("AC5: Staff can't edit templates", async () => {
+  it("Staff can't edit templates", async () => {
     const templates = await as("staff").list();
     // Staff read Marketing, so they see the Influencers templates only.
     expect(templates.map((one) => one.audience)).toEqual(["influencers", "influencers"]);
@@ -148,8 +148,8 @@ describe("who may change templates", () => {
   });
 });
 
-describe("personal templates for everyone who drafts (FLOW-818)", () => {
-  it("AC1: a Salesperson keeps a personal Clients template and sees it under My templates", async () => {
+describe("personal templates for everyone who drafts", () => {
+  it("a Salesperson keeps a personal Clients template and sees it under My templates", async () => {
     const mine = await as("sam").create({ name: "Sam's check-in", audience: "clients", subject: "Checking in", body, shared: false });
     expect(mine).toMatchObject({ group: "mine", canEdit: true, ownerId: people.sam, shared: false });
     // In the drafting card's list, with the company templates.
@@ -162,7 +162,7 @@ describe("personal templates for everyone who drafts (FLOW-818)", () => {
     expect((await as("sam").list()).map((one) => one.id)).not.toContain(mine.id);
   });
 
-  it("AC2: another salesperson doesn't see it, and the API answers 404", async () => {
+  it("another salesperson doesn't see it, and the API answers 404", async () => {
     await db.insert(schema.users).values({ id: otherSeller, email: "sid@templates.example", name: "Sid Seller", role: "salesperson", mobile: "", status: "active" });
     const mine = await as("sam").create({ name: "Sam's check-in", audience: "clients", subject: "", body, shared: false });
     const sid = asUser(otherSeller, "salesperson");
@@ -174,7 +174,7 @@ describe("personal templates for everyone who drafts (FLOW-818)", () => {
     await as("manager").update(mine.id, { name: "Taken", audience: "clients", subject: "", body, shared: false }, 404);
   });
 
-  it("AC3: a Salesperson can't edit a company template or make one, but can keep a copy", async () => {
+  it("a Salesperson can't edit a company template or make one, but can keep a copy", async () => {
     const [company] = (await as("sam").list("?audience=clients")).filter((one) => one.name === "Proposal sent");
     expect(company).toMatchObject({ group: "company", canEdit: false });
     await as("sam").update(company.id, { name: "Mine", audience: "clients", subject: "", body, shared: false }, 403);
@@ -187,7 +187,7 @@ describe("personal templates for everyone who drafts (FLOW-818)", () => {
     await as("sam").update(copy.id, { name: company.name, audience: "clients", subject: "", body, shared: true }, 403);
   });
 
-  it("AC4: the Admin's Make company template copies it for everyone, leaves the owner's, and is audited", async () => {
+  it("the Admin's Make company template copies it for everyone, leaves the owner's, and is audited", async () => {
     const mine = await as("sam").create({ name: "Sam's check-in", audience: "clients", subject: "Checking in", body, shared: false });
     const made = await as("admin").promote(mine.id);
     expect(made).toMatchObject({ name: "Sam's check-in", subject: "Checking in", shared: true, group: "company", canEdit: true });
@@ -221,7 +221,7 @@ describe("personal templates for everyone who drafts (FLOW-818)", () => {
 });
 
 describe("drafting from an event", () => {
-  it("AC1: fills the client's first name, the event date and the salesperson", async () => {
+  it("fills the client's first name, the event date and the salesperson", async () => {
     const fill = await as("sam").fill(eventId);
     expect(fill.to).toBe("olivia@reyes.example");
     expect(fill.values).toMatchObject({
@@ -235,7 +235,7 @@ describe("drafting from an event", () => {
     expect(fill.values.event_date).toMatch(/2027$/);
   });
 
-  it("FLOW-817 AC1: a Sales Manager's draft signs off as them; Salesperson fields stay the event's salesperson", async () => {
+  it("a Sales Manager's draft signs off as them; Salesperson fields stay the event's salesperson", async () => {
     const fill = await as("manager").fill(eventId);
     expect(fill.values).toMatchObject({
       your_name: "Mona Manager",
@@ -252,7 +252,7 @@ describe("drafting from an event", () => {
     expect(fillText("{{salesperson_name}}", fill.values)).toBe("Sam Seller");
   });
 
-  it("FLOW-817: an empty profile field leaves its Your field highlighted", async () => {
+  it("an empty profile field leaves its Your field highlighted", async () => {
     await db.update(schema.users).set({ mobile: "" }).where(sql`${schema.users.id} = ${people.manager}`);
     const fill = await as("manager").fill(eventId);
     expect(fill.values.your_phone).toBe("");

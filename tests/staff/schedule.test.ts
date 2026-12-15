@@ -13,11 +13,11 @@ import {
   type ShiftDetail,
 } from "../../shared/schedule";
 
-// Staffing › Schedule's pure rules: a new role's default time (FLOW-617 AC4),
-// the Person filter (AC5), a role's time window (FLOW-675) and the schedule notices' diff and
-// quiet period (FLOW-665).
+// Staffing › Schedule's pure rules: a new role's default time,
+// the Person filter, a role's time window and the schedule notices' diff and
+// quiet period.
 
-describe("defaultRoleTime (FLOW-617 AC4)", () => {
+describe("defaultRoleTime", () => {
   it("runs from the first phase's first time to the last phase's last time", () => {
     expect(defaultRoleTime(["7AM–10AM Early load-in", "10AM–2PM Set up", "2PM–3PM Breakdown"])).toBe("7AM–3PM");
   });
@@ -45,7 +45,7 @@ describe("defaultRoleTime (FLOW-617 AC4)", () => {
 const ian = { id: "11111111-1111-4111-8111-111111111111", name: "Ian Park" };
 const john = { id: "22222222-2222-4222-8222-222222222222", name: "John Lee" };
 
-describe("the Person filter (FLOW-617 AC3, AC5)", () => {
+describe("the Person filter", () => {
   it("counts a role a user fills for that user only", () => {
     expect(roleIsFor({ assigneeId: ian.id, personName: "" }, ian)).toBe(true);
     expect(roleIsFor({ assigneeId: ian.id, personName: "" }, john)).toBe(false);
@@ -65,7 +65,7 @@ describe("the Person filter (FLOW-617 AC3, AC5)", () => {
   });
 });
 
-describe("roleWindow (FLOW-675)", () => {
+describe("roleWindow", () => {
   it("reads the stretch of the day a role's typed time covers", () => {
     expect(roleWindow("3PM–12AM")).toEqual([15 * 60, 24 * 60]);
     expect(roleWindow("7AM–3PM")).toEqual([7 * 60, 15 * 60]);
@@ -79,7 +79,7 @@ describe("roleWindow (FLOW-675)", () => {
   });
 });
 
-describe("Schedule notices' diff (FLOW-665)", () => {
+describe("Schedule notices' diff", () => {
   const detail = (time: string): ShiftDetail => ({ date: "2026-12-12", position: "Server", time, eventTitle: "Fall gala" });
   it("is a new shift for the person assigned since", () => {
     expect(roleChanges(null, { userId: ian.id, detail: detail("4PM–11PM") }))
@@ -104,7 +104,7 @@ describe("Schedule notices' diff (FLOW-665)", () => {
   });
 });
 
-describe("Schedule notices' quiet period (FLOW-665 AC3, AC4)", () => {
+describe("Schedule notices' quiet period", () => {
   const detail = (time: string, position = "Server"): ShiftDetail => ({ date: "2026-12-12", position, time, eventTitle: "Fall gala" });
   const now = new Date("2026-12-07T12:00:00Z");
   const ago = (minutes: number) => new Date(now.getTime() - minutes * 60_000);
@@ -117,7 +117,7 @@ describe("Schedule notices' quiet period (FLOW-665 AC3, AC4)", () => {
     expect([...peopleToNotify(roles, now)]).toEqual([]);
     expect([...peopleToNotify(roles, ago(-7))]).toEqual([ian.id]);
   });
-  it("groups every change of one person into one notice once they're quiet (AC3)", () => {
+  it("groups every change of one person into one notice once they're quiet", () => {
     const roles = [
       { told: null, current: { userId: ian.id, detail: detail("4PM–11PM") }, changedAt: ago(12) },
       { told: null, current: { userId: ian.id, detail: detail("5PM", "Captain") }, changedAt: ago(11) },
@@ -125,7 +125,7 @@ describe("Schedule notices' quiet period (FLOW-665 AC3, AC4)", () => {
     expect([...peopleToNotify(roles, now)]).toEqual([ian.id]);
     expect(changesByPerson(roles).get(ian.id)).toHaveLength(2);
   });
-  it("finds nothing to tell when a change was undone (AC4)", () => {
+  it("finds nothing to tell when a change was undone", () => {
     expect([...peopleToNotify([{ told: null, current: null, changedAt: ago(20) }], now)]).toEqual([]);
     const same = { userId: ian.id, detail: detail("4PM") };
     expect([...peopleToNotify([{ told: same, current: same, changedAt: ago(20) }], now)]).toEqual([]);
@@ -139,7 +139,7 @@ describe("Schedule notices' quiet period (FLOW-665 AC3, AC4)", () => {
   });
 });
 
-describe("hasClockTime (FLOW-773)", () => {
+describe("hasClockTime", () => {
   it("finds a clock time, so the migration keeps it in Time and moves notes", () => {
     for (const time of ["4PM–8PM", "3:30 pm", "10a–2p", "10a", "4PM–8:30PM", "7–10"]) expect(hasClockTime(time), time).toBe(true);
     for (const note of ["float", "lead", "1 more bartender needed", "set 2 tables", ""]) expect(hasClockTime(note), note).toBe(false);

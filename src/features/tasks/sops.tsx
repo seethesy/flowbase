@@ -34,7 +34,7 @@ export function SopLibrary() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const filters = useFilterSet({ search: [search, setSearch, ""], category: [category, setCategory, ""] });
-  // FLOW-636: a search or category change keeps the rows on screen, dimmed.
+  // A search or category change keeps the rows on screen, dimmed.
   const sops = useResource(["sops", search, category], () => sopsApi.list(search, category), { keepPrevious: true });
   const deletable = useDeletable("sop", () => sops.reload());
   const edit = async (row: SopSummary, change: { title?: string; category?: string }) => {
@@ -43,7 +43,7 @@ export function SopLibrary() {
       category: change.category ?? current.category, content: current.content, version: current.version });
     sops.reload();
   };
-  // Staffing › SOPs (FLOW-270): Open, Title, Area, Owner, Updated, with inline
+  // Staffing › SOPs: Open, Title, Area, Owner, Updated, with inline
   // edits and delete. The Area is the SOP's category.
   const columns: ColumnDef<SopSummary, unknown>[] = [
     { accessorKey: "title", header: "Title", meta: { edit: "text", canEdit: () => can("sops.write"),
@@ -63,7 +63,7 @@ export function SopLibrary() {
     <PageGrid pageKey="sops.library">
     <Block id="procedures" name="Procedures" h={20}>
     <Section title={<T id="sops.sop-library.procedures">Procedures</T>}>
-      {/* FLOW-735: the pill filter bar, a Search pill and an Area pill (the
+      {/* the pill filter bar, a Search pill and an Area pill (the
           table calls the category Area). */}
       <FilterBar state={filters} actionsOf="sops.library" views={false}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sops.sop-library.search-sops" />

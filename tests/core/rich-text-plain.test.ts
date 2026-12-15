@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { isRichTextEmpty, paragraphsDoc, richTextExcerpt, richTextPlain, sameRichText } from "../../shared/rich-text-plain";
 import { eventFields } from "../../shared/fields/events";
 
-// FLOW-678: the event's notes are rich text. Imports write them as paragraphs,
+// The event's notes are rich text. Imports write them as paragraphs,
 // tables show a plain-text excerpt, and History compares them by content.
 it("writes imported text as one paragraph per line, and nothing for blank text", () => {
   expect(paragraphsDoc("")).toBeNull();

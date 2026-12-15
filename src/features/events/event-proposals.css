@@ -1,4 +1,4 @@
-/* The event's proposals (FLOW-122/123) on the event hub. */
+/* The event's proposals on the event hub. */
 .proposal-list,
 .proposal-versions,
 .proposal-history {
@@ -8,7 +8,7 @@
   display: grid;
   gap: 8px;
 }
-/* FLOW-598: a row wraps its pills, amount and actions onto a second line
+/* A row wraps its pills, amount and actions onto a second line
    rather than running past the card's edge. */
 .proposal-row {
   display: flex;
@@ -78,7 +78,7 @@
 .proposal-source-picker button { white-space: nowrap; }
 @media (max-width: 850px) { .proposal-review { grid-template-columns: 1fr; } .proposal-document { max-height: 45vh; } }
 
-/* FLOW-369: the whole row opens the proposal. */
+/* The whole row opens the proposal. */
 .proposal-row--openable { cursor: pointer; }
 .proposal-row-open { padding: 0; text-align: left; }
 

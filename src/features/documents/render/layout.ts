@@ -1,15 +1,15 @@
 import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, type DocBlock, type DocCell, type DocImage, type DocModel, type DocPage, type DocParagraph, type DocRule, type DocTable } from "../export/doc-model";
 
-// FLOW-516: page layout of a structured document. The model is laid out once
+// Page layout of a structured document. The model is laid out once
 // into pages of positioned text, boxes, lines and pictures; the PDF draws those
 // pages and the client preview shows the very same pages, so what the preview
-// shows is what the PDF contains (AC6). Pure: the same model and font metrics
+// shows is what the PDF contains. Pure: the same model and font metrics
 // give the same pages. Units are points, y grows downward from the page's top.
 
 export const LETTER = { width: 612, height: 792 } as const;
 
 export type FaceStyle = "regular" | "bold" | "italic" | "boldItalic";
-// FLOW-837: "fallback" is the one face for characters the body or heading
+// "fallback" is the one face for characters the body or heading
 // font lacks or draws poorly (FALLBACK_FONT, the same weight and style).
 export type FaceFamily = "body" | "heading" | "fallback";
 export type Face = `${FaceFamily}-${FaceStyle}`;
@@ -24,7 +24,7 @@ export type Metrics = {
   ascent: number;
   // The text as the font can draw it (characters it lacks replaced).
   clean?(text: string, face: Face): string;
-  // FLOW-837: whether a character prints in the fallback face instead.
+  // Whether a character prints in the fallback face instead.
   fallback?(char: string, face: Face): boolean;
 };
 
@@ -56,7 +56,7 @@ class Flow {
   readonly box: { left: number; right: number; top: number; bottom: number };
   private readonly strong: LineItem[] = [];
 
-  // headerOnce: only page 1 keeps room for the header (FLOW-683).
+  // headerOnce: only page 1 keeps room for the header.
   constructor(private readonly metrics: Metrics, private readonly settings: DocPage, private readonly headerHeight: number, private readonly headerOnce = false) {
     const { margins } = settings;
     this.box = {
@@ -217,7 +217,7 @@ class Flow {
     const before = spaceAbove(block);
     // A heading stays with the line after it: keep room for two lines.
     const keep = lines[0].height + (block.heading ? this.settings.fontSize * LINE * 2 : 0);
-    // FLOW-837: no line of a paragraph alone at the foot or the top of a page
+    // No line of a paragraph alone at the foot or the top of a page
     // (Word's widow and orphan control).
     const split = this.splitAt(block, lines, before);
     if (!this.atTop) {
@@ -282,7 +282,7 @@ class Flow {
     });
   }
 
-  // FLOW-837: a table that fits on a page is not split: it moves to the next
+  // A table that fits on a page is not split: it moves to the next
   // page whole. A longer one splits between rows, never leaves its heading
   // rows behind, repeats them at the top of each new page, and keeps its last
   // (total) row with at least one row above it.
@@ -347,7 +347,7 @@ class Flow {
     else this.paragraph(block);
   }
 
-  // --- FLOW-836/837/842: the body, with page breaks and blocks kept together
+  // --- The body, with page breaks and blocks kept together
 
   // A page break waits for something to follow it, and is skipped when the
   // page is still empty: no blank page between two breaks or at the end.
@@ -506,7 +506,7 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
   flow.flushStrong();
 
   // Header, watermark and page number on every page (the header on page 1
-  // only when the model says so, FLOW-683).
+  // only when the model says so).
   const width = LETTER.width - settings.margins.left - settings.margins.right;
   for (const page of flow.pages) {
     const extra: LayoutItem[] = [];

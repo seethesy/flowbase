@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LayoutDoc } from "../../shared/layout";
 import { copyRoleCardVisibility, roleKeyFromLabel } from "../../shared/role-manager";
 
-describe("role setup (FLOW-394)", () => {
+describe("role setup", () => {
   it("makes a stable available key from a role name", () => {
     expect(roleKeyFromLabel("Event Captain", ["staff"])).toBe("event_captain");
     expect(roleKeyFromLabel("Event Captain", ["event_captain"])).toBe("event_captain_2");

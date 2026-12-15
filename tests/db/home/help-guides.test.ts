@@ -9,7 +9,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Role } from "../../../shared/access";
 import type { Guide, GuideSummary } from "../../../shared/help-guides";
 
-// Help guides (FLOW-800) against the CI Postgres service. The starter guides
+// Help guides against the CI Postgres service. The starter guides
 // come from migration 0171; this file adds its own guides (created by the
 // Admin below) and deletes only those, so the starter rows stay.
 const url = process.env.DATABASE_URL;
@@ -46,8 +46,8 @@ beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 afterEach(async () => { await db.delete(schema.helpGuides).where(eq(schema.helpGuides.createdBy, ids.admin)); });
 afterAll(async () => { await client.end(); });
 
-describe("help guides (FLOW-800)", () => {
-  it("AC1: a guide limited to Sales Manager is listed for a Sales Manager and not for Kitchen Staff", async () => {
+describe("help guides", () => {
+  it("a guide limited to Sales Manager is listed for a Sales Manager and not for Kitchen Staff", async () => {
     const created = await requestAs("admin", "POST", "/api/help-guides", input);
     expect(created.status).toBe(201);
     const guide = await created.json() as Guide;
@@ -59,7 +59,7 @@ describe("help guides (FLOW-800)", () => {
     expect((await requestAs("sales_manager", "GET", `/api/help-guides/${guide.id}`)).status).toBe(200);
   });
 
-  it("AC2: a non-Admin cannot create, edit, reorder or delete a guide (403)", async () => {
+  it("a non-Admin cannot create, edit, reorder or delete a guide (403)", async () => {
     expect((await requestAs("sales_manager", "POST", "/api/help-guides", input)).status).toBe(403);
     const guide = await (await requestAs("admin", "POST", "/api/help-guides", input)).json() as Guide;
     expect((await requestAs("sales_manager", "PUT", `/api/help-guides/${guide.id}`, { ...input, version: 1 })).status).toBe(403);
@@ -73,7 +73,7 @@ describe("help guides (FLOW-800)", () => {
     expect((await requestAs("admin", "PUT", `/api/help-guides/${guide.id}`, { ...input, version: 1 })).status).toBe(409);
   });
 
-  it("AC3: Help lists the five starter guides from the migration, in order", async () => {
+  it("Help lists the five starter guides from the migration, in order", async () => {
     const list = await (await requestAs("admin", "GET", "/api/help-guides")).json() as GuideSummary[];
     expect(titles(list).slice(0, 5)).toEqual([
       "Add a lead and send a proposal",
@@ -91,7 +91,7 @@ describe("help guides (FLOW-800)", () => {
     expect(titles(kitchen)).toContain("Set my availability");
   });
 
-  it("AC4: stores each step's target key and path and returns the steps in order", async () => {
+  it("stores each step's target key and path and returns the steps in order", async () => {
     const guide = await (await requestAs("admin", "POST", "/api/help-guides", input)).json() as Guide;
     const read = await (await requestAs("sales_manager", "GET", `/api/help-guides/${guide.id}`)).json() as Guide;
     expect(read.steps.map((step) => step.title)).toEqual(["Open the proposal", "Press Approve", "Start a lead"]);

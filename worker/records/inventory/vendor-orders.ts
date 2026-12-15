@@ -28,16 +28,16 @@ import { requestRecompute } from "./allocations";
 import { recordCostChange } from "./inventory-costs";
 import { recordMovement } from "./inventory-ledger";
 
-// Ordering record (FLOW-87) and receiving (FLOW-88). Admin places each vendor's
+// Ordering record and receiving. Admin places each vendor's
 // order on the vendor's portal, outside Flowbase, and records it here; the
 // kitchen then receives deliveries line by line, which adds stock to each item's
 // storage section and captures the actual unit cost. No PO PDFs, emails or portal
-// automation (Q-15).
+// automation.
 
 type OrderRow = typeof vendorOrders.$inferSelect;
 type ListRow = typeof orderLists.$inferSelect;
 
-// Order totals and receipt costs are internal costs (F-01-04).
+// Order totals and receipt costs are internal costs.
 export function toVendorOrder(actor: Actor, row: OrderRow): VendorOrder {
   const costs = canSeeField(actor, "internal_cost");
   return {
@@ -122,7 +122,7 @@ async function audit(tx: DbLike, actor: Actor, before: OrderRow | null, after: O
   });
 }
 
-// Records one vendor's portal order (FLOW-87). Only Admin places orders; the list
+// Records one vendor's portal order. Only Admin places orders; the list
 // must be approved, and the vendor must not already have an order on it that
 // isn't cancelled. Lines start as approved; the input lists any quantities the
 // portal order changed (0 drops the item).
@@ -182,7 +182,7 @@ export async function recordVendorOrder(tx: DbLike, actor: Actor, listId: string
     .returning();
   await audit(tx, actor, null, row);
   await syncListStatus(tx, actor, list);
-  // Projected stock now counts the order from its expected delivery date (AC2).
+  // Projected stock now counts the order from its expected delivery date.
   for (const line of lines) await requestRecompute(tx, line.itemId);
 }
 
@@ -247,9 +247,9 @@ export async function cancelOrderList(tx: DbLike, actor: Actor, listId: string) 
     .where(eq(orderLists.id, listId));
 }
 
-// Receives one delivery (FLOW-88): each line's usable quantity becomes a receive
+// Receives one delivery: each line's usable quantity becomes a receive
 // movement into the item's storage section, in the item's stock unit; an actual
-// unit cost updates the item's cost and its cost history (AC2); short or damaged
+// unit cost updates the item's cost and its cost history; short or damaged
 // deliveries are noted on the line. The order becomes partially received, or
 // received once everything has arrived or the user says nothing more is coming.
 export async function receiveVendorOrder(

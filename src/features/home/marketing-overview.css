@@ -1,4 +1,4 @@
-/* Marketing › Overview's four cards (FLOW-851): a count beside each title, a
+/* Marketing › Overview's four cards: a count beside each title, a
    few rows, and a footer link to the tab with the rest. */
 .marketing-card__count {
   display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px;

@@ -50,14 +50,14 @@ import {
 } from "./editor-chrome";
 import "./structured-editor.css";
 
-// FLOW-517: the structured proposal editor. A proposal is generated from the
+// The structured proposal editor. A proposal is generated from the
 // event's fields and the default template (New from template); each data field
-// is an input that saves to the event (PUT /api/events/:id, audited; FLOW-395
+// is an input that saves to the event (PUT /api/events/:id, audited, which
 // keeps other proposals in step); the client-facing wording stays locked
 // (edited only in Settings › Templates); the salesperson adds one-off custom
 // sections and photos. Save as new version renders the PDF and the Word file
-// (FLOW-516) and uploads them with the document as a new, immutable version.
-// One person edits at a time (the FLOW-401 edit lock) and the work is kept on
+// and uploads them with the document as a new, immutable version.
+// One person edits at a time (the edit lock) and the work is kept on
 // this device while it is typed.
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
@@ -68,7 +68,7 @@ const move = <Item,>(list: Item[], index: number, by: number) => {
   return next;
 };
 const eventDraftOf = (event: FlowEvent): EventDraft => draftOf(event);
-// FLOW-843: from this width the price summary cards sit in a rail on the
+// From this width the price summary cards sit in a rail on the
 // right; narrower (1280 wide with the sidebar open), at the top of Catering
 // quote and Drinks.
 const SUMMARY_RAIL_MIN = 1060;
@@ -122,7 +122,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   const [pictures, setPictures] = useState<Map<string, DocImage>>(new Map());
   const [frame, setFrame] = useState<HTMLDivElement | null>(null);
   const wide = useWiderThan(frame, SUMMARY_RAIL_MIN);
-  // FLOW-846: at phone width the editor is one column (editor-chrome.tsx, Phone layout).
+  // At phone width the editor is one column (editor-chrome.tsx, Phone layout).
   const phone = usePhone();
   const dirtyRef = useRef(false);
   const key = structuredDraftKey(userId, proposalId, fresh ? null : context?.versionId ?? null);
@@ -171,7 +171,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     return () => { live = false; };
   }, [pictureUrls]);
 
-  // One editor at a time (AC7): the FLOW-401 lock.
+  // One editor at a time: the lock.
   const { lock, mine, takeOver } = useEditLock(
     (takeOver) => proposalsApi.editLock(proposalId, takeOver),
     () => proposalsApi.releaseEditLock(proposalId),
@@ -196,7 +196,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     setDirty(true);
     writeStructuredDraft(key, next);
   };
-  // The event's values after a field was saved to the event (AC2).
+  // The event's values after a field was saved to the event.
   const refreshValues = useCallback(async () => {
     const latest = context?.versionId && !fresh ? await proposalsApi.structured(proposalId) : await proposalsApi.newStructured(proposalId, startFrom);
     setContext((current) => current && { ...current, values: latest.values, guestCount: latest.guestCount, salesperson: latest.salesperson, you: latest.you, eventTitle: latest.eventTitle });
@@ -217,7 +217,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
     setSaving(true);
     setError("");
     try {
-      // FLOW-838: a custom section line with no name and no amount is dropped.
+      // A custom section line with no name and no amount is dropped.
       const saved = withoutBlankCustomLines({ ...document, values: context.values });
       const { docx, pdf } = await structuredFiles({ ...input, document: saved });
       const name = proposalFileName(context.eventTitle, null, "docx").replace(/\.docx$/, "");
@@ -242,7 +242,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   if (!context || !document) return <LoadingSkeleton />;
 
   if (preview && phone)
-    // FLOW-846: the whole screen, with a back arrow; Download lives here.
+    // The whole screen, with a back arrow; Download lives here.
     return (
       <div className="structured-preview structured-preview--phone">
         <div className="structured-preview-bar">
@@ -371,7 +371,7 @@ export function StructuredEditor({ proposalId, fresh, userId }: { proposalId: st
   );
 }
 
-// FLOW-846: the phone's section chips: Details, Team, Catering, Drinks,
+// The phone's section chips: Details, Team, Catering, Drinks,
 // Staffing, Rentals, and each custom section by its name, in the template's order.
 const chipLabels: Partial<Record<string, ReactNode>> = {
   team: <T id="structured-editor.chips.team">Team</T>,
@@ -417,19 +417,19 @@ export type BlockProps = {
   pictureUrls: Record<string, string>;
   onPictures: (urls: Record<string, string>) => void;
   customAllowed: boolean;
-  // FLOW-843: the price summary cards sit at the top of Catering quote and
+  // The price summary cards sit at the top of Catering quote and
   // Drinks (no room for the rail beside the sections).
   summaryInline?: boolean;
 };
 
-// FLOW-843: each section is a soft card with its kind as a bar on the left
+// Each section is a soft card with its kind as a bar on the left
 // edge; its state chips (Prices locked, Locked client text) and totals sit at
 // the top right.
 function BlockEditor(props: BlockProps) {
   const { block, context, document } = props;
-  // FLOW-518: prices sit behind a lock per section, locked each time the editor opens.
+  // Prices sit behind a lock per section, locked each time the editor opens.
   const [locked, setLocked] = useState(true);
-  // FLOW-846: on a phone a section's total is a row at its end instead.
+  // On a phone a section's total is a row at its end instead.
   const phone = usePhone();
   const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Settings › Templates.");
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
@@ -455,7 +455,7 @@ function BlockEditor(props: BlockProps) {
         <span className="doc-card-total">{words && <small className="muted">{words} </small>}<strong aria-label={label}>{formatCents(cents)}</strong></span>
       );
       return card(
-        // FLOW-518/519: each priced section's own editor.
+        // Each priced section's own editor.
         block.section === "catering_quote" ? <CateringEditor {...priced} />
           : block.section === "staffing" ? <StaffingEditor {...priced} />
             : block.section === "rentals" ? <RentalsEditor {...priced} />
@@ -490,7 +490,7 @@ function BlockEditor(props: BlockProps) {
   }
 }
 
-// --- Fields (AC1, AC2) ------------------------------------------------------------
+// --- Fields ------------------------------------------------------------
 
 export function FieldsEditor({ block, context, document, editable, onChange, onError, onEventSaved }: BlockProps & { block: BlockOf<"fields"> }) {
   const phone = usePhone();
@@ -587,7 +587,7 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
     time: <T id="structured-editor.fields.time">Time</T>,
     budget: <T id="structured-editor.fields.budget">Budget</T>,
   };
-  // FLOW-843: two columns when there is room; the client, place and times
+  // Two columns when there is room; the client, place and times
   // take the whole row.
   const wide = new Set<string>(["clientName", "location", "duration", "time"]);
   return (
@@ -598,7 +598,7 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
           {draft && (
             <dl className="structured-fields">
               {block.fields.map((key) => (phone && (key === "time" || key === "duration")
-                // FLOW-846: on a phone the start and end times are a row each.
+                // On a phone the start and end times are a row each.
                 ? (
                   <Fragment key={key}>
                     <div className="structured-field">
@@ -650,13 +650,13 @@ function ScheduleEditor({ rows, editable, onChange }: { rows: ScheduleRow[]; edi
   );
 }
 
-// --- Custom sections (AC4) -----------------------------------------------------------
+// --- Custom sections -----------------------------------------------------------
 
 export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), title: "New section", content: rich.doc(rich.p("")), lines: [] });
 
-// FLOW-521: a BEO's custom sections have no priced lines (`priced` false).
+// A BEO's custom sections have no priced lines (`priced` false).
 export function CustomSections({ document, editable, onChange, priced = true }: Pick<BlockProps, "document" | "editable" | "onChange"> & { priced?: boolean }) {
-  // FLOW-846: on a phone the text shows as text until tapped, and the priced
+  // On a phone the text shows as text until tapped, and the priced
   // lines are rows that open a sheet.
   const phone = usePhone();
   const sections = document.customSections;
@@ -696,7 +696,7 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
   const label = section.title || "custom section";
   return (
     <div className="structured-custom-lines">
-      {/* FLOW-838: column headings; the amount is optional (empty: no amount). */}
+      {/* Column headings; the amount is optional (empty: no amount). */}
       {section.lines.length > 0 && (
         <div className="structured-custom-line structured-custom-columns">
           <span><T id="structured-editor.custom.column.item">Item</T></span>
@@ -727,7 +727,7 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
   );
 }
 
-// FLOW-846: a phone shows a section's text as it reads; a tap opens the same
+// A phone shows a section's text as it reads; a tap opens the same
 // editor as on desktop, full width.
 type RichNodeLike = { text?: string; content?: RichNodeLike[] };
 const hasText = (node: RichNodeLike): boolean => Boolean(node.text?.trim()) || (node.content ?? []).some(hasText);
@@ -741,7 +741,7 @@ function PhoneRichText({ label, value, disabled, onChange }: { label: string; va
   );
 }
 
-// FLOW-846: a custom section's priced lines on a phone: the name and the
+// A custom section's priced lines on a phone: the name and the
 // amount ("No price" when it has none), "⋯" for the sheet.
 function PhoneCustomLines({ section, editable, onChange }: { section: CustomSection; editable: boolean; onChange: (lines: CustomSection["lines"]) => void }) {
   const [sheet, setSheet] = useState<string | null>(null);
@@ -786,7 +786,7 @@ function PhoneCustomLines({ section, editable, onChange }: { section: CustomSect
   );
 }
 
-// --- Photos (AC5) ----------------------------------------------------------------------
+// --- Photos ----------------------------------------------------------------------
 
 export function PhotosEditor({ block, context, document, editable, onChange, onError, pictureUrls, onPictures }: BlockProps & { block: BlockOf<"photos"> }) {
   const eventPhotos = useResource(["attachments", "event", context.eventId], () => attachmentsApi.list("event", context.eventId));

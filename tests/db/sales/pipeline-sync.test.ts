@@ -11,7 +11,7 @@ import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { ProposalDetail } from "../../../shared/proposals";
 import type { BeoView } from "../../../shared/beo";
 
-// FLOW-395: the Events record is the one source for its client, salesperson
+// The Events record is the one source for its client, salesperson
 // and guest count, and its status and its proposals' stages move together,
 // both ways, without looping. Synthetic people and records only.
 
@@ -77,8 +77,8 @@ const statusRows = (eventId: string) =>
 const stageRows = (proposalId: string) =>
   db.select().from(schema.proposalStageHistory).where(eq(schema.proposalStageHistory.proposalId, proposalId));
 
-describe("pipeline sync (FLOW-395)", () => {
-  it("shows a new client on the event's proposals and BEO (AC1)", async () => {
+describe("pipeline sync", () => {
+  it("shows a new client on the event's proposals and BEO", async () => {
     const event = await newEvent();
     const first = await newProposal(event);
     await admin.send("POST", `/api/events/${event.id}/beo`, undefined, 201);
@@ -103,10 +103,10 @@ describe("pipeline sync (FLOW-395)", () => {
     expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${second.id}`)).assignedSalesperson?.id).toBe(people.sue);
   });
 
-  // FLOW-666 AC1, AC3, AC4: Event details' Edit sends the salesperson with the
+  // Event details' Edit sends the salesperson with the
   // rest of the card. A salesperson's crafted change is ignored; a manager's
   // saves, the proposals follow, and null clears it.
-  it("changes the salesperson only for a manager whose scope is every event (FLOW-666)", async () => {
+  it("changes the salesperson only for a manager whose scope is every event", async () => {
     const event = await newEvent();
     const first = await newProposal(event);
     const fields = { title: "Fall gala", date: "2027-03-14", startTime: "18:00", clientId: event.client?.id ?? null, guestCount: 80 };
@@ -119,7 +119,7 @@ describe("pipeline sync (FLOW-395)", () => {
     expect(cleared.assignedSalespersonId).toBeNull();
   });
 
-  it("updates the record from the BEO editor's guest count (AC2)", async () => {
+  it("updates the record from the BEO editor's guest count", async () => {
     const event = await newEvent();
     await admin.send("POST", `/api/events/${event.id}/beo`, undefined, 201);
     const beo = await admin.send<BeoView>("PATCH", `/api/events/${event.id}/beo`, { guestCount: 120 });
@@ -129,7 +129,7 @@ describe("pipeline sync (FLOW-395)", () => {
     expect(audit.some((row) => JSON.stringify(row.changes).includes("120"))).toBe(true);
   });
 
-  it("moves the open proposal with the record and the record with the proposal (AC3, AC5)", async () => {
+  it("moves the open proposal with the record and the record with the proposal", async () => {
     const event = await newEvent();
     const first = await newProposal(event);
     await moveProposal(first.id, "negotiation");
@@ -152,7 +152,7 @@ describe("pipeline sync (FLOW-395)", () => {
     expect((await statusRows(event.id)).some((row) => row.toStatus === "negotiation" && row.reason === "Synced from proposal")).toBe(true);
   });
 
-  it("moves only the primary proposal: the most recently created open one (Ash, 2026-12-01)", async () => {
+  it("moves only the primary proposal: the most recently created open one", async () => {
     const event = await newEvent();
     const older = await newProposal(event, "Plated");
     const newer = await newProposal(event, "Buffet");
@@ -163,7 +163,7 @@ describe("pipeline sync (FLOW-395)", () => {
     expect((await proposal(older.id)).stage).toBe("p_creation");
   });
 
-  it("marks open proposals Lost with the record's reason (AC4)", async () => {
+  it("marks open proposals Lost with the record's reason", async () => {
     const event = await newEvent();
     const first = await newProposal(event, "Plated");
     const second = await newProposal(event, "Buffet");
@@ -177,7 +177,7 @@ describe("pipeline sync (FLOW-395)", () => {
     expect((await statusRows(event.id)).filter((row) => row.toStatus === "lost")).toHaveLength(1);
   });
 
-  it("moves the primary proposal to P Sent and Closed when the record is moved there by hand (Ash, 2026-12-01)", async () => {
+  it("moves the primary proposal to P Sent and Closed when the record is moved there by hand", async () => {
     const event = await newEvent();
     const first = await newProposal(event);
     await setStatus(event, "p_sent");

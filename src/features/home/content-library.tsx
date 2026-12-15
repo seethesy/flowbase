@@ -34,7 +34,7 @@ import { EventPicker } from "../events/event-picker";
 import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
 
-// Marketing › Content (FLOW-789): the content library. One card per album
+// Marketing › Content: the content library. One card per album
 // (General first, then event albums newest first, then folders); inside an
 // album a grid of photos and videos with a status badge, multi-select with a
 // bar (status, move, download), a lightbox that plays videos and downloads the
@@ -205,7 +205,7 @@ export function ContentLibraryPage() {
           <button type="button" className={clsx("pill content-filter", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
             <T id="content.filter.all">All</T>
           </button>
-          {/* FLOW-851: where Marketing › Overview's "Content to review" card opens. */}
+          {/* Where Marketing › Overview's "Content to review" card opens. */}
           <button type="button" className={clsx("pill content-filter", status === "new" && "is-on")} aria-pressed={status === "new"} onClick={() => setParam("status", "new")}>
             <T id="content.filter.new">New</T>
           </button>
@@ -322,7 +322,7 @@ export function ContentLibraryPage() {
         </TrailBackLink>
       )}
       <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow}>
-        {/* FLOW-853: the tab's note on Marketing › Notes, its designs on Overview. */}
+        {/* The tab's note on Marketing › Notes, its designs on Overview. */}
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="content" /></LayoutItem>
         <Button onClick={() => setUploadOpen(true)}><Plus size={16} /><T id="content.page.upload">Upload</T></Button>
       </PageHeader>

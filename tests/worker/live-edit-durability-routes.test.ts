@@ -8,8 +8,8 @@ import type { Actor } from "../../shared/access";
 import { deleteCopyRow, listCopy, moveCopy } from "../../worker/records/settings/copy";
 import { getLayout, listLayouts, saveLayout } from "../../worker/records/settings/layout";
 
-// FLOW-277: a key renamed in code keeps the Admin's override (AC1), and saved
-// edits that no longer match a screen can be listed, deleted or moved (AC3).
+// A key renamed in code keeps the Admin's override, and saved
+// edits that no longer match a screen can be listed, deleted or moved.
 vi.mock("../../worker/records/settings/copy", () => ({
   listCopy: vi.fn(),
   saveCopy: vi.fn(),
@@ -71,7 +71,7 @@ beforeEach(() => {
   ]);
   vi.mocked(getLayout).mockResolvedValue({
     pageKey: "events.detail",
-    // A saved version 1 row reads as a page grid (FLOW-321).
+    // A saved version 1 row reads as a page grid.
     layout: asLatest(layout([{ id: "old-details" }, { id: "gone-section" }])),
     updatedAt: "2026-11-22T00:00:00.000Z",
     updatedBy: userId,
@@ -81,7 +81,7 @@ beforeEach(() => {
   vi.mocked(deleteCopyRow).mockResolvedValue();
 });
 
-it("shows an override saved under a renamed key for everyone (AC1)", async () => {
+it("shows an override saved under a renamed key for everyone", async () => {
   actor = { userId, role: "staff", employmentType: "part_time" };
   const body = (await (await send("/api/copy")).json()) as Record<string, string>;
   expect(body["nav.staff-directory"]).toBe("Save staff");
@@ -89,14 +89,14 @@ it("shows an override saved under a renamed key for everyone (AC1)", async () =>
   expect(body["nav.approvals"]).toBe("Today");
 });
 
-it("reads a renamed block under its new id, leaving out a built-in the code dropped (FLOW-319)", async () => {
+it("reads a renamed block under its new id, leaving out a built-in the code dropped", async () => {
   const body = (await (await send("/api/layout/events.detail")).json()) as { layout: { blocks: { id: string }[] } };
   // "gone-section" is in no screen's code: its cell stays empty. The orphan
   // report still lists it from the saved row.
   expect(body.layout.blocks.map((block) => block.id)).toEqual(["event-details"]);
 });
 
-it("lists saved edits no screen matches, for the Admin only (AC3)", async () => {
+it("lists saved edits no screen matches, for the Admin only", async () => {
   const response = await send("/api/copy/orphans");
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({

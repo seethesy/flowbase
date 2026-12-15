@@ -1,4 +1,4 @@
-// Types for scripts/verify-e2e.mjs (FLOW-554), so tests can import it.
+// Types for scripts/verify-e2e.mjs, so tests can import it.
 import type { AreaMap } from "./select-e2e.mjs";
 export const CI_DATABASE_URL: string;
 export const POSTGRES_HELP: string;

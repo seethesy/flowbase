@@ -9,17 +9,17 @@ import { proposalPath } from "../../../shared/proposals";
 import { paymentsApi } from "../../services/payments";
 import { proposalsApi } from "../../services/proposals";
 
-// FLOW-395 (Ash, 2026-12-01): a person may move a record to P Sent or Closed at
+// A person may move a record to P Sent or Closed at
 // any time.
 // When no proposal has been sent on record (P Sent or Closed), or no payment
 // has been recorded (Closed), a small alert asks first: "Yes, send" opens the
-// primary proposal (FLOW-443: the Active one, else the most recently created) or, for a payment, the
+// primary proposal (the Active one, else the most recently created) or, for a payment, the
 // event page; "Already Sent" makes the move; "Dismiss" leaves the status.
-// FLOW-418: a move to Closing first asks "Move to Closing?" with one optional
+// A move to Closing first asks "Move to Closing?" with one optional
 // Payment method; Confirm makes the move with it, Cancel leaves the status.
 
 export type UnsentKind = "proposal" | "payment";
-// What the confirmation adds to the status change (FLOW-418).
+// What the confirmation adds to the status change.
 export type StatusExtras = { paymentMethod?: PaymentMethod | null };
 type Proceed = (extras: StatusExtras) => void;
 type Pending = { kind: UnsentKind; eventId: string; proposalId: string | null; proceed: Proceed };
@@ -37,7 +37,7 @@ export async function unsentFor(eventId: string, to: string): Promise<{ kind: Un
     const sent = details.some((proposal) => Boolean(proposal.sentAt));
     if (!sent) return { kind: "proposal", proposalId };
     if (to === "p_sent") return null;
-    // Closed also asks when no payment has been recorded (Ash, 2026-12-01).
+    // Closed also asks when no payment has been recorded.
     const paid = (await paymentsApi.get(eventId)).payments.length > 0;
     return paid ? null : { kind: "payment", proposalId };
   } catch {
@@ -45,7 +45,7 @@ export async function unsentFor(eventId: string, to: string): Promise<{ kind: Un
   }
 }
 
-// FLOW-418: "Move to Closing?" with an optional payment method. FLOW-537: a
+// "Move to Closing?" with an optional payment method. a
 // centered md dialog (was a popover under the status); Esc or the scrim cancels.
 export function ClosingConfirm({ onConfirm, onCancel }: { onConfirm: (paymentMethod: PaymentMethod | null) => void; onCancel: () => void }) {
   const [method, setMethod] = useState<PaymentMethod | "">("");
@@ -95,7 +95,7 @@ export function useUnsentCheck(): { check: (eventId: string, to: string, proceed
       }}
     />
   );
-  // FLOW-537: the not-sent question is a centered dialog too.
+  // The not-sent question is a centered dialog too.
   const alert = confirmClosing || pending && (
     <Dialog
       open

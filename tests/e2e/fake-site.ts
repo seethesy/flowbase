@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { SiteModule } from "../../collector/src/types.ts";
 
-// A fake lead site for the collector framework tests (FLOW-102): a module that reads
+// A fake lead site for the collector framework tests: a module that reads
 // the saved pages in collector/fixtures/fake, and a server that serves them.
 export function fakeSiteModule(baseUrl: string): SiteModule {
   return {

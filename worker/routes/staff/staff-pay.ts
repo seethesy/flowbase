@@ -16,7 +16,7 @@ import {
   updatePayException,
 } from "../../records/staff/staff-pay";
 
-// Staff pay and the Payroll tab (FLOW-270), mounted at /api/staff-pay. Admin and
+// Staff pay and the Payroll tab, mounted at /api/staff-pay. Admin and
 // Technical by default (the Staff pay area); everyone else gets 403.
 
 export function staffPayRoutes(options: { withDb?: RunWithDb }) {

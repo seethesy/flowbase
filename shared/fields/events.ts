@@ -62,21 +62,21 @@ export const eventFields: SourceDef = {
     { key: "staff", label: "Staff", type: "text" },
     { key: "readiness", label: "Readiness", type: "text" },
     { key: "servingsCount", label: "Servings", type: "number", sortable: true, filterable: true },
-    // FLOW-793: every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
+    // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
     { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
     { key: "productionLeadId", label: "Production Lead", type: "person", sortable: true, filterable: true },
-    // FLOW-666: edited in Event details' Edit (the Staffing card no longer shows them).
+    // Edited in Event details' Edit (the Staffing card no longer shows them).
     { key: "assistantLeadIds", label: "Assistants", type: "person" },
     { key: "dressCode", label: "Dress code", type: "text" },
     { key: "arrivalTime", label: "Arrival at venue", type: "text", sortable: true },
     { key: "documents", label: "Documents", type: "link" },
-    // FLOW-512: hidden by default (no card lists it); an Admin can add it to a layout.
+    // Hidden by default (no card lists it); an Admin can add it to a layout.
     { key: "linkedInventory", label: "Linked inventory items", type: "text" },
-    // FLOW-678: the Notes card's rich text; a column or field box shows a
+    // The Notes card's rich text; a column or field box shows a
     // plain-text excerpt. Also shown read-only on the kitchen menu page.
     { key: "eventNotes", label: "Notes", type: "text" },
-    // FLOW-418: picked when the record moves to Closing, or in Edit mode.
+    // Picked when the record moves to Closing, or in Edit mode.
     {
       key: "paymentMethod",
       label: "Payment method",
@@ -85,7 +85,7 @@ export const eventFields: SourceDef = {
       sortable: true,
       filterable: true,
     },
-    // FLOW-375: the lead fields every record has. The contact and budget stay
+    // The lead fields every record has. The contact and budget stay
     // on the Leads source, where their visibility rules apply.
     { key: "source", label: "Source", type: "text", sortable: true, filterable: true },
     {

@@ -1,11 +1,11 @@
 import type { Bindings, FileStore } from "../bindings";
-// Imports name the .ts file: the nightly file backup (scripts/backup-files.mjs,
-// FLOW-651) runs this module directly under Node.
+// Imports name the .ts file: the nightly file backup (scripts/backup-files.mjs)
+// runs this module directly under Node.
 import { encodePath, sha256Hex, signRequest } from "./presign.ts";
 
-// A minimal S3 client over fetch (FLOW-499): the object operations Flowbase
+// A minimal S3 client over fetch: the object operations Flowbase
 // needs, signed with SigV4. Used for Supabase Storage's S3 endpoint by the
-// Worker and for the nightly file backup's off-site copy (FLOW-651).
+// Worker and for the nightly file backup's off-site copy.
 export type S3Target = {
   // Endpoint URL including any base path, e.g.
   // https://<ref>.storage.supabase.co/storage/v1/s3
@@ -114,7 +114,7 @@ export function s3Client(target: S3Target, fetcher: typeof fetch = (input, init)
       if (!response.ok) throw new S3Error("put", response.status);
     },
     // DeleteObjects: one request per 1000 keys, so a cleanup batch stays far
-    // inside the Worker's subrequest limit (FLOW-499 AC2).
+    // inside the Worker's subrequest limit.
     async deleteMany(keys: string[]) {
       for (let at = 0; at < keys.length; at += S3_DELETE_BATCH) {
         const batch = keys.slice(at, at + S3_DELETE_BATCH);
@@ -188,7 +188,7 @@ export function supabaseFiles(target: S3Target, fetcher?: typeof fetch): FileSto
 }
 
 // Applied to the Worker's env on every request and cron run: FILES is the
-// Supabase Storage file store, or absent when it isn't configured (FLOW-505).
+// Supabase Storage file store, or absent when it isn't configured.
 export function withFileStorage<Env extends Partial<Bindings>>(env: Env, fetcher?: typeof fetch): Env {
   const target = supabaseStorageTarget(env);
   return { ...env, FILES: target ? supabaseFiles(target, fetcher) : undefined };

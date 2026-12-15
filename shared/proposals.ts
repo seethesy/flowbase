@@ -5,16 +5,16 @@ import { proposalPricingSchema } from "./proposal-pricing";
 import { id, text, timestamp } from "./schema-primitives";
 import { pipelineLabels, pipelineStatusSchema, pipelineStatuses } from "./pipeline";
 
-// Proposals (FLOW-122): an event has one or more proposals, each written in Google
+// Proposals: an event has one or more proposals, each written in Google
 // Docs outside Flowbase and tracked here through its stages. These stages are the
-// proposal's own, separate from the event's statuses (FLOW-56).
+// proposal's own, separate from the event's statuses.
 export const proposalStages = pipelineStatuses;
 export const proposalStageSchema = pipelineStatusSchema;
 export type ProposalStage = z.infer<typeof proposalStageSchema>;
 export const proposalStageLabels: Record<ProposalStage, string> = pipelineLabels;
 
 // The salesperson moves these by hand; every later stage is set by its action
-// (upload, approval, sending, booking), never by hand (AC1).
+// (upload, approval, sending, booking), never by hand.
 export const manualProposalStages = ["p_creation", "negotiation", "closing"] as const satisfies readonly ProposalStage[];
 // Signed and Lost end a proposal; everything else is open.
 export const closedProposalStages = [
@@ -36,23 +36,23 @@ export function manualProposalTargets(
   return manualTargets.filter((stage) => stage !== from);
 }
 
-// Uploading a version finalizes the proposal (FLOW-123) from a manual stage, or
+// Uploading a version finalizes the proposal from a manual stage, or
 // from Finalized or Approved (the new version needs approving again). A sent
 // proposal goes back to Revisions first. A signed contract can have an addendum
 // version; Lost takes no uploads.
 export const uploadableProposalStages = pipelineStatuses.filter((stage) => stage !== "lost");
 
-// FLOW-419: every proposal opens its own page.
+// Every proposal opens its own page.
 export const proposalPath = (id: string) => `/proposals/${encodeURIComponent(id)}`;
-// An old link (/events/<eventId>?proposal=<id>, the drawer before FLOW-419)
+// An old link (/events/<eventId>?proposal=<id>, from the old proposal drawer)
 // lands on the proposal's page: its path, or null when the address names none.
 export function legacyProposalRedirect(search: string): string | null {
   const id = new URLSearchParams(search).get("proposal")?.trim();
   return id ? proposalPath(id) : null;
 }
 
-// The refusal for a new version at a stage that takes none (FLOW-123), shared
-// by uploads, the proposal page's button and generated versions (FLOW-420).
+// The refusal for a new version at a stage that takes none, shared
+// by uploads, the proposal page's button and generated versions.
 export const proposalUploadRefusal = (stage: ProposalStage) =>
   stage === "p_sent"
     ? "This proposal was sent. Move it back to Revisions before uploading a new version."
@@ -63,7 +63,7 @@ export const proposalStageChangeSchema = z
   .object({
     stage: proposalStageSchema,
     reason: text(1000).default(""),
-    // FLOW-418: a move to Closing may name the payment method, saved on the event.
+    // A move to Closing may name the payment method, saved on the event.
     paymentMethod: paymentMethodSchema.nullable().optional(),
   })
   .superRefine((value, ctx) => {
@@ -72,7 +72,7 @@ export const proposalStageChangeSchema = z
   });
 export type ProposalStageChangeInput = z.input<typeof proposalStageChangeSchema>;
 
-// Bulk proposal import (FLOW-403 A1): an imported proposal takes its event's
+// Bulk proposal import: an imported proposal takes its event's
 // status as its stage (Finished is past Closed, so Closed),
 // unless the row picks another; with no event, the usual first stage.
 export function importedProposalStage(eventStatus: string | null | undefined): ProposalStage {
@@ -93,7 +93,7 @@ export type ProposalInput = z.input<typeof proposalInputSchema>;
 export const proposalCreateSchema = proposalInputSchema.extend({ eventId: id });
 export type ProposalCreateInput = z.input<typeof proposalCreateSchema>;
 
-// Proposal files (FLOW-123). The finalized proposal is uploaded as the Word export
+// Proposal files. The finalized proposal is uploaded as the Word export
 // from Google Docs, which is the file that gets parsed; a PDF of the same version
 // may come with it for reference and sharing.
 export const DOCX_TYPE =
@@ -117,14 +117,14 @@ const fileInput = z.object({
     .positive()
     .max(MAX_PROPOSAL_FILE_BYTES, "Proposal files can be at most 20 MB."),
 });
-// FLOW-443: a version is a .docx, a PDF, or both. A PDF-only version can be
+// A version is a .docx, a PDF, or both. A PDF-only version can be
 // viewed, downloaded and sent; reading its details (review) and editing it in
 // Flowbase need a .docx.
 export const proposalUploadSchema = z
   .object({
     docx: fileInput.optional(),
     pdf: fileInput.optional(),
-    // FLOW-517: a version saved from the structured editor carries its
+    // A version saved from the structured editor carries its
     // document, and both files the renderer made from it.
     document: structuredDocumentSchema.optional(),
   })
@@ -144,7 +144,7 @@ export const proposalUploadSchema = z
   });
 export type ProposalUploadInput = z.input<typeof proposalUploadSchema>;
 
-// The browser's check before anything uploads (AC3): a message when the picked
+// The browser's check before anything uploads: a message when the picked
 // files can't be a version.
 export function checkProposalFiles(files: { name: string; type: string; size: number }[]) {
   const named = files.map((file) => ({
@@ -165,7 +165,7 @@ export function checkProposalFiles(files: { name: string; type: string; size: nu
 const proposalFileSchema = z.object({
   fileName: z.string(),
   size: z.number(),
-  // Short-lived signed links (FLOW-451): url opens the file in the browser,
+  // Short-lived signed links: url opens the file in the browser,
   // downloadUrl saves it under its name.
   url: z.string().url(),
   downloadUrl: z.string().url(),
@@ -173,7 +173,7 @@ const proposalFileSchema = z.object({
 export const proposalVersionSchema = z.object({
   id,
   number: z.number().int().positive(),
-  // FLOW-443: null for a PDF-only version.
+  // Null for a PDF-only version.
   docx: proposalFileSchema.nullable(),
   pdf: proposalFileSchema.nullable(),
   uploadedBy: z.object({ id, name: z.string() }).nullable(),
@@ -181,7 +181,7 @@ export const proposalVersionSchema = z.object({
   sentAt: timestamp.nullable(),
   sentMethod: z.string().nullable(),
   current: z.boolean(),
-  // FLOW-517: made in the structured editor, from this template version.
+  // Made in the structured editor, from this template version.
   structured: z.boolean().default(false),
   templateVersion: z.number().int().nullable().default(null),
 });
@@ -213,12 +213,12 @@ export const proposalSchema = z.object({
   // The number of the current version; null before the first upload.
   currentVersion: z.number().nullable(),
   approvalStatus: z.enum(["pending", "approved", "rejected", "withdrawn"]).nullable().optional(),
-  // FLOW-376 AC3: the current version is a generated draft with details or
+  // The current version is a generated draft with details or
   // [placeholders] still missing (grey "Unfinished").
   unfinished: z.boolean().default(false),
-  // FLOW-400 A1: the viewer may delete it (the Admin or the record's salesperson).
+  // The viewer may delete it (the Admin or the record's salesperson).
   canDelete: z.boolean().default(false),
-  // FLOW-443: the event's Active proposal (at most one per event), the one that
+  // The event's Active proposal (at most one per event), the one that
   // drives its status, Event details link and BEO.
   active: z.boolean().default(false),
   createdAt: timestamp,
@@ -235,7 +235,7 @@ export const proposalDetailSchema = proposalSchema.extend({
   changeLog: z.array(z.object({ id, versionId: id, path: z.string(), oldValue: z.unknown(), newValue: z.unknown(), actor: z.object({ id, name: z.string() }).nullable(), at: timestamp })),
   // Download links expire; the screen reloads after this.
   urlsExpireAt: timestamp.nullable(),
-  // FLOW-420: the current version's priced lines and totals, when it was saved
+  // The current version's priced lines and totals, when it was saved
   // from the proposal page; currentGenerated: Flowbase made the current version
   // from the template (false for an upload or a document-editor save).
   pricing: proposalPricingSchema.nullable().default(null),
@@ -243,15 +243,15 @@ export const proposalDetailSchema = proposalSchema.extend({
 });
 export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
 
-// The Proposals library (FLOW-276): one file per event, the latest uploaded
+// The Proposals library: one file per event, the latest uploaded
 // version among its proposals, with no event details beyond the event's name.
 export const proposalLibraryFileSchema = z.object({
   proposalId: id,
   title: z.string(),
-  // Generate BEO is offered at Closing or Closed (FLOW-337).
+  // Generate BEO is offered at Closing or Closed.
   stage: proposalStageSchema,
   event: z.object({ id, name: z.string() }),
-  // FLOW-360: every proposal is listed; one with no uploaded version yet has
+  // Every proposal is listed; one with no uploaded version yet has
   // null version, upload time and files.
   versionId: id.nullable(),
   versionNumber: z.number().int().positive().nullable(),
@@ -264,16 +264,16 @@ export const proposalLibraryFileSchema = z.object({
   // approved, as on the event page. Final: the client signed a contract for it.
   approved: z.boolean(),
   final: z.boolean(),
-  // FLOW-377: the file is a draft Flowbase generated from the proposal template
+  // The file is a draft Flowbase generated from the proposal template
   // and it still lacks details or has [placeholders] left (grey "Unfinished").
   unfinished: z.boolean(),
-  // FLOW-443: the event's Active proposal.
+  // The event's Active proposal.
   active: z.boolean().default(false),
-  // FLOW-400 A1: the viewer may delete the proposal.
+  // The viewer may delete the proposal.
   canDelete: z.boolean().default(false),
 });
 export type ProposalLibraryFile = z.infer<typeof proposalLibraryFileSchema>;
-// FLOW-400: DELETE /api/proposals/:id.
+// DELETE /api/proposals/:id.
 export const proposalDeleteResultSchema = z.object({ id, deleted: z.literal(true) });
 
 export const proposalUploadTicketSchema = z.object({
@@ -288,10 +288,10 @@ export const proposalUploadTicketSchema = z.object({
   expiresAt: timestamp,
 });
 export type ProposalUploadTicket = z.infer<typeof proposalUploadTicketSchema>;
-// A pending version whose files never reached storage, removed (FLOW-381).
+// A pending version whose files never reached storage, removed.
 export const proposalUploadCancelSchema = z.object({ id, cancelled: z.literal(true) });
 
-// FLOW-401: one editor at a time. POST /api/proposals/:id/edit-lock takes (or
+// One editor at a time. POST /api/proposals/:id/edit-lock takes (or
 // renews) it, or with { takeOver: true } takes it from someone else; it answers
 // who holds it. A lock not renewed for EDIT_LOCK_SECONDS is free.
 export const EDIT_LOCK_SECONDS = 120;
@@ -310,6 +310,6 @@ export const proposalSentSchema = z.object({
 });
 export type ProposalSentInput = z.input<typeof proposalSentSchema>;
 
-// FLOW-376 AC4: GET /api/proposals/template, whether a Word proposal template
-// exists; FLOW-742: structured, whether a default structured proposal template does.
+// GET /api/proposals/template, whether a Word proposal template
+// exists; structured, whether a default structured proposal template does.
 export const proposalTemplateStatusSchema = z.object({ exists: z.boolean(), structured: z.boolean() });

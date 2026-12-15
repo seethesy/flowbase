@@ -8,7 +8,7 @@ import { layoutApi } from "../../services/layout";
 import type { SavedLayout } from "../../../shared/layout";
 import { blockShown } from "../../../shared/page-grid";
 
-// Marketing analytics (FLOW-851) is listed (Marketing's tab row, Sales ›
+// Marketing analytics is listed (Marketing's tab row, Sales ›
 // Analytics' Marketing analytics view) only once its saved page layout holds a
 // card or text box an Admin added. Its address keeps working either way.
 export const MARKETING_ANALYTICS_PAGE = "marketing.analytics";

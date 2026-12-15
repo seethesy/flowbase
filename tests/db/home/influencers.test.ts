@@ -11,9 +11,9 @@ import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, 
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
 import type { EventCardState } from "../../../shared/event-cards";
 
-// Influencers (FLOW-782), their event tags and posts (FLOW-784), the Social
-// leads view (FLOW-783) and the influencer Email button's fill and activity
-// note (FLOW-809), through the real API and database. Synthetic people only.
+// Influencers, their event tags and posts, the Social
+// leads view and the influencer Email button's fill and activity
+// note, through the real API and database. Synthetic people only.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -89,8 +89,8 @@ const newEvent = async (title: string, extra: Partial<typeof schema.events.$infe
   return row.id;
 };
 
-describe("influencers (FLOW-782)", () => {
-  it("adds an influencer with channels, names the largest channel, and stars it (AC1-AC3)", async () => {
+describe("influencers", () => {
+  it("adds an influencer with channels, names the largest channel, and stars it", async () => {
     const created = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     expect(created).toMatchObject({ name: "Sunny Eats", niche: "Food", favorite: false, workedWithUs: false, eventCount: 0, canEdit: true });
     expect(created.channels.map((channel) => [channel.platform, channel.handle, channel.followers])).toEqual([
@@ -134,7 +134,7 @@ describe("influencers (FLOW-782)", () => {
   });
 });
 
-describe("event tags and posts (FLOW-784)", () => {
+describe("event tags and posts", () => {
   it("tags an influencer on an event, sums their posts and lists the event on their page", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     const night = await newEvent("Synthetic movie night", { guestCount: 80, status: "closed", assignedSalespersonId: ids.seller });
@@ -181,21 +181,21 @@ describe("event tags and posts (FLOW-784)", () => {
   });
 });
 
-// FLOW-848: with no choice of its own, an event shows the Influencers card only
+// With no choice of its own, an event shows the Influencers card only
 // when it is on Marketing › Events or has someone tagged; the event's own
 // choice wins both ways.
-describe("the event page's Influencers card (FLOW-848)", () => {
+describe("the event page's Influencers card", () => {
   const hidden = async (eventId: string) => (await admin.send<EventCardState>("GET", `/api/events/${eventId}/cards`)).hidden;
 
   it("shows on a marketing event and on an event with someone tagged, and nowhere else", async () => {
     const plain = await newEvent("Synthetic plain dinner");
     const popUp = await newEvent("Synthetic pop-up", { marketing: true });
     const tasting = await newEvent("Synthetic tasting");
-    // AC1: not a marketing event and no one tagged.
+    // Not a marketing event and no one tagged.
     expect(await hidden(plain)).toContain("influencers");
-    // AC2: on Marketing › Events, even with no one tagged.
+    // On Marketing › Events, even with no one tagged.
     expect(await hidden(popUp)).not.toContain("influencers");
-    // AC8: someone tagged and no choice stored.
+    // Someone tagged and no choice stored.
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     const [tag] = await marketer.send<EventInfluencer[]>("POST", `/api/events/${tasting}/influencers`, { influencerId: influencer.id }, 201);
     expect(await hidden(tasting)).not.toContain("influencers");
@@ -204,7 +204,7 @@ describe("the event page's Influencers card (FLOW-848)", () => {
     expect(await hidden(tasting)).toContain("influencers");
   });
 
-  it("follows the event's own choice over the rule (AC3, AC4)", async () => {
+  it("follows the event's own choice over the rule", async () => {
     const plain = await newEvent("Synthetic plain dinner");
     const tasting = await newEvent("Synthetic tasting");
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
@@ -219,7 +219,7 @@ describe("the event page's Influencers card (FLOW-848)", () => {
   });
 });
 
-describe("social leads (FLOW-783)", () => {
+describe("social leads", () => {
   it("lists leads from a social source with their handle, matches a saved influencer, and follows lead scope", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     await newEvent("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", contactName: "Synthetic Lead", contactEmail: "lead@example.com", contactPhone: "202-555-0199", message: "Can you do 40 people?", status: "inquiry", assignedSalespersonId: ids.seller });
@@ -256,7 +256,7 @@ describe("social leads (FLOW-783)", () => {
   });
 });
 
-describe("the influencer Email button (FLOW-809)", () => {
+describe("the influencer Email button", () => {
   it("fills an Influencers template from the influencer and notes the draft in their activity", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
     const templates = await marketer.send<EmailTemplate[]>("GET", "/api/email-templates?audience=influencers");
@@ -267,7 +267,7 @@ describe("the influencer Email button (FLOW-809)", () => {
     const fill = await partTimer.send<EmailFill>("GET", `/api/email-templates/fill?influencerId=${influencer.id}`);
     expect(fill.to).toBe("");
     expect(fill.values).toMatchObject({ influencer_name: "Sunny Eats", influencer_handle: "@sunny.eats", event_name: "", sender_name: "Synthetic Part-timer", your_name: "Synthetic Part-timer" });
-    // FLOW-817 AC4: a template saved with {{sender_name}} still fills it.
+    // A template saved with {{sender_name}} still fills it.
     expect(fillText("Warmly, {{sender_name}}", fill.values)).toBe("Warmly, Synthetic Part-timer");
     // Those who see Contact details get the email filled in.
     expect((await marketer.send<EmailFill>("GET", `/api/email-templates/fill?influencerId=${influencer.id}`)).to).toBe("sunny@example.com");
@@ -283,7 +283,7 @@ describe("the influencer Email button (FLOW-809)", () => {
   });
 });
 
-describe("Marketing › Overview's Tagged, not posted yet (FLOW-851)", () => {
+describe("Marketing › Overview's Tagged, not posted yet", () => {
   const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
   it("lists tags with no post on events from 60 days ago on, most recent event first, and drops one once a post is recorded", async () => {
     const sunnyEats = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);

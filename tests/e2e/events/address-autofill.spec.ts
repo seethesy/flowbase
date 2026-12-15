@@ -10,7 +10,7 @@ import { editEvent, eventBasics, saveEvent } from "../event-page";
 import { block, editRecord } from "../record-page";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-696: address boxes suggest Google Maps places. The Worker's /api/places
+// Address boxes suggest Google Maps places. The Worker's /api/places
 // proxy is mocked here, so no request reaches Google. Invented places only.
 const picked = "120 Oak Street, Springfield, IL 62701, USA";
 const venueId = "a6960000-0000-4000-8000-000000000001";
@@ -36,7 +36,7 @@ async function mockPlaces(page: Page) {
 
 const suggestions = (page: Page) => page.locator(".address-suggestions").getByRole("option");
 
-test("AC1: the New event Address box lists suggestions; picking one saves its full address", async ({ page }) => {
+test("the New event Address box lists suggestions; picking one saves its full address", async ({ page }) => {
   const asked = await mockPlaces(page);
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -62,7 +62,7 @@ test("AC1: the New event Address box lists suggestions; picking one saves its fu
   expect(row.address).toBe(picked);
 });
 
-test("AC2: typing an address and saving without picking saves the typed text", async ({ page }) => {
+test("typing an address and saving without picking saves the typed text", async ({ page }) => {
   await mockPlaces(page);
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();

@@ -116,7 +116,7 @@ it("refuses status changes to roles that don't sell", async () => {
   expect(mock).not.toHaveBeenCalled();
 });
 
-it("has no Convert step and no separate events for a lead (FLOW-375)", async () => {
+it("has no Convert step and no separate events for a lead", async () => {
   const { withDb } = mockDb();
   const app = createApp({ withDb, resolveActor: async () => actor("admin") });
   expect((await app.request(`/api/leads/${id}/convert`, post({}), env)).status).toBe(404);
@@ -124,12 +124,12 @@ it("has no Convert step and no separate events for a lead (FLOW-375)", async () 
 });
 
 it("takes Lost without a reason, and refuses other statuses before touching the database", async () => {
-  // FLOW-667: no reason is required to mark a lead lost.
+  // No reason is required to mark a lead lost.
   for (const body of [{ status: "lost" }, { status: "lost", reason: "   " }])
     expect(leadStatusChangeSchema.safeParse(body)).toMatchObject({ success: true, data: { status: "lost", reason: "" } });
   const { mock, withDb } = mockDb();
   const app = createApp({ withDb, resolveActor: async () => actor("admin") });
-  // Statuses outside the shared pipeline (FLOW-251) are refused.
+  // Statuses outside the shared pipeline are refused.
   expect(
     (
       await app.request(
@@ -166,7 +166,7 @@ it("flags leads missing a date or a contact method for review", () => {
   for (const channel of ["collector", "webhook"] as const) expect(leadNeedsReview({ ...base, channel, email: "" })).toBe(true);
 });
 
-it("never flags an event added in the app or imported for review (FLOW-810)", () => {
+it("never flags an event added in the app or imported for review", () => {
   const bare = { eventDate: null, email: "", phone: "" };
   expect(leadNeedsReview({ ...bare, channel: "app" })).toBe(false);
   expect(leadNeedsReview({ ...bare, channel: "import" })).toBe(false);
@@ -230,7 +230,7 @@ it("lets only roles that sell resolve duplicates, before touching the database",
   expect(mock).not.toHaveBeenCalled();
 });
 
-it("answers 401 on the communication log without a signed-in user, and 400 without exactly one record (FLOW-120)", async () => {
+it("answers 401 on the communication log without a signed-in user, and 400 without exactly one record", async () => {
   const { mock, withDb } = mockDb();
   const app = createApp({ withDb });
   expect((await app.request("/api/communications?leadId=" + id, {}, env)).status).toBe(401);
@@ -244,7 +244,7 @@ it("answers 401 on the communication log without a signed-in user, and 400 witho
   expect(mock).not.toHaveBeenCalled();
 });
 
-it("lets only roles that sell enter leads by hand, before touching the database (FLOW-101)", async () => {
+it("lets only roles that sell enter leads by hand, before touching the database", async () => {
   expect(
     roleSchema.options.filter((role) => can(actor(role), "leads.create")),
   ).toEqual(["admin", "technical", "sales_manager", "salesperson"]);

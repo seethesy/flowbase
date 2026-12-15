@@ -6,9 +6,9 @@ import { usePageLayoutContext } from "./layout-state";
 import { useFieldCardRegistry } from "./field-card-registry";
 const CardGridEditor = lazy(() => import("./card-grid-editor"));
 
-// A field card in live edit (FLOW-255, FLOW-390): the card's own grid, edited
-// like the page grid. Every box can be hidden or deleted, required fields too
-// (FLOW-431). FLOW-770: as a Fields organizer, its fields are listed and added
+// A field card in live edit: the card's own grid, edited
+// like the page grid. Every box can be hidden or deleted, required fields too.
+// As a Fields organizer, its fields are listed and added
 // (into the first empty cell) in its block's Content tab (field-card-content.tsx),
 // not with canvas menus, and one press on a box selects that box. Edit chrome
 // wording isn't wrapped in <T>.

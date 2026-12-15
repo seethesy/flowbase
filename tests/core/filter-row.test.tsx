@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FilterRowEnd, MultiFilter, filterStateSet, paramFilters, savedViewsKey, useFilterSet } from "../../src/components/filter-row";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-586: a table's filter row: multi-select filters that count their
+// A table's filter row: multi-select filters that count their
 // choices, Clear, and saved views kept per table.
 
 const statuses = [
@@ -15,7 +15,7 @@ const statuses = [
 ];
 
 // A table's filters: a search box and a Status filter, with its filter row end
-// (FLOW-852: on two rows, with the page's own button).
+// (on two rows, with the page's own button).
 function Row({ table, twoRows = false }: { table: string; twoRows?: boolean }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string[]>([]);
@@ -34,7 +34,7 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe("a multi-select filter", () => {
-  it("reads Status · 2 with two statuses chosen (AC2)", async () => {
+  it("reads Status · 2 with two statuses chosen", async () => {
     const user = userEvent.setup();
     render(<TestAuth><Row table="events.table" /></TestAuth>);
     const trigger = screen.getByRole("combobox", { name: "Status" });
@@ -49,7 +49,7 @@ describe("a multi-select filter", () => {
 });
 
 describe("Clear", () => {
-  it("is greyed with nothing set, and resets search and every filter in one click (AC3)", async () => {
+  it("is greyed with nothing set, and resets search and every filter in one click", async () => {
     const user = userEvent.setup();
     render(<TestAuth><Row table="events.table" /></TestAuth>);
     const clear = screen.getByRole("button", { name: "Clear all filters" });
@@ -65,7 +65,7 @@ describe("Clear", () => {
     expect(clear).toBeDisabled();
   });
 
-  it("on a two-row bar shows only while a filter is set, and the page's button comes after Saved views (FLOW-852)", async () => {
+  it("on a two-row bar shows only while a filter is set, and the page's button comes after Saved views", async () => {
     const user = userEvent.setup();
     render(<TestAuth><Row table="marketing.events-table" twoRows /></TestAuth>);
     expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
@@ -98,7 +98,7 @@ describe("Clear", () => {
 });
 
 describe("saved views", () => {
-  it("keeps a view on the table it was saved on, not on another table of the page (AC4)", async () => {
+  it("keeps a view on the table it was saved on, not on another table of the page", async () => {
     const user = userEvent.setup();
     render(<TestAuth><Row table="time-tracking.by-date" /><Row table="time-tracking.by-event" /></TestAuth>);
     const [first, second] = [screen.getByTestId("time-tracking.by-date"), screen.getByTestId("time-tracking.by-event")];

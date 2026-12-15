@@ -28,11 +28,11 @@ import { ListSuggestions } from "../../common/list-fields";
 import { breakdownLabels } from "../../documents/render/proposal-model";
 import { Chip, PhoneAdd, PhoneRow, PhoneRowsHead, PhoneTotal, RowSheet, SheetActions, SheetField, useReorder } from "./editor-chrome";
 
-// FLOW-518: the structured editor's priced sections. Every section adds,
+// The structured editor's priced sections. Every section adds,
 // removes and reorders its lines. Prices sit behind a lock per section, locked
 // each time the editor opens: locked prices are text Tab skips; unlocking makes
 // them inputs. Totals come from the shared pure functions
-// (shared/structured-document.ts), in whole cents. FLOW-843: the lock and the
+// (shared/structured-document.ts), in whole cents. The lock and the
 // section's total sit at the card's top right (the section's card holds the
 // lock); lines are compact rows and tables.
 
@@ -78,7 +78,7 @@ export function Price({ label, cents, locked, disabled, onChange, allowEmpty = f
   allowEmpty?: boolean;
 }) {
   const [typed, setTyped] = useState<string | null>(null);
-  // FLOW-838: no price reads "No price", locked or as the empty box's placeholder.
+  // No price reads "No price", locked or as the empty box's placeholder.
   const noPrice = useCopy("structured-editor.priced.no-price", "No price");
   if (locked) return <span className="price-text" aria-label={label}>{cents === null ? noPrice : formatCents(cents)}</span>;
   return (
@@ -95,7 +95,7 @@ export function Price({ label, cents, locked, disabled, onChange, allowEmpty = f
   );
 }
 
-// FLOW-846: a price in a phone row's sheet, a full-width input: read-only
+// A price in a phone row's sheet, a full-width input: read-only
 // (with the locked note, PricesLockedNote) while the section's prices are locked.
 export function SheetPrice({ label, cents, locked, disabled, onChange, allowEmpty = false }: {
   label: string;
@@ -144,9 +144,9 @@ export function RowTools({ label, index, count, editable, onMove, onRemove }: {
   );
 }
 
-// Keyboard-driven search: arrows move, Enter picks, Escape closes (AC7).
+// Keyboard-driven search: arrows move, Enter picks, Escape closes.
 export type SearchOption = { id: string; label: string; hint?: string; added?: boolean };
-// FLOW-519: `browse` lists the options before anything is typed (opened by
+// `browse` lists the options before anything is typed (opened by
 // focus or Down), with the create entry always last.
 export function SearchAdd({ label, placeholder, options, disabled, onPick, createLabel, onCreate, browse = false, autoFocus = false }: {
   label: string;
@@ -157,7 +157,7 @@ export function SearchAdd({ label, placeholder, options, disabled, onPick, creat
   createLabel?: (typed: string) => ReactNode;
   onCreate?: (typed: string) => void;
   browse?: boolean;
-  // FLOW-846: focused as it opens (in a phone's full-screen sheet).
+  // Focused as it opens (in a phone's full-screen sheet).
   autoFocus?: boolean;
 }) {
   const listId = useId();
@@ -214,7 +214,7 @@ export function SearchAdd({ label, placeholder, options, disabled, onPick, creat
 export const useCatalog = (proposalId: string) =>
   useResource(["structured-catalog", proposalId], () => proposalsApi.structuredCatalog(proposalId), { reference: true });
 
-// --- Catering quote (AC1, AC7, AC9) ----------------------------------------------------
+// --- Catering quote ----------------------------------------------------
 
 export function CateringEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
   const [form, setForm] = useState<{ name: string; price: string; details: string } | null>(null);
@@ -229,13 +229,13 @@ export function CateringEditor({ context, document, editable, onChange, onError,
     onChange({ ...next, catering: { ...next.catering, ...change } });
   const menuOrder = useReorder(catering.menuItems, editable, (menuItems) => setCatering({ menuItems }));
   const customOrder = useReorder(catering.customItems, editable, (customItems) => setCatering({ customItems }));
-  // FLOW-846: on a phone each line opens a sheet, and adding a dish opens the
+  // On a phone each line opens a sheet, and adding a dish opens the
   // search in a full-screen sheet.
   const phone = usePhone();
   const [sheet, setSheet] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
 
-  // A menu item's associated rentals go to Rentals, never to the quote (AC9).
+  // A menu item's associated rentals go to Rentals, never to the quote.
   const syncRentals = async (menuItems: StructuredDocument["catering"]["menuItems"]) => {
     const withMenu = { ...document, catering: { ...catering, menuItems } };
     onChange(withMenu);
@@ -258,7 +258,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
     if (!form) return;
     const price = parseDollars(form.price);
     if (!form.name.trim()) return setFormError("Enter a name.");
-    // FLOW-700: the price is optional; a blank one is stored as no price.
+    // The price is optional; a blank one is stored as no price.
     if (price === undefined) return setFormError("Enter a price in dollars, or leave it empty.");
     setCatering({ customItems: [...catering.customItems, { id: newId("custom-item"), name: form.name.trim(), priceCents: price, details: form.details.trim() }] });
     setForm(null);
@@ -368,7 +368,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
 
   return (
     <div className="priced-section">
-      {/* FLOW-843: the per-guest formula with the food total, as one strip. */}
+      {/* The per-guest formula with the food total, as one strip. */}
       <div className="doc-strip priced-formula">
         <span className="priced-formula-words">
           <Price label="Price per guest" cents={catering.perGuestCents} locked={locked} disabled={!editable} allowEmpty onChange={(perGuestCents) => setCatering({ perGuestCents })} />
@@ -402,7 +402,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
       {catering.customItems.length > 0 && (
         <>
           <p className="doc-label"><T id="structured-editor.catering.custom-heading">Custom items · priced on their own, added on top</T></p>
-          {/* FLOW-838: column headings over the custom item rows. */}
+          {/* Column headings over the custom item rows. */}
           <div className="priced-row-custom priced-custom-columns">
             <span><T id="structured-editor.catering.custom.column.item">Item</T></span>
             <span><T id="structured-editor.catering.custom.column.details">Details</T></span>
@@ -455,7 +455,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
   );
 }
 
-// FLOW-843: how the Food total is worked out, beside the sections (or at the
+// How the Food total is worked out, beside the sections (or at the
 // top of Catering quote when there is no room).
 export function FoodSummary({ context, document, inline = false }: { context: StructuredContext; document: StructuredDocument; inline?: boolean }) {
   const noPrice = useCopy("structured-editor.priced.no-price", "No price");
@@ -487,7 +487,7 @@ export function FoodSummary({ context, document, inline = false }: { context: St
   );
 }
 
-// --- Staffing (AC2) ----------------------------------------------------------------------
+// --- Staffing ----------------------------------------------------------------------
 
 export function StaffingEditor({ document, editable, onChange, locked }: PricedProps) {
   const positionsId = useId();
@@ -495,7 +495,7 @@ export function StaffingEditor({ document, editable, onChange, locked }: PricedP
   const [sheet, setSheet] = useState<string | null>(null);
   const lines = document.staffing;
   const set = (staffing: StructuredDocument["staffing"]) => onChange({ ...document, staffing });
-  // FLOW-846: on a phone, Position with "4 staff × 6 hours × $35.00" under it,
+  // On a phone, Position with "4 staff × 6 hours × $35.00" under it,
   // the line's total, and "⋯" for its sheet.
   if (phone) {
     const close = () => setSheet(null);
@@ -591,7 +591,7 @@ export function StaffingEditor({ document, editable, onChange, locked }: PricedP
   );
 }
 
-// --- Rentals (AC3) ------------------------------------------------------------------------
+// --- Rentals ------------------------------------------------------------------------
 
 export function RentalsEditor({ context, document, editable, onChange, locked }: PricedProps) {
   const catalog = useCatalog(context.proposalId);
@@ -610,7 +610,7 @@ export function RentalsEditor({ context, document, editable, onChange, locked }:
       unitPriceCents: item.rentalPriceCents ?? 0, quantity: 1, source: "manual", generatedQuantity: null, associatedFrom: [],
     }]);
   };
-  // FLOW-846: on a phone, the item with its details under it, the line's
+  // On a phone, the item with its details under it, the line's
   // total, and "⋯" for its sheet.
   if (phone) {
     const close = () => setSheet(null);
@@ -702,7 +702,7 @@ export function FeesEditor({ document, editable, onChange, locked }: PricedProps
     set([...lines, { id, name: "Delivery fee", amountCents: 0 }]);
     return id;
   };
-  // FLOW-846: on a phone, each fee's name and amount, and "⋯" for its sheet.
+  // On a phone, each fee's name and amount, and "⋯" for its sheet.
   if (phone) {
     const close = () => setSheet(null);
     const at = lines.findIndex((line) => line.id === sheet);
@@ -761,7 +761,7 @@ export function FeesEditor({ document, editable, onChange, locked }: PricedProps
   );
 }
 
-// --- Estimated breakdown (AC4, AC5, AC8) ---------------------------------------------------
+// --- Estimated breakdown ---------------------------------------------------
 
 const typeLabels: Record<Adjustment["type"], string> = { fee: "Fee", discount: "Discount", tax: "Tax" };
 

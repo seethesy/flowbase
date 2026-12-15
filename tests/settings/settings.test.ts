@@ -68,7 +68,7 @@ it("fills defaults and bounds every business default", () => {
     beoKeyFields: ["date_time", "location", "guest_count", "menu"],
     runOfShowGuestThreshold: 150,
     cleanupTemplate: defaultCleanupTemplate,
-    // FLOW-483: cards new events hide until shown.
+    // Cards new events hide until shown.
     hiddenEventCards: ["drinks"],
   });
   for (const input of [
@@ -163,7 +163,7 @@ it("accepts only known staff profile fields", () => {
     { email: "new@gmail.com" },
     { mobile: "" },
     { positions: ["Server", "Server"] },
-    // Status is Active or Inactive for staff without an account (FLOW-270); no
+    // Status is Active or Inactive for staff without an account; no
     // other value is accepted.
     { status: "invited" },
   ])
@@ -171,7 +171,7 @@ it("accepts only known staff profile fields", () => {
   expect(staffUpdateSchema.parse({ status: "deactivated" })).toEqual({ status: "deactivated" });
 });
 
-it("offers Private as an event type by default (FLOW-371)", () => {
+it("offers Private as an event type by default", () => {
   expect(defaultListValues.event_type).toContain("Private");
   const migration = readFileSync("drizzle/0092_flow_371_private_event_type.sql", "utf8");
   expect(migration).toMatch(/'event_type', 'Private'/);

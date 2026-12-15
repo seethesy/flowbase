@@ -8,9 +8,9 @@ import { browserDb, seedRecords } from "../database";
 import { approvalRequests, contracts, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 
-// The Proposals library (FLOW-276) as the seeded Admin on the real Worker and
+// The Proposals library as the seeded Admin on the real Worker and
 // database: one file per event, labels, views, links, rename, search and filter,
-// and the Sales tracker's home under Sales › Analytics (FLOW-340).
+// and the Sales tracker's home under Sales › Analytics.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000276", v1: "a0000000-0000-4000-8000-000000002761", v2: "a0000000-0000-4000-8000-000000002762" };
 const brunch = { event: "e0000000-0000-4000-8000-000000000276", proposal: "f0000000-0000-4000-8000-000000000277", v1: "a0000000-0000-4000-8000-000000002771" };
@@ -47,24 +47,24 @@ test("lists one file per event with labels, links, search and the upload-date fi
   await expect(table.getByRole("row")).toHaveCount(3);
   const galaRow = table.getByRole("row", { name: /Gala proposal/ });
   const brunchRow = table.getByRole("row", { name: /Brunch proposal/ });
-  // AC2: labels for the shown version only.
+  // Labels for the shown version only.
   await expect(galaRow.getByText("Approved", { exact: true })).toBeVisible();
   await expect(galaRow.getByText("Final", { exact: true })).toBeVisible();
   await expect(brunchRow.getByText("Approved", { exact: true })).toHaveCount(0);
   await expect(brunchRow.getByText("Final", { exact: true })).toHaveCount(0);
-  // AC1: the event shows by its name, with no other details.
+  // The event shows by its name, with no other details.
   await expect(galaRow).toContainText("Fall gala");
   await expect(table).not.toContainText("2026-11-14");
-  // AC4: the latest version's file types; FLOW-446: as plain labels, not links.
+  // The latest version's file types; as plain labels, not links.
   await expect(galaRow.locator(".proposal-file-type")).toHaveText(["DOCX", "PDF"]);
   await expect(brunchRow.locator(".proposal-file-type")).toHaveText(["DOCX"]);
   await expect(galaRow.getByRole("link")).toHaveCount(0);
-  // FLOW-449, FLOW-738: a row's Delete is red, outlined: red text and border on no fill.
+  // A row's Delete is red, outlined: red text and border on no fill.
   const rowDelete = galaRow.getByRole("button", { name: "Delete Gala proposal" });
   await expect(rowDelete).toHaveCSS("color", "rgb(169, 30, 52)");
   await expect(rowDelete).toHaveCSS("border-top-color", "rgb(169, 30, 52)");
   await expect(rowDelete).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  // AC6: search by name, then the upload-date filter.
+  // Search by name, then the upload-date filter.
   await page.getByPlaceholder("Search proposals").fill("brunch");
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(brunchRow).toBeVisible();
@@ -92,7 +92,7 @@ test("switches between list and grid views and remembers the choice", async ({ p
   await seedLibrary();
   await page.goto("/#/proposals");
   await expect(page.getByRole("table", { name: "Proposal files" })).toBeVisible();
-  // FLOW-743: a quiet segmented switch, not a second primary button.
+  // A quiet segmented switch, not a second primary button.
   const views = page.getByRole("radiogroup", { name: "View" });
   await expect(views.getByRole("radio", { name: "List" })).not.toHaveCSS("background-color", await page.getByRole("button", { name: "New proposal" }).evaluate((element) => getComputedStyle(element).backgroundColor));
   await views.getByRole("radio", { name: "Grid" }).click();
@@ -109,8 +109,8 @@ test("switches between list and grid views and remembers the choice", async ({ p
 
 test("the Sales tracker and its reports are Sales › Analytics", async ({ page }) => {
   await seedLibrary();
-  // Proposals sit under Leads since FLOW-328; the tracker stays under Sales, on
-  // the Analytics tab with the reports (FLOW-340).
+  // Proposals sit under Leads; the tracker stays under Sales, on
+  // the Analytics tab with the reports.
   await page.goto("/#/sales/overview");
   await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Analytics" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics$/);
@@ -121,16 +121,16 @@ test("the Sales tracker and its reports are Sales › Analytics", async ({ page 
   await expect(page.getByRole("heading", { name: "Sales reports", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "← Sales tracker" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics$/);
-  // FLOW-709: the tracker has no "Sales reports" link of its own; its tab opens it.
+  // The tracker has no "Sales reports" link of its own; its tab opens it.
   await page.getByRole("tab", { name: "Sales reports" }).click();
   await expect(page.getByRole("heading", { name: "Sales reports", exact: true })).toBeVisible();
-  // The view is in the address, so it opens directly (AC5; the old /sales
-  // addresses are gone, FLOW-616).
+  // The view is in the address, so it opens directly (the old /sales
+  // addresses are gone).
   await page.goto("/#/sales/analytics?view=reports");
   await expect(page.getByRole("heading", { name: "Sales reports", exact: true })).toBeVisible();
 });
 
-// FLOW-360: every proposal shows, including a second one on the same event and
+// Every proposal shows, including a second one on the same event and
 // one with no file uploaded yet.
 test("lists every proposal, including one with no file yet", async ({ page }) => {
   await seedLibrary();
@@ -145,12 +145,12 @@ test("lists every proposal, including one with no file yet", async ({ page }) =>
   await expect(row).toContainText("No file yet");
   await expect(row.locator(".proposal-file-type")).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Gala proposal/ }).first()).toBeVisible();
-  // FLOW-446: a proposal with no file opens its page too.
+  // A proposal with no file opens its page too.
   await row.getByText("No file yet").click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${draft}$`));
 });
 
-// FLOW-446: clicking anywhere on a row or card, the file type included, opens
+// Clicking anywhere on a row or card, the file type included, opens
 // the proposal's page and never downloads; row controls keep their clicks.
 test("opens the proposal page from anywhere on a row or card, never downloading", async ({ page }) => {
   await seedLibrary();
@@ -182,8 +182,8 @@ test("opens the proposal page from anywhere on a row or card, never downloading"
   expect(downloads).toBe(0);
 });
 
-// FLOW-443: an event with two proposals shows no warning; one is marked Active
-// and the other offers Make active. FLOW-377: a generated draft with details
+// An event with two proposals shows no warning; one is marked Active
+// and the other offers Make active. A generated draft with details
 // missing is tagged "Unfinished".
 test("marks the Active proposal of an event with two and tags an unfinished generated draft", async ({ page }) => {
   await seedLibrary();
@@ -198,27 +198,27 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   await page.goto("/#/proposals");
   const table = page.getByRole("table", { name: "Proposal files" });
   await expect(table.getByRole("row")).toHaveCount(4);
-  // FLOW-742 AC2: the base default structured template exists, so there is
+  // The base default structured template exists, so there is
   // no template warning (a Word template is no longer asked for).
   await expect(page.locator(".proposal-template-missing")).toHaveCount(0);
   await expect(page.getByText(/No proposal template yet|No default proposal template yet/)).toHaveCount(0);
-  // FLOW-443 AC2: no warning anywhere; one Active per event.
+  // No warning anywhere; one Active per event.
   await expect(page.getByText(/more than one proposal|it should only have one/)).toHaveCount(0);
   const first = table.getByRole("row", { name: "Open Brunch proposal", exact: true });
   const other = table.getByRole("row", { name: "Open Brunch second proposal", exact: true });
   await expect(first.getByText("Active", { exact: true })).toHaveCSS("background-color", "rgb(220, 252, 231)");
   await expect(other.getByText("Active", { exact: true })).toHaveCount(0);
   await expect(first.getByRole("button", { name: /Make .* the active proposal/ })).toHaveCount(0);
-  // AC3: Make active moves the mark, without opening the proposal.
+  // Make active moves the mark, without opening the proposal.
   await other.getByRole("button", { name: "Make Brunch second proposal the active proposal" }).click();
   await expect(other.getByText("Active", { exact: true })).toBeVisible();
   await expect(first.getByText("Active", { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/#\/proposals$/);
-  // AC2: the generated draft is tagged Unfinished in grey; uploaded files aren't.
+  // The generated draft is tagged Unfinished in grey; uploaded files aren't.
   const draft = table.getByRole("row", { name: /Brunch second proposal/ });
   await expect(draft.getByText("Unfinished", { exact: true })).toHaveCSS("background-color", "rgb(231, 231, 234)");
   await expect(table.getByRole("row", { name: /Gala proposal/ }).getByText("Unfinished", { exact: true })).toHaveCount(0);
-  // FLOW-376 AC3: the event page shows the same grey tag on the proposal.
+  // The event page shows the same grey tag on the proposal.
   await page.goto(`/#/events/${brunch.event}`);
   await expect(page.locator(".proposal-row", { hasText: "Brunch second proposal" }).getByText("Unfinished", { exact: true })).toBeVisible();
   await page.goto("/#/proposals");
@@ -227,7 +227,7 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   await expect(page.locator(".proposal-file-card", { hasText: "Brunch second proposal" }).getByText("Unfinished", { exact: true })).toBeVisible();
 });
 
-// FLOW-742: with no default structured template, the Admin sees a notice
+// With no default structured template, the Admin sees a notice
 // linking to Settings › Templates. (The base default is always seeded here, so
 // the status route answers as it would without one.)
 test("with no default structured template, the list shows a notice linking to Settings › Templates", async ({ page }) => {

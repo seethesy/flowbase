@@ -4,7 +4,7 @@ import { MESSAGES_POLL_MS, onMessagePing, useMessagesConnected } from "../../app
 import { queryClient } from "../../app/queryClient";
 import { messagesApi } from "../../services/messages";
 
-// The conversation list (FLOW-802/803): the Messages page's left column and the
+// The conversation list: the Messages page's left column and the
 // sidebar badge read the same query. A ping on the person's own topic refetches
 // it; without the topic it polls.
 export const MESSAGES_LIST_KEY = ["messages", "list"] as const;
@@ -32,7 +32,7 @@ export function useConversationList() {
   return list;
 }
 
-// The sidebar badge: unread messages across every conversation (FLOW-803 AC1).
+// The sidebar badge: unread messages across every conversation.
 export function useUnreadMessages() {
   return useConversationList().data?.unreadTotal ?? 0;
 }

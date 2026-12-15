@@ -9,7 +9,7 @@ import { breadcrumbTrail, matchNavigation, navigationGroups, setNavLayout, visib
 import { keyOf } from "../../src/app/live-edit/nav-visibility-editor";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// FLOW-539: Settings › Navigation moves a built-in tab under another heading
+// Settings › Navigation moves a built-in tab under another heading
 // (its page, wording and "Who sees this" key stay its own), and gives
 // headings and tabs icons from one library.
 
@@ -26,7 +26,7 @@ afterEach(() => {
   setNavHidden(emptyNavHidden());
 });
 
-describe("moving a tab under another heading (AC1)", () => {
+describe("moving a tab under another heading", () => {
   it("is a valid document that puts Pricing under Events and takes it out of Sales", () => {
     expect(navLayoutSchema.parse(movedDoc)).toEqual(movedDoc);
     expect(navLayoutProblem(movedDoc, known)).toBeNull();
@@ -59,7 +59,7 @@ describe("moving a tab under another heading (AC1)", () => {
   });
 });
 
-describe("who sees a moved tab (AC2)", () => {
+describe("who sees a moved tab", () => {
   it("keeps its own key: hiding sales.pricing from Sales hides it under Events too", () => {
     setNavLayout(movedDoc);
     const events = visibleGroups(admin).find((group) => group.copyId === "events")!;
@@ -71,7 +71,7 @@ describe("who sees a moved tab (AC2)", () => {
   });
 });
 
-describe("icons (AC3)", () => {
+describe("icons", () => {
   it("has an icon for every name the document accepts", () => {
     for (const name of navIconNames) expect(navIcons[name]?.icon).toBeTruthy();
     expect(navLayoutSchema.safeParse({ version: 1, groups: [{ id: "sales", icon: "not-an-icon", tabs: [] }] }).success).toBe(false);
@@ -89,8 +89,8 @@ describe("icons (AC3)", () => {
   });
 });
 
-describe("default heading icons (FLOW-699)", () => {
-  it("gives Sales Trending up and Leads the inbox when nothing is saved (AC1)", () => {
+describe("default heading icons", () => {
+  it("gives Sales Trending up and Leads the inbox when nothing is saved", () => {
     setNavLayout(null);
     expect(defaultGroupIcon("sales")).toBe("trending-up");
     expect(defaultGroupIcon("leads")).toBe("inbox");
@@ -99,14 +99,14 @@ describe("default heading icons (FLOW-699)", () => {
     expect(groupIcon(groups.find((group) => group.copyId === "leads")!)).toBe(navIcons.inbox.icon);
   });
 
-  it("keeps a saved Leads icon (AC2)", () => {
+  it("keeps a saved Leads icon", () => {
     setNavLayout({ version: 1, groups: [{ id: "leads", icon: "star", tabs: [] }] });
     expect(groupIcon(visibleGroups(admin).find((group) => group.copyId === "leads")!)).toBe(navIcons.star.icon);
     setNavLayout(null);
   });
 });
 
-describe("menus saved before Settings › Navigation (AC4)", () => {
+describe("menus saved before Settings › Navigation", () => {
   it("still render: an old document has no icons or moves", () => {
     const old: NavLayoutDoc = { version: 1, groups: [{ id: "sales", tabs: [{ id: "pricing" }, { id: "overview" }] }] };
     expect(navLayoutSchema.parse(old)).toEqual(old);

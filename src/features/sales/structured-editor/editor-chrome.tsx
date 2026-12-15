@@ -8,9 +8,9 @@ import { T } from "../../../app/copy";
 import { Button, ConfirmationDialog, DetailDrawer, ErrorText } from "../../../components/shared";
 import "./editor-chrome.css";
 
-// FLOW-615: the document editors' shared frame. The proposal editor (FLOW-517)
+// The document editors' shared frame. The proposal editor
 // and the BEO editor use the same toolbar, colour key, Sections rail and
-// one-editor-at-a-time lock, so the two look and work alike. FLOW-843: they
+// one-editor-at-a-time lock, so the two look and work alike. They
 // also share the look of what is inside: soft cards with a kind bar, state
 // chips, compact rows and tables (editor-chrome.css).
 
@@ -63,7 +63,7 @@ export function ColorKey({ entries }: { entries: ColorKeyEntry[] }) {
   );
 }
 
-// --- Cards, chips and rows (FLOW-843) ----------------------------------------------------
+// --- Cards, chips and rows ----------------------------------------------------
 
 // A section of the document: a soft card with its kind as a bar on the left
 // edge, the name at the top left and its state chips (or totals) at the top right.
@@ -180,12 +180,12 @@ export type RailItem = {
   kind: string;
   // A short note beside the name, e.g. "Overridden".
   note?: ReactNode;
-  // The custom sections are listed under this item (FLOW-522).
+  // The custom sections are listed under this item.
   custom?: boolean;
 };
 
 // Template sections keep their order; custom sections are dragged, or focused
-// and moved with Alt+Up / Alt+Down (FLOW-522).
+// and moved with Alt+Up / Alt+Down.
 export function SectionsRail({ items, sections, editable, onSections, footer }: {
   items: RailItem[];
   sections: CustomSection[];
@@ -252,7 +252,7 @@ export function SectionsRail({ items, sections, editable, onSections, footer }: 
   );
 }
 
-// --- Phone layout (FLOW-846, FLOW-847) ----------------------------------------------------
+// --- Phone layout ----------------------------------------------------
 
 // At 640 px and under (usePhone) both editors are one column: a header with the
 // document's name, a sticky row of section chips in place of the Sections

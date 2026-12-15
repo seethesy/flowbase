@@ -23,7 +23,7 @@ Never:
 ## 2. Check each one
 For every open issue, look for evidence that each step happened, using checks.md. Record, per issue: **Done**, **Partly done** (which steps), **Not done**, **Unknown** (nothing a cloud session can read), or **Waiting** (on a code issue, a date or another manual issue), and the evidence with its date and time in the developer's time zone (Eastern). Look for:
 - a step done for a dependency that has since merged (the issue may be unblocked now);
-- a step that was done wrong (example from 2026-12-09: an `ops tags` ruleset created as a branch ruleset, so the tag stayed unprotected);
+- a step that was done wrong (for example an `ops tags` ruleset created as a branch ruleset, so the tag stayed unprotected);
 - an issue made obsolete by later work (screens rebuilt, a decision that removed a step): recommend Cancel, never apply it.
 
 When a fact can only be seen by the developer, write the one-minute check that settles it (which page, what to look for) instead of guessing.

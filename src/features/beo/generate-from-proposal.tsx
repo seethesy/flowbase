@@ -8,9 +8,9 @@ import { usePermissions } from "../../app/permissions";
 import { Button, ErrorText } from "../../components/shared";
 import { T } from "../../app/copy";
 
-// Generate BEO on a proposal at Closing or Closed (FLOW-337), for people who can
+// Generate BEO on a proposal at Closing or Closed, for people who can
 // edit events. It lands on the event's BEO page. A proposal whose current version
-// isn't reviewed yet goes to its review first (A1): onNeedsReview.
+// isn't reviewed yet goes to its review first: onNeedsReview.
 export function GenerateBeoButton({
   proposal,
   onNeedsReview,

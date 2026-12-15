@@ -18,19 +18,19 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { LayoutRow } from "../../app/live-edit/layout-row";
 
-// Notification center and email preferences (FLOW-43). The bell shows the unread
+// Notification center and email preferences. The bell shows the unread
 // count; opening a notification marks it read and goes to its record.
 
 const INBOX_KEY = ["notifications", "inbox"];
 // Notifications are created by the cron, which sends no "changed" ping, so the
 // bell also checks on its own while the page is visible.
 const POLL_MS = 60_000;
-// The two channels as the settings list names them (FLOW-740).
+// The two channels as the settings list names them.
 const channelNames = { email: "Email", sms: "SMS" } as const;
 
 export function NotificationBell() {
   const [open, setOpen] = useState(false);
-  // Hidden again each time the bell opens (FLOW-374).
+  // Hidden again each time the bell opens.
   const [showTimes, setShowTimes] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -111,9 +111,9 @@ export function NotificationBell() {
                   <T id="notifications.notification-bell.mark-all-as-read">Mark all as read</T>
                 </Button>
               )}
-              {/* FLOW-374: dates and times are hidden until asked for; email
+              {/* dates and times are hidden until asked for; email
                   preferences moved to Settings › Email settings. */}
-              {/* FLOW-733: no toggle when there is nothing to show. */}
+              {/* no toggle when there is nothing to show. */}
               {inbox.data.notifications.length > 0 && <Button variant="ghost" aria-pressed={showTimes} onClick={() => setShowTimes((shown) => !shown)}>
                 {showTimes
                   ? <T id="notifications.notification-bell.hide-date-time">Hide date & time</T>
@@ -166,8 +166,8 @@ export function NotificationSettings() {
 }
 
 // The same preferences as a folding card of their own: Settings' Email
-// settings card (FLOW-374), which replaced the bell's Email settings button.
-// `guard` (Settings, FLOW-745): leaving with unsaved choices asks first.
+// settings card, which replaced the bell's Email settings button.
+// `guard` (Settings): leaving with unsaved choices asks first.
 export function EmailSettings({ title, collapsible = false, guard = false }: { title: ReactNode; collapsible?: boolean; guard?: boolean }) {
   const preferences = useResource(["notifications", "preferences"], () =>
     notificationsApi.preferences(),
@@ -230,7 +230,7 @@ export function EmailSettings({ title, collapsible = false, guard = false }: { t
                     <small>{preference.description}</small>
                   </span>
                 <span className="notification-settings__channels">
-                  {/* FLOW-740: check boxes (both can be on), labelled Email and SMS. */}
+                  {/* check boxes (both can be on), labelled Email and SMS. */}
                   {(["email", "sms"] as const).map((channel) => <label key={channel}>
                     <RoundCheck aria-label={`${preference.label} ${channelNames[channel]}`}
                       checked={draft[preference.type]?.[channel] ?? preference[channel]}

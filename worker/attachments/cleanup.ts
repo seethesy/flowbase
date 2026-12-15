@@ -3,11 +3,10 @@ import type { Bindings } from "../bindings";
 import type { Db } from "../db/client";
 import { attachments } from "../db/schema";
 
-// Removes files nobody can reach any more (FLOW-188), so the files bucket doesn't
+// Removes files nobody can reach any more, so the files bucket doesn't
 // fill with orphans:
 //  - uploads that were started but never completed (status stays "pending");
-//  - archived attachments, kept for a year so a mistaken archive can be undone
-//    (Q1 answer).
+//  - archived attachments, kept for a year so a mistaken archive can be undone.
 // Objects are deleted before their rows, so a failed run leaves rows to retry.
 export const PENDING_UPLOAD_MAX_AGE_MS = 24 * 60 * 60_000;
 export const ARCHIVED_RETENTION_MS = 365 * 24 * 60 * 60_000;

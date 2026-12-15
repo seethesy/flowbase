@@ -43,15 +43,15 @@ import { useUploadError } from "../common/upload-error";
 import "../sales/structured-editor/structured-editor.css";
 import "./structured-beo.css";
 
-// FLOW-521: the BEO in the structured editor. Built from the proposal and the
+// The BEO in the structured editor. Built from the proposal and the
 // event (Generate BEO on a structured proposal), with three kinds of values:
 // Fields save to the event as in the proposal editor; Menu, Drinks, Staff and
 // Setup come from the proposal, read-only until Override; custom sections,
 // photos, the timeline and kitchen notes belong to this BEO. A newer proposal
 // version shows "Proposal changed" and Review changes applies it (overrides
-// kept). Save renders the PDF (FLOW-516's renderer, the BEO template's styles)
-// into Documents with the document. Never a price (FLOW-143 AC2). FLOW-844:
-// it has the proposal editor's look (editor-chrome.css): one header block,
+// kept). Save renders the PDF (the document renderer, the BEO template's styles)
+// into Documents with the document. Never a price. It
+// has the proposal editor's look (editor-chrome.css): one header block,
 // soft section cards with a kind bar and a state chip, compact rows.
 
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
@@ -69,7 +69,7 @@ const partOf: Partial<Record<BlockOf<"priced">["section"], BeoProposalPart>> = {
 export type BeoApproval = {
   canRequest: boolean;
   onRequest: () => Promise<void>;
-  // FLOW-844: the BEO's status (and when it was approved) on the header's
+  // The BEO's status (and when it was approved) on the header's
   // first line; the saved PDF and Approve after the editor's own actions.
   // Approve is the header's one filled button when it is there.
   status?: ReactNode;
@@ -119,7 +119,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  // FLOW-615 AC5: one editor at a time; anyone else reads it until Take over.
+  // One editor at a time; anyone else reads it until Take over.
   const canEdit = Boolean(data?.canEdit);
   const { lock, mine, takeOver } = useEditLock(
     (takeOver) => beoApi.editLock(eventId, takeOver),
@@ -152,7 +152,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   const changed = useMemo(() => changedBeoParts((data?.changedSinceApproval ?? []).map((one) => one.key)), [data]);
   const input = useMemo(() => (data && document ? { ...renderInputOf(data.context, document, pictures), changedParts: changed } : null), [data, document, pictures, changed]);
   const model = useMemo(() => (preview && input ? buildProposalModel(input) : null), [preview, input]);
-  // FLOW-847: one column on a phone, with section chips and a bottom bar.
+  // One column on a phone, with section chips and a bottom bar.
   const phone = usePhone();
 
   const exportFile = async (format: ExportFormat) => {
@@ -175,7 +175,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
       setSaving(false);
     }
   };
-  // Review changes (AC2): the changes listed, with the line notes the re-sync
+  // Review changes: the changes listed, with the line notes the re-sync
   // drops, then the newer version applied here (overridden parts, the
   // timeline, custom sections and the notes of lines still there kept), saved
   // with Save as new version.
@@ -208,7 +208,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   );
 
   if (preview && phone)
-    // FLOW-847: the whole screen, with a back arrow; Download, Request
+    // The whole screen, with a back arrow; Download, Request
     // approval and Approve are here on a phone.
     return (
       <div className="structured-preview structured-preview--phone">
@@ -340,7 +340,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   const readOnlyState = canEdit && !mine && lock.status !== "pending";
 
   if (phone)
-    // FLOW-847: the BEO's name with Built from and its status, the section
+    // The BEO's name with Built from and its status, the section
     // chips, then the sections; a bar fixed to the bottom with the draft's
     // state, Preview and Save version (the same parts as the proposal editor's).
     return (
@@ -383,7 +383,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
     <div className={`structured-editor structured-beo${readOnly ? " is-read-only" : ""}`}>
       <PageGrid pageKey="beo.structured">
         <Block id="head" name="Editor bar" h={4}>
-          {/* FLOW-844: one header block: the title, Built from and the status,
+          {/* One header block: the title, Built from and the status,
               then the actions with the save state. */}
           <EditorToolbar stacked
             crumbs={
@@ -447,9 +447,9 @@ const changeText = (one: { key: string; label: string; from: string; to: string 
   one.key === "guests" ? `${one.label} ${one.from || "—"} → ${one.to || "—"}` : one.label;
 const partOfChange: Record<string, BeoProposalPart> = { menu: "menu", drinks: "drinks", staff: "staff", setup: "setup" };
 
-// FLOW-844: in the proposal editor's order and words (locked, field, the
-// event's sections, custom, photos); Overridden is the BEO's own. FLOW-845:
-// the event's sections are named as the BEO template builder names them.
+// In the proposal editor's order and words (locked, field, the
+// event's sections, custom, photos); Overridden is the BEO's own. The
+// event's sections are named as the BEO template builder names them.
 const beoKey: ColorKeyEntry[] = [
   { kind: "locked", label: <T id="structured-beo.key.locked">Locked text</T> },
   { kind: "fields", label: <T id="structured-beo.key.field">Field</T> },
@@ -459,7 +459,7 @@ const beoKey: ColorKeyEntry[] = [
   { kind: "photos", label: <T id="structured-beo.key.photos">Photos</T> },
 ];
 
-// --- The sections (FLOW-615, FLOW-844) -----------------------------------------------------
+// --- The sections -----------------------------------------------------
 
 type SectionKey = "summary" | BeoProposalPart | "timeline" | "photos" | "custom";
 type BeoSection = { key: SectionKey; part?: BeoProposalPart; blocks: TemplateBlock[] };
@@ -482,7 +482,7 @@ const sectionKinds: Record<SectionKey, string> = {
   timeline: "fields", photos: "photos", custom: "custom",
 };
 
-// FLOW-847: the phone's section chips: Summary, Menu, Drinks, Staff, Setup,
+// The phone's section chips: Summary, Menu, Drinks, Staff, Setup,
 // Timeline and Photos (as the template has them), then each custom section by
 // its name.
 const chipLabels: Partial<Record<SectionKey, ReactNode>> = {
@@ -524,7 +524,7 @@ function BeoSectionView({ section, props, parts, setParts, eventId, onTimeline, 
   recipeNotes: Record<string, string>;
 }) {
   const { document, editable } = props;
-  // FLOW-847: on a phone each line is a row that opens a sheet.
+  // On a phone each line is a row that opens a sheet.
   const phone = usePhone();
   const overridden = Boolean(section.part && parts.overridden.includes(section.part));
   const kind = overridden ? "overridden" : sectionKinds[section.key];
@@ -605,7 +605,7 @@ function LockedHeader({ blocks, values, hint }: { blocks: TemplateBlock[]; value
   );
 }
 
-// --- From the proposal (AC1, AC2) ----------------------------------------------------
+// --- From the proposal ----------------------------------------------------
 
 // A line's note: "Add note" at the end of a line with none; the note in
 // italics under its line, pressed to edit it; the box under the line while it
@@ -673,7 +673,7 @@ const withNote = (notes: Record<string, string>, key: string, value: string) => 
 
 // One line: the name (and anything beside it), the note control, the note
 // under the line and the row's controls at its end.
-// FLOW-844: an editable (overridden) line is a compact bordered row; a line
+// An editable (overridden) line is a compact bordered row; a line
 // from the proposal is plain text.
 function LineRow({ as: Tag = "li", note, children, tools, open = false }: { as?: "li" | "div"; note: LineNoteParts; children: ReactNode; tools?: ReactNode; open?: boolean }) {
   return (
@@ -732,7 +732,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
   if (part === "menu") {
     const catering = document.catering;
     const setMenu = (menuItems: StructuredDocument["catering"]["menuItems"]) => onChange({ ...document, catering: { ...catering, menuItems } });
-    // FLOW-842: a custom item's row has its controls too.
+    // A custom item's row has its controls too.
     const setCustom = (customItems: StructuredDocument["catering"]["customItems"]) => onChange({ ...document, catering: { ...catering, customItems } });
     const groups = [...new Set(catering.menuItems.map((item) => item.group))];
     const guests = props.context.values.guestCount;
@@ -824,7 +824,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
   }
 
   // Staff and Setup: a table, each line's note on a row of its own under it;
-  // FLOW-842: the note control before the row's controls, Setup's columns
+  // The note control before the row's controls, Setup's columns
   // Item, Qty, Details.
   const tableRows = (cells: ReactNode[], note: LineNoteParts, end: ReactNode) => (
     <>
@@ -891,7 +891,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
   );
 }
 
-// --- On a phone (FLOW-847) ----------------------------------------------------------------
+// --- On a phone ----------------------------------------------------------------
 
 // A line's sheet on a phone: its note (the BEO's own, written whether or not
 // the section is overridden) and, overridden, the line's own fields, Move up,
@@ -1209,9 +1209,9 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
   );
 }
 
-// --- Timeline (FLOW-615) -----------------------------------------------------------------
+// --- Timeline -----------------------------------------------------------------
 
-// The event's timeline (FLOW-126), edited here and nowhere else: each row saves
+// The event's timeline, edited here and nowhere else: each row saves
 // to the event when it is left, like the Event summary's fields, and the BEO's
 // Schedule is built from it. A new row is saved once it has a time and what
 // happens. An event with no timeline yet offers the rows the BEO was built with

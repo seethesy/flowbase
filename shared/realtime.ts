@@ -1,8 +1,8 @@
-// Shared freshness (ADR-11, FLOW-206). After a write commits, the Worker sends
+// Shared freshness (ADR-11). After a write commits, the Worker sends
 // a "changed" ping on one Supabase Realtime broadcast channel. The ping carries
 // no record data; each open screen refetches what it shows through the API,
-// which applies the reader's own access rules. The channel is private
-// (FLOW-644): a browser joins it with its staff session's access token, the
+// which applies the reader's own access rules. The channel is private:
+// a browser joins it with its staff session's access token, the
 // policies on realtime.messages (drizzle/0142) let only active staff listen and
 // nobody send, and only the Worker's secret key broadcasts.
 export const CHANGES_CHANNEL = "flowbase-changes";
@@ -10,13 +10,13 @@ export const CHANGED_EVENT = "changed";
 // While Realtime is unavailable, visible screens refetch on this interval.
 export const POLL_FALLBACK_MS = 30_000;
 
-// The parts of the app a write can change (FLOW-304). A ping names the areas
+// The parts of the app a write can change. A ping names the areas
 // its write changed, and an open screen refetches only the data under them.
 export const changeAreas = [
   "leads",
   "clients",
   "events",
-  // FLOW-670: an event's pull list lines (a check, a line's details), so a
+  // An event's pull list lines (a check, a line's details), so a
   // check refetches only the screens that show pull lines.
   "pull-lists",
   "proposals",
@@ -41,14 +41,14 @@ export const isChangeArea = (value: unknown): value is ChangeArea =>
   typeof value === "string" && (changeAreas as readonly string[]).includes(value);
 
 // The only payload a ping may carry: when the write committed, the names of the
-// areas it changed, and the random id of the browser tab that saved (FLOW-669:
+// areas it changed, and the random id of the browser tab that saved (
 // that tab already shows its own change, so it skips the refetch). Never record
 // ids, names or other fields — every signed-in staff member hears every ping,
 // whatever they may read. A ping without `areas` (an older Worker, or a write no
 // area covers) means "anything may have changed".
 export type ChangedPing = { at: string; areas?: ChangeArea[]; origin?: string };
 
-// FLOW-669: each browser tab sends a random id of its own with its API requests
+// Each browser tab sends a random id of its own with its API requests
 // (src/services/auth.ts), and the Worker hands it on in the write's ping. It
 // names a tab, not a person or a record.
 export const CLIENT_HEADER = "X-Flowbase-Client";

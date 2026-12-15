@@ -6,7 +6,7 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
-// FLOW-678: each event's Internal notes, Transportation and Guest allergies are
+// Each event's Internal notes, Transportation and Guest allergies are
 // copied into its one rich-text Notes; BEOs made before keep the transportation
 // text; saved layouts and field settings lose the dropped fields. Synthetic rows only.
 it("fills event notes from the three old fields and strips them from saved layouts", async () => {

@@ -9,7 +9,7 @@ import { Dropdown } from "../../src/components/ui/Dropdown";
 import { peopleOptions } from "../../src/components/ui/people-picker";
 import { StatusSelect } from "../../src/components/ui/status-pill";
 
-// FLOW-259: one shared dropdown in place of every native select.
+// One shared dropdown in place of every native select.
 function Fruit({ onChange = () => {} }: { onChange?: (value: string) => void }) {
   const [value, setValue] = useState("apple");
   return (
@@ -84,7 +84,7 @@ describe("Dropdown", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("renders the list in a portal outside a scrolling container (AC4)", async () => {
+  it("renders the list in a portal outside a scrolling container", async () => {
     const user = userEvent.setup();
     render(
       <div data-testid="scroller" style={{ overflow: "auto", height: 40 }}>
@@ -95,7 +95,7 @@ describe("Dropdown", () => {
     expect(screen.getByTestId("scroller")).not.toContainElement(screen.getByRole("listbox"));
   });
 
-  it("works from the keyboard alone (AC3)", async () => {
+  it("works from the keyboard alone", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<Fruit onChange={onChange} />);
@@ -200,7 +200,7 @@ describe("Dropdown", () => {
     expect(trigger).toHaveTextContent("Bo");
   });
 
-  // FLOW-332: a multiple-choice filter with a rounded-square checkbox on each
+  // A multiple-choice filter with a rounded-square checkbox on each
   // option's left and a summary on the trigger.
   it("draws a checkbox before each option and a summary on the trigger when asked", async () => {
     const user = userEvent.setup();
@@ -262,7 +262,7 @@ describe("Dropdown", () => {
     expect(screen.getByRole("combobox", { name: "Subcategory" })).toHaveAttribute("data-value", "Gin");
   });
 
-  it("shows status options as their colored pills (AC2)", async () => {
+  it("shows status options as their colored pills", async () => {
     const user = userEvent.setup();
     render(<StatusSelect label="Lead status" value="pitching" onChange={() => {}} />);
     const trigger = screen.getByRole("combobox", { name: "Lead status" });
@@ -309,7 +309,7 @@ describe("Dropdown", () => {
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Furniture");
   });
 
-  it("passes axe checks closed and open (AC3)", async () => {
+  it("passes axe checks closed and open", async () => {
     const user = userEvent.setup();
     const { container } = render(<Fruit />);
     const rules = { "color-contrast": { enabled: false }, region: { enabled: false } };
@@ -321,7 +321,7 @@ describe("Dropdown", () => {
   });
 });
 
-// AC1: no screen renders a browser-default dropdown. The lint rule catches the
+// No screen renders a browser-default dropdown. The lint rule catches the
 // same thing in the editor; this keeps it true if the rule is ever bypassed.
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

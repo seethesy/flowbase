@@ -5,8 +5,8 @@ import { cleanDefaults, resolveDefaults, type PageDefaults } from "../../../shar
 import { request } from "../../services/core";
 import { useLiveEdit } from "../copy";
 
-// The saved colors document (FLOW-456), which also holds the app defaults
-// (FLOW-593): read by every page, since each page draws with its Page
+// The saved colors document, which also holds the app defaults:
+// read by every page, since each page draws with its Page
 // defaults over the app's. Small, so it loads with the page grid.
 
 export const PALETTE_QUERY_KEY = ["layout-palette"] as const;

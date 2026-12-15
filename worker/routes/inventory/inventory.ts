@@ -85,7 +85,7 @@ const inlineSchema = z.object({
   updatedAt: z.string().datetime(),
 });
 
-// Who may read and change each list (FLOW-289): Master and Bar are inventory,
+// Who may read and change each list: Master and Bar are inventory,
 // Kitchen Ingredients belong to the kitchen (Recipes and Menus).
 const listAction = (list: InventoryList, access: "read" | "write") =>
   list === "kitchen"
@@ -96,12 +96,12 @@ const requireList = (c: AppContext, list: InventoryList, access: "read" | "write
     throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 };
 
-// Inventory API (FLOW-69/70/71/81/82/83/90), mounted at /api/inventory. Every route
+// Inventory API, mounted at /api/inventory. Every route
 // needs a signed-in user; item writes need the list's write permission (above),
 // location changes inventory.sections (Admin). Movements need inventory.move and counts
 // inventory.count, and each item is then checked against who may move or count it
 // (canMoveItem, canCountItem). There is no route that
-// sets a quantity: every change is a movement (FLOW-71 AC1).
+// sets a quantity: every change is a movement.
 export function inventoryRoutes(options: {
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
@@ -148,12 +148,12 @@ export function inventoryRoutes(options: {
     return c.json(await record(c, (db, actor) => updateInventoryType(db, actor, id, input)));
   });
 
-  // One list's items (FLOW-289: ?list=master, bar or kitchen), or every list's.
+  // One list's items (?list=master, bar or kitchen), or every list's.
   routes.get("/items", requireAnyPermission("inventory.read", "recipes.read"), async (c) => {
     const list = inventoryListSchema.safeParse(c.req.query("list"));
     requireList(c, list.success ? list.data : "master", "read");
     const kind = itemKindSchema.safeParse(c.req.query("kind"));
-    // FLOW-586: a list filter repeats its parameter. Ids that aren't ids match nothing.
+    // A list filter repeats its parameter. Ids that aren't ids match nothing.
     const ids = (key: string) => queryList(c, key, uuid);
     const sectionId = ids("sectionId");
     const categoryId = ids("categoryId");
@@ -251,7 +251,7 @@ export function inventoryRoutes(options: {
         if (field === "bar.brand") input.bar.brand = value;
         else if (field === "bar.subcategory") input.bar.subcategory = value;
         else {
-          // FLOW-275: Bottle, Can, Keg or none.
+          // Bottle, Can, Keg or none.
           const container = barContainerSchema.safeParse(value);
           if (value && !container.success) throw new ApiError(400, "INVALID_REQUEST", "Pick bottle, can or keg.");
           input.bar.container = value ? container.data! : null;
@@ -260,7 +260,7 @@ export function inventoryRoutes(options: {
         if (!input.consumable) throw new ApiError(400, "INVALID_FIELD", "This is not a consumable item.");
         if (field === "consumable.preferredVendor") input.consumable.preferredVendor = value;
         else if (field === "consumable.parLevel") input.consumable.parLevel = value === "" ? null : Number(value);
-        // FLOW-275: how it is bought. A bad value is a 400, not a 500.
+        // How it is bought. A bad value is a 400, not a 500.
         else if (field === "consumable.purchaseUnit") {
           const unit = unitSchema.safeParse(value);
           if (!unit.success) throw new ApiError(400, "INVALID_REQUEST", "Pick how it is bought.");
@@ -294,7 +294,7 @@ export function inventoryRoutes(options: {
         input.item = value;
         input.subitem = "";
       } else input[field as "code" | "description" | "group" | "color" | "tier"] = value;
-      // FLOW-275: the changed item is checked like a full save (a Bar tier must be
+      // The changed item is checked like a full save (a Bar tier must be
       // rail, mid, high or premium; a name can't be blank).
       const checked = itemInputSchema.safeParse(input);
       if (!checked.success)
@@ -366,7 +366,7 @@ export function inventoryRoutes(options: {
       );
     },
   );
-  // Item history (FLOW-185): read-only; costs hidden per F-01-04.
+  // Item history: read-only; costs hidden from those who may not see them.
   historyRoute(routes, record, { path: "/items/:id", what: "Item", guard: requirePermission("inventory.read"), read: itemHistory });
   routes.get(
     "/items/:id/cost-history",
@@ -450,7 +450,7 @@ export function inventoryRoutes(options: {
       );
     },
   );
-  // Admin's order of one list (FLOW-289 AC4).
+  // Admin's order of one list.
   routes.post(
     "/sections/order",
     requirePermission("inventory.sections"),

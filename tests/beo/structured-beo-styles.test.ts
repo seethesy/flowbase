@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// FLOW-844 AC3: the BEO editor uses the proposal editor's shared styles
+// The BEO editor uses the proposal editor's shared styles
 // (editor-chrome.css) and its own stylesheet keeps no copy of them, so a change
 // to a shared style shows in both editors.
 
@@ -27,7 +27,7 @@ const firstClass = (compound: string) => /^\.([\w-]+)/.exec(compound)?.[1];
 // also names (.btn, .pill) are not its own.
 const sharedClasses = new Set([...stripComments(chromeCss).matchAll(/\.((?:doc|structured)-[\w-]+)/g)].map((match) => match[1]));
 
-describe("the BEO editor's styles (FLOW-844 AC3)", () => {
+describe("the BEO editor's styles", () => {
   it("both editors draw their cards, chips and header with the shared components", () => {
     for (const source of [beoEditor, proposalEditor]) {
       expect(source).toMatch(/from "\.\.?\/(sales\/structured-editor\/)?editor-chrome"/);
@@ -50,7 +50,7 @@ describe("the BEO editor's styles (FLOW-844 AC3)", () => {
     expect(beoCss).not.toMatch(/--kind-color|inset\s+4px/);
   });
 
-  // FLOW-847 AC6: on a phone both editors use the one header, chip row and
+  // On a phone both editors use the one header, chip row and
   // bottom bar, defined (and styled) only in the shared chrome.
   it("on a phone both editors use the shared header, section chips, bottom bar and line sheet", () => {
     for (const name of ["PhoneHeader", "PhoneChips", "PhoneBar", "RowSheet", "SheetActions"])

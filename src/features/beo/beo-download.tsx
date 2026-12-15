@@ -14,8 +14,8 @@ import { writeDocx } from "../documents/export/docx-writer";
 import { beoDocModel, type BeoPhotos } from "./beo-docx";
 import { BeoPrintDocument } from "./beo-print";
 
-// FLOW-402: Download on the BEO page and its print view. PDF: the print layout
-// (FLOW-361) drawn in the browser, page by page with the header and footer on
+// Download on the BEO page and its print view. PDF: the print layout
+// drawn in the browser, page by page with the header and footer on
 // each page, not the print dialog. Word: the same BEO data in the same parts.
 
 const PRINT_WIDTH = 816;
@@ -47,7 +47,7 @@ export function BeoDownloadMenu({ view }: { view: BeoView }) {
   );
 }
 
-// The download itself, also behind the BEO page's More menu (FLOW-612):
+// The download itself, also behind the BEO page's More menu:
 // download(format) and the off-screen printout it lays out (render `drawer`).
 export function useBeoDownload(view: BeoView) {
   const { company } = useBusinessSettings();
@@ -66,7 +66,7 @@ export function useBeoDownload(view: BeoView) {
       await settled(root);
       const body = root.querySelector<HTMLElement>(".print-body");
       if (!body) throw new Error("The BEO could not be laid out.");
-      // FLOW-683: the header on page 1 only, as in the print view.
+      // The header on page 1 only, as in the print view.
       return await pagedPdf([{ body, header: root.querySelector<HTMLElement>(".print-header"), footer: root.querySelector<HTMLElement>(".print-footer"), headerOnce: true, pageNumbers: true }]);
     } finally {
       setDrawing(null);

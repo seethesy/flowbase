@@ -2,7 +2,7 @@ import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId } from "../../../worker/db/seed";
 import { block, editRecord, saveRecord } from "../record-page";
 
-// FLOW-206 AC1/AC2: a venue page left open in one browser shows a change saved
+// A venue page left open in one browser shows a change saved
 // in another, with no reload or navigation. Realtime can't connect in the test
 // stack (no Supabase project), so this goes through the 30-second fallback.
 test("an open venue page shows another session's saved change", async ({

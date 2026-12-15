@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { codeColumnsGrid, codeRow, gridProblems, SHARE_TOTAL } from "../../shared/page-grid";
 
-// FLOW-472: the Settings › Records tab's code default, in two columns.
+// The Settings › Records tab's code default, in two columns.
 const builtins = [
   { id: "lists", h: 20 },
   { id: "ratio-defaults", h: 10 },
@@ -12,7 +12,7 @@ const builtins = [
 ];
 const spec = { columns: [["lists", "ratio-defaults"], ["fields", "categories", "locations"]], below: ["imports"] };
 
-describe("codeColumnsGrid (FLOW-472)", () => {
+describe("codeColumnsGrid", () => {
   it("lays the columns side by side, stacked, with imports full width below", () => {
     const doc = codeColumnsGrid(builtins, spec);
     expect(gridProblems(doc)).toEqual([]);
@@ -37,7 +37,7 @@ describe("codeColumnsGrid (FLOW-472)", () => {
     expect(doc.blocks.map((block) => block.id).sort()).toEqual(["categories", "fields", "lists", "locations"]);
   });
 
-  it("a row with a column of one block is that block's code height; stacked columns size themselves (FLOW-850)", () => {
+  it("a row with a column of one block is that block's code height; stacked columns size themselves", () => {
     // Like a vendor page: Items alone on the left, four cards stacked on the right.
     const vendor = [{ id: "items", h: 10 }, ...["a", "b", "c", "d"].map((id) => ({ id, h: 8 }))];
     const doc = codeColumnsGrid(vendor, { columns: [["items"], ["a", "b", "c", "d"]] });
@@ -55,13 +55,13 @@ describe("codeColumnsGrid (FLOW-472)", () => {
   });
 });
 
-// FLOW-613: Events › Overview: the calendar full width, This week and Next week
+// Events › Overview: the calendar full width, This week and Next week
 // side by side, then the events table.
-describe("codeColumnsGrid with rows above (FLOW-613)", () => {
+describe("codeColumnsGrid with rows above", () => {
   const calendar = [{ id: "calendar", h: 30 }, { id: "this-week", h: 10 }, { id: "next-week", h: 10 }, { id: "events", h: 20 }];
   const overview = { above: ["calendar"], columns: [["this-week"], ["next-week"]], below: ["events"] };
 
-  it("puts the week cards side by side in one row between the calendar and the table (AC5)", () => {
+  it("puts the week cards side by side in one row between the calendar and the table", () => {
     const doc = codeColumnsGrid(calendar, overview);
     expect(gridProblems(doc)).toEqual([]);
     expect(doc.grid.rows.map((row) => row.cols.length)).toEqual([1, 2, 1]);

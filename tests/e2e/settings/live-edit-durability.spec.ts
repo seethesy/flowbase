@@ -3,11 +3,11 @@ import { browserDb } from "../database";
 import * as s from "../../../worker/db/schema";
 import { openPanel, startEditing } from "../live-edit";
 
-// FLOW-277: saved edits that no longer match a screen, on the real Worker and
-// database (AC3), and the nav label kept by its fixed key (AC5).
+// Saved edits that no longer match a screen, on the real Worker and
+// database, and the nav label kept by its fixed key.
 const notice = (page: Page) => page.getByRole("region", { name: "Saved edits that no longer match a screen" });
 
-test("lists orphaned edits; Delete removes one and Move to key re-keys another (AC3)", async ({ page }) => {
+test("lists orphaned edits; Delete removes one and Move to key re-keys another", async ({ page }) => {
   await browserDb(async (db) => {
     await db.insert(s.uiCopy).values([
       { key: "retired.screen.title", text: "Old title" },
@@ -20,7 +20,7 @@ test("lists orphaned edits; Delete removes one and Move to key re-keys another (
   });
   await page.goto("/#/sales/network?view=venues");
   await startEditing(page);
-  // FLOW-576: they are listed in the editor panel's Deleted tab.
+  // They are listed in the editor panel's Deleted tab.
   await openPanel(page, "Deleted");
   await expect(notice(page).getByText("Saved edits that no longer match a screen (3)")).toBeVisible();
 
@@ -33,7 +33,7 @@ test("lists orphaned edits; Delete removes one and Move to key re-keys another (
   await heading.getByRole("textbox", { name: "New wording key" }).fill("nav.network");
   await heading.getByRole("button", { name: "Move", exact: true }).click();
   await expect(notice(page).getByText("Saved edits that no longer match a screen (1)")).toBeVisible();
-  // The moved text now names the Network tab (Venues are under it, FLOW-340).
+  // The moved text now names the Network tab (Venues are under it).
   await expect(page.getByRole("navigation", { name: "Sales pages" }).getByText("Our venues")).toBeVisible();
 
   await notice(page).getByRole("listitem").filter({ hasText: "gone-section" }).getByRole("button", { name: "Delete" }).click();
@@ -42,7 +42,7 @@ test("lists orphaned edits; Delete removes one and Move to key re-keys another (
   expect(rows.map((row) => row.key)).toEqual(["nav.network"]);
 });
 
-test("keeps the saved Tasks label under its fixed key (AC5)", async ({ page, isMobile }) => {
+test("keeps the saved Tasks label under its fixed key", async ({ page, isMobile }) => {
   test.skip(isMobile, "The section tabs are the same on phones; one viewport is enough.");
   await browserDb((db) => db.insert(s.uiCopy).values({ key: "nav.tasks", text: "Today" }));
   await page.goto("/#/tasks");

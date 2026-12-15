@@ -11,13 +11,13 @@ import {
   sortAlbums,
 } from "../../shared/content";
 
-// The content library's shared rules (FLOW-788, FLOW-789).
+// The content library's shared rules.
 const MB = 1024 * 1024;
 const eventA = "71000000-0000-4000-8000-0000000000e1";
 const folder = "71000000-0000-4000-8000-0000000000f1";
 
-describe("content library (FLOW-788, FLOW-789)", () => {
-  it("names albums: General, an event's, a folder's (AC4)", () => {
+describe("content library", () => {
+  it("names albums: General, an event's, a folder's", () => {
     expect(albumIdOf({ kind: "general" })).toBe("general");
     expect(eventAlbumId(eventA)).toBe(`event:${eventA}`);
     expect(parseAlbumId("general")).toEqual({ kind: "general" });
@@ -27,7 +27,7 @@ describe("content library (FLOW-788, FLOW-789)", () => {
     expect(parseAlbumId("garage")).toBeNull();
   });
 
-  it("orders albums General first, then events newest first, then folders (FLOW-789 AC1)", () => {
+  it("orders albums General first, then events newest first, then folders", () => {
     const sorted = sortAlbums([
       { kind: "folder", name: "Team", date: null },
       { kind: "event", name: "Older", date: "2026-10-04" },
@@ -38,7 +38,7 @@ describe("content library (FLOW-788, FLOW-789)", () => {
     expect(sorted.map((album) => album.name)).toEqual(["General", "Newer", "Older", "Food", "Team"]);
   });
 
-  it("accepts a 150 MB video and refuses 250 MB or an unsupported file (AC5)", () => {
+  it("accepts a 150 MB video and refuses 250 MB or an unsupported file", () => {
     expect(checkMediaFile({ type: "video/mp4", size: 150 * MB })).toBeUndefined();
     expect(checkMediaFile({ type: "image/jpeg", size: MAX_MEDIA_BYTES })).toBeUndefined();
     expect(checkMediaFile({ type: "video/mp4", size: 250 * MB })).toBe("Files can be at most 200 MB.");

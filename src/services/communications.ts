@@ -4,7 +4,7 @@ import {
 } from "../../shared/communications";
 import { query, request, requestPage } from "./core";
 
-// Client for the communication log API (FLOW-120).
+// Client for the communication log API.
 export type CommunicationTarget =
   | { leadId: string }
   | { clientId: string }

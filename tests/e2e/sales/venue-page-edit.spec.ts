@@ -42,7 +42,7 @@ const venueWrites = (page: Page) => {
   return writes;
 };
 
-test("AC1, AC4: Edit makes Venue facts and Contacts editable at once; no card has its own Edit, Save or Cancel", async ({ page }) => {
+test("Edit makes Venue facts and Contacts editable at once; no card has its own Edit, Save or Cancel", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedVenue();
   await page.goto(`/#/venues/${venueId}`);
@@ -76,7 +76,7 @@ test("AC1, AC4: Edit makes Venue facts and Contacts editable at once; no card ha
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 
-test("AC1: a changed address and a new contact save in one press", async ({ page }) => {
+test("a changed address and a new contact save in one press", async ({ page }) => {
   await seedVenue();
   await page.goto(`/#/venues/${venueId}`);
   const writes = venueWrites(page);
@@ -123,7 +123,7 @@ test("Save changes names the first field that stops it, scrolls to it and keeps 
   await expect.poll(async () => (await venueRow()).loadInNotes).toBe("Use the ramp by gate 2");
 });
 
-test("AC5: with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
+test("with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
   await seedVenue();
   await page.goto(`/#/venues/${venueId}`);
   await editRecord(page, pageKey);

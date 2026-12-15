@@ -15,7 +15,7 @@ import type { GuideStep } from "../../../shared/help-guides";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
 const attachmentStatuses = ["pending", "ready"] as const;
-// Business settings (FLOW-45): one row per settings group (company profile,
+// Business settings: one row per settings group (company profile,
 // defaults), its value validated by shared/settings.ts. A missing row means the
 // built-in defaults.
 export const settings = pgTable(
@@ -27,7 +27,7 @@ export const settings = pgTable(
   },
   (table) => [oneOf("settings_key_check", table.key, storedSettingKeys)],
 ).enableRLS();
-// Configurable lists (FLOW-45): event types, positions, vehicles, categories...
+// Configurable lists: event types, positions, vehicles, categories...
 // Archived values stay on old records and are not offered for new ones. Labels are
 // unique per list among active values.
 export const listValues = pgTable(
@@ -52,7 +52,7 @@ export const connectionChecks = pgTable("connection_checks", {
   ...baseColumns(),
   note: text("note").notNull(),
 }).enableRLS();
-// Outbox and work queue (FLOW-27). Domain events and background work are rows here,
+// Outbox and work queue. Domain events and background work are rows here,
 // written in the same transaction as the change they describe, and run by the cron.
 export const jobStatuses = [
   "pending",
@@ -79,7 +79,7 @@ export const jobs = pgTable(
     oneOf("jobs_status_check", table.status, jobStatuses),
   ],
 ).enableRLS();
-// Audit log (FLOW-41): one append-only row per create, update, archive or restore
+// Audit log: one append-only row per create, update, archive or restore
 // of a core record, written in the same transaction as the change. changes holds
 // only the fields that changed, keyed by their API name. The API never updates or
 // deletes these rows; created_by is the actor.
@@ -103,7 +103,7 @@ export const auditLog = pgTable(
     oneOf("audit_log_action_check", table.action, auditActions),
   ],
 ).enableRLS();
-// Data imports (FLOW-47): one log row per import run of a module importer: who
+// Data imports: one log row per import run of a module importer: who
 // (created_by), when (created_at), the file and the row counts. Stock movements
 // that set imported starting quantities link here (link_type "import").
 export const importLogs = pgTable(
@@ -127,7 +127,7 @@ export const importLogs = pgTable(
     oneOf("import_logs_status_check", table.status, importStatuses),
   ],
 ).enableRLS();
-// The record each external key imported to, per module (FLOW-47 AC1): a re-run
+// The record each external key imported to, per module: a re-run
 // updates that record instead of creating another. record_id has no foreign key
 // because each module imports into its own table.
 export const importKeys = pgTable(
@@ -146,7 +146,7 @@ export const importKeys = pgTable(
     uniqueIndex("import_keys_module_key_idx").on(table.module, table.externalKey),
   ],
 ).enableRLS();
-// Attachments (FLOW-42): file metadata linked to any record; the bytes live in
+// Attachments: file metadata linked to any record; the bytes live in
 // Supabase Storage.
 // variants lists the stored objects: a photo's "thumb" and "display" sizes, or a
 // document's "original".
@@ -169,7 +169,7 @@ export const attachments = pgTable(
     recordId: uuid("record_id").notNull(),
     group: text("group").notNull().default(""),
     fileName: text("file_name").notNull(),
-    // FLOW-263: one document may have several immutable file versions.
+    // One document may have several immutable file versions.
     documentId: uuid("document_id"),
     displayName: text("display_name"),
     docType: text("doc_type").notNull().default("other"),
@@ -177,15 +177,15 @@ export const attachments = pgTable(
     protected: boolean("protected").notNull().default(false),
     caption: text("caption").notNull().default(""),
     sortOrder: integer("sort_order").notNull().default(0),
-    // Photo galleries (FLOW-271, FLOW-298): tags and the photo's own date (null
-    // means the upload date). approved_for_marketing is retired (FLOW-788:
+    // Photo galleries: tags and the photo's own date (null
+    // means the upload date). approved_for_marketing is retired (
     // content_status replaced it; migration 0187 copied it); a later release
     // drops the column.
     approvedForMarketing: boolean("approved_for_marketing").notNull().default(false),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     photoDate: date("photo_date", { mode: "string" }),
     photoFolderId: uuid("photo_folder_id").references(() => photoFolders.id),
-    // Content library (FLOW-788): where an item is on its way to being posted,
+    // Content library: where an item is on its way to being posted,
     // who moved it there and when; a video's length in seconds.
     contentStatus: text("content_status", { enum: contentStatuses }).notNull().default("new"),
     contentStatusAt: timestamptz("content_status_at"),
@@ -203,9 +203,9 @@ export const attachments = pgTable(
     oneOf("attachments_content_status_check", table.contentStatus, contentStatuses),
   ],
 ).enableRLS();
-// Notifications (FLOW-43): one row per recipient per domain event. source_key is
-// the event job's idempotency key, so a retried job never notifies anyone twice
-// (AC1). emailed_at is set once the email is accepted by the provider.
+// Notifications: one row per recipient per domain event. source_key is
+// the event job's idempotency key, so a retried job never notifies anyone twice.
+// emailed_at is set once the email is accepted by the provider.
 export const notifications = pgTable(
   "notifications",
   {
@@ -277,7 +277,7 @@ export const usageCounters = pgTable(
   },
   (table) => [uniqueIndex("usage_counters_metric_period_idx").on(table.metric, table.period)],
 ).enableRLS();
-// Admin live text editing (FLOW-240): the admin's wording for a built-in string,
+// Admin live text editing: the admin's wording for a built-in string,
 // keyed by its <T id>. A missing row means the default in code. Reset deletes the
 // row (wording, not record data, so nothing is kept). updated_by is the editor.
 export const uiCopy = pgTable("ui_copy", {
@@ -285,7 +285,7 @@ export const uiCopy = pgTable("ui_copy", {
   key: text("key").notNull().unique(),
   text: text("text").notNull(),
 }).enableRLS();
-// Bulk delete (FLOW-260, A1): a deleted record is archived and has an open row
+// Bulk delete: a deleted record is archived and has an open row
 // here (restored_at null), which hides it from the Show archived lists. An Admin
 // restores it from Settings › History; Undo restores it at once. Rows are kept
 // after a restore as the record of what happened. name is the record's label at
@@ -301,7 +301,7 @@ export const deletions = pgTable(
     deletedBy: uuid("deleted_by"),
     restoredAt: timestamptz("restored_at"),
     restoredBy: uuid("restored_by"),
-    // FLOW-400/475: deleted permanently from Settings › History (rows and files removed).
+    // Deleted permanently from Settings › History (rows and files removed).
     purgedAt: timestamptz("purged_at"),
     purgedBy: uuid("purged_by"),
   },
@@ -311,7 +311,7 @@ export const deletions = pgTable(
     oneOf("deletions_entity_type_check", table.entityType, deletableEntities),
   ],
 ).enableRLS();
-// Admin live layout editing (FLOW-253): one saved layout per page, shared by
+// Admin live layout editing: one saved layout per page, shared by
 // everyone. `layout` is a LayoutDoc (shared/layout.ts); no row means the code
 // default. Base columns keep who saved it and when.
 export const uiLayout = pgTable("ui_layout", {
@@ -319,7 +319,7 @@ export const uiLayout = pgTable("ui_layout", {
   pageKey: text("page_key").notNull().unique(),
   layout: jsonb("layout").$type<StoredLayoutDoc>().notNull(),
 }).enableRLS();
-// Shared area notes (FLOW-341 A2): one text per key in shared/area-notes.ts,
+// Shared area notes: one text per key in shared/area-notes.ts,
 // typed by anyone who sees that tab. No row means nothing saved yet.
 export const areaNotes = pgTable(
   "area_notes",
@@ -330,7 +330,7 @@ export const areaNotes = pgTable(
   },
   (table) => [oneOf("area_notes_key_check", table.key, areaNoteKeys)],
 ).enableRLS();
-// Help guides (FLOW-800): the "How do I…" tutorials. `steps` is the ordered
+// Help guides: the "How do I…" tutorials. `steps` is the ordered
 // list of GuideStep (shared/help-guides.ts): title, rich text, an optional
 // screenshot attachment and the data-guide target the walkthrough rings.
 // `roles` empty = everyone who may open the page; `version` guards saves.
@@ -349,7 +349,7 @@ export const helpGuides = pgTable(
   },
   (table) => [index("help_guides_sort_idx").on(table.sortOrder)],
 ).enableRLS();
-// Settings › Fields (FLOW-387): per record type, the registry field keys the
+// Settings › Fields: per record type, the registry field keys the
 // Admin made unavailable. No row means every field is available.
 export const fieldAvailability = pgTable(
   "field_availability",
@@ -361,7 +361,7 @@ export const fieldAvailability = pgTable(
   (table) => [oneOf("field_availability_record_type_check", table.recordType, fieldRecordTypes)],
 ).enableRLS();
 
-// Notes docs (FLOW-355/356): a Note placed in live edit (source "<page>:<item>")
+// Notes docs: a Note placed in live edit (source "<page>:<item>")
 // or one made on a Notes tab (no source). edit_roles: role keys that may edit,
 // null for every role. At most one live doc is pinned (the Notes cards' doc).
 export const notesDocs = pgTable(
@@ -379,7 +379,7 @@ export const notesDocs = pgTable(
   ],
 ).enableRLS();
 
-// Nightly backup results (FLOW-652), one row per run, posted by the ops backup
+// Nightly backup results, one row per run, posted by the ops backup
 // job to POST /api/ingest/backup-runs. Counts and timings only, no business
 // data. Kept 90 days (worker/jobs/cleanup.ts); Admin-only to read.
 export const backupRuns = pgTable(
@@ -407,7 +407,7 @@ export const backupRuns = pgTable(
   ],
 ).enableRLS();
 
-// FLOW-654: durable heartbeat and per-problem notification transitions.
+// Durable heartbeat and per-problem notification transitions.
 export const systemHealth = pgTable("system_health", {
   ...baseColumns(),
   key: text("key").notNull().unique(),

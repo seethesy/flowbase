@@ -3,7 +3,7 @@ import { Info } from "lucide-react";
 import { useCopy } from "../../app/copy";
 import { formatStoredValue } from "../../../shared/time";
 
-// FLOW-732: a table's sideways scroll box. While more of the table is out of
+// A table's sideways scroll box. While more of the table is out of
 // view on the right, its right edge fades, so a clipped last column reads as
 // "scrolls" rather than "cut off".
 export function TableScroll({ className, children }: { className?: string; children: ReactNode }) {
@@ -36,7 +36,7 @@ export function CellText({ text }: { text: string }) {
   return <span className="cell-text" title={text}>{text}</span>;
 }
 
-// FLOW-732/734: a cell that is plain text shows a stored date or time in the
+// A cell that is plain text shows a stored date or time in the
 // shared format, on one line cut with an ellipsis, the full text on hover.
 export const cellContent = (node: ReactNode): ReactNode =>
   typeof node === "string" && node !== "" ? <CellText text={formatStoredValue(node)} /> : node;
@@ -52,7 +52,7 @@ export function CellBody<Context>({ render, context }: { render: unknown; contex
   return <Component {...(context as Context & object)} />;
 }
 
-// FLOW-733: a table's how-to sentence as a small info tip by its title, its
+// A table's how-to sentence as a small info tip by its title, its
 // text shown on hover or focus (and always read by a screen reader).
 export function InfoTip({ children, className }: { children: ReactNode; className?: string }) {
   const id = useId();

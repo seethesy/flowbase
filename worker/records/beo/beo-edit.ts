@@ -29,10 +29,10 @@ import { can } from "../../policy";
 import { findBeo, getBeo, syncBeo } from "./beo";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 
-// Edits to the parts of a BEO that have rows of their own (FLOW-145, 146, 147):
+// Edits to the parts of a BEO that have rows of their own (146, 147):
 // the run of show, setup and layout areas, and the cleanup checklist. Each edit
 // runs in one transaction with the BEO change check (syncBeo), so a change made
-// after approval is logged and can send the BEO back for approval (FLOW-144).
+// after approval is logged and can send the BEO back for approval.
 // Checking a cleanup item off during breakdown is not an edit of the BEO.
 
 type BeoRow = typeof beos.$inferSelect;
@@ -54,7 +54,7 @@ async function edit(
   return getBeo(db, actor, eventId);
 }
 
-// --- Run of show (FLOW-145) -----------------------------------------------------
+// --- Run of show -----------------------------------------------------
 
 export const saveRunOfShow = (db: Db, actor: Actor, eventId: string, input: RunOfShowInput) =>
   edit(db, actor, eventId, async (tx, beo) => {
@@ -79,7 +79,7 @@ export const saveRunOfShow = (db: Db, actor: Actor, eventId: string, input: RunO
       );
   });
 
-// --- Areas (FLOW-146, 147) ------------------------------------------------------
+// --- Areas (147) ------------------------------------------------------
 
 // The area a request names, on this event. 404 for one on another event.
 async function findArea(tx: DbLike, eventId: string, areaId: string, lock = false) {
@@ -158,7 +158,7 @@ export const archiveArea = (db: Db, actor: Actor, eventId: string, areaId: strin
       .where(eq(beoAreas.id, area.id));
   });
 
-// The Excalidraw scene of an annotated layout image (FLOW-147).
+// The Excalidraw scene of an annotated layout image.
 export const saveAreaScene = (db: Db, actor: Actor, eventId: string, areaId: string, input: BeoSceneInput) =>
   edit(db, actor, eventId, async (tx) => {
     const area = await findArea(tx, eventId, areaId, true);
@@ -166,7 +166,7 @@ export const saveAreaScene = (db: Db, actor: Actor, eventId: string, areaId: str
     await tx.update(beoAreas).set({ scene: input.scene, updatedBy: actor.userId }).where(eq(beoAreas.id, area.id));
   });
 
-// The saved annotation of a layout image, for the editor to reopen (FLOW-147).
+// The saved annotation of a layout image, for the editor to reopen.
 export async function getAreaScene(db: Db, actor: Actor, eventId: string, areaId: string) {
   await findVisibleEvent(db, actor, eventId);
   const area = await findArea(db, eventId, areaId);
@@ -174,10 +174,10 @@ export async function getAreaScene(db: Db, actor: Actor, eventId: string, areaId
 }
 
 // Adds the layout areas of the venue, or of a past event at the same venue, that
-// this BEO doesn't have yet (FLOW-147). Names, notes and annotations come across;
+// this BEO doesn't have yet. Names, notes and annotations come across;
 // the images (and the annotated PNG) of a past event's layout are copied to new
 // storage keys, so the copy never shares objects with the area it came from, whose keys
-// are deleted when it is archived (FLOW-237). Without a file store with get/put
+// are deleted when it is archived. Without a file store with get/put
 // (Supabase Storage not configured) no images are copied.
 export async function copyLayout(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string, input: LayoutCopyInput) {
   const copiedKeys: string[] = [];
@@ -311,7 +311,7 @@ const copyLayoutIn = (
     }
   });
 
-// --- Cleanup checklist (FLOW-146) -----------------------------------------------
+// --- Cleanup checklist -----------------------------------------------
 
 // Replaces the checklist. An item that keeps its section and label keeps its
 // check-off, so editing the list during breakdown doesn't untick finished work.
@@ -348,7 +348,7 @@ export const saveCleanup = (db: Db, actor: Actor, eventId: string, input: Cleanu
   });
 
 // Checks one item off, or undoes it, recording who and when. Anyone who can open
-// the event may, so the crew can do it on a phone during breakdown (AC2).
+// the event may, so the crew can do it on a phone during breakdown.
 export async function checkCleanupItem(
   db: Db,
   actor: Actor,

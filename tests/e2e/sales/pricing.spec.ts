@@ -3,12 +3,12 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { answerDialog } from "../dialog";
 
-// Sales › Pricing (FLOW-329): the Admin keeps the price list on the tab; roles
+// Sales › Pricing: the Admin keeps the price list on the tab; roles
 // that read proposals see it; others don't get the tab.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
-test("the Admin adds and edits prices that a salesperson then sees (AC1, AC2)", async ({ page, browser }) => {
+test("the Admin adds and edits prices that a salesperson then sees", async ({ page, browser }) => {
   await page.goto("/#/sales/pricing");
   await expect(page.getByRole("heading", { name: "Pricing", level: 1 })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Sales\s*\/\s*Pricing/);
@@ -52,7 +52,7 @@ test("the Admin adds and edits prices that a salesperson then sees (AC1, AC2)", 
   await expect(page.getByRole("row", { name: /Service charge/ })).toHaveCount(0);
 });
 
-test("roles that can't read proposals get no Pricing tab (AC1)", async ({ browser }) => {
+test("roles that can't read proposals get no Pricing tab", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await mockBrowserAuth(page, { userId: partTime.id });

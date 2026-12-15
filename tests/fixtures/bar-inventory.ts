@@ -1,4 +1,4 @@
-// A synthetic copy of the Bar Inventory "Master Sheet" tab's layout (FLOW-91): the
+// A synthetic copy of the Bar Inventory "Master Sheet" tab's layout: the
 // header with the note in column J, capitals category rows (with a type in
 // brackets), non-capital item-only rows, tiers, units, numeric and text Qty,
 // distributors including "-" and asterisk text, trailing spaces and blank rows.

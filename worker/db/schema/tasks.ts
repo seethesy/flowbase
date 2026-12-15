@@ -5,12 +5,12 @@ import { taskPriorities, taskStatuses, taskTemplateLineKinds, taskTypes, type Ta
 import { type JSONContent } from "@tiptap/core";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
-// Task engine (FLOW-58): the one task table every module writes through the task
+// Task engine: the one task table every module writes through the task
 // service (worker/records/tasks/tasks.ts). created_by is the creator; completed_by and
 // completed_at say who marked it done and when. User, event, client and item ids
 // have no foreign keys, like created_by: the DB suite truncates those tables
 // without CASCADE, and the service checks the ids instead.
-// Versioned standard operating procedures (FLOW-139). Current content is on
+// Versioned standard operating procedures. Current content is on
 // the SOP; each saved version is immutable in sop_versions.
 export const sops = pgTable(
   "sops",
@@ -44,7 +44,7 @@ export const tasks = pgTable(
     notes: text("notes").notNull().default(""),
     type: text("type", { enum: taskTypes }).notNull().default("none"),
     status: text("status", { enum: taskStatuses }).notNull().default("todo"),
-    // FLOW-365: finishing it takes a manager's approval (status awaiting_approval).
+    // Finishing it takes a manager's approval (status awaiting_approval).
     needsApproval: boolean("needs_approval").notNull().default(false),
     priority: text("priority", { enum: taskPriorities })
       .notNull()
@@ -58,11 +58,11 @@ export const tasks = pgTable(
     sopId: uuid("sop_id").references(() => sops.id),
     completedAt: timestamptz("completed_at"),
     completedBy: uuid("completed_by"),
-    // When the status last changed: the Task page's "since {date}" (FLOW-609).
+    // When the status last changed: the Task page's "since {date}".
     statusChangedAt: timestamptz("status_changed_at"),
-    // The staff position expected to do it (FLOW-62).
+    // The staff position expected to do it.
     position: text("position"),
-    // The template item it came from (FLOW-62). One task per item and event, even
+    // The template item it came from. One task per item and event, even
     // archived, so re-applying a template never brings back a task someone removed.
     templateItemId: uuid("template_item_id"),
   },
@@ -136,7 +136,7 @@ export const taskComments = pgTable(
   },
   (table) => [index("task_comments_task_idx").on(table.taskId, table.createdAt)],
 ).enableRLS();
-// Saved task views (FLOW-59 AC3): one person's named set of task-list filters.
+// Saved task views: one person's named set of task-list filters.
 export const taskViews = pgTable(
   "task_views",
   {
@@ -149,7 +149,7 @@ export const taskViews = pgTable(
     index("task_views_user_idx").on(table.userId, table.createdAt),
   ],
 ).enableRLS();
-// Task templates (FLOW-62): reusable sets of tasks with due dates relative to an
+// Task templates: reusable sets of tasks with due dates relative to an
 // event (shared/tasks.ts templateDueAt). Removing an item archives it, so tasks
 // already made from it stay matched to it.
 export const taskTemplates = pgTable(

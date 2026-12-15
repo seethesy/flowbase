@@ -15,7 +15,7 @@ import { CorrectionForm } from "./inventory-stock-forms";
 import { T, LabelT } from "../../app/copy";
 import "./inventory.css";
 
-// The item's stock ledger, newest first (FLOW-71).
+// The item's stock ledger, newest first.
 export function MovementHistory({
   item,
   version,
@@ -25,7 +25,7 @@ export function MovementHistory({
   version: number;
   onCorrected: () => void;
 }) {
-  // Newest first, a page at a time (FLOW-179). Corrections are newer than the
+  // Newest first, a page at a time. Corrections are newer than the
   // movement they correct, so they're loaded before it and its total is right.
   const movements = usePagedList(
     ["movements", item.id, version],
@@ -115,7 +115,7 @@ export function MovementHistory({
   );
 }
 
-// Unit-cost history (FLOW-83), for FT+ users.
+// Unit-cost history, for FT+ users.
 export function CostHistory({
   item,
   version,

@@ -7,8 +7,8 @@ import { ApiError, idParam, notFound, parseBody, recordRunner, type AppEnv, type
 import { getCalendar, getCalendarEvent } from "../../records/events/calendar";
 import { getCalendarViews, saveRoleCalendarView } from "../../records/events/calendar-views";
 
-// Basic calendar (FLOW-63), mounted at /api/calendar. Default views (FLOW-66)
-// under /views; one event for the side panel (FLOW-409) under /events/:id.
+// Basic calendar, mounted at /api/calendar. Default views
+// under /views; one event for the side panel under /events/:id.
 const viewBody = z.object({ filter: calendarFilterSchema.nullable() });
 
 export function calendarRoutes(options: { withDb?: RunWithDb }) {

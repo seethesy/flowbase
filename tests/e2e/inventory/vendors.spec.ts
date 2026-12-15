@@ -1,13 +1,13 @@
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 
-// Vendor and distributor directory (FLOW-84): create a vendor, then find it from
-// the header search (AC4).
+// Vendor and distributor directory: create a vendor, then find it from
+// the header search.
 test("creates a vendor and finds it in the global search", async ({ page }) => {
   await page.goto("/#/vendors");
   await page.getByRole("button", { name: "New vendor", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  // AC1: the form has no password field.
+  // The form has no password field.
   await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
   await expect(dialog.getByLabel(/password/i)).toHaveCount(0);
   await dialog.getByLabel("Name *", { exact: true }).fill("Imperio");

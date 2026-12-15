@@ -43,7 +43,7 @@ const fragment = (html: string) => {
   return container;
 };
 
-describe("rendering stored JSON (FLOW-50)", () => {
+describe("rendering stored JSON", () => {
   it("renders headings, marks, nested lists and links", () => {
     const html = renderRichText({
       type: "doc",
@@ -70,7 +70,7 @@ describe("rendering stored JSON (FLOW-50)", () => {
     expect(dom.querySelector("h1")?.textContent).toBe("Setup notes");
     expect(dom.querySelector("strong")?.textContent).toBe("Bold");
     expect(dom.querySelector("em")?.textContent).toBe("italic");
-    // FLOW-678: underline is part of the schema and survives the sanitizer.
+    // Underline is part of the schema and survives the sanitizer.
     expect(dom.querySelector("u")?.textContent).toBe("lined");
     expect(dom.querySelector("ul > li > ul > li")?.textContent).toBe("Ivory");
     expect(dom.querySelector("ol > li")?.textContent).toBe("Arrive");
@@ -80,7 +80,7 @@ describe("rendering stored JSON (FLOW-50)", () => {
     expect(link?.getAttribute("target")).toBe("_blank");
   });
 
-  it("renders nested checklists as read-only checkboxes (AC1)", () => {
+  it("renders nested checklists as read-only checkboxes", () => {
     const dom = fragment(renderRichText(beoChecklist));
     const outer = dom.querySelectorAll(':scope > ul[data-type="taskList"] > li[data-type="taskItem"]');
     expect(outer).toHaveLength(2);
@@ -100,8 +100,8 @@ describe("rendering stored JSON (FLOW-50)", () => {
   });
 });
 
-describe("sanitizing rendered HTML (FLOW-50)", () => {
-  it("keeps underline but still strips colours (FLOW-678)", () => {
+describe("sanitizing rendered HTML", () => {
+  it("keeps underline but still strips colours", () => {
     const html = sanitizeRichTextHtml('<p><u style="color:red">lined</u> <span style="color:red;font-family:Arial">plain</span></p>');
     expect(fragment(html).querySelector("u")?.textContent).toBe("lined");
     expect(html).not.toMatch(/color|font-family|style=/i);
@@ -131,7 +131,7 @@ describe("sanitizing rendered HTML (FLOW-50)", () => {
   });
 });
 
-describe("pasting from Google Docs (AC2)", () => {
+describe("pasting from Google Docs", () => {
   let editor: Editor | undefined;
   afterEach(() => editor?.destroy());
 
@@ -174,7 +174,7 @@ describe("pasting from Google Docs (AC2)", () => {
     expect(paragraphText.find((node) => node.text === "Bold red")?.marks).toEqual([{ type: "bold" }]);
     expect(paragraphText.find((node) => node.text === " plain ")?.marks).toBeUndefined();
     expect(paragraphText.find((node) => node.text === "italic")?.marks).toEqual([{ type: "italic" }]);
-    // FLOW-678 AC5: underline is kept.
+    // Underline is kept.
     expect(paragraphText.find((node) => node.text === "lined")?.marks).toEqual([{ type: "underline" }]);
     expect(paragraphText.find((node) => node.text === "SOP")?.marks?.[0]).toMatchObject({
       type: "link",
@@ -210,7 +210,7 @@ describe("pasting from Google Docs (AC2)", () => {
   });
 });
 
-describe("components (FLOW-50)", () => {
+describe("components", () => {
   it("renders the editor with an accessible toolbar and emits JSON", () => {
     const onChange = vi.fn();
     render(<RichTextEditor label="Setup notes" value={beoChecklist} onChange={onChange} />);

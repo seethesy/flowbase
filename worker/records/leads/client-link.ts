@@ -8,19 +8,19 @@ import { eventSnapshot } from "../events/events";
 import { insertClient } from "../sales/clients";
 import { clientSalespersonIdsSql } from "../sales/salespeople";
 
-// A record's client from its lead contact (FLOW-417). A new lead is linked to the
+// A record's client from its lead contact. A new lead is linked to the
 // one client whose contact has its email (any case) or phone (digits only); a
 // person who isn't a client yet becomes one when their record reaches Finished.
-// Nothing links when the contact matches more than one client (A1: the matches
+// Nothing links when the contact matches more than one client (the matches
 // stay in the record's Possible duplicates card with "Link client"), or when the
-// one client belongs to a different salesperson than the record (A2: the match
+// one client belongs to a different salesperson than the record (the match
 // stays flagged for Admin like a cross-owner duplicate).
 
 export type ClientLink =
   | { outcome: "linked"; clientId: string }
   | { outcome: "already" | "none" | "ambiguous" | "cross_owner" };
 
-// FLOW-811: `owners` is every salesperson listed on the client.
+// `owners` is every salesperson listed on the client.
 type ContactMatch = { clientId: string; contactId: string; byEmail: boolean; owners: string[] };
 
 // Active client contacts matching the record's contact, by client.
@@ -53,7 +53,7 @@ async function matchingClients(tx: DbLike, email: string, phone: string) {
 }
 
 // May the record be linked to a client with these salespeople? A client its
-// own salesperson is listed on (FLOW-811: any of the client's salespeople), an
+// own salesperson is listed on (any of the client's salespeople), an
 // unowned one, or any while the record has no salesperson yet (only Admin and
 // the Sales Manager, who see every client, see unassigned records).
 const sameOwner = (recordOwner: string | null, clientOwners: readonly string[]) =>
@@ -86,7 +86,7 @@ export async function linkMatchingClient(tx: DbLike, actor: Actor | null, eventI
   return { outcome: "linked", clientId: match.clientId };
 }
 
-// "Link client" on a client match in the record's Possible duplicates card (A1):
+// "Link client" on a client match in the record's Possible duplicates card:
 // the person chose the client, so it links whatever else matches.
 export async function linkClientFromMatch(tx: DbLike, actor: Actor, eventId: string, clientId: string) {
   const [event] = await tx.select().from(events).where(eq(events.id, eventId));
@@ -95,7 +95,7 @@ export async function linkClientFromMatch(tx: DbLike, actor: Actor, eventId: str
   await setClient(tx, actor, eventId, clientId, match?.contactId ?? null);
 }
 
-// FLOW-511: a record a bulk file import created, with the client read from the
+// A record a bulk file import created, with the client read from the
 // file as its lead contact: linked to the one matching client, else a new
 // Person client from that contact (as at Finished). Nothing when the file named
 // no client.

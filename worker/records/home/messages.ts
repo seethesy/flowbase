@@ -31,17 +31,17 @@ import {
 import { emitDomainEvent } from "../../jobs/queue";
 import { ApiError, forbidden, notFound } from "../../hono";
 
-// Messages (FLOW-802..804): direct chats, groups and the one Announcements
+// Messages: direct chats, groups and the one Announcements
 // channel. Every active signed-in user may message any other. A member sees
 // what was sent while they were in the conversation; nobody else reads it, an
-// Admin included (Admins manage groups and post announcements, FLOW-804).
+// Admin included (Admins manage groups and post announcements).
 //
 // Writes return the people whose open Messages page should hear of the change
 // (`ping`); the route sends them a ping on their own Realtime topic.
 
 export type Written<T> = { value: T; ping: string[] };
 
-// Admins (a custom role based on Admin counts, FLOW-804): the roles that manage settings.
+// Admins (a custom role based on Admin counts): the roles that manage settings.
 const isAdmin = (actor: Actor) => can(actor, "settings.manage");
 const adminRoles = () => roleKeysBasedOn(["admin"]);
 // Someone who can sign in and use Messages.
@@ -104,7 +104,7 @@ async function accessTo(db: DbLike, actor: Actor, conversationId: string): Promi
   return { conversation, member, current: member.leftAt === null, since: member.joinedAt, until: member.leftAt };
 }
 
-// What a member may read: sent while they were in it (FLOW-802 AC5).
+// What a member may read: sent while they were in it.
 const visibleTo = (access: Pick<Access, "since" | "until">) =>
   and(
     access.since ? sql`${chatMessages.createdAt} >= ${access.since.toISOString()}::timestamptz` : undefined,
@@ -280,7 +280,7 @@ export async function openDirect(db: DbLike, actor: Actor, userId: string): Prom
   return { value: await getConversation(db, actor, conversation.id), ping: [] };
 }
 
-// The people a quick pick holds now (FLOW-802 Q17 A).
+// The people a quick pick holds now.
 async function expandPick(db: DbLike, pick: QuickPickRef): Promise<string[]> {
   if (pick.kind === "role")
     return (await db.select({ id: users.id }).from(users).where(and(activeUser, eq(users.role, pick.key)))).map((row) => row.id);
@@ -560,7 +560,7 @@ const firstLine = (body: string) => {
 };
 
 // Sends a message. Announcements: Admins only, may be pinned (up to three), and
-// everyone active gets a bell notification with its first line (FLOW-804).
+// everyone active gets a bell notification with its first line.
 export async function sendMessage(
   db: DbLike,
   actor: Actor,
@@ -700,7 +700,7 @@ export async function markConversationRead(db: DbLike, actor: Actor, conversatio
   return { value: { ok: true }, ping: [...new Set([actor.userId, ...ping])] };
 }
 
-// Who has and hasn't read an announcement (Admins, FLOW-804 AC3).
+// Who has and hasn't read an announcement (Admins).
 export async function messageReaders(db: DbLike, actor: Actor, conversationId: string, messageId: string): Promise<MessageReaders> {
   const access = await accessTo(db, actor, conversationId);
   if (access.conversation.kind !== "announcement" || !isAdmin(actor)) throw forbidden();

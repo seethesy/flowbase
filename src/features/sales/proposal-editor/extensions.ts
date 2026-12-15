@@ -5,8 +5,8 @@ import { Color, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import TextAlign from "@tiptap/extension-text-align";
 import Image from "@tiptap/extension-image";
 
-// FLOW-401: the proposal document editor's schema: what the .docx reader and
-// writer (FLOW-402) carry, and nothing more, so what is typed is what is saved.
+// The proposal document editor's schema: what the .docx reader and
+// writer carry, and nothing more, so what is typed is what is saved.
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {

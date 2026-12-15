@@ -4,7 +4,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { ApiError, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { getAreaNote, listAreaNotes, saveAreaNote } from "../../records/home/area-notes";
 
-// Shared area notes (FLOW-341 A2). Every key today is a Marketing tab, so
+// Shared area notes. Every key today is a Marketing tab, so
 // marketing.read both reads and saves: the Notes card is "typable to regular
 // users", not an Admin-only live edit.
 export function areaNoteRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
@@ -16,7 +16,7 @@ export function areaNoteRoutes(options: { withDb?: RunWithDb; resolveActor?: Res
     if (!key.success) throw new ApiError(404, "NOT_FOUND", "No notes here.");
     return key.data;
   };
-  // FLOW-853: every tab note with text, for Marketing › Notes.
+  // Every tab note with text, for Marketing › Notes.
   routes.get("/", requirePermission("marketing.read"), async (c) => c.json(await record(c, (db) => listAreaNotes(db))));
   routes.get("/:key", requirePermission("marketing.read"), async (c) => {
     const key = keyOf(c.req.param("key"));

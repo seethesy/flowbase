@@ -11,12 +11,12 @@ import {
   tokenKey,
 } from "../../shared/document-template";
 
-// FLOW-515 AC6: the template model accepts only the typed blocks, the priced
+// The template model accepts only the typed blocks, the priced
 // sections and the field tokens it knows.
 
 const withBlocks = (blocks: unknown[]) => templateContentSchema.safeParse({ ...baseProposalContent(), blocks });
 
-describe("FLOW-515 template model", () => {
+describe("template model", () => {
   it("accepts the base templates and a new block of every kind", () => {
     expect(templateContentSchema.safeParse(baseProposalContent()).success).toBe(true);
     expect(templateContentSchema.safeParse(baseBeoContent()).success).toBe(true);

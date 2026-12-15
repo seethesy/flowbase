@@ -23,7 +23,7 @@ type Props = {
   label: string;
   value: RichTextDoc | null | undefined;
   onChange: (value: RichTextDoc) => void;
-  // FLOW-807: more toolbar controls after Link (e.g. an email template's Insert
+  // More toolbar controls after Link (e.g. an email template's Insert
   // field menu); `insert` types text at the cursor.
   tools?: (insert: (text: string) => void) => ReactNode;
 };
@@ -65,7 +65,7 @@ function ToolbarButton({
   );
 }
 
-// Rich text editor (FLOW-50). Emits TipTap JSON; render it with RichTextView.
+// Rich text editor. Emits TipTap JSON; render it with RichTextView.
 export function RichTextEditor({ label, value, onChange, tools }: Props) {
   const httpsPlaceholder = useCopy("rich-text-editor.rich-text-editor.https.placeholder", "https://");
   const [linkDraft, setLinkDraft] = useState<string | null>(null);

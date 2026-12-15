@@ -8,14 +8,14 @@ import {
   salesHeadingStatuses,
 } from "../../shared/leads";
 
-// FLOW-399: each heading lists its own statuses, from one shared definition the
+// Each heading lists its own statuses, from one shared definition the
 // UI and the list endpoints both use.
-describe("heading status sets (FLOW-399)", () => {
+describe("heading status sets", () => {
   it("Leads › Overview is Inquiry and Pitching only", () => {
     expect([...leadsHeadingStatuses]).toEqual(["inquiry", "pitching"]);
     expect([...leadsHeadingDefaultStatuses]).toEqual(["inquiry", "pitching"]);
   });
-  it("Sales › Overview is everything else, with Lost behind the status filter (Q1 A)", () => {
+  it("Sales › Overview is everything else, with Lost behind the status filter", () => {
     expect([...salesHeadingStatuses]).toEqual(eventStatuses.filter((status) => status !== "inquiry" && status !== "pitching"));
     expect(salesHeadingStatuses).toContain("lost");
     expect(salesHeadingDefaultStatuses).not.toContain("lost");

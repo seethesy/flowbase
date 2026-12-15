@@ -23,7 +23,7 @@ import { eq } from "drizzle-orm";
 import type { Bindings } from "../../bindings";
 import { emailProviderFromEnv, EmailSendError } from "../../notifications/email";
 
-// The sign-in email for someone who already has a sign-in (FLOW-687). Flowbase
+// The sign-in email for someone who already has a sign-in. Flowbase
 // accepts only Google sessions, so the link opens the app's sign-in page.
 function signInLinkEmail(appUrl: string) {
   const url = `${appUrl.replace(/\/$/, "")}/`;
@@ -35,7 +35,7 @@ function signInLinkEmail(appUrl: string) {
   };
 }
 
-// What Supabase answered when it couldn't send (FLOW-687). The log line holds
+// What Supabase answered when it couldn't send. The log line holds
 // the error and the request id, never the address.
 type AuthFailure = { status?: number; code?: string; message?: string };
 const mailSettingsBroken = (error: AuthFailure) =>
@@ -139,7 +139,7 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
     c.header("Cache-Control", "no-store");
     return c.json(user);
   });
-  // FLOW-712: the time tracking notice, dismissed once per person.
+  // The time tracking notice, dismissed once per person.
   routes.get("/tracking-notice", requirePermission("auth.read"), async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await record(c, (db, actor) => trackingNoticeSeen(db, actor)));
@@ -147,7 +147,7 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/tracking-notice/dismiss", requirePermission("auth.read"), async (c) =>
     c.json(await record(c, (db, actor) => dismissTrackingNotice(db, actor))),
   );
-  // FLOW-798: the after-update note, shown once per version per person.
+  // The after-update note, shown once per version per person.
   routes.get("/version-notice", requirePermission("auth.read"), async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await record(c, (db, actor) => versionNoticeSeen(db, actor)));
@@ -156,7 +156,7 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
     const { version } = await parseBody(c, versionNoticeDismissSchema);
     return c.json(await record(c, (db, actor) => dismissVersionNotice(db, actor, version)));
   });
-  // FLOW-816: the person's Appearance (Light, Dark or Match my device).
+  // The person's Appearance (Light, Dark or Match my device).
   routes.get("/appearance", requirePermission("auth.read"), async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await record(c, (db, actor) => userAppearance(db, actor)));

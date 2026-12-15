@@ -6,7 +6,7 @@ import type { DbLike } from "../../db/client";
 import { approvalRequests, attachments, beos, events, users } from "../../db/schema";
 import { visibleEvents } from "../events/events";
 
-// The BEOs tab (FLOW-265): the BEO of every event the viewer may open
+// The BEOs tab: the BEO of every event the viewer may open
 // (visibleEvents), newest event last for Upcoming and first for Past. Upcoming
 // starts today in New York time. Status and owner filter the rows; Final is
 // derived (approved BEO, Finished event), so status is matched after the query.
@@ -78,7 +78,7 @@ export async function listBeos(
   const counts = new Map(approved.map((row) => [row.subjectId, Number(row.count)]));
 
   // Approved BEO PDFs are one Documents document per event (document id = event
-  // id), a version per approval (FLOW-263). The newest ready version is linked.
+  // id), a version per approval. The newest ready version is linked.
   const pdfs = await db
     .select({
       documentId: attachments.documentId,

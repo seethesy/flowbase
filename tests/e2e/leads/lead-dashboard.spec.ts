@@ -7,7 +7,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-435 Q1 B: closed value is the record's proposal totals (current versions).
+// Closed value is the record's proposal totals (current versions).
 async function seedProposal(eventId: string, totalCents: number) {
   await browserDb(async (db) => {
     const [proposal] = await db.insert(schema.proposals).values({ eventId, title: "Proposal", stage: "closed" }).returning({ id: schema.proposals.id });
@@ -26,7 +26,7 @@ async function seedProposal(eventId: string, totalCents: number) {
 test("the lead dashboard shows real conversion, closed value from proposals and response time by source", async ({
   page,
 }) => {
-  // Each lead is its own Events record (FLOW-375), so no separate event is
+  // Each lead is its own Events record, so no separate event is
   // seeded: it would count as one more lead.
   await seedRecords({ clients: [juniper()] });
   const receivedAt = new Date(Date.now() - 86_400_000).toISOString();
@@ -36,7 +36,7 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   const closedA = lead({
     receivedAt,
     firstRespondedAt,
-    // Its own record reached Closed (FLOW-375): converted and closed business.
+    // Its own record reached Closed: converted and closed business.
     status: "closed",
     convertedClientId: juniper().id,
     budget: "$50k",
@@ -45,7 +45,7 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   const closedB = lead({
     receivedAt,
     firstRespondedAt,
-    // Its own record reached Closed (FLOW-375): converted and closed business.
+    // Its own record reached Closed: converted and closed business.
     status: "closed",
     convertedClientId: juniper().id,
   });
@@ -86,7 +86,7 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   await expect.poll(() => asked.at(-1)).toContain("from=2026-10-01");
 });
 
-// FLOW-705: names (never ids), blank sources as "Unknown", By status as a
+// Names (never ids), blank sources as "Unknown", By status as a
 // table, the closed-value tip, and nothing clipped at 1280 with the editor open.
 test("the lead dashboard names salespeople, shows Unknown sources and a By status table at 1280 with the editor open", async ({
   page,
@@ -117,7 +117,7 @@ test("the lead dashboard names salespeople, shows Unknown sources and a By statu
   for (const block of ["by-source", "by-channel", "by-status", "by-salesperson"]) {
     const table = page.locator(`[data-block-id="${block}"]`).getByRole("table");
     await expect(table).toBeVisible();
-    // AC4: no column is cut: the table fits inside its card.
+    // No column is cut: the table fits inside its card.
     const fits = await table.evaluate((element) => {
       const card = element.closest("[data-block-id]")!.getBoundingClientRect();
       return element.getBoundingClientRect().right <= card.right + 1;

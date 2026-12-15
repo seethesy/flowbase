@@ -15,8 +15,8 @@ import {
 } from "../../src/app/navigation";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// FLOW-405: the Admin arranges headings and tabs (add, rename, remove,
-// reorder) in one navigation document; FLOW-406: an Admin's own setting hides
+// The Admin arranges headings and tabs (add, rename, remove,
+// reorder) in one navigation document; an Admin's own setting hides
 // a heading or tab in their normal view only.
 
 const actor = (role: Actor["role"]): Actor => ({ userId: "40500000-0000-4000-8000-000000000001", role });
@@ -33,7 +33,7 @@ afterEach(() => {
   setNavShowingAll(false);
 });
 
-describe("the navigation document (FLOW-405)", () => {
+describe("the navigation document", () => {
   it("is the code's navigation with no document, and keeps code tabs added later at the end of their heading", () => {
     expect(mergeNav(navigationGroups, null).map((group) => group.id)).toEqual(navigationGroups.map((group) => group.copyId));
     const doc: NavLayoutDoc = { version: 1, groups: [{ id: "sales", tabs: [{ id: "pricing" }, { id: "overview" }] }] };
@@ -44,7 +44,7 @@ describe("the navigation document (FLOW-405)", () => {
     expect(merged.slice(1).map((group) => group.id)).toEqual(navigationGroups.map((group) => group.copyId).filter((id) => id !== "sales"));
   });
 
-  it("adds an Admin's own tab as a blank page, and the heading opens its new first tab (AC1, AC2)", () => {
+  it("adds an Admin's own tab as a blank page, and the heading opens its new first tab", () => {
     const groups = mergeNav(navigationGroups, null);
     const at = groups.findIndex((group) => group.id === "sales");
     const id = navSlug("Vendors notes", groups[at].tabs.map((tab) => tab.id));
@@ -60,13 +60,13 @@ describe("the navigation document (FLOW-405)", () => {
     expect(customNavKeys(doc)).toEqual(["sales.vendors-notes"]);
   });
 
-  it("removes a built-in tab for everyone (its page is Not available) and restores it (AC3)", () => {
+  it("removes a built-in tab for everyone (its page is Not available) and restores it", () => {
     const doc: NavLayoutDoc = { version: 1, groups: [{ id: "sales", tabs: [{ id: "pricing", removed: removal }] }] };
     setNavLayout(doc);
     expect(visibleGroups(admin).find((group) => group.copyId === "sales")!.tabs.map((tab) => tab.copyId)).not.toContain("pricing");
     expect(arrangedGroups(true).find((group) => group.copyId === "sales")!.tabs.find((tab) => tab.copyId === "pricing")?.removed).toEqual(removal);
     expect(pageHiddenFrom(matchNavigation("/sales/pricing")!, admin)).toBe(true);
-    // Live edit shows everything (FLOW-406): the page opens there.
+    // Live edit shows everything: the page opens there.
     setNavShowingAll(true);
     expect(pageHiddenFrom(matchNavigation("/sales/pricing")!, admin)).toBe(false);
     setNavShowingAll(false);
@@ -74,14 +74,14 @@ describe("the navigation document (FLOW-405)", () => {
     expect(visibleGroups(admin).find((group) => group.copyId === "sales")!.tabs.map((tab) => tab.copyId)).toContain("pricing");
   });
 
-  it("previews a staged change until Save or Cancel (AC4)", () => {
+  it("previews a staged change until Save or Cancel", () => {
     setNavLayoutPreview({ version: 1, groups: [{ id: "marketing", tabs: [] }] });
     expect(visibleGroups(admin)[0].copyId).toBe("marketing");
     setNavLayoutPreview(undefined);
     expect(visibleGroups(admin)[0].copyId).toBe("dashboard");
   });
 
-  it("adds a heading of the Admin's own with its first tab (Q1: headings too)", () => {
+  it("adds a heading of the Admin's own with its first tab (headings too)", () => {
     const doc: NavLayoutDoc = { version: 1, groups: [{ id: "partners", custom: true, name: "Partners", tabs: [{ id: "overview", custom: true, name: "Overview" }] }] };
     expect(navLayoutProblem(doc, known)).toBeNull();
     setNavLayout(doc);
@@ -101,8 +101,8 @@ describe("the navigation document (FLOW-405)", () => {
   });
 });
 
-describe("Admin can hide things from their own normal view (FLOW-406)", () => {
-  it("hides a tab from Admin in normal mode only; other roles are unchanged (AC1, AC4)", () => {
+describe("Admin can hide things from their own normal view", () => {
+  it("hides a tab from Admin in normal mode only; other roles are unchanged", () => {
     setNavHidden({ ...emptyNavHidden(), admin: ["marketing.seo"] });
     const marketing = () => visibleGroups(admin).find((group) => group.copyId === "marketing")?.tabs.map((tab) => tab.copyId) ?? [];
     expect(marketing()).not.toContain("seo");

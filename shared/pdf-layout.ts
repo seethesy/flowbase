@@ -1,4 +1,4 @@
-// FLOW-508: rebuild reading order from a PDF's text positions, so a signed
+// Rebuild reading order from a PDF's text positions, so a signed
 // proposal or BEO PDF reads like its Word file: paragraphs, headings and table
 // rows (one block per row, cells in column order), each with a stable id, in
 // the shape parseProposalDocx returns for a .docx. Pure layout: the browser

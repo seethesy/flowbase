@@ -50,7 +50,7 @@ export function combineAssociatedQuantities(rows: { item: string; quantity: numb
   return new Map([...totals].map(([key, value]) => [key, value.sum + value.once]));
 }
 
-// FLOW-493: pull list generation. One row's need before its buffer: per event N;
+// Pull list generation. One row's need before its buffer: per event N;
 // per guest N × guests; per X guests N × guests ÷ X; per unit of the source N ×
 // the source's quantity (a menu line's planned servings, a drink's quantity).
 export function associatedRawQuantity(row: AssociatedItem, context: { guests: number; sourceUnits: number }) {

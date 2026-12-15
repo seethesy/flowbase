@@ -22,7 +22,7 @@ function retention(keys: string[], args: string[]) {
   return { status: result.status, keys: result.stdout.split("\n").filter(Boolean) };
 }
 
-describe("backup retention (FLOW-30 AC2)", () => {
+describe("backup retention", () => {
   const now = "2026-10-22T07:15:00Z";
 
   it("selects only dumps older than 30 days", () => {
@@ -52,7 +52,7 @@ describe("backup retention (FLOW-30 AC2)", () => {
     expect(retention(keys, ["--now", now]).keys).toEqual([]);
   });
 
-  it("expires encrypted and plain dumps alike (FLOW-650 AC4)", () => {
+  it("expires encrypted and plain dumps alike", () => {
     const keys = [
       "production/flowbase-2026-09-20T071500Z.dump.age",
       "production/flowbase-2026-09-20T071500Z.dump",
@@ -76,7 +76,7 @@ describe("backup retention (FLOW-30 AC2)", () => {
 
 // The script tests need a POSIX bash (Linux CI, macOS). On Windows, `bash` is
 // often missing or WSL, which cannot run these fake binaries, so they are skipped
-// there with this reason instead of reporting a misleading result (FLOW-204 AC4).
+// there with this reason instead of reporting a misleading result.
 const posixShell = process.platform !== "win32";
 const commandExists = (name: string) =>
   posixShell && spawnSync("bash", ["-c", `command -v ${name}`]).status === 0;
@@ -102,7 +102,7 @@ type Fakes = {
 // Runs scripts/backup.sh with fake pg_dump, pg_restore, psql, age, aws and file
 // backup that log their calls in order. Throws when the shell never ran the
 // script to an exit code, so a launch failure can never satisfy a failure-path
-// assertion (FLOW-204).
+// assertion.
 function runBackup(fakes: Fakes = {}, shell = "bash", envOverrides: Record<string, string | undefined> = {}) {
   const dir = mkdtempSync(join(tmpdir(), "flowbase-backup-"));
   try {
@@ -181,7 +181,7 @@ writeFileSync(process.argv[3], JSON.stringify({ seen: 4, copied: 2, skipped: 2, 
 }
 const uploads = (calls: string[]) => calls.filter((call) => call.startsWith("aws s3 cp "));
 
-describe("backup test harness (FLOW-204)", () => {
+describe("backup test harness", () => {
   it("fails loudly instead of returning a status when the shell cannot launch", () => {
     expect(() => runBackup({}, join(tmpdir(), "flowbase-missing-bash"))).toThrow(
       /did not run to an exit code/,
@@ -189,7 +189,7 @@ describe("backup test harness (FLOW-204)", () => {
   });
 });
 
-describe.skipIf(!posixShell)("backup script (FLOW-30, FLOW-650..652; needs a POSIX bash, skipped on Windows)", () => {
+describe.skipIf(!posixShell)("backup script (needs a POSIX bash, skipped on Windows)", () => {
   it("exits non-zero and uploads nothing when the dump fails", () => {
     const result = runBackup({ pgDump: "exit 1" });
     expect(result.dumpRan).toBe(true);
@@ -247,7 +247,7 @@ describe.skipIf(!posixShell)("backup script (FLOW-30, FLOW-650..652; needs a POS
     expect(stdout).toContain(`Backup complete: ${key}`);
   });
 
-  // FLOW-502 AC3, FLOW-650 AC3: each setting is required by name; nothing is dumped or uploaded without it.
+  // Each setting is required by name; nothing is dumped or uploaded without it.
   for (const name of [
     "SUPABASE_S3_ENDPOINT", "SUPABASE_S3_REGION", "SUPABASE_S3_ACCESS_KEY_ID", "SUPABASE_S3_SECRET_ACCESS_KEY",
     "BACKUP_AGE_RECIPIENT", "OFFSITE_R2_ACCOUNT_ID", "OFFSITE_R2_ACCESS_KEY_ID", "OFFSITE_R2_SECRET_ACCESS_KEY",
@@ -261,7 +261,7 @@ describe.skipIf(!posixShell)("backup script (FLOW-30, FLOW-650..652; needs a POS
       expect(result.calls).toEqual([]);
     });
 
-  it("explains that it never uploads a plain dump when BACKUP_AGE_RECIPIENT is missing (FLOW-650 AC3)", () => {
+  it("explains that it never uploads a plain dump when BACKUP_AGE_RECIPIENT is missing", () => {
     expect(runBackup({}, "bash", { BACKUP_AGE_RECIPIENT: "" }).stderr).toContain(
       "BACKUP_AGE_RECIPIENT is required: dumps are only ever uploaded encrypted",
     );
@@ -293,14 +293,14 @@ describe.skipIf(!posixShell)("backup script (FLOW-30, FLOW-650..652; needs a POS
     expect(result.stderr).toContain("off-site upload failed");
   });
 
-  it("fails the run but still encrypts and uploads when pg_restore fails (FLOW-652)", () => {
+  it("fails the run but still encrypts and uploads when pg_restore fails", () => {
     const result = runBackup({ pgRestore: 'echo "pg_restore: from TOC entry 4123; 1259 16390 TABLE public leads flowbase" >&2; exit 1' });
     expect(result.status).toBeGreaterThan(0);
     expect(result.stderr).toContain("restore check: pg_restore failed (from TOC entry 4123; 1259 16390 TABLE public leads");
     expect(uploads(result.calls)).toHaveLength(2);
   });
 
-  it("fails the run with the reason when the dump lacks the latest migration (FLOW-652 AC2)", () => {
+  it("fails the run with the reason when the dump lacks the latest migration", () => {
     const { migrations } = expectedCounts();
     const result = runBackup({ migrations: migrations - 1 });
     expect(result.status).toBeGreaterThan(0);
@@ -315,7 +315,7 @@ describe.skipIf(!posixShell)("backup script (FLOW-30, FLOW-650..652; needs a POS
     expect(runBackup({ migrations: migrations + 1 }).status).toBe(0);
   });
 
-  it("fails the run after the database backup when the file backup fails (FLOW-651 AC3)", () => {
+  it("fails the run after the database backup when the file backup fails", () => {
     const result = runBackup({ files: "process.exit(1);" });
     expect(result.status).toBeGreaterThan(0);
     expect(uploads(result.calls)).toHaveLength(2);
@@ -329,10 +329,10 @@ describe.skipIf(!posixShell)("backup script (FLOW-30, FLOW-650..652; needs a POS
   });
 });
 
-// FLOW-650 AC1/AC2 with the real age: a throwaway key pair made for this test
+// Encryption with the real age: a throwaway key pair made for this test
 // only. Runs where age is installed (macOS with Homebrew, CI images that ship it);
 // the fake-binary tests above cover the order everywhere else.
-describe.skipIf(!commandExists("age") || !commandExists("age-keygen"))("backup encryption with age (FLOW-650)", () => {
+describe.skipIf(!commandExists("age") || !commandExists("age-keygen"))("backup encryption with age", () => {
   it("uploads one encrypted object to both buckets that only the private key decrypts", () => {
     const dir = mkdtempSync(join(tmpdir(), "flowbase-age-"));
     try {
@@ -380,7 +380,7 @@ describe.skipIf(!commandExists("age") || !commandExists("age-keygen"))("backup e
   });
 });
 
-describe("backup run report (FLOW-652)", () => {
+describe("backup run report", () => {
   const env = {
     RUN_ID: "0b6f1c9e-2d3a-4c5b-9e8f-7a6b5c4d3e2f",
     RUN_STARTED_AT: "2026-12-08T07:15:04Z",
@@ -442,7 +442,7 @@ describe("backup run report (FLOW-652)", () => {
   });
 });
 
-describe("file backup under plain Node (FLOW-651)", () => {
+describe("file backup under plain Node", () => {
   // The ops job runs scripts/backup-files.mjs with plain Node, which strips types
   // but resolves imports exactly as written. With no settings it must load its
   // TypeScript modules and stop naming the first missing one.
@@ -460,7 +460,7 @@ describe("file backup under plain Node (FLOW-651)", () => {
   });
 });
 
-describe("ops backup template (FLOW-30 AC3, FLOW-175, FLOW-650..652)", () => {
+describe("ops backup template", () => {
   const template = read("ops-templates/backup.yml");
   const restore = read("docs/restore.md");
   const secretsTable = restore.slice(restore.indexOf("| Secret |"), restore.indexOf("6. Copy"));
@@ -500,7 +500,7 @@ describe("ops backup template (FLOW-30 AC3, FLOW-175, FLOW-650..652)", () => {
     expect(documented).toEqual(used);
   });
 
-  it("restores from Supabase Storage or the off-site copy, after decrypting (FLOW-502 AC4, FLOW-650)", () => {
+  it("restores from Supabase Storage or the off-site copy, after decrypting", () => {
     expect(restore).toContain("s3://backups/production/");
     expect(restore).toContain("s3://flowbase-backups/production/");
     expect(restore).toContain("age -d -i flowbase-backup.key");
@@ -519,7 +519,7 @@ describe("ops backup template (FLOW-30 AC3, FLOW-175, FLOW-650..652)", () => {
   });
 });
 
-describe("ops templates check out a pinned commit with a read token (FLOW-175, FLOW-649)", () => {
+describe("ops templates check out a pinned commit with a read token", () => {
   // Returns the `with:` block of the actions/checkout step.
   const checkout = (path: string) => {
     const template = read(path);
@@ -528,7 +528,7 @@ describe("ops templates check out a pinned commit with a read token (FLOW-175, F
   };
 
   for (const path of ["ops-templates/backup.yml", "ops-templates/collector.yml"]) {
-    it(`${path} checks out a full commit SHA with FLOWBASE_READ_TOKEN (AC1)`, () => {
+    it(`${path} checks out a full commit SHA with FLOWBASE_READ_TOKEN`, () => {
       const step = checkout(path);
       expect(step).toContain("repository: seethesy/Flowbase");
       expect(step).toMatch(/\n\s+ref: [0-9a-f]{40}\n/);
@@ -538,7 +538,7 @@ describe("ops templates check out a pinned commit with a read token (FLOW-175, F
     });
   }
 
-  it("documents one procedure: commit the reviewed SHA in the ops repo (AC2)", () => {
+  it("documents one procedure: commit the reviewed SHA in the ops repo", () => {
     for (const path of ["docs/restore.md", "collector/README.md"]) {
       expect(read(path)).toContain("Update the scripts the ops repo runs");
       expect(read(path)).not.toMatch(/move the tag|git tag -f|refs\/tags\/ops-v1 *$/m);

@@ -5,7 +5,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { roleNavHidden } from "../../db/schema";
 
-// Which roles see each sidebar heading and tab (FLOW-284), one row per role in
+// Which roles see each sidebar heading and tab, one row per role in
 // role_nav_hidden. A role with no row hides nothing.
 
 // Every audit row for a save belongs to this one entity.
@@ -20,17 +20,17 @@ export async function loadNavHidden(db: DbLike): Promise<NavHidden> {
 }
 
 // Saves every role's list, audit-logged with the lists before and after.
-// Admin's list hides items from Admin's normal view only (FLOW-406).
+// Admin's list hides items from Admin's normal view only.
 export async function saveNavHidden(db: Db, actor: Actor, next: NavHidden): Promise<NavHidden> {
   return db.transaction((tx) => writeNavHidden(tx, actor, next));
 }
 
-// The same inside the caller's transaction (FLOW-672: a deleted or renamed
+// The same inside the caller's transaction (a deleted or renamed
 // tab's keys change with the navigation document).
 export async function writeNavHidden(tx: DbLike, actor: Actor, next: NavHidden): Promise<NavHidden> {
   const saved = normalizeNavHidden(next);
   const before = await loadNavHidden(tx);
-  // Every stored role, custom ones too (FLOW-393); an unknown key is ignored.
+  // Every stored role, custom ones too; an unknown key is ignored.
   const changed = allRoleKeys().filter((role) => JSON.stringify(before[role] ?? []) !== JSON.stringify(saved[role] ?? []));
   if (!changed.length) return before;
   for (const role of changed)

@@ -11,7 +11,7 @@ import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
 import type { ClearResult, DeletedRecord, PurgeResult } from "../../../shared/deletions";
 
-// FLOW-475 (A1: B): Delete permanently works for every deleted record type and
+// Delete permanently works for every deleted record type and
 // deletes the rows, the record's own children with it; a record still used by
 // a live record is refused with the reason. Clear history does them all.
 const url = process.env.DATABASE_URL;
@@ -55,8 +55,8 @@ const newClient = (name: string) =>
   admin<Client>("POST", "/api/clients", { name, kind: "organization", contacts: [{ name: "Ada", role: "primary_poc", email: `${name.toLowerCase().replace(/[^a-z]+/g, "")}@example.com` }] }, 201);
 const newVenue = (name: string) => admin<Venue>("POST", "/api/venues", { name }, 201);
 
-describe("FLOW-475 delete permanently", () => {
-  it("deletes a deleted client's rows and its contacts, and audits it (AC1)", async () => {
+describe("delete permanently", () => {
+  it("deletes a deleted client's rows and its contacts, and audits it", async () => {
     const juniper = await newClient("Juniper & Co.");
     await admin("POST", "/api/deletions/client", { ids: [juniper.id] });
     // Only the Admin.
@@ -71,7 +71,7 @@ describe("FLOW-475 delete permanently", () => {
     expect(audit.map((entry) => entry.changes.deletedPermanently)).toContainEqual({ before: false, after: true });
   });
 
-  it("refuses a record still used by a live record, with the reason, and keeps it (AC2)", async () => {
+  it("refuses a record still used by a live record, with the reason, and keeps it", async () => {
     const glasshouse = await newVenue("The Glasshouse");
     const juniper = await newClient("Juniper & Co.");
     await admin("POST", "/api/deletions/venue", { ids: [glasshouse.id] });
@@ -94,8 +94,8 @@ describe("FLOW-475 delete permanently", () => {
   });
 });
 
-describe("FLOW-475 Clear history", () => {
-  it("deletes every deleted record it can and lists the rest with the reason (AC3)", async () => {
+describe("Clear history", () => {
+  it("deletes every deleted record it can and lists the rest with the reason", async () => {
     const juniper = await newClient("Juniper & Co.");
     const acme = await newClient("Acme");
     const glasshouse = await newVenue("The Glasshouse");

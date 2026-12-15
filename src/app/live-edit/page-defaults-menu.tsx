@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { GridHandle } from "./editor-context";
 
-// FLOW-593: the top bar's "Page defaults ⌄" and the panel it opens (loaded
+// The top bar's "Page defaults ⌄" and the panel it opens (loaded
 // when first opened, so it stays out of the first-load chunk). Edit chrome:
 // its wording isn't wrapped in <T>.
 const PageDefaultsPanel = lazy(() => import("./page-defaults-panel"));

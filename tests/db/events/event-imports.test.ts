@@ -24,9 +24,9 @@ import { paragraphsDoc } from "../../../shared/rich-text-plain";
 import { parseCsv } from "../../../src/services/import-files";
 import { eventsCsv } from "../../fixtures/events-sheet";
 
-// The Events importer (FLOW-299) through the import framework, against the CI
-// Postgres service, on a synthetic sheet (ADR-27). Q1: a lead at the row's
-// status plus its event; FLOW-417: a matching client is linked, and only a
+// The Events importer through the import framework, against the CI
+// Postgres service, on a synthetic sheet (ADR-27): a lead at the row's
+// status plus its event; a matching client is linked, and only a
 // Finished row creates one.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -69,7 +69,7 @@ const eventNamed = async (title: string) => {
   expect(event, title).toBeDefined();
   return event;
 };
-// A lead and its event are one Events record (FLOW-375): the lead is that
+// A lead and its event are one Events record: the lead is that
 // record under the lead's field names.
 const leadOf = async (title: string) => {
   const event = await eventNamed(title);
@@ -94,8 +94,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Events importer (FLOW-299)", () => {
-  it("AC1: a dry run reports every row as created or flagged, without writing", async () => {
+describe("Events importer", () => {
+  it("a dry run reports every row as created or flagged, without writing", async () => {
     const rows = sheetRows();
     const plans = await dryRun(rows);
     expect(plans.map((plan) => [plan.rowNumber, plan.action])).toEqual([
@@ -108,7 +108,7 @@ describe("Events importer (FLOW-299)", () => {
     expect(await db.select().from(events)).toEqual([]);
   });
 
-  it("AC1: a row repeated in the file merges into the first, and a same-day event of that name is a possible duplicate", async () => {
+  it("a row repeated in the file merges into the first, and a same-day event of that name is a possible duplicate", async () => {
     const rows = goodRows();
     await runImport(rows.filter((row) => row.rowNumber === 2));
     const again = [...rows, { ...rows[1], rowNumber: 10 }];
@@ -119,7 +119,7 @@ describe("Events importer (FLOW-299)", () => {
     expect((await dryRun([renamed]))[0].duplicates.map((match) => match.label)).toEqual(["Sample Spring Social on Apr 10, 2027"]);
   });
 
-  it("creates one record per row at the row's status, with the lead's source and channel (FLOW-403 AC5); only Finished creates a client (FLOW-417 AC5)", async () => {
+  it("creates one record per row at the row's status, with the lead's source and channel; only Finished creates a client", async () => {
     const { log } = await runImport(sheetRows());
     expect(log).toMatchObject({ created: 7, updated: 0, skipped: 0, failed: 1 });
 
@@ -135,7 +135,7 @@ describe("Events importer (FLOW-299)", () => {
       clientId: null,
     });
     expect(social.event).toMatchObject({ status: "pitching", guestCount: 80, address: "Sample Hall", eventType: "Social", clientId: null });
-    // FLOW-678: the sheet's notes land in the event's Notes as paragraphs.
+    // The sheet's notes land in the event's Notes as paragraphs.
     expect(social.event.eventNotes).toEqual(paragraphsDoc("Wants a taco bar"));
     expect(utcToBusinessTime(social.event.startsAt)).toEqual({ date: "2027-04-10", time: "18:30" });
 
@@ -146,7 +146,7 @@ describe("Events importer (FLOW-299)", () => {
     const wedding = await leadOf("Sample Wedding");
     expect(wedding.lead).toMatchObject({ status: "closed", clientId: null });
     expect(utcToBusinessTime(wedding.event.startsAt).time).toBe("12:00");
-    // FLOW-692: a sheet's "Preparation" imports as Closed.
+    // A sheet's "Preparation" imports as Closed.
     expect((await leadOf("Sample Retreat")).lead).toMatchObject({ status: "closed", clientId: null });
 
     const reunion = await leadOf("Sample Reunion");
@@ -163,7 +163,7 @@ describe("Events importer (FLOW-299)", () => {
     expect(await db.select().from(importKeys)).toHaveLength(7);
   });
 
-  it("FLOW-417 AC5: links a row to the client its contact matches, at any status", async () => {
+  it("links a row to the client its contact matches, at any status", async () => {
     const [existing] = await db.insert(clients).values({ name: "Known Org", kind: "organization" }).returning({ id: clients.id });
     await db.insert(clientContacts).values({ clientId: existing.id, name: "Sample Person Two", role: "primary_poc", email: "TWO@example.com", phoneDigits: "" });
     await runImport(goodRows());
@@ -171,7 +171,7 @@ describe("Events importer (FLOW-299)", () => {
     expect(await db.select().from(clients)).toHaveLength(2);
   });
 
-  it("AC2: re-running the import changes nothing", async () => {
+  it("re-running the import changes nothing", async () => {
     const rows = sheetRows();
     await runImport(rows);
     const before = await snapshot();

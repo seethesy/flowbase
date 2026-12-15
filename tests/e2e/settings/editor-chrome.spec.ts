@@ -9,10 +9,10 @@ import { addTile, editorBar, inspector, saveAndExit, select, startEditing } from
 import { expectNoCrowding } from "../no-crowding";
 import type { Locator } from "@playwright/test";
 
-// batch-editor-chrome-fixes (live editor audit 2026-12-08): the mini toolbar
-// never covers what is selected (FLOW-760), edit overlays never cover a
-// card's content (FLOW-761), added content lands tidily where it can be seen
-// (FLOW-762) and the top bar wraps instead of overlapping (FLOW-677).
+// The mini toolbar
+// never covers what is selected, edit overlays never cover a
+// card's content, added content lands tidily where it can be seen
+// and the top bar wraps instead of overlapping.
 // Every check runs at 1280×800 with the editor open and the panel docked.
 
 const KEY = "dashboard.home";
@@ -21,7 +21,7 @@ const boxOf = async (locator: Locator) => (await locator.boundingBox()) as Box;
 const meets = (a: Box, b: Box) => a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
 const stored = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
-// The selected organizer's frame (the one just added is selected, FLOW-459).
+// The selected organizer's frame (the one just added is selected).
 const selectedFrame = (page: Page) => page.locator(`[data-grid-key="page:${KEY}"][data-block-id][data-selected="true"]`);
 // The page's own toolbar message (portaled after the page, so not the first
 // `.layout-grid-message`: each organizer's grid has its own).
@@ -36,11 +36,11 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test("FLOW-760 AC1, FLOW-762 AC3: a new Card is scrolled into view and selected, its toolbar above its title", async ({ page }) => {
+test("a new Card is scrolled into view and selected, its toolbar above its title", async ({ page }) => {
   await page.goto("/#/");
   await startEditing(page);
   await addTile(page, "Card");
-  // FLOW-762: what the add did shows (for about 3 s, checked at the end).
+  // What the add did shows (for about 3 s, checked at the end).
   await expect(pageMessage(page)).toHaveText(/goes into/);
   const frame = selectedFrame(page);
   await expect(frame).toBeVisible();
@@ -56,12 +56,12 @@ test("FLOW-760 AC1, FLOW-762 AC3: a new Card is scrolled into view and selected,
   expect(meets(await boxOf(tools), await boxOf(title))).toBe(false);
   expect((await boxOf(tools)).y + (await boxOf(tools)).height).toBeLessThanOrEqual(card.y + 1);
   await expectNoCrowding(tools);
-  // FLOW-762: the message clears after about 3 s, and the page toolbar fades out.
+  // The message clears after about 3 s, and the page toolbar fades out.
   await expect(pageMessage(page)).toBeEmpty({ timeout: 6000 });
   await expect(page.getByRole("toolbar", { name: "Page layout" })).toHaveCSS("opacity", "0");
 });
 
-test("FLOW-760 AC2, AC4: a built-in card's heading stays visible, also right under the top bar", async ({ page }) => {
+test("a built-in card's heading stays visible, also right under the top bar", async ({ page }) => {
   await page.goto("/#/");
   await startEditing(page);
   const frame = editBlock(page, KEY, "my-leads");
@@ -85,7 +85,7 @@ test("FLOW-760 AC2, AC4: a built-in card's heading stays visible, also right und
   expect(meets(placed, await boxOf(heading))).toBe(false);
 });
 
-test("FLOW-762 AC1, AC2, FLOW-760 AC3: Heading then Text fill the card's rows; typed words stay clear of the toolbar", async ({ page }) => {
+test("Heading then Text fill the card's rows; typed words stay clear of the toolbar", async ({ page }) => {
   await page.goto("/#/");
   await startEditing(page);
   await addTile(page, "Card");
@@ -99,7 +99,7 @@ test("FLOW-762 AC1, AC2, FLOW-760 AC3: Heading then Text fill the card's rows; t
   await expect(rows).toHaveCount(2);
   const heading = frame.getByRole("textbox", { name: /Heading text$/ });
   const text = frame.getByRole("textbox", { name: /Text text$/ });
-  // AC2: no words yet, the kind is only a placeholder.
+  // No words yet, the kind is only a placeholder.
   await expect(heading).toHaveValue("");
   await expect(heading).toHaveAttribute("placeholder", "Heading");
   await expect(text).toHaveAttribute("placeholder", "Text");
@@ -129,7 +129,7 @@ test("FLOW-762 AC1, AC2, FLOW-760 AC3: Heading then Text fill the card's rows; t
   await expect(viewBlock(page, KEY, id!).getByText("Text", { exact: true })).toHaveCount(0);
 });
 
-test("FLOW-761 AC1, AC2: a selected Fields organizer shows its field boxes, never under the stretch band", async ({ page }) => {
+test("a selected Fields organizer shows its field boxes, never under the stretch band", async ({ page }) => {
   await page.goto("/#/");
   await startEditing(page);
   await addTile(page, "Fields");
@@ -143,7 +143,7 @@ test("FLOW-761 AC1, AC2: a selected Fields organizer shows its field boxes, neve
   };
   await expect(boxes).toHaveCount(1);
   await clear();
-  // AC2: a field added shows at once, clear of the band.
+  // A field added shows at once, clear of the band.
   await inspector(page).getByRole("checkbox", { name: "Show Status" }).click();
   await expect(boxes).toHaveCount(2);
   await expect(boxes.last()).toBeVisible();
@@ -151,7 +151,7 @@ test("FLOW-761 AC1, AC2: a selected Fields organizer shows its field boxes, neve
   await clear();
 });
 
-test("FLOW-762 AC4: Undo leaves the canvas where it is", async ({ page }) => {
+test("Undo leaves the canvas where it is", async ({ page }) => {
   await page.goto("/#/");
   await startEditing(page);
   const frame = editBlock(page, KEY, "my-tasks");
@@ -170,7 +170,7 @@ test("FLOW-762 AC4: Undo leaves the canvas where it is", async ({ page }) => {
 test.describe("on the event page", () => {
   const seed = () => seedRecords({ clients: [juniper()], events: [fallGala()] });
 
-  test("FLOW-677 AC1, AC3: at 1280px the top bar's middle buttons take a second line and cover nothing", async ({ page }) => {
+  test("at 1280px the top bar's middle buttons take a second line and cover nothing", async ({ page }) => {
     await seed();
     await page.goto(`/#/events/${fallGala().id}`);
     await startEditing(page);
@@ -187,13 +187,13 @@ test.describe("on the event page", () => {
     const middle = await boxOf(bar.getByRole("group", { name: "Whole page" }));
     expect(middle.y).toBeGreaterThanOrEqual((await boxOf(scope)).y + (await boxOf(scope)).height);
     await expectNoCrowding(bar.getByRole("group", { name: "Whole page" }));
-    // AC3: the page and the docked panel start under the taller bar.
+    // The page and the docked panel start under the taller bar.
     const foot = (await boxOf(bar)).y + (await boxOf(bar)).height;
     expect((await boxOf(page.locator(".editor-panel.is-docked"))).y).toBeGreaterThanOrEqual(foot - 1);
     expect((await boxOf(page.locator("main#main-content"))).y).toBeGreaterThanOrEqual(foot - 1);
   });
 
-  test("FLOW-677 AC2: at 1600px the top bar is one line", async ({ page }) => {
+  test("at 1600px the top bar is one line", async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await seed();
     await page.goto(`/#/events/${fallGala().id}`);
@@ -206,7 +206,7 @@ test.describe("on the event page", () => {
   });
 
   for (const width of [1280, 1440]) {
-    test(`FLOW-761 AC3: no guide line crosses a card at ${width}px`, async ({ page }) => {
+    test(`no guide line crosses a card at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await seed();
     await page.goto(`/#/events/${fallGala().id}`);

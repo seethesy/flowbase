@@ -20,12 +20,12 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { emailTemplatesApi } from "../../services/email-templates";
 import "./email-draft.css";
 
-// FLOW-807: Email on the event page and the lead card. A centered card: pick a
+// Email on the event page and the lead card. A centered card: pick a
 // Clients template, the fields fill in from the event (an empty one shows as
 // "[Event date]", highlighted in the preview), edit the text, then Open in
 // Gmail (its compose window, in a new tab) or Copy. Nothing is sent from the
 // app. Each draft is noted in the event's communication log.
-// FLOW-809: the same button on an influencer's page offers the Influencers
+// The same button on an influencer's page offers the Influencers
 // templates, fills the influencer's name and handle, and notes the draft in
 // the influencer's activity. The picker lists the person's own templates
 // (My templates) first, then the company's.

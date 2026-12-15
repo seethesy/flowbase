@@ -1,7 +1,7 @@
-/* Marketing › Influencers (FLOW-782/783/784/809). Shared tokens and components
+/* Marketing › Influencers. Shared tokens and components
    stay in src/styles/globals.css. */
 
-/* The favorite star: a big, easy target (Art, Q20), yellow when set. */
+/* The favorite star: a big, easy target, yellow when set. */
 .influencer-star { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
 .influencer-star:hover { background: var(--soft); color: var(--text); }
 .influencer-star[aria-pressed="true"] { color: var(--influencer-star-on); }
@@ -51,7 +51,7 @@
 @media (max-width: 760px) {
   .channel-row, .channel-row--link { grid-template-columns: 1fr 1fr; }
 }
-/* FLOW-834: in a card narrower than a row needs (the influencer page's Edit
+/* In a card narrower than a row needs (the influencer page's Edit
    in a narrow column), two fields a line, Remove at the start of its own. */
 .channel-rows { container: channel-rows / inline-size; }
 @container channel-rows (max-width: 560px) {
@@ -62,13 +62,13 @@
   .channel-row, .channel-row--link { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* The influencer page's Edit (FLOW-834): the channels under the profile's
+/* The influencer page's Edit: the channels under the profile's
    fields, and Notes as one box. */
 .influencer-channels-edit { display: grid; gap: 6px; margin: 0 0 12px; }
 .influencer-notes-input { width: 100%; }
 
-/* The event page's Influencers card (FLOW-784). */
-/* FLOW-848: one row per person, its ⋯ menu on the right; the note and the
+/* The event page's Influencers card. */
+/* One row per person, its ⋯ menu on the right; the note and the
    posts indented under it, one line each. An empty card is one quiet line. */
 .event-influencers { margin: 0; padding: 0; list-style: none; display: grid; }
 .event-influencer { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); }

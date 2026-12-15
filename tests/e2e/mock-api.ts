@@ -23,7 +23,7 @@ function fulfill(route: Route, options: { json: unknown; status?: number }) {
   return route.fulfill({ status, json: schema.parse(body) });
 }
 
-// Attachments (FLOW-42) with storage mocked: signed URLs point at /storage-mock/
+// Attachments with storage mocked: signed URLs point at /storage-mock/
 // on the app's own origin, where the browser's PUTs are recorded and served back.
 export async function mockAttachmentsApi(page: Page) {
   const objects = new Map<string, { body: Buffer; type: string }>();

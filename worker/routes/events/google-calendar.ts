@@ -13,13 +13,13 @@ import {
   startConnect,
 } from "../../records/events/google-calendar";
 
-// Per-user Google Calendar (FLOW-268), mounted at /api/google-calendar. Every
+// Per-user Google Calendar, mounted at /api/google-calendar. Every
 // route answers the signed-in person about their own Google account only. The
 // callback is a plain browser redirect from Google, so it skips the bearer
 // check (app.ts) and identifies the user by the signed state instead. The
 // state only works in the browser that started the connect: /connect sets a
-// random binding cookie scoped to the callback, and the state carries its hash
-// (FLOW-642). SameSite=Lax still sends it on Google's top-level redirect.
+// random binding cookie scoped to the callback, and the state carries its hash.
+// SameSite=Lax still sends it on Google's top-level redirect.
 const BROWSER_COOKIE = "flowbase_google_connect";
 const CALLBACK_PATH = "/api/google-calendar/callback";
 

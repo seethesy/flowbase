@@ -35,7 +35,7 @@ export function StockForm({
     { reference: true },
   );
   const [picked, setFrom] = useState(item.stock[0]?.sectionId ?? "");
-  // Bar stock has no location on screen (FLOW-291): it's recorded where the item
+  // Bar stock has no location on screen: it's recorded where the item
   // already is, or at the first location.
   const barItem = item.list === "bar";
   const from = picked || (barItem ? sections.data?.[0]?.id ?? "" : "");
@@ -141,7 +141,7 @@ export function StockForm({
   );
 }
 
-// Receipts, adjustments, damage or loss and usage entered by hand (FLOW-71). Pulls
+// Receipts, adjustments, damage or loss and usage entered by hand. Pulls
 // and returns come from the event pull list once it exists.
 const handMovementTypes = [
   "receive",
@@ -168,7 +168,7 @@ export function MovementForm({
   const [type, setType] =
     useState<(typeof handMovementTypes)[number]>("receive");
   const [picked, setSectionId] = useState(item.stock[0]?.sectionId ?? "");
-  // Bar stock has no location on screen (FLOW-291), as in StockForm.
+  // Bar stock has no location on screen, as in StockForm.
   const barItem = item.list === "bar";
   const sectionId = picked || (barItem ? sections.data?.[0]?.id ?? "" : "");
   const [color, setColor] = useState("");
@@ -281,7 +281,7 @@ function ColorSelect({
   );
 }
 
-// FLOW-71 AC3: correcting a movement records the difference as a new movement linked
+// Correcting a movement records the difference as a new movement linked
 // to it; the original stays as it was.
 export function CorrectionForm({
   item,

@@ -1,8 +1,8 @@
-// Prints the backup object keys that are older than the retention window
-// (FLOW-30). Reads one key per line on stdin. Ages come from the timestamp in
+// Prints the backup object keys that are older than the retention window.
+// Reads one key per line on stdin. Ages come from the timestamp in
 // the key name, so only keys written by scripts/backup.sh are ever selected;
 // anything else in the bucket is left alone. Both name forms expire: the
-// encrypted `.dump.age` (FLOW-650) and the plain `.dump` written before it.
+// encrypted `.dump.age` and the plain `.dump` written before it.
 //
 // Usage: node scripts/backup-retention.mjs [--now <ISO time>] [--days <n>] < keys
 import { pathToFileURL } from "node:url";

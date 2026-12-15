@@ -18,7 +18,7 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
     const [row] = await db.select({ count: sql<number>`count(distinct ${eventShifts.id})::int` })
       .from(eventStaffSlots).innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
       .innerJoin(events, eq(events.id, eventShifts.eventId))
-      // Current assignments (FLOW-665), as My shifts shows them.
+      // Current assignments, as My shifts shows them.
       .where(and(eq(eventStaffSlots.assigneeId, actor.userId), isNull(eventStaffSlots.archivedAt),
         isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "lost"), gte(eventShifts.endsAt, new Date())));
     return { count: row?.count ?? 0 };

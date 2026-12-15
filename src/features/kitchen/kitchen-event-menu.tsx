@@ -19,11 +19,11 @@ import { RichTextView } from "../../components/rich-text/RichTextView";
 import { isRichTextEmpty } from "../../../shared/rich-text-plain";
 import "./kitchen-event-menu.css";
 
-// The kitchen menu page of one event (FLOW-621), opened from Kitchen › Overview:
-// Food ready by, # Servings and Sales manager, the event's notes (FLOW-678:
+// The kitchen menu page of one event, opened from Kitchen › Overview:
+// Food ready by, # Servings and Sales manager, the event's notes (
 // read-only; the guests' allergies and dietary restrictions live there), the Menu (Dish
 // with its category, Display, Allergens, Dietary, Notes, Recipe link) and the
-// non-alcoholic drinks. FLOW-841: the notes of the event's BEO (or the recipes'
+// non-alcoholic drinks. The notes of the event's BEO (or the recipes'
 // BEO notes while it has none) under their dishes and drinks. Read-only. Print prints only the page content on Letter
 // portrait with the event notes at the top; More › Print preview opens that
 // layout on its own page (/print/kitchen/events/:id), without the app around it.
@@ -32,8 +32,8 @@ export const kitchenEventPrintPath = (eventId: string) => `/print/kitchen/events
 const subtitleOf = (data: KitchenEventMenu) =>
   [formatBusinessWeekdayDate(data.date), data.venue].filter(Boolean).join(" · ");
 
-// FLOW-678: the event's notes, read-only, where the guest allergies and
-// dietary restrictions now live. FLOW-723: the red box only when there are
+// The event's notes, read-only, where the guest allergies and
+// dietary restrictions now live. The red box only when there are
 // notes; none shows a quiet grey line.
 function EventNotes({ notes }: { notes: KitchenEventMenu["eventNotes"] }) {
   const empty = isRichTextEmpty(notes);
@@ -52,7 +52,7 @@ function DisplayLabel({ display }: { display: KitchenEventDish["display"] }) {
   return <LabelT id="labels.kitchen-display" value={display}>{kitchenDisplayLabels[display]}</LabelT>;
 }
 
-// FLOW-723: Display, Allergens, Dietary and Notes show only when some dish has
+// Display, Allergens, Dietary and Notes show only when some dish has
 // a value for them, on the page and on paper.
 export function dishColumns(dishes: readonly KitchenEventDish[]) {
   return {
@@ -64,7 +64,7 @@ export function dishColumns(dishes: readonly KitchenEventDish[]) {
 }
 
 // The Menu table. The page links each dish to its recipe; the printout has no links.
-// FLOW-841: each dish's note from the event's BEO in italics under its name, and
+// Each dish's note from the event's BEO in italics under its name, and
 // each menu group's kitchen note in a row of its own after the group's last dish
 // (a group with no dish on the sheet keeps its note under the table).
 function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]; kitchenNotes: KitchenEventMenu["kitchenNotes"]; links: boolean }) {
@@ -141,7 +141,7 @@ function lastIndex<Item>(items: readonly Item[], test: (item: Item) => boolean) 
   return -1;
 }
 
-// FLOW-841: one menu group's kitchen note from the event's BEO.
+// One menu group's kitchen note from the event's BEO.
 function GroupNote({ note }: { note: KitchenEventMenu["kitchenNotes"][number] }) {
   return (
     <>
@@ -263,13 +263,13 @@ export function KitchenEventMenuPage() {
           </section>
         </Block>
       </PageGrid>
-      {/* Print from the page (FLOW-682: the shared print hook). */}
+      {/* Print from the page (the shared print hook). */}
       {printer.portal(() => <KitchenEventDocument data={data} />, "kitchen-event-print")}
     </>
   );
 }
 
-// Print preview (FLOW-621): the printed layout on its own page, outside the app.
+// Print preview: the printed layout on its own page, outside the app.
 export function KitchenEventMenuPrint() {
   const { id = "" } = useParams();
   const menu = useResource(["kitchen-event-menu", id], () => kitchenApi.eventMenu(id));

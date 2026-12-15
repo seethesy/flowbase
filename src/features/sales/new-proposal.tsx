@@ -7,7 +7,7 @@ import { T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
 import { useUploadError } from "../common/upload-error";
 
-// New proposal on the Proposals library (FLOW-336): pick the event, then the same
+// New proposal on the Proposals library: pick the event, then the same
 // title and notes as the event's New proposal. The library lists proposal files,
 // so the first version's .docx (and an optional PDF) can come with it; without a
 // file the proposal shows on its event until a version is uploaded there.
@@ -28,7 +28,7 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   // The proposal made by an earlier Save whose upload failed: a retry uploads to
-  // it and never creates a second one (FLOW-381).
+  // it and never creates a second one.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const uploadError = useUploadError();
   const save = async () => {

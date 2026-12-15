@@ -9,8 +9,8 @@ import { builtinCard } from "../../shared/layout";
 import { fieldProjection } from "../../worker/fields";
 import { getLayout, saveLayout } from "../../worker/records/settings/layout";
 
-// FLOW-279: an edited built-in card is saved through the layout route with its
-// fields checked, and a viewer gets only the card's fields they may read (AC4).
+// An edited built-in card is saved through the layout route with its
+// fields checked, and a viewer gets only the card's fields they may read.
 vi.mock("../../worker/records/settings/layout", () => ({
   getLayout: vi.fn(),
   listLayouts: vi.fn(),
@@ -83,7 +83,7 @@ mini.use("*", async (c, next) => {
 mini.use("/api/*", fieldProjection());
 mini.get("/api/leads", (c) => c.json(leadRows));
 
-it("never gives a restricted role a field it can't read from an edited card (AC4)", async () => {
+it("never gives a restricted role a field it can't read from an edited card", async () => {
   const card = builtinCard("dashboard.home", "my-leads", data as never)!;
   const fields = card.display.type === "table" ? card.display.columns.map((column) => column.key).join(",") : "";
   actor = { userId, role: "salesperson" };
@@ -100,7 +100,7 @@ mini.get("/api/sops", (c) => c.json([{ id: userId, title: "Loading", version: 1,
 mini.get("/api/home/working-staff", (c) => c.json([{ id: userId, name: "Test worker", position: "Loader", since: "2026-11-23T12:00:00Z", mobile: "private" }]));
 mini.get("/api/sales/clients/:id/proposals", (c) => c.json([{ id: userId, eventId: userId, title: "Sample proposal", stage: "inquiry", currentVersion: 2, secret: "private" }]));
 
-it("FLOW-281: new sources project only registered readable fields", async () => {
+it("new sources project only registered readable fields", async () => {
   actor = { userId, role: "part_time_staff" };
   expect(await (await mini.request("/api/recipes?fields=name,category&take=10")).json()).toEqual([{ id: userId, name: "Sample soup", category: "Soup" }]);
   expect(await (await mini.request("/api/sops?fields=title,version&take=10")).json()).toEqual([{ id: userId, title: "Loading", version: 1 }]);
@@ -108,13 +108,13 @@ it("FLOW-281: new sources project only registered readable fields", async () => 
   expect((await mini.request("/api/recipes?fields=cost")).status).toBe(400);
 });
 
-it("FLOW-281: related client proposals retain the client endpoint instead of querying all sales", async () => {
+it("related client proposals retain the client endpoint instead of querying all sales", async () => {
   const result = await mini.request(`/api/sales/clients/${userId}/proposals?fields=title,stage&take=10`);
   expect(result.status).toBe(200);
   expect(await result.json()).toEqual([{ id: userId, eventId: userId, title: "Sample proposal", stage: "inquiry" }]);
 });
 
-it("FLOW-282: validates lifecycle metadata and refuses layout deletion by non-Admins", async () => {
+it("validates lifecycle metadata and refuses layout deletion by non-Admins", async () => {
   const doc = { version: 6, grid: { rows: [{ height: 900, cols: [10000], merges: [], stacks: [] }] }, blocks: [{ kind: "builtin", id: "my-leads", x: 0, y: 0, w: 1, h: 1,
     deleted: { at: "2026-11-23T20:00:00.000Z", by: userId, name: "My Leads" } }] };
   expect((await put("dashboard.home", doc)).status).toBe(200);

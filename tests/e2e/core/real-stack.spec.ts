@@ -35,13 +35,13 @@ for (const role of ["admin", "salesperson"] as const) {
         id: seedId(30, 2),
         title: "Other salesperson event",
         clientId: seedId(30, 1),
-        // At Negotiation, so Events › Overview's table lists it (FLOW-349
-        // retired the /events list); the page opens on its month.
+        // At Negotiation, so Events › Overview's table lists it (there is
+        // no /events list); the page opens on its month.
         status: "negotiation",
         startsAt: businessTimeToUtc(otherEventDate, "18:00"),
         assignedSalespersonId: otherOwner,
       });
-      // A lead is an Events record at Inquiry (FLOW-375).
+      // A lead is an Events record at Inquiry.
       await db.insert(events).values({
         id: seedId(30, 3),
         title: "Other salesperson lead",
@@ -95,7 +95,7 @@ for (const role of ["admin", "salesperson"] as const) {
     await page.goto(`/#/events/overview?date=${otherEventDate}`);
     await eventsLoaded;
     await expect(
-      // The events list (the week cards have tables too, FLOW-613).
+      // The events list (the week cards have tables too).
       page.locator('[data-block-id="events"]').getByRole("table").getByRole("row", { name: /Other salesperson event/ }),
     ).toHaveCount(role === "admin" ? 1 : 0);
     await page.goto(`/#/events/${seedId(7, 1)}`);
@@ -116,7 +116,7 @@ for (const role of ["admin", "salesperson"] as const) {
     await page.clock.runFor(61_000);
     expect((await recorded).status()).toBe(200);
     await page.clock.resume();
-    // FLOW-771: the event's time is in By event (People opens first).
+    // The event's time is in By event (People opens first).
     await page.goto("/#/sales/time-tracking?view=by-event");
     await expect(
       page.getByRole("link", {
@@ -136,7 +136,7 @@ for (const role of ["admin", "salesperson"] as const) {
     await expect(
       page.getByRole("link", { name: "Other salesperson lead", exact: true }),
     ).toHaveCount(role === "admin" ? 1 : 0);
-    // The lead opens the Event page (FLOW-386), where its status changes.
+    // The lead opens the Event page, where its status changes.
     await page.getByRole("link", { name: "Seed wedding inquiry", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#/events/${seedId(20, 1)}$`));
     await page.getByRole("combobox", { name: "Event status" }).click();
@@ -152,14 +152,14 @@ for (const role of ["admin", "salesperson"] as const) {
     ).toBeVisible();
     await expect(
       page
-        // The Stock card (FLOW-607 rearranged the item page's cards).
+        // The Stock card (on the item page).
         .locator('[data-block-id="stock"] .stock-table')
         .first()
         .getByRole("row", { name: /^Warehouse / }),
     ).toBeVisible();
 
-    // FLOW-291: a count starts from the Inventory tab; supplies are Master
-    // items kept at the Warehouse (FLOW-289).
+    // A count starts from the Inventory tab; supplies are Master
+    // items kept at the Warehouse.
     await page.goto("/#/inventory");
     await choose(
       page.getByRole("combobox", { name: "Start stock count" }),
@@ -169,7 +169,7 @@ for (const role of ["admin", "salesperson"] as const) {
       name: "Chafing dish fuel",
       exact: true,
     });
-    // FLOW-622: the row saves when it loses focus.
+    // The row saves when it loses focus.
     await line.getByRole("spinbutton", { name: "Count of Chafing dish fuel (each)" }).fill("5");
     await line.getByRole("spinbutton", { name: "Count of Chafing dish fuel (each)" }).blur();
     await expect(line.getByRole("status")).toHaveText("Saved");

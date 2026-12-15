@@ -9,7 +9,7 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 import { calendarWhenParts } from "../../../src/features/events/calendar-entries";
 import { startEditing, saveAndExit } from "../live-edit";
 
-// FLOW-296 and FLOW-297 on the real Worker and database: a dropdown in a table
+// On the real Worker and database: a dropdown in a table
 // row changes its value without opening the record, a click elsewhere on the
 // row still opens it, an Admin resizes columns on tables registered by this
 // ticket, and a date with a time shows (and edits) as one cell.
@@ -23,7 +23,7 @@ const seedTasks = (inputs: TaskInput[]) =>
   });
 const today = () => utcToBusinessTime(new Date()).date;
 
-test("choosing a Leads status keeps the table open; a click on the row opens the lead (FLOW-296 AC3)", async ({ page }) => {
+test("choosing a Leads status keeps the table open; a click on the row opens the lead", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz", phone: "202-555-0177" });
   await seedLeads([maya]);
   await page.goto("/#/leads");
@@ -35,22 +35,22 @@ test("choosing a Leads status keeps the table open; a click on the row opens the
   await expect(page.getByRole("combobox", { name: "Status for Maya Ortiz" })).toHaveAttribute("data-value", "pitching");
 
   await page.getByRole("row", { name: /Maya Ortiz/ }).getByRole("cell", { name: "(202) 555-0177" }).click();
-  // A lead opens its Event page (FLOW-386).
+  // A lead opens its Event page.
   await expect(page).toHaveURL(new RegExp(`#/events/${maya.id}$`));
 });
 
-test("My Dashboard tasks are a table: status changes in place, the row opens the task (FLOW-297, FLOW-296 AC3)", async ({ page }) => {
+test("My Dashboard tasks are a table: status changes in place, the row opens the task", async ({ page }) => {
   const due = businessTimeToUtc(addLocalDays(today(), 3), "14:30").toISOString();
   const [taskId] = await seedTasks([{ title: "Fold napkins", assigneeIds: [admin.id], dueAt: due }]);
   await page.goto("/#/tasks");
-  // My Tasks is one task table (FLOW-345).
+  // My Tasks is one task table.
   const mine = page.getByRole("region", { name: "My Tasks" });
   const row = mine.getByRole("row", { name: /Fold napkins/ });
   await expect(mine.getByRole("columnheader", { name: "Due" })).toBeVisible();
   const headers = (await mine.locator("thead th").allTextContents()).map((text) => text.replace(/[↑↓]/g, "").trim());
   const assignee = (r: typeof row) => r.getByRole("cell").nth(headers.indexOf("Assignee"));
   await expect(assignee(row)).not.toHaveText("Unassigned");
-  // The due date with its time beneath it (FLOW-296 AC2).
+  // The due date with its time beneath it.
   await expect(row.locator(".date-time-cell__time")).toHaveText("2:30 PM");
 
   const saved = page.waitForResponse((response) =>
@@ -64,20 +64,20 @@ test("My Dashboard tasks are a table: status changes in place, the row opens the
   await expect(page).toHaveURL(new RegExp(`#/tasks/${taskId}$`));
 });
 
-test("the events table shows the date with the start time beneath, read-only (FLOW-296 AC2, FLOW-373)", async ({ page }) => {
+test("the events table shows the date with the start time beneath, read-only", async ({ page }) => {
   const event = { ...fallGala(), date: today(), startTime: "18:00" };
   await seedRecords({ clients: [juniper()], events: [event] });
-  // The events table on Events › Overview (FLOW-349 retired the /events list).
+  // The events table on Events › Overview (there is no /events list).
   await page.goto("/#/events/overview");
   const row = page.getByRole("row", { name: /Fall gala/ });
   await expect(page.getByRole("columnheader", { name: "Start" })).toHaveCount(0);
   await expect(row.locator(".date-time-cell__date")).toHaveText(calendarWhenParts({ start: `${today()}T18:00` }).date);
   await expect(row.locator(".date-time-cell__time")).toHaveText("6:00 PM");
-  // FLOW-373: edits happen on the event page.
+  // Edits happen on the event page.
   await expect(row.locator(".table-edit-trigger")).toHaveCount(0);
 });
 
-test("an Admin resizes columns on SOPs and My Dashboard tasks, for everyone (FLOW-296 AC1)", async ({ page }) => {
+test("an Admin resizes columns on SOPs and My Dashboard tasks, for everyone", async ({ page }) => {
   await seedTasks([{ title: "Fold napkins", assigneeIds: [admin.id], dueAt: businessTimeToUtc(addLocalDays(today(), 3), "12:00").toISOString() }]);
   await page.goto("/#/sops/new");
   await page.getByLabel("SOP title", { exact: true }).fill("Truck loading procedure");

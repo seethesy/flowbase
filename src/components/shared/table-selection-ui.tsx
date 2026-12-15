@@ -18,8 +18,8 @@ import { emptySelection, selectionReducer } from "./table-selection";
 import { fromRowControl } from "./row-open";
 import { ErrorText } from "./error-text";
 
-// The selection, bulk bar, Delete key and Undo toast every data table shares
-// (FLOW-260). DataTable uses it; a custom table (Leads) can too: spread
+// The selection, bulk bar, Delete key and Undo toast every data table shares.
+// DataTable uses it; a custom table (Leads) can too: spread
 // bodyProps on <tbody>, rowProps(index) on each <tr>, onKeyDown on the table's
 // focusable wrapper, and render bar and toast.
 
@@ -34,7 +34,7 @@ export type SelectionOptions = {
   // Given only to users who can edit the records (anyone who can edit can delete).
   onDelete?: (ids: string[]) => Promise<DeleteResult>;
   onRestore?: (ids: string[]) => Promise<void>;
-  // FLOW-614: rows that open their page take Ctrl/Cmd-click to open it in a
+  // Rows that open their page take Ctrl/Cmd-click to open it in a
   // new tab, so only Shift-click and drag select there.
   ctrlOpens?: boolean;
 };
@@ -169,7 +169,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
       className: isSelected ? "is-selected" : undefined,
       onPointerDown: (event: PointerEvent<HTMLTableRowElement>) => {
         // A control's own pointer-down, including one in a dropdown menu that
-        // renders in a portal (FLOW-296), never starts a selection.
+        // renders in a portal, never starts a selection.
         if (event.button !== 0 || fromRowControl(event)) return;
         const ctrl = event.ctrlKey || event.metaKey;
         if (ctrl && options.ctrlOpens) return;

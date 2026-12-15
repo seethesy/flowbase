@@ -106,16 +106,16 @@ type Options = {
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
   ingestSources?: Map<string, IngestSource>;
-  // Module importers (FLOW-47); the registered ones by default.
+  // Module importers; the registered ones by default.
   importModules?: ImportModule[];
-  // Sends the "changed" ping after a write (FLOW-206), with the areas it
-  // changed (FLOW-304); Supabase Realtime by default.
+  // Sends the "changed" ping after a write, with the areas it
+  // changed; Supabase Realtime by default.
   publishChanged?: Publish;
-  // Loads the Admin-edited roles and permissions matrix (FLOW-269) before each
+  // Loads the Admin-edited roles and permissions matrix before each
   // request. On by default wherever the database is bound (Hyperdrive); the
   // database tests turn it on for the real API.
   loadPolicy?: boolean;
-  // Per-isolate copies of the matrix and the business settings, 60 s (FLOW-306).
+  // Per-isolate copies of the matrix and the business settings, 60 s.
   // On wherever the database is bound; the browser tests turn them off because
   // they reset the database under a running Worker.
   isolateCaches?: boolean;
@@ -130,7 +130,7 @@ export function createApp(options: Options = {}) {
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
     c.header("X-Request-ID", requestId);
-    // One lazy database client for the whole request (FLOW-306), closed after
+    // One lazy database client for the whole request, closed after
     // the response.
     const scope = options.withDb ? requestDb(options.withDb, c.env) : undefined;
     if (scope) c.set("db", scope.run);
@@ -139,7 +139,7 @@ export function createApp(options: Options = {}) {
     } finally {
       if (scope?.opened) await afterResponse(c, scope.close());
     }
-    // Usage (FLOW-305): no database write per request. Without the Cloudflare
+    // Usage: no database write per request. Without the Cloudflare
     // token the isolate counts and flushes at most once a minute.
     const withDb = options.withDb;
     if (withDb && c.env?.HYPERDRIVE && !providerMetricsConfigured(c.env)) {
@@ -153,7 +153,7 @@ export function createApp(options: Options = {}) {
         event: "api_request",
         requestId,
         method: c.req.method,
-        // A token in an ingestion path (FLOW-108) never reaches the logs.
+        // A token in an ingestion path never reaches the logs.
         path: c.req.path.replace(/^(\/api\/ingest\/[^/]+)\/.+$/, "$1/[token]"),
         status: c.res.status,
       }),
@@ -256,13 +256,13 @@ export function createApp(options: Options = {}) {
     }
     await next();
   });
-  // fields= and card queries on list and detail endpoints (FLOW-253/256).
+  // fields= and card queries on list and detail endpoints.
   app.use("/api/*", fieldProjection());
-  // BEO change tracking (FLOW-144) runs after every write under /api/events/<id>,
-  // after the response (FLOW-670).
+  // BEO change tracking runs after every write under /api/events/<id>,
+  // after the response.
   app.use("/api/events/*", beoSync(options.withDb, options.publishChanged ?? publishPing));
   // Writes queue a scan of their event for the next cron tick; edits before that
-  // tick share one job (FLOW-307). FLOW-670: queued after the response, on a
+  // tick share one job. Queued after the response, on a
   // client of its own (the request's closes with the response); a failure is
   // logged and the next write queues the scan again.
   const scanAfter = (c: AppContext, label: string, queue: (db: Db) => Promise<unknown>) => {
@@ -307,7 +307,7 @@ export function createApp(options: Options = {}) {
   const errorBody = (requestId: string, code: string, message: string) => ({
     error: { code, message, requestId },
   });
-  // Hyperdrive read/write proof for dev (FLOW-24). It answers 404 unless
+  // Hyperdrive read/write proof for dev. It answers 404 unless
   // DB_CHECK_ROUTE is "enabled"; staff authentication also applies.
   app.use("/api/dev/*", async (c, next) => {
     if (c.env?.DB_CHECK_ROUTE !== "enabled")
@@ -391,10 +391,10 @@ export function createApp(options: Options = {}) {
   app.route("/api/settings", settingsRoutes(options));
   app.route("/api/copy", copyRoutes(options));
   app.route("/api/layout", layoutRoutes(options));
-  // The Admin's saved colors (FLOW-456).
+  // The Admin's saved colors.
   app.route("/api/layout-palette", layoutPaletteRoutes(options));
   app.route("/api/document-templates", documentTemplateRoutes(options));
-  // Email templates and drafting from an event (FLOW-807).
+  // Email templates and drafting from an event.
   app.route("/api/email-templates", emailTemplateRoutes(options));
   app.route("/api/permissions", permissionRoutes(options));
   app.route("/api/roles", roleRoutes(options));
@@ -402,11 +402,11 @@ export function createApp(options: Options = {}) {
   app.route("/api/staff", staffRoutes(options));
   app.route("/api/skills", skillRoutes(options));
   app.route("/api/staff-pay", staffPayRoutes(options));
-  // Staffing › Schedule (FLOW-410).
+  // Staffing › Schedule.
   app.route("/api/schedule", scheduleRoutes(options));
   app.route("/api/places", placesRoutes(options));
   app.route("/api/events", eventStaffRoutes(options));
-  // FLOW-784: the event page's Influencers card.
+  // The event page's Influencers card.
   app.route("/api/events", eventInfluencerRoutes(options));
   app.route("/api/events", eventTimelineRoutes(options));
   app.route("/api/events", preparationRoutes(options));
@@ -422,22 +422,22 @@ export function createApp(options: Options = {}) {
   app.route("/api/calendar", calendarRoutes(options));
   app.route("/api/google-calendar", googleCalendarRoutes(options));
   app.route("/api/production", productionRoutes(options));
-  // Kitchen › Overview (FLOW-293).
+  // Kitchen › Overview.
   app.route("/api/kitchen", kitchenRoutes(options));
   app.route("/api/notifications", notificationRoutes(options));
   app.route("/api/messages", messageRoutes(options));
   app.route("/api/proposals", proposalRoutes(options));
   app.route("/api/sales", salesRoutes(options));
   app.route("/api/pricing", pricingRoutes(options));
-  // Settings › Records › Drink packages (FLOW-484).
+  // Settings › Records › Drink packages.
   app.route("/api/drink-packages", drinkPackageRoutes(options));
   app.route("/api/operational-reports", operationalReportRoutes(options));
   app.route("/api/home", homeRoutes(options));
   app.route("/api/area-notes", areaNoteRoutes(options));
-  // Help guides (FLOW-800).
+  // Help guides.
   app.route("/api/help-guides", helpGuideRoutes(options));
   app.route("/api/marketing", marketingRoutes(options));
-  // Influencers (FLOW-782).
+  // Influencers.
   app.route("/api/influencers", influencerRoutes(options));
   app.route("/api/vendors", vendorRoutes(options));
   app.route("/api/deletions", deletionRoutes(options));
@@ -466,7 +466,7 @@ export function createApp(options: Options = {}) {
   );
   // Every other request is a page or a static file (run_worker_first in
   // wrangler.jsonc sends all requests here): the old hosts redirect to the
-  // app's address (FLOW-638), the rest is served from the build.
+  // app's address, the rest is served from the build.
   app.all("*", async (c) => {
     const url = new URL(c.req.url);
     const moved = canonicalOrigin(url, c.env?.APP_URL);

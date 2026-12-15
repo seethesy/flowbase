@@ -6,7 +6,7 @@ import { Button, LoadingSkeleton } from "../../components/shared";
 import { cachedBeo, cachedBeos } from "../../offline/db";
 import { EventBeoSection } from "./event-beo";
 
-// What Flowbase shows with no signal (FLOW-150, ADR-18): the approved BEOs saved on
+// What Flowbase shows with no signal (ADR-18): the approved BEOs saved on
 // this device, read-only. These screens sit outside the app shell, which needs the
 // network. They open straight from the saved copy.
 
@@ -15,7 +15,7 @@ const when = formatBusinessDateTime;
 export function OfflineBeoList() {
   const saved = useResource(["offline-beos"], cachedBeos);
   const count = saved.data?.length ?? 0;
-  // FLOW-710: the app's own type, spacing and cards, with a Reload button for
+  // The app's own type, spacing and cards, with a Reload button for
   // when the signal comes back.
   return (
     <main className="offline-page">

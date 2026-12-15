@@ -31,14 +31,14 @@ import {
 } from "./page-grid-helpers";
 import { editorBar, select } from "../live-edit";
 
-// FLOW-458 against the real Worker and database: canvas editing and the Grid
-// panel on the version 6 grid (FLOW-454, rows in px FLOW-528). Over each row
+// Against the real Worker and database: canvas editing and the Grid
+// panel on the version 6 grid (rows in px). Over each row
 // its own columns' percentages with dividers that change only that row; at its
 // left "Row N · <px>"; the Grid panel sets exact heights and columns, adds rows
 // and columns, splits a cell into a stack and merges within a row; Show grid
-// lines and Snap to grid last for the edit session (FLOW-536); elements move by
-// drag or keyboard. Every edit applies at once (Undo takes it back, FLOW-455).
-// FLOW-528: the active row is highlighted and has quick actions.
+// lines and Snap to grid last for the edit session; elements move by
+// drag or keyboard. Every edit applies at once (Undo takes it back).
+// The active row is highlighted and has quick actions.
 // The seeds are version 5 (rows as % of the screen); PUT stores them as px at
 // a 900 px screen, so 25% is 225 px.
 
@@ -78,7 +78,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
-test("each row's guides show its own columns and its height in px, in live edit only (FLOW-528 AC2)", async ({ page }) => {
+test("each row's guides show its own columns and its height in px, in live edit only", async ({ page }) => {
   await seed(page, rowsDoc([row([4000, 3000, 3000], 2500), row([4500, 5500], 7000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   await expect(page.locator(".layout-line-guides")).toHaveCount(0);
   await edit(page);
@@ -94,7 +94,7 @@ test("each row's guides show its own columns and its height in px, in live edit 
   await expect(editGrid(page, KEY).getByRole("separator", { name: "Divider between column 1 and column 2 of row 1" })).toBeVisible();
 });
 
-test("dragging the divider between row 2's columns changes row 2 only (AC1)", async ({ page }) => {
+test("dragging the divider between row 2's columns changes row 2 only", async ({ page }) => {
   await seed(page, rowsDoc([row([5000, 5000], 3000), row([4000, 6000], 5000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   await edit(page);
   const divider = editGrid(page, KEY).getByRole("separator", { name: "Divider between column 1 and column 2 of row 2" });
@@ -119,7 +119,7 @@ test("dragging the divider between row 2's columns changes row 2 only (AC1)", as
   expect(layout.grid.rows[1].cols[0]).toBe((before + 1) * 100);
 });
 
-test("row 1 set to 360 px and row 2 to 495 px in the Grid panel; the gutter shows the numbers (AC2)", async ({ page }) => {
+test("row 1 set to 360 px and row 2 to 495 px in the Grid panel; the gutter shows the numbers", async ({ page }) => {
   await seed(page, rowsDoc([row([10000], 2000), row([10000], 2000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   await edit(page);
   for (const [n, value] of [[1, "360"], [2, "495"]] as const) {
@@ -138,10 +138,10 @@ test("row 1 set to 360 px and row 2 to 495 px in the Grid panel; the gutter show
   expectRowsAtLeast((await measure(viewGrid(page, KEY))).rows, [40, 55], await screenHeight(page));
 });
 
-test("a cell split into a stack of two holds two cards beside one tall card (AC3)", async ({ page }) => {
+test("a cell split into a stack of two holds two cards beside one tall card", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const key = "events.detail";
-  // FLOW-849: the event's other cards join the right column of the lowest row
+  // The event's other cards join the right column of the lowest row
   // of columns: the empty second row, so Client's cell stays a plain cell.
   await seed(page, rowsDoc([row([6000, 4000], 4000), row([5000, 5000], 1000)], [builtin("event-details", 0, 0), builtin("client", 1, 0)]), `/#/events/${fallGala().id}`, key);
   await edit(page);
@@ -166,12 +166,12 @@ test("a cell split into a stack of two holds two cards beside one tall card (AC3
   expect(client.x).toBeGreaterThan(details.x + details.width);
   expect(Math.abs(notes.x - client.x)).toBeLessThanOrEqual(1);
   expect(notes.y).toBeGreaterThanOrEqual(client.y + client.height + GAP - 1);
-  // FLOW-850 R6: the columns start level; each card is as tall as its own
+  // The columns start level; each card is as tall as its own
   // content, not stretched to the other column's bottom.
   expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
 });
 
-test("Show grid lines off hides the guides but keeps the selection outline; both toggles last for the session (AC4, FLOW-536)", async ({ page }) => {
+test("Show grid lines off hides the guides but keeps the selection outline; both toggles last for the session", async ({ page }) => {
   await seed(page, rowsDoc([row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]));
   await edit(page);
   const panel = await openGridPanel(page);
@@ -182,7 +182,7 @@ test("Show grid lines off hides the guides but keeps the selection outline; both
   const list = editBlock(page, KEY, "gallery");
   await expect(list).toHaveAttribute("data-selected", "true");
   expect(await list.evaluate((element) => getComputedStyle(element).outlineStyle)).toBe("solid");
-  // FLOW-536: the next edit session opens in the default view, guides on.
+  // The next edit session opens in the default view, guides on.
   await page.reload();
   await edit(page);
   const again = await openGridPanel(page);
@@ -191,7 +191,7 @@ test("Show grid lines off hides the guides but keeps the selection outline; both
   await expect(page.locator(".layout-line-guides").first()).toBeAttached();
 });
 
-test("a card moves with the keyboard only: Space picks up (FLOW-578), an arrow key moves, Enter drops (AC5)", async ({ page }) => {
+test("a card moves with the keyboard only: Space picks up, an arrow key moves, Enter drops", async ({ page }) => {
   await seed(page, rowsDoc([row([5000, 5000], 3000), row([10000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]));
   await edit(page);
   const filters = namedBlock(page, KEY, "Photo filters");
@@ -202,7 +202,7 @@ test("a card moves with the keyboard only: Space picks up (FLOW-578), an arrow k
   await expect(editBlock(page, KEY, "gallery")).toHaveAttribute("data-drop-target", "ok");
   await filters.press("Enter");
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /^Photo filters, row 1, column 2/);
-  // FLOW-591: a taken cell no longer swaps; Photo gallery moves down into a new row 2.
+  // A taken cell no longer swaps; Photo gallery moves down into a new row 2.
   await expect(editBlock(page, KEY, "gallery")).toHaveAttribute("aria-label", /^Photo gallery, row 2, column 2/);
   // Esc cancels a pick-up with no change.
   await filters.press("Space");
@@ -220,7 +220,7 @@ test("a cell's + adds a Card there; a refused edit says why without a preview st
   await edit(page);
   await editGrid(page, KEY).getByRole("button", { name: "Add to row 1, column 2" }).click();
   await page.getByRole("menu", { name: "Add to row 1, column 2" }).getByRole("menuitem", { name: "Card" }).click();
-  // FLOW-580, FLOW-581: content sits in a Card, so the cell's + offers organizers.
+  // Content sits in a Card, so the cell's + offers organizers.
   await expect(editGrid(page, KEY).locator('[data-block-id^="card"]')).toHaveAttribute("aria-label", /row 1, column 2/);
   // No Apply step anywhere; a refused removal says why.
   const panel = await openGridPanel(page);
@@ -229,7 +229,7 @@ test("a cell's + adds a Card there; a refused edit says why without a preview st
   await expect(page.getByRole("button", { name: "Apply", exact: true })).toHaveCount(0);
 });
 
-test("a saved version 2 layout opens converted, the first Save writes version 8, and older PUTs are refused (FLOW-454, FLOW-528)", async ({ page }) => {
+test("a saved version 2 layout opens converted, the first Save writes version 8, and older PUTs are refused", async ({ page }) => {
   await browserDb((db) =>
     db.insert(uiLayout).values({
       pageKey: KEY,
@@ -261,7 +261,7 @@ test("a saved version 2 layout opens converted, the first Save writes version 8,
     expect((await putLayout(page, KEY, { version, grid: { cols: [10000], rows: [10000], regions: [] }, blocks: [], tables: {}, fieldBoxes: {} }, { asIs: true })).status).toBe(400);
 });
 
-test("a version 5 row of 40% renders at least 360 px whatever the window's height (FLOW-528 AC1)", async ({ page }) => {
+test("a version 5 row of 40% renders at least 360 px whatever the window's height", async ({ page }) => {
   await seed(page, rowsDoc([row([10000], 4000), row([10000], 2000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   for (const height of [700, 1200]) {
     await page.setViewportSize({ width: 1440, height });
@@ -274,7 +274,7 @@ test("a version 5 row of 40% renders at least 360 px whatever the window's heigh
   expect((await stored()).grid.rows.map((r) => r.height)).toEqual([360, 180]);
 });
 
-test("the row under the pointer or holding the selection is outlined and the others fade (FLOW-528 AC3)", async ({ page }) => {
+test("the row under the pointer or holding the selection is outlined and the others fade", async ({ page }) => {
   await seed(page, rowsDoc([row([10000], 2500), row([10000], 2500)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   await edit(page);
   const opacity = (n: number) => lineGuides(page, n).evaluate((element) => Number(getComputedStyle(element).opacity));
@@ -293,7 +293,7 @@ test("the row under the pointer or holding the selection is outlined and the oth
   await expect(page.getByRole("toolbar", { name: "Row 1 actions" })).toBeHidden();
 });
 
-test("the active row's quick actions add a row, even its columns and refuse to delete a row with elements (FLOW-528 AC4)", async ({ page }) => {
+test("the active row's quick actions add a row, even its columns and refuse to delete a row with elements", async ({ page }) => {
   await seed(page, rowsDoc([row([7000, 3000], 2500), row([10000], 2500)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   await edit(page);
   await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");

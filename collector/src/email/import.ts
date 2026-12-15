@@ -6,7 +6,7 @@ import type { Mailbox } from "./gmail.ts";
 import { defaultGmailQuery } from "./parse.ts";
 import { emptyTally, readLeads } from "./run.ts";
 
-// The one-time import of past lead emails (FLOW-625). Started by hand from the ops
+// The one-time import of past lead emails. Started by hand from the ops
 // collector workflow with a start date (COLLECTOR_GMAIL_IMPORT=on and
 // COLLECTOR_GMAIL_IMPORT_SINCE, default two years back). It walks the mailbox a
 // few days at a time from the start date forward, posts each window's leads

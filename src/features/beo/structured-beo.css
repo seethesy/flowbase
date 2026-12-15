@@ -1,4 +1,4 @@
-/* FLOW-521: the BEO in the structured editor. FLOW-615, FLOW-844: in the
+/* The BEO in the structured editor. In the
    proposal editor's look: the frame, cards, chips, rows, tables and strips
    are the shared ones (editor-chrome.css); this file keeps only what is the
    BEO's own. */
@@ -46,12 +46,12 @@ button.structured-beo-note:hover, button.structured-beo-note:focus-visible { bor
 .structured-beo-note-row td { padding-top: 0; }
 /* A row and the note under it read as one line of the table. */
 .structured-beo tbody tr:has(+ .structured-beo-note-row) { border-bottom: 0; }
-/* FLOW-842: a package's name row keeps its controls beside the name. */
+/* A package's name row keeps its controls beside the name. */
 .structured-beo .drink-card-head { flex-wrap: nowrap; }
 .structured-beo .drink-card-head > input { flex: 1 1 auto; min-width: 0; }
 .structured-beo .drink-card-head .priced-row-tools { flex: none; }
 
-/* Timeline: the event's timeline (FLOW-126), a table with column headings. */
+/* Timeline: the event's timeline, a table with column headings. */
 .structured-beo-timeline { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .structured-beo-timeline-table td:first-child { width: 120px; }
 .structured-beo-timeline-table td:last-child { width: 36px; }
@@ -63,7 +63,7 @@ button.structured-beo-note:hover, button.structured-beo-note:focus-visible { bor
 .structured-beo-timeline-built ul { margin: 0; padding-left: 18px; }
 .beo-print-pdf { width: 100%; height: 80vh; border: 1px solid var(--border); }
 
-/* FLOW-847: on a phone (editor-chrome.css has the shared phone parts: chips,
+/* On a phone (editor-chrome.css has the shared phone parts: chips,
    rows, sheets, the bottom bar). Proposal changed is one card with Review
    changes a full-width button; each course's kitchen note is a tinted row;
    the timeline is a row per entry: the time on the left, what happens on the

@@ -16,7 +16,7 @@ import { runEmailCollector } from "../../collector/src/email/run.ts";
 import type { Ingest } from "../../collector/src/ingest.ts";
 import type { CollectedLead } from "../../shared/collector.ts";
 
-// FLOW-625: the one-time import of past lead emails. Invented emails only (ADR-27).
+// The one-time import of past lead emails. Invented emails only (ADR-27).
 const fixture = (name: string) =>
   readFileSync(new URL(`../../collector/fixtures/email/${name}`, import.meta.url), "utf8");
 
@@ -90,8 +90,8 @@ const emails = [
   request("4", "2026-12-07", "July 4, 2027"),
 ];
 
-describe("past lead email import (FLOW-625)", () => {
-  it("imports from the start date, oldest first, marked as past imports (AC1)", async () => {
+describe("past lead email import", () => {
+  it("imports from the start date, oldest first, marked as past imports", async () => {
     const mailbox = fakeMailbox(emails);
     const worker = fakeWorker();
     const cursor = memoryCursor();
@@ -110,7 +110,7 @@ describe("past lead email import (FLOW-625)", () => {
     expect(cursor.value).toEqual({ since: "2024-12-07", next: "2026-12-08" });
   });
 
-  it("imports nothing new when run again and reports the duplicates (AC2)", async () => {
+  it("imports nothing new when run again and reports the duplicates", async () => {
     const worker = fakeWorker();
     await runEmailImport({ mailbox: fakeMailbox(emails), ingest: worker.ingest, cursor: memoryCursor(), since: "2024-12-07", now, log: () => undefined });
     const again = await runEmailImport({ mailbox: fakeMailbox(emails), ingest: worker.ingest, cursor: memoryCursor(), since: "2024-12-07", now, log: () => undefined });
@@ -127,7 +127,7 @@ describe("past lead email import (FLOW-625)", () => {
     expect(result).toMatchObject({ imported: 0, duplicates: 1 });
   });
 
-  it("continues a stopped run where it left off, without duplicates (AC3)", async () => {
+  it("continues a stopped run where it left off, without duplicates", async () => {
     const worker = fakeWorker();
     const cursor = memoryCursor();
     const stopped = await runEmailImport({
@@ -181,7 +181,7 @@ describe("past lead email import (FLOW-625)", () => {
   });
 });
 
-describe("import configuration (FLOW-625)", () => {
+describe("import configuration", () => {
   const gmail = {
     INGEST_TOKEN_LEADS: "x",
     COLLECTOR_GMAIL_CLIENT_ID: "id",
@@ -189,7 +189,7 @@ describe("import configuration (FLOW-625)", () => {
     COLLECTOR_GMAIL_REFRESH_TOKEN: "token",
   };
 
-  it("defaults to two years back and leaves the scheduled run alone (AC5)", () => {
+  it("defaults to two years back and leaves the scheduled run alone", () => {
     const at = new Date("2026-12-07T12:00:00Z");
     expect(readCollectorConfig(gmail, [], at).email).toMatchObject({ importSince: null, lookbackDays: 3 });
     expect(readCollectorConfig({ ...gmail, COLLECTOR_GMAIL_IMPORT: "on" }, [], at).email?.importSince).toBe("2024-12-07");

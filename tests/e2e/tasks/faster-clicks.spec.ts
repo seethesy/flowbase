@@ -11,7 +11,7 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
 import { businessDay } from "../business-day";
 
-// FLOW-669: task clicks show at once; FLOW-670: one request archives many.
+// Task clicks show at once; one request archives many.
 
 const admin = seedUsers[0];
 const seedTasks = (inputs: TaskInput[]) =>
@@ -34,8 +34,8 @@ const slowTaskSaves = (page: Page) =>
     await route.fallback();
   });
 
-// AC3 (and FLOW-670 AC4): three selected tasks leave at once, in one request; Undo brings them back.
-test("deletes three selected tasks at once in one request, and Undo restores them (FLOW-669 AC3, FLOW-670 AC4)", async ({ page }) => {
+// Three selected tasks leave at once, in one request; Undo brings them back.
+test("deletes three selected tasks at once in one request, and Undo restores them", async ({ page }) => {
   await seedTasks(["Stack chairs", "Fold napkins", "Polish trays", "Count linens"].map((title) => ({ title, assigneeIds: [admin.id] })));
   await slowTaskSaves(page);
   const archives: string[] = [];
@@ -63,8 +63,8 @@ test("deletes three selected tasks at once in one request, and Undo restores the
   expect(archives).toEqual(["/api/tasks/archive", "/api/tasks/restore"]);
 });
 
-// AC4: Done in the table and Status on the task page show the new state at once.
-test("shows Done in the table and a new Status on the task page at once while the save is slow (FLOW-669 AC4)", async ({ page }) => {
+// Done in the table and Status on the task page show the new state at once.
+test("shows Done in the table and a new Status on the task page at once while the save is slow", async ({ page }) => {
   const [taskId] = await seedTasks([{ title: "Wipe tables", assigneeIds: [admin.id], dueAt: dueSoon() }]);
   await slowTaskSaves(page);
   await page.goto("/#/tasks");
@@ -81,8 +81,8 @@ test("shows Done in the table and a new Status on the task page at once while th
   await expect(status).toContainText("In progress");
 });
 
-// AC5: after one click the Tasks dashboard is fetched at most once, not twice.
-test("fetches the task list at most once after ticking Done (FLOW-669 AC5)", async ({ page }) => {
+// After one click the Tasks dashboard is fetched at most once, not twice.
+test("fetches the task list at most once after ticking Done", async ({ page }) => {
   await seedTasks([{ title: "Sweep the dock", assigneeIds: [admin.id], dueAt: dueSoon() }]);
   await page.goto("/#/tasks");
   await expect(dashboardRow(page, "Sweep the dock")).toBeVisible();
@@ -99,8 +99,8 @@ test("fetches the task list at most once after ticking Done (FLOW-669 AC5)", asy
   await expect(dashboardRow(page, "Sweep the dock")).toHaveClass(/task-row--done/);
 });
 
-// FLOW-669 verification: the task table is uncrowded at 1280×800 with the editor open.
-test("the task table is uncrowded at 1280×800 with the editor open (FLOW-669)", async ({ page, isMobile }) => {
+// verification: the task table is uncrowded at 1280×800 with the editor open.
+test("the task table is uncrowded at 1280×800 with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is a desktop tool.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedTasks([{ title: "Label bins", assigneeIds: [admin.id], dueAt: dueSoon() }]);

@@ -8,16 +8,16 @@ import { clampDock } from "../../src/app/live-edit/editor-context";
 import { EditorControls, startEditing } from "./editor-controls";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-482: the header's Edit page button is a round pencil with no label.
-// FLOW-576: one editor panel with Inspector, Add, Grid and Deleted tabs,
+// The header's Edit page button is a round pencil with no label.
+// One editor panel with Inspector, Add, Grid and Deleted tabs,
 // docked on the left, 320–480 px wide, one Float button; Ctrl+\ and Hide
-// panels hide it (FLOW-486).
-// FLOW-490: the top bar's zoom control (Fit, 100%, − and +, Ctrl+0); pointer
+// panels hide it.
+// The top bar's zoom control (Fit, 100%, − and +, Ctrl+0); pointer
 // math reads the zoom only inside the page.
-// FLOW-536: none of it is kept: each edit session opens in the default view.
+// None of it is kept: each edit session opens in the default view.
 
 const USER = "38000000-0000-4000-8000-000000000002";
-// The key earlier versions kept the editor's layout under (FLOW-536 removes it).
+// The key earlier versions kept the editor's layout under (no longer used).
 const OLD_PREFS = "flowbase.editor-prefs.anonymous";
 
 function mount() {
@@ -51,7 +51,7 @@ beforeEach(() => {
   document.body.className = "";
 });
 
-describe("FLOW-482: the Edit page button", () => {
+describe("the Edit page button", () => {
   it("is named and titled Edit page and shows no text", () => {
     mount();
     const button = screen.getByRole("button", { name: "Edit page" });
@@ -64,8 +64,8 @@ describe("FLOW-482: the Edit page button", () => {
   });
 });
 
-describe("FLOW-576: one editor panel", () => {
-  it("opens docked on the left with Inspector, Add, Grid and Deleted tabs and no rail (AC1)", () => {
+describe("one editor panel", () => {
+  it("opens docked on the left with Inspector, Add, Grid and Deleted tabs and no rail", () => {
     mount();
     startEditing();
     expect(panel()).toHaveAttribute("data-mode", "docked");
@@ -78,7 +78,7 @@ describe("FLOW-576: one editor panel", () => {
     expect(document.body).toHaveClass("workspace-dock");
   });
 
-  it("selecting on the page opens the Inspector tab; the other tabs keep their state (AC2)", () => {
+  it("selecting on the page opens the Inspector tab; the other tabs keep their state", () => {
     mount();
     startEditing();
     fireEvent.click(tab("Deleted"));
@@ -94,7 +94,7 @@ describe("FLOW-576: one editor panel", () => {
     expect(body.firstElementChild).toBe(content);
   });
 
-  it("Float floats the whole panel and Dock docks it back (AC3)", () => {
+  it("Float floats the whole panel and Dock docks it back", () => {
     mount();
     startEditing();
     fireEvent.click(screen.getByRole("button", { name: "Float editor panel" }));
@@ -107,7 +107,7 @@ describe("FLOW-576: one editor panel", () => {
     expect(panel()).toHaveAttribute("data-mode", "docked");
   });
 
-  it("is 360 px wide by default and resizes from its inner edge within 320–480 px (AC3)", () => {
+  it("is 360 px wide by default and resizes from its inner edge within 320–480 px", () => {
     expect([clampDock(100), clampDock(320), clampDock(400.4), clampDock(900)]).toEqual([320, 320, 400, 480]);
     mount();
     startEditing();
@@ -121,7 +121,7 @@ describe("FLOW-576: one editor panel", () => {
     expect(edge()).toHaveAttribute("aria-valuenow", "320");
   });
 
-  it("Ctrl+\\ and Hide panels hide the panel, and show it again (FLOW-486 AC5)", () => {
+  it("Ctrl+\\ and Hide panels hide the panel, and show it again", () => {
     mount();
     startEditing();
     fireEvent.click(tab("Deleted"));
@@ -139,8 +139,8 @@ describe("FLOW-576: one editor panel", () => {
   });
 });
 
-describe("FLOW-490: the zoom control", () => {
-  it("Fit width by default; 100%, − and + step by 10% between 50% and 150%; Ctrl+0 returns to Fit (AC2)", () => {
+describe("the zoom control", () => {
+  it("Fit width by default; 100%, − and + step by 10% between 50% and 150%; Ctrl+0 returns to Fit", () => {
     mount();
     startEditing();
     const zoom = screen.getByRole("group", { name: "Zoom" });
@@ -177,11 +177,11 @@ describe("FLOW-490: the zoom control", () => {
   });
 });
 
-describe("FLOW-536: the editor opens in its default view", () => {
-  it("forgets a floated panel, its tab, zoom and width when the editor closes (AC1, AC3)", () => {
+describe("the editor opens in its default view", () => {
+  it("forgets a floated panel, its tab, zoom and width when the editor closes", () => {
     mount();
     startEditing();
-    // Within the session these all work (AC3).
+    // Within the session these all work.
     fireEvent.keyDown(edge(), { key: "ArrowRight", shiftKey: true });
     expect(edge()).toHaveAttribute("aria-valuenow", "408");
     const zoom = () => screen.getByRole("group", { name: "Zoom" });
@@ -205,7 +205,7 @@ describe("FLOW-536: the editor opens in its default view", () => {
     expect(localStorage.getItem(OLD_PREFS)).toBeNull();
   });
 
-  it("ignores and removes the layout an earlier version stored (AC2)", () => {
+  it("ignores and removes the layout an earlier version stored", () => {
     localStorage.setItem(OLD_PREFS, JSON.stringify({ dockWidth: 480, zoom: 50, inspector: "floating", panel: "words" }));
     localStorage.setItem("flowbase.editor-prefs.38000000-0000-4000-8000-000000000002", JSON.stringify({ zoom: 75 }));
     mount();

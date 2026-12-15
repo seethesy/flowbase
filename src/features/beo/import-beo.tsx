@@ -23,12 +23,12 @@ import { LabelT, T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
 import { readBeoFile } from "./beo-import-read";
 
-// Import BEO (FLOW-338) on the BEOs tab and an event's BEO page: pick the event
-// (or, for an event not in Flowbase yet, create it from the file, Q4) and a Word
-// or PDF BEO (Q3). The file is read here, in the browser, and a review shows each
+// Import BEO on the BEOs tab and an event's BEO page: pick the event
+// (or, for an event not in Flowbase yet, create it from the file) and a Word
+// or PDF BEO. The file is read here, in the browser, and a review shows each
 // value with where it goes; any can be fixed or skipped, and text that fits no
 // section is listed. Nothing is saved until Import BEO; Cancel saves nothing.
-// Then the BEO is saved (Q1: BEO-only), the file stored in Documents as the
+// Then the BEO is saved (BEO-only), the file stored in Documents as the
 // event's BEO, and the BEO page opens.
 export function ImportBeoButton({ event, onImported }: { event?: FlowEvent; onImported?: () => void }) {
   const [open, setOpen] = useState(false);
@@ -45,7 +45,7 @@ export type Review = {
   file: File;
   summary: Record<string, { include: boolean; value: string }>;
   durations: string;
-  // FLOW-510: contacts ("MAIN POC: Pat · 555…"), prep and untimed schedule lines.
+  // Contacts ("MAIN POC: Pat · 555…"), prep and untimed schedule lines.
   contacts: string;
   menu: string;
   drinks: string;
@@ -98,8 +98,8 @@ export function draftOf(review: Review): BeoImportDraft {
   };
 }
 
-// The reviewed values as the import's run of show, setup and notes (FLOW-338),
-// shared with the bulk BEO import (FLOW-403).
+// The reviewed values as the import's run of show, setup and notes,
+// shared with the bulk BEO import.
 export function reviewedValues(review: Review) {
   const draft = draftOf(review);
   return {
@@ -245,8 +245,8 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
   );
 }
 
-// The review of what was read (FLOW-338): each value with where it goes, any of
-// them fixable or skippable. The bulk BEO import (FLOW-403) shows it per file.
+// The review of what was read: each value with where it goes, any of
+// them fixable or skippable. The bulk BEO import shows it per file.
 export function BeoReviewFields({ review, onChange }: { review: Review; onChange: (review: Review) => void }) {
   const set = (patch: Partial<Review>) => onChange({ ...review, ...patch });
   const area = (key: "durations" | "contacts" | "menu" | "drinks" | "staff" | "setup" | "prep" | "scheduleNotes" | "other" | "unrecognized", label: ReactNode, goesTo: ReactNode) => (
@@ -274,7 +274,7 @@ export function BeoReviewFields({ review, onChange }: { review: Review; onChange
         ))}
         {area("durations", <T id="beo.import.duration">Duration</T>, notes)}
       </section>
-      {/* FLOW-510: contacts never replace the client. */}
+      {/* contacts never replace the client. */}
       {area("contacts", <T id="beo.import.contacts">Contacts</T>, notes)}
       {area("menu", <T id="beo.import.menu">Menu</T>, notes)}
       {area("drinks", <T id="beo.import.drinks">Drinks</T>, notes)}

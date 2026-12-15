@@ -5,12 +5,12 @@ import { readBeoFile } from "../../src/features/beo/beo-import-read";
 import { beoImportInputSchema, beoImportKind, eventFromSummary, extractBeo, importedNotes } from "../../shared/beo-import";
 import { syntheticBeoDocx } from "../fixtures/beo/synthetic-beo";
 
-// FLOW-338: reading a Word BEO in the template's layout (synthetic, ADR-27).
+// Reading a Word BEO in the template's layout (synthetic, ADR-27).
 const blob = (bytes: Uint8Array) => ({ arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) }) as Blob;
 const sample = async () => extractBeo(await parseProposalDocx(blob(syntheticBeoDocx())));
 
-describe("FLOW-338: extracting a BEO from the template layout", () => {
-  it("recognizes the event summary, menu, drinks and staff (AC1)", async () => {
+describe("extracting a BEO from the template layout", () => {
+  it("recognizes the event summary, menu, drinks and staff", async () => {
     const draft = await sample();
     expect(draft.summary).toEqual({
       title: "Sample Harbor Reunion",
@@ -29,7 +29,7 @@ describe("FLOW-338: extracting a BEO from the template layout", () => {
     expect(draft.setup).toEqual(["Centerpieces - 8 tables, 1 per"]);
   });
 
-  it("reads both schedule forms: the timed list and the TIME/EVENT/DETAILS table (AC1)", async () => {
+  it("reads both schedule forms: the timed list and the TIME/EVENT/DETAILS table", async () => {
     const { schedule } = await sample();
     expect(schedule.map(({ time, cue }) => [time, cue])).toEqual([
       ["14:30", "Leave Warehouse"],
@@ -41,9 +41,9 @@ describe("FLOW-338: extracting a BEO from the template layout", () => {
     expect(schedule[2].notes).toBe("Welcome drinks");
   });
 
-  it("keeps further sections and unplaced text, and they reach the notes (AC3)", async () => {
+  it("keeps further sections and unplaced text, and they reach the notes", async () => {
     const draft = await sample();
-    // FLOW-510: an untimed line under a schedule heading is a schedule note.
+    // An untimed line under a schedule heading is a schedule note.
     expect(draft.unrecognized).toEqual([]);
     expect(draft.scheduleNotes).toEqual(["Post event: team unloads the truck"]);
     expect(draft.other).toEqual([{ heading: "Inventory- Warehouse", lines: ["Left | Arrived | Qty | Item | Unload", "| | 8 | Sample linens | floor"] }]);
@@ -56,11 +56,11 @@ describe("FLOW-338: extracting a BEO from the template layout", () => {
     expect(notes).toContain("Schedule notes\nPost event: team unloads the truck");
   });
 
-  it("reads the new event from the summary (Q4)", async () => {
+  it("reads the new event from the summary", async () => {
     expect(eventFromSummary(await sample())).toMatchObject({ title: "Sample Harbor Reunion", date: "2027-05-08", guestCount: 64, address: "12 Example Lane, Sampletown" });
   });
 
-  it("accepts Word files and PDFs only, and says so for anything else (AC6)", async () => {
+  it("accepts Word files and PDFs only, and says so for anything else", async () => {
     expect(beoImportKind({ name: "beo.docx", type: "" })).toBe("docx");
     expect(beoImportKind({ name: "BEO.PDF", type: "" })).toBe("pdf");
     expect(beoImportKind({ name: "beo.txt", type: "text/plain" })).toBeNull();

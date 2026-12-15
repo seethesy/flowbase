@@ -14,7 +14,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import { leadSchema, type Lead, type LeadDashboard, type LeadIntake } from "../../../shared/leads";
 import type { HomeDashboard } from "../../../shared/home-dashboard";
 
-// FLOW-793: an event or lead has a list of salespeople (event_salespeople);
+// An event or lead has a list of salespeople (event_salespeople);
 // the first is the lead salesperson, mirrored by events.assigned_salesperson_id.
 
 const url = process.env.DATABASE_URL;
@@ -121,7 +121,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("the salespeople list and the column stay in step (FLOW-793 AC1)", () => {
+describe("the salespeople list and the column stay in step", () => {
   it("copies every event's current salesperson into the list as its only entry", async () => {
     // The migration's copy, run against rows written before the trigger existed.
     await db.execute(sql`alter table events disable trigger events_sync_salespeople`);
@@ -159,7 +159,7 @@ describe("the salespeople list and the column stay in step (FLOW-793 AC1)", () =
   });
 });
 
-describe("the API carries the list (FLOW-793)", () => {
+describe("the API carries the list", () => {
   it("creates and saves an event with several salespeople, the first being the lead one", async () => {
     const event = await newEvent({ salespeopleIds: [people.jamie, people.jenna, people.jamie] });
     expect(event.salespeople).toEqual([{ id: people.jamie, name: "Jamie Sales" }, { id: people.jenna, name: "Jenna Sales" }]);
@@ -178,7 +178,7 @@ describe("the API carries the list (FLOW-793)", () => {
     expect(ids(listed.find((row) => row.id === event.id)?.salespeople)).toEqual([people.marco]);
   });
 
-  it("creates a manual lead with several salespeople (FLOW-794 AC3)", async () => {
+  it("creates a manual lead with several salespeople", async () => {
     const lead = await admin.send<Lead>("POST", "/api/leads", { source: "Phone", name: "Priya Shah", salespeopleIds: [people.jenna, people.jamie] }, 201);
     expect(leadSchema.safeParse(lead).success).toBe(true);
     expect(ids(lead.salespeople)).toEqual([people.jenna, people.jamie]);
@@ -212,7 +212,7 @@ describe("the API carries the list (FLOW-793)", () => {
   });
 });
 
-describe("who may be a salesperson (FLOW-793 AC4)", () => {
+describe("who may be a salesperson", () => {
   it("offers Admin, Sales Manager, Salesperson and Marketing, and a custom role based on one of them", async () => {
     // The API refuses a new role based on Admin, so an "Owner" role is stored
     // directly (the Roles page can't make one, but a stored one still counts).
@@ -255,7 +255,7 @@ describe("who may be a salesperson (FLOW-793 AC4)", () => {
   });
 });
 
-describe("a shared lead is each salesperson's (FLOW-793 AC2, AC5)", () => {
+describe("a shared lead is each salesperson's", () => {
   it("shows in both people's My Leads, lead lists and events, and opens for the second one", async () => {
     const shared = await newLead([people.jamie, people.jenna]);
     const jamiesOwn = await newLead([people.jamie]);
@@ -264,7 +264,7 @@ describe("a shared lead is each salesperson's (FLOW-793 AC2, AC5)", () => {
     expect(await leadIds(jamie)).toEqual([shared, jamiesOwn].sort());
     expect(await leadIds(jenna)).toEqual([shared]);
     expect(ids(await jenna.get<FlowEvent[]>("/api/events"))).toEqual([shared]);
-    // AC5: a salesperson with own-leads scope opens a lead where they are second.
+    // A salesperson with own-leads scope opens a lead where they are second.
     expect((await jenna.get<Lead>(`/api/leads/${shared}`)).id).toBe(shared);
     expect((await jenna.call("GET", `/api/leads/${jamiesOwn}`)).status).toBe(404);
     expect((await jenna.call("GET", `/api/events/${shared}`)).status).toBe(200);
@@ -280,7 +280,7 @@ describe("a shared lead is each salesperson's (FLOW-793 AC2, AC5)", () => {
   });
 });
 
-describe("reports count a shared event once per salesperson (FLOW-793 AC3)", () => {
+describe("reports count a shared event once per salesperson", () => {
   it("gives each salesperson the whole lead in their row, and the company total counts it once", async () => {
     await newLead([people.jamie, people.jenna]);
     await newLead([people.jamie]);

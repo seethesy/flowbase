@@ -12,21 +12,21 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { scheduleApi } from "../../services/schedule";
 import { UnavailableBadge } from "./staffing-sheet";
 
-// Staffing › Schedule's Grid view (FLOW-618): a week of the same roles as the
+// Staffing › Schedule's Grid view: a week of the same roles as the
 // staffing sheet, one row per active person and one column per day, with Open
 // shifts on top. Drag a role onto a person's cell to assign it, or click it and
 // pick a person; drag it back to Open shifts (or pick Open) to unassign. People
-// who can't work that day are greyed, and part of the day shows their free hours
-// (FLOW-673/675). The picker groups people by who can work the role; picking
+// who can't work that day are greyed, and part of the day shows their free hours.
+// The picker groups people by who can work the role; picking
 // anyone is allowed, and a role whose person can't work shows "unavailable".
 
 const ALL = "all";
 const OPEN = "open";
 const today = () => utcToBusinessTime(new Date()).date;
 
-// A shift card: the event is a bubble that opens it (FLOW-663); a click
+// A shift card: the event is a bubble that opens it; a click
 // anywhere else on the card (or Enter on its role line) opens the assign picker.
-// Text wraps inside the card (FLOW-661).
+// Text wraps inside the card.
 function RoleChip({ role, availability, onPick }: { role: WeekRole; availability: AvailabilityData; onPick: (role: WeekRole) => void }) {
   return (
     <div className={`grid-role${role.assigneeId ? "" : " is-open"}`} draggable data-role-id={role.id}
@@ -67,7 +67,7 @@ export function ScheduleGrid() {
     setPicking(null);
     const role = data.roles.find((item) => item.id === roleId);
     if (!role || role.assigneeId === assigneeId) return;
-    // FLOW-669: the role moves to its new cell at once; the week loads once more
+    // The role moves to its new cell at once; the week loads once more
     // after the save (the role's name and the person's other cells come from it).
     const name = assigneeId ? (data.staff.find((each) => each.id === assigneeId)?.name ?? role.name) : "";
     try {

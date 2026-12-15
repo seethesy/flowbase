@@ -1,5 +1,5 @@
-// ESLint rule flowbase/no-raw-z-index (FLOW-546): a stylesheet's z-index is a
-// layer token from src/styles/tokens.css (`var(--z-…)`, FLOW-526) or auto,
+// ESLint rule flowbase/no-raw-z-index: a stylesheet's z-index is a
+// layer token from src/styles/tokens.css (`var(--z-…)`) or auto,
 // never a raw number, so layers can't fight. tokens.css itself is ignored in
 // eslint.config.js. Runs on CSS through @eslint/css.
 
@@ -11,7 +11,7 @@ export default {
       meta: {
         type: "problem",
         docs: { description: "z-index must be a --z-* token from src/styles/tokens.css" },
-        messages: { raw: "Use a layer token such as var(--z-popover) from src/styles/tokens.css instead of z-index: {{value}} (FLOW-526)." },
+        messages: { raw: "Use a layer token such as var(--z-popover) from src/styles/tokens.css instead of z-index: {{value}}." },
         schema: [],
       },
       create(context) {

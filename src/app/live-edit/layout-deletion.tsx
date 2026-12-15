@@ -11,14 +11,14 @@ import type { PageLayout } from "./layout-context";
 import { styleClass, styleVars } from "./layout-style-view";
 
 export const LayoutBlockContext = createContext<string | null>(null);
-// Who deleted it shows in the Deleted panel (FLOW-466): their name.
+// Who deleted it shows in the Deleted panel: their name.
 export function useDeletion() {
   const { actor } = usePermissions();
   const who = useAuth()?.user.name;
   return (name: string) => ({ at: new Date().toISOString(), by: (who || actor?.userId || "Admin").slice(0, 200), name: name.slice(0, 200) || "Item" });
 }
 // `label`: a button that reads as words (the inspector's "Delete heading").
-// `warning`: what stops working when it goes (a built-in card's button, FLOW-530 Q1 A).
+// `warning`: what stops working when it goes (a built-in card's button).
 export function DeleteLayoutButton({ name, onDelete, permanent = false, label, warning }: { name: string; onDelete: () => void; permanent?: boolean; label?: string; warning?: string }) {
   const [open, setOpen] = useState(false);
   return <>
@@ -34,9 +34,9 @@ export function DeleteLayoutButton({ name, onDelete, permanent = false, label, w
 const ElementChrome = lazy(() => import("./element-chrome").then((module) => ({ default: module.HeaderChrome })));
 // A heading's name in the breadcrumb: "Proposals header" reads "Proposals title".
 export const headingLabel = (name: string) => name.replace(/ header$/, " title");
-// A card heading or the page heading (FLOW-282, FLOW-432): deleted to Deleted
-// items, restyled, or shown only to some roles (FLOW-460). In live edit it is
-// selected like a block (FLOW-480): its mini toolbar has Edit words, Style and
+// A card heading or the page heading: deleted to Deleted
+// items, restyled, or shown only to some roles. In live edit it is
+// selected like a block: its mini toolbar has Edit words, Style and
 // Delete heading, and the inspector its Content, Style and Visibility tabs.
 // `layout` is the page's when the heading sits outside its PageGrid (a
 // PageHeader); else the surrounding grid's.
@@ -47,7 +47,7 @@ export function LayoutHeader({ headerKey, name, children, layout: given }: { hea
   const state = layout?.doc?.headers?.[headerKey];
   if (state && layoutItemGone(state)) return null;
   const look = state?.style;
-  // FLOW-525: a heading's S/M/L and Advanced look.
+  // A heading's S/M/L and Advanced look.
   const styled = look ? { className: styleClass(look, "heading"), style: styleVars(look, "heading") } : null;
   if (!layout?.editing) {
     if (!shownTo(state?.visibleTo, role)) return null;
@@ -68,12 +68,12 @@ export function LayoutHeader({ headerKey, name, children, layout: given }: { hea
     </Selectable>
   );
 }
-// The page's subtitle: static text (FLOW-480), selected like a heading; it
+// The page's subtitle: static text, selected like a heading; it
 // can be deleted.
 export function PageSubtitle({ pageKey, children }: { pageKey: string; children: ReactNode }) {
   const layout = usePageLayout(pageKey, [], null);
   if (layout.doc?.headers?.["page-subtitle"] && layoutItemGone(layout.doc.headers["page-subtitle"])) return null;
-  // FLOW-525: its S/M/L and Advanced look, as a subheading.
+  // Its S/M/L and Advanced look, as a subheading.
   const look = layout.doc?.headers?.["page-subtitle"]?.style;
   if (!layout.editing) return <p className={styleClass(look, "subheading") || undefined} style={styleVars(look, "subheading")}>{children}</p>;
   const key = `text:${pageKey}:page-subtitle`;

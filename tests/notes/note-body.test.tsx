@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { noteFromText, type NoteDoc } from "../../shared/notes";
 
-// FLOW-355 AC2/AC5 in the browser: a changed note saves after a minute, at
+// In the browser: a changed note saves after a minute, at
 // once on Ctrl+S / Cmd+S, and a stale save offers Reload or Overwrite.
 
 vi.mock("../../src/components/rich-text/RichTextEditor", () => ({
@@ -31,8 +31,8 @@ afterEach(() => {
   save.mockReset();
 });
 
-describe("NoteBody (FLOW-355)", () => {
-  it("autosaves a change after a minute (AC2)", async () => {
+describe("NoteBody", () => {
+  it("autosaves a change after a minute", async () => {
     vi.useFakeTimers();
     save.mockResolvedValue({ ...doc, updatedAt: "2026-12-01T15:01:00.000Z" });
     show();
@@ -49,7 +49,7 @@ describe("NoteBody (FLOW-355)", () => {
     expect(save.mock.calls[0][1]).toMatchObject({ updatedAt: doc.updatedAt });
   });
 
-  it("saves at once on Ctrl+S or Cmd+S, without the browser's dialog (AC2)", async () => {
+  it("saves at once on Ctrl+S or Cmd+S, without the browser's dialog", async () => {
     save.mockResolvedValue({ ...doc, updatedAt: "2026-12-01T15:01:00.000Z" });
     show();
     const editor = screen.getByLabelText("Weekly");
@@ -63,7 +63,7 @@ describe("NoteBody (FLOW-355)", () => {
     expect(await screen.findByText(/Saved at/)).toBeInTheDocument();
   });
 
-  it("warns on a stale save and lets the person overwrite (AC5)", async () => {
+  it("warns on a stale save and lets the person overwrite", async () => {
     save.mockRejectedValueOnce(new ApiRequestError(409, "STALE", "Someone else saved this note."));
     save.mockResolvedValueOnce({ ...doc, updatedAt: "2026-12-01T15:02:00.000Z" });
     show();
@@ -86,7 +86,7 @@ describe("NoteBody (FLOW-355)", () => {
   });
 });
 
-describe("NoteBody autosave timer (FLOW-355)", () => {
+describe("NoteBody autosave timer", () => {
   it("is not reset by re-renders", async () => {
     vi.useFakeTimers();
     save.mockResolvedValue({ ...doc, updatedAt: "2026-12-01T15:01:00.000Z" });

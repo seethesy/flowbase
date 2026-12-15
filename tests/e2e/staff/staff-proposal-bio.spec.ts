@@ -4,12 +4,12 @@ import { browserDb } from "../database";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-513: Staff submits their own proposal title and bio on /profile; the
+// Staff submits their own proposal title and bio on /profile; the
 // Admin (the default sign-in) approves it on Inventory › Order › Approvals
-// (FLOW-724) and it goes live.
+// and it goes live.
 const staff = seedUsers.find((user) => user.role === "staff")!;
 
-test("Staff submits a proposal title and bio and the Admin approves it (AC2, AC3)", async ({ page, browser }) => {
+test("Staff submits a proposal title and bio and the Admin approves it", async ({ page, browser }) => {
   await browserDb(async (db) => {
     await db.delete(s.approvalRequests).where(and(eq(s.approvalRequests.subjectType, "staff_proposal_bio"), eq(s.approvalRequests.subjectId, staff.id)));
     await db.update(s.users).set({ proposalTitle: "", proposalBio: "" }).where(eq(s.users.id, staff.id));
@@ -29,7 +29,7 @@ test("Staff submits a proposal title and bio and the Admin approves it (AC2, AC3
   await context.close();
 
   await page.goto("/#/inventory/order/approvals");
-  // FLOW-724: the request is a row of the table; its Now | Requested compare sits in the row below.
+  // The request is a row of the table; its Now | Requested compare sits in the row below.
   const compare = page.getByRole("table", { name: /Changes in Proposal title and bio for/ }).filter({ hasText: "Lead Server" });
   await expect(compare).toContainText("Synthetic bio line one.");
   const request = page.getByRole("row").filter({ hasText: /Proposal title and bio for/ })

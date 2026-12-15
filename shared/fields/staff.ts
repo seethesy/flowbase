@@ -38,13 +38,13 @@ export const staffFields: SourceDef = {
       key: "mobile",
       label: "Mobile",
       type: "phone",
-      // FT+ and the person themselves (FLOW-40 AC3).
+      // FT+ and the person themselves.
       read: (actor, row) =>
         canSeeField(actor, "staff_contact", { subjectUserId: row ? (row.id as string) : null }),
       filterable: true,
     },
     { key: "positions", label: "Positions", type: "text", filterable: true },
-    // FLOW-805: the person's skills (names), readable by everyone.
+    // The person's skills (names), readable by everyone.
     { key: "skills", label: "Skills", type: "text", filterable: true },
     {
       key: "status",
@@ -58,7 +58,7 @@ export const staffFields: SourceDef = {
       filterable: true,
     },
     { key: "active", label: "Active", type: "boolean", filterable: true },
-    // Profile details (FLOW-333): address and staff ID follow the mobile
+    // Profile details: address and staff ID follow the mobile
     // number's rule; drives and has a car are readable by everyone.
     {
       key: "address",
@@ -79,12 +79,12 @@ export const staffFields: SourceDef = {
     },
     { key: "drives", label: "Drives", type: "boolean", filterable: true },
     { key: "hasCar", label: "Has a car", type: "boolean", filterable: true },
-    // FLOW-513: shown on proposals; readable by everyone, not a column by default.
+    // Shown on proposals; readable by everyone, not a column by default.
     { key: "proposalTitle", label: "Proposal title", type: "text" },
     { key: "proposalBio", label: "Proposal bio", type: "text" },
-    // Notes about a staff member: the Contact details area (FLOW-688).
+    // Notes about a staff member: the Contact details area.
     { key: "notes", label: "Notes", type: "text", read: (actor) => can(actor, "contacts.read") },
-    // Staff pay (FLOW-270): unreadable to everyone without the Staff pay area
+    // Staff pay: unreadable to everyone without the Staff pay area
     // (Admin and Technical by default); the API never sends it to them.
     {
       key: "payType",

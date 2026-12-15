@@ -14,7 +14,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import { createGroup, markConversationRead, openDirect, sendMessage } from "../../../worker/records/home/messages";
 
-// Messages (FLOW-802..804) through the real routes and database: who is in a
+// Messages through the real routes and database: who is in a
 // conversation and what they may read, role quick picks, read markers and
 // unread counts, the edit window, and announcements with their bell
 // notifications, Read by counts and pins.
@@ -107,8 +107,8 @@ const backdate = async (messageId: string, minutes: number) => {
   await db.execute(sql`update chat_messages set created_at = created_at - make_interval(mins => ${minutes}) where id = ${messageId}`);
 };
 
-describe("direct messages (FLOW-802)", () => {
-  it("AC1: a message from A to B reaches B's open page and adds 1 to B's unread total", async () => {
+describe("direct messages", () => {
+  it("a message from A to B reaches B's open page and adds 1 to B's unread total", async () => {
     const chat = await direct(sam, "casey");
     expect(chat.kind).toBe("direct");
     expect(chat.name).toBe("Casey");
@@ -141,7 +141,7 @@ describe("direct messages (FLOW-802)", () => {
     expect(others).toHaveLength(5);
   });
 
-  it("AC4: your own message can be edited or deleted for 15 minutes, then not", async () => {
+  it("your own message can be edited or deleted for 15 minutes, then not", async () => {
     const chat = await direct(sam, "casey");
     const sent = await post(sam, chat.id, "Thanks for covering Sunday");
     expect(sent.canChange).toBe(true);
@@ -173,8 +173,8 @@ describe("direct messages (FLOW-802)", () => {
   });
 });
 
-describe("groups (FLOW-802)", () => {
-  it("AC2: a group made with the Kitchen staff role holds every active Kitchen staff user now", async () => {
+describe("groups", () => {
+  it("a group made with the Kitchen staff role holds every active Kitchen staff user now", async () => {
     const picks = await admin.send<{ picks: QuickPick[] }>("GET", "/api/messages/quick-picks");
     expect(picks.picks.find((pick) => pick.kind === "role" && pick.key === "kitchen_staff")).toMatchObject({ label: "Kitchen Staff", count: 1 });
     expect(picks.picks.find((pick) => pick.kind === "position" && pick.key === "Bartender")).toMatchObject({ label: "Bartender", count: 2 });
@@ -193,7 +193,7 @@ describe("groups (FLOW-802)", () => {
     expect(crew.members.map((member) => member.id).sort()).toEqual([people.sam, people.manager, people.casey, people.drew].sort());
   });
 
-  it("AC3: a non-member can't list, send to, or hear of a group", async () => {
+  it("a non-member can't list, send to, or hear of a group", async () => {
     const group = await admin.send<ConversationDetail>("POST", "/api/messages/groups", { name: "Leads", userIds: [people.sam] }, 201);
     const sent = await sendMessage(db, actorOf("admin"), group.id, { body: "Short ribs confirmed." });
     expect(sent.ping.sort()).toEqual([people.admin, people.sam].sort());
@@ -205,7 +205,7 @@ describe("groups (FLOW-802)", () => {
     expect((await read(sam, group.id)).messages.map((message) => message.body)).toEqual(["Short ribs confirmed."]);
   });
 
-  it("AC5: someone added later sees only what comes after; someone who left keeps what they saw", async () => {
+  it("someone added later sees only what comes after; someone who left keeps what they saw", async () => {
     const group = await admin.send<ConversationDetail>("POST", "/api/messages/groups", { name: "Sat crew", userIds: [people.sam] }, 201);
     await post(admin, group.id, "Call time is 3:30 at the loading dock.");
     // Only the creator or an Admin adds people.
@@ -249,8 +249,8 @@ describe("groups (FLOW-802)", () => {
   });
 });
 
-describe("announcements (FLOW-804)", () => {
-  it("AC1: an Admin's post reaches every active user's bell and raises the channel's unread count", async () => {
+describe("announcements", () => {
+  it("an Admin's post reaches every active user's bell and raises the channel's unread count", async () => {
     const channel = await announcements();
     expect(channel).toMatchObject({ name: "Announcements", canPost: true, memberCount: 6 });
     const posted = await post(admin, channel.id, "Holiday party for the team is Dec 21 at 7 PM.\nPartners welcome!");
@@ -267,7 +267,7 @@ describe("announcements (FLOW-804)", () => {
     expect((await list(admin)).unreadTotal).toBe(0);
   });
 
-  it("AC2: everyone else reads the channel but can't post there", async () => {
+  it("everyone else reads the channel but can't post there", async () => {
     const channel = await announcements();
     const refused = await casey.call("POST", `/api/messages/${channel.id}/messages`, { body: "Can I post?" });
     expect(refused.status).toBe(403);
@@ -277,7 +277,7 @@ describe("announcements (FLOW-804)", () => {
     expect(detail.members).toHaveLength(6);
   });
 
-  it("AC3: after two of five people open it, the Admin sees Read by 2 of 5 and who has and hasn't", async () => {
+  it("after two of five people open it, the Admin sees Read by 2 of 5 and who has and hasn't", async () => {
     const channel = await announcements();
     const posted = await post(admin, channel.id, "Reminder: closed Dec 24 and 25.");
     await casey.send("POST", `/api/messages/${channel.id}/read`, {});
@@ -295,7 +295,7 @@ describe("announcements (FLOW-804)", () => {
     expect(later.readBy).toEqual({ read: 0, of: 5 });
   });
 
-  it("AC4: a pinned announcement stays at the top after newer ones arrive, up to three pins", async () => {
+  it("a pinned announcement stays at the top after newer ones arrive, up to three pins", async () => {
     const channel = await announcements();
     const pinned = await post(admin, channel.id, "Holiday party Dec 21.", true);
     expect(pinned.pinned).toBe(true);

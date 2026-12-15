@@ -1,5 +1,5 @@
-# FLOW-646: weekly, reviewed update PRs for npm and GitHub Actions.
-# Security updates are switched on in the repository settings (FLOW-657).
+# Weekly, reviewed update PRs for npm and GitHub Actions.
+# Security updates are switched on in the repository settings.
 version: 2
 updates:
   - package-ecosystem: npm

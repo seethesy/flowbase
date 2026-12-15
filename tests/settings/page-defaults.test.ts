@@ -13,7 +13,7 @@ import {
 } from "../../shared/page-defaults";
 import { styleClass, styleVars } from "../../src/app/live-edit/layout-style-view";
 
-// FLOW-593: Page defaults over app defaults, organizers that set their own
+// Page defaults over app defaults, organizers that set their own
 // look keep it, the Page title's size only in the app defaults, and text saved
 // with per-element Advanced settings still rendering the same.
 
@@ -33,7 +33,7 @@ describe("page defaults resolution", () => {
     expect(resolveDefaults(undefined, undefined)).toEqual({});
   });
 
-  it("AC5: takes the Page title size from the app only", () => {
+  it("takes the Page title size from the app only", () => {
     const page = { texts: { pageTitle: { px: 40, bold: true } } } as PageDefaults;
     expect(resolveDefaults(page, app).texts?.pageTitle).toEqual({ px: 26, bold: true });
     expect(resolveDefaults(page, undefined).texts?.pageTitle).toEqual({ bold: true });
@@ -48,13 +48,13 @@ describe("page defaults resolution", () => {
 });
 
 describe("organizers and the page defaults", () => {
-  it("AC1: draws an organizer without its own look in the page's look and accent", () => {
+  it("draws an organizer without its own look in the page's look and accent", () => {
     const style = organizerStyle({ paddingPx: { top: 14, right: 14, bottom: 14, left: 14 } }, { preset: "outline", accent: "#a91e34" });
     expect(style).toMatchObject({ preset: "outline", accent: "#a91e34" });
     expect(styleVars(style)).toMatchObject({ "--layout-accent": "#a91e34" });
   });
 
-  it("AC2: keeps an organizer's own Stripe look; resetting it follows the page", () => {
+  it("keeps an organizer's own Stripe look; resetting it follows the page", () => {
     const own: BlockStyle = { preset: "stripe", accent: "#123456", paddingPx: { top: 8, right: 8, bottom: 8, left: 8 } };
     expect(ownsLook(own)).toBe(true);
     expect(organizerStyle(own, { preset: "outline", accent: "#a91e34" })).toMatchObject({ preset: "stripe", accent: "#123456" });
@@ -71,7 +71,7 @@ describe("organizers and the page defaults", () => {
 });
 
 describe("page text CSS", () => {
-  it("AC3: writes body text rules for the page, scoped and with no specificity", () => {
+  it("writes body text rules for the page, scoped and with no specificity", () => {
     const css = pageDefaultsCss("events", { texts: { body: { px: 14, bold: true } } });
     expect(css).toContain(':where(.page-grid[data-page-defaults="events"])');
     expect(css).toContain("font-size: 14px");
@@ -83,7 +83,7 @@ describe("page text CSS", () => {
     expect(pageTitleCss(undefined)).toBe("");
   });
 
-  it("AC6: an element's saved Advanced look still draws through its own vars and classes", () => {
+  it("an element's saved Advanced look still draws through its own vars and classes", () => {
     const saved: BlockStyle = { font: { px: 18, bold: true, italic: true, underline: true, lineHeight: 1.6, align: "center", upper: true, highlight: "#ffee88" } };
     expect(styleVars(saved, "body")).toMatchObject({ "--font-size": "18px", "--font-decor": "underline", "--font-line": "1.6", "--font-align": "center", "--font-highlight": "#ffee88" });
     for (const name of ["layout-font-size", "layout-font-bold", "layout-font-italic", "layout-font-upper"]) expect(styleClass(saved, "body")).toContain(name);

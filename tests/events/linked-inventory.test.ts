@@ -9,7 +9,7 @@ import {
   type StoredLinkedLine,
 } from "../../shared/linked-inventory";
 
-// FLOW-512: the event's linked inventory items: price fallback, the proposal's
+// The event's linked inventory items: price fallback, the proposal's
 // Rentals lines, input rules and the associated-items sync.
 const chafing = "c5120000-0000-4000-8000-000000000001";
 const lamp = "c5120000-0000-4000-8000-000000000002";
@@ -22,8 +22,8 @@ const manual = (itemId: string, quantity: number): StoredLinkedLine => ({
   itemId, quantity, unitPriceCents: null, note: "", source: "manual", generatedQuantity: null, associatedFrom: [],
 });
 
-describe("linked inventory prices and Rentals lines (FLOW-512)", () => {
-  it("uses the line's own price, else the item's rental price, else none (AC2)", () => {
+describe("linked inventory prices and Rentals lines", () => {
+  it("uses the line's own price, else the item's rental price, else none", () => {
     expect(effectiveUnitPrice({ unitPriceCents: 1500 }, 2000)).toBe(1500);
     expect(effectiveUnitPrice({ unitPriceCents: null }, 2000)).toBe(2000);
     expect(effectiveUnitPrice({ unitPriceCents: null }, null)).toBeNull();
@@ -39,7 +39,7 @@ describe("linked inventory prices and Rentals lines (FLOW-512)", () => {
     ]);
   });
 
-  it("refuses the same item twice and a quantity of 0 with a field message (AC3)", () => {
+  it("refuses the same item twice and a quantity of 0 with a field message", () => {
     const twice = linkedInventoryInputSchema.safeParse({ lines: [{ itemId: chafing, quantity: 1 }, { itemId: chafing, quantity: 2 }] });
     expect(twice.error?.issues[0]).toMatchObject({ path: ["lines", 1, "itemId"], message: "List each item once." });
     const zero = linkedInventoryInputSchema.safeParse({ lines: [{ itemId: chafing, quantity: 0 }] });
@@ -47,8 +47,8 @@ describe("linked inventory prices and Rentals lines (FLOW-512)", () => {
   });
 });
 
-describe("associated rentals on the linked inventory (FLOW-512)", () => {
-  it("adds a chafing dish at 1 per 50 guests: 3 for 120 guests, and removes it with its menu item (AC5)", () => {
+describe("associated rentals on the linked inventory", () => {
+  it("adds a chafing dish at 1 per 50 guests: 3 for 120 guests, and removes it with its menu item", () => {
     const added = syncAssociatedLines([manual(lamp, 2)], [shrimp], 120, resolve);
     expect(added).toEqual([manual(lamp, 2), {
       itemId: chafing, quantity: 3, unitPriceCents: null, note: "", source: "associated", generatedQuantity: 3, associatedFrom: ["recipe:shrimp"],
@@ -56,7 +56,7 @@ describe("associated rentals on the linked inventory (FLOW-512)", () => {
     expect(syncAssociatedLines(added, [], 120, resolve)).toEqual([manual(lamp, 2)]);
   });
 
-  it("keeps a hand-changed associated line when its menu item is removed (AC6)", () => {
+  it("keeps a hand-changed associated line when its menu item is removed", () => {
     const added = syncAssociatedLines([], [shrimp], 120, resolve);
     const changed = added.map((line) => ({ ...line, quantity: 5 }));
     expect(syncAssociatedLines(changed, [], 120, resolve)).toEqual([{ ...changed[0], associatedFrom: [] }]);

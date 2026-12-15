@@ -13,9 +13,9 @@ import { at, request } from "./core";
 import { rentalRequestSchema, type RentalRequestSettings } from "../../shared/rental-requests";
 import { truckLogSchema, truckStatuses, type TruckAssignmentInput } from "../../shared/trucks";
 
-// Preparation steps, the pull list and the kitchen menu (FLOW-133/134/137). Every
+// Preparation steps, the pull list and the kitchen menu. Every
 // change answers with the whole list or menu, except a pull line's edit and
-// check, which answer with that line (FLOW-670; withPullLine puts it in the list). FLOW-605: Regenerate always brings
+// check, which answer with that line (withPullLine puts it in the list). Regenerate always brings
 // back generated lines someone removed (restoreRemoved).
 const pull = (eventId: string, rest = "") => at("events", eventId, `pull-list${rest}`);
 const kitchen = (eventId: string, rest = "") => at("events", eventId, `kitchen-menu${rest}`);
@@ -37,7 +37,7 @@ export const preparationApi = {
     request(rentalRequestSchema.array(), at("events", eventId, `rental-requests/${encodeURIComponent(vendorId)}`), "PUT", input),
   progress: (eventId: string) =>
     request(planningProgressSchema, at("events", eventId, "planning")),
-  // FLOW-606: the Admin retries a preparation step that failed.
+  // The Admin retries a preparation step that failed.
   retryStep: (eventId: string, step: string) =>
     request(planningProgressSchema, at("events", eventId, `planning/steps/${encodeURIComponent(step)}/retry`), "POST", {}),
 
@@ -50,7 +50,7 @@ export const preparationApi = {
     request(pullLineSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/status`), "POST", { status }),
   removePullLine: (eventId: string, lineId: string) =>
     request(pullListSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/archive`), "POST", {}),
-  // FLOW-493: the Subitem for an "Each event picks" line.
+  // The Subitem for an "Each event picks" line.
   setPullSubitem: (eventId: string, lineId: string, itemId: string) =>
     request(pullListSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/subitem`), "PUT", { itemId }),
   setPullers: (eventId: string, input: PullPullersInput) =>

@@ -1,8 +1,8 @@
 import { formatPhone } from "../../../shared/phone";
 import type { BeoContact } from "../../../shared/beo";
 
-// The printable BEO's wording (FLOW-361), shared by the print view and its Word
-// export (FLOW-402) so both say the same.
+// The printable BEO's wording, shared by the print view and its Word
+// export so both say the same.
 export const qty = (quantity: number | null, tbd: boolean) => (tbd || quantity === null ? "TBD" : quantity);
 export const box = (ticked: boolean) => (ticked ? "☑" : "☐");
 // "*GF", "**nut allergy" style marks after a menu or drink line, as the team writes them.

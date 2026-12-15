@@ -46,7 +46,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("CHECK constraints (FLOW-187 AC1)", () => {
+describe("CHECK constraints", () => {
   it("rejects an unknown status written directly in SQL", async () => {
     await expect(
       client`insert into jobs (type, payload, idempotency_key, status) values ('test', '{}', 'unknown-status', 'paused')`,
@@ -79,7 +79,7 @@ describe("CHECK constraints (FLOW-187 AC1)", () => {
     ).rejects.toThrow(/inventory_stock_quantity_check/);
   });
 
-  // FLOW-289 AC2: an item can't sit in another list's table.
+  // An item can't sit in another list's table.
   it("keeps each kind of item in its own list", async () => {
     await expect(
       rolledBack((tx) => tx`insert into master_inventory_items (kind, subtype, name) values ('consumable', 'bar', 'Check Wine')`),
@@ -108,7 +108,7 @@ describe("CHECK constraints (FLOW-187 AC1)", () => {
   });
 });
 
-describe("unique violations (FLOW-187 AC2)", () => {
+describe("unique violations", () => {
   it("answers 409, not 500, to the second of two concurrent creates with the same code", async () => {
     const create = () =>
       app.request(

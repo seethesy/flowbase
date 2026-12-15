@@ -180,32 +180,32 @@ export function responseSchema(
   if (status >= 400) return apiErrorSchema;
   const [, , resource, id, action] = path.split("/");
   if (resource === "health") return healthSchema;
-  // Bulk delete and restore (FLOW-260).
+  // Bulk delete and restore.
   if (resource === "deletions")
     return !id ? deletedRecordSchema.array() : id === "clear" ? clearResultSchema
       : action === "restore" ? z.object({ restored: z.array(z.string()) })
-      // FLOW-400/475: Delete permanently and Clear history (Admin).
+      // Delete permanently and Clear history (Admin).
       : action === "purge" ? purgeResultSchema : deleteResultSchema;
-  // Admin live text editing (FLOW-240): GET and PUT answer with every override.
-  // Saved edits no screen matches (FLOW-277); POST answers 204.
+  // Admin live text editing: GET and PUT answer with every override.
+  // Saved edits no screen matches; POST answers 204.
   if (resource === "copy" && id === "orphans") return orphansSchema;
   if (resource === "copy") return copyOverridesSchema;
-  // Page layouts (FLOW-253): GET and PUT answer with the saved layout, or null
+  // Page layouts: GET and PUT answer with the saved layout, or null
   // with none saved. DELETE answers 204.
   if (resource === "layout") return savedLayoutSchema;
-  // The Admin's saved colors (FLOW-456): GET and PUT answer with them, or null.
+  // The Admin's saved colors: GET and PUT answer with them, or null.
   if (resource === "layout-palette") return z.object({ palette: paletteSchema.nullable() });
-  // Which roles see each heading and tab (FLOW-284): GET and PUT answer with every list.
+  // Which roles see each heading and tab: GET and PUT answer with every list.
   if (resource === "permissions" && id === "navigation") return navVisibilitySchema;
-  // The sidebar's arrangement (FLOW-405): GET and PUT answer with it, or null.
-  // FLOW-672: deleting and renaming the Admin's own tabs answers with both settings.
+  // The sidebar's arrangement: GET and PUT answer with it, or null.
+  // Deleting and renaming the Admin's own tabs answers with both settings.
   if (resource === "permissions" && id === "navigation-layout" && action === "tabs")
     return z.object({ layout: navLayoutSchema.nullable(), hidden: navVisibilitySchema.shape.hidden }).strict();
   if (resource === "permissions" && id === "navigation-layout") return z.object({ layout: navLayoutSchema.nullable() });
-  // Roles and permissions (FLOW-269): GET and PUT answer with the matrix.
+  // Roles and permissions: GET and PUT answer with the matrix.
   if (resource === "permissions") return permissionsSchema;
-  // Staffing › Schedule: My shifts (FLOW-410), the sheet (FLOW-617; its edits
-  // answer with the event's row), the Grid (FLOW-618) and availability (FLOW-673).
+  // Staffing › Schedule: My shifts, the sheet (its edits
+  // answer with the event's row), the Grid and availability.
   if (resource === "schedule") {
     if (id === "sheet") return action ? sheetEventSchema : staffingSheetSchema;
     if (id === "week") return scheduleWeekSchema;
@@ -220,11 +220,11 @@ export function responseSchema(
   if (resource === "operational-reports") return operationalReportSchema;
   if (resource === "admin" && id === "usage") return z.array(z.object({ percent: z.number().nullable() }));
   if (resource === "admin" && id === "collector-health") return z.array(z.object({ status: z.string() }));
-  // Settings › Connections (FLOW-627).
+  // Settings › Connections.
   if (resource === "admin" && id === "system-status") return systemStatusSchema;
   if (resource === "admin" && id === "connections") return connectionsSchema;
   if (resource === "admin" && id === "sms-outbox") return z.array(z.object({ id: z.string(), status: z.string() }));
-  // Settings › Connections › System status: Retry answers with the requeued job (FLOW-655).
+  // Settings › Connections › System status: Retry answers with the requeued job.
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
@@ -254,8 +254,8 @@ export function responseSchema(
   if (resource === "time")
     return id === "report" ? timeReportSchema : activityRecordedSchema;
   if (resource === "offline-beos") return offlineBeosSchema;
-  // The BEOs tab (FLOW-265).
-  // Import BEO (FLOW-338).
+  // The BEOs tab.
+  // Import BEO.
   if (resource === "beos" && id === "import") return beoImportResultSchema;
   if (resource === "beos") return beoListRowSchema.array();
   if (resource === "attachments")
@@ -270,13 +270,13 @@ export function responseSchema(
         : action === "cancel" ? documentUploadCancelSchema
         : action === "archive" || action === "restore"
           ? z.object({ id: z.string(), restored: z.boolean() }) : documentSchema;
-  // Photo galleries (FLOW-271, FLOW-298).
+  // Photo galleries.
   if (resource === "photos")
     return id === "folders" ? (action || method !== "GET" ? photoFolderSchema : photoFolderSchema.array())
       : !id ? photoSchema.array()
       : action === "archive" || action === "restore"
         ? z.object({ id: z.string(), restored: z.boolean() }) : photoSchema;
-  // The content library (FLOW-788).
+  // The content library.
   if (resource === "content")
     return id === "albums" ? contentAlbumSchema.array()
       // Marketing › Overview's "Content to review" card.
@@ -287,23 +287,23 @@ export function responseSchema(
     return method === "GET" ? communicationSchema.array() : communicationSchema;
   if (resource === "leads") {
     if (id === "dashboard") return leadDashboardSchema;
-    // Lead owners (FLOW-250).
+    // Lead owners.
     if (id === "owners")
       return leadOwnerSchema.array();
-    // The BEO of each linked event (FLOW-264).
+    // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
     if (id === "duplicates")
       return action ? leadSchema : leadDuplicateSchema.array();
     if (id === "assign") return leadSchema.array();
     if (action === "history") return historyEntrySchema.array();
-    // POST /api/leads is a manual lead (FLOW-101); GET is the list.
+    // POST /api/leads is a manual lead; GET is the list.
     return !id && method === "GET" ? leadSchema.array() : leadSchema;
   }
   if (resource === "inventory") {
     const tail = path.split("/")[5];
     if (id === "master-items") return masterItemLookupSchema;
     if (tail === "associated-items") return associatedItemViewSchema.array();
-    // FLOW-747: PUT .../categories/order answers with the whole catalog too.
+    // PUT .../categories/order answers with the whole catalog too.
     if (id === "categories") return (!action && method === "GET") || action === "order"
       ? z.object({ categories: inventoryCategorySchema.array(), types: inventoryTypeSchema.array() })
       : inventoryCategorySchema;
@@ -321,7 +321,7 @@ export function responseSchema(
     if (id === "movements") return movementSchema.array();
     if (tail === "cost-history") return costChangeSchema.array();
     if (tail === "history") return historyEntrySchema.array();
-    // Availability, conflicts and allocations of an item (FLOW-76/77/85).
+    // Availability, conflicts and allocations of an item.
     if (tail === "availability") return availabilitySchema;
     if (tail === "conflicts") return conflictSchema.array();
     if (tail === "allocations") return itemAllocationSchema.array();
@@ -331,16 +331,16 @@ export function responseSchema(
   if (resource === "recipes") {
     if (action === "associated-items") return associatedItemViewSchema.array();
     if (id === "client") return clientRecipeSchema.array();
-    // The stored client recipe book (FLOW-301).
+    // The stored client recipe book.
     if (id === "client-book") return documentSchema;
     if (action === "history") return historyEntrySchema.array();
     if (action === "scale") return scaledRecipeSchema;
     return !id && method === "GET" ? recipeSchema.array() : recipeSchema;
   }
-  // Sales › Pricing's price list (FLOW-329): the list, otherwise one price.
+  // Sales › Pricing's price list: the list, otherwise one price.
   if (resource === "pricing") return !id && method === "GET" ? priceItemSchema.array() : priceItemSchema;
   if (resource === "drink-packages") return !id && method === "GET" ? drinkPackageSchema.array() : drinkPackageSchema;
-  // Vendor directory (FLOW-84): the list, otherwise the vendor with its items.
+  // Vendor directory: the list, otherwise the vendor with its items.
   if (resource === "vendors") {
     if (action === "history") return historyEntrySchema.array();
     return !id && method === "GET" ? vendorSchema.array() : vendorDetailSchema;
@@ -349,34 +349,34 @@ export function responseSchema(
     if (resource === "events" && id === "payments" && action === "all") return paymentListRowSchema.array();
     if (action === "history") return historyEntrySchema.array();
     if (action === "status-history") return eventStatusChangeSchema.array();
-    // The Notes card's History (FLOW-813); Restore answers with the event.
+    // The Notes card's History; Restore answers with the event.
     if (resource === "events" && action === "notes-history") return versionEntrySchema.array();
     if (resource === "events" && action === "notes-versions") return path.endsWith("/restore") ? eventSchema : versionContentSchema;
     if (action === "hub") return eventHubSchema;
-    // FLOW-775: what turning Internal on would archive, for the confirm.
+    // What turning Internal on would archive, for the confirm.
     if (resource === "events" && action === "internal-archive") return internalArchiveSchema;
-    // FLOW-790: the poster answers with the event.
+    // The poster answers with the event.
     if (resource === "events" && action === "poster") return eventSchema;
-    // The Event Details "Docs" card (FLOW-379).
+    // The Event Details "Docs" card.
     if (resource === "events" && action === "docs") {
-      // The Documents menu's "Not created yet" (FLOW-681) answers with the one document's link.
+      // The Documents menu's "Not created yet" answers with the one document's link.
       return path.split("/")[6] === "ensure" ? eventDocLinkSchema : eventDocsSchema;
     }
-    // Staff roster (FLOW-140) and the event Staffing card (FLOW-668): every call answers with the whole roster.
+    // Staff roster and the event Staffing card: every call answers with the whole roster.
     if (["roster", "shifts", "slots", "staffing"].includes(action)) return eventRosterSchema;
-    // Timeline (FLOW-126) and payments (FLOW-131): whole-page answers.
+    // Timeline and payments: whole-page answers.
     if (action === "timeline") return eventTimelineSchema;
-    // FLOW-784: the event's tagged influencers, whole list on every change.
+    // The event's tagged influencers, whole list on every change.
     if (action === "influencers") return eventInfluencerListSchema;
     if (action === "payments") return eventPaymentsSchema;
     if (action === "rental-requests") return rentalRequestSchema.array();
-    // Preparation progress (FLOW-606: retry a failed step), pull list and kitchen menu
-    // (FLOW-133/134/137). The path is /api/events/<id>/<action>/..., so the
+    // Preparation progress (retry a failed step), pull list and kitchen menu.
+    // The path is /api/events/<id>/<action>/..., so the
     // regenerate preview is told apart by its tail.
     if (action === "planning") return path.includes("/planning/outputs/") ? regeneratePreviewSchema : planningProgressSchema;
     if (action === "trucks") return truckLogSchema;
     if (action === "closeout") return closeoutSchema;
-    // FLOW-670: a pull line's edit and check answer with that line.
+    // A pull line's edit and check answer with that line.
     if (action === "pull-list" && /\/pull-list\/lines\/[^/]+(\/status)?$/.test(path) && ["PATCH", "POST"].includes(method))
       return pullLineSchema;
     if (action === "pull-list" || action === "kitchen-menu")
@@ -385,8 +385,8 @@ export function responseSchema(
         : action === "pull-list"
           ? pullListSchema
           : kitchenMenuSchema;
-    // Banquet event order (FLOW-143/144/148): every call answers with the whole BEO.
-    // FLOW-521: a structured BEO's editor data, Review changes and Save.
+    // Banquet event order: every call answers with the whole BEO.
+    // A structured BEO's editor data, Review changes and Save.
     if (action === "beo" && path.includes("/beo/structured")) {
       if (path.endsWith("/structured/resync")) return z.object({ document: structuredDocumentSchema });
       if (path.endsWith("/structured/save")) return structuredBeoSaveTicketSchema;
@@ -394,12 +394,12 @@ export function responseSchema(
       return structuredBeoSchema;
     }
     if (action === "beo") return path.endsWith("/scene") && method === "GET" ? beoSceneSchema : beoViewSchema;
-    // Holds, conflicts and consumable needs (FLOW-76/77/85).
+    // Holds, conflicts and consumable needs.
     if (action === "reservations")
       return method === "GET" ? reservationSchema.array() : reservationSchema;
     if (action === "conflicts") return conflictSchema.array();
     if (action === "requirements") return requirementSchema.array();
-    // The Drinks card (FLOW-487) and the event's Cards menu (FLOW-483).
+    // The Drinks card and the event's Cards menu.
     if (action === "drinks") return eventDrinksSchema;
     if (action === "cards") return eventCardStateSchema;
     const schema =
@@ -412,16 +412,16 @@ export function responseSchema(
   }
   if (resource === "reservations") return reservationSchema;
   if (resource === "reservation-conflicts") return conflictSchema;
-  // Proposals (FLOW-122/123): the event's list, the upload ticket, and otherwise
+  // Proposals: the event's list, the upload ticket, and otherwise
   // the proposal with its versions and stage history.
   if (resource === "proposals") {
     if (id === "contracts" && action === "all") return contractListSchema.array();
     if (id === "addendums" && action === "open") return openAddendumSchema.array();
-    // The Proposals library (FLOW-276).
+    // The Proposals library.
     if (id === "files" && !action) return proposalLibraryFileSchema.array();
-    // FLOW-376 AC4: whether a proposal template exists.
+    // Whether a proposal template exists.
     if (id === "template" && !action) return proposalTemplateStatusSchema;
-    // FLOW-511: the whole catalog, for the bulk import's reviews.
+    // The whole catalog, for the bulk import's reviews.
     if (id === "catalog" && !action) return proposalCatalogSchema;
     if (id === "event") {
       const tail = path.split("/");
@@ -429,24 +429,24 @@ export function responseSchema(
       if (tail.includes("addendums")) return method === "GET" ? addendumSchema.array() : addendumSchema;
     }
     if (!id && method === "GET") return proposalSchema.array();
-    // FLOW-401: the document editor's lock.
+    // The document editor's lock.
     if (action === "edit-lock") return proposalEditLockSchema;
-    // FLOW-517: the structured editor's data (current version or New from template).
-    // FLOW-518: the priced sections' search options and the associated rentals.
+    // The structured editor's data (current version or New from template).
+    // The priced sections' search options and the associated rentals.
     if (action === "structured" && path.split("/")[5] === "catalog") return structuredCatalogSchema;
     if (action === "structured" && path.split("/")[5] === "rentals") return structuredRentalsSchema;
-    // FLOW-519: the Drinks section for drinks not saved yet.
+    // The Drinks section for drinks not saved yet.
     if (action === "structured" && path.split("/")[5] === "drinks") return structuredDrinksSchema;
     // New from template's choices: company proposal templates and the person's own.
     if (action === "structured" && path.split("/")[5] === "templates") return proposalTemplateChoiceSchema.array();
     if (action === "structured") return structuredContextSchema;
-    // FLOW-400: Delete.
+    // Delete.
     if (method === "DELETE" && !action) return proposalDeleteResultSchema;
     if (action === "mapping") return proposalMappingSchema.nullable();
     if (action === "previous-mapping") return proposalMappingSchema.nullable();
     if (action === "catalog") return proposalCatalogSchema;
     if (action === "contracts") return contractSchema;
-    // Generate BEO from a proposal (FLOW-337).
+    // Generate BEO from a proposal.
     if (action === "beo") return beoViewSchema;
     if (action === "versions" && !path.split("/")[5])
       return proposalUploadTicketSchema;
@@ -457,7 +457,7 @@ export function responseSchema(
     if (id === "history") return settingsHistoryEntrySchema.array();
     if (id === "company") return companyProfileSchema;
     if (id === "defaults") return businessDefaultsSchema;
-    // Settings › Fields (FLOW-387).
+    // Settings › Fields.
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
@@ -467,16 +467,16 @@ export function responseSchema(
     if (id === "modules")
       return action ? importModuleSchema : importModuleSchema.array();
     if (id === "dry-run") return importRowPlanSchema.array();
-    // FLOW-511: a bulk-imported file's new lead.
+    // A bulk-imported file's new lead.
     if (id === "leads") return importLeadResultSchema;
     if (action === "rows") return importBatchResultSchema;
     return !id && method === "GET" ? importLogSchema.array() : importLogSchema;
   }
-  // A person's whole set of skills (FLOW-805).
+  // A person's whole set of skills.
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;
-  // Skills and their categories (FLOW-805), and position suggestions (FLOW-806).
+  // Skills and their categories, and position suggestions.
   if (resource === "skills") {
     if (id === "categories") return action === "order" ? skillCatalogSchema : skillCategorySchema;
     if (id === "bulk") return z.object({ changed: z.number().int() });
@@ -484,13 +484,13 @@ export function responseSchema(
     if (!id || id === "order" || id === "positions") return skillCatalogSchema;
     return skillSchema.partial({ people: true });
   }
-  // Staff pay and the Payroll tab (FLOW-270).
+  // Staff pay and the Payroll tab.
   if (resource === "staff-pay") {
     if (id === "exceptions")
       return method === "DELETE" ? z.object({ archived: z.string() }) : payExceptionSchema;
     return method === "GET" ? payrollSchema : staffPaySchema;
   }
-  // Messages (FLOW-802..804).
+  // Messages.
   if (resource === "messages") {
     const [, , , , , messageId, sub] = path.split("/");
     if (!id) return conversationListSchema;
@@ -506,14 +506,14 @@ export function responseSchema(
     }
     return conversationDetailSchema;
   }
-  // Notification center and email settings (FLOW-43).
+  // Notification center and email settings.
   if (resource === "notifications") {
     if (id === "preferences") return notificationPreferenceSchema.array();
     if (action === "read") return notificationSchema;
     return notificationInboxSchema;
   }
-  // Tasks (FLOW-58): every write answers with the whole task. The dashboard
-  // (FLOW-61), saved views (FLOW-59) and templates (FLOW-62) have their own.
+  // Tasks: every write answers with the whole task. The dashboard,
+  // saved views and templates have their own.
   if (resource === "tasks") {
     if (id === "dashboard") return taskDashboardSchema;
     if (id === "views") return method === "GET" ? taskViewSchema.array() : taskViewSchema;
@@ -522,74 +522,74 @@ export function responseSchema(
       return !action && method === "GET" ? taskTemplateSchema.array() : taskTemplateSchema;
     }
     if (action === "assignments") return taskAssignmentSchema.array();
-    // FLOW-670: many tasks archived or restored in one request.
+    // Many tasks archived or restored in one request.
     if ((id === "archive" || id === "restore") && !action) return taskBulkArchiveResultSchema;
     if (action === "archive" || action === "restore") return z.object({ id: z.string(), archived: z.boolean() });
-    // FLOW-670: a list's edit asks for the row it shows.
+    // A list's edit asks for the row it shows.
     if (!action && method === "PATCH" && query.get("view") === "summary") return taskSummarySchema;
     return !id && method === "GET" ? taskSummarySchema.array() : taskSchema;
   }
   if (resource === "sops")
     return !id && method === "GET" ? sopSummarySchema.array() : sopSchema;
-  // Help guides (FLOW-800): Help's list, Manage guides' reorder, one guide.
+  // Help guides: Help's list, Manage guides' reorder, one guide.
   if (resource === "help-guides") {
     if (action === "archive" || action === "restore") return z.object({ id: z.string(), archived: z.boolean() });
     return (!id && method === "GET") || id === "reorder" ? guideSummarySchema.array() : guideSchema;
   }
-  // Basic calendar (FLOW-63), its default views (FLOW-66) and one event for the
-  // side panel (FLOW-409).
+  // Basic calendar, its default views and one event for the
+  // side panel.
   if (resource === "calendar") {
     if (id === "views") return calendarViewsSchema;
     if (id === "events") return calendarEventSchema;
     return calendarSchema;
   }
-  // Address autofill (FLOW-696): the Google Places proxy.
+  // Address autofill: the Google Places proxy.
   if (resource === "places") return id === "details" ? placeDetailsSchema : placeSuggestionsSchema;
-  // The viewer's own Google Calendar (FLOW-268).
+  // The viewer's own Google Calendar.
   if (resource === "google-calendar") {
     if (id === "events") return googleEventsSchema;
     if (id === "connect") return googleConnectSchema;
     return googleCalendarStatusSchema;
   }
-  // Approval requests (FLOW-44): every decision answers with the whole request.
+  // Approval requests: every decision answers with the whole request.
   if (resource === "approvals")
     return !id ? approvalRequestSchema.array() : approvalRequestSchema;
-  // Kitchen › Overview (FLOW-293, FLOW-621), an event's kitchen menu page, and
-  // a line's Who, Progress and Notes (FLOW-404).
+  // Kitchen › Overview, an event's kitchen menu page, and
+  // a line's Who, Progress and Notes.
   if (resource === "kitchen")
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
-  // FLOW-832: Add items in the page's Edit answers with the lines to add.
+  // Add items in the page's Edit answers with the lines to add.
   if (resource === "order-lists")
     return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
-  // Shared Marketing notes (FLOW-341 A2); FLOW-853: the list of those with text.
+  // Shared Marketing notes; The list of those with text.
   if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
-  // Marketing's social links (FLOW-780) and Canva designs (FLOW-781).
+  // Marketing's social links and Canva designs.
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;
-    // FLOW-783: the Social leads view.
+    // The Social leads view.
     if (id === "social-leads") return socialLeadListSchema;
-    // FLOW-790: the Events tab's rows; FLOW-792: orders (the list, or one order).
+    // The Events tab's rows; orders (the list, or one order).
     if (id === "events") return marketingEventListSchema;
     if (id === "orders") return !action && method === "GET" ? marketingOrderSchema.array() : marketingOrderSchema;
     const [, , , , , designAction] = path.split("/");
     if (designAction === "archive" || designAction === "restore") return z.object({ id: z.string().uuid() });
     return method === "GET" ? canvaDesignListSchema : canvaDesignSchema;
   }
-  // Stored roles (FLOW-393).
+  // Stored roles.
   if (resource === "roles") return id === "holders" ? roleHolderSchema.array() : !id && method === "GET" ? roleInfoSchema.array() : roleInfoSchema;
-  // Notes docs (FLOW-355/356).
+  // Notes docs.
   if (resource === "notes") {
     if (!id && method === "GET") return noteDocSummarySchema.array();
     if (id === "pinned") return noteDocSchema.nullable();
-    // History (FLOW-812): sittings, a version's text; Restore answers with the doc.
+    // History: sittings, a version's text; Restore answers with the doc.
     if (action === "history") return versionEntrySchema.array();
     if (action === "versions") return path.endsWith("/restore") ? noteDocSchema : versionContentSchema;
     if (path.endsWith("/archive") || path.endsWith("/restore")) return noteDocSummarySchema;
     return noteDocSchema;
   }
-  // Settings › Templates (FLOW-515).
+  // Settings › Templates.
   if (resource === "invoices") {
-    // The invoice page's History card (FLOW-610).
+    // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
     return !id && method === "GET" ? invoiceSchema.array() : invoiceSchema;
   }
@@ -597,7 +597,7 @@ export function responseSchema(
     if (action === "archive") return z.null();
     return !id && method === "GET" ? templateSummarySchema.array() : documentTemplateSchema;
   }
-  // Influencers (FLOW-782), their events and activity (FLOW-784/809).
+  // Influencers, their events and activity.
   if (resource === "influencers") {
     // Marketing › Overview's "Tagged, not posted yet" card.
     if (id === "unposted") return unpostedTagsSchema;
@@ -606,7 +606,7 @@ export function responseSchema(
     if (action === "activity") return influencerActivityListSchema;
     return !id && method === "GET" ? influencerListSchema : influencerSchema;
   }
-  // Email templates and drafting from an event or an influencer (FLOW-807/809).
+  // Email templates and drafting from an event or an influencer.
   if (resource === "email-templates") {
     if (id === "fill") return emailFillSchema;
     if (action === "used") return z.union([communicationSchema, influencerActivitySchema]);

@@ -1,13 +1,13 @@
 # Google sign-in and staff access
 
-FLOW-36/37 use Supabase Auth for Google OAuth (PKCE) and `public.users` as the
+use Supabase Auth for Google OAuth (PKCE) and `public.users` as the
 invite-only allowlist. The browser obtains public Auth configuration from
 `GET /api/auth/config`; no additional Vite build variables are needed. The Worker
 verifies issuer, audience, expiry, signature and Google OAuth authentication,
 then reads the current role, employment type and status from Postgres on every
 request. Role claims supplied by the browser are never used for authorization.
 
-Live configuration and completion checks are tracked in [FLOW-210](https://linear.app/sybertechlabs/issue/FLOW-210).
+Live configuration and completion checks are a manual task for the developer.
 
 Only `GET /api/health`, public Auth configuration, and machine ingestion are
 outside staff authentication. Ingestion retains its service-token/webhook
@@ -18,12 +18,12 @@ authentication too. Health and configuration contain no staff data.
 
 Perform these steps separately for each enabled environment. Never add real
 credentials to this repo or its GitHub Actions. Keep non-production branch builds
-disabled (FLOW-176).
+disabled.
 
 1. Apply the committed Drizzle migrations to the intended database. Production
    Workers Builds does this before deployment; dev migrations remain manual.
    `0017` adds the RLS-protected `users` table; the custom Drizzle migration `0018`
-   installs `public.flowbase_before_user_created(jsonb)`; `0143` (FLOW-645) leaves
+   installs `public.flowbase_before_user_created(jsonb)`; `0143` leaves
    EXECUTE on it to `supabase_auth_admin` only, so `anon` and `authenticated` can't
    call it through `/rest/v1/rpc`. Do not paste schema SQL
    into the Supabase editor or change generated migrations.
@@ -41,8 +41,8 @@ disabled (FLOW-176).
    so invitation-confirmation email sessions cannot access the app.
 4. Configure Supabase's Site URL and Redirect URLs for the exact app origin
    (production: Site URL `https://acecrm.cloud` and Redirect URL
-   `https://acecrm.cloud/**`, FLOW-638; localhost for dev). Google consent and provider
-   credentials were configured in FLOW-160. No Google client secret is consumed
+   `https://acecrm.cloud/**`; localhost for dev). Google consent and provider
+   credentials are configured. No Google client secret is consumed
    by this app. Configure an asymmetric JWT signing key for cached JWKS
    verification; legacy HS256 keys are verified through Supabase's Auth server.
 5. In Cloudflare Worker runtime variables/secrets, set:
@@ -51,8 +51,8 @@ disabled (FLOW-176).
    | --- | --- | --- |
    | `SUPABASE_URL` | Text | Project URL for the same database bound by Hyperdrive |
    | `SUPABASE_PUBLISHABLE_KEY` | Text | Supabase publishable key (legacy anon key also works) |
-   | `SUPABASE_SECRET_KEY` | Secret | Supabase secret key (legacy service-role key also works); server only, used to send Admin invitations and the Realtime "changed" pings (FLOW-206) |
-   | `APP_URL` | Secret | This environment's app origin, with no route/query or trailing slash (production: `https://acecrm.cloud`). A secret, because a deploy removes plain dashboard variables that `wrangler.jsonc` doesn't list. In production it also decides which host the app lives at: pages on the other hosts redirect there (FLOW-638, [Custom domain](development.md#custom-domain)) |
+   | `SUPABASE_SECRET_KEY` | Secret | Supabase secret key (legacy service-role key also works); server only, used to send Admin invitations and the Realtime "changed" pings |
+   | `APP_URL` | Secret | This environment's app origin, with no route/query or trailing slash (production: `https://acecrm.cloud`). A secret, because a deploy removes plain dashboard variables that `wrangler.jsonc` doesn't list. In production it also decides which host the app lives at: pages on the other hosts redirect there ([Custom domain](development.md#custom-domain)) |
 
    The production Supabase project is `lfsznrmrzxiohzydetbd`; dev is
    `qlnjdckcrawrcgcoecpl`. Keep the URL, keys and Hyperdrive database from the same
@@ -65,7 +65,7 @@ disabled (FLOW-176).
    the supported Supabase confirmation URL in the template. App access is only
    activated after Google OAuth; an emailed invitation token grants no Flowbase
    access. See [Supabase SMTP](https://supabase.com/docs/guides/auth/auth-smtp).
-   When Supabase can't send (FLOW-687), the Worker logs `invite_delivery_failed`
+   When Supabase can't send, the Worker logs `invite_delivery_failed`
    with the request id and Supabase's status, code and message (no address). A
    mail-server refusal (Supabase 5xx or an SMTP error, such as `535 Invalid
    username` from a wrong SMTP username) answers `INVITE_MAIL_SETTINGS`: the
@@ -81,9 +81,9 @@ disabled (FLOW-176).
    then clear those shell variables. The script uses Drizzle for the data write
    and refuses if a pending/active Admin exists. It creates a pending allowlist
    entry only; sign in with Google to activate it. The script sends no email.
-8. Live updates (FLOW-206, ADR-11, FLOW-644): in Supabase **Realtime → Settings**,
+8. Live updates (ADR-11): in Supabase **Realtime → Settings**,
    turn **Allow public access** off once migration `0142_flow_644_private_realtime`
-   has run on the project (FLOW-659). Flowbase pings the **private** broadcast
+   has run on the project. Flowbase pings the **private** broadcast
    channel `flowbase-changes` after each saved change; the ping carries no record
    data. A browser joins with the signed-in staff member's access token, and the
    policy on `realtime.messages` lets only active staff listen; nobody but the

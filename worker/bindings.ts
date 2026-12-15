@@ -10,42 +10,42 @@ export type Bindings = {
   HYPERDRIVE?: { connectionString: string };
   // "enabled" only in the dev environment; exposes /api/dev/db-check.
   DB_CHECK_ROUTE?: string;
-  // "true" only on the dev site (FLOW-797): the app shows a "Dev site" bar.
+  // "true" only on the dev site: the app shows a "Dev site" bar.
   DEV_SITE?: string;
-  // Ingestion secrets (Worker secrets, FLOW-28). Comma-separate several to rotate.
+  // Ingestion secrets (Worker secrets). Comma-separate several to rotate.
   INGEST_TOKEN_LEADS?: string;
   INGEST_TOKEN_COLLECTOR?: string;
   INGEST_TOKEN_USAGE?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   INGEST_TOKEN_THUMBTACK?: string;
-  // Nightly backup job reports (FLOW-652); only this token opens backup-runs.
+  // Nightly backup job reports; only this token opens backup-runs.
   INGEST_TOKEN_BACKUP?: string;
-  // File storage (FLOW-499, FLOW-505): files live in the STORAGE_BUCKET bucket
+  // File storage: files live in the STORAGE_BUCKET bucket
   // on the project's Supabase Storage S3 endpoint. SUPABASE_S3_ENDPOINT and
   // SUPABASE_S3_REGION are vars per environment; the key pair are Worker
-  // secrets (FLOW-498) used to sign upload/download URLs.
+  // secrets used to sign upload/download URLs.
   STORAGE_BUCKET?: string;
   SUPABASE_S3_ENDPOINT?: string;
   SUPABASE_S3_REGION?: string;
   SUPABASE_S3_ACCESS_KEY_ID?: string;
   SUPABASE_S3_SECRET_ACCESS_KEY?: string;
-  // Notification email (FLOW-43, set up in FLOW-33): the Resend API key (Worker
+  // Notification email: the Resend API key (Worker
   // secret) and the verified sender, e.g. "Flowbase <notifications@…>". Without
   // both, notifications stay in the app and emails are skipped.
   EMAIL_API_KEY?: string;
   EMAIL_FROM?: string;
-  // Per-user Google Calendar sync (FLOW-268): the OAuth client (Worker secrets)
+  // Per-user Google Calendar sync: the OAuth client (Worker secrets)
   // and GOOGLE_TOKEN_KEY, 32 random bytes in base64 that encrypt refresh tokens.
   // Without all three, Calendar shows Google Calendar as not set up.
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_TOKEN_KEY?: string;
-  // Address autofill (FLOW-696, set up in FLOW-697): a Places API (New) key
+  // Address autofill: a Places API (New) key
   // (Worker secret) the Worker uses to proxy /api/places. Without it, address
   // boxes are plain text boxes.
   GOOGLE_MAPS_API_KEY?: string;
-  // Usage figures from Cloudflare (FLOW-305): an account-scoped API token with
+  // Usage figures from Cloudflare: an account-scoped API token with
   // Account Analytics: Read only (Worker secret), the account id, the Worker's
   // script name and the Hyperdrive config id (vars). Without the token and the
   // account id, request and query counts are estimated in the isolate.
@@ -54,17 +54,17 @@ export type Bindings = {
   CF_WORKER_NAME?: string;
   CF_HYPERDRIVE_ID?: string;
   // The file store (withFileStorage, worker/attachments/s3.ts): confirms uploads
-  // arrived and removes abandoned or long-archived files (FLOW-188). Absent when
+  // arrived and removes abandoned or long-archived files. Absent when
   // Supabase Storage isn't configured, and in tests that don't need it.
   FILES?: FileStore;
 };
 
-// Server-side operations on the files bucket (FLOW-499), backed by Supabase
+// Server-side operations on the files bucket, backed by Supabase
 // Storage's S3 endpoint (supabaseFiles in worker/attachments/s3.ts).
 export type FileStore = {
   head: (key: string) => Promise<{ size: number } | null>;
   delete: (keys: string | string[]) => Promise<void>;
-  // Used to copy a layout's images to new keys (FLOW-237). Absent in tests that
+  // Used to copy a layout's images to new keys. Absent in tests that
   // don't exercise copying; without them images are not copied.
   get?: (key: string) => Promise<{
     arrayBuffer: () => Promise<ArrayBuffer>;

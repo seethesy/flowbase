@@ -1,4 +1,4 @@
-/* FLOW-708: Sales › Overview's Needs action list: the record, why it needs
+/* Sales › Overview's Needs action list: the record, why it needs
    action and its event date on one line, wrapping on narrow screens. */
 .sales-needs-action { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sales-needs-action li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }

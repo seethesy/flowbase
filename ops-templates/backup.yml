@@ -1,6 +1,6 @@
-# Nightly Flowbase production backup (FLOW-30, ADR-28, ADR-26): an encrypted
-# database dump in Supabase Storage and off-site in R2 (FLOW-650), a restore
-# check (FLOW-652) and a copy of new and changed uploaded files (FLOW-651).
+# Nightly Flowbase production backup (ADR-28, ADR-26): an encrypted
+# database dump in Supabase Storage and off-site in R2, a restore
+# check and a copy of new and changed uploaded files.
 # TEMPLATE: copy this file to .github/workflows/backup.yml in the private ops
 # repo. It does nothing in the Flowbase repo. Setup and restore steps are in
 # docs/restore.md. Secrets are referenced by name only; their values live in the
@@ -20,7 +20,7 @@ jobs:
   backup:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The restore check's throwaway database (FLOW-652): empty, deleted with the
+    # The restore check's throwaway database: empty, deleted with the
     # job, never production. Postgres 17 matches the Supabase server.
     services:
       restore-check:
@@ -32,7 +32,7 @@ jobs:
         options: >-
           --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      # A full commit SHA, never a tag or branch (FLOW-649): only a reviewed commit
+      # A full commit SHA, never a tag or branch: only a reviewed commit
       # committed here in the private ops repo runs with these secrets. Replace the
       # zeros with the Flowbase main commit you reviewed; steps in Flowbase
       # docs/restore.md → Update the scripts the ops repo runs.

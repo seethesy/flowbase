@@ -10,7 +10,7 @@ import type { Bindings } from "../../../worker/bindings";
 import type { Actor, Role } from "../../../shared/access";
 import { FIELD_AVAILABILITY_AUDIT_ID } from "../../../worker/records/settings/field-availability";
 
-// Settings › Fields (FLOW-387) through the real API and database.
+// Settings › Fields through the real API and database.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -61,7 +61,7 @@ describe("Settings › Fields", () => {
     expect(await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, FIELD_AVAILABILITY_AUDIT_ID))).toHaveLength(1);
   });
 
-  it("AC3: refuses to make a required field unavailable, and unknown fields", async () => {
+  it("refuses to make a required field unavailable, and unknown fields", async () => {
     const required = await admin("PUT", "/api/settings/fields", { event: ["title"], client: [] });
     expect(required.status).toBe(400);
     expect((await required.json()).error.code).toBe("INVALID_FIELDS");
@@ -70,7 +70,7 @@ describe("Settings › Fields", () => {
     expect((await admin("PUT", "/api/settings/fields", { event: [] })).status).toBe(400);
   });
 
-  it("AC5: only an Admin saves", async () => {
+  it("only an Admin saves", async () => {
     for (const role of ["sales_manager", "technical", "staff"] as const)
       expect((await signedInAs(role)("PUT", "/api/settings/fields", { event: ["budget"], client: [] })).status).toBe(403);
     expect(await db.select().from(schema.fieldAvailability)).toHaveLength(0);

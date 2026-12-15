@@ -5,7 +5,7 @@ Staff read what changed in Help › What's new. Every PR that changes something 
 A file holds one entry, or a list of entries when a batch PR delivers several visible changes:
 
 ```json
-{ "kind": "Improved", "text": "The staffing person picker shows who is free that day.", "area": "Staffing", "link": "/staffing/schedule", "keys": ["FLOW-772"] }
+{ "kind": "Improved", "text": "The staffing person picker shows who is free that day.", "area": "Staffing", "link": "/staffing/schedule", "keys": ["FLOW-123"] }
 ```
 
 | Field | Value |

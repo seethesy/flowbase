@@ -21,7 +21,7 @@ export default function HeaderInspector({ layout, title, pageName, nameShown, su
   const state = layout.doc?.pageHeader;
   const change = (values: Partial<NonNullable<typeof state>>) => layout.update((doc) => ({ ...doc, pageHeader: { ...doc.pageHeader, ...values } }));
   return <InspectorPortal kind="header" name="Header" tabs={{
-    // FLOW-731: a page name that repeats the title starts hidden.
+    // A page name that repeats the title starts hidden.
     content: <><Words label="Page name" node={pageName} />
       <InspectorCheck label="Show page name" checked={nameShown} onChange={(pageNameShown) => change({ pageNameShown })} />
       <Words label="Title" node={title} />

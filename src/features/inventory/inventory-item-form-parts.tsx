@@ -4,7 +4,7 @@ import { FormField } from "../../components/shared";
 import { unitLabel, unitSchema } from "../../../shared/units";
 import type { FieldName, ItemFields } from "./inventory-item-input";
 
-// What every section of the inventory item form gets (FLOW-317): the text
+// What every section of the inventory item form gets: the text
 // fields' values and setters. The state itself stays in ItemFormFields.
 export type ItemFieldsProps = {
   fields: ItemFields;

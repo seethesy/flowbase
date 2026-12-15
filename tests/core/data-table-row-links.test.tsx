@@ -7,7 +7,7 @@ import { TestAuth } from "../auth-provider";
 import { DataTable } from "../../src/components/shared";
 import { backStateKey, keyHistoryEntry, useBackState } from "../../src/app/back-state";
 
-// FLOW-614: rows that open their record's page are links.
+// Rows that open their record's page are links.
 type Row = { id: string; name: string; size: number };
 const rows: Row[] = [
   { id: "r1", name: "Alpha", size: 3 },
@@ -36,7 +36,7 @@ function renderTable(selection = false) {
   return router;
 }
 
-describe("DataTable rows with rowHref (FLOW-614)", () => {
+describe("DataTable rows with rowHref", () => {
   let open: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     open = vi.spyOn(window, "open").mockImplementation(() => null);
@@ -69,7 +69,7 @@ describe("DataTable rows with rowHref (FLOW-614)", () => {
   });
 });
 
-describe("useBackState (FLOW-614)", () => {
+describe("useBackState", () => {
   beforeEach(() => sessionStorage.clear());
 
   it("restores a value saved under the same history entry, and starts fresh in another", () => {
@@ -108,9 +108,9 @@ describe("useBackState (FLOW-614)", () => {
   });
 });
 
-// FLOW-852: a column with meta.grow takes the spare width, so the table fits
+// A column with meta.grow takes the spare width, so the table fits
 // its card (table-fit); without one the table is as before.
-describe("DataTable with a growing column (FLOW-852)", () => {
+describe("DataTable with a growing column", () => {
   it("marks the table to fit and the column to grow", () => {
     const grown: ColumnDef<Row, unknown>[] = [{ accessorKey: "name", header: "Name", meta: { grow: true } }, { accessorKey: "size", header: "Size" }];
     const router = createMemoryRouter([{ path: "/", element: <TestAuth><DataTable data={rows} columns={grown} /></TestAuth> }]);

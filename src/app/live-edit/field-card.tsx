@@ -14,15 +14,15 @@ import { usePageLayoutContext } from "./layout-state";
 
 const FieldCardEditor = lazy(() => import("./field-card-editor"));
 
-// Field boxes on a record page (FLOW-255): a card of the record's fields, each a
-// box (label + value) on the card's own grid (FLOW-390), plus free-text boxes.
+// Field boxes on a record page: a card of the record's fields, each a
+// box (label + value) on the card's own grid, plus free-text boxes.
 // With no saved boxes and outside edit mode the card renders the page's own
 // markup (its children) exactly as before. In edit mode an Admin edits the
 // card's grid: hides a box, merges cells and moves boxes; its block's Content
-// tab lists its fields and adds fields and text (FLOW-770). Every box can be hidden or deleted, required fields too
-// (FLOW-431). Edit chrome wording isn't wrapped in <T>.
+// tab lists its fields and adds fields and text. Every box can be hidden or deleted, required fields too.
+// Edit chrome wording isn't wrapped in <T>.
 
-// The code's default boxes (FLOW-390): two equal columns, the fields two to a row.
+// The code's default boxes: two equal columns, the fields two to a row.
 export const defaultFieldBoxes = (fields: string[]): BoxGrid => defaultBoxGrid(fields);
 
 // The field card's boxes as saved or staged in this session, or null for the
@@ -41,10 +41,10 @@ export function useFieldBoxes(pageKey: string, cardKey: string): BoxGrid | null 
 }
 
 // Whether the record's Edit mode shows a field: every field with the code
-// default, else only fields with a box (FLOW-255: Edit matches what's visible).
-// A required field whose box is hidden or deleted has no input either (FLOW-431
-// A1): its value is kept on save, and the New form still asks for it.
-// A field the Admin made unavailable for the record type (FLOW-387) is never
+// default, else only fields with a box (Edit matches what's visible).
+// A required field whose box is hidden or deleted has no input either:
+// its value is kept on save, and the New form still asks for it.
+// A field the Admin made unavailable for the record type is never
 // shown and has no input.
 export function useShownFields(pageKey: string, cardKey: string): (field: string) => boolean {
   const boxes = useFieldBoxes(pageKey, cardKey);

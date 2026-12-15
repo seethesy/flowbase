@@ -14,8 +14,8 @@ import type { EventPayments } from "../../../shared/payments";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { emitPaymentReminders } from "../../../worker/records/sales/payments";
 
-// The event timeline (FLOW-126), payment schedule and log (FLOW-131) and payment
-// reminders and overdue (FLOW-132) through the real API and database.
+// The event timeline, payment schedule and log and payment
+// reminders and overdue through the real API and database.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -34,7 +34,7 @@ const people = {
 const directory: [keyof typeof people, Role, EmploymentType][] = [
   ["admin", "admin", "full_time"],
   ["sam", "salesperson", "full_time"],
-  // A part-time salesperson: assigned to an event, but not FT+ (FLOW-131 AC3).
+  // A part-time salesperson: assigned to an event, but not FT+.
   ["pat", "salesperson", "part_time"],
   ["casey", "staff", "full_time"],
 ];
@@ -75,7 +75,7 @@ const pat = signedInAs("pat");
 const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, event_staff_slots, event_shifts, lead_duplicates, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, users`;
 // The vendors this suite adds. Other tables point at vendors, so they can't be
 // truncated here; the timeline entries that name them are gone after the truncate.
-const partnerNames = ["DJ Nova (FLOW-126)", "Food Co (FLOW-126)"];
+const partnerNames = ["DJ Nova", "Food Co"];
 const dropPartners = () =>
   db.delete(schema.vendors).where(inArray(schema.vendors.name, partnerNames));
 beforeAll(async () => {
@@ -133,8 +133,8 @@ const timelineOf = (event: FlowEvent) =>
 const paymentsOf = (event: FlowEvent, as = sam) =>
   as.send<EventPayments>("GET", `/api/events/${event.id}/payments`);
 
-describe("event timeline (FLOW-126)", () => {
-  it("shows two days in order, each in start order (AC1)", async () => {
+describe("event timeline", () => {
+  it("shows two days in order, each in start order", async () => {
     const event = await newEvent("Fall gala");
     const path = `/api/events/${event.id}/timeline`;
     await sam.send("POST", path, entry("2026-11-14", "21:00", "22:00", "Cake cutting"));
@@ -150,11 +150,11 @@ describe("event timeline (FLOW-126)", () => {
     expect(timeline.days[1].isEventDay).toBe(true);
   });
 
-  it("lets an outside event partner be who without being a user (AC2)", async () => {
+  it("lets an outside event partner be who without being a user", async () => {
     const event = await newEvent("Fall gala");
     const [dj] = await db
       .insert(schema.vendors)
-      .values({ name: "DJ Nova (FLOW-126)", type: "event_partner" })
+      .values({ name: "DJ Nova", type: "event_partner" })
       .returning();
     const saved = await sam.send<EventTimeline>(
       "POST",
@@ -164,11 +164,11 @@ describe("event timeline (FLOW-126)", () => {
       }),
     );
     const music = saved.days.flatMap((d) => d.entries).find((e) => e.activity === "Music");
-    expect(music?.who).toEqual({ type: "vendor", id: dj.id, name: "DJ Nova (FLOW-126)" });
+    expect(music?.who).toEqual({ type: "vendor", id: dj.id, name: "DJ Nova" });
     // Only event partners qualify: a food distributor is refused.
     const [food] = await db
       .insert(schema.vendors)
-      .values({ name: "Food Co (FLOW-126)", type: "food_distributor" })
+      .values({ name: "Food Co", type: "food_distributor" })
       .returning();
     const refused = await sam.call(
       "POST",
@@ -249,8 +249,8 @@ describe("event timeline (FLOW-126)", () => {
   });
 });
 
-describe("payment schedule and log (FLOW-131)", () => {
-  it("shows a $3,500 balance on $5,000 with a $1,500 deposit paid (AC1)", async () => {
+describe("payment schedule and log", () => {
+  it("shows a $3,500 balance on $5,000 with a $1,500 deposit paid", async () => {
     const event = await newEvent("Fall gala");
     const base = `/api/events/${event.id}/payments`;
     await sam.send("POST", `${base}/schedule`, {
@@ -290,7 +290,7 @@ describe("payment schedule and log (FLOW-131)", () => {
     ]));
   });
 
-  it("rejects a full card number in the reference (AC2)", async () => {
+  it("rejects a full card number in the reference", async () => {
     const event = await newEvent("Fall gala");
     const response = await sam.call("POST", `/api/events/${event.id}/payments`, {
       method: "card",
@@ -302,7 +302,7 @@ describe("payment schedule and log (FLOW-131)", () => {
     expect((await paymentsOf(event)).payments).toEqual([]);
   });
 
-  it("hides amounts from part-time users, even the event's own salesperson (AC3)", async () => {
+  it("hides amounts from part-time users, even the event's own salesperson", async () => {
     const event = await newEvent("Fall gala");
     await sam.send("POST", `/api/events/${event.id}/payments/schedule`, {
       kind: "deposit",
@@ -313,7 +313,7 @@ describe("payment schedule and log (FLOW-131)", () => {
       .update(schema.events)
       .set({ assignedSalespersonId: people.pat })
       .where(eq(schema.events.id, event.id));
-    // Part-time Staff (FLOW-249) can't open the event's payments at all.
+    // Part-time Staff can't open the event's payments at all.
     const read = await pat.call("GET", `/api/events/${event.id}/payments`);
     expect([403, 404]).toContain(read.status);
     expect(await read.text()).not.toContain("150000");
@@ -376,10 +376,10 @@ describe("payment schedule and log (FLOW-131)", () => {
   });
 });
 
-describe("payment reminders and overdue (FLOW-132)", () => {
+describe("payment reminders and overdue", () => {
   const today = () => utcToBusinessTime(new Date()).date;
 
-  it("flags a past-due item with no matching payment as overdue (AC2)", async () => {
+  it("flags a past-due item with no matching payment as overdue", async () => {
     const event = await newEvent("Fall gala");
     const base = `/api/events/${event.id}/payments`;
     await sam.send("POST", `${base}/schedule`, {
@@ -399,7 +399,7 @@ describe("payment reminders and overdue (FLOW-132)", () => {
     expect(cleared.overdueCount).toBe(0);
   });
 
-  it("queues one reminder for the salesperson when a payment is due in 3 days (AC1)", async () => {
+  it("queues one reminder for the salesperson when a payment is due in 3 days", async () => {
     const event = await newEvent("Fall gala");
     await sam.send("POST", `/api/events/${event.id}/payments/schedule`, {
       kind: "balance",

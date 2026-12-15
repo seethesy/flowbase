@@ -26,8 +26,8 @@ import "./inventory.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, LabelT } from "../../app/copy";
 
-// Settings › Records › Locations (FLOW-70, FLOW-289 AC4; a card since
-// FLOW-472): where stock lives, and the kitchen's storage areas. Admin adds,
+// Settings › Records › Locations (a card):
+// where stock lives, and the kitchen's storage areas. Admin adds,
 // renames, reorders and archives them; a location that still holds stock can't
 // be archived.
 export function LocationsCard() {
@@ -146,7 +146,7 @@ export function LocationsCard() {
           return (
           <div className="settings-category" key={group}>
             <h3><LabelT id="labels.section-kind" value={group}>{sectionKindLabels[group]}</LabelT></h3>
-            {/* FLOW-598: a long row scrolls inside the card, never past its edge. */}
+            {/* a long row scrolls inside the card, never past its edge. */}
             <div className="table-scroll">
             <table className="stock-table">
               <tbody>

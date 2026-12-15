@@ -1,6 +1,6 @@
 import { allRoleKeys, roles, type Role } from "./access";
 
-// Which roles see each sidebar heading and tab (FLOW-284). Each role has a list
+// Which roles see each sidebar heading and tab. Each role has a list
 // of hidden nav keys. A heading's key is its copyId ("sales"), and a tab's key is
 // "<heading copyId>.<tab copyId>" ("sales.venues"). Keys come from copyIds, which
 // never change (src/app/navigation.ts), so renaming a tab in live edit keeps the
@@ -11,15 +11,15 @@ import { allRoleKeys, roles, type Role } from "./access";
 
 export const navTabKey = (groupId: string, tabId: string) => `${groupId}.${tabId}`;
 
-// FLOW-752: Marketing tabs that hold only notes (FLOW-341). Migration 0165
+// Marketing tabs that hold only notes. Migration 0165
 // added them to every role's list, so they start hidden; an Admin shows them
-// in Settings › Navigation. FLOW-779 (migration 0173) took Movies and Other
+// in Settings › Navigation. Migration 0173 took Movies and Other
 // Events off every list: they are the Events tab, which starts visible.
-// FLOW-780: saving the first Socials link shows Socials for every role.
+// Saving the first Socials link shows Socials for every role.
 export const marketingTabsHiddenByDefault = ["socials", "seo", "website"]
   .map((tab) => navTabKey("marketing", tab));
 
-// One list per stored role key: the built-in roles and any custom role (FLOW-393).
+// One list per stored role key: the built-in roles and any custom role.
 export type NavHidden = Record<Role, string[]> & Record<string, string[]>;
 
 const navRoleKeys = () => [...new Set<string>([...roles, ...allRoleKeys()])];
@@ -43,7 +43,7 @@ export const normalizeNavHidden = (hidden: Partial<Record<string, readonly unkno
 // loads, and also outside the app, in unit tests.
 let current: NavHidden = emptyNavHidden();
 export const navHidden = (): NavHidden => current;
-// FLOW-671: screens that show the setting (the sidebar, Settings › Navigation)
+// Screens that show the setting (the sidebar, Settings › Navigation)
 // hear when it changes, wherever the change came from.
 const hiddenListeners = new Set<() => void>();
 export function onNavHiddenChanged(listener: () => void) {
@@ -58,14 +58,14 @@ export function setNavHidden(next: NavHidden) {
 }
 
 // The setting with one heading or tab key renamed (`to`) or taken off every
-// role's list (`to` null): a deleted or renamed custom tab (FLOW-672).
+// role's list (`to` null): a deleted or renamed custom tab.
 export function navHiddenWithKey(hidden: NavHidden, from: string, to: string | null): NavHidden {
   return normalizeNavHidden(
     Object.fromEntries(Object.entries(hidden).map(([role, keys]) => [role, keys.flatMap((key) => (key !== from ? [key] : to ? [to] : []))])),
   );
 }
 
-// Live edit shows every heading and tab, hidden ones dimmed (FLOW-406): set
+// Live edit shows every heading and tab, hidden ones dimmed: set
 // while an Admin edits the screen.
 let showingAll = false;
 export const navShowingAll = () => showingAll;
@@ -74,7 +74,7 @@ export function setNavShowingAll(on: boolean) {
 }
 
 // Whether a role's setting hides a heading, or a tab under it. An Admin's own
-// setting hides it in their normal view only (FLOW-406); live edit shows it.
+// setting hides it in their normal view only; live edit shows it.
 export function navHides(hidden: NavHidden, role: string, groupId: string, tabId?: string) {
   if (role === "admin" && showingAll) return false;
   return navHiddenBy(hidden, role, groupId, tabId);

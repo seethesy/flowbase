@@ -73,7 +73,7 @@ const sectionRow = (
   totalQuantity: 0,
   archivedAt: null,
 });
-// The locations and kitchen storage migration 0077 seeds (FLOW-289).
+// The locations and kitchen storage migration 0077 seeds.
 export const defaultSections = [
   sectionRow(1, "Warehouse", "location"),
   sectionRow(2, "Jamie's - Garage", "location"),

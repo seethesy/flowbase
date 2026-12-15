@@ -27,9 +27,9 @@ import { advanceEventStatus, findVisibleEvent, lockVisibleEvent } from "./events
 import { recordMovement } from "../inventory/inventory-ledger";
 import { listRentalRequests } from "../inventory/rental-requests";
 
-// Post-event closeout and returns (FLOW-157).
+// Post-event closeout and returns.
 //
-// Technical decision (A2): pull-list status changes don't create stock movements,
+// Technical decision: pull-list status changes don't create stock movements,
 // so stock was never taken out when an item was pulled. Closeout reconciles the
 // ledger for what came back: for each stocked item it records a `pull` of the
 // quantity that returned, then the `return` of it (net zero, the visible
@@ -98,7 +98,7 @@ export async function getCloseout(db: DbLike, actor: Actor, eventId: string): Pr
       status: request.status,
       notes: notes.get(request.vendorId) ?? "",
     })),
-    // FLOW-692: any Closed event can be closed out, at any time.
+    // Any Closed event can be closed out, at any time.
     canClose: can(actor, "events.write") && !closeout && event.status === "closed",
   };
 }

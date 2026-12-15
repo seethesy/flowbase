@@ -4,9 +4,9 @@ import type { EventMountArg } from "@fullcalendar/core";
 import { entryTooltip } from "./calendar-entries";
 
 // Hovering or tabbing to a calendar entry shows its full name and time
-// (FLOW-437) in a styled tooltip above the page, so a cell's overflow never
+// in a styled tooltip above the page, so a cell's overflow never
 // clips it. Every layer's entries and those in the "+N more" popover get it.
-// A touch shows none: a tap opens the side panel as before (FLOW-409).
+// A touch shows none: a tap opens the side panel as before.
 
 const SHOW_DELAY = 150;
 const TOOLTIP_ID = "calendar-entry-tooltip";

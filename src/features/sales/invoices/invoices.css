@@ -1,5 +1,5 @@
 .invoice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-/* FLOW-707: the row's buttons on one line, and the Actions column pinned to
+/* The row's buttons on one line, and the Actions column pinned to
    the table's right edge so Send and Mark paid are never cut off. */
 .invoice-actions { flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
 .invoices-table td:has(> .invoice-actions), .invoices-table thead th:last-child {
@@ -7,13 +7,13 @@
   box-shadow: -1px 0 0 var(--border);
 }
 .invoice-send-notice { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
-/* FLOW-610: the Invoice page's cards. */
+/* The Invoice page's cards. */
 .invoice-lines td, .invoice-adjustments td { vertical-align: middle; }
 .invoice-lines input, .invoice-adjustments input { width: 100%; min-width: 0; }
 .invoice-lines td.numeric input, .invoice-adjustments td.numeric input { max-width: 120px; text-align: right; }
 .invoice-line-description { white-space: pre-wrap; }
 .invoice-lines tfoot th, .invoice-adjustments tfoot th, .invoice-payments tfoot th { text-align: left; }
-/* FLOW-833: in the page's Edit, the PDF note under Line items and Payment
+/* In the page's Edit, the PDF note under Line items and Payment
    instructions as wide as its card. */
 .invoice-pdf-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
 .invoice-payment-input { width: 100%; }

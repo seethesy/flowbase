@@ -30,7 +30,7 @@ const heldSkillNames = (userId: string) => browserDb(async (db) =>
     .where(and(eq(s.staffSkills.userId, userId), isNull(s.staffSkills.archivedAt)))).map((row) => row.name));
 const escaped = (name: string) => new RegExp(name.replace(/[()]/g, "\\$&"));
 
-test("AC1: Edit makes the five cards editable at once; one Save changes saves a new skill and a changed address", async ({ page }) => {
+test("Edit makes the five cards editable at once; one Save changes saves a new skill and a changed address", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/staff/${staffUser.id}`);
   await expect(page.getByRole("heading", { name: escaped(staffUser.name), level: 1 })).toBeVisible();
@@ -85,7 +85,7 @@ test("Save changes names the first field that stops it and keeps every typed val
   await expect.poll(async () => (await userRow(staffUser.id)).notes).toBe("Kept as typed");
 });
 
-databaseTest("AC2: a person on their own page edits only their phone, secondary email and work texts", async ({ page }) => {
+databaseTest("a person on their own page edits only their phone, secondary email and work texts", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await mockBrowserAuth(page, { userId: kitchenStaff.id });
   await page.goto(`/#/staff/${kitchenStaff.id}`);
@@ -118,7 +118,7 @@ databaseTest("AC2: a person on their own page edits only their phone, secondary 
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
-databaseTest("AC3: a role without Staff directory write sees no Edit on someone else's page", async ({ browser }) => {
+databaseTest("a role without Staff directory write sees no Edit on someone else's page", async ({ browser }) => {
   for (const viewer of [salesManager, partTime]) {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -132,7 +132,7 @@ databaseTest("AC3: a role without Staff directory write sees no Edit on someone 
   }
 });
 
-test("AC6: with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
+test("with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
   await page.goto(`/#/staff/${staffUser.id}`);
   await editRecord(page, pageKey);
   const notes = block(page, "staff-notes").getByRole("textbox", { name: "Notes", exact: true });

@@ -5,12 +5,12 @@ import { seedLeads } from "../database";
 import { startEditing, saveAndExit, tableSettings } from "../live-edit";
 import { choose } from "../dropdown";
 
-// FLOW-273 against the real Worker and database: Leads columns (add Guests, hide
+// Against the real Worker and database: Leads columns (add Guests, hide
 // and reorder, drag a width), and a field added to the lead page's boxes showing
 // up as an input in Edit mode.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 
-test("adds Guests, hides Source and resizes a column on Leads, for everyone (FLOW-254 AC1, AC2)", async ({ page, browser }) => {
+test("adds Guests, hides Source and resizes a column on Leads, for everyone", async ({ page, browser }) => {
   await seedLeads([lead({ name: "Maya Ortiz", source: "Bark", guestCount: 80, assignedSalespersonId: salesperson.id })]);
   await page.goto("/#/leads");
   await expect(page.getByRole("columnheader", { name: "Source" })).toBeVisible();
@@ -26,7 +26,7 @@ test("adds Guests, hides Source and resizes a column on Leads, for everyone (FLO
   await expect(page.getByRole("columnheader", { name: "Source" })).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Guests" })).toBeVisible();
 
-  // Column width: focus the handle and press the arrow keys (FLOW-273).
+  // Column width: focus the handle and press the arrow keys.
   const handle = page.getByRole("separator", { name: "Resize Guests" });
   await handle.focus();
   for (let i = 0; i < 5; i += 1) await handle.press("ArrowRight");
@@ -46,11 +46,11 @@ test("adds Guests, hides Source and resizes a column on Leads, for everyone (FLO
   await context.close();
 });
 
-// The lead page and its field-box layout (FLOW-255 AC1 on leads.detail) were
-// retired by FLOW-386: a lead opens the Event page, whose lead cards edit the
+// The lead page and its field-box layout (on leads.detail) were
+// retired by a lead opens the Event page, whose lead cards edit the
 // lead fields (tests/e2e/leads/leads.spec.ts).
 
-test("FLOW-481 AC2: the Leads inbox's Rows per page default comes from its table inspector", async ({ page, browser }) => {
+test("the Leads inbox's Rows per page default comes from its table inspector", async ({ page, browser }) => {
   await seedLeads(Array.from({ length: 12 }, (_, index) => lead({ name: `Inbox lead ${String(index + 1).padStart(2, "0")}`, assignedSalespersonId: salesperson.id })));
   await page.goto("/#/leads");
   const rows = (where: typeof page) => where.locator("tbody tr.lead-row");

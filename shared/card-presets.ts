@@ -2,7 +2,7 @@ import type { BlockStyle } from "./layout";
 import type { OrganizerKind } from "./organizers";
 export { readableText } from "./contrast";
 
-// An organizer's look (FLOW-547): four presets, each drawn in the organizer's
+// An organizer's look: four presets, each drawn in the organizer's
 // accent color (default brand green), so one preset covers every color.
 // - Soft (the default): white, hairline border, soft shadow, 10 px corners.
 // - Outline: white, 1.5 px border in the accent color, no shadow.
@@ -15,7 +15,7 @@ export const cardPresetNames: Record<CardPreset, string> = { soft: "Soft", outli
 export const DEFAULT_ACCENT = "#327459";
 
 // Options a preset keeps: its accent, and what other tabs set (spacing in the
-// Layout tab, FLOW-534; a text's own look, FLOW-525).
+// Layout tab; a text's own look).
 const keptKeys = ["accent", "padding", "paddingPx", "margin", "font"] as const satisfies readonly (keyof BlockStyle)[];
 const kept = new Set<string>(["preset", ...keptKeys]);
 
@@ -26,7 +26,7 @@ export function presetStyle(preset: CardPreset, from: BlockStyle | undefined): B
   return next;
 }
 
-// Saved looks from before FLOW-547 (they still render as they did).
+// Older saved looks (they still render as they did).
 // Standard was { border: "#d6ddd8", radius: "large", padding: "normal" }; its
 // padding is spacing, which presets keep.
 const legacyStandard: BlockStyle = { border: "#d6ddd8", radius: "large" };
@@ -43,7 +43,7 @@ export function presetOf(style: BlockStyle | undefined): CardPreset | "custom" {
   return same(rest, legacyStandard) ? "soft" : "custom";
 }
 
-// FLOW-584: each organizer kind (FLOW-580, shared/organizers.ts) draws the
+// Each organizer kind (shared/organizers.ts) draws the
 // four presets in its own way, because each has different parts; the presets
 // keep their names everywhere.
 
@@ -79,7 +79,7 @@ export function presetLook(kind: OrganizerKind, preset: CardPreset): PresetLook 
   };
 }
 
-// A button's size (FLOW-547): heights 28 / 34 / 40 px.
+// A button's size: heights 28 / 34 / 40 px.
 export const buttonSizePx = {
   small: { height: 28, padX: 10, font: 12 },
   normal: { height: 34, padX: 14, font: 13 },

@@ -8,7 +8,7 @@ import type { Bindings } from "../../worker/bindings";
 import { CHANGED_AREAS_HEADER, CHANGED_EVENT, CHANGES_CHANNEL, CLIENT_HEADER, type ChangeArea } from "../../shared/realtime";
 import { MESSAGE_EVENT, messagesTopic } from "../../shared/messages";
 
-// FLOW-206 (ADR-11): a committed write sends one data-free "changed" ping;
+// A committed write sends one data-free "changed" ping;
 // reads, failed and rolled-back writes send none.
 const env = {
   ASSETS: { fetch },
@@ -29,7 +29,7 @@ it("broadcasts a ping that carries no record fields", async () => {
   expect(message.topic).toBe(CHANGES_CHANNEL);
   expect(message.event).toBe(CHANGED_EVENT);
   expect(Object.keys(message.payload)).toEqual(["at"]);
-  // FLOW-644: a private channel, so only signed-in staff hear it.
+  // A private channel, so only signed-in staff hear it.
   expect(message.private).toBe(true);
 });
 
@@ -63,7 +63,7 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
     throw new Error("Transaction rolled back");
   });
   app.post("/api/demo/things", (c) => c.json({ ok: true }));
-  // FLOW-304: area-declaring writes, no-op writes and writes that ping nothing.
+  // area-declaring writes, no-op writes and writes that ping nothing.
   app.put("/api/leads/:id", (c) => c.json({ ok: true }));
   app.post("/api/events/:id", (c) => {
     touches(c, "kitchen");
@@ -140,7 +140,7 @@ it("is wired into the app: a refused write sends no ping", async () => {
   expect(publish).not.toHaveBeenCalled();
 });
 
-// FLOW-304: a ping names only the areas the write changed (never record data),
+// A ping names only the areas the write changed (never record data),
 // and writes that change nothing shared send none.
 it("puts only area names in the ping", async () => {
   const send = vi.fn(async () => new Response(null, { status: 202 }));
@@ -169,7 +169,7 @@ it("pings the areas a write declares and answers them in a header", async () => 
   expect(other.headers.get(CHANGED_AREAS_HEADER)).toBeNull();
 });
 
-it("sends no ping for tracker sessions, previews and no-op writes (AC2)", async () => {
+it("sends no ping for tracker sessions, previews and no-op writes", async () => {
   const publish = vi.fn(async () => {});
   const app = testApp(publish);
   for (const path of [
@@ -190,7 +190,7 @@ it("sends no ping for tracker sessions, previews and no-op writes (AC2)", async 
   expect(publish).toHaveBeenCalledTimes(1);
 });
 
-it("covers role, status and permission changes with the areas sessions re-check (AC3)", () => {
+it("covers role, status and permission changes with the areas sessions re-check", () => {
   expect(routeAreas("/api/admin/users/36000000-0000-4000-8000-000000000003")).toContain("users");
   expect(routeAreas("/api/permissions")).toContain("settings");
   expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003")).toEqual(["leads"]);
@@ -200,7 +200,7 @@ it("covers role, status and permission changes with the areas sessions re-check 
   expect(routeAreas("/api/imports/events")).toBeNull();
 });
 
-// FLOW-669: the ping names the tab that saved (a random id it sends), so that tab
+// The ping names the tab that saved (a random id it sends), so that tab
 // skips refetching its own change; anything else in the header is dropped.
 it("hands on the saving tab's id, and only a well-formed one", async () => {
   const publish = vi.fn(async () => {});
@@ -217,7 +217,7 @@ it("hands on the saving tab's id, and only a well-formed one", async () => {
   expect(Object.keys(payload).sort()).toEqual(["areas", "at", "origin"]);
 });
 
-// FLOW-670: a pull line's check or details ping only the screens that show pull
+// A pull line's check or details ping only the screens that show pull
 // lines, not tasks, inventory and production.
 it("pings a pull line's check and edit with the pull list area only", () => {
   const event = "/api/events/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e2f";
@@ -228,7 +228,7 @@ it("pings a pull line's check and edit with the pull list area only", () => {
   expect(routeAreas(`${event}/pull-list/lines/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e20/archive`)).toEqual(expect.arrayContaining(["inventory"]));
 });
 
-// FLOW-802: a message write pings each member of the conversation on a private
+// A message write pings each member of the conversation on a private
 // topic of their own, with the conversation id and nothing else; the shared
 // changes ping stays out of /api/messages.
 it("pings each member's own topic with the conversation id only", async () => {

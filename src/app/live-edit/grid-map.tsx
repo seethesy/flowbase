@@ -44,15 +44,15 @@ import { useEditor, type GridHandle } from "./editor-context";
 import { cellCrumb, contentHeight, pct, rowActions, rowElement } from "./grid-canvas";
 import { Choice } from "./inspector-controls";
 
-// FLOW-589: the Grid tab, for the page's grid in the editor panel and for an
+// The Grid tab, for the page's grid in the editor panel and for an
 // organizer's inner grid in its inspector. One actions section on top (add a
-// row, merge and split cells, merge down (FLOW-590), stack, the active row's
+// row, merge and split cells, merge down, stack, the active row's
 // height and column widths and its quick actions, and an organizer's gap) and
 // a layout map below: the grid drawn small, row by row, each cell showing its
 // element's title. In the map a click selects an element on the page (and a
 // selection on the page shows in the map), Shift-click adds one, and dragging
-// one onto a cell, or between rows, moves it by the page's drop rules
-// (FLOW-591), one undo step each. The active row is the selection's (or the
+// one onto a cell, or between rows, moves it by the page's drop rules,
+// one undo step each. The active row is the selection's (or the
 // picked cell's), else the row last clicked in the map. Edit chrome: its
 // wording isn't wrapped in <T>.
 
@@ -63,8 +63,8 @@ const MAP_GAP = 8;
 const mapRowPx = (line: GridLine) => Math.max(MAP_ROW_MIN, Math.round(line.height * MAP_SCALE));
 const gapNames: Record<BoxGap, string> = { compact: "Compact", fit: "Fit", spacious: "Spacious" };
 
-// `heading`: what the panel is the grid of, in words ("Inside this card",
-// FLOW-763); else the grid's own label.
+// `heading`: what the panel is the grid of, in words ("Inside this card");
+// else the grid's own label.
 export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandle; gap?: { value: BoxGap; onChange: (gap: BoxGap) => void }; prefs?: boolean; heading?: string }) {
   const editor = useEditor();
   // The row last clicked in the map, and the cell held then: a row clicked
@@ -132,7 +132,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
             ) : null}
           </div>
         </div>
-        {/* FLOW-763: the two actions named in jargon, each in one line. */}
+        {/* the two actions named in jargon, each in one line. */}
         <p className="muted layout-inspector-hint editor-grid-hint">Merge down: the picked cell takes in the cell below it.</p>
         {row && (
           <div className="editor-grid-active" role="group" aria-label={`Row ${y + 1}`}>
@@ -158,9 +158,9 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
               </Button>
             </div>
             <p className="muted layout-inspector-hint editor-grid-hint">Split a cell: one cell of this row becomes two, one above the other.</p>
-            {/* FLOW-528: the canvas bar's quick actions, for this row (Merge down is under Picked cells). */}
+            {/* the canvas bar's quick actions, for this row (Merge down is under Picked cells). */}
             <div className="editor-grid-row-quick" role="group" aria-label={`Row ${y + 1} quick actions`}>
-              {/* FLOW-763: + Column is the row's own button above, once. */}
+              {/* + Column is the row's own button above, once. */}
               {rowActions(doc, y, grid.names, () => contentHeight(rowElement(grid.key, y))).filter((action) => action.label !== "+ Column").map((action) => (
                 <Button key={action.label} variant="ghost" disabled={Boolean(action.disabled)} title={action.disabled} onClick={() => run(action.run())}>
                   {action.label}
@@ -184,7 +184,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
 // A row's (or a stack row's) height and columns, exactly; + Column.
 function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: LineRef; line: GridLine; title: string }) {
   const name = refAt.sub !== undefined ? `Stack row ${refAt.sub + 1} in row ${refAt.y + 1}` : `Row ${refAt.y + 1}`;
-  // A column is a % (basis points); a row's height is px (FLOW-528).
+  // A column is a % (basis points); a row's height is px.
   const apply = (value: string, current: number, change: (value: number) => void, px: boolean) => {
     const number = Number(value.replace(/%|px/gi, "").trim());
     if (!value.trim() || !Number.isFinite(number)) return;

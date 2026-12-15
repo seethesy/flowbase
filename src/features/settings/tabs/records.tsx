@@ -23,9 +23,9 @@ import { settingsCardLink } from "../../../../shared/settings-tabs";
 import { PositionSkillsPicker, SkillsSettings } from "../skills-settings";
 import "../event-records-settings.css";
 
-// Settings › Records split into four tabs (FLOW-626): Lists, Events,
+// Settings › Records split into four tabs: Lists, Events,
 // Inventory and Imports, each its own page layout. The cards are those of the
-// Records tab (FLOW-472, FLOW-483, FLOW-484) with the same permissions;
+// Records tab with the same permissions;
 // shared/settings-tabs.ts lists which card each tab holds.
 const inventoryColumns: CodeColumns = {
   columns: [["categories", "locations"], ["ratio-defaults", "pull-list-buffer"]],
@@ -89,7 +89,7 @@ function PullListBufferCard() {
 function ListSettings() {
   const newValuePlaceholder = useCopy("settings.list-settings.new-value.placeholder", "New value");
   const settings = useBusinessSettings();
-  // FLOW-805: Skills is a choice of its own, with categories.
+  // Skills is a choice of its own, with categories.
   const [key, setKey] = useState<ListKey | "skills">("staff_position");
   const [label, setLabel] = useState("");
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
@@ -236,7 +236,7 @@ function ListSettings() {
           <ul className="settings-list">
             {archived.map((value) => (
               <li key={value.id}>
-                {/* FLOW-530: Restore is one item on every archived row. */}
+                {/* Restore is one item on every archived row. */}
                 <LayoutRow rowKey="lists.archived-row">
                 <span>{value.label}</span>
                 <Button

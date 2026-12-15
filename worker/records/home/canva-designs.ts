@@ -7,7 +7,7 @@ import { canvaDesigns, events } from "../../db/schema";
 import { notFound } from "../../hono";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 
-// Canva designs (FLOW-781): saved Canva links shown as preview tiles on a
+// Canva designs: saved Canva links shown as preview tiles on a
 // Marketing tab, and on the page of the event they are tagged with. Read with
 // marketing.read, changed with marketing.write (the routes check).
 
@@ -22,7 +22,7 @@ const snapshot = (row: Row) => ({
   preview: row.preview ? "picture" : null,
 });
 
-// A tab's designs, one event's, or every design (FLOW-853: Marketing ›
+// A tab's designs, one event's, or every design (Marketing ›
 // Overview's one Canva designs card, with a chip per tab). The Events tab also
 // lists every design tagged with an event. An event the viewer can't open
 // keeps its design but not its name.

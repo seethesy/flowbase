@@ -39,7 +39,7 @@ const EventOperationsPage = lazy(() => import("../features/events/event-operatio
 const EventBeoEditorPage = lazy(() =>
   import("../features/beo/event-beo").then((module) => ({ default: module.EventBeoEditorPage })),
 );
-// FLOW-612: the BEO's page, in the Proposal page's layout.
+// The BEO's page, in the Proposal page's layout.
 const BeoPage = lazy(() =>
   import("../features/beo/beo-page").then((module) => ({ default: module.BeoPage })),
 );
@@ -95,10 +95,10 @@ const DocumentsPage = lazy(() => import("../features/documents/documents")
   .then((module) => ({ default: module.DocumentsPage })));
 const TemplatesPage = lazy(() => import("../features/documents/documents")
   .then((module) => ({ default: module.TemplatesPage })));
-// FLOW-448: one document's full page.
+// One document's full page.
 const DocumentPage = lazy(() => import("../features/documents/document-page")
   .then((module) => ({ default: module.DocumentPage })));
-// Photo galleries (FLOW-271, FLOW-298).
+// Photo galleries.
 const ContentLibraryPage = lazy(() => import("../features/home/content-library").then((module) => ({ default: module.ContentLibraryPage })));
 const KitchenPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.KitchenPhotosPage })));
 const InventoryPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.InventoryPhotosPage })));
@@ -150,11 +150,11 @@ import { useAuth } from "./auth";
 const NotificationSettings = lazy(() =>
   import("../features/home/notifications").then((module) => ({ default: module.NotificationSettings })),
 );
-// FullCalendar lives in this chunk only (FLOW-63).
+// FullCalendar lives in this chunk only.
 const CalendarPage = lazy(() =>
   import("../features/events/calendar").then((module) => ({ default: module.CalendarPage })),
 );
-// FLOW-521 A1: the BEOs tab on Events and on Documents.
+// The BEOs tab on Events and on Documents.
 const BeoLibrary = lazy(() => import("../features/beo/beo-library").then((module) => ({ default: module.BeoLibrary })));
 const BeoListPage = lazy(() =>
   import("../features/beo/beo-list").then((module) => ({ default: module.BeoListPage })),
@@ -179,17 +179,17 @@ const SopDetail = lazy(() => import("../features/tasks/sops").then((module) => (
 const VendorList = lazy(() => import("../features/inventory/vendors").then((module) => ({ default: module.VendorList })));
 const VendorDetail = lazy(() => import("../features/inventory/vendors").then((module) => ({ default: module.VendorDetail })));
 const HelpPage = lazy(() => import("../features/home/help").then((module) => ({ default: module.HelpPage })));
-// FLOW-801: a help guide's page, Manage guides and the guide editor.
+// A help guide's page, Manage guides and the guide editor.
 const GuidePage = lazy(() => import("../features/help/guides").then((module) => ({ default: module.GuidePage })));
 const ManageGuidesPage = lazy(() => import("../features/help/guides").then((module) => ({ default: module.ManageGuidesPage })));
 const GuideEditorPage = lazy(() => import("../features/help/guides").then((module) => ({ default: module.GuideEditorPage })));
 const ChangelogPage = lazy(() => import("../features/home/whats-new").then((module) => ({ default: module.ChangelogPage })));
 const MessagesPage = lazy(() => import("../features/home/messages").then((module) => ({ default: module.MessagesPage })));
 const NotFoundPage = lazy(() => import("../features/home/help").then((module) => ({ default: module.NotFoundPage })));
-// An Admin's own tab (FLOW-405): a blank grid page they fill with cards, notes
-// and tables in live edit, like an Overview page (FLOW-295). Its layout is
+// An Admin's own tab: a blank grid page they fill with cards, notes
+// and tables in live edit, like an Overview page. Its layout is
 // saved under custom.<heading>.<tab>. A tab that doesn't exist (or no longer
-// does) shows Page not found (FLOW-710).
+// does) shows Page not found.
 function CustomTabPage() {
   useNavigationVersion();
   const { group = "", tab = "" } = useParams();
@@ -220,23 +220,23 @@ function Profile() {
 }
 // OAuth restores the hash before this is called. Reuse the instance across
 // StrictMode renders so only one browser-history listener is installed. The
-// first entry gets its own key first, for Back's restored lists (FLOW-614).
+// first entry gets its own key first, for Back's restored lists.
 let router: ReturnType<typeof createHashRouter> | undefined;
 export const getRouter = () =>
   (router ??= (keyHistoryEntry(), createHashRouter([
     // Printable documents render without the app shell.
     { path: "/print/sample", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><PrintSample /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/recipes/client", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><ClientRecipePrint /></Suspense>, errorElement: <RouteError /> },
-    // Saved BEOs, read with no signal (FLOW-150): outside the app shell too.
+    // Saved BEOs, read with no signal: outside the app shell too.
     { path: "/offline", element: <Suspense fallback={<LoadingIndicator />}><OfflineBeoList /></Suspense>, errorElement: <RouteError /> },
     { path: "/offline/events/:id", element: <Suspense fallback={<LoadingIndicator />}><OfflineBeoPage /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/events/:id/beo", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><BeoPrint /></Suspense>, errorElement: <RouteError /> },
-    // FLOW-621: a kitchen menu page's Print preview.
+    // A kitchen menu page's Print preview.
     { path: "/print/kitchen/events/:id", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><KitchenEventMenuPrint /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/recipes/:id", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><KitchenRecipePrint /></Suspense>, errorElement: <RouteError /> },
     {
       element: <AppShell />,
-      // A screen that fails to load, e.g. a chunk removed by a deploy (FLOW-325).
+      // A screen that fails to load, e.g. a chunk removed by a deploy.
       errorElement: <RouteError />,
       children: [
         { path: "/", element: <Dashboard /> },
@@ -247,24 +247,24 @@ export const getRouter = () =>
         { path: "/leads/:id", element: <LeadRedirect /> },
         { path: "/clients/:id", element: <ClientDetail /> },
         { path: "/proposals", element: <ProposalLibrary /> },
-        // FLOW-401: edit the proposal's current .docx and save it as a new version.
+        // Edit the proposal's current .docx and save it as a new version.
         { path: "/proposals/:id/edit", element: <ProposalEditorPage /> },
-        // FLOW-419: every proposal opens its own page.
+        // Every proposal opens its own page.
         { path: "/proposals/:id", element: <ProposalPage /> },
-        // The headings' Overview tabs (FLOW-295).
+        // The headings' Overview tabs.
         { path: "/sales/overview", element: <SalesOverview /> },
-        // FLOW-708: the pipeline table, moved off Sales › Overview.
+        // The pipeline table, moved off Sales › Overview.
         { path: "/sales/pipeline", element: <SalesPipeline /> },
         { path: "/marketing/overview", element: <MarketingOverview /> },
-        // Marketing's working areas (FLOW-341, FLOW-779).
+        // Marketing's working areas.
         { path: "/marketing/socials", element: <MarketingSocials /> },
         { path: "/marketing/influencers", element: <MarketingInfluencers /> },
-        // FLOW-782: an influencer's page.
+        // An influencer's page.
         { path: "/marketing/influencers/:id", element: <InfluencerPage /> },
         { path: "/marketing/partners", element: <MarketingPartners /> },
         { path: "/marketing/events", element: <MarketingEvents /> },
         { path: "/marketing/orders", element: <MarketingOrders /> },
-        // FLOW-779: Movies and Other Events are one Events tab.
+        // Movies and Other Events are one Events tab.
         { path: "/marketing/movies", element: <Navigate replace to="/marketing/events" /> },
         { path: "/marketing/other-events", element: <Navigate replace to="/marketing/events" /> },
         { path: "/marketing/seo", element: <MarketingSeo /> },
@@ -279,12 +279,12 @@ export const getRouter = () =>
         { path: "/sales/pricing", element: <PricingPage /> },
         { path: "/sales/time-tracking", element: <SalesTimeTrackingPage /> },
         { path: "/inventory", element: <InventoryList /> },
-        // FLOW-292: ordering is Inventory › Order.
+        // Ordering is Inventory › Order.
         { path: "/inventory/order", element: <OrderTab /> },
         { path: "/inventory/orders/:id", element: <OrderListDetail /> },
-        // FLOW-724: Approvals is a tab of Inventory › Order.
+        // Approvals is a tab of Inventory › Order.
         { path: "/inventory/order/approvals", element: <ApprovalQueue /> },
-        // FLOW-291: Ingredients live only under Kitchen.
+        // Ingredients live only under Kitchen.
         { path: "/kitchen/ingredients", element: <IngredientList /> },
         { path: "/inventory/bar", element: <BarList /> },
         { path: "/inventory/counts/:id", element: <CountMode /> },
@@ -295,7 +295,7 @@ export const getRouter = () =>
         { path: "/kitchen/menus", element: <MenusPage /> },
         { path: "/recipes/client", element: <ClientRecipeBook /> },
         { path: "/recipes/:id", element: <RecipeDetail /> },
-        // Events › Overview (FLOW-294): the calendar with its events table.
+        // Events › Overview: the calendar with its events table.
         { path: "/events/overview", element: <CalendarPage /> },
         { path: "/events/:id", element: <EventDetail /> },
         { path: "/events/:id/operations", element: <EventOperationsPage /> },
@@ -309,16 +309,16 @@ export const getRouter = () =>
         { path: "/vendors/:id", element: <VendorDetail /> },
         { path: "/staff", element: <StaffDirectory /> },
         { path: "/staff/:id", element: <StaffDetail /> },
-        // My shifts, All shifts (FLOW-410) and the pinned Notes card (FLOW-355).
+        // My shifts, All shifts and the pinned Notes card.
         { path: "/staffing/schedule", element: <StaffingSchedulePage /> },
-        // Notes tabs and a notes doc's page (FLOW-355/356).
+        // Notes tabs and a notes doc's page.
         { path: "/staffing/notes", element: <NotesListPage heading="staffing" /> },
         { path: "/marketing/notes", element: <NotesListPage heading="marketing" /> },
         { path: "/documents/notes", element: <NotesListPage heading="documents" /> },
         { path: "/notes/:id", element: <NoteDocPage /> },
-        // Payroll (FLOW-270): Admin and Technical; the API refuses everyone else.
+        // Payroll: Admin and Technical; the API refuses everyone else.
         { path: "/staffing/payroll", element: <PayrollPage /> },
-        // FLOW-789: the content library is Marketing › Content.
+        // The content library is Marketing › Content.
         { path: "/marketing", element: <ContentLibraryPage /> },
         { path: "/kitchen/photos", element: <KitchenPhotosPage /> },
         { path: "/inventory/photos", element: <InventoryPhotosPage /> },
@@ -333,29 +333,29 @@ export const getRouter = () =>
         { path: "/tasks/:id", element: <TaskDetail /> },
         { path: "/sops", element: <SopLibrary /> },
         { path: "/sops/:id", element: <SopDetail /> },
-        // Imports are on Settings (FLOW-290/291); their list is the Imports
-        // tab's card (FLOW-626).
+        // Imports are on Settings; their list is the Imports
+        // tab's card.
         { path: "/settings/imports/files/proposals", element: <ProposalFileImport /> },
         { path: "/settings/imports/files/beos", element: <BeoFileImport /> },
-        // FLOW-614: one import's page, with its record.
+        // One import's page, with its record.
         { path: "/settings/imports/log/:id", element: <ImportLogPage /> },
         { path: "/settings/imports/:module", element: <ImportPage /> },
         { path: "/settings", element: <SettingsPage /> },
-        // FLOW-748: these pages are Settings › Connections' sub-tabs now.
+        // These pages are Settings › Connections' sub-tabs now.
         { path: "/settings/collector", element: <Navigate replace to="/settings?view=connections&tab=collector" /> },
         { path: "/settings/usage", element: <Navigate replace to="/settings?view=connections&tab=usage" /> },
         { path: "/settings/operations", element: <Navigate replace to="/settings?view=connections&tab=status" /> },
-        // FLOW-405: the Admin's own tabs.
+        // The Admin's own tabs.
         { path: "/:group/p/:tab", element: <CustomTabPage /> },
-        // FLOW-710: Help & resources. FLOW-616: no old address forwards any
+        // Help & resources. No old address forwards any
         // more; an unknown one, old or new, shows Page not found.
         { path: "/help", element: <HelpPage /> },
         { path: "/help/guides", element: <ManageGuidesPage /> },
         { path: "/help/guides/:id", element: <GuidePage /> },
         { path: "/help/guides/:id/edit", element: <GuideEditorPage /> },
-        // FLOW-798: every released version.
+        // Every released version.
         { path: "/help/changelog", element: <ChangelogPage /> },
-        // Messages (FLOW-803): the list, and one conversation open.
+        // Messages: the list, and one conversation open.
         { path: "/messages", element: <MessagesPage /> },
         { path: "/messages/:id", element: <MessagesPage /> },
         { path: "*", element: <NotFoundPage /> },

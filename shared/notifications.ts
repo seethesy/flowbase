@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 
-// Notifications (FLOW-43, ADR-12): things that need someone's attention, shown in
+// Notifications (ADR-12): things that need someone's attention, shown in
 // the app and, unless the person turns it off per type, sent by email. Each type
 // is triggered by one domain event (worker/notifications/fanout.ts). Business
-// settings mark types as urgent; the SMS channel (FLOW-52) reads that flag.
+// settings mark types as urgent; the SMS channel reads that flag.
 
 export const notificationTypes = [
   "account_email_changed",
@@ -40,7 +40,7 @@ export type NotificationType = z.infer<typeof notificationTypeSchema>;
 export type NotificationTypeInfo = {
   label: string;
   description: string;
-  // The domain event (FLOW-27) that creates it.
+  // The domain event that creates it.
   event: string;
 };
 export const notificationCatalog: Record<NotificationType, NotificationTypeInfo> = {
@@ -160,7 +160,7 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     description: "An Admin posts an announcement to everyone in Messages.",
     event: "messages.announcement_posted",
   },
-  // FLOW-792: Marketing › Orders names you as the one picking an order up,
+  // Marketing › Orders names you as the one picking an order up,
   // and again when the order is ready for pickup.
   pickup_assigned: {
     label: "Order pickup",
@@ -182,7 +182,7 @@ export const appPathSchema = z
   .regex(/^\/(?!\/)[A-Za-z0-9\-._~/?=&%]*$/, "Use a path inside the app.");
 
 // What an event emitted for the generic notification types must carry in its
-// data. The producing module decides who is told and what they read; FLOW-43
+// data. The producing module decides who is told and what they read; the notifications module
 // stores, de-duplicates and delivers it. Task and staff events are read in
 // their own shape instead (see worker/notifications/fanout.ts).
 export const notifyPayloadSchema = z.object({
@@ -221,7 +221,7 @@ export const notificationPreferenceSchema = z.object({
   description: z.string(),
   email: z.boolean(),
   sms: z.boolean(),
-  // Marked urgent in business settings (sent by SMS too once FLOW-52 lands).
+  // Marked urgent in business settings (sent by SMS too once SMS is set up).
   urgent: z.boolean(),
 });
 export type NotificationPreference = z.infer<typeof notificationPreferenceSchema>;

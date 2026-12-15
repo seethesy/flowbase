@@ -9,7 +9,7 @@ import {
   chooseTier, dbShards, mergeOnlyPush, plan, readTests, relatedTests, summary, vitestPlan,
 } from "../../scripts/select-tests.mjs";
 
-// FLOW-548: full suite on main, affected tests on PR pushes, essentials on
+// Full suite on main, affected tests on PR pushes, essentials on
 // pushes that only merge `main` in.
 const map = readMap();
 const specs = listSpecs();
@@ -20,7 +20,7 @@ const run = (tier: "full" | "affected" | "merge-sync", changed: string[]) =>
   plan({ tier, changed, map, specs, manifest, tests, exists: () => true });
 
 describe("tier", () => {
-  it("runs the full suite on a push to main and on a manual run (AC3)", () => {
+  it("runs the full suite on a push to main and on a manual run", () => {
     expect(chooseTier({ event: "push", mergeSync: null, prevOk: false })).toBe("full");
     expect(chooseTier({ event: "workflow_dispatch", mergeSync: null, prevOk: false })).toBe("full");
     const result = run("full", []);
@@ -35,7 +35,7 @@ describe("tier", () => {
   });
 });
 
-describe("affected tier (AC1)", () => {
+describe("affected tier", () => {
   it("runs related Vitest and the area's specs for one feature file", () => {
     const file = "src/features/kitchen/kitchen-screen.tsx";
     const result = run("affected", [file]);
@@ -54,18 +54,18 @@ describe("affected tier (AC1)", () => {
     expect(vitestPlan(["package-lock.json"])).toEqual({ unit: "full", db: "full" });
     expect(vitestPlan(["vitest.db.config.ts"])).toEqual({ unit: "full", db: "full" });
     expect(vitestPlan(["drizzle/0200_x.sql"])).toEqual({ unit: "related", db: "full" });
-    // shared/ reaches almost every DB file: two jobs, not one (PR #192).
+    // shared/ reaches almost every DB file: two jobs, not one.
     expect(vitestPlan(["shared/layout.ts"])).toEqual({ unit: "related", db: "full" });
     expect(vitestPlan(["worker/db/schema.ts"]).db).toBe("full");
   });
-  it("skips every test for docs-only changes (AC4)", () => {
+  it("skips every test for docs-only changes", () => {
     const result = run("affected", ["README.md", "docs/development.md"]);
     expect(result).toMatchObject({ unit: "skip", db: "skip", dbShards: [], related: [] });
     expect(result.e2e.mode).toBe("skip");
   });
 });
 
-describe("tests vitest related cannot find (AC5)", () => {
+describe("tests vitest related cannot find", () => {
   const fake = [
     { path: "tests/a.test.ts", source: 'import { x } from "../src/a";' },
     { path: "tests/fixture.test.ts", source: 'readFileSync("tests/fixtures/menu.csv")' },
@@ -86,7 +86,7 @@ describe("tests vitest related cannot find (AC5)", () => {
   });
 });
 
-describe("merge-sync tier (AC2)", () => {
+describe("merge-sync tier", () => {
   it("runs smoke specs on one shard, related Vitest for hand-resolved files, and no DB tests", () => {
     const result = run("merge-sync", ["worker/records/kitchen/recipes.ts"]);
     expect(result.e2e.specs).toEqual(smoke);

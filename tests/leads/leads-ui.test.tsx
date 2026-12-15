@@ -69,7 +69,7 @@ it("lists leads, flags the ones that need review and filters by search", async (
   mockApi({
     "GET /api/leads/owners": () => Response.json([]),
     "GET /api/leads": (_init, url) => {
-      // The search runs on the server (FLOW-179); stand in for it here.
+      // The search runs on the server; stand in for it here.
       const search = (url?.searchParams.get("search") ?? "").toLowerCase();
       return Response.json(
         [
@@ -82,7 +82,7 @@ it("lists leads, flags the ones that need review and filters by search", async (
             warnings: [{ kind: "needs_review", causes: ["no_date"] }],
             status: "inquiry",
           }),
-          // FLOW-777: a lead with neither a client nor a name has an empty
+          // A lead with neither a client nor a name has an empty
           // Client cell, and is flagged only for a warning it has.
           lead({
             id: "d0000000-0000-4000-8000-000000000003",
@@ -99,7 +99,7 @@ it("lists leads, flags the ones that need review and filters by search", async (
   mount(<LeadInbox />);
   expect(await screen.findByText("Noah Kim")).toBeInTheDocument();
   expect(screen.getByText("Maya Ortiz")).toBeInTheDocument();
-  // FLOW-777: a triangle and a yellow row, no badge words or "Unnamed lead".
+  // A triangle and a yellow row, no badge words or "Unnamed lead".
   expect(screen.getAllByRole("img", { name: "Needs review" })).toHaveLength(2);
   expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
   expect(screen.queryByText("Unnamed lead")).not.toBeInTheDocument();
@@ -128,9 +128,9 @@ it("asks for owner and status filters from the API", async () => {
   await screen.findByText("0 leads");
   await choose(user, screen.getByLabelText("Owners"), "unassigned");
   await choose(user, screen.getByLabelText("Statuses"), "Pitching");
-  // The inbox also loads business settings (lead sources, FLOW-45). With no
+  // The inbox also loads business settings (lead sources). With no
   // status picked, Leads › Overview asks for Inquiry and Pitching, the Leads
-  // heading's statuses (FLOW-399), which the API also keeps to.
+  // heading's statuses, which the API also keeps to.
   expect(requested.filter((path) => path.startsWith("/api/leads"))).toEqual([
     "/api/leads/owners",
     "/api/leads?status=inquiry%2Cpitching&heading=leads",
@@ -139,7 +139,7 @@ it("asks for owner and status filters from the API", async () => {
   ]);
 });
 
-it("logs a conversation with a follow-up date on a lead (FLOW-120)", async () => {
+it("logs a conversation with a follow-up date on a lead", async () => {
   const posts: unknown[] = [];
   const entry = {
     id: "e0000000-0000-4000-8000-000000000001",
@@ -168,7 +168,7 @@ it("logs a conversation with a follow-up date on a lead (FLOW-120)", async () =>
   const user = userEvent.setup();
   mount(<CommunicationLog target={{ leadId: entry.leadId }} />);
   expect(await screen.findByText("Nothing logged yet.")).toBeInTheDocument();
-  // FLOW-749: the form stays folded until "Log a conversation" opens it.
+  // The form stays folded until "Log a conversation" opens it.
   expect(screen.queryByLabelText("Summary *")).not.toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Log a conversation" }));
   await user.click(screen.getByRole("button", { name: "Log conversation" }));
@@ -193,7 +193,7 @@ it("logs a conversation with a follow-up date on a lead (FLOW-120)", async () =>
   ]);
 });
 
-it("saves a manual lead from the quick-entry form (FLOW-101)", async () => {
+it("saves a manual lead from the quick-entry form", async () => {
   const posts: unknown[] = [];
   const created = lead({ name: "Priya Shah", source: "Phone", channel: "manual" });
   mockApi({
@@ -224,7 +224,7 @@ it("saves a manual lead from the quick-entry form (FLOW-101)", async () => {
       name: "Priya Shah",
       phone: "202-555-0177",
       guestCount: 40,
-      // FLOW-435: the budget as typed.
+      // The budget as typed.
       budget: "$1,500–2k",
       eventDate: null,
     }),

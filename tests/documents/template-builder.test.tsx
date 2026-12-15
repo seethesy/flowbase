@@ -76,10 +76,10 @@ it("keeps the style controls on a company template", async () => {
   expect(screen.getByRole("button", { name: /Make default/ })).toBeTruthy();
 });
 
-// FLOW-845: a block's kind is named for the template's document: a BEO's
+// A block's kind is named for the template's document: a BEO's
 // priced blocks are "Section from the event", named for the part they show;
 // a proposal's stay "Priced section". Blocks and Style are tabs.
-it("names a BEO template's priced blocks Section from the event, by the part they show (AC5)", async () => {
+it("names a BEO template's priced blocks Section from the event, by the part they show", async () => {
   allowed = new Set(["settings.manage", "proposals.write"]);
   mount(template({ name: "Base default BEO", documentType: "beo", draft: baseBeoContent() }));
   await screen.findByRole("button", { name: "Publish" });
@@ -89,7 +89,7 @@ it("names a BEO template's priced blocks Section from the event, by the part the
   expect(screen.queryByRole("listitem", { name: /Priced section/ })).toBeNull();
 });
 
-it("keeps Priced section on a proposal template's priced blocks (AC6)", async () => {
+it("keeps Priced section on a proposal template's priced blocks", async () => {
   allowed = new Set(["settings.manage", "proposals.write"]);
   mount(template({}));
   await screen.findByRole("button", { name: "Publish" });

@@ -6,8 +6,8 @@ import { browserDb, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-519 (Drinks) and FLOW-520 (The Team) as the seeded Admin on the
-// structured editor (New from template). The ticket's invented event: 45
+// Drinks and The Team as the seeded Admin on the
+// structured editor (New from template). The invented event: 45
 // guests, 4 hours (18:00–22:00). Invented names only.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000519" };
@@ -72,7 +72,7 @@ async function addHolidayPackage(page: Page) {
   await expect(drinks.getByRole("listitem", { name: "Holiday Signature Cocktails" })).toContainText("Custom · this event");
 }
 
-test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, also on the breakdown (FLOW-519 AC1, AC2, AC6)", async ({ page }) => {
+test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, also on the breakdown", async ({ page }) => {
   await seed();
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const drinks = page.getByRole("region", { name: "DRINKS" });
@@ -92,7 +92,7 @@ test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, 
   const breakdown = page.getByRole("table", { name: "Estimated breakdown" });
   await expect(breakdown.getByRole("row", { name: /Drinks/ })).toContainText("$2,910.00");
 
-  // AC6: with prices locked, Tab never lands on a package price.
+  // With prices locked, Tab never lands on a package price.
   await expect(drinks.getByRole("textbox", { name: "Mocktail Duo unit price" })).toHaveCount(0);
   await drinks.getByRole("button", { name: "Remove Mocktail Duo" }).focus();
   for (let step = 0; step < 15; step += 1) {
@@ -103,7 +103,7 @@ test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, 
   await expect(drinks.getByRole("textbox", { name: "Mocktail Duo unit price" })).toBeVisible();
 });
 
-test("saving writes the event's Drinks card, and a package removed there is gone when the editor opens again (FLOW-519 AC3)", async ({ page }) => {
+test("saving writes the event's Drinks card, and a package removed there is gone when the editor opens again", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -126,7 +126,7 @@ test("saving writes the event's Drinks card, and a package removed there is gone
   await expect(drinks.getByRole("listitem", { name: "Holiday Signature Cocktails" })).toHaveCount(0);
 });
 
-test("adds team members with their profile's title and bio, warns for one with neither, and adds a person once (FLOW-520 AC1, AC2, AC5)", async ({ page }) => {
+test("adds team members with their profile's title and bio, warns for one with neither, and adds a person once", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -143,7 +143,7 @@ test("adds team members with their profile's title and bio, warns for one with n
   await expect(warning).toHaveText("No title or bio in Synthetic Server's profile. The client version shows the name only. Open profile");
   await expect(warning.getByRole("link", { name: "Open profile" })).toHaveAttribute("href", `#/staff/${server}`);
 
-  // AC5: added once.
+  // Added once.
   await search.fill("Chef");
   await expect(list.getByRole("option", { name: /Synthetic Chef/ })).toContainText("already added");
   await page.keyboard.press("Escape");

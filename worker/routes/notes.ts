@@ -18,7 +18,7 @@ import {
   setNotePinned,
 } from "../records/notes/notes-docs";
 
-// Notes docs (FLOW-355/356). Everyone signed in reads them (a Note shows to
+// Notes docs. Everyone signed in reads them (a Note shows to
 // whoever can see its page); every write checks the doc's edit roles.
 export function notesRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -58,7 +58,7 @@ export function notesRoutes(options: { withDb?: RunWithDb }) {
       const id = idParam(c, "Note");
       return c.json(await record(c, (db, actor) => setNotePinned(db, actor, id, value)));
     });
-  // History (FLOW-812): saved versions grouped into sittings, 20 entries a
+  // History: saved versions grouped into sittings, 20 entries a
   // page; a version's text; Restore (the doc's edit roles, 403 otherwise).
   routes.get("/:id/history", signedIn, async (c) => {
     const id = idParam(c, "Note");

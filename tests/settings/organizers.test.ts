@@ -5,7 +5,7 @@ import { layoutNotes } from "../../shared/notes";
 import { CONTENT_ORGANIZER_SOURCE, legacyTitleBase, nextTitle, organizerKindOf, titleTaken } from "../../shared/organizers";
 import { emptyBoxGrid, insertBoxRow } from "../../src/app/live-edit/box-editor";
 
-// FLOW-580/581/582: pages are built from four organizers (Card, Note, Fields,
+// Pages are built from four organizers (Card, Note, Fields,
 // Table), content sits in an organizer, and every organizer has a title.
 // Saved version 6 layouts convert on read (version 7). Synthetic layouts only.
 
@@ -27,11 +27,11 @@ const note = {
 const heading = { kind: "text", id: "heading-1", variant: "heading", text: "Synthetic welcome", x: 0, y: 1, w: 1, h: 1, style: { font: { size: "large" }, margin: { top: 4, right: 0, bottom: 0, left: 0 } } };
 const divider = { kind: "text", id: "divider-1", variant: "divider", text: "", x: 1, y: 1, w: 1, h: 1 };
 
-describe("saved layouts convert to the four organizers (FLOW-580)", () => {
+describe("saved layouts convert to the four organizers", () => {
   const doc = asLatest(v6([rowsCard, note, heading, divider]));
   const block = (id: string) => doc.blocks.find((b) => b.id === id)!;
 
-  it("reads a Rows organizer as a Table with the same columns, filters and sort, and keeps it on save (AC2)", () => {
+  it("reads a Rows organizer as a Table with the same columns, filters and sort, and keeps it on save", () => {
     expect(doc.version).toBe(8);
     const table = block("card-1") as Extract<LayoutBlock, { kind: "card" }>;
     expect(organizerKindOf(table)).toBe("table");
@@ -40,7 +40,7 @@ describe("saved layouts convert to the four organizers (FLOW-580)", () => {
     expect(organizerKindOf(saved.blocks.find((b) => b.id === "card-1")!)).toBe("table");
   });
 
-  it("reads a Note element as a Note organizer in place, holding the same doc (AC3)", () => {
+  it("reads a Note element as a Note organizer in place, holding the same doc", () => {
     const organizer = block("note-a") as Extract<LayoutBlock, { kind: "card" }>;
     expect(organizerKindOf(organizer)).toBe("note");
     expect(organizer).toMatchObject({ x: 1, y: 0, hidePhone: true, showWhen: note.showWhen, fold: note.fold });
@@ -59,7 +59,7 @@ describe("saved layouts convert to the four organizers (FLOW-580)", () => {
   });
 });
 
-describe("content sits in an organizer (FLOW-581 AC4)", () => {
+describe("content sits in an organizer", () => {
   const doc = asLatest(v6([heading, divider]));
 
   it("wraps loose content in a Card on load, keeping its words, look and place; a Divider stays between rows", () => {
@@ -97,14 +97,14 @@ describe("content sits in an organizer (FLOW-581 AC4)", () => {
   });
 });
 
-describe("every organizer has a title (FLOW-582)", () => {
+describe("every organizer has a title", () => {
   it("numbers default titles after the ones a page has", () => {
     expect(nextTitle("Notes", [])).toBe("Notes");
     expect(nextTitle("Notes", ["Notes"])).toBe("Notes 2");
     expect(nextTitle("Card", ["card", "Card 2"])).toBe("Card 3");
   });
 
-  it("gives organizers saved without a title one from their kind and content, hidden (AC4)", () => {
+  it("gives organizers saved without a title one from their kind and content, hidden", () => {
     const fields = { ...rowsCard, id: "card-2", card: { ...rowsCard.card, title: "Heading", limit: 1, display: { type: "boxes", boxes: [] } } };
     const doc = asLatest(v6([rowsCard, fields], { headers: { "card-3.title": { deleted: { at: "2026-12-01T00:00:00.000Z", by: "admin", name: "x" } } } }));
     const titles = doc.blocks.map((b) => b.kind === "card" && [b.card.title, b.style?.titleHidden]);
@@ -123,7 +123,7 @@ describe("every organizer has a title (FLOW-582)", () => {
     expect(hidden.headers?.["card-1.title"]).toBeUndefined();
   });
 
-  it("refuses a save with an empty title, and finds a title another organizer has (AC1, AC3)", () => {
+  it("refuses a save with an empty title, and finds a title another organizer has", () => {
     const doc = asLatest(v6([rowsCard, { ...rowsCard, id: "card-2", y: 1 }]));
     const cleared = { ...doc, blocks: doc.blocks.map((b, i) => (i === 0 && b.kind === "card" ? { ...b, card: { ...b.card, title: "  " } } : b)) } as LayoutDoc;
     expect(layoutProblems("dashboard.home", cleared)).toContainEqual({ path: "blocks.0.card.title", message: "Give this organizer a title." });

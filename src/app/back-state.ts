@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-// Back returns to a list as it was (FLOW-614): its filters, sort, page and
+// Back returns to a list as it was: its filters, sort, page and
 // scroll position. Each is kept per browser history entry (React Router's
 // `history.state.key`, which Back and Forward bring back), in sessionStorage,
 // so opening a row and pressing Back restores the list, while reaching the

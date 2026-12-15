@@ -13,7 +13,7 @@ test("prints one vendor request with event, delivery and two rental lines", asyn
   const second = { ...chairs(), id: randomUUID(), code: "CH-002", name: "Coupe glass" };
   await seedInventory({ items: [first, second].map((item) => ({ ...item, stock: [], totalQuantity: 0,
     rental: { ...item.rental!, vendorId: vendor.id, vendorName: vendor.name } })) });
-  // FLOW-601: Equipment holds and rental requests are on the event's Operations page.
+  // Equipment holds and rental requests are on the event's Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await scrollToHolds(page);
   const hold = page.getByRole("form", { name: "Hold equipment" });
@@ -22,7 +22,7 @@ test("prints one vendor request with event, delivery and two rental lines", asyn
     await hold.getByLabel("Quantity").fill("2");
     await hold.getByRole("button", { name: "Hold equipment" }).click();
   }
-  // Each inventory card loads when it scrolls into view (FLOW-452).
+  // Each inventory card loads when it scrolls into view.
   await page.getByRole("heading", { name: "Vendor rental requests" }).scrollIntoViewIfNeeded();
   const request = page.locator(".rental-request-document");
   await expect(request).toHaveCount(1);

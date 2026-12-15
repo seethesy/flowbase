@@ -16,14 +16,14 @@ import { importKeys, importLogs, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can, type Action } from "../../policy";
 
-// Data import framework (FLOW-47). A module importer describes its fields and row
+// Data import framework. A module importer describes its fields and row
 // transforms (applied in the browser), parses one mapped row, names the row's
 // external key, and creates or updates its record. The framework owns the rest:
 // the dry-run report, the import log, upserting by external key through
-// import_keys (so re-running a file updates instead of duplicating, AC1), and
+// import_keys (so re-running a file updates instead of duplicating), and
 // committing each batch row by row, where a row that fails is reported and rolled
-// back on its own without blocking the others (AC2). Batches are at most 100 rows
-// (shared/imports.ts, AC3).
+// back on its own without blocking the others. Batches are at most 100 rows
+// (shared/imports.ts).
 
 export type ImportContext = { importId: string; fileName: string };
 export type ImportDuplicate = { id: string; label: string };
@@ -40,7 +40,7 @@ export type ImportModule<Row = unknown> = {
   parse: (values: Record<string, string>) => { row: Row } | { errors: string[] };
   // The key a row upserts by, e.g. the item code.
   externalKey: (row: Row) => string;
-  // FLOW-686: an importer that only changes existing records finds each row's
+  // An importer that only changes existing records finds each row's
   // record itself (e.g. by name and date) instead of through import_keys: the
   // record, or what is wrong (no match, several). Such a row is never created.
   target?: (
@@ -56,8 +56,8 @@ export type ImportModule<Row = unknown> = {
     recordId: string | null,
   ) => Promise<string[]>;
   // What the dry run shows for a valid row: a one-line summary and anything to
-  // review (FLOW-78, FLOW-91).
-  // FLOW-99: may look things up, and may ask the review for choices.
+  // review.
+  // May look things up, and may ask the review for choices.
   describe?: (
     row: Row,
     db: DbLike,
@@ -139,7 +139,7 @@ async function linkedRecord(db: DbLike, module: string, externalKey: string) {
   return link;
 }
 
-// The record a row updates: the importer's own match (`target`, FLOW-686), else
+// The record a row updates: the importer's own match (`target`), else
 // the one its key imported to before. `id` is the import_keys row, when any.
 async function rowRecord(
   db: DbLike,

@@ -19,7 +19,7 @@ test("Admin creates a category and type inside the New Item form and saves both"
   await dialog.getByRole("button", { name: "Save item" }).click();
   await expect(dialog).toHaveCount(0);
   await page.reload();
-  // FLOW-415: the item page edits in place, from its header's Edit (FLOW-831).
+  // The item page edits in place, from its header's Edit.
   await editRecord(page, "inventory.detail");
   await expect(page.getByRole("combobox", { name: "Category", exact: true })).toContainText("Synthetic equipment");
   await expect(page.getByRole("combobox", { name: "Type", exact: true })).toContainText("Synthetic type");

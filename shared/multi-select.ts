@@ -1,10 +1,10 @@
 import { FREE_TOTAL, sameSlot, slotOf, type FreeRect, type GridItem } from "./page-grid";
 import { clampFree } from "./page-grid-edit";
 
-// Several elements selected at once in live edit (FLOW-467): align and match
-// the size of free elements in one cell (FLOW-462), and the shared values the
+// Several elements selected at once in live edit: align and match
+// the size of free elements in one cell, and the shared values the
 // inspector shows ("Mixed" where they differ). Pure: the page grid editor
-// applies a result as one change, so one Undo takes it all back (FLOW-455).
+// applies a result as one change, so one Undo takes it all back.
 // Locked elements are skipped and counted.
 
 export type AlignEdge = "left" | "centre" | "right" | "top" | "middle" | "bottom";

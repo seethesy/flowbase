@@ -2,9 +2,9 @@ import { z } from "zod";
 import { eventStatusSchema } from "./core-records";
 import { id, timestamp } from "./schema-primitives";
 
-// The BEOs tab (FLOW-265): every event's BEO the viewer may open, one row each.
+// The BEOs tab: every event's BEO the viewer may open, one row each.
 // The BEO row stores three states (beoStatuses); the tab shows four. Final means
-// the BEO is approved and its event has reached Finished (FLOW-265 A1), so
+// the BEO is approved and its event has reached Finished, so
 // nothing new is stored.
 export const beoListStatuses = ["draft", "awaiting_approval", "approved", "final"] as const;
 export const beoListStatusSchema = z.enum(beoListStatuses);
@@ -48,9 +48,9 @@ export const beoListRowSchema = z.object({
   owner: z.object({ id, name: z.string() }).nullable(),
   lastEditedBy: z.object({ id, name: z.string() }).nullable(),
   updatedAt: timestamp,
-  // The latest approved PDF saved in Documents (FLOW-263), if there is one.
+  // The latest approved PDF saved in Documents, if there is one.
   pdf: z.object({ documentId: id, name: z.string() }).nullable(),
-  // FLOW-521: built from a structured proposal (the structured BEO editor).
+  // Built from a structured proposal (the structured BEO editor).
   structured: z.boolean().default(false),
 });
 export type BeoListRow = z.infer<typeof beoListRowSchema>;

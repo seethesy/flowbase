@@ -2,7 +2,7 @@ import { createContext, useContext } from "react";
 import type { SourceKey } from "../../../shared/fields";
 import type { LayoutDoc } from "../../../shared/layout";
 
-// The surrounding page's layout (FLOW-253), on its own with type-only imports so
+// The surrounding page's layout, on its own with type-only imports so
 // that the always-loaded shared components can read it without pulling the
 // layout schemas and field registry into the first load.
 

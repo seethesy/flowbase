@@ -1,7 +1,7 @@
 import type { CopyOverrides } from "./copy";
 import type { LayoutDoc, StoredLayoutDoc } from "./layout";
 
-// Keeping the Admin's live edits across releases (FLOW-277). Saved wording
+// Keeping the Admin's live edits across releases. Saved wording
 // (ui_copy) and page layouts (ui_layout) are matched to the code by key: a
 // wording key, or a block or field-card id inside a page's layout. When code
 // renames one, list it here so the saved edit follows it. When code drops one
@@ -22,15 +22,15 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
-    // FLOW-845: Settings › Templates' Style is a tab of the builder.
+    // Settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
-    // FLOW-814: Google Calendar's buttons moved from the calendar to My settings.
+    // Google Calendar's buttons moved from the calendar to My settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
     "calendar.google.disconnect": "settings.google-calendar.disconnect",
-    // FLOW-605: the pull list cards' button is just Regenerate.
+    // The pull list cards' button is just Regenerate.
     "event-preparation.event-pull-list-section.regenerate-pull-list": "event-preparation.event-pull-list-section.regenerate",
-    // FLOW-596: the Sales tracker and Invoices tables moved onto DataTable.
+    // The Sales tracker and Invoices tables moved onto DataTable.
     "invoices.actions": "invoices.table.column.actions",
     "invoices.balance": "invoices.table.column.balance-due",
     "invoices.client": "invoices.table.column.client",
@@ -52,12 +52,12 @@ export const liveEditRenames: LiveEditRenames = {
     "sales.sales-tracker.stage-2": "sales.sales-tracker.table.column.stage",
     "sales.sales-tracker.total": "sales.sales-tracker.table.column.total",
     "sales.sales-tracker.type-2": "sales.sales-tracker.table.column.type",
-    // FLOW-613: This Week and Next Week are card titles, not buttons.
+    // This Week and Next Week are card titles, not buttons.
     "calendar.calendar-page.this-week": "calendar.week-card.this-week",
     "calendar.calendar-page.next-week": "calendar.week-card.next-week",
-    // FLOW-615: the BEO editor's Timeline is a section of its own.
+    // The BEO editor's Timeline is a section of its own.
     "structured-beo.timeline.title": "structured-beo.section.timeline",
-    // FLOW-475: the Archived page's table moved to Settings › History › Deleted records.
+    // The Archived page's table moved to Settings › History › Deleted records.
     "archived.archived-page.column.deleted": "settings.deleted-records.column.deleted",
     "archived.archived-page.column.deleted-by": "settings.deleted-records.column.deleted-by",
     "archived.archived-page.column.name": "settings.deleted-records.column.name",
@@ -71,28 +71,28 @@ export const liveEditRenames: LiveEditRenames = {
     "archived.archived-page.purge-confirm": "settings.deleted-records.purge-confirm",
     "archived.archived-page.purge-title": "settings.deleted-records.purge-title",
     "archived.archived-page.restore": "settings.deleted-records.restore",
-    // FLOW-478: the pull list's add row ends in "Add".
+    // The pull list's add row ends in "Add".
     "event-preparation.event-pull-list-section.add-line": "event-preparation.pull-add-row.add",
-    // FLOW-450: the proposal view says "Loading proposal…" beside its spinner.
+    // The proposal view says "Loading proposal…" beside its spinner.
     "proposal-page.pdf.loading": "proposal-page.pdf.loading-proposal",
-    // FLOW-266: the Inventory screen's shared heading, lines and shortcut cards.
+    // The Inventory screen's shared heading, lines and shortcut cards.
     "imports.import-list.bring-records-in-from-a": "inventory-screen.imports.bring-records-in-from",
     "vendors.vendor-list.distributors-rental-vendors-and-event": "inventory-screen.vendors.distributors-rental-vendors-and",
     "inventory-lists.inventory-list.inventory": "inventory-screen.inventory-heading.inventory",
-    // FLOW-448: a document's versions and Upload new version moved from the
+    // A document's versions and Upload new version moved from the
     // Documents panel to the document page.
     "documents.preview.version": "documents.page.version",
     "documents.preview.new-version": "documents.page.new-version",
-    // FLOW-267: the Kitchen screen's shared heading and its Recipes line.
+    // The Kitchen screen's shared heading and its Recipes line.
     "recipes.recipe-list.every-dish-with-its-ingredients": "kitchen-screen.recipes.every-dish-with-its",
     "recipes.recipe-list.kitchen": "kitchen-screen.kitchen-heading.kitchen",
-    // FLOW-300: the Recent imports table's columns as in the preview.
+    // The Recent imports table's columns as in the preview.
     "imports.import-log-table.when": "imports.import-log-table.date",
     "imports.import-log-table.created": "imports.import-log-table.new",
     "imports.import-log-table.failed": "imports.import-log-table.errors",
     "imports.import-log-table.unchanged": "imports.import-log-detail.unchanged",
     "imports.import-log-table.status": "imports.import-log-detail.status",
-    // FLOW-289/291: Sections are Settings › Locations, and Start stock count
+    // Sections are Settings › Locations, and Start stock count
     // picks a location on the Inventory and Bar Inventory tabs.
     "inventory-sections.section-list.archive": "inventory-sections.locations-page.archive",
     "inventory-sections.section-list.in-stock": "inventory-sections.locations-page.in-stock",
@@ -102,49 +102,49 @@ export const liveEditRenames: LiveEditRenames = {
     "inventory-sections.section-list.show-archived": "inventory-sections.locations-page.show-archived",
     "inventory-lists.inventory-list.start-stock-count": "stock-counts.start-count.start-stock-count",
     "stock-counts.count-list.all-inventory": "stock-counts.count-mode.all-inventory",
-    // FLOW-372: the client page's Client information card is Account info.
+    // The client page's Client information card is Account info.
     "clients.client-detail.client-information": "clients.client-detail.account-info",
-    // FLOW-611: Upload New Version moved into the proposal page's More menu.
+    // Upload New Version moved into the proposal page's More menu.
     "proposal-page.toolbar.upload": "proposal-page.toolbar.upload-new-version",
-    // FLOW-794: an event or lead has several salespeople.
+    // An event or lead has several salespeople.
     "events.event-detail.salesperson": "events.event-detail.salespeople",
     "lead-detail.lead-detail.salesperson": "lead-detail.lead-detail.salespeople",
     "proposal-page.event.salesperson": "proposal-page.event.salespeople",
-    // FLOW-811: a client has several salespeople.
+    // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
   },
   blocks: {
-    // FLOW-618: the staffing sheet and week Grid card replaces All shifts.
+    // The staffing sheet and week Grid card replaces All shifts.
     "staffing.schedule/all-shifts": "staffing",
     "documents.library/list": "documents-table",
-    // FLOW-429: the Event page's Details block is Event details; Notes and the
+    // The Event page's Details block is Event details; Notes and the
     // Communication log are blocks of their own beside it.
     "events.detail/details": "event-details",
-    // FLOW-452: the Inventory block is four; Equipment holds keeps its place.
+    // The Inventory block is four; Equipment holds keeps its place.
 
-    // FLOW-489: the pull list is three cards; the Rental Pull List keeps its place.
+    // The pull list is three cards; the Rental Pull List keeps its place.
     "events.detail/pull-list": "rental-pull-list",
-    // FLOW-607: the SOP page's header facts are its At a glance.
+    // The SOP page's header facts are its At a glance.
     "sops.detail/sop-header-facts": "at-a-glance",
-    // FLOW-611: the proposal's Stage history is part of its Change log.
+    // The proposal's Stage history is part of its Change log.
     "proposals.detail/history": "change-log",
-    // FLOW-705: By channel has the full width; By status is a block of its own.
+    // By channel has the full width; By status is a block of its own.
     "leads.dashboard/by-channel-status": "by-channel",
   },
   removed: {
-    // FLOW-265: wording of the replaced calendar detail mode, day-of board and
+    // Wording of the replaced calendar detail mode, day-of board and
     // production overview, and the board's single urgent checkbox (now one
-    // "Mark urgent" per event card). FLOW-266: the separate page titles, header
+    // "Mark urgent" per event card). The separate page titles, header
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
-      // FLOW-845: a template's list row says Live vN or Draft; "Draft changes"
+      // A template's list row says Live vN or Draft; "Draft changes"
       // is gone (the builder still says "Draft not published").
       "templates.list.draft",
-      // FLOW-844: "+ New client" beside the client picker everywhere; the
+      // "+ New client" beside the client picker everywhere; the
       // Create client opener's own wording is gone.
       "events.quick-client.create-client",
-      // FLOW-830: the SOP page has the page-wide Edit; its own Edit SOP form
+      // The SOP page has the page-wide Edit; its own Edit SOP form
       // (Title, Cancel, Save SOP, Saving…) and the loading title are gone.
       "sops.sop-detail.cancel",
       "sops.sop-detail.edit-sop",
@@ -152,13 +152,13 @@ export const liveEditRenames: LiveEditRenames = {
       "sops.sop-detail.saving",
       "sops.sop-detail.sop",
       "sops.sop-detail.title",
-      // FLOW-831: the recipe and inventory item pages have the page-wide Edit;
+      // The recipe and inventory item pages have the page-wide Edit;
       // the recipe cards' own Edit, the Edit recipe drawer and Save associated
       // items are gone.
       "associated-items.save",
       "recipes.recipe-detail.edit",
       "recipes.recipe-form.edit-recipe",
-      // FLOW-832: the task page's Details form and the order list page's Save
+      // The task page's Details form and the order list page's Save
       // edits are gone (one page-wide Edit edits both pages in place); Add
       // items adds lines to the page's unsaved Edit, worded anew.
       "tasks.task-detail.title",
@@ -171,29 +171,29 @@ export const liveEditRenames: LiveEditRenames = {
       "order-lists.order-list-detail.save-edits",
       "order-lists.add-items.description",
       "inventory-order.reorder.added-here",
-      // FLOW-834: the influencer page's Edit is the page-wide Edit (no Edit
+      // The influencer page's Edit is the page-wide Edit (no Edit
       // influencer dialog), and its page name is the shared record label.
       "influencer-page.edit",
       "influencer-page.eyebrow",
       "influencer-form.edit",
       "influencer-form.contact",
       "influencer-form.contact-hidden",
-      // FLOW-840: the BEO editor's Kitchen notes section is gone; each menu
+      // The BEO editor's Kitchen notes section is gone; each menu
       // group's kitchen note is under its dishes, worded "Kitchen note for …".
       "structured-beo.menu.kitchen-notes",
       "structured-beo.section.kitchen",
-      // FLOW-848: the event's empty Influencers card is one line, with no hint.
+      // The event's empty Influencers card is one line, with no hint.
       "event-influencers.empty-hint",
-      // FLOW-850: an empty pull list card says "Nothing to pull yet" whether
+      // An empty pull list card says "Nothing to pull yet" whether
       // or not the list was built.
       "event-preparation.event-pull-list-section.no-pull-list-yet",
       "event-preparation.event-pull-list-section.no-pull-list-yet-hint",
-      // FLOW-794: the single Salesperson dropdown and its wording are the
+      // The single Salesperson dropdown and its wording are the
       // Salespeople picker now.
       "events.salesperson.choose",
       "events.salesperson.none",
       "lead-detail.lead-detail.reassign-to",
-      // FLOW-788/789: Marketing › Content is the content library; the old
+      // Marketing › Content is the content library; the old
       // gallery's folders, approval, event picker and Undo wording are gone.
       "photos.folders.add",
       "photos.folders.back",
@@ -225,7 +225,7 @@ export const liveEditRenames: LiveEditRenames = {
       "photos.marketing.subtitle",
       "photos.upload.event",
       "photos.upload.find-event.placeholder",
-      // FLOW-800: Help's How do I… lines are help guides now, written by the
+      // Help's How do I… lines are help guides now, written by the
       // Admins (their titles and areas are data, not wording).
       "help.how-to.lead",
       "help.how-to.lead.area",
@@ -237,35 +237,35 @@ export const liveEditRenames: LiveEditRenames = {
       "help.how-to.menu.area",
       "help.how-to.availability",
       "help.how-to.availability.area",
-      // FLOW-779: Movies and Other Events are Marketing › Events; Photos is
+      // Movies and Other Events are Marketing › Events; Photos is
       // Marketing › Content.
       "nav.movies",
       "nav.other-events",
       "marketing-area.movies.title",
       "marketing-area.other-events.title",
       "photos.marketing.title",
-      // FLOW-782: the Influencers tab's placeholder line gave way to the list.
+      // The Influencers tab's placeholder line gave way to the list.
       "marketing-area.influencers.empty",
-      // FLOW-777/778: the Leads tables' and My Leads' badge words and "Unnamed
+      // The Leads tables' and My Leads' badge words and "Unnamed
       // lead" give way to an empty cell and a warning triangle; the record
       // page's "n warnings" text is the triangle's accessible name.
       "dashboard.home.unnamed-lead",
       "events.record-warnings.warnings",
       "leads.inbox.needs-review",
       "leads.inbox.possible-duplicate",
-      // FLOW-742: a proposal with no version opens the editor from the default
+      // A proposal with no version opens the editor from the default
       // template; the Proposals list's notice follows the structured template.
       "proposal-editor.page.no-version",
       "proposal-editor.page.no-version-hint",
       "proposals.library.no-template",
       "proposals.library.upload-template",
-      // FLOW-743: Status shows once, as the header's bubble; one searchable
+      // Status shows once, as the header's bubble; one searchable
       // Event list; the client card counts every event, not past ones.
       "proposal-page.details.status",
       "events.event-picker.find-event",
       "events.event-picker.search.placeholder",
       "document-page.client.past-events",
-      // FLOW-744: Events › BEOs and Documents › BEOs show the one BEO list
+      // Events › BEOs and Documents › BEOs show the one BEO list
       // (beo-list.table); the BEO glance says plainly which proposal it is from.
       "beo-library.event-date",
       "beo-library.file",
@@ -280,19 +280,19 @@ export const liveEditRenames: LiveEditRenames = {
       "beo-library.search.placeholder",
       "beo-library.updated",
       "beo-page.glance.not-the-source",
-      // FLOW-709: the Sales tracker has no "Sales reports" link of its own (its
+      // The Sales tracker has no "Sales reports" link of its own (its
       // tab opens the reports).
       "sales.sales-tracker.sales-reports",
-      // FLOW-728: the new-item form no longer edits the old free-text category
+      // The new-item form no longer edits the old free-text category
       // outside Bar.
       "inventory-item-form.item-form-fields.legacy-category",
-      // FLOW-729: Kitchen › Menus' empty states are the shared empty state, with
+      // Kitchen › Menus' empty states are the shared empty state, with
       // their own title and description.
       "kitchen-screen.menus.no-menu-documents-yet",
       "kitchen-screen.menus.no-recipe-books-yet",
-      // FLOW-718: the ops page lost its event editor (client box, open-client and
-      // open-venue links). FLOW-719: its Tasks card is the shared task table.
-      // FLOW-722: role defaults sit in the Saved views menu.
+      // The ops page lost its event editor (client box, open-client and
+      // open-venue links). Its Tasks card is the shared task table.
+      // Role defaults sit in the Saved views menu.
       "calendar.calendar-page.save-role-default",
       "events.event-detail.open-client",
       "events.event-detail.open-venue",
@@ -303,8 +303,8 @@ export const liveEditRenames: LiveEditRenames = {
       "task-lists.task-line.managers",
       "task-lists.task-line.no-due-date",
       "task-lists.task-line.unassigned",
-      // FLOW-673: time off requests are gone; My availability is the usual week
-      // and Unavailable entries, added in a dialog. FLOW-675: the person lists
+      // Time off requests are gone; My availability is the usual week
+      // and Unavailable entries, added in a dialog. The person lists
       // group people by who can work instead of marking "(off)".
       "schedule.time-off.from",
       "schedule.time-off.mark-unavailable",
@@ -316,28 +316,28 @@ export const liveEditRenames: LiveEditRenames = {
       "schedule.time-off.unavailable",
       "staffing-sheet.people.off",
       "schedule-grid.pick.off",
-      // Hotfix 2026-12-07: the event Menu card no longer shows each dish's Display.
+      // The event Menu card no longer shows each dish's Display.
       "event-preparation.event-menu-card.display",
-      // FLOW-678: the event's Notes are one rich-text block; the Transportation,
+      // The event's Notes are one rich-text block; the Transportation,
       // Internal notes and Guest allergies fields and the kitchen allergies box are gone.
       "events.event-detail.guest-restrictions", "events.event-detail.internal", "events.event-detail.transportation",
       "events.event-form-fields.internal-notes", "events.event-form-fields.transportation-notes",
       "kitchen-event-menu.allergies.none-noted", "kitchen-event-menu.allergies.title",
-      // FLOW-665: assignments are live at once; Staffing › Schedule has no Publish.
+      // Assignments are live at once; Staffing › Schedule has no Publish.
       "schedule.publish.button", "schedule.publish.done.one", "schedule.publish.done.other", "schedule.publish.nothing",
-      // FLOW-666: the salesperson changes in Event details' Edit (no Change
+      // The salesperson changes in Event details' Edit (no Change
       // button), and the Operations lead section uses the salesperson picker.
       "events.salesperson.change", "events.salesperson.unassign",
       "lead-detail.lead-detail.assign", "lead-detail.lead-detail.assign-to-user-id",
       "lead-detail.lead-detail.reassign", "lead-detail.lead-detail.unassigned",
-      // FLOW-667: Archive asks the shared question (events.confirm-archive.*).
+      // Archive asks the shared question (events.confirm-archive.*).
       "events.event-detail.archive-this-event", "events.event-detail.will-be-hidden-from-the",
-      // FLOW-618: the week Grid replaced Staffing › Schedule's All shifts table.
+      // The week Grid replaced Staffing › Schedule's All shifts table.
       "schedule.all-shifts.event", "schedule.all-shifts.from", "schedule.all-shifts.label", "schedule.all-shifts.none",
       "schedule.all-shifts.position", "schedule.all-shifts.staff", "schedule.all-shifts.title", "schedule.all-shifts.to",
       "schedule.shift.open",
-      // FLOW-621: Kitchen › Overview lists events, not menu lines; FLOW-622:
-      // count mode's rows save on their own, In system and par wait for Finish.
+      // Kitchen › Overview lists events, not menu lines;
+      // Count mode's rows save on their own, In system and par wait for Finish.
       "kitchen-overview.table.hide-done",
       "kitchen-overview.table.menu-items",
       "kitchen-overview.table.no-menu-items",
@@ -351,7 +351,7 @@ export const liveEditRenames: LiveEditRenames = {
       "stock-counts.count-line-row.save",
       "stock-counts.count-mode.finish-count",
       "stock-counts.count-mode.type-what-s-on-the",
-      // FLOW-607 to 610: record pages in Option A. The SOP header facts and the
+      // Record pages in Option A. The SOP header facts and the
       // Task page's Priority, Checklist, Created by, Position, Completed, Linked
       // SOP, title editor and Save buttons went; so did the Review invoice
       // screen's title and Save, and the eyebrows the page header now names.
@@ -375,7 +375,7 @@ export const liveEditRenames: LiveEditRenames = {
       "tasks.task-detail.save-notes",
       "tasks.task-detail.save-title",
       "tasks.task-detail.task",
-      // FLOW-611: the proposal page's Stage and booking, Review and Stage
+      // The proposal page's Stage and booking, Review and Stage
       // history cards are gone; Stage is called Status.
       "event-proposals.proposal-drawer.addendum",
       "event-proposals.proposal-drawer.cancel",
@@ -391,8 +391,8 @@ export const liveEditRenames: LiveEditRenames = {
       "event-proposals.proposal-drawer.system",
       "event-proposals.proposal-drawer.version",
       "proposal-page.for-event",
-      // FLOW-606: Planning is gone (Start planning, its card and the review notice);
-      // FLOW-605: the pull list foot says "Pull {date} · All N".
+      // Planning is gone (Start planning, its card and the review notice);
+      // The pull list foot says "Pull {date} · All N".
       "event-preparation.event-planning-progress-section.planning",
       "event-preparation.event-planning-progress-section.planning-hasn-t-started-starting",
       "event-preparation.event-planning-progress-section.planning-is-complete",
@@ -416,12 +416,12 @@ export const liveEditRenames: LiveEditRenames = {
       "production.overview.cancel",
       "production.overview.readiness-questions",
       "production.overview.save-answer",
-      // FLOW-626: Settings › Records became the Lists, Events, Inventory and Imports tabs.
+      // Settings › Records became the Lists, Events, Inventory and Imports tabs.
       "settings.records.title",
-      // FLOW-613: the calendar's personal saved views.
+      // The calendar's personal saved views.
       "calendar.calendar-page.clear-my-view",
       "calendar.calendar-page.save-my-view",
-      // FLOW-614: the side panels rows opened (calendar event, BEO preview,
+      // The side panels rows opened (calendar event, BEO preview,
       // kitchen card, document preview); rows open the record's page.
       "calendar.event-panel.client",
       "calendar.event-panel.create-proposal",
@@ -460,15 +460,15 @@ export const liveEditRenames: LiveEditRenames = {
       "documents.preview.loading",
       "documents.preview.no-preview",
       "documents.preview.open",
-      // FLOW-615: the BEO timeline's time box reads times like "7:30 PM" (TimeInput).
+      // The BEO timeline's time box reads times like "7:30 PM" (TimeInput).
       "structured-beo.timeline.time.placeholder",
-      // FLOW-519/520: the structured editor's "coming next" notes for Drinks and The Team.
+      // The structured editor's "coming next" notes for Drinks and The Team.
       "structured-editor.priced.hint",
       "structured-editor.team.none",
-      // FLOW-511: the file import subtitles, reworded for PDF-only files and new leads.
+      // The file import subtitles, reworded for PDF-only files and new leads.
       "imports.files.proposals-subtitle",
       "imports.files.beos-subtitle",
-      // FLOW-487: the Bar plan card, replaced by the Drinks card.
+      // The Bar plan card, replaced by the Drinks card.
       "event-planning.add-tier-line.add-bar-tier",
       "event-planning.bar-plan-section.bar-plan",
       "event-planning.bar-plan-section.no-bar-planned-yet",
@@ -481,7 +481,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-planning.tier-row.order",
       "event-planning.tier-row.per-guest-needs",
       "event-planning.tier-row.short",
-      // FLOW-489: pull list groups (and the add row's Category) are retired;
+      // Pull list groups (and the add row's Category) are retired;
       // each list is its own card with its own title and pullers.
       "event-preparation.event-pull-list-section.add-group",
       "event-preparation.event-pull-list-section.cancel-group-name",
@@ -494,7 +494,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-preparation.event-pull-list-section.save-group-name",
       "event-preparation.event-pull-list-section.show-hidden",
       "event-preparation.pull-add-row.category",
-      // FLOW-471/472/473/475: the Settings sub-pages folded into the Staff, Records and History tabs.
+      // The Settings sub-pages folded into the Staff, Records and History tabs.
       "archived.archived-page.subtitle",
       "archived.archived-page.title",
       "inventory-categories.add-category",
@@ -524,30 +524,30 @@ export const liveEditRenames: LiveEditRenames = {
       "users.user-list.invite-staff-and-manage-their",
       "users.user-list.users",
       "users.user-management.only-admin-can-manage-users",
-      // FLOW-478: the pull list's item picker and separate name box are one
+      // The pull list's item picker and separate name box are one
       // type-ahead item box.
       "event-preparation.event-pull-list-section.item.placeholder",
       "event-preparation.event-pull-list-section.name.placeholder",
-      // FLOW-477: both lead overviews use the shared table pager wording.
+      // Both lead overviews use the shared table pager wording.
       "leads.inbox.rows-per-page",
       "leads.inbox.page-range",
       "leads.inbox.previous",
       "leads.inbox.next",
-      // FLOW-470: Staff directory stays under Staffing, not Settings.
+      // Staff directory stays under Staffing, not Settings.
       "settings.settings-page.staff-directory",
-      // FLOW-452: the Inventory section's shared "Equipment & stock" title (each
+      // The Inventory section's shared "Equipment & stock" title (each
       // card loads under its own title now).
       "event-planning.event-planning-section.equipment-stock",
       "event-planning.planning-sections.equipment-stock",
-      // FLOW-691: a time is hour, minute and AM | PM; the one typed box's
+      // A time is hour, minute and AM | PM; the one typed box's
       // placeholder and "Use a time like 7:30 PM" message went with it.
       "shared.time-input.placeholder",
       "shared.time-input.use-a-time-like",
-      // FLOW-692: Preparation is gone, so these named it and were reworded
+      // Preparation is gone, so these named it and were reworded
       // under new keys (a saved edit would bring "Preparation" back).
       "event-closeout.event-closeout-section.an-event-can-be-closed",
       "imports.files.beos-subtitle-2",
-      // FLOW-693: the New event form is Required and Optional only, and Edit
+      // The New event form is Required and Optional only, and Edit
       // happens on the event page, so the old form's fields and buttons went.
       "events.event-form-fields.areas",
       "events.event-form-fields.dress-code",
@@ -561,42 +561,42 @@ export const liveEditRenames: LiveEditRenames = {
       "events.event-form-fields.save-event",
       "events.event-form-fields.status",
       "events.event-form-fields.title",
-      // FLOW-694: one Edit for the whole event page; Staffing has no Edit or
+      // One Edit for the whole event page; Staffing has no Edit or
       // Done of its own, and an empty pull list is an empty box.
       "event-staffing.done",
       "event-staffing.edit",
       "event-preparation.event-pull-list-section.no-pull-list-yet-start",
-      // FLOW-695: a row that can be made has a "+ Create" button instead.
+      // A row that can be made has a "+ Create" button instead.
       "events.docs.click-to-create",
-      // FLOW-447: the Documents row's "None yet" text and "+N" proposals link
+      // The Documents row's "None yet" text and "+N" proposals link
       // (each type is now a button, greyed out when nothing is attached).
       "events.docs.none-yet",
       "events.docs.more",
-      // FLOW-443: the duplicate-proposal warnings (an event's Active proposal
-      // replaces them). FLOW-448: the Documents panel's Versions heading and
+      // The duplicate-proposal warnings (an event's Active proposal
+      // replaces them). The Documents panel's Versions heading and
       // its "earlier versions" description.
       "proposals.library.duplicate-events.one",
       "proposals.library.duplicate-events.other",
       "proposals.library.duplicate-warning",
       "documents.preview.versions",
       "documents.preview.description",
-      // FLOW-435: budgets are text and the Leads dashboard's closed value is
+      // Budgets are text and the Leads dashboard's closed value is
       // proposal totals, not budget estimates.
       "lead-dashboard.lead-dashboard-page.average-budget-where-none-given",
       "lead-dashboard.lead-dashboard-page.dollar-figures-are-estimates-a",
       "lead-dashboard.lead-dashboard-page.est-closed-value",
       "lead-dashboard.lead-dashboard-page.no-budgets-yet-to-estimate",
       "lead-entry.new-lead-form.budget",
-      // FLOW-436: the Lead contact card's own Edit lead / Save / Cancel (the
+      // The Lead contact card's own Edit lead / Save / Cancel (the
       // page's Edit edits it) and its Needs review badge (beside the title now).
       "lead-detail.edit.cancel",
       "lead-detail.edit.edit",
       "lead-detail.edit.save",
       "lead-detail.lead-detail.needs-review",
-      // FLOW-441: the task lists' title Edit button; the title is renamed on
+      // The task lists' title Edit button; the title is renamed on
       // the Task details page (tasks.task-detail.edit-title).
       "task-lists.task-line.edit",
-      // FLOW-424: Load more under the API-paged list tables, now their Rows
+      // Load more under the API-paged list tables, now their Rows
       // per page pager (shared.data-table.*).
       "inventory-lists.inventory-list.load-more-items",
       "inventory-lists.ingredient-list.load-more-ingredients",
@@ -607,10 +607,10 @@ export const liveEditRenames: LiveEditRenames = {
       "venues.venue-list.load-more-venues",
       "sales.past-events.load-more",
       "calendar.calendar-list.load-more-events",
-      // FLOW-419: the drawer's version upload field, now the proposal page's
+      // The drawer's version upload field, now the proposal page's
       // Upload New Version button (proposal-page.toolbar.upload).
       "event-proposals.proposal-drawer.upload-version-docx-optional-pdf",
-      // FLOW-415: the inventory item page, staff page and proposal drawer's
+      // The inventory item page, staff page and proposal drawer's
       // Edit buttons and edit forms, now the shared in-place Edit mode's
       // (shared.record-edit.*).
       "event-proposals.proposal-drawer.edit-details",
@@ -626,22 +626,22 @@ export const liveEditRenames: LiveEditRenames = {
       "staff.staff-notes.save",
       "staff.staff-summary.edit",
       "staff.staff-summary.edit-details",
-      // FLOW-413: the client, venue and vendor pages' Edit button, now the
+      // The client, venue and vendor pages' Edit button, now the
       // shared in-place Edit mode's (shared.record-edit.*).
       "clients.client-detail.edit",
       "venues.venue-detail.edit",
       "vendors.vendor-detail.edit",
-      // FLOW-382: the lead page's New event button and Add event form (a lead
+      // The lead page's New event button and Add event form (a lead
       // becomes an event at Negotiation instead).
       "lead-detail.edit.new-event",
       "lead-detail.events.add",
       "lead-detail.events.cancel",
-      // FLOW-411: the sidebar's CoreOps / Catering workspace box and the
+      // The sidebar's CoreOps / Catering workspace box and the
       // placeholder "f" mark the logo replaces.
       "app-shell.sidebar.coreops",
       "app-shell.sidebar.catering-workspace",
       "app-shell.sidebar.f",
-      // FLOW-361: the BEO in the team's sample layout replaces these lines and the old section labels.
+      // The BEO in the team's sample layout replaces these lines and the old section labels.
       "event-beo.event-beo-section.client",
       "event-beo.event-beo-section.edit-setup-details-and-notes",
       "event-beo.event-beo-section.no-equipment-on-the-pull",
@@ -650,42 +650,42 @@ export const liveEditRenames: LiveEditRenames = {
       "event-beo.event-beo-section.transportation",
       "event-beo.event-beo-section.venue",
       "event-beo.event-beo-section.when",
-      // FLOW-360: Leads › Proposals lists every proposal, not one file per event.
+      // Leads › Proposals lists every proposal, not one file per event.
       "proposals.library.empty",
       "proposals.library.empty-description",
       "proposals.library.subtitle",
-      // FLOW-374: the bell's Email settings button (Settings has an Email settings card).
+      // The bell's Email settings button (Settings has an Email settings card).
       "notifications.notification-bell.email-settings",
-      // FLOW-373: the calendar's status line and the upcoming-events table's inline edits and bulk actions.
+      // The calendar's status line and the upcoming-events table's inline edits and bulk actions.
       "calendar.calendar-list.change-owner",
       "calendar.calendar-list.change-status",
       "calendar.calendar-list.click-a-cell-to-edit",
       "calendar.calendar-page.status",
-      // FLOW-365/366: the Tasks page's Team tasks / All tasks and Templates buttons, and the New task form's SOP.
+      // The Tasks page's Team tasks / All tasks and Templates buttons, and the New task form's SOP.
       "task-lists.task-dashboard-page.all-tasks",
       "task-lists.task-dashboard-page.team-tasks",
       "task-lists.task-dashboard-page.templates",
       "task-lists.new-task-drawer.sop",
-      // FLOW-372: the client page's Upcoming events card is its Events card.
+      // The client page's Upcoming events card is its Events card.
       "clients.client-detail.upcoming-events",
-      // FLOW-370: the client is optional on the event form.
+      // The client is optional on the event form.
       "events.event-form-fields.only-title-date-start-time",
-      // FLOW-369: no Open columns or links; rows open their record.
+      // No Open columns or links; rows open their record.
       "shared.data-table.open",
       "imports.import-log-table.open",
       "imports.import-log-table.open-record",
       "event-proposals.proposal-row.open",
       "layout.custom-card.open",
-      // FLOW-342: Reports became the Sales Time Tracking tab.
+      // Reports became the Sales Time Tracking tab.
       "nav.reports",
-      // FLOW-340: Clients and Venues became Sales › Network, the Sales tracker
+      // Clients and Venues became Sales › Network, the Sales tracker
       // and its reports Sales › Analytics.
       "nav.clients",
       "nav.venues",
       "nav.sales-tracker",
       "nav.sales-reports",
-      // FLOW-345: the Tasks subtab's four tables replace My tasks' Overdue / Due
-      // today / Upcoming groups and the bulk Mark done; FLOW-346: the task page's
+      // The Tasks subtab's four tables replace My tasks' Overdue / Due
+      // today / Upcoming groups and the bulk Mark done; the task page's
       // Pick up / Drop are the tables' buttons.
       "task-lists.dashboard-table.mark-selected-done",
       "task-lists.task-dashboard-page.nothing-coming-up",
@@ -696,13 +696,13 @@ export const liveEditRenames: LiveEditRenames = {
       "tasks.task-detail.pick-up",
       "nav.operational-reports",
       "tasks.task-detail.assign-to-me",
-      // FLOW-350: the event page's Status card; the status changes in the
+      // The event page's Status card; the status changes in the
       // dropdown under the title and its history is in the History card.
       "events.event-status-panel.change-status",
       "events.event-status-panel.new-status",
       "events.event-status-panel.status",
       "events.event-status-panel.why-optional",
-      // FLOW-349: the retired events list page (/events now opens Events ›
+      // The retired events list page (/events now opens Events ›
       // Overview) and its "All events" breadcrumb.
       "events.event-list.events",
       "events.event-list.events-2",
@@ -715,20 +715,20 @@ export const liveEditRenames: LiveEditRenames = {
       "events.event-list.show-archived",
       "events.event-list.to",
       "nav.all-events",
-      // FLOW-336: Events › Overview has New event now, so its line no longer
+      // Events › Overview has New event now, so its line no longer
       // says events start from a lead.
       "events-screen.calendar.events-at-negotiation-or-later",
-      // FLOW-310: the event hub's former log section.
+      // The event hub's former log section.
       "day-of.event-day-of-section.day-of-log",
       "day-of.event-day-of-section.export-csv",
       "day-of.event-day-of-section.no-day-of-updates-yet",
       "day-of.event-day-of-section.showing-the-latest-updates",
       "day-of.event-day-of-section.system",
       "day-of.event-day-of-section.urgent",
-      // FLOW-301: the client recipe book is a stored PDF now, not a fixed card.
+      // The client recipe book is a stored PDF now, not a fixed card.
       "kitchen-screen.menus.client-recipe-book",
       "kitchen-screen.menus.generated-from-the-recipes",
-      // FLOW-294: the Day-of board page and tab, and the calendar's List view,
+      // The Day-of board page and tab, and the calendar's List view,
       // are gone; the calendar is Events › Overview.
       "calendar.calendar-page.list",
       "day-of.card.add",
@@ -757,7 +757,7 @@ export const liveEditRenames: LiveEditRenames = {
       "events-screen.day-of.live-board-for-each",
       "nav.calendar",
       "nav.day-of",
-      // FLOW-267: the Recipes page's own title, now the Kitchen heading.
+      // The Recipes page's own title, now the Kitchen heading.
       "recipes.recipe-list.recipe-book",
       "calendar-detail.calendar-detail.allergens",
       "calendar-detail.calendar-detail.close",
@@ -815,7 +815,7 @@ export const liveEditRenames: LiveEditRenames = {
       "inventory-lists.inventory-list.supplies",
       "vendors.vendor-list.inventory",
       "vendors.vendor-list.vendors",
-      // FLOW-289/291/292: the Master sheet, Supplies, Low stock, Sections, Counts
+      // The Master sheet, Supplies, Low stock, Sections, Counts
       // list, Purchasing and Kitchen orders pages, the shortcut cards and the
       // "Stock & Supplies" eyebrows are gone; wording that now means a location.
       "inventory-detail.inventory-detail.section",
@@ -909,13 +909,13 @@ export const liveEditRenames: LiveEditRenames = {
       "stock-counts.low-stock-list.load-more-items",
       "stock-counts.low-stock-list.low-stock",
       "stock-counts.low-stock-list.stock-supplies",
-      // FLOW-332: the layer toggles' legend (now one Layers dropdown) and the
+      // The layer toggles' legend (now one Layers dropdown) and the
       // Leads table's "Owners" label in front of its owner filter.
       "calendar.calendar-page.layers",
       "leads.inbox.owners",
-      // FLOW-334: the separate "Edit lead" card; its fields are edited in place.
+      // The separate "Edit lead" card; its fields are edited in place.
       "lead-detail.edit.title",
-      // FLOW-375/386: leads are Events records and open the Event page. Gone: the
+      // Leads are Events records and open the Event page. Gone: the
       // lead page's Convert dialog, Linked events card, event fields (they are
       // the Event details card), the calendar panel's Open lead button and the
       // New event drawer's lead picker.
@@ -970,9 +970,9 @@ export const liveEditRenames: LiveEditRenames = {
       "lead-detail.lead-detail.view-client",
       "lead-detail.lead-detail.view-event",
       "lead-detail.lead-facts.title",
-      // FLOW-503: the usage sources line no longer describes the old storage figure.
+      // The usage sources line no longer describes the old storage figure.
       "usage.usage-page.worker-and-query-counts-are",
-      // FLOW-523: the Word editor is read-only, so its Save, toolbar and
+      // The Word editor is read-only, so its Save, toolbar and
       // simplification warning are gone.
       "proposal-editor.save.save",
       "proposal-editor.save.saving",
@@ -987,7 +987,7 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.toolbar.split",
       "proposal-editor.toolbar.text-color",
       "proposal-editor.warnings.intro",
-      // FLOW-586: multi-select filters read "Status", or "Status · 2", in place
+      // multi-select filters read "Status", or "Status · 2", in place
       // of an "All …" first option.
       "beo-list.filters.all-owners",
       "beo-list.filters.all-statuses",
@@ -997,9 +997,9 @@ export const liveEditRenames: LiveEditRenames = {
       "production.overview.all-teams",
       "production.overview.all-types",
       "purchasing.page.all-statuses",
-      // FLOW-616: the breadcrumb name of the removed /inventory/orders address.
+      // The breadcrumb name of the removed /inventory/orders address.
       "nav.order-lists",
-      // FLOW-668: the old roster card (slots, breakdown, double-booking, leads form).
+      // The old roster card (slots, breakdown, double-booking, leads form).
       "event-staff.add-slots.add-slots",
       "event-staff.conflict.another-event",
       "event-staff.conflict.event-shift-range",
@@ -1031,32 +1031,32 @@ export const liveEditRenames: LiveEditRenames = {
       "event-staff.shift-form.add-shift",
       "event-staff.shift-form.edit-shift",
       "event-staff.shift-form.save-shift",
-      // FLOW-711: prototype-era text: the drawers' "Changes are simulated"
+      // prototype-era text: the drawers' "Changes are simulated"
       // default, the footer's sample-data line, "Saved to Flowbase." subtitles.
       "shared.detail-drawer.description",
       "app-shell.app-shell.dashboard-contains-sample-data",
       "clients.client-form-fields.saved-to-flowbase",
       "recipes.recipe-form.saved-to-flowbase",
       "venues.venue-form-fields.saved-to-flowbase",
-      // FLOW-712: the time tracking notice is one line with More.
+      // The time tracking notice is one line with More.
       "tracking-notice.tracking-notice.more-about-time-tracking",
       "tracking-notice.tracking-notice.time-tracking-is-on",
-      // FLOW-724: Approvals lost its WORKFLOW eyebrow; Reject asks why in a dialog.
+      // Approvals lost its WORKFLOW eyebrow; Reject asks why in a dialog.
       "approval-queue.approval-queue.workflow",
       "approval-queue.approval-queue.reason-for-rejection.placeholder",
-      // FLOW-725: the Order tab has no button to itself and one explainer.
+      // The Order tab has no button to itself and one explainer.
       "inventory-order.order-tab.order-lists",
       "purchasing.page.status-moves-through",
-      // FLOW-726: every staffing sheet row shows its date; Staff is Role, Person and Time.
+      // Every staffing sheet row shows its date; Staff is Role, Person and Time.
       "staffing-sheet.date.same-day",
       "staffing-sheet.column.staff",
-      // FLOW-727: Invite staff is the directory's main button; its More menu holds Add without an account.
+      // Invite staff is the directory's main button; its More menu holds Add without an account.
       "staff.staff-directory.add-staff-without-account",
-      // FLOW-732: Master inventory's table name repeated the page title.
+      // Master inventory's table name repeated the page title.
       "inventory-lists.inventory-list.table-title",
-      // FLOW-732: Past events and Lost events are one page with a Show filter.
+      // Past events and Lost events are one page with a Show filter.
       "sales.lost-events.title",
-      // FLOW-735: filters are pills in the shared filter row; saved views use
+      // Filters are pills in the shared filter row; saved views use
       // the shared Saved views menu.
       "invoices.all",
       "sops.sop-library.find-a-procedure",
@@ -1072,12 +1072,12 @@ export const liveEditRenames: LiveEditRenames = {
       "task-lists.task-list.name-these-filters-to-save.placeholder",
       "task-lists.task-list.save-view",
       "task-lists.task-list.delete-view",
-      // FLOW-745: BEO key fields is a checklist of field names, with its own hint.
+      // BEO key fields is a checklist of field names, with its own hint.
       "settings.default-settings.one-field-key-per-line",
-      // FLOW-746: Staff access is always a table (role and actions in columns).
+      // Staff access is always a table (role and actions in columns).
       "users.user-list.assigned-role",
       "users.user-list.primary-email",
-      // FLOW-748: Collector, Usage and Operations are Settings › Connections'
+      // Collector, Usage and Operations are Settings › Connections'
       // sub-tabs, with no page heading of their own.
       "collector-health.collector-health-page.collector-health",
       "collector-health.collector-health-page.recent-site-runs-and-alert",
@@ -1088,20 +1088,20 @@ export const liveEditRenames: LiveEditRenames = {
       "operations.operations-page.failed-jobs",
       "operations.operations-page.failed",
       "operations.operations-page.you-do-not-have-access",
-      // FLOW-771: Time tracking's Summary view is By event, and People replaces
+      // Time tracking's Summary view is By event, and People replaces
       // the Workload table.
       "time-tracking.time-reports.summary-view",
       "time-tracking.time-reports.workload",
-      // FLOW-790/791/792: the Events, Partners and Orders tabs' "will be listed
+      // The Events, Partners and Orders tabs' "will be listed
       // here" lines gave way to their tables.
       "marketing-area.events.empty",
       "marketing-area.orders.empty",
       "marketing-area.partners.empty",
-      // FLOW-825: record headers share one More (shared.record-header.more);
+      // Record headers share one More (shared.record-header.more);
       // the Operations page's Edit lead is its Edit.
       "events.event-detail.more",
       "events.operations.edit-lead",
-      // FLOW-826: the proposal, BEO and invoice pages take the same header:
+      // The proposal, BEO and invoice pages take the same header:
       // Documents replaces Open BEO and Open proposal, Edit is Edit, and the
       // invoice's status shows once, beside its number.
       "beo-page.header.open-proposal",
@@ -1111,44 +1111,44 @@ export const liveEditRenames: LiveEditRenames = {
       "invoices.glance.status",
       "proposal-more.more",
       "proposal-page.header.open-beo",
-      // FLOW-827: the staff and task pages' own More menus are the shared
+      // The staff and task pages' own More menus are the shared
       // record header's More.
       "staff.more.title",
       "tasks.task-detail.more",
-      // FLOW-853: the Marketing tabs' Notes cards gave way to Marketing ›
+      // The Marketing tabs' Notes cards gave way to Marketing ›
       // Notes' Tab notes, which name each note by its tab.
       "heading-overview.notes.title",
     ],
     blocks: [
-      // FLOW-779: Movies and Other Events are Marketing › Events.
+      // Movies and Other Events are Marketing › Events.
       "marketing.movies/notes",
       "marketing.other-events/notes",
-      // FLOW-708: the pipeline table is its own tab, Sales › Pipeline (block
+      // The pipeline table is its own tab, Sales › Pipeline (block
       // sales.pipeline/lead-table); the Overview keeps the tiles.
       "sales.overview/lead-table",
-      // FLOW-709: Export CSV is in the Sales tracker table's toolbar; the
+      // Export CSV is in the Sales tracker table's toolbar; the
       // "Reports and export" block is gone.
       "sales.tracker/actions",
-      // FLOW-718: the ops page has no Event details card (its facts are on the
+      // The ops page has no Event details card (its facts are on the
       // event page); "booking" was listed there but never drawn.
       "events.operations/booking",
       "events.operations/event-details",
-      // FLOW-668: the Staffing card is the Schedule's Staff and Notes, with no
-      // inner layout (Production Leads moved to Event details, FLOW-666).
+      // The Staffing card is the Schedule's Staff and Notes, with no
+      // inner layout (Production Leads moved to Event details).
       "events.staff/breakdown",
       "events.staff/leads",
       "events.staff/shifts",
-      // FLOW-609: the Task page has no Checklist card (the items stay stored).
+      // The Task page has no Checklist card (the items stay stored).
       "tasks.detail/checklist",
-      // FLOW-611: their actions live in the Status dropdown and More.
+      // Their actions live in the Status dropdown and More.
       "proposals.detail/review",
       "proposals.detail/workflow",
-      // FLOW-606: the Planning card and its page are gone.
+      // The Planning card and its page are gone.
       "events.preparation/progress",
       "events.preparation/review",
       "events.operations/planning",
       "events.detail/inventory",
-      // FLOW-601: these tools moved to Event operations.
+      // These tools moved to Event operations.
       "events.detail/beo",
       "events.detail/booking",
       "events.detail/closeout",
@@ -1169,7 +1169,7 @@ export const liveEditRenames: LiveEditRenames = {
       "events.detail/timeline",
       "events.detail/trucks",
 
-      // FLOW-626: Records' cards moved to the Lists, Events, Inventory and
+      // Records' cards moved to the Lists, Events, Inventory and
       // Imports tabs (shared/settings-tabs.ts); migration 0136 moved their
       // saved layout with them.
       "settings.records/categories",
@@ -1181,9 +1181,9 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.records/locations",
       "settings.records/pull-list-buffer",
       "settings.records/ratio-defaults",
-      // FLOW-487: the Bar plan card, replaced by the Drinks card.
+      // The Bar plan card, replaced by the Drinks card.
       "events.detail/bar-plan",
-      // FLOW-471/472/475: blocks of the retired Settings sub-pages.
+      // Blocks of the retired Settings sub-pages.
       "imports.list/importers",
       "imports.list/log",
       "inventory.categories/add",
@@ -1202,7 +1202,7 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.records/records-links",
       "settings.users/invite",
       "settings.users/staff-access",
-      // FLOW-470: each Settings tab starts with its own saved layout.
+      // Each Settings tab starts with its own saved layout.
       "settings.page/staff-access",
       "settings.page/deleted-records",
       "settings.page/company",
@@ -1211,28 +1211,28 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.page/history",
       "settings.page/time-tracking",
       "settings.page/email-settings",
-      // FLOW-355: Staffing › Schedule's placeholder page is the schedule page
+      // Staffing › Schedule's placeholder page is the schedule page
       // (staffing.schedule) now.
       "coming-soon.page/content",
       "events.detail/docs",
-      // FLOW-386: the lead page is retired; its cards are on the Event page.
+      // The lead page is retired; its cards are on the Event page.
       "leads.detail/assignment",
       "leads.detail/lead-facts",
       "leads.detail/linked-events",
       "leads.detail/notes",
       "leads.detail/source",
       "leads.detail/source-links",
-      // FLOW-361: the BEO's Event, client and venue part is in its Event summary.
+      // The BEO's Event, client and venue part is in its Event summary.
       "events.beo/event",
-      // FLOW-372: the client page has no Proposal tracker and one Events card.
+      // The client page has no Proposal tracker and one Events card.
       "clients.detail/proposal-tracker",
       "clients.detail/upcoming-events",
-      // FLOW-349: the retired events list page.
+      // The retired events list page.
       "events.list/list",
       "events.detail/day-of",
       "day-of.board/urgent",
       "day-of.board/events",
-      // FLOW-291/292: the pages and the shortcut cards that are gone.
+      // The pages and the shortcut cards that are gone.
       "inventory.counts/sections",
       "inventory.low-stock/list",
       "inventory.master/filters",
@@ -1241,7 +1241,7 @@ export const liveEditRenames: LiveEditRenames = {
       "inventory.purchasing/lists",
       "kitchen.orders/order-lists",
       "inventory.list/shortcuts",
-      // FLOW-586: each page's filters moved into its table's organizer.
+      // Each page's filters moved into its table's organizer.
       "beos.library/filters",
       "beos.list/filters",
       "calendar.page/layers",
@@ -1260,40 +1260,40 @@ export const liveEditRenames: LiveEditRenames = {
       "reports.time/filters",
       "staff.list/filters",
       "tasks.all/filters",
-      // FLOW-710: the "Room to grow" placeholder page is gone (Help & resources
+      // The "Room to grow" placeholder page is gone (Help & resources
       // and Page not found replaced it).
       "placeholder.page/content",
-      // FLOW-732: Lost events is the Show filter of Past events.
+      // Lost events is the Show filter of Past events.
       "sales.lost-events/table",
-      // FLOW-735: saved views and search moved into the filter row.
+      // Saved views and search moved into the filter row.
       "sales.tracker/views",
       "sops.library/search",
-      // FLOW-745: Company's sub-tabs are pages of their own: Notifications
+      // Company's sub-tabs are pages of their own: Notifications
       // (settings.notifications), Defaults (settings.defaults), SMS (settings.sms).
       "settings.company/email-settings",
       "settings.company/defaults",
       "settings.company/sms-settings",
-      // FLOW-746: Staff's Roles & access (settings.roles) and Navigation
+      // Staff's Roles & access (settings.roles) and Navigation
       // (settings.staff-navigation) sub-tabs.
       "settings.staff/roles",
       "settings.staff/areas",
       "settings.staff/cards",
       "settings.staff/navigation",
-      // FLOW-748: the SMS outbox is its own sub-tab (settings.sms-outbox); System
+      // The SMS outbox is its own sub-tab (settings.sms-outbox); System
       // status lists failed jobs, so the Operations page's list went.
       "settings.collector/sms",
       "settings.operations/jobs",
       "settings.connections/system-status",
-      // FLOW-771: the People view (reports.time/people) replaces Workload.
+      // The People view (reports.time/people) replaces Workload.
       "reports.time/workload",
-      // FLOW-851: Marketing › Overview shows four cards in place of the Notes
+      // Marketing › Overview shows four cards in place of the Notes
       // and pinned note cards; Marketing analytics starts empty. The notes text
       // stays stored (Marketing › Notes lists it).
       "marketing.overview/notes",
       "marketing.overview/pinned-note",
       "marketing.analytics/notes",
       "marketing.analytics/canva-designs",
-      // FLOW-853: a Marketing tab's notes show on Marketing › Notes (Tab notes)
+      // A Marketing tab's notes show on Marketing › Notes (Tab notes)
       // and its Canva designs on Overview; the cards leave the tabs. The texts
       // and designs stay stored per tab.
       "marketing.socials/notes",

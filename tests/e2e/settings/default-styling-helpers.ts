@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { cancelEditing, inspectorTab, saveAndExit, saveChanges, startEditing } from "../live-edit";
 import { pressFrame } from "./page-grid-helpers";
 
-// batch-default-styling (FLOW-594 to FLOW-599): the routed pages the sweeps
+// Default styling: the routed pages the sweeps
 // visit, and saving each page's code layout so it draws on its page grid, as
 // pages with a saved layout do (a page with none renders its code as is).
 export const sweepScreens = [
@@ -100,7 +100,7 @@ export async function reportBlocks(page: Page): Promise<BlockReport[]> {
   });
 }
 
-// FLOW-596: each table's look on the page: its header fill and text size, its
+// Each table's look on the page: its header fill and text size, its
 // cell text size and the line under a row. FullCalendar's own grid and tables
 // inside documents (rich text, the proposal editor) aren't app tables.
 export type TableLook = { table: string; headerFill: string; headerPx: string; cellPx: string; divider: string };
@@ -124,7 +124,7 @@ export async function reportTables(page: Page): Promise<TableLook[]> {
   );
 }
 
-// FLOW-597: the look of each element kind on the page, keyed by kind and its
+// The look of each element kind on the page, keyed by kind and its
 // shared variant (a Button's variant and size, a Dropdown's variant), so a
 // sweep can find any element drawn its own way. Looks the Admin set on a
 // block (layout-* classes) and the live editor's own controls aren't counted.
@@ -144,7 +144,7 @@ export async function reportElements(page: Page): Promise<ElementLook[]> {
       },
       input: {
         selector: "input:not([type]), input[type=text], input[type=search], input[type=number], input[type=date], input[type=email], input[type=tel], textarea",
-        // FLOW-735: a date filter's input sits inside its pill (the pill is the look);
+        // A date filter's input sits inside its pill (the pill is the look);
         // the Salespeople picker's search sits inside its box the same way.
         variant: (element) => (element.closest(".search-input") ? "search" : element.closest(".filter-date-pill") ? "date-pill" : element.closest(".salespeople-box") ? "salespeople-box" : element.tagName.toLowerCase() === "textarea" ? "textarea" : "field"),
         props: ["border-radius", "font-size", "border-top-width", "border-top-color", "background-color"],

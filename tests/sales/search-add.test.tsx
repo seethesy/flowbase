@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { SearchAdd } from "../../src/features/sales/structured-editor/priced-sections";
 
-// The structured editor's Add item search (FLOW-518, FLOW-700): leaving the
+// The structured editor's Add item search: leaving the
 // box closes its list a moment later, and coming back cancels that close. A
 // custom item's form filled in quickly and then a new search kept closing the
-// new list (CI, FLOW-700 AC3).
+// new list (CI).
 afterEach(() => { vi.useRealTimers(); });
 
 const setup = () => render(

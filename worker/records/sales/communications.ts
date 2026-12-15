@@ -19,7 +19,7 @@ import { findVisibleLead } from "../leads/leads";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 import { createTask } from "../tasks/tasks";
 
-// Client communication log (FLOW-120). The log of a record is visible to whoever can
+// Client communication log. The log of a record is visible to whoever can
 // open the record (a salesperson's own leads, clients and events; managers see all),
 // so every read and write resolves the record through its own visibility check.
 type Target = { leadId?: string; clientId?: string; eventId?: string };
@@ -28,7 +28,7 @@ type Target = { leadId?: string; clientId?: string; eventId?: string };
 // open it.
 async function findTarget(db: DbLike, actor: Actor, target: Target) {
   if (target.leadId) {
-    // FLOW-375: a lead is an Events record; its log is the record's log.
+    // A lead is an Events record; its log is the record's log.
     const lead = await findVisibleLead(db, actor, target.leadId);
     return {
       name: lead.name || "lead",
@@ -124,7 +124,7 @@ export async function listCommunications(
     .where(
       and(
         isNull(communications.archivedAt),
-        // FLOW-375: a lead's log is its record's (old lead ids resolve to it).
+        // A lead's log is its record's (old lead ids resolve to it).
         target.leadId ? eq(communications.eventId, (record.links as { eventId: string }).eventId) : undefined,
         target.clientId
           ? eq(communications.clientId, target.clientId)
@@ -169,7 +169,7 @@ export async function logCommunication(
     const [row] = await tx
       .insert(communications)
       .values({
-        // FLOW-375: a lead is an Events record, so its entries are the record's.
+        // A lead is an Events record, so its entries are the record's.
         leadId: null,
         clientId: entry.clientId ?? null,
         eventId: entry.eventId ?? (entry.leadId ? (record.links as { eventId?: string }).eventId ?? null : null),

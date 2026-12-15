@@ -89,7 +89,7 @@ const readAll = async (client: Sql) => ({
   versions: Object.fromEntries((await client<Version[]>`select id, template_id, number, content from document_template_versions`).map((row) => [row.id, row])),
 });
 
-it("AC5, AC6: the Base default proposal gets the house layout as a draft; version 2 stays live and unchanged; a personal copy is untouched", async () => {
+it("the Base default proposal gets the house layout as a draft; version 2 stays live and unchanged; a personal copy is untouched", async () => {
   const { templates, versions } = await upgradeFrom(TAG, async (client) => {
     await insertTemplate(client, { id: ids.base, name: "Base default proposal", isDefault: true, draft: liveV2 }, [
       { id: ids.v1, number: 1, content: oldStarter },
@@ -101,7 +101,7 @@ it("AC5, AC6: the Base default proposal gets the house layout as a draft; versio
     ]);
   }, readAll);
 
-  // AC5 and AC6: version 2 is still live, unchanged, so proposals print as before.
+  // Version 2 is still live, unchanged, so proposals print as before.
   expect(templates[ids.base].live_version_id).toBe(ids.v2);
   expect(versions[ids.v2].content).toEqual(liveV2);
   expect(versions[ids.v1].content).toEqual(oldStarter);
@@ -125,7 +125,7 @@ it("AC5, AC6: the Base default proposal gets the house layout as a draft; versio
   expect(versions[ids.copyVersion].content).toEqual(liveV2);
 });
 
-it("AC7: a Base default proposal whose draft has unpublished changes keeps that draft", async () => {
+it("a Base default proposal whose draft has unpublished changes keeps that draft", async () => {
   const pending: TemplateContent = { ...liveV2, style: { ...liveV2.style, accent: "#333333" } };
   const { templates, versions } = await upgradeFrom(TAG, async (client) => {
     await insertTemplate(client, { id: ids.base, name: "Base default proposal", isDefault: true, draft: pending }, [

@@ -10,7 +10,7 @@ import { boxGridDoc, fromBoxGridDoc } from "../../shared/page-grid-edit";
 import { organizerShape, setOrganizerColumns, setOrganizerRows, setOrganizerWidths } from "../../shared/organizer-grid";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-533: an organizer's own grid is edited from its Layout tab (rows,
+// An organizer's own grid is edited from its Layout tab (rows,
 // columns, exact widths, gap), and its Content tab has one "+ Add" and no
 // mini grid editor.
 
@@ -21,7 +21,7 @@ const one: BoxGrid = {
 const names = (id: string) => ({ "field-1": "Name", "field-2": "Guests" })[id] ?? id;
 
 describe("inside this organizer", () => {
-  it("sets Columns to 3 and Rows to 2: a 3 × 2 grid, every box kept (AC1)", () => {
+  it("sets Columns to 3 and Rows to 2: a 3 × 2 grid, every box kept", () => {
     const cols = setOrganizerColumns(boxGridDoc(one), 3, names);
     expect(cols.ok).toBe(true);
     const rows = cols.ok ? setOrganizerRows(cols.doc, 2, names) : cols;
@@ -32,7 +32,7 @@ describe("inside this organizer", () => {
     expect(rows.doc.blocks).toEqual(one.boxes);
   });
 
-  it("applies 50 / 25 / 25 and refuses widths that don't total 100% (AC2)", () => {
+  it("applies 50 / 25 / 25 and refuses widths that don't total 100%", () => {
     const three = setOrganizerColumns(boxGridDoc(one), 3, names);
     if (!three.ok) throw new Error(three.reason);
     const set = setOrganizerWidths(three.doc, [5000, 2500, 2500]);
@@ -43,7 +43,7 @@ describe("inside this organizer", () => {
     expect(setOrganizerWidths(three.doc, [5000, 5000])).toMatchObject({ ok: false, reason: expect.stringMatching(/No row has 2 columns/) });
   });
 
-  it("refuses to remove a column or row that holds a box and names it (AC4)", () => {
+  it("refuses to remove a column or row that holds a box and names it", () => {
     const three = setOrganizerColumns(boxGridDoc(one), 3, names);
     if (!three.ok) throw new Error(three.reason);
     const doc = { ...three.doc, blocks: [...three.doc.blocks, { id: "field-2", kind: "field" as const, field: "guests", x: 2, y: 0, w: 1, h: 1 }] };
@@ -82,7 +82,7 @@ describe("the organizer's Content tab", () => {
     display: { type: "boxes", grid: { rows: [{ height: 54, cols: [5000, 5000], merges: [] }] }, boxes: [{ id: "field-1", kind: "field", field: "title", x: 0, y: 0, w: 1, h: 1 }] },
   });
 
-  it("has exactly one + Add and no grid editor or Add text menus (AC3); + Add fills the first empty cell", () => {
+  it("has exactly one + Add and no grid editor or Add text menus; + Add fills the first empty cell", () => {
     const onChange = vi.fn();
     render(
       <QueryClientProvider client={queryClient}>

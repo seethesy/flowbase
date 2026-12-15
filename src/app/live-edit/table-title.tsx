@@ -3,13 +3,13 @@ import { layoutTables, type TableConfig } from "../../../shared/layout";
 import { useCardTitle } from "./card-title-context";
 import { repeatsTitle, usePageTitleText } from "./page-title";
 
-// FLOW-698: a built-in table's header bar, its name. Kept out of
+// A built-in table's header bar, its name. Kept out of
 // table-layout.tsx so a table with no saved layout draws it without loading
-// the field registry or the Columns editor. FLOW-764: the bar is the first
+// the field registry or the Columns editor. The bar is the first
 // line inside the table's own card (TableCardHead): its name on the left, then
 // Search and the table's actions (Export CSV) on the right.
 
-// FLOW-702: the Search box of the DataTable drawn inside, on the bar's right;
+// The Search box of the DataTable drawn inside, on the bar's right;
 // null when the table shows none.
 export const TableSearchContext = createContext<ReactNode>(null);
 
@@ -22,7 +22,7 @@ export const defaultTableTitle = (tableKey: string) => layoutTables[tableKey]?.t
 
 // The bar for one table: its saved name, else `title` (a name the code knows),
 // else the default. It shows unless hidden, and starts hidden when the page
-// title already says its name (FLOW-731). FLOW-764: in a card whose heading
+// title already says its name. In a card whose heading
 // already names the table (a Section, a built-in card), that heading is its
 // title: the bar shows only its tools, and `inCard` says so to the editor.
 export function useTableTitle(tableKey: string, config: TableConfig | undefined, title?: string) {
@@ -56,7 +56,7 @@ export function TableTitled({ tableKey, config, children }: { tableKey: string; 
   return <>{useTableTitle(tableKey, config).titled(children)}</>;
 }
 
-// FLOW-764: the first line inside a table's card: its name (when shown), its
+// The first line inside a table's card: its name (when shown), its
 // Search box and `children` (its actions: the Columns editor, Export CSV).
 // Empty, it takes no room (CSS :empty).
 export function TableCardHead({ children }: { children?: ReactNode }) {

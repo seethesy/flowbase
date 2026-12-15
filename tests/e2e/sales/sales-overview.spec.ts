@@ -5,8 +5,8 @@ import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-708: Sales › Overview's four tiles and Needs action, at 1280 with the
-// editor open. The pipeline table is its own tab, Sales › Pipeline (Art's call).
+// Sales › Overview's four tiles and Needs action, at 1280 with the
+// editor open. The pipeline table is its own tab, Sales › Pipeline.
 // A page with no saved layout draws its blocks without the grid's
 // data-block-id frames; live edit adds them.
 test("Sales overview shows the four tiles, Needs action and See all leads at 1280 with the editor open", async ({ page }) => {

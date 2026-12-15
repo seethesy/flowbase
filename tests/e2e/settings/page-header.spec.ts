@@ -17,14 +17,14 @@ const pages = [
   ["/events/overview", "Events calendar"], ["/production", "Production"],
   ["/sales/invoices", "Invoices"],
 ] as const;
-test("FLOW-588: each subtab names itself, keeps subheadings off, and fits with the editor open", async ({ page }) => {
+test("each subtab names itself, keeps subheadings off, and fits with the editor open", async ({ page }) => {
   test.setTimeout(5 * 60_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [path, title] of pages) {
     await page.goto(`/#${path}`);
     const header = page.locator(".fixed-page-header");
     await expect(header.getByRole("heading", { level: 1 })).toHaveText(title);
-    // FLOW-731: the page name only repeated the title, so it starts hidden.
+    // The page name only repeated the title, so it starts hidden.
     await expect(header.locator(".eyebrow")).toHaveCount(0);
     await expect(header.locator(".page-header-subheading")).toHaveCount(0);
     await startEditing(page);
@@ -33,7 +33,7 @@ test("FLOW-588: each subtab names itself, keeps subheadings off, and fits with t
     await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
   }
 });
-test("FLOW-587 AC3–AC4: two buttons reorder, sit left with the specified gaps, wrap, and hide together", async ({ page }) => {
+test("two buttons reorder, sit left with the specified gaps, wrap, and hide together", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
   await startEditing(page);
@@ -68,7 +68,7 @@ test("FLOW-587 AC3–AC4: two buttons reorder, sit left with the specified gaps,
   await page.reload();
   await expect(header).toHaveCount(0);
 });
-test("FLOW-587: header wording and visibility persist; the header has no delete or style controls", async ({ page }) => {
+test("header wording and visibility persist; the header has no delete or style controls", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory/bar");
   await startEditing(page);
@@ -92,7 +92,7 @@ test("FLOW-587: header wording and visibility persist; the header has no delete 
   await page.reload();
   await expect(page.locator(".fixed-page-header")).toHaveCount(0);
 });
-test("FLOW-588: an event uses the standard header and keeps its record title", async ({ page }) => {
+test("an event uses the standard header and keeps its record title", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${fallGala().id}`);

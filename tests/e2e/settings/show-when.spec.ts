@@ -9,7 +9,7 @@ import { choose } from "../dropdown";
 import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 
-// FLOW-469 on the real Worker and database: a card shows only when the page's
+// On the real Worker and database: a card shows only when the page's
 // record meets its conditions.
 test.beforeEach(() => {
   seeded = false;
@@ -32,7 +32,7 @@ async function open(page: Page, status: string, guestCount: number, showWhen: Co
   await expect(viewBlock(page, KEY, "event-details")).toBeVisible();
 }
 
-test("Payments set to Status is at or after Closing: hidden at Negotiation, shown at Closing without a reload, and at Closed (AC1)", async ({ page }) => {
+test("Payments set to Status is at or after Closing: hidden at Negotiation, shown at Closing without a reload, and at Closed", async ({ page }) => {
   await open(page, "negotiation", 120, [{ field: "status", op: "at_or_after", value: "closing" }]);
   await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
@@ -47,7 +47,7 @@ test("Payments set to Status is at or after Closing: hidden at Negotiation, show
   await expect(viewBlock(page, KEY, "payments")).toBeVisible();
 });
 
-test("two conditions both have to hold (AC2)", async ({ page }) => {
+test("two conditions both have to hold", async ({ page }) => {
   const rule: Condition[] = [
     { field: "status", op: "at_or_after", value: "p_sent" },
     { field: "guestCount", op: "gt", value: 100 },
@@ -60,7 +60,7 @@ test("two conditions both have to hold (AC2)", async ({ page }) => {
   await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
 });
 
-test("the rule saves and reloads; an invalid field or operator is refused with its path (AC3)", async ({ page }) => {
+test("the rule saves and reloads; an invalid field or operator is refused with its path", async ({ page }) => {
   await open(page, "negotiation", 120, []);
   const bad = await putLayout(page, KEY, layoutWith([{ field: "nope", op: "is", value: "x" }]));
   expect(bad.status).toBe(400);
@@ -77,7 +77,7 @@ test("the rule saves and reloads; an invalid field or operator is refused with i
   const condition = visibility.getByRole("group", { name: "Condition 1" });
   await choose(condition.getByRole("combobox", { name: "Condition 1 operator" }), { label: "is at or after" });
   await choose(condition.getByRole("combobox", { name: "Condition 1 value" }), { label: "Closing" });
-  // In edit mode the card shows, tagged Conditional (AC4).
+  // In edit mode the card shows, tagged Conditional.
   await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveText("Conditional");
   await expect(namedBlock(page, KEY, "Payments").locator(".layout-conditional-tag")).toHaveAttribute("title", "Shows only when Status is at or after Closing.");
   await saveAndExit(page);
@@ -87,7 +87,7 @@ test("the rule saves and reloads; an invalid field or operator is refused with i
   await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
 });
 
-test("edit mode shows a conditional card with a Conditional tag (AC4)", async ({ page }) => {
+test("edit mode shows a conditional card with a Conditional tag", async ({ page }) => {
   await open(page, "negotiation", 120, [{ field: "status", op: "at_or_after", value: "closing" }]);
   await expect(viewBlock(page, KEY, "payments")).toHaveCount(0);
   await startEditing(page);

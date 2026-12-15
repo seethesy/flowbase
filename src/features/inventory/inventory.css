@@ -1,4 +1,4 @@
-/* inventory styles, moved from globals.css (FLOW-193). Shared tokens and
+/* inventory styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
 .sku {
   font-size: 11px;
@@ -23,12 +23,12 @@
   padding: 8px 6px;
   text-align: left;
 }
-/* FLOW-749: Item facts read in two columns; long text spans both. */
+/* Item facts read in two columns; long text spans both. */
 .item-facts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 .item-facts-grid dd { margin: 4px 0 0; overflow-wrap: break-word; }
 .item-fact--wide { grid-column: 1 / -1; }
 .item-fact-line { display: block; }
 @container (max-width: 420px) { .item-facts-grid { grid-template-columns: minmax(0, 1fr); } }
 
-/* FLOW-841: a recipe's BEO note keeps its line breaks. */
+/* A recipe's BEO note keeps its line breaks. */
 .recipe-beo-note { white-space: pre-wrap; }

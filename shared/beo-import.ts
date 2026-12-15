@@ -5,10 +5,9 @@ import { runOfShowRowInputSchema } from "./beo";
 import { proposalDate, proposalTime } from "./beo-from-proposal";
 import { importClientSchema } from "./import-file-match";
 
-// Import a BEO written in the company's Word BEO template (FLOW-338). The file is
+// Import a BEO written in the company's Word BEO template. The file is
 // read in the browser into blocks (paragraphs, list items, table rows), and
-// extractBeo sorts them into the template's sections. Q1 (A, then matching
-// later): everything stays on the BEO. The schedule becomes the run of show;
+// extractBeo sorts them into the template's sections. Everything stays on the BEO. The schedule becomes the run of show;
 // the summary, menu, drinks and staff go to the BEO's notes; the setup and decor
 // list to its setup details; anything else, recognized as a further section or
 // not, is kept in the notes too, so nothing is lost.
@@ -32,7 +31,7 @@ export const beoImportSummaryLabels: Record<BeoImportSummaryKey, string> = {
 
 export type BeoImportScheduleRow = { time: string; cue: string; notes: string; source: string };
 export type BeoImportSection = { heading: string; lines: string[] };
-// FLOW-510: a contact named on the BEO (MAIN POC, Day-of Contact, Planner…).
+// A contact named on the BEO (MAIN POC, Day-of Contact, Planner…).
 // Kept for the BEO's notes; never the event's client.
 export type BeoImportContact = { role: string; name: string; phone: string; email: string };
 export type BeoImportDraft = {
@@ -44,10 +43,10 @@ export type BeoImportDraft = {
   drinks: string[];
   staff: string[];
   schedule: BeoImportScheduleRow[];
-  // Lines in the schedule section without a readable time (FLOW-510).
+  // Lines in the schedule section without a readable time.
   scheduleNotes: string[];
   setup: string[];
-  // PREP / PREP LIST / KITCHEN PREP lines (FLOW-510).
+  // PREP / PREP LIST / KITCHEN PREP lines.
   prep: string[];
   // Further sections of the file (Layout, Inventory lists…), kept as text.
   other: BeoImportSection[];
@@ -58,7 +57,7 @@ export type BeoImportDraft = {
 type Section = "summary" | "duration" | "menu" | "drinks" | "staff" | "schedule" | "setup" | "prep" | "other" | "none";
 
 const clean = (value: string) => value.replace(/\s+/g, " ").trim();
-// A section heading, in capitals or not, with or without a colon (FLOW-510).
+// A section heading, in capitals or not, with or without a colon.
 // "Menu for 65 guests" also gives the guest count.
 const heading = (value: string): { section: Section; title: string; guests?: string } | null => {
   const title = clean(value).replace(/:$/, "").trim();
@@ -152,7 +151,7 @@ export function extractBeo(blocks: BeoImportBlock[]): BeoImportDraft {
     // The first line is the title: "BEO <event title>".
     if (first) {
       first = false;
-      // A bare "BANQUET EVENT ORDER" / "BEO" title line names no event (FLOW-510).
+      // A bare "BANQUET EVENT ORDER" / "BEO" title line names no event.
       if (/^(?:banquet event order|b\.?e\.?o\.?)$/i.test(value)) continue;
       const title = /^b\.?e\.?o\.?\s*[-–—:]?\s*(.+)$/i.exec(value);
       if (title) {
@@ -170,7 +169,7 @@ export function extractBeo(blocks: BeoImportBlock[]): BeoImportDraft {
         continue;
       }
     }
-    // Contacts and summary labels are read wherever they sit (FLOW-510): a
+    // Contacts and summary labels are read wherever they sit: a
     // summary table, label lines before any heading, a POC line in the timeline.
     const pair = labelled(block, value);
     if (pair && section !== "other" && section !== "menu" && section !== "drinks") {
@@ -241,7 +240,7 @@ export function extractBeo(blocks: BeoImportBlock[]): BeoImportDraft {
   return draft;
 }
 
-// The event fields an import that creates the event (Q4) reads from the summary.
+// The event fields an import that creates the event reads from the summary.
 export function eventFromSummary(draft: Pick<BeoImportDraft, "summary" | "schedule">) {
   const guests = draft.summary.guests?.match(/\d{1,6}/)?.[0];
   return {
@@ -256,7 +255,7 @@ export function eventFromSummary(draft: Pick<BeoImportDraft, "summary" | "schedu
 
 const lines = (title: string, values: string[]) => (values.length ? [`${title}\n${values.join("\n")}`] : []);
 // The BEO notes the import writes: the summary, contacts, menu, drinks, staff,
-// schedule notes, prep, further sections and anything unrecognized (AC3), each
+// schedule notes, prep, further sections and anything unrecognized, each
 // under its heading.
 export function importedNotes(draft: BeoImportDraft) {
   const summary = beoImportSummaryKeys
@@ -278,7 +277,7 @@ export function importedNotes(draft: BeoImportDraft) {
 }
 
 // POST /api/beos/import: the reviewed values (nothing is saved before this).
-// Either an existing event, or a new one from the summary (Q4).
+// Either an existing event, or a new one from the summary.
 export const beoImportNewEventSchema = z.object({
   title: text(200).min(1, "The event needs a title."),
   date: localDate,
@@ -286,7 +285,7 @@ export const beoImportNewEventSchema = z.object({
   guestCount: z.number().int().min(0).max(100_000).nullable().default(null),
   address: text(500).default(""),
   eventType: text(100).default(""),
-  // FLOW-511: the bulk import creates the record at Closed (FLOW-692: no
+  // The bulk import creates the record at Closed (no
   // Preparation any more), as Import BEO does, with its end time and the
   // client read from the file.
   status: z.literal("closed").default("closed"),
@@ -308,7 +307,7 @@ export type BeoImportInput = z.input<typeof beoImportInputSchema>;
 export const beoImportResultSchema = z.object({ eventId: id, beoId: id, created: z.boolean() });
 export type BeoImportResult = z.infer<typeof beoImportResultSchema>;
 
-// Q3: Word files and PDFs (text PDFs only).
+// Word files and PDFs (text PDFs only).
 export const beoImportTypes = {
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   pdf: "application/pdf",
@@ -321,7 +320,7 @@ export function beoImportKind(file: { name: string; type: string }): "docx" | "p
 }
 
 // A PDF page's text runs (pdfjs-dist getTextContent items) as lines: runs on the
-// same baseline make one line (FLOW-338 Q3, and the bulk import, FLOW-403).
+// same baseline make one line (and the bulk import).
 type PdfTextItem = { str: string; transform: number[]; hasEOL?: boolean } | { type: string };
 export function pdfTextLines(items: readonly PdfTextItem[]): string[] {
   const lines: string[] = [];

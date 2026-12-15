@@ -141,7 +141,7 @@ it("revocation and deactivation need no mail credentials and don't send email", 
   expect(sendInvite).not.toHaveBeenCalled();
 });
 
-// FLOW-687: the Admin sees why the email failed, and the log says what
+// The Admin sees why the email failed, and the log says what
 // Supabase answered (no address).
 it("explains a mail-settings failure and logs the Supabase error with the request id", async () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});

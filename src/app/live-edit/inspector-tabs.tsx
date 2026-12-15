@@ -9,8 +9,8 @@ import { useEditor } from "./editor-context";
 import { DeleteLayoutButton } from "./layout-deletion";
 import type { CardFoldConfig } from "../../../shared/layout";
 
-// The selected element's tabs in the floating inspector (FLOW-455 frame;
-// FLOW-459 cards and boxes, FLOW-460 tables, buttons, headings and filter
+// The selected element's tabs in the floating inspector (frame;
+// cards and boxes, tables, buttons, headings and filter
 // bars). Each kind gives the tabs it has; a tab it doesn't have isn't shown,
 // and the inspector keeps the tab the Admin last chose when the next element
 // has it too. Edit chrome: its wording isn't wrapped in <T>.
@@ -88,7 +88,7 @@ export function InspectorCheck({
   );
 }
 
-// The roles an element shows to (FLOW-269, FLOW-406: custom roles and Admin
+// The roles an element shows to (custom roles and Admin
 // included); every role again means no limit.
 export function VisibleToChecks({
   visibleTo,
@@ -124,7 +124,7 @@ export function VisibleToChecks({
   );
 }
 
-// The Visibility tab (FLOW-459): who sees it, then Hide and Delete.
+// The Visibility tab: who sees it, then Hide and Delete.
 export function VisibilityPanel({
   name,
   visibleTo,
@@ -144,11 +144,11 @@ export function VisibilityPanel({
   onHide?: () => void;
   hideDisabled?: string;
   onDelete?: () => void;
-  // What stops working when it goes (FLOW-530 Q1 A).
+  // What stops working when it goes.
   deleteWarning?: string;
   deleteDisabled?: string;
   note?: string;
-  // More settings above Hide and Delete ("Show only when…", FLOW-469).
+  // More settings above Hide and Delete ("Show only when…").
   extra?: ReactNode;
 }) {
   return (
@@ -174,7 +174,7 @@ export function VisibilityPanel({
   );
 }
 
-// FLOW-463, FLOW-595: how an organizer starts, in its Layout tab. Every
+// How an organizer starts, in its Layout tab. Every
 // organizer folds, so the only choice is Open or Collapsed for a person who
 // never folded or unfolded it. Every change gets a new stamp, so everyone's
 // remembered fold for the card is reset once. Not set: the page decides.

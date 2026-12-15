@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { listDbTests, readDbManifest, splitDbTests } from "../../scripts/db-shards.mjs";
 
-// FLOW-507: the two CI DB jobs split tests/db by recorded seconds.
+// The two CI DB jobs split tests/db by recorded seconds.
 describe("DB test shards", () => {
   const files = listDbTests();
 
-  it("puts every DB test file in exactly one of the two jobs (AC1)", () => {
+  it("puts every DB test file in exactly one of the two jobs", () => {
     const split = splitDbTests(2);
     const assigned = split.shards.flatMap((shard) => shard.specs);
     expect(assigned).toHaveLength(files.length);

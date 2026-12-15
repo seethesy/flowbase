@@ -1,4 +1,4 @@
-/* The New event form (FLOW-693): a soft green Required box, an Optional group,
+/* The New event form: a soft green Required box, an Optional group,
    sentence-case 13px labels, 40px inputs and a footer that stays in view. */
 .new-event-form .new-event__group {
   display: flex;
@@ -54,13 +54,13 @@
   background: var(--new-event-banner-bg);
   color: var(--new-event-banner-fg);
 }
-/* The footer sits outside the form (FLOW-739's shared drawer footer). */
+/* The footer sits outside the form (shared drawer footer). */
 .drawer-foot .new-event__left { color: var(--error); }
 @media (max-width: 520px) {
   .new-event-form .new-event__row { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* FLOW-776: the Internal event switch (New event, the event page's Edit). */
+/* The Internal event switch (New event, the event page's Edit). */
 .internal-switch {
   display: flex;
   align-items: flex-start;
@@ -107,7 +107,7 @@
 .internal-switch__text strong { font-size: 14px; color: var(--text); }
 .internal-switch__text small { font-size: 13px; color: var(--muted); }
 .internal-switch[data-checked] { background: var(--internal-switch-on-bg); border-color: var(--internal-switch-on-border); }
-/* FLOW-776: the small neutral Internal tag (event page, Events list, calendar). */
+/* The small neutral Internal tag (event page, Events list, calendar). */
 .internal-tag {
   display: inline-flex;
   align-items: center;
@@ -121,6 +121,6 @@
   white-space: nowrap;
 }
 
-/* FLOW-795: the client picker's "Internal (no client)" choice with its hint. */
+/* The client picker's "Internal (no client)" choice with its hint. */
 .internal-client-option { display: flex; flex-direction: column; gap: 1px; }
 .internal-client-option small { color: var(--muted); font-size: 0.78rem; }

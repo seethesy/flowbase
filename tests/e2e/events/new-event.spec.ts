@@ -8,24 +8,24 @@ import { browserDb, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
 import { events } from "../../../worker/db/schema";
 
-// FLOW-336: New event on Events › Overview, hidden from roles that can't create
-// events (AC4). A lead and its event are one record (FLOW-375), so there is no
+// New event on Events › Overview, hidden from roles that can't create
+// events. A lead and its event are one record, so there is no
 // lead to pick.
 
-// FLOW-693: a Required box (Title, Date, Start time) and an Optional group
+// A Required box (Title, Date, Start time) and an Optional group
 // (Client, End time, Venue, Address); a new event starts Closed.
-test("New event creates a Closed event from the required fields, picking the client by a contact's name (FLOW-693 AC1, AC2, AC4; FLOW-691 AC1)", async ({ page }) => {
+test("New event creates a Closed event from the required fields, picking the client by a contact's name", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
 
   const form = page.getByRole("dialog", { name: "New event" });
   await expect(form.getByText("Fill in the required fields. The rest is optional and can wait.")).toBeVisible();
-  // FLOW-739 AC2: opening it shows no error, and Cancel then Create event sit in the footer.
+  // Opening it shows no error, and Cancel then Create event sit in the footer.
   await expect(form.getByText(/Fill in \d+ required field/)).toHaveCount(0);
   await expect(form.getByRole("alert")).toHaveCount(0);
   await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create event"]);
-  // AC1: exactly these fields.
+  // Exactly these fields.
   await expect(form.getByRole("region", { name: "Required" }).locator(".new-event__label")).toHaveText([/^Title/, /^Date/, /^Start time/]);
   await expect(form.getByRole("region", { name: "Optional" }).locator(".new-event__label")).toHaveText(["Client", "Salespeople", "End time", "Venue", "Address"]);
   await expect(form.getByText("Point of contact", { exact: true })).toHaveCount(0);
@@ -33,7 +33,7 @@ test("New event creates a Closed event from the required fields, picking the cli
 
   await form.getByRole("textbox", { name: "Title" }).fill("Walk-in luncheon");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
-  // FLOW-691 AC1: 7, Tab, 30, Tab, P.
+  // 7, Tab, 30, Tab, P.
   await form.getByRole("combobox", { name: "Start time hour" }).click();
   await page.keyboard.type("7");
   await page.keyboard.press("Tab");
@@ -41,7 +41,7 @@ test("New event creates a Closed event from the required fields, picking the cli
   await page.keyboard.press("Tab");
   await page.keyboard.press("p");
   await expect(form.getByText("Required fields filled")).toBeVisible();
-  // AC4: typing a contact's name finds their client.
+  // Typing a contact's name finds their client.
   await form.getByRole("combobox", { name: "Client" }).click();
   await page.locator(".fb-select-search").last().fill("Olivia");
   await page.getByRole("listbox").last().getByRole("option", { name: juniper().name, exact: true }).click();
@@ -55,7 +55,7 @@ test("New event creates a Closed event from the required fields, picking the cli
   expect(utcToBusinessTime(row.startsAt).time).toBe("19:30");
 });
 
-test("Create event with Title and Date empty marks both, shows the banner and focuses Title (FLOW-693 AC3)", async ({ page }) => {
+test("Create event with Title and Date empty marks both, shows the banner and focuses Title", async ({ page }) => {
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
   const form = page.getByRole("dialog", { name: "New event" });
@@ -69,7 +69,7 @@ test("Create event with Title and Date empty marks both, shows the banner and fo
   expect(await browserDb((db) => db.select().from(events))).toHaveLength(0);
 });
 
-test("a start time with only the hour blocks Create event and focuses the minute box (FLOW-691 AC4)", async ({ page }) => {
+test("a start time with only the hour blocks Create event and focuses the minute box", async ({ page }) => {
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
   const form = page.getByRole("dialog", { name: "New event" });
@@ -82,7 +82,7 @@ test("a start time with only the hour blocks Create event and focuses the minute
   expect(await browserDb((db) => db.select().from(events))).toHaveLength(0);
 });
 
-// FLOW-527/693: the form at 1280×800: the required box, the time controls and
+// The form at 1280×800: the required box, the time controls and
 // the footer don't crowd. (It is a modal drawer, so the page editor can't be
 // open behind it.)
 test("the New event form doesn't crowd at 1280×800", async ({ page }) => {
@@ -105,7 +105,7 @@ databaseTest("a role without events.write sees no New event button", async ({ pa
   await expect(page.getByRole("button", { name: "New event" })).toHaveCount(0);
 });
 
-// FLOW-370: the client is optional, and New client makes one and picks it.
+// The client is optional, and New client makes one and picks it.
 test("saves an event with no client, then attaches a client made from the form", async ({ page }) => {
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -123,7 +123,7 @@ test("saves an event with no client, then attaches a client made from the form",
   await form.getByRole("textbox", { name: "Title" }).fill("Garden brunch");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-10");
   await setTime(form, "Start time", "11:00");
-  // FLOW-693 AC4: "New client" makes a client and selects it.
+  // "New client" makes a client and selects it.
   await form.getByRole("button", { name: "New client", exact: true }).click();
   await form.getByLabel("Client name").fill("Maple Synthetic Co.");
   await form.getByLabel("Client email").fill("maple@example.test");

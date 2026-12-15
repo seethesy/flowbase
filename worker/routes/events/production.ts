@@ -9,7 +9,7 @@ export function productionRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   routes.get("/overview", requirePermission("production.read"), async (c) => {
-    // 7, 14 or 30 days (FLOW-265); anything else is the default week.
+    // 7, 14 or 30 days; anything else is the default week.
     const asked = Number(c.req.query("days"));
     const days = asked === 14 ? 14 : asked === 30 ? 30 : 7;
     return c.json(await record(c, (db, actor) => getProductionOverview(db, actor, days)));

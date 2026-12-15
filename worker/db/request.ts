@@ -5,7 +5,7 @@ import type { Db } from "./client";
 // Settles a session whose withDb answered without running the work.
 const unshared = Symbol("unshared");
 
-// One database client per API request (FLOW-306). The first use opens it through
+// One database client per API request. The first use opens it through
 // the app's withDb, every later use in the same request shares it, and close()
 // releases it after the response. Transactions still use db.transaction. Cron,
 // jobs and tests keep calling withDb directly. A withDb that answers without

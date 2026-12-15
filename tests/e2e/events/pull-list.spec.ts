@@ -20,9 +20,9 @@ async function openPullList(page: Page) {
 const card = (page: Page, list: "Rental" | "Bar" | "Misc") =>
   page.locator(`[data-pull-list="${list.toLowerCase()}"]`);
 
-// FLOW-489: lines sit on the Rental list unless they say otherwise; `show`
+// Lines sit on the Rental list unless they say otherwise; `show`
 // shows the (by default hidden) Bar or Misc card on the event.
-// FLOW-492: `pullers` puts users on a list's pullers.
+// `pullers` puts users on a list's pullers.
 async function seedList(lines: Partial<typeof s.pullListLines.$inferInsert>[], show: ("bar-pull-list" | "misc-pull-list")[] = [],
   pullers: { list: "rental" | "bar" | "misc"; userId: string }[] = []) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -38,7 +38,7 @@ async function seedList(lines: Partial<typeof s.pullListLines.$inferInsert>[], s
   });
 }
 
-// FLOW-478 AC1: the search bar filters the card's lines by item name or notes.
+// The search bar filters the card's lines by item name or notes.
 test("searches the pull list by item name or notes and shows everything again when cleared", async ({ page }) => {
   await seedList([
     { itemId: chafingDish().id, name: "Chafing dish", quantity: 4 },
@@ -55,7 +55,7 @@ test("searches the pull list by item name or notes and shows everything again wh
   await expect(items(page)).toHaveCount(3);
 });
 
-// FLOW-478 AC2: the check crosses a line off in place, sets Pulled, and unchecks to To pull.
+// The check crosses a line off in place, sets Pulled, and unchecks to To pull.
 test("checks a line off in place and keeps it after a reload", async ({ page }) => {
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
   await openPullList(page);
@@ -73,11 +73,11 @@ test("checks a line off in place and keeps it after a reload", async ({ page }) 
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.pullListLines))[0].status)).toBe("to_pull");
 });
 
-// FLOW-478 AC3 and AC4: the type-ahead add row, and a typed name that isn't linked.
+// The type-ahead add row, and a typed name that isn't linked.
 test("adds lines from the type-ahead add row with the keyboard and flags a typed name", async ({ page }) => {
   await seedList([]);
   await openPullList(page);
-  // FLOW-489: no Category; the line goes on the card's list.
+  // No Category; the line goes on the card's list.
   await expect(page.getByRole("combobox", { name: "Category" })).toHaveCount(0);
   await card(page, "Rental").getByLabel("New line quantity").fill("4");
   await page.keyboard.press("Tab");
@@ -94,7 +94,7 @@ test("adds lines from the type-ahead add row with the keyboard and flags a typed
   await expect(page.getByLabel("Quantity of Chafing dish")).toHaveValue("4");
   await expect(card(page, "Rental").getByLabel("New line quantity")).toBeFocused();
 
-  // AC4: a typed name that isn't picked is added with a yellow warning.
+  // A typed name that isn't picked is added with a yellow warning.
   await card(page, "Rental").getByRole("combobox", { name: "New line item" }).fill("Balloon arch kit");
   await card(page, "Rental").getByRole("button", { name: "Add", exact: true }).click();
   // A typed line with no quantity has two warnings: no quantity and not linked.
@@ -105,7 +105,7 @@ test("adds lines from the type-ahead add row with the keyboard and flags a typed
   await expect(row(page, "Chafing dish").locator(".pull-warn-icon")).toHaveCount(0);
 });
 
-// FLOW-478 AC5 and AC6: a line with no quantity shows the yellow icon, not a
+// A line with no quantity shows the yellow icon, not a
 // highlighted row; the ⋯ menu holds the line's other details.
 test("flags a line with no quantity with the yellow icon and edits details from the ⋯ menu", async ({ page }) => {
   await seedList([
@@ -131,19 +131,19 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   await details.getByLabel("Setup day for Chiavari Chair").check();
   await choose(details.getByRole("combobox", { name: "Status of Chiavari Chair" }), "loaded");
   await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
-  // FLOW-489: "Move to list" in place of "Move to group".
+  // "Move to list" in place of "Move to group".
   await choose(details.getByRole("combobox", { name: "Move Chiavari Chair to list" }), { label: "Misc Pull List" });
   await expect(card(page, "Misc").locator(".pull-item")).toHaveText(["Chiavari Chair"]);
   await expect.poll(() => browserDb(async (db) => {
     const line = (await db.select().from(s.pullListLines)).find((l) => l.name === "Chiavari Chair")!;
     return { unload: line.unload, setupDay: line.setupDay, status: line.status, list: line.list, section: line.sectionId !== null };
   })).toEqual({ unload: "Buffet", setupDay: true, status: "loaded", list: "misc", section: true });
-  // FLOW-605: the row's × removes it.
+  // The row's × removes it.
   await row(page, "Chiavari Chair").getByRole("button", { name: "Remove Chiavari Chair" }).click();
   await expect(row(page, "Chiavari Chair")).toHaveCount(0);
 });
 
-// FLOW-489 AC1–AC3: three cards, defaults Rental shown and Bar and Misc
+// Three cards, defaults Rental shown and Bar and Misc
 // hidden; pullers per list; one schedule shown on every card.
 test("shows the Rental, Bar and Misc Pull Lists as their own cards with pullers and one schedule", async ({ page }) => {
   await seedList([
@@ -170,7 +170,7 @@ test("shows the Rental, Bar and Misc Pull Lists as their own cards with pullers 
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.pullListPullers)).map((row) => row.list))).toEqual(["rental"]);
 });
 
-// FLOW-489 AC5: one printout with a section per shown list.
+// One printout with a section per shown list.
 test("prints one sheet with a section per shown list and leaves a hidden list off", async ({ page }) => {
   await seedList([
     { itemId: chairs().id, name: "Chiavari Chair", quantity: 40 },
@@ -187,7 +187,7 @@ test("prints one sheet with a section per shown list and leaves a hidden list of
   await expect(sheet).not.toContainText("Synthetic vases");
 });
 
-// FLOW-684: the printout is drawn beside the app, so it starts at the top left
+// The printout is drawn beside the app, so it starts at the top left
 // of page 1 in 14pt type, and the hidden page adds no blank sheet.
 const printPullList = async (page: Page) => {
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
@@ -201,7 +201,7 @@ const printPullList = async (page: Page) => {
 const pdfPages = async (page: Page) =>
   ((await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length;
 
-test("prints one page from the top left in big type, with the event's facts (FLOW-684 AC1)", async ({ page, isMobile }) => {
+test("prints one page from the top left in big type, with the event's facts", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, notes: "Gold" }], ["bar-pull-list", "misc-pull-list"]);
   await openPullList(page);
@@ -227,7 +227,7 @@ test("prints one page from the top left in big type, with the event's facts (FLO
   expect(await pdfPages(page)).toBe(1);
 });
 
-test("a 60-line list runs across pages with its heading repeated and no row cut (FLOW-684 AC2)", async ({ page, isMobile }) => {
+test("a 60-line list runs across pages with its heading repeated and no row cut", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seedList(Array.from({ length: 60 }, (_, index) => ({ name: `Synthetic item ${index + 1}`, quantity: index + 1, notes: "Synthetic note" })));
   await openPullList(page);
@@ -248,7 +248,7 @@ test("a 60-line list runs across pages with its heading repeated and no row cut 
   expect(pages).toBeLessThanOrEqual(Math.ceil(height / 960) + 1);
 });
 
-test("a checked line prints ticked and a TBD line says TBD (FLOW-684 AC3)", async ({ page, isMobile }) => {
+test("a checked line prints ticked and a TBD line says TBD", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seedList([
     { itemId: chairs().id, name: "Chiavari Chair", quantity: 40, status: "pulled" },
@@ -262,7 +262,7 @@ test("a checked line prints ticked and a TBD line says TBD (FLOW-684 AC3)", asyn
   await expect(line("Synthetic vases").locator(".pull-print-qty")).toHaveText("TBD");
 });
 
-test("the pull list's Print with the editor open at 1280×800 is uncrowded, and closing the dialog puts the page back (FLOW-684)", async ({ page, isMobile }) => {
+test("the pull list's Print with the editor open at 1280×800 is uncrowded, and closing the dialog puts the page back", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
@@ -281,7 +281,7 @@ test("the pull list's Print with the editor open at 1280×800 is uncrowded, and 
   expect(opened).toEqual([]);
 });
 
-// FLOW-479 AC5: the Admin keeps every FLOW-478 control.
+// The Admin keeps every control.
 test("gives the Admin the pullers, schedule, Regenerate and ⋯ details", async ({ page }) => {
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, createdBy: seedUsers[1].id }]);
   await openPullList(page);
@@ -292,13 +292,13 @@ test("gives the Admin the pullers, schedule, Regenerate and ⋯ details", async 
   await expect(page.getByLabel("Notes for Chiavari Chair")).toBeEditable();
   await page.getByRole("button", { name: "More for Chiavari Chair" }).click();
   await expect(page.getByRole("group", { name: "Details of Chiavari Chair" })).toBeVisible();
-  // FLOW-605: remove is the row's ×, not in the details.
+  // Remove is the row's ×, not in the details.
   await expect(row(page, "Chiavari Chair").getByRole("button", { name: "Remove Chiavari Chair" })).toHaveCount(1);
 });
 
-// FLOW-479 AC1 and FLOW-605 AC5: a puller who isn't an Admin, Sales Manager or
+// A puller who isn't an Admin, Sales Manager or
 // Salesperson gets the simple view: search and check lines off, nothing else.
-// FLOW-492: only on a list they pull.
+// Only on a list they pull.
 databaseTest("gives other pullers the simple view: search and check lines off, no add or remove", async ({ page }) => {
   const puller = seedUsers.find((u) => u.role === "technical")!;
   await seedList([
@@ -325,7 +325,7 @@ databaseTest("gives other pullers the simple view: search and check lines off, n
   await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
 });
 
-// FLOW-492 AC1, AC2 and AC4: a puller who doesn't edit pull lists (FLOW-605) sees
+// A puller who doesn't edit pull lists sees
 // only the lists they pull; the Admin sees every list.
 const barPuller = () => seedUsers.find((u) => u.role === "technical")!;
 const seedThreeLists = () => seedList([
@@ -334,7 +334,7 @@ const seedThreeLists = () => seedList([
   { list: "misc", name: "Synthetic vases", quantity: 3 },
 ], ["bar-pull-list", "misc-pull-list"], [{ list: "bar", userId: barPuller().id }]);
 
-test("shows the Admin all three pull lists whether or not they pull them (FLOW-492 AC4)", async ({ page }) => {
+test("shows the Admin all three pull lists whether or not they pull them", async ({ page }) => {
   await seedThreeLists();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(card(page, "Rental")).toBeVisible();
@@ -342,7 +342,7 @@ test("shows the Admin all three pull lists whether or not they pull them (FLOW-4
   await expect(card(page, "Misc")).toBeVisible();
 });
 
-databaseTest("shows a puller only the list they pull, where they check lines off (FLOW-492 AC1)", async ({ page }) => {
+databaseTest("shows a puller only the list they pull, where they check lines off", async ({ page }) => {
   await seedThreeLists();
   await mockBrowserAuth(page, { userId: barPuller().id });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -353,7 +353,7 @@ databaseTest("shows a puller only the list they pull, where they check lines off
   await expect(page.getByRole("button", { name: "Cross off Synthetic ice bins" })).toHaveAttribute("aria-pressed", "true");
 });
 
-databaseTest("shows no pull list to a non-editor who pulls none (FLOW-492 AC2)", async ({ page }) => {
+databaseTest("shows no pull list to a non-editor who pulls none", async ({ page }) => {
   await seedThreeLists();
   // Another Technical user, who pulls no list.
   await mockBrowserAuth(page, { userId: seedUsers.filter((u) => u.role === "technical")[1].id });
@@ -363,8 +363,8 @@ databaseTest("shows no pull list to a non-editor who pulls none (FLOW-492 AC2)",
   await expect(page.locator("[data-pull-list]")).toHaveCount(0);
 });
 
-// FLOW-850 R8: a pull list card with no lines has nothing to check or print.
-test("an inquiry with no menu shows each empty pull list as Nothing to pull yet, with no Needs a check or Print (FLOW-850 AC5)", async ({ page }) => {
+// A pull list card with no lines has nothing to check or print.
+test("an inquiry with no menu shows each empty pull list as Nothing to pull yet, with no Needs a check or Print", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "inquiry", bookedAt: null }] });
   await page.goto(`/#/events/${fallGala().id}`);
   for (const list of ["Rental", "Bar", "Misc"] as const) {
@@ -378,7 +378,7 @@ test("an inquiry with no menu shows each empty pull list as Nothing to pull yet,
   }
 });
 
-test("a Rental list with lines and no schedule still shows Needs a check (FLOW-850 AC6)", async ({ page }) => {
+test("a Rental list with lines and no schedule still shows Needs a check", async ({ page }) => {
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
   await openPullList(page);
   const rental = card(page, "Rental");

@@ -16,8 +16,8 @@ import {
 import { heading, paragraph, table, text, type DocBlock, type DocImage, type DocModel, type DocParagraph } from "../documents/export/doc-model";
 import { box, contactLine, marks, qty } from "./beo-print-text";
 
-// FLOW-402: the BEO as a Word document, from the same data and in the same parts
-// and order as the print view (FLOW-361): summary, menu, drinks, staff, schedule,
+// The BEO as a Word document, from the same data and in the same parts
+// and order as the print view: summary, menu, drinks, staff, schedule,
 // layout, setup/decor, pull lists, photos and notes.
 
 // Photos by area id, then attachment group.
@@ -84,7 +84,7 @@ export function beoDocModel(view: BeoView, options: { printedAt: string; company
       ...(content.foodSetup.leavesKitchenTime ? [paragraph(`Food leaves the kitchen at ${t(content.foodSetup.leavesKitchenTime)}.`)] : []),
       ...courseBlocks(courses, "No dishes yet."),
     ],
-    // FLOW-491: the Drinks card's packages and their items, once it is in use.
+    // The Drinks card's packages and their items, once it is in use.
     drinks: content.drinks
       ? [
           ...content.drinks.packages.flatMap((pack) => [heading(pack.name, 3), ...numbered(pack.items.map(beoDrinkItemLine))]),
@@ -161,7 +161,7 @@ export function beoDocModel(view: BeoView, options: { printedAt: string; company
       paragraph([...(company.logo ? [company.logo, text("  ")] : []), text(company.name, { bold: true })]),
       ...[company.salesContact, company.website].filter((line): line is string => !!line).map((line) => paragraph(line)),
     ],
-    // FLOW-683: the company header on page 1 only, as in the print view.
+    // The company header on page 1 only, as in the print view.
     headerFirstPageOnly: true,
     footer: [paragraph(`BEO status: ${status ? beoStatusLabels[status] : "Not generated (preview)"} · Printed at ${options.printedAt}`, { align: "center" })],
     body: [

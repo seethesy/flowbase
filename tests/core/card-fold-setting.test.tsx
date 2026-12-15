@@ -7,7 +7,7 @@ import { FoldableSections, Section } from "../../src/components/shared";
 import { BlockFoldConfigContext, BlockFoldContext, FoldAllButton, FoldAllProvider, readFolded } from "../../src/components/shared/card-fold";
 import type { CardFoldConfig } from "../../shared/layout";
 
-// FLOW-463: the Admin chooses how each card starts. FLOW-595: on a page grid
+// The Admin chooses how each card starts. On a page grid
 // (the block's fold reporter) every card folds, whatever was saved.
 
 const mount = (node: ReactNode) => render(<TestAuth>{node}</TestAuth>);
@@ -17,13 +17,13 @@ const onGrid = (fold: CardFoldConfig | null, node: ReactNode) => <BlockFoldConte
 
 beforeEach(() => window.localStorage.clear());
 
-it("on a page grid, a card saved as can't collapse still folds and starts as set (FLOW-595)", () => {
+it("on a page grid, a card saved as can't collapse still folds and starts as set", () => {
   mount(<FoldableSections defaultOpen={false}>{onGrid({ allowed: false, start: "open" }, <Section title="Event details"><p>Venue</p></Section>)}</FoldableSections>);
   expect(screen.getByRole("button", { name: "Fold Event details" })).toHaveAttribute("aria-expanded", "true");
   expect(screen.getByText("Venue")).toBeVisible();
 });
 
-it("on a page grid, a card with no setting and no fold of its own in the code still folds (FLOW-595)", () => {
+it("on a page grid, a card with no setting and no fold of its own in the code still folds", () => {
   mount(onGrid(null, <Section title="Totals"><p>12</p></Section>));
   expect(screen.getByRole("button", { name: "Fold Totals" })).toHaveAttribute("aria-expanded", "true");
 });
@@ -33,13 +33,13 @@ it("off the page grid, the code decides as before", () => {
   expect(screen.queryByRole("button", { name: /fold event details/i })).not.toBeInTheDocument();
 });
 
-it("starts collapsed for someone who never folded it (AC2)", () => {
+it("starts collapsed for someone who never folded it", () => {
   mount(inBlock({ allowed: true, start: "collapsed", stamp: "s1" }, <Section title="Payments"><p>Deposit</p></Section>));
   expect(screen.getByRole("button", { name: "Unfold Payments" })).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByText("Deposit")).not.toBeVisible();
 });
 
-it("resets a remembered choice once when the Admin changes how it starts, then remembers again (AC3)", async () => {
+it("resets a remembered choice once when the Admin changes how it starts, then remembers again", async () => {
   const user = userEvent.setup();
   const card = (fold: CardFoldConfig) => inBlock(fold, <Section title="Payments"><p>Deposit</p></Section>);
   const first = mount(card({ allowed: true, start: "collapsed", stamp: "s1" }));
@@ -58,7 +58,7 @@ it("resets a remembered choice once when the Admin changes how it starts, then r
   expect(screen.getByText("Deposit")).toBeVisible();
 });
 
-it("Collapse all folds every card on a page grid, and hides when no card can fold (AC4, FLOW-595)", async () => {
+it("Collapse all folds every card on a page grid, and hides when no card can fold", async () => {
   const user = userEvent.setup();
   const view = mount(
     <FoldAllProvider>

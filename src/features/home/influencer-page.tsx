@@ -38,11 +38,11 @@ import { influencerChecks, influencerDraftOf, influencerPatchOf, type Influencer
 import { ChannelChip, ChannelRows, FavoriteStar } from "./influencers";
 import "./influencers.css";
 
-// An influencer's page (FLOW-782): who they are, their channels, the events
-// they were tagged on and what those did (FLOW-784), and what was done with
-// them (FLOW-809: emails drafted here show in Activity). marketing.read opens
+// An influencer's page: who they are, their channels, the events
+// they were tagged on and what those did, and what was done with
+// them (emails drafted here show in Activity). marketing.read opens
 // it; marketing.write edits, stars and archives; Email offers the Influencers
-// templates. FLOW-834: the standard record page ("Influencer" above the name,
+// templates. The standard record page ("Influencer" above the name,
 // At a glance) with one page-wide Edit in the header for the name, the
 // Profile card (niche, area, photo link, bio, channels), the Facts card's
 // email, phone and Worked with us, and Notes. Events, posts and Activity stay
@@ -74,7 +74,7 @@ export function InfluencerPage() {
     onSaved: (saved) => { influencer.replace(saved); activity.reload(); },
     what: "influencer",
   });
-  // FLOW-784 AC4: the Events table filters by date range and what they did.
+  // The Events table filters by date range and what they did.
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
@@ -155,7 +155,7 @@ export function InfluencerPage() {
           <RecordHeaderActions
             edit={edit.canEdit && <LayoutItem id="marketing.influencer.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
             more={[
-              // FLOW-809: the Influencers templates, filled with this influencer.
+              // the Influencers templates, filled with this influencer.
               can(emailPermission({ influencerId: one.id })) && { id: "email", text: "Email", label: <T id="email-draft.open">Email</T>,
                 onSelect: () => setEmailing(true) },
               can("marketing.write") && (one.archivedAt

@@ -28,8 +28,8 @@ const subject = {
   approverRole: "admin" as const,
   async readFields(tx: DbLike, _subjectId: string, fields: string[]) {
     const ids = [...new Set(fields.map((field) => parts(field).itemId).filter(Boolean))].sort();
-    // Master approvals change rentals and services only, so the rows are Master's
-    // (FLOW-289); an id from another list reads as missing.
+    // Master approvals change rentals and services only, so the rows are Master's;
+    // an id from another list reads as missing.
     const rows = ids.length ? await tx.select().from(masterInventoryItems)
       .where(inArray(masterInventoryItems.id, ids)).orderBy(masterInventoryItems.id).for("update") : [];
     const byId = new Map(rows.map((row) => [row.id, row]));

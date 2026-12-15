@@ -1,4 +1,4 @@
-// An in-memory S3 endpoint served through a fetch function (FLOW-499, FLOW-501):
+// An in-memory S3 endpoint served through a fetch function:
 // HeadObject, GetObject, PutObject, DeleteObjects and ListObjectsV2 for one
 // bucket, path-style under an optional base path (Supabase's /storage/v1/s3).
 // No network; every request is logged so tests can count them.

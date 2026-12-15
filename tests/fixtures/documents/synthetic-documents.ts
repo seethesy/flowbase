@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
-// FLOW-508–511: synthetic documents written both as a Word file and as a text
+// Synthetic documents written both as a Word file and as a text
 // PDF from one description, so a test can feed the same content to the .docx
 // reader and the PDF layout reader. Invented names and numbers only; the real
 // signed proposals and BEOs stay out of the repo (ADR-27).

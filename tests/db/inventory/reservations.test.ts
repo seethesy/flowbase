@@ -11,8 +11,8 @@ import type { EventInput, FlowEvent } from "../../../shared/core-records";
 import type { Conflict, ItemAvailability, Reservation } from "../../../shared/reservations";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Reservations (FLOW-76), conflicts (FLOW-77) and their resolutions against
-// Postgres (FLOW-223). The pure rules are covered in tests/inventory/reservations.test.ts.
+// Reservations, conflicts and their resolutions against
+// Postgres. The pure rules are covered in tests/inventory/reservations.test.ts.
 // `second` is an independent connection for the concurrent-holds race.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -50,7 +50,7 @@ const appOn = (database: typeof db) => {
   return { call, send, get: <T>(path: string) => send<T>("GET", path) };
 };
 const admin = appOn(db);
-const sectionName = "FLOW-223 warehouse";
+const sectionName = "warehouse";
 const tables = sql`truncate table marketing_orders, reservation_conflicts, reservations, jobs, audit_log, event_salespeople, events, clients, stock_movements, inventory_stock, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, vendors cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
@@ -82,7 +82,7 @@ async function rental(name: string, owned: number, vendorId?: string) {
   if (owned) await db.insert(schema.inventoryStock).values({ itemId: item.id, sectionId: (await warehouse()).id, quantity: owned });
   return item.id;
 }
-// Booking order comes from bookedAt (the first signed contract, FLOW-4).
+// Booking order comes from bookedAt (the first signed contract).
 async function event(title: string, bookedAt: string, status: EventInput["status"] = "closed", date = "2026-11-20") {
   const created = await admin.send<FlowEvent>("POST", "/api/events", {
     title, clientId, date, startTime: "17:00", endTime: "22:00", status, assignedSalespersonId: people.sam,
@@ -96,7 +96,7 @@ const holdsOf = (eventId: string) => admin.get<Reservation[]>(`/api/events/${eve
 const conflictsOf = (eventId: string, query = "") => admin.get<Conflict[]>(`/api/events/${eventId}/conflicts${query}`);
 const conflictJobs = () => db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:inventory.conflict_detected"));
 
-// 100 plates; A booked first holds 80, B booked later holds 60 (FLOW-76 AC3).
+// 100 plates; A booked first holds 80, B booked later holds 60.
 async function overbook() {
   const plates = await rental("Dinner plates", 100);
   const first = await event("Booked first", "2026-10-01T12:00:00.000Z");
@@ -109,7 +109,7 @@ async function overbook() {
 const resolve = (conflictId: string, body: unknown, status = 200) =>
   admin.send<Conflict>("POST", `/api/reservation-conflicts/${conflictId}/resolve`, body, status);
 
-describe("holds (FLOW-76)", () => {
+describe("holds", () => {
   it("places, resizes and releases a hold, windowed by the event and the item's buffer", async () => {
     const plates = await rental("Dinner plates", 100);
     const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "inquiry");
@@ -172,8 +172,8 @@ describe("holds (FLOW-76)", () => {
   });
 });
 
-describe("conflicts (FLOW-77)", () => {
-  it("leaves the later-booked hold 40 short of 100 plates after 80 then 60 (AC3 fixture)", async () => {
+describe("conflicts", () => {
+  it("leaves the later-booked hold 40 short of 100 plates after 80 then 60 (fixture)", async () => {
     const { plates, first, later, hold } = await overbook();
     expect(hold).toMatchObject({ quantity: 60, allocated: 20, shortfall: 40, issue: "conflict" });
     expect(await conflictsOf(first.id)).toEqual([]);
@@ -203,7 +203,7 @@ describe("conflicts (FLOW-77)", () => {
     expect(await conflictsOf(later.id, "?state=resolved")).toMatchObject([{ resolution: { method: "cleared" } }]);
   });
 
-  it("resolves by adjusting the quantity (AC2)", async () => {
+  it("resolves by adjusting the quantity", async () => {
     const { later, hold, conflict } = await overbook();
     expect(await resolve(conflict.id, { method: "adjust", quantity: 20 })).toMatchObject({
       state: "resolved", resolvedBy: people.admin, resolution: { method: "adjust", quantity: 20 } });

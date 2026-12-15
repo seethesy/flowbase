@@ -10,7 +10,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Lead } from "../../../shared/leads";
 
-// FLOW-375 AC3: upgrading moves every existing lead onto the Events table. A
+// Upgrading moves every existing lead onto the Events table. A
 // converted lead merges into its event; any other lead becomes a record of its
 // own under the same id. None is lost or duplicated, old lead ids still open,
 // duplicates and the conversation log follow, and the leads table is kept
@@ -25,7 +25,7 @@ const ids = {
   admin: "37500000-0000-4000-8000-000000000007",
 };
 
-it("moves every lead onto the Events table with nothing lost or duplicated (FLOW-375 AC3)", async () => {
+it("moves every lead onto the Events table with nothing lost or duplicated", async () => {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL must point to disposable CI Postgres.");
   const admin = postgres(url, { max: 1 });

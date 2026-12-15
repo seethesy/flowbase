@@ -6,7 +6,7 @@ import { Dropdown } from "./Dropdown";
 type Person = Pick<StaffMember, "id" | "name" | "active" | "hasAccount" | "role">;
 
 export function peopleOptions(staff: Person[], kind: "assignees" | "managers") {
-  // Managers (FLOW-365): Admin, Technical, Sales Manager, Salesperson or Marketing accounts.
+  // Managers: Admin, Technical, Sales Manager, Salesperson or Marketing accounts.
   return staff.filter((person) => person.active && (kind === "assignees" ||
     (person.hasAccount && person.role !== null && roleIn(person.role, taskManagerRoles))));
 }

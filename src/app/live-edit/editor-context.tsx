@@ -15,11 +15,11 @@ import { useLiveEdit } from "../copy";
 import type { CellRef, GridDoc, GridResult, Names, Slot } from "../../../shared/page-grid";
 import type { pageTextVariants } from "../../../shared/layout";
 
-// The Workspace Builder's editor state (FLOW-455), shared by the editor shell
-// (top bar and the one editor panel, FLOW-576) and the grids being
+// The Workspace Builder's editor state, shared by the editor shell
+// (top bar and the one editor panel) and the grids being
 // edited on the page: what is selected, which grids are on screen (the Grid
-// panel edits one of them, FLOW-458), the Admin's panel and grid preferences
-// (kept for the session only, FLOW-536), and the editor's announcements. Small and
+// panel edits one of them), the Admin's panel and grid preferences
+// (kept for the session only), and the editor's announcements. Small and
 // always loaded; the shell itself loads only when an Admin edits.
 
 // A button of the selection's mini toolbar.
@@ -37,11 +37,11 @@ export type MiniAction = {
   pressed?: boolean;
   danger?: boolean;
 };
-// What can be selected (FLOW-455, FLOW-480): page blocks and card boxes on a
+// What can be selected: page blocks and card boxes on a
 // grid, a row of a grid (Esc from a block), an empty cell, and the elements
 // inside a block: headings and static text, buttons (row items), filter bars
 // and layout-aware tables.
-// FLOW-766: a column of a table, selected by its header.
+// A column of a table, selected by its header.
 export type SelectionKind = "block" | "box" | "row" | "cell" | "header" | "heading" | "text" | "button" | "filters" | "table" | "column";
 // The kinds whose settings show in the inspector (a row and a cell have none).
 export const inspectable = (kind: SelectionKind | undefined) => Boolean(kind && kind !== "row" && kind !== "cell");
@@ -60,7 +60,7 @@ export type Selection = {
   // Esc selects this.
   parent?: Selection | null;
   // Which of several elements drawn with one key was pressed (a table shown
-  // twice on a page, FLOW-480): only that one shows its chrome.
+  // twice on a page): only that one shows its chrome.
   instance?: string;
 };
 // A grid on screen that the Grid panel can edit.
@@ -71,32 +71,32 @@ export type GridHandle = {
   main: boolean;
   doc: GridDoc;
   names: Names;
-  // Applies a result at once (Undo takes it back, FLOW-455) or says why not.
+  // Applies a result at once (Undo takes it back) or says why not.
   run: (result: GridResult<GridDoc>) => boolean;
   commit: (doc: GridDoc) => void;
   // A page's own grid: its tools for the Add, Structure and Deleted panels.
   page?: PageTools;
-  // FLOW-529: an organizer's own grid (a card's boxes): content goes into it.
+  // An organizer's own grid (a card's boxes): content goes into it.
   organizer?: OrganizerTools;
-  // FLOW-467: Ctrl/Cmd+A selects every element on it (grids that allow several).
+  // Ctrl/Cmd+A selects every element on it (grids that allow several).
   selectAll?: () => void;
-  // FLOW-589: the Grid tab's layout map selects an element (Shift-click adds
+  // The Grid tab's layout map selects an element (Shift-click adds
   // it to the selection where the grid allows several) and shows which are
   // selected by their selection keys.
   select?: (id: string, additive: boolean) => void;
   itemKey?: (id: string) => string;
 };
-// ---- The page's own tools for the rail's panels (FLOW-465, FLOW-466) --------
+// ---- The page's own tools for the rail's panels --------
 // What the Add panel puts on the page: a card (with a style preset), a table
 // or field card, a text block, a heading, a Note or a Divider.
 export type AddWhat =
-  // FLOW-580: the four organizers (Card, Note, Fields, Table).
+  // The four organizers (Card, Note, Fields, Table).
   | { kind: "card" }
   | { kind: "note" }
   | { kind: "table" }
   | { kind: "fields" }
   | { kind: "text"; variant: (typeof pageTextVariants)[number] };
-// FLOW-529: an organizer's grid as the Add panel's destination.
+// An organizer's grid as the Add panel's destination.
 export type OrganizerTools = {
   // "Fields of Event details"
   label: string;
@@ -147,7 +147,7 @@ export type PageTools = {
   placing: boolean;
   tree: TreeNode[];
   selectBlock: (id: string) => void;
-  // Shift-click in the tree: adds it to, or takes it from, the selection (FLOW-467).
+  // Shift-click in the tree: adds it to, or takes it from, the selection.
   toggleBlock: (id: string) => void;
   // Moves a block to another block's cell (a taken cell swaps) or an empty cell.
   moveTo: (id: string, to: { blockId: string } | { slot: Slot }) => void;
@@ -161,8 +161,8 @@ export type PageTools = {
   reset: () => void;
 };
 
-// FLOW-576: one editor panel, docked on the left, with four tabs in this
-// order; the whole panel floats or docks (FLOW-539: the sidebar is arranged
+// One editor panel, docked on the left, with four tabs in this
+// order; the whole panel floats or docks (the sidebar is arranged
 // in Settings › Navigation, so there is no Menu panel).
 export type PanelName = "inspector" | "add" | "grid" | "deleted";
 export const panelTabs: { name: PanelName; label: string }[] = [
@@ -176,12 +176,12 @@ export type EditorPrefs = {
   panel: PanelName;
   panelMode: "docked" | "floating";
   panelAt: { x: number; y: number };
-  // FLOW-458: guides on the canvas, and snapping to cells while dragging.
+  // Guides on the canvas, and snapping to cells while dragging.
   gridLines: boolean;
   snap: boolean;
-  // FLOW-576: the panel's width in px (DOCK_MIN–DOCK_MAX), docked or floating.
+  // The panel's width in px (DOCK_MIN–DOCK_MAX), docked or floating.
   dockWidth: number;
-  // FLOW-490: the page's zoom, Fit width or a percentage (ZOOM_MIN–ZOOM_MAX).
+  // The page's zoom, Fit width or a percentage (ZOOM_MIN–ZOOM_MAX).
   zoom: "fit" | number;
 };
 export const DOCK_MIN = 320;
@@ -205,11 +205,11 @@ export const defaultPrefs: EditorPrefs = {
 export type CellPick = { gridKey: string; slot: Slot };
 
 type Editor = {
-  // The selected element; with several selected (FLOW-467), the last one picked.
+  // The selected element; with several selected, the last one picked.
   selection: Selection | null;
   // Selecting one element clears a multi-selection.
   select: (selection: Selection | null) => void;
-  // FLOW-467: every selected element when two or more are, else empty. They
+  // Every selected element when two or more are, else empty. They
   // are on one grid; the first is the anchor (Same width, Same height).
   group: Selection[];
   // Shift-click: adds or removes an element. One on another grid, or of
@@ -238,12 +238,12 @@ type Editor = {
   // Shows the panel's Inspector tab on one of the element's tabs: a mini
   // toolbar's Edit or Style.
   showInspector: (tab: string) => void;
-  // FLOW-486: Hide panels (Ctrl+\ or Cmd+\).
+  // Hide panels (Ctrl+\ or Cmd+\).
   panelsHidden: boolean;
   setPanelsHidden: (hidden: boolean) => void;
 };
 
-// FLOW-536: the editor keeps nothing about its own layout between sessions.
+// The editor keeps nothing about its own layout between sessions.
 // Earlier versions stored it per Admin under this prefix; it is removed once.
 const OLD_PREFS = "flowbase.editor-prefs.";
 export function forgetOldPrefs() {
@@ -270,7 +270,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   useEffect(forgetOldPrefs, []);
   // Each edit session starts with nothing selected (a selection left from the
-  // last one would show its mini toolbar over the page) and, FLOW-536, in the
+  // last one would show its mini toolbar over the page) and, in the
   // default view: dock, zoom and panels changed in a session end with it.
   const { editing } = useLiveEdit();
   useEffect(() => {
@@ -282,7 +282,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
     setPrefsState(defaultPrefs);
     setInspectorTab("content");
   }, [editing]);
-  // FLOW-576: selecting something on the page opens the Inspector tab; the
+  // Selecting something on the page opens the Inspector tab; the
   // other tabs keep their state. A selection made from inside the panel (an
   // Add tile that goes in at once) keeps that tab in front.
   const inspecting = inspectable(selection?.kind);

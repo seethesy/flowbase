@@ -35,7 +35,7 @@ import {
 
 const orderSchema = z.object({ ids: z.array(uuid).max(1000) });
 
-// Business settings and configurable lists (FLOW-45), mounted at /api/settings.
+// Business settings and configurable lists, mounted at /api/settings.
 export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: boolean }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -45,14 +45,14 @@ export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: bo
     return parsed.data;
   };
 
-  // Deployed Workers serve the isolate's copy (FLOW-306); without Hyperdrive
+  // Deployed Workers serve the isolate's copy; without Hyperdrive
   // (tests, local runs) or with isolateCaches off, every read goes to the
   // database, like the matrix.
   const cached = (c: AppContext) => options.isolateCaches ?? Boolean(c.env?.HYPERDRIVE);
   routes.get("/", requirePermission("settings.read"), async (c) =>
     c.json(await record(c, (db) => cached(c) ? getCachedSettings(db) : getSettings(db))),
   );
-  // Settings › Fields (FLOW-387): everyone signed in reads which fields each
+  // Settings › Fields: everyone signed in reads which fields each
   // record type offers, because the browser applies it; only an Admin saves.
   routes.get("/fields", requirePermission("auth.read"), async (c) =>
     c.json(await record(c, (db) => loadFieldAvailability(db))),

@@ -7,14 +7,14 @@ import { saveRecord } from "../record-page";
 import { seedUsers } from "../../../worker/db/seed";
 import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 
-// Inventory › Order › Approvals (FLOW-724) and the order list page (FLOW-725).
+// Inventory › Order › Approvals and the order list page.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const today = utcToBusinessTime(new Date()).date;
-// "Dec 8": month and day, no year (FLOW-725).
+// "Dec 8": month and day, no year.
 const monthDay = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");
 const napkins = () => consumable("Synthetic napkins", { subtype: "supply", onHand: 2, details: { parLevel: 10 } });
 
-test("FLOW-724 AC1, AC3: with nothing waiting Approvals says so, as a tab of Inventory › Order", async ({ page }) => {
+test("with nothing waiting Approvals says so, as a tab of Inventory › Order", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory/order/approvals");
   await expect(page.getByRole("heading", { name: "Approvals", level: 1 })).toBeVisible();
@@ -37,7 +37,7 @@ test("FLOW-724 AC1, AC3: with nothing waiting Approvals says so, as a tab of Inv
   await expectNoCrowding(page.getByRole("navigation", { name: "Order pages" }));
 });
 
-test("FLOW-724 AC2, AC4: an approver sees one waiting order list on the Dashboard and approves it from the table; others see no card", async ({ page, browser }) => {
+test("an approver sees one waiting order list on the Dashboard and approves it from the table; others see no card", async ({ page, browser }) => {
   await seedInventory({ items: [napkins()] });
   await page.goto("/#/inventory/order");
   await page.getByRole("button", { name: "New order list", exact: true }).click();
@@ -77,9 +77,9 @@ test("FLOW-724 AC2, AC4: an approver sees one waiting order list on the Dashboar
   await context.close();
 });
 
-test("FLOW-725: a new empty order list offers Add items, dates read month and day, and the header has no link to itself", async ({ page }) => {
+test("a new empty order list offers Add items, dates read month and day, and the header has no link to itself", async ({ page }) => {
   await page.goto("/#/inventory/order");
-  // AC3: New order list and Approvals only; one explainer (the status chips row).
+  // New order list and Approvals only; one explainer (the status chips row).
   await expect(page.getByRole("button", { name: "Order lists" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Approvals" }).first()).toBeVisible();
   await expect(page.getByText("How an order list moves:")).toBeVisible();
@@ -87,7 +87,7 @@ test("FLOW-725: a new empty order list offers Add items, dates read month and da
   await page.getByRole("button", { name: "New order list", exact: true }).click();
   await page.getByRole("dialog", { name: "New order list" }).getByRole("button", { name: "Build list" }).click();
   await expect(page).toHaveURL(/#\/inventory\/orders\/[0-9a-f-]{36}$/);
-  // AC1: nothing is low, so the list is empty and offers Add items.
+  // Nothing is low, so the list is empty and offers Add items.
   await expect(page.getByRole("heading", { level: 1 })).toContainText(`Order list ${monthDay(today)} – `);
   await expect(page.getByRole("heading", { level: 1 })).not.toContainText(/\d{4}/);
   await expect(page.getByText("No items on this list yet")).toBeVisible();
@@ -97,7 +97,7 @@ test("FLOW-725: a new empty order list offers Add items, dates read month and da
   await startEditing(page);
   await expectNoCrowding(page.locator("section", { has: page.getByText("No items on this list yet") }).last());
   await page.reload();
-  // Something runs low; Add items puts it on this list. FLOW-832: Add items
+  // Something runs low; Add items puts it on this list. Add items
   // starts the page's Edit, and Save changes keeps the added line.
   await seedInventory({ items: [napkins()] });
   await page.getByRole("button", { name: "Add items", exact: true }).click();
@@ -109,7 +109,7 @@ test("FLOW-725: a new empty order list offers Add items, dates read month and da
   await expect(page.getByText("No items on this list yet")).toHaveCount(0);
   await saveRecord(page, "inventory.order-detail");
   await expect(page.getByRole("row", { name: /Synthetic napkins/ })).toBeVisible();
-  // AC2: the order lists table's Dates column shows month and day.
+  // The order lists table's Dates column shows month and day.
   await page.goto("/#/inventory/order");
   const listRow = page.getByRole("row", { name: /Draft/ });
   await expect(listRow).toContainText(monthDay(today));

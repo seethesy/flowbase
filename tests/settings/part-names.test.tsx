@@ -10,7 +10,7 @@ import { LayoutItem, LayoutRow, rowItemOf } from "../../src/app/live-edit/layout
 import { SearchInput } from "../../src/components/shared";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-751: live edit names every page part in words ("Search box"), falling
+// Live edit names every page part in words ("Search box"), falling
 // back to the part's kind, never to a wording key such as
 // "proposals.library.search.placeholder".
 
@@ -21,7 +21,7 @@ const mount = (node: ReactNode) =>
 // Every selectable part's name, as the breadcrumb, toolbar and Parts list read it.
 const partLabels = () => [...document.querySelectorAll("[data-selectable]")].map((part) => part.getAttribute("aria-label") ?? "");
 
-describe("part names (FLOW-751)", () => {
+describe("part names", () => {
   it("knows a dot-separated wording key from words", () => {
     for (const key of ["proposals.library.search.placeholder", "invoices.search", "shared.data-table.search.placeholder", "a_b.c-d"])
       expect(isCopyKey(key), key).toBe(true);
@@ -35,7 +35,7 @@ describe("part names (FLOW-751)", () => {
     expect(elementName("button", "New proposal")).toBe("New proposal");
   });
 
-  it("names a row item by its words or its kind, never its id (AC2)", () => {
+  it("names a row item by its words or its kind, never its id", () => {
     const search = <SearchInput value="" onChange={() => undefined} placeholder="Search proposals…" copyId="proposals.library.search.placeholder" />;
     expect(rowItemOf(search)).toEqual({ id: "proposals.library.search.placeholder", name: "Search box" });
     expect(rowItemOf(<Field copyId="s.vendor.placeholder" />)).toEqual({ id: "s.vendor.placeholder", name: "Text box" });
@@ -45,7 +45,7 @@ describe("part names (FLOW-751)", () => {
       expect(isCopyKey(rowItemOf(node)!.name)).toBe(false);
   });
 
-  it("lists a card's parts in words in the Inspector, with no wording keys (AC1, AC2)", async () => {
+  it("lists a card's parts in words in the Inspector, with no wording keys", async () => {
     mount(<>
       <div data-block-id="files">
         <LayoutRow rowKey="files.parts" part>

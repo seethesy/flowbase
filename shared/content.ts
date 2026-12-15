@@ -2,7 +2,7 @@ import { z } from "zod";
 import { IMAGE_TYPES, MAX_VARIANT_BYTES, recordTypeSchema } from "./attachments";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// The content library (FLOW-788, FLOW-789): Marketing › Content. Every photo
+// The content library: Marketing › Content. Every photo
 // and video the team uploads for posting, kept at full size, grouped in albums
 // by event, with a status that says what is ready to post. An item is the same
 // attachment row the Documents library lists (a Document of type Photo), never
@@ -25,7 +25,7 @@ export const contentStatusFilters = ["new", "ready_to_post", "posted"] as const 
 
 // ---- Files -------------------------------------------------------------------
 
-// Photos and videos up to 200 MB each (Q7 A; Supabase Pro, FLOW-787 raises
+// Photos and videos up to 200 MB each (Supabase Pro, which raises
 // the bucket limits). The browser checks first, the Worker again.
 export const MAX_MEDIA_BYTES = 200 * 1024 * 1024;
 export const VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];
@@ -34,7 +34,7 @@ export const isVideoType = (contentType: string) => VIDEO_TYPES.includes(content
 export const MEDIA_TOO_LARGE = "Files can be at most 200 MB.";
 export const MEDIA_NOT_SUPPORTED = "Only photos (JPEG, PNG, WebP, HEIC) and videos (MP4, MOV, WebM) can be uploaded.";
 
-// The pre-upload check (FLOW-788 AC5): a message when the file can't be uploaded.
+// The pre-upload check: a message when the file can't be uploaded.
 export function checkMediaFile(file: { type: string; size: number }) {
   if (!MEDIA_TYPES.includes(file.type)) return MEDIA_NOT_SUPPORTED;
   return file.size > MAX_MEDIA_BYTES ? MEDIA_TOO_LARGE : undefined;
@@ -43,7 +43,7 @@ export function checkMediaFile(file: { type: string; size: number }) {
 // ---- Albums ------------------------------------------------------------------
 
 // An item's album is its event; items with no event are in General, which
-// always exists; today's Photos folders (FLOW-359) are extra albums.
+// always exists; today's Photos folders are extra albums.
 export const GENERAL_ALBUM = "general";
 export type AlbumRef = { kind: "general" } | { kind: "event"; id: string } | { kind: "folder"; id: string };
 export const albumIdOf = (ref: AlbumRef) => (ref.kind === "general" ? GENERAL_ALBUM : `${ref.kind}:${ref.id}`);
@@ -93,7 +93,7 @@ export function sortAlbums<A extends Pick<ContentAlbum, "kind" | "name" | "date"
 // ---- Items -------------------------------------------------------------------
 
 export const contentItemSchema = z.object({
-  // The document id (FLOW-263); the latest version's attachment id is attachmentId.
+  // The document id; the latest version's attachment id is attachmentId.
   id,
   attachmentId: id,
   kind: z.enum(["photo", "video"]),

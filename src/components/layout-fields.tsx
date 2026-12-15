@@ -16,11 +16,11 @@ import { DateTimeCell, DueCell, instantLabels, isOverdue } from "./shared/date-t
 import { RecordBubble, recordKindOf } from "./shared/record-bubble";
 import { EmailText } from "./shared/email-text";
 
-// Values and labels of registry fields (FLOW-253), rendered by type: status as
-// a StatusPill (FLOW-251) or its label, person as a name, money as currency,
-// dates in business time, links and people as record bubbles (FLOW-662). Used
-// by table columns (FLOW-254),
-// field boxes (FLOW-255) and custom cards (FLOW-256).
+// Values and labels of registry fields, rendered by type: status as
+// a StatusPill or its label, person as a name, money as currency,
+// dates in business time, links and people as record bubbles. Used
+// by table columns,
+// field boxes and custom cards.
 
 // A field's label, editable live like any other built-in string.
 export function FieldLabel({ source, field }: { source: SourceKey; field: string }) {
@@ -30,7 +30,7 @@ export function FieldLabel({ source, field }: { source: SourceKey; field: string
 }
 
 // People are stored by id on some records; the staff directory names them, and
-// the name is a bubble to their staff page (FLOW-662).
+// the name is a bubble to their staff page.
 function PersonName({ id }: { id: string }) {
   const staff = useQuery({ queryKey: ["staff", "directory"], queryFn: staffApi.list, staleTime: 5 * 60_000 }, queryClient);
   const name = staff.data?.find((person) => person.id === id)?.name;
@@ -50,7 +50,7 @@ const money = (cents: number) =>
 const day = (value: string) => formatBusinessDate(value);
 const stamp = (value: string) => formatBusinessDateTime(value) || value;
 const named = (value: unknown): string => {
-  // FLOW-678: rich text (an event's notes) shows as a plain-text excerpt.
+  // Rich text (an event's notes) shows as a plain-text excerpt.
   if (isRichTextDoc(value)) return richTextExcerpt(value);
   if (value && typeof value === "object") {
     const record = value as { name?: unknown; title?: unknown };
@@ -83,11 +83,11 @@ export function FieldValue({ source, field, row }: { source: SourceKey; field: s
     case "date":
       return <>{day(String(value))}</>;
     case "datetime": {
-      // FLOW-434: a time whose date is the record's Date shows the time only.
+      // A time whose date is the record's Date shows the time only.
       if (def.timeOnly) return <>{formatBusinessInstant(String(value)) || stamp(String(value))}</>;
-      // FLOW-750: an open task past its due says Overdue (the dashboard's task cards).
+      // An open task past its due says Overdue (the dashboard's task cards).
       if (source === "tasks" && field === "dueAt") return <DueCell dueAt={String(value)} overdue={isOverdue(row.status, String(value))} />;
-      // FLOW-296: the date with the time beneath it.
+      // The date with the time beneath it.
       const parts = instantLabels(String(value));
       return parts ? <DateTimeCell date={parts.date} time={parts.time} /> : <>{stamp(String(value))}</>;
     }
@@ -99,7 +99,7 @@ export function FieldValue({ source, field, row }: { source: SourceKey; field: s
       return <>{statusValue(def, String(value))}</>;
     case "person": {
       const people = Array.isArray(value) ? value : [value];
-      // FLOW-794: two by name, then "+N" naming the rest on hover.
+      // Two by name, then "+N" naming the rest on hover.
       const shown = people.slice(0, 2);
       const rest = people.slice(2).map(named).filter(Boolean);
       return (
@@ -115,7 +115,7 @@ export function FieldValue({ source, field, row }: { source: SourceKey; field: s
       return href ? <RecordBubble kind={recordKindOf(href)} to={href}>{text}</RecordBubble> : <>{text}</>;
     }
     default:
-      // FLOW-749: an email stays on one line, cut with a tooltip and a copy button.
+      // An email stays on one line, cut with a tooltip and a copy button.
       if (/email$/i.test(field) && typeof value === "string") return <EmailText email={value} />;
       return <>{Array.isArray(value) ? value.map(named).join(", ") : named(value)}</>;
   }
@@ -133,9 +133,9 @@ export function fieldText(source: SourceKey, field: string, row: Record<string, 
   return named(value);
 }
 
-// A table column for a registry field (FLOW-254): its text sorts and exports,
+// A table column for a registry field: its text sorts and exports,
 // its value is drawn by type, sorting only where the field is sortable.
-// FLOW-768: a Table organizer's headers keep their field-label wording keys.
+// A Table organizer's headers keep their field-label wording keys.
 export function registryColumn<Row>(source: SourceKey, def: FieldDef, headerCopyId?: string): ColumnDef<Row, unknown> {
   return {
     id: def.key,

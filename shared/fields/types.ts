@@ -1,8 +1,8 @@
 import type { Actor } from "../access";
 import { can, type Action } from "../policy";
 
-// The field registry (FLOW-253): every field a layout may show, per source.
-// Table columns (FLOW-254), field boxes (FLOW-255) and custom cards (FLOW-256)
+// The field registry: every field a layout may show, per source.
+// Table columns, field boxes and custom cards
 // pick fields from here, and the Worker's `fields=` returns only fields the
 // viewer may read. Keys are the API record's top-level keys.
 
@@ -39,7 +39,7 @@ export type FieldDef = {
   // Labels for a status's stored values, with their live-edit key prefix.
   options?: { labels: Record<string, string>; copyId: string; pill?: boolean };
   // A date and time whose date shows in the record's own Date field: its
-  // field box and column show only the time, "7:00 PM" (FLOW-434).
+  // field box and column show only the time, "7:00 PM".
   timeOnly?: boolean;
   // Where a link or person value goes (an app route).
   href?: (row: Record<string, unknown>) => string | null;

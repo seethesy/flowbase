@@ -43,7 +43,7 @@ async function recordLoss(page: Page, quantity: string) {
   await expect(dialog).toHaveCount(0);
 }
 
-test("AC1: Edit shows Item facts and the kind's details at once, with Cancel and Save changes in the header and the name filled", async ({ page }) => {
+test("Edit shows Item facts and the kind's details at once, with Cancel and Save changes in the header and the name filled", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
@@ -77,7 +77,7 @@ test("AC1: Edit shows Item facts and the kind's details at once, with Cancel and
   expect(row.name).toBe("Chiavari Chair");
 });
 
-// FLOW-824's symptom: an older Master item with a name but no Item or Subitem
+// An older Master item with a name but no Item or Subitem
 // opens with its name filled, and a save that leaves them alone keeps it.
 test("an item with no Item or Subitem opens with its name filled and keeps it on save", async ({ page }) => {
   const lantern = { ...chairs(), id: crypto.randomUUID(), name: "Synthetic brass lantern", item: "", subitem: "", code: "", stock: [], totalQuantity: 0 };
@@ -135,7 +135,7 @@ test("a Kitchen ingredient's name is the title's input in Edit", async ({ page }
   await expect(page.getByRole("heading", { name: "Synthetic Genovese basil", level: 1 })).toBeVisible();
 });
 
-test("AC2: Record movement works in Edit, and neither Save changes nor Cancel saves or undoes it", async ({ page }) => {
+test("Record movement works in Edit, and neither Save changes nor Cancel saves or undoes it", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
   const stock = block(page, "stock").locator(".stock-table").first();
@@ -205,7 +205,7 @@ databaseTest("Staff's Save changes on a Master rental is submitted for approval;
   expect((await masterRow(chairs().id)).code).toBe("CH-001");
 });
 
-databaseTest("AC6: a role without write access to the item sees no Edit", async ({ browser }) => {
+databaseTest("a role without write access to the item sees no Edit", async ({ browser }) => {
   const wine = consumable("Synthetic house red", { subtype: "bar", category: "Wine", bar: { brand: "", subcategory: "Red", container: "bottle", housePick: false } });
   await seedInventory({ items: [chairs(), wine] });
   // Part Time Staff reads the item page only; Staff has no Inventory write,

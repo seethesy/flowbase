@@ -6,13 +6,13 @@ import { DataTable, EditableCell, FilterBar } from "../../src/components/shared"
 import { repeatsTitle } from "../../src/app/live-edit/page-title";
 import { formatStoredValue } from "../../shared/time";
 
-// The Dec 8 UI audit's page chrome (batch-page-chrome): table names that repeat
-// the page title (FLOW-731), table empty states and the info tip (FLOW-733),
-// dates and times in table cells (FLOW-734).
+// Page chrome: table names that repeat
+// the page title, table empty states and the info tip,
+// dates and times in table cells.
 
 beforeEach(() => localStorage.clear());
 
-describe("FLOW-731 a table name that repeats the page title", () => {
+describe("a table name that repeats the page title", () => {
   it("repeats when the title says the same words in a row, case aside", () => {
     expect(repeatsTitle("Invoices", "Invoices")).toBe(true);
     expect(repeatsTitle("Inventory", "Master inventory")).toBe(true);
@@ -23,7 +23,7 @@ describe("FLOW-731 a table name that repeats the page title", () => {
   });
 });
 
-describe("FLOW-734 dates and times in tables", () => {
+describe("dates and times in tables", () => {
   it("formats stored dates, instants and 24-hour times, and leaves other text alone", () => {
     expect(formatStoredValue("2026-12-11")).toBe("Dec 11, 2026");
     expect(formatStoredValue("2026-12-12T00:00:00Z")).toBe("Dec 11, 2026, 7:00 PM");
@@ -33,7 +33,7 @@ describe("FLOW-734 dates and times in tables", () => {
     expect(formatStoredValue("Fall gala")).toBe("Fall gala");
   });
 
-  it("AC2: no table cell shows YYYY-MM-DD or a 24-hour time", () => {
+  it("no table cell shows YYYY-MM-DD or a 24-hour time", () => {
     type Row = { id: string; name: string; day: string; start: string; sent: string };
     const columns: ColumnDef<Row, unknown>[] = [
       { accessorKey: "name", header: "Name" },
@@ -61,11 +61,11 @@ describe("FLOW-734 dates and times in tables", () => {
   });
 });
 
-describe("FLOW-733 empty tables", () => {
+describe("empty tables", () => {
   type Row = { id: string; name: string };
   const columns: ColumnDef<Row, unknown>[] = [{ accessorKey: "name", header: "Name" }];
 
-  it("AC1: says what belongs in the table while nothing is filtered", () => {
+  it("says what belongs in the table while nothing is filtered", () => {
     render(<TestAuth><DataTable data={[]} columns={columns} copyKey="test.chrome-empty"
       empty={{ title: "No bar items yet", description: "Add the first with New bar item." }} /></TestAuth>);
     expect(screen.getByRole("heading", { name: "No bar items yet" })).toBeVisible();
@@ -73,13 +73,13 @@ describe("FLOW-733 empty tables", () => {
     expect(screen.queryByText("No records found")).toBeNull();
   });
 
-  it("AC1: a table with no message of its own says Nothing here yet, not No records found", () => {
+  it("a table with no message of its own says Nothing here yet, not No records found", () => {
     render(<TestAuth><DataTable data={[]} columns={columns} copyKey="test.chrome-default" /></TestAuth>);
     expect(screen.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
     expect(screen.queryByText("Try adjusting your search or filters.")).toBeNull();
   });
 
-  it("AC1: says No records found once its filter row has a filter set", () => {
+  it("says No records found once its filter row has a filter set", () => {
     const state = { value: { status: "sent" }, empty: { status: "" }, apply: vi.fn() };
     render(<TestAuth>
       <FilterBar actionsOf="test.chrome-filtered" state={state} views={false}><span>Status</span></FilterBar>
@@ -89,7 +89,7 @@ describe("FLOW-733 empty tables", () => {
     expect(screen.queryByText("No invoices yet")).toBeNull();
   });
 
-  it("AC3: the table's tip sits behind one info button in its header bar", () => {
+  it("the table's tip sits behind one info button in its header bar", () => {
     render(<TestAuth><DataTable data={[{ id: "1", name: "Gala" }]} columns={columns} copyKey="test.chrome-tip" tip="Click a row to open it." /></TestAuth>);
     const button = screen.getByRole("button", { name: "About this table" });
     expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent("Click a row to open it.");

@@ -10,7 +10,7 @@ import { websiteInquirySchema } from "../../shared/website-inquiry";
 import { z } from "zod";
 import { recordGithubUsage } from "../records/settings/usage";
 
-// Turns stored receipts into records, by ingest source (FLOW-28). A receipt that
+// Turns stored receipts into records, by ingest source. A receipt that
 // doesn't parse fails its job, so it shows in the admin receipts list for replay.
 export const ingestProcessors = new Map<string, IngestProcessor>([
   [
@@ -22,7 +22,7 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
       await recordGithubUsage(db, report.period, report.minutes);
     },
   ],
-  // Lead collector (FLOW-102): one lead per receipt, channel "collector".
+  // Lead collector: one lead per receipt, channel "collector".
   [
     "leads",
     async (receipt, { db }) => {
@@ -36,7 +36,7 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
       });
     },
   ],
-  // Thumbtack lead webhooks (FLOW-108), channel "webhook". A status update for a
+  // Thumbtack lead webhooks, channel "webhook". A status update for a
   // lead already stored updates that lead (createLead, by source lead id).
   [
     "thumbtack",
@@ -46,7 +46,7 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
       await createLead(db, lead);
     },
   ],
-  // Website inquiry form (FLOW-109), channel "webhook", source Website. The same
+  // Website inquiry form, channel "webhook", source Website. The same
   // submission id again updates the same lead (createLead, by source lead id).
   [
     "website",
@@ -64,7 +64,7 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
       });
     },
   ],
-  // Nightly backup results (FLOW-652): one row per run; the same run again is ignored.
+  // Nightly backup results: one row per run; the same run again is ignored.
   [
     "backup-runs",
     async (receipt, { db }) => {

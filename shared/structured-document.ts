@@ -5,13 +5,13 @@ import type { InvoiceContent } from "./invoices";
 import type { PricedLine, ProposalPricing } from "./proposal-pricing";
 import { id } from "./schema-primitives";
 
-// FLOW-517: a proposal (or BEO) version made in the structured editor stores
+// A proposal (or BEO) version made in the structured editor stores
 // its document as JSON on the version (proposal_versions.document): the
 // template version it was made from, and per block what was filled in. The
 // event's own details are not copied here except as the values at save time
-// (`values`), so a sent version re-renders exactly as sent (FLOW-516).
-// Priced sections, Drinks and The Team are filled by their own tickets
-// (FLOW-518/519/520); their parts default to empty.
+// (`values`), so a sent version re-renders exactly as sent.
+// Priced sections, Drinks and The Team are filled by their own tickets;
+// their parts default to empty.
 
 const text = (max: number) => z.string().max(max).default("");
 const lineId = z.string().trim().min(1).max(100);
@@ -20,7 +20,7 @@ const cents = z.number().int().min(-100_000_000_00).max(100_000_000_00);
 export const scheduleRowSchema = z.object({ id: lineId, time: text(60), description: text(500) });
 export type ScheduleRow = z.infer<typeof scheduleRowSchema>;
 
-// FLOW-838: the amount is optional (null: no amount). A line with no amount
+// The amount is optional (null: no amount). A line with no amount
 // adds nothing to totals, prints with an empty amount cell and isn't copied
 // to an invoice; $0.00 typed on purpose stays $0.00.
 export const customLineSchema = z.object({
@@ -36,7 +36,7 @@ export const customSectionSchema = z.object({
 });
 export type CustomSection = z.infer<typeof customSectionSchema>;
 export type CustomLine = z.infer<typeof customLineSchema>;
-// FLOW-838: a custom section's lines that carry an amount, and their total.
+// A custom section's lines that carry an amount, and their total.
 export const pricedCustomLines = (section: Pick<CustomSection, "lines">) =>
   section.lines.filter((line): line is CustomLine & { amountCents: number } => line.amountCents !== null);
 export const customSectionCents = (section: Pick<CustomSection, "lines">) =>
@@ -55,16 +55,16 @@ export const documentPhotoSchema = z.object({
 });
 export type DocumentPhoto = z.infer<typeof documentPhotoSchema>;
 
-// Catering quote (FLOW-518): the per-guest line, menu items (no prices) and
+// Catering quote: the per-guest line, menu items (no prices) and
 // custom items with a price and optional details.
 export const cateringSchema = z.object({
   perGuestCents: cents.nullable().default(null),
-  // FLOW-518: a menu item is a Recipe Book recipe (recipeId), which brings its
-  // associated rentals (FLOW-488) into Rentals, never into the quote.
+  // A menu item is a Recipe Book recipe (recipeId), which brings its
+  // associated rentals into Rentals, never into the quote.
   menuItems: z.array(z.object({ id: lineId, recipeId: id.nullable().default(null), name: z.string().max(200), group: text(100) })).max(300).default([]),
   customItems: z.array(z.object({ id: lineId, name: z.string().max(200), priceCents: cents.nullable(), details: text(1000) })).max(100).default([]),
 });
-// Drinks (FLOW-519): the version's own copy of the event's drink packages as
+// Drinks: the version's own copy of the event's drink packages as
 // the editor showed them, each non-alcoholic or alcohol. The editor reads and
 // writes the event's drinks (`eventDrinks` below); this copy is what prints.
 export const drinkPackageLineSchema = z.object({
@@ -73,7 +73,7 @@ export const drinkPackageLineSchema = z.object({
   alcoholic: z.boolean().default(false),
   lines: z.array(z.string().max(200)).max(100).default([]),
   priceCents: cents,
-  // FLOW-519: the catalog package (or the custom package's own id), its
+  // The catalog package (or the custom package's own id), its
   // pricing on this event and the bar hours, for the editor's formula.
   packageId: id.nullable().default(null),
   custom: z.boolean().default(false),
@@ -91,8 +91,8 @@ export const staffingLineSchema = z.object({
   hours: z.number().nonnegative().max(1000),
   count: z.number().int().nonnegative().max(1000),
 });
-// FLOW-518: a Rentals line is one of the event's linked inventory items
-// (FLOW-512): the Master Inventory item, its source and, for an associated
+// A Rentals line is one of the event's linked inventory items:
+// the Master Inventory item, its source and, for an associated
 // line, what the sync last set and which menu items brought it. Saving the
 // version writes the event's linked inventory list from these lines.
 export const rentalLineSchema = z.object({
@@ -109,12 +109,12 @@ export const rentalLineSchema = z.object({
 });
 export type RentalLine = z.infer<typeof rentalLineSchema>;
 export const feeLineSchema = z.object({ id: lineId, name: z.string().max(200), amountCents: cents });
-// The Team (FLOW-520): a staff member (userId) with the proposal title and
+// The Team: a staff member (userId) with the proposal title and
 // bio from their profile as shown when the version was saved.
 export const teamMemberSchema = z.object({ id: lineId, userId: id.nullable().default(null), name: z.string().max(200), title: text(200), bio: text(4000) });
 export type TeamMember = z.infer<typeof teamMemberSchema>;
 
-// FLOW-521: a structured BEO's own parts. Menu, Drinks, Staff and Setup come
+// A structured BEO's own parts. Menu, Drinks, Staff and Setup come
 // from the proposal (catering, drinks, staffing, rentals above, never with a
 // price) until overridden; the timeline, kitchen notes, components and
 // transportation are the BEO's.
@@ -151,7 +151,7 @@ export const structuredDocumentSchema = z.object({
   team: z.array(teamMemberSchema).max(30).default([]),
   catering: cateringSchema.default({ perGuestCents: null, menuItems: [], customItems: [] }),
   drinks: z.array(drinkPackageLineSchema).max(50).default([]),
-  // FLOW-519: the event's drinks as edited here; saving the version writes them
+  // The event's drinks as edited here; saving the version writes them
   // to the event. Null: the version leaves the event's drinks alone.
   eventDrinks: eventDrinksInputSchema.nullable().default(null),
   staffing: z.array(staffingLineSchema).max(100).default([]),
@@ -160,7 +160,7 @@ export const structuredDocumentSchema = z.object({
   // The breakdown's fees, discounts and taxes as edited for this proposal;
   // null: the template's defaults.
   adjustments: z.array(adjustmentSchema).max(20).nullable().default(null),
-  // FLOW-521: a BEO's own parts; null on a proposal.
+  // A BEO's own parts; null on a proposal.
   beo: beoPartsSchema.nullable().default(null),
 });
 export type StructuredDocument = z.infer<typeof structuredDocumentSchema>;
@@ -172,8 +172,8 @@ type PricedParts = Pick<StructuredDocument, "catering" | "drinks" | "staffing" |
 export const staffingLineCents = (line: { hourlyRateCents: number; hours: number; count: number }) =>
   Math.round(line.hourlyRateCents * line.hours * line.count);
 export const rentalLineCents = (line: { unitPriceCents: number; quantity: number }) => Math.round(line.unitPriceCents * line.quantity);
-// Food = price per guest × guests + the custom items' prices (FLOW-518); a
-// custom item with no price (FLOW-700) counts as $0.
+// Food = price per guest × guests + the custom items' prices; a
+// custom item with no price counts as $0.
 export const cateringCents = (catering: StructuredDocument["catering"], guestCount: number | null) =>
   (catering.perGuestCents ?? 0) * (guestCount ?? 0) + catering.customItems.reduce((sum, item) => sum + (item.priceCents ?? 0), 0);
 
@@ -198,7 +198,7 @@ export type EstimatedBreakdown = {
   totalCents: number;
 };
 
-// FLOW-518: the automatic estimated breakdown. A percent row is worked out on
+// The automatic estimated breakdown. A percent row is worked out on
 // the sum of the sections it applies to ("all": every section and custom
 // section), rounded to the cent; a fixed row is its amount in cents.
 export function estimatedBreakdown(
@@ -211,7 +211,7 @@ export function estimatedBreakdown(
   const sections: EstimatedBreakdown["sections"] = [];
   for (const [section, cents] of Object.entries(totals) as [PricedSection, number][])
     if (cents) sections.push({ key: section, section, label: sectionLabels[section], cents });
-  // FLOW-838: a custom section with no line amounts isn't in the breakdown.
+  // A custom section with no line amounts isn't in the breakdown.
   for (const custom of doc.customSections)
     if (pricedCustomLines(custom).length)
       sections.push({ key: `custom:${custom.id}`, section: null, label: custom.title, cents: customSectionCents(custom) });
@@ -228,7 +228,7 @@ export function estimatedBreakdown(
 
 export type BreakdownRow = { label: string; cents: number; kind: "section" | "custom" | "fee" | "discount" | "tax" | "total" };
 
-// The printed breakdown (FLOW-516): category rows (one per section with a
+// The printed breakdown: category rows (one per section with a
 // total, then each custom section's priced lines as its own row), then fees,
 // discounts (negative) and taxes that come to something, then the Total Cost.
 export function breakdownRows(
@@ -245,7 +245,7 @@ export function breakdownRows(
   ];
 }
 
-// FLOW-518: the version keeps proposal_versions.pricing filled for its existing
+// The version keeps proposal_versions.pricing filled for its existing
 // readers: each priced line as a priced line (in its section), the totals as
 // worked out here (subtotal: total before fees; total: Total Cost). Fees,
 // discounts and taxes apply to sets of sections, so they live only in the
@@ -276,8 +276,8 @@ export function structuredPricing(doc: StructuredDocument, adjustments: readonly
 
 // An invoice's lines and adjustments from a proposal's structured document
 // (worker/records/sales/invoices.ts). Section totals are kept, including
-// negative custom lines and discounts. FLOW-704: each fee is its own line (the
-// PDF prints one row per fee); a negative fee is a discount. FLOW-838: a custom
+// negative custom lines and discounts. Each fee is its own line (the
+// PDF prints one row per fee); a negative fee is a discount. A custom
 // section line with no amount isn't copied (a section with none isn't a line).
 export function structuredInvoiceContent(doc: StructuredDocument, breakdown: EstimatedBreakdown): Pick<InvoiceContent, "lines" | "adjustments"> {
   const feeLines = doc.fees.filter((line) => line.amountCents > 0)
@@ -294,14 +294,15 @@ export function structuredInvoiceContent(doc: StructuredDocument, breakdown: Est
     ...breakdown.sections.filter((section) => section.section && section.key !== "fees").map(sectionLine),
     ...feeLines,
     ...breakdown.sections.filter((section) => !section.section).map(sectionLine),
-  ].map((line) => ({ ...line, description: (describe[line.id]?.join("\n") || line.description).slice(0, 2000) }));
+  ].map((line) => ({ ...line, description: (describe[line.id]?.join("
+") || line.description).slice(0, 2000) }));
   const adjustments: InvoiceContent["adjustments"] = breakdown.adjustments.map((line) => ({ label: line.label, amountCents: line.cents, type: line.type }));
   for (const section of breakdown.sections.filter((section) => section.cents < 0 && section.key !== "fees")) adjustments.push({ label: section.label, amountCents: section.cents, type: "discount" });
   for (const line of doc.fees.filter((line) => line.amountCents < 0)) adjustments.push({ label: line.name.trim().slice(0, 100) || "Fee", amountCents: line.amountCents, type: "discount" });
   return { lines, adjustments };
 }
 
-// --- The editor's catalog and associated rentals (FLOW-518) ------------------------
+// --- The editor's catalog and associated rentals ------------------------
 
 // GET /api/proposals/:id/structured/catalog: what the Add item and Add rental
 // searches offer. Menu items are active Recipe Book recipes; rentals are live
@@ -309,17 +310,17 @@ export function structuredInvoiceContent(doc: StructuredDocument, breakdown: Est
 export const structuredCatalogSchema = z.object({
   menuItems: z.array(z.object({ id, name: z.string(), category: z.string() })),
   rentals: z.array(z.object({ id, name: z.string(), category: z.string(), rentalPriceCents: z.number().int().nullable() })),
-  // FLOW-519: live drink packages (Settings), Bar Inventory items and drink menu items.
+  // Live drink packages (Settings), Bar Inventory items and drink menu items.
   drinkPackages: z.array(z.object({ id, name: z.string(), type: drinkTypeSchema, pricing: drinkPricingSchema })).default([]),
   barItems: z.array(z.object({ id, name: z.string() })).default([]),
   drinkMenuItems: z.array(z.object({ id, name: z.string() })).default([]),
-  // FLOW-520: active staff with their live (approved) proposal title and bio.
+  // Active staff with their live (approved) proposal title and bio.
   staff: z.array(z.object({ id, name: z.string(), positions: z.array(z.string()), title: z.string(), bio: z.string() })).default([]),
 });
 export type StructuredCatalog = z.infer<typeof structuredCatalogSchema>;
 
 // POST /api/proposals/:id/structured/rentals: the Rentals lines brought in line
-// with the menu items' associated rentals (FLOW-488), as the event's linked
+// with the menu items' associated rentals, as the event's linked
 // inventory sync does it (no buffer, rounded up, hand changes kept).
 export const structuredRentalsInputSchema = z.object({
   rentals: z.array(rentalLineSchema).max(300),
@@ -327,13 +328,13 @@ export const structuredRentalsInputSchema = z.object({
 }).strict();
 export const structuredRentalsSchema = z.object({ rentals: z.array(rentalLineSchema) });
 
-// POST /api/proposals/:id/structured/drinks (FLOW-519): the Drinks section as
+// POST /api/proposals/:id/structured/drinks: the Drinks section as
 // the event's Drinks card works it out for these drinks (nothing is written
 // until the version is saved).
 export const structuredDrinksInputSchema = z.object({ eventDrinks: eventDrinksInputSchema }).strict();
 export const structuredDrinksSchema = z.object({ drinks: z.array(drinkPackageLineSchema) });
 
-// FLOW-519: the Drinks section total (the breakdown's Drinks row) and the
+// The Drinks section total (the breakdown's Drinks row) and the
 // client grouping: Non-alcoholic drinks, then Alcohol package; empty groups
 // are left out.
 export const drinksTotalCents = (drinks: readonly { priceCents: number }[]) => drinks.reduce((sum, pack) => sum + pack.priceCents, 0);
@@ -343,7 +344,7 @@ export function drinkGroups<Pack extends { alcoholic: boolean }>(drinks: readonl
     .filter((group) => group.packages.length > 0);
 }
 
-// GET /api/proposals/:id/structured and POST …/structured/new (FLOW-517): what
+// GET /api/proposals/:id/structured and POST …/structured/new: what
 // the editor and the renderer need: the template version, the document, the
 // event's values now and the salesperson for the page header.
 export const structuredContextSchema = z.object({

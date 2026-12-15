@@ -1,6 +1,6 @@
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
-// FLOW-731: the title the page's fixed header shows now, so a table's header
+// The title the page's fixed header shows now, so a table's header
 // bar can stay hidden when it only repeats it. The header registers its words
 // before paint; the most recently mounted header is the page's.
 let titles: { owner: object; text: string }[] = [];

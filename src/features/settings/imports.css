@@ -1,4 +1,4 @@
-/* Data import (FLOW-47). */
+/* Data import. */
 .import-modules {
   display: grid;
   gap: 0.5rem;
@@ -26,7 +26,7 @@
 .import-progress {
   margin: 1rem 0;
 }
-/* The Imports tab's importer cards (FLOW-266). */
+/* The Imports tab's importer cards. */
 .import-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -62,7 +62,7 @@
   justify-self: start;
 }
 
-/* One import record, read-only (FLOW-300). */
+/* One import record, read-only. */
 .import-log-detail {
   display: grid;
   gap: 6px;
@@ -77,7 +77,7 @@
   margin: 0;
 }
 
-/* FLOW-511: a file's new lead, under its review row. */
+/* A file's new lead, under its review row. */
 .file-import-new-lead {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));

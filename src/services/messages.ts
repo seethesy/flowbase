@@ -13,7 +13,7 @@ import {
 } from "../../shared/messages";
 import { request } from "./core";
 
-// Messages (FLOW-802..804): conversations, their messages and who is in them.
+// Messages: conversations, their messages and who is in them.
 const base = "/api/messages";
 const ok = z.object({ ok: z.literal(true) });
 const path = (...parts: string[]) => [base, ...parts.map(encodeURIComponent)].join("/");

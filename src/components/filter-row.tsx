@@ -8,7 +8,7 @@ import { pickedFor, setPickedFor, usePickedVersion } from "./table-filters";
 import { Button } from "./ui/button";
 import { Dropdown, type DropdownOption } from "./ui/Dropdown";
 
-// A Table organizer's filter row (FLOW-586): search and filters, Clear, then
+// A Table organizer's filter row: search and filters, Clear, then
 // the table's actions on the right (Saved views, Columns, Export CSV). The
 // filter bar sits inside its table's organizer, so they move, fold and style
 // together; the row wraps on narrow widths.
@@ -81,7 +81,7 @@ export function useFilterRowSlot(table: string | undefined): HTMLElement | null 
   return table ? (slots.get(table) ?? null) : null;
 }
 
-// FLOW-733: whether a table's filter row has any filter set, so an empty table
+// Whether a table's filter row has any filter set, so an empty table
 // says "no rows match" only then, and otherwise what belongs in it.
 const filtering = new Set<string>();
 const filteringListeners = new Set<() => void>();
@@ -106,7 +106,7 @@ export function useTableFiltering(table: string | undefined): boolean {
 }
 
 // A table's Columns editor and Export CSV: in its filter row's actions when it
-// has one, else a toolbar above the table. `inline` (FLOW-764): else in place,
+// has one, else a toolbar above the table. `inline`: else in place,
 // in the line it sits in (a table card's head).
 export function TableActions({ table, inline = false, children }: { table?: string; inline?: boolean; children: ReactNode }) {
   const slot = useFilterRowSlot(table);
@@ -124,14 +124,14 @@ export function FilterRowEnd({
 }: {
   // The table the row filters: its saved views and actions.
   table?: string;
-  // The layout table whose added filters (FLOW-391) the row holds.
+  // The layout table whose added filters the row holds.
   picks?: string;
   state?: FilterState;
   // Saved views, kept per table (false: the page has its own).
   views?: boolean;
   // The page's own actions for this table (e.g. Tasks' saved views).
   actions?: ReactNode;
-  // FLOW-852 (FilterBar twoRows): Clear only while a filter is set, and the
+  // FilterBar twoRows: Clear only while a filter is set, and the
   // page's actions last, after Saved views and the table's own.
   twoRows?: boolean;
 }) {
@@ -227,9 +227,9 @@ export function SavedViews({ table, picks: picksTable, state }: { table: string;
   );
 }
 
-// The Saved views menu (Leads' look, FLOW-586): pick a view, "Save view"
+// The Saved views menu (Leads' look): pick a view, "Save view"
 // names the current filters, and the trash button deletes the view shown.
-// FLOW-735: Team tasks and the Sales tracker keep their views on the server
+// Team tasks and the Sales tracker keep their views on the server
 // and use this same menu.
 export function SavedViewsMenu({ views, current, onPick, onSave, onDelete }: {
   views: { id: string; name: string }[];
@@ -268,7 +268,7 @@ export function SavedViewsMenu({ views, current, onPick, onSave, onDelete }: {
 }
 
 // ---- A date filter -----------------------------------------------------------------
-// FLOW-735: a date in a filter bar is a pill like the other filters, its
+// A date in a filter bar is a pill like the other filters, its
 // label inside it ("From Dec 1, 2026"), never an uppercase form label.
 export function DateFilter({ label, ...input }: { label: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   return <label className="filter-date-pill"><span>{label}</span><input type="date" {...input} /></label>;

@@ -6,8 +6,8 @@ import { utcToBusinessTime } from "../../../shared/time";
 import { answerDialog } from "../dialog";
 import { cancelEvent, editEvent, eventBasics, saveEvent } from "../event-page";
 
-// The event hub (FLOW-57), reached from the client page and the event list. The
-// calendar's way in is in calendar.spec.ts (FLOW-166).
+// The event hub, reached from the client page and the event list. The
+// calendar's way in is in calendar.spec.ts.
 test("the event hub opens from the client page and the event list", async ({
   page,
 }) => {
@@ -32,35 +32,35 @@ test("the event hub opens from the client page and the event list", async ({
     page.getByRole("heading", { name: "Juniper & Co.", level: 1 }),
   ).toBeVisible();
 
-  // The events table on Events › Overview (FLOW-349 retired the /events list).
+  // The events table on Events › Overview (there is no /events list).
   await page.goto("/#/events/overview");
-  // A row opens the event's page (FLOW-614).
+  // A row opens the event's page.
   await page.locator(".calendar-events-table").getByRole("row", { name: /Fall gala/ }).getByRole("cell").nth(3).click();
   await expect(
     page.getByRole("heading", { name: "Notes", exact: true }),
   ).toBeVisible();
 });
 
-// FLOW-349: every way back to "all events" lands on Events › Overview. The
-// old /events address is gone (FLOW-616).
-test("All events opens Events › Overview; the ops page has no Archive (FLOW-349, FLOW-718)", async ({ page }) => {
+// Every way back to "all events" lands on Events › Overview. The
+// old /events address is gone.
+test("All events opens Events › Overview; the ops page has no Archive", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/events/overview");
   await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
-  // AC1: the event page's back link.
+  // The event page's back link.
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("link", { name: "← All events" }).click();
   await expect(page).toHaveURL(/#\/events\/overview$/);
-  // AC3 retired: the ops page has no Archive (FLOW-718); the event page's
-  // More › Archive keeps the page with Restore (FLOW-667, event-fixes.spec.ts).
+  // The ops page has no Archive; the event page's
+  // More › Archive keeps the page with Restore (event-fixes.spec.ts).
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(page.locator(".record-heading").getByRole("button", { name: "Archive", exact: true })).toHaveCount(0);
 });
 
-// FLOW-335, FLOW-694: the page's one Edit turns the event's own fields into
+// The page's one Edit turns the event's own fields into
 // inputs in place, saved with one Save changes; Status and calculated values stay text.
-test("edits the event's fields in place from the page's Edit and keeps them after a reload (FLOW-335, FLOW-694)", async ({ page }) => {
+test("edits the event's fields in place from the page's Edit and keeps them after a reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const card = (name: string) => page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
@@ -69,7 +69,7 @@ test("edits the event's fields in place from the page's Edit and keeps them afte
   await setTime(basics, "End time", "22:30");
   await basics.getByRole("combobox", { name: "Address" }).fill("1 Elm St, Arlington, VA");
   await basics.getByRole("spinbutton", { name: "Guests" }).fill("150");
-  // FLOW-678: Notes is one rich-text block, edited with the page.
+  // Notes is one rich-text block, edited with the page.
   await card("Notes").getByRole("textbox", { name: "Event notes" }).click();
   await page.keyboard.type("Loading dock on the left.");
   await saveEvent(page);
@@ -80,7 +80,7 @@ test("edits the event's fields in place from the page's Edit and keeps them afte
   await expect(card("Notes")).toContainText("Loading dock on the left.");
 });
 
-test("Cancel on the event page discards the changes (FLOW-335 AC3, FLOW-694 AC5)", async ({ page }) => {
+test("Cancel on the event page discards the changes", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);

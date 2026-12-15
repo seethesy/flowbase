@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import "./print-document.css";
 
-// Printing from a page (FLOW-621, FLOW-682): every Print button opens the
+// Printing from a page: every Print button opens the
 // browser's print dialog over the page the person is on. Nothing opens a new
 // tab or moves to a /print/... page; those pages stay only as previews.
 

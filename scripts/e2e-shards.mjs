@@ -1,4 +1,4 @@
-// FLOW-495: splits Playwright spec files across N shards by recorded duration.
+// Splits Playwright spec files across N shards by recorded duration.
 //
 // Weights come from the timing manifest (tests/e2e/timings.json, seconds per
 // spec file, built by `node scripts/e2e-timings.mjs manifest|refresh`). Whole

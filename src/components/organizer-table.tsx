@@ -13,10 +13,10 @@ import { registryColumn } from "./layout-fields";
 
 const ColumnChrome = lazy(() => import("../app/live-edit/column-chrome").then((module) => ({ default: module.ColumnChrome })));
 
-// A Table organizer's rows (FLOW-768): the same table as the built-in ones
+// A Table organizer's rows: the same table as the built-in ones
 // (DataTable), with sortable headers, rows per page, the Search box and Export
 // CSV. Its columns are the organizer's (`card.display.columns`), each with its
-// own settings (FLOW-766): header, width, alignment and long text, the same
+// own settings: header, width, alignment and long text, the same
 // for every viewer. In live edit a click on a header selects that column;
 // its changes are saved in the organizer's block. A viewer gets only the
 // columns whose field they may read.
@@ -59,7 +59,7 @@ export function OrganizerTable({
   const shown = configs.filter((config) => actor !== null && canReadField(actor, source, config.key));
   const columns: ColumnDef<Row, unknown>[] = shown.flatMap((config) => {
     const def = fieldDef(source, config.key);
-    // The field labels keep their wording keys (FLOW-256's FieldLabel).
+    // The field labels keep their wording keys (as FieldLabel does).
     return def ? [withColumnSettings(registryColumn<Row>(source, def, `fields.${source}.${copySlug(def.key)}`), config)] : [];
   });
   const route = fieldRegistry[source].recordRoute;

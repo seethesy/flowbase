@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { proposalLineKinds, type ProposalLine } from "./proposal-mapping";
 
-// FLOW-420: a proposal's priced line items, edited on the proposal page. Prices
+// A proposal's priced line items, edited on the proposal page. Prices
 // are typed by hand (no Sales › Pricing lookup); totals are always calculated:
-// line total = quantity × unit price, subtotal = the sum of line totals. Q2 B
-// (Ash, 2026-12-01): optional percentage rows (tax, service fee, gratuity) are
+// line total = quantity × unit price, subtotal = the sum of line totals.
+// Optional percentage rows (tax, service fee, gratuity) are
 // each worked out on the subtotal, and the total is the subtotal plus them.
 // Money is integer cents.
 
@@ -21,7 +21,7 @@ export const pricedLineSchema = z.object({
 export type PricedLine = z.infer<typeof pricedLineSchema>;
 export type PricedLineInput = z.input<typeof pricedLineSchema>;
 
-// A percentage row on the subtotal (Q2 B), e.g. "Sales tax" 8.875.
+// A percentage row on the subtotal, e.g. "Sales tax" 8.875.
 export const percentRowSchema = z.object({
   id: z.string().min(1).max(100),
   label: z.string().trim().min(1, "Every percentage row needs a name.").max(100),
@@ -40,7 +40,7 @@ export type ProposalPricing = z.infer<typeof proposalPricingSchema>;
 
 // POST /api/proposals/<id>/generate: the lines; totals are worked out again on
 // the server. confirmReplace: the person saw the warning that the current
-// version's own wording is replaced (Q1 C).
+// version's own wording is replaced.
 export const proposalGenerateSchema = z.object({
   lines: z.array(pricedLineSchema).max(500),
   percentRows: z.array(percentRowSchema).max(10).default([]),
@@ -87,7 +87,7 @@ export function parsePercent(text: string): number | null | undefined {
   return value <= 100 ? value : undefined;
 }
 
-// The mapped lines of a reviewed version (FLOW-124/125), as priced lines with no
+// The mapped lines of a reviewed version, as priced lines with no
 // price yet, for a proposal that has none of its own.
 export const pricedFromMapping = (lines: readonly ProposalLine[]): PricedLine[] =>
   lines.map((line) => ({
@@ -121,7 +121,7 @@ export function parseQuantity(text: string): number | null | undefined {
   return Number.isFinite(value) && value >= 0 ? value : undefined;
 }
 
-// FLOW-491: the event's drink packages on its Active proposal. One priced line
+// The event's drink packages on its Active proposal. One priced line
 // per package on the Drinks card, in a "Drinks" section: the package name, its
 // client description, quantity = guest count and the package's price per guest
 // (blank to type when it has none). The client sees no items, brands or bottles.
@@ -133,7 +133,7 @@ export function drinkPackageLines(
     packageId: string;
     name: string;
     clientDescription: string;
-    // FLOW-514: per guest prints guests × the per-guest price; any other mode one
+    // Per guest prints guests × the per-guest price; any other mode one
     // line at the package's price on the event.
     pricing: { mode: string; priceCents: number | null };
     priceCents: number | null;

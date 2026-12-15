@@ -49,10 +49,10 @@ import { getPreviousProposalMapping, getProposalCatalog, getProposalMapping, pro
 import { listContracts, listEventContracts, recordContract, listEventAddendums, listOpenAddendums, recordAddendum, signAddendum } from "../../records/sales/contracts";
 import { deleteRecord } from "../../records/settings/deletions";
 
-// /api/proposals (FLOW-122/123). Proposals on events the user can't open answer
+// /api/proposals. Proposals on events the user can't open answer
 // 404. Versions are created by uploading and are never changed or deleted: there is
-// no route that edits or removes one (FLOW-123 AC2); deleting the proposal
-// (FLOW-400) archives them with it.
+// no route that edits or removes one; deleting the proposal
+// archives them with it.
 export function proposalRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -65,15 +65,15 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/addendums/open", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db, actor) => listOpenAddendums(db, actor))),
   );
-  // The Proposals library (FLOW-276): one file per event the user can open.
+  // The Proposals library: one file per event the user can open.
   routes.get("/files", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db, actor) => listProposalFiles(db, actor, env(c)))),
   );
-  // FLOW-511: what a proposal's lines can match, before the proposal exists.
+  // What a proposal's lines can match, before the proposal exists.
   routes.get("/catalog", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db) => proposalCatalog(db))),
   );
-  // FLOW-376 AC4: whether the Admin has uploaded a proposal template.
+  // Whether the Admin has uploaded a proposal template.
   routes.get("/template", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db) => proposalTemplateStatus(db))),
   );
@@ -100,7 +100,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   // The event's proposals: GET /api/proposals?eventId=<id>.
   routes.get("/", requirePermission("proposals.read"), async (c) => {
     const eventId = uuid.safeParse(c.req.query("eventId"));
-    // A custom card on all proposals (FLOW-308) reads the sales tracker's
+    // A custom card on all proposals reads the sales tracker's
     // proposal rows, which apply the viewer's scope (worker/fields.ts).
     if (!eventId.success && c.get("card"))
       return c.json(salesProposals(await record(c, salesDataset)));
@@ -137,7 +137,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, proposalMappingSchema);
     return c.json(await record(c, (db, actor) => saveProposalMapping(db, actor, id, input)));
   });
-  // FLOW-337: the event's BEO from this proposal at Closing or Closed.
+  // The event's BEO from this proposal at Closing or Closed.
   routes.post("/:id/beo", requirePermission("events.write"), async (c) =>
     c.json(await record(c, (db, actor) => generateBeoFromProposal(db, actor, proposalId(c)))),
   );
@@ -155,7 +155,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
       await record(c, (db, actor) => updateProposal(db, actor, env(c), id, input)),
     );
   });
-  // FLOW-517: the structured editor's document (current version), and a fresh
+  // The structured editor's document (current version), and a fresh
   // one from the default template (New from template; nothing is stored).
   routes.get("/:id/structured", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db, actor) => getStructuredProposal(db, actor, env(c), proposalId(c)))),
@@ -170,7 +170,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/:id/structured/templates", requirePermission("proposals.write"), async (c) =>
     c.json(await record(c, (db, actor) => structuredTemplateChoices(db, actor, proposalId(c)))),
   );
-  // FLOW-518: the priced sections' search options, and Rentals with the menu
+  // The priced sections' search options, and Rentals with the menu
   // items' associated rentals brought in (nothing written).
   routes.get("/:id/structured/catalog", requirePermission("proposals.write"), async (c) =>
     c.json(await record(c, (db, actor) => structuredCatalog(db, actor, proposalId(c)))),
@@ -180,13 +180,13 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, structuredRentalsInputSchema);
     return c.json(await record(c, (db, actor) => structuredRentals(db, actor, id, input)));
   });
-  // FLOW-519: the Drinks section for drinks not saved yet.
+  // The Drinks section for drinks not saved yet.
   routes.post("/:id/structured/drinks", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     const input = await parseBody(c, structuredDrinksInputSchema);
     return c.json(await record(c, (db, actor) => structuredDrinks(db, actor, id, input)));
   });
-  // FLOW-401: the document editor's lock (whoever may upload a version may edit).
+  // The document editor's lock (whoever may upload a version may edit).
   routes.post("/:id/edit-lock", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     const input = await parseBody(c, proposalEditLockInputSchema);
@@ -196,14 +196,14 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => releaseProposalEditLock(db, actor, id)));
   });
-  // FLOW-400: Delete archives the proposal with its versions (Settings ›
+  // Delete archives the proposal with its versions (Settings ›
   // Archived restores it). 403 for anyone but the Admin and the record's
   // salesperson; 409 with the reason for a signed or BEO'd one (non-Admin).
   routes.delete("/:id", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => deleteRecord(db, actor, "proposal", id)));
   });
-  // FLOW-443: make this proposal its event's Active one.
+  // Make this proposal its event's Active one.
   routes.post("/:id/activate", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => activateProposal(db, actor, c.env ?? {}, id)));
@@ -217,13 +217,13 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
       ),
     );
   });
-  // FLOW-403: the stage of a proposal brought in by Settings › Imports.
+  // The stage of a proposal brought in by Settings › Imports.
   routes.post("/:id/import-stage", requirePermission("imports.run"), async (c) => {
     const id = proposalId(c);
     const input = await parseBody(c, proposalImportStageSchema);
     return c.json(await record(c, (db, actor) => setImportedProposalStage(db, actor, env(c), id, input.stage)));
   });
-  // FLOW-420: Save on the proposal page's Edit fields makes a new version from
+  // Save on the proposal page's Edit fields makes a new version from
   // the template with the priced lines.
   routes.post("/:id/generate", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
@@ -253,7 +253,7 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
       );
     },
   );
-  // A pending version whose files never reached storage (FLOW-381).
+  // A pending version whose files never reached storage.
   routes.post(
     "/:id/versions/:versionId/cancel",
     requirePermission("proposals.write"),

@@ -23,12 +23,12 @@ import { allPages, inventoryApi, recipesApi } from "../../services/core";
 import { planningApi } from "../../services/planning";
 import { SaveMessages, useSaveState } from "./tabs/common";
 
-// FLOW-484: Settings › Records › Drink packages (Admin). The packages on the
+// Settings › Records › Drink packages (Admin). The packages on the
 // left, the chosen one's editor on the right. A package has a name, an optional
 // client description and price per guest, and lines: a Bar Inventory item, its
 // backups in order and an amount rule. Every change is audited by the API.
 type DraftLine = { itemId: string; backups: string[]; type: DrinkAmountType; value: string };
-// FLOW-514: a type, a pricing mode (per guest, per serving hourly with the
+// A type, a pricing mode (per guest, per serving hourly with the
 // servings per guest per hour, or one package cost) and drink menu items.
 type Draft = {
   name: string; clientDescription: string; type: DrinkType; mode: DrinkPricingMode; price: string; servings: string;
@@ -76,7 +76,7 @@ export function DrinkPackagesCard() {
     (items.data ?? []).find((item) => item.id === id)?.name
     ?? current?.lines.flatMap((line) => [{ itemId: line.itemId, itemName: line.itemName }, ...line.backups]).find((each) => each.itemId === id)?.itemName
     ?? "Unknown item";
-  // A line whose item or backup is archived in Bar Inventory (AC5).
+  // A line whose item or backup is archived in Bar Inventory.
   const archived = (id: string) => current?.lines.some((line) => (line.itemId === id && line.archived) || line.backups.some((b) => b.itemId === id && b.archived)) ?? false;
   const open = (pkg: DrinkPackage | null) => {
     setSelected(pkg ? pkg.id : "new");
@@ -222,7 +222,7 @@ export function DrinkPackagesCard() {
             <Button variant="outline" onClick={() => setDraft((d) => ({ ...d, lines: [...d.lines, { itemId: "", backups: [], type: "per_guest", value: "1" }] }))}>
               <Plus size={14} /> <T id="settings.drink-packages.add-line">Add line</T>
             </Button>
-            {/* FLOW-514: menu items labeled as a drink; no amount or backups. */}
+            {/* menu items labeled as a drink; no amount or backups. */}
             <ul className="drink-package-menu" aria-label="Drink menu items">
               {draft.menuItems.map((recipeId) => (
                 <li key={recipeId}>

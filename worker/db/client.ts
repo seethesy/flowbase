@@ -39,8 +39,8 @@ export async function withDb<T>(
   try {
     return await run(drizzle(client, { schema }));
   } finally {
-    // Queries are counted in isolate memory and written at most once a minute
-    // (FLOW-305); nothing is written here.
+    // Queries are counted in isolate memory and written at most once a minute;
+    // nothing is written here.
     if (!providerMetricsConfigured(env)) countUsage("db_queries", queries);
     await client.end({ timeout: 1 });
   }

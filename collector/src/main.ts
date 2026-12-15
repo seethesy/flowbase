@@ -8,11 +8,11 @@ import { httpIngest } from "./ingest.ts";
 import { isCollectionSlot } from "./window.ts";
 
 // Entry point for the ops workflow (ops-templates/collector.yml). Reads the lead
-// mailbox (FLOW-427) and, only when COLLECTOR_BROWSER_SITES=on, the lead sites:
+// mailbox and, only when COLLECTOR_BROWSER_SITES=on, the lead sites:
 //   node collector/src/main.ts            scheduled run, only in a collection slot
 //   node collector/src/main.ts --any-time manual run
 // With COLLECTOR_GMAIL_IMPORT=on (manual runs only) it imports past lead emails
-// instead (FLOW-625, email/import.ts).
+// instead (email/import.ts).
 // Configuration comes from the environment; collector/README.md lists the names.
 const anyTime = process.argv.includes("--any-time");
 const log = (event: Record<string, unknown>) => console.log(JSON.stringify(event));
@@ -43,7 +43,7 @@ async function main() {
   });
   for (const warning of config.warnings) log({ event: "collector_config_warning", warning });
 
-  // FLOW-625: the one-time import of past lead emails replaces the normal run.
+  // The one-time import of past lead emails replaces the normal run.
   if (config.email?.importSince) {
     if (!anyTime) throw new Error("The past-email import runs only when started by hand (--any-time).");
     const ingest = httpIngest({ baseUrl: config.flowbaseUrl, token: config.ingestToken, collectorToken: config.collectorToken });
@@ -70,7 +70,7 @@ async function main() {
   // Before anything is read, so a wrong URL or token fails in seconds with its name.
   await ingest.check?.();
   let failed = false;
-  // The lead mailbox (FLOW-427): no browser needed.
+  // The lead mailbox: no browser needed.
   if (config.email) {
     const run = await runEmailCollector({
       mailbox: gmailMailbox(config.email.credentials),

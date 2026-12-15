@@ -3,7 +3,7 @@ import { navHidden } from "../../../shared/nav-visibility";
 import { savedNavigationLayout } from "../navigation";
 import { draftKey, pendingCount, type Staged } from "../copy";
 
-// Recover unsaved live-edit changes (FLOW-468). While an Admin edits, the
+// Recover unsaved live-edit changes. While an Admin edits, the
 // session's pending changes (wording, page layouts, the menu, the saved
 // colors; table filters are part of a page's layout) are kept in this
 // device's browser storage, with the saved versions they were made against.

@@ -1,7 +1,7 @@
 import type { Actor } from "./access";
 import { can, clientScope, leadScope } from "./policy";
 
-// FLOW-688: contact details and costs follow the Roles & permissions areas of
+// Contact details and costs follow the Roles & permissions areas of
 // the same names, not the role's name.
 const seesContacts = (actor: Actor) => can(actor, "contacts.read");
 const seesCosts = (actor: Actor) => can(actor, "costs.read");
@@ -9,7 +9,7 @@ const seesCosts = (actor: Actor) => can(actor, "costs.read");
 export const fieldGroups = [
   "client_contact",
   "venue_contact",
-  // Vendor contacts and the business's account number with them (FLOW-84).
+  // Vendor contacts and the business's account number with them.
   "vendor_contact",
   "lead_contact",
   "internal_cost",
@@ -19,9 +19,9 @@ export const fieldGroups = [
 export type FieldGroup = (typeof fieldGroups)[number];
 export type ViewContext = {
   assignedSalespersonId?: string | null;
-  // FLOW-793: every salesperson of the event; any of them sees its financials.
+  // Every salesperson of the event; any of them sees its financials.
   salespersonIds?: readonly string[] | null;
-  // The staff member a staff_contact value belongs to (FLOW-40).
+  // The staff member a staff_contact value belongs to.
   subjectUserId?: string | null;
   view?: "internal" | "internal_recipe" | "client_recipe" | "beo";
 };
@@ -40,7 +40,6 @@ const fieldRules: Record<
       (context.assignedSalespersonId === actor.userId ||
         (context.salespersonIds ?? []).includes(actor.userId))),
   // A staff member's phone number: Contact details, and the person themselves
-  // (FLOW-40 AC3).
   staff_contact: (actor, context) =>
     seesContacts(actor) ||
     (Boolean(context.subjectUserId) && context.subjectUserId === actor.userId),
@@ -57,13 +56,13 @@ export function canSeeField(
     return false;
   if (context.view === "client_recipe" && group === "internal_cost")
     return false;
-  // FLOW-96: recipe costs follow the Costs area.
+  // Recipe costs follow the Costs area.
   if (context.view === "internal_recipe" && group === "internal_cost")
     return seesCosts(actor);
   return fieldRules[group](actor, context);
 }
 
-// An event's payment schedule and log (FLOW-131 AC3): whoever may see the
+// An event's payment schedule and log: whoever may see the
 // event's financials.
 export const canSeePayments = (
   actor: Actor,
@@ -101,7 +100,7 @@ const shapes = {
     },
     service: { priceCents: "pricing", addons: { priceCents: "pricing" } },
   },
-  // Address and staff ID follow the mobile number's rule (FLOW-333).
+  // Address and staff ID follow the mobile number's rule.
   staff_member: {
     mobile: "staff_contact",
     address: "staff_contact",

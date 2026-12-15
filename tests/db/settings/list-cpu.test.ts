@@ -8,7 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 
-// FLOW-180 AC1: with 2,000 items and 600 events seeded, the median CPU of one
+// With 2,000 items and 600 events seeded, the median CPU of one
 // list call (one page, through the HTTP handler so JSON encoding counts) stays
 // under 30 ms in CI (the Workers Free limit is 10 ms; the margin absorbs slower
 // shared CI runners). Measured in Node, which runs the same V8 as workerd; CPU
@@ -54,7 +54,7 @@ beforeAll(async () => {
   const [section] = await db.execute<{ id: string }>(
     sql`select id from inventory_locations where kind = 'storage' and archived_at is null limit 1`,
   );
-  // 2,000 items: half ingredients (Kitchen Ingredients, FLOW-289) with details and
+  // 2,000 items: half ingredients (Kitchen Ingredients) with details and
   // stock, the rest rentals (Master inventory).
   await db.execute(sql`
     insert into kitchen_ingredients (kind, subtype, name, unit, "group", code)

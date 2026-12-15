@@ -1,6 +1,6 @@
-/* Option A record pages (FLOW-601, FLOW-607): At a glance across the top, a
+/* Option A record pages: At a glance across the top, a
    wide column and a 320px rail. Saved Admin arrangements use their own grid.
-   FLOW-850: either way the columns start level and each card in them is as
+   Either way the columns start level and each card in them is as
    tall as its content (its line's set height at least, RecordColumns); the
    space under the shorter column is page background. A column's stack keeps
    its sub-rows at their own heights instead of sharing the row's (the page's
@@ -10,7 +10,7 @@
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) 320px !important; }
 .record-default-layout .page-grid > .grid-row > .grid-stack { display: flex; flex-direction: column; }
 .record-default-layout .page-grid > .grid-row > .grid-stack > .grid-subrow { flex: 0 0 auto; }
-/* FLOW-761: in the editor, such a row's column guides (its % labels and the
+/* In the editor, such a row's column guides (its % labels and the
    divider) sit on the columns as drawn, the rail's 320px and the 12px gap
    (GRID_GAP), not on its saved shares, so no guide line crosses a card. */
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-col-label:nth-child(1) { width: calc(100% - 332px) !important; }
@@ -22,6 +22,6 @@
   /* One column drawn: no column guides across it. */
   .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels { display: none; }
 }
-/* A card's own edit form (card edit, FLOW-607): Cancel and Save under it. */
+/* A card's own edit form (card edit): Cancel and Save under it. */
 .card-edit-form { display: grid; gap: 12px; }
 .card-edit-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: var(--hairline); }

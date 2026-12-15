@@ -15,10 +15,10 @@ const sections = [
   ["events.beo", "summary", "Event summary"],
 ] as const;
 for (const [pageKey, id, name] of sections) {
-  test(`FLOW-280: ${pageKey} saves independently for another user`, async ({ page, browser }) => {
+  test(`${pageKey} saves independently for another user`, async ({ page, browser }) => {
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb((db) => db.update(s.events).set({ status: "closed" }).where(eq(s.events.id, fallGala().id)));
-    // FLOW-718: the BEO's blocks are on its own page (the ops page has a tile).
+    // The BEO's blocks are on its own page (the ops page has a tile).
     const beo = pageKey === "events.beo"
       ? (await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }).returning()))[0]
       : null;
@@ -26,7 +26,7 @@ for (const [pageKey, id, name] of sections) {
       : `/#/events/${fallGala().id}${pageKey === "events.payments" ? "" : "/operations"}`;
     await page.goto(path);
     await startEditing(page);
-    // A second column in its row: the block is half width, then moves (FLOW-458).
+    // A second column in its row: the block is half width, then moves.
     await halfWidthAndMove(page, pageKey, name);
     await saveAndExit(page);
     const selector = `.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="${id}"]`;
@@ -42,16 +42,16 @@ for (const [pageKey, id, name] of sections) {
     await context.close();
   });
 }
-// FLOW-586: Staff and Inventory keep their filters inside their List; the
+// Staff and Inventory keep their filters inside their List; the
 // Photos pages still have a Filters block beside their gallery.
 for (const [path, pageKey] of [["inventory/photos", "inventory.photos"], ["kitchen/photos", "kitchen.photos"]]) {
-  test(`FLOW-280: ${path} preserves the saved gallery id and moves filters`, async ({ page }) => {
+  test(`${path} preserves the saved gallery id and moves filters`, async ({ page }) => {
     await browserDb((db) => db.insert(s.uiLayout).values({ pageKey, updatedBy: seedUsers[0].id,
       layout: { version: 1, blocks: [{ kind: "builtin", id: "gallery", x: 0, y: 0, w: 12, h: 24 }], tables: {}, fieldBoxes: {} } }));
     await page.goto(`/#/${path}`);
     await expect(page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="gallery"]`)).toBeVisible();
     await startEditing(page);
-    // The saved version 1 layout reads as a page grid (FLOW-321): a second
+    // The saved version 1 layout reads as a page grid: a second
     // column in Filters' row makes it half width.
     const label = (await page.locator(`[data-grid-key="page:${pageKey}"][data-block-id="filters"]`).getAttribute("aria-label")) ?? "";
     const rowNumber = /, row (\d+)/.exec(label)?.[1] ?? "1";

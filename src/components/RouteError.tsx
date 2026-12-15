@@ -3,7 +3,7 @@ import { useRouteError } from "react-router-dom";
 import { T } from "../app/copy";
 import { isChunkLoadError, reloadForStaleChunk } from "../app/appUpdate";
 
-// A screen that failed to load (FLOW-325). A screen chunk removed by a deploy
+// A screen that failed to load. A screen chunk removed by a deploy
 // reloads the app once, which loads the new version; anything else shows a
 // plain message instead of a broken screen.
 export function RouteError() {

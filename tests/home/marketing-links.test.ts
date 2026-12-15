@@ -9,8 +9,8 @@ import {
   socialLinksInputSchema,
 } from "../../shared/marketing";
 
-// FLOW-780 AC4 and FLOW-781 AC3: the link checks the browser and API share.
-describe("social links (FLOW-780)", () => {
+// The link checks the browser and API share.
+describe("social links", () => {
   it("keeps the seven built-in channels in order", () => {
     expect(socialChannels.map((channel) => channel.name)).toEqual(["Instagram", "Facebook", "TikTok", "LinkedIn", "Partiful", "Eventbrite", "Fever"]);
   });
@@ -31,7 +31,7 @@ describe("social links (FLOW-780)", () => {
   });
 });
 
-describe("Canva design links (FLOW-781)", () => {
+describe("Canva design links", () => {
   it("accepts www.canva.com and canva.link over https only", () => {
     expect(isCanvaLink("https://www.canva.com/design/DAExample/view")).toBe(true);
     expect(isCanvaLink("https://canva.link/abc123")).toBe(true);
@@ -47,9 +47,9 @@ describe("Canva design links (FLOW-781)", () => {
   });
 });
 
-// FLOW-853: which chip on Overview (and which tab header's Designs count) a
+// Which chip on Overview (and which tab header's Designs count) a
 // design belongs to.
-describe("a design's tab (FLOW-853)", () => {
+describe("a design's tab", () => {
   it("is its own tab, and Events also has every design tagged with an event", () => {
     const onOrders = { tab: "orders" as const, eventId: null };
     const forEvent = { tab: "socials" as const, eventId: "e0000000-0000-4000-8000-000000000853" };

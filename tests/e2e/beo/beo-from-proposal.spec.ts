@@ -6,7 +6,7 @@ import { proposalMappings, proposals, proposalVersions } from "../../../worker/d
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { proposalMappingSchema } from "../../../shared/proposal-mapping";
 
-// FLOW-337: Generate BEO on a Closing proposal lands on the event's BEO page,
+// Generate BEO on a Closing proposal lands on the event's BEO page,
 // which names the proposal and version it came from.
 const ids = { proposal: "f0000000-0000-4000-8000-000000000337", version: "a0000000-0000-4000-8000-000000003371" };
 
@@ -35,7 +35,7 @@ test("Generate BEO isn't offered before Closing", async ({ page }) => {
   await browserDb((db) => db.insert(proposals).values({ id: ids.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" }));
   await page.goto(`/#/proposals/${ids.proposal}`);
   const drawer = page.locator("#main-content");
-  // FLOW-743: Status shows once, as the header's bubble.
+  // Status shows once, as the header's bubble.
   await expect(page.getByRole("combobox", { name: "Proposal status" })).toBeVisible();
   await expect(drawer.getByRole("button", { name: "Generate BEO" })).toHaveCount(0);
 });

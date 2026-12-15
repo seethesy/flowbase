@@ -39,7 +39,7 @@ beforeEach(async () => {
 });
 afterAll(async () => { await client.end(); });
 
-describe("SOP library (FLOW-139)", () => {
+describe("SOP library", () => {
   it("versions edits with who and when and rejects stale saves", async () => {
     const createdResponse = await requestAs(0, "POST", "/api/sops", input);
     expect(createdResponse.status).toBe(201);

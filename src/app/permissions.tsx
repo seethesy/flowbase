@@ -10,7 +10,7 @@ import { useAuth } from "./auth";
 
 export function usePermissions() {
   const auth = useAuth();
-  // A custom role acts as its based-on role (FLOW-393).
+  // A custom role acts as its based-on role.
   const actor: Actor | null = auth ? actorFor(auth.user.id, auth.user.role) : null;
   return {
     actor,

@@ -3,10 +3,10 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { mayChangeNoteAccess } from "../../../shared/notes";
 import { usePermissions } from "../permissions";
 
-// A Note's notes doc settings in live edit (FLOW-355): its title and Who can
-// edit. A new Note starts with Admin, Technical and Sales Manager ticked (Ash,
-// 2026-12-01; null means every role); Admin can always edit. A Note made
-// before FLOW-355 has no setting: Admin only. Only an Admin changes Who can
+// A Note's notes doc settings in live edit: its title and Who can
+// edit. A new Note starts with Admin, Technical and Sales Manager ticked
+// (null means every role); Admin can always edit. An older Note
+// with no setting is Admin only. Only an Admin changes Who can
 // edit; anyone else sees it read-only (the Worker ignores their change).
 export function NoteSettings({
   name,

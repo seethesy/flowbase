@@ -24,7 +24,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { FieldInput, UnitSelect, type ItemFieldsProps } from "./inventory-item-form-parts";
 
-// The item form's identity and classification fields (FLOW-317): name, code,
+// The item form's identity and classification fields: name, code,
 // kind and stock tracking, subtype, Category and Type, the legacy or bar
 // category, unit, group, tier (with the bar's container and house pick) and color.
 export function ItemClassificationSection({
@@ -58,7 +58,7 @@ export function ItemClassificationSection({
   setTypeId: (id: string) => void;
   housePick: boolean;
   setHousePick: (housePick: boolean) => void;
-  // The item page's Edit mode (FLOW-415): name, code, category, group and unit
+  // The item page's Edit mode: name, code, category, group and unit
   // are inputs in the boxes that show them, so this section leaves them out.
   inPage?: boolean;
 }) {
@@ -71,7 +71,7 @@ export function ItemClassificationSection({
   const isBar = kind === "consumable" && subtype === "bar";
   const pickCategory = set("category");
   const subtypes: readonly string[] = subtypesByKind[kind];
-  // A Master inventory item (FLOW-289): not a bar item or an ingredient.
+  // A Master inventory item: not a bar item or an ingredient.
   const master = !preset && !(kind === "consumable" && subtype !== "supply");
   return (
     <div className="form-grid">
@@ -93,7 +93,7 @@ export function ItemClassificationSection({
       {!inPage && shows("code") && (<FormField label={<T id="inventory-item-form.item-form-fields.code-sku">Code / SKU</T>}><FieldInput form={form} name="code" /></FormField>)}
       {master && (
         <FormField label={<T id="inventory-item-form.item-form-fields.kind">Kind</T>}>
-          {/* Every Master item reads "Rental" (FLOW-289). */}
+          {/* Every Master item reads "Rental". */}
           <p><T id="inventory-item-form.item-form-fields.rental">Rental</T></p>
         </FormField>
       )}
@@ -107,7 +107,7 @@ export function ItemClassificationSection({
             onChange={(e) => {
               const next = kindForTracking[e.target.value as StockTracking];
               setKind(next);
-              // A used-up Master item is a supply (FLOW-289).
+              // A used-up Master item is a supply.
               setSubtype(next === "consumable" ? "supply" : (subtypesByKind[next] as readonly string[])[0] ?? "");
               setCategoryId("");
               setTypeId("");
@@ -166,7 +166,7 @@ export function ItemClassificationSection({
           {types.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </Dropdown>
       </FormField>
-      {/* FLOW-728: only Bar items show their free-text category (Bar category). */}
+      {/* only Bar items show their free-text category (Bar category). */}
       {isBar && (
         <>
           {!inPage && <FormField label={<T id="inventory-item-form.item-form-fields.bar-category">Bar category</T>}>

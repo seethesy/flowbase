@@ -7,7 +7,7 @@ import { pastEventPeriod } from "../../shared/core-records";
 // 10 am in New York on Nov 27, 2026.
 const now = new Date("2026-11-27T15:00:00.000Z");
 
-describe("FLOW-345 task row colors", () => {
+describe("task row colors", () => {
   it("marks done tasks green before anything else", () => {
     expect(taskRowState({ status: "done", dueAt: "2026-11-20T15:00:00.000Z" }, now)).toBe("done");
   });
@@ -28,7 +28,7 @@ describe("FLOW-345 task row colors", () => {
   });
 });
 
-describe("FLOW-345/346 Pick up and Drop", () => {
+describe("Pick up and Drop", () => {
   const open = { status: "todo" as const, assignees: [{ id: "u-1" }] };
   it("offers Drop to an assignee and Pick up to anyone else who may write", () => {
     expect(claimButton(open, "u-1", true)).toBe("drop");
@@ -41,7 +41,7 @@ describe("FLOW-345/346 Pick up and Drop", () => {
   });
 });
 
-describe("FLOW-340 Past Events (A2)", () => {
+describe("Past Events", () => {
   const today = "2026-11-27";
   it("calls an event before today Past once it reached Closed", () => {
     for (const status of ["closed", "finished"] as const)

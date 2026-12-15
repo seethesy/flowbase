@@ -1,6 +1,6 @@
 import type { LineRef, PageGridSpec } from "./page-grid";
 
-// Column-based collapse (FLOW-535, replacing FLOW-422's "whole row folded"
+// Column-based collapse (replacing the older "whole row folded"
 // rule for moving things up): in view mode an element moves up into the space
 // freed above it when, across its whole width, everything directly above it
 // is folded (or the space there is empty, beside a folded card). It is a view-time placement only:
@@ -11,7 +11,7 @@ import type { LineRef, PageGridSpec } from "./page-grid";
 // areas and stacks (a stack's sub-row looks at the sub-row above it; its top
 // sub-row, like a plain cell, at the row above, where a stack counts by its
 // bottom sub-row). On a phone's single column it reduces to "move up when
-// the card above is folded" (Q2).
+// the card above is folded".
 
 export type PlacedBox = {
   id: string;
@@ -50,7 +50,7 @@ export function liftOffsets(grid: PageGridSpec, boxes: PlacedBox[], lines: Reado
         ? other.y === box.y && other.at === box.at && other.sub === box.sub! - 1
         : other.y === box.y - 1 && (!inStack(other) || other.sub === lastSub(other.y, other.at!))) &&
       overlaps(other, box));
-    // Q1: only folded (or empty) space is freed; a short open card frees nothing.
+    // Only folded (or empty) space is freed; a short open card frees nothing.
     // Authored empty space alone never moves anything: something above must be folded.
     if (!above.length || above.some((other) => !other.folded)) continue;
     const floor = Math.max(line.top, ...above.map((other) => other.bottom - (lifts.get(other.id) ?? 0)));

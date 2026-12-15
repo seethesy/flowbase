@@ -30,13 +30,13 @@ import { changeLabel, dateTimeLabel, quantityLabel } from "./inventory";
 import { T, useCopy } from "../../app/copy";
 import "./stock-counts.css";
 
-// Count mode (FLOW-82, FLOW-291, FLOW-622): pick the location, then count what
+// Count mode: pick the location, then count what
 // you see with − / + per item, on a phone, in shelf order. Each saved count
 // writes a count movement for the difference, and an unfinished count can be
 // resumed. Rentals are counted here only by people who can change Master
 // inventory directly; others submit them for approval from the item page.
 
-// "Start stock count" on the Inventory and Bar Inventory tabs (FLOW-291): pick a
+// "Start stock count" on the Inventory and Bar Inventory tabs: pick a
 // location to count, or resume the count already open there.
 export function StartCount({ kind = "location" }: { kind?: SectionKind }) {
   const navigate = useNavigate();
@@ -56,10 +56,10 @@ export function StartCount({ kind = "location" }: { kind?: SectionKind }) {
       setError((e as Error).message);
     }
   };
-  // FLOW-800: help guides point at it by data-guide.
+  // Help guides point at it by data-guide.
   return (
     <span className="guide-anchor" data-guide="inventory.start-count">
-      {/* FLOW-739: the menu asks "Count which locations?" above the
+      {/* the menu asks "Count which locations?" above the
           locations instead of repeating its own label as a ticked option. */}
       <Dropdown
         variant="filter"
@@ -74,7 +74,7 @@ export function StartCount({ kind = "location" }: { kind?: SectionKind }) {
   );
 }
 
-// One item of the count (FLOW-622): its name and unit and a large − / number / +
+// One item of the count: its name and unit and a large − / number / +
 // stepper (the number can be typed). In system and par stay hidden while
 // counting. The row saves on its own when it loses focus and shows "Saved";
 // the reason is optional, behind the row's ⋯ menu ("Count" when none).
@@ -188,7 +188,7 @@ function CountLineRow({
   );
 }
 
-// Finish (FLOW-622): each counted item with what the system held before, what
+// Finish: each counted item with what the system held before, what
 // was counted and the difference.
 function CountSummary({ lines }: { lines: CountLine[] }) {
   const counted = lines.filter((line) => line.counted);
@@ -235,14 +235,14 @@ export function CountMode() {
       <T id="stock-counts.count-mode.all-inventory">← All inventory</T>
     </TrailBackLink>
   );
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (count.error)
     return <RecordLoadError load={count} backTo="/inventory" trail={back}
       title={<T id="stock-counts.count-mode.no-access">You can't open this stock count</T>} />;
   const current = count.data;
   if (!current) return <LoadingSkeleton />;
   const counted = current.lines.filter((line) => line.counted).length;
-  // The location dropdown (Art, 2026-12-06): another location starts its count,
+  // The location dropdown: another location starts its count,
   // or resumes the one open there.
   const switchTo = async (sectionId: string) => {
     if (sectionId === current.sectionId) return;

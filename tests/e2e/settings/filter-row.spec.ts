@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
 import { putLayout, row, rowsDoc, builtin } from "./page-grid-helpers";
 
-// FLOW-586 on the real Worker and database: every table's filters, search
+// On the real Worker and database: every table's filters, search
 // and saved views sit in one filter row inside the table's organizer.
 
 // The page audit's 25 pages with a filter bar or search that sat outside its table.
@@ -22,7 +22,7 @@ const auditPages = [
 
 // What sits outside a table's organizer: a filter row that isn't in a page
 // block (its data-block names the block), or a filter bar or search box that
-// isn't in a filter row. A table's own Search box (FLOW-702) sits in its
+// isn't in a filter row. A table's own Search box sits in its
 // header bar, right above the table: inside the organizer on a page with a
 // layout, in the table's own bar on a page laid out by its code (Payroll).
 const loose = (page: Page) =>
@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test("AC1: none of the 25 audit pages has a filter bar or search outside its table's organizer", async ({ page }) => {
+test("none of the 25 audit pages has a filter bar or search outside its table's organizer", async ({ page }) => {
   test.setTimeout(180_000);
   for (const path of auditPages) {
     await page.goto(path);
@@ -47,7 +47,7 @@ test("AC1: none of the 25 audit pages has a filter bar or search outside its tab
   }
 });
 
-test("AC1: folding the organizer hides its filters too", async ({ page }) => {
+test("folding the organizer hides its filters too", async ({ page }) => {
   await page.goto("/#/sales/time-tracking?view=by-date");
   const doc = rowsDoc([row([10000], 3000)], [builtin("by-date", 0, 0, 1, 1, { fold: { allowed: true, start: "open", stamp: "s1" } })]);
   expect((await putLayout(page, "reports.time", doc)).status).toBe(200);
@@ -60,7 +60,7 @@ test("AC1: folding the organizer hides its filters too", async ({ page }) => {
   await expect(block.locator(".filter-row")).toBeVisible();
 });
 
-test("AC2, AC3, AC5 on All BEOs: two statuses, Clear resets every filter, and a filter row that wraps clear of the actions", async ({ page }) => {
+test("on All BEOs: two statuses, Clear resets every filter, and a filter row that wraps clear of the actions", async ({ page }) => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
   const draft = { ...fallGala(), date };
   const approved = { ...fallGala(), id: "e0000000-0000-4000-8000-000000005861", title: "Winter dinner", date };
@@ -97,7 +97,7 @@ test("AC2, AC3, AC5 on All BEOs: two statuses, Clear resets every filter, and a 
   await cancelEditing(page);
 });
 
-test("AC2, AC3, AC5 on Inventory › Bar: two categories, Clear resets search and filters, and the row with the editor open", async ({ page }) => {
+test("on Inventory › Bar: two categories, Clear resets search and filters, and the row with the editor open", async ({ page }) => {
   await page.goto("/#/inventory/bar");
   const filterRow = page.locator('.filter-row[data-block="list"]');
   const clear = filterRow.getByRole("button", { name: "Clear all filters" });
@@ -107,7 +107,7 @@ test("AC2, AC3, AC5 on Inventory › Bar: two categories, Clear resets search an
   expect(options.length).toBeGreaterThanOrEqual(2);
   await choose(category, options.slice(0, 2));
   await expect(category).toHaveText("Category · 2");
-  // The name search, not the Distributor pill (FLOW-735).
+  // The name search, not the Distributor pill.
   const search = filterRow.getByPlaceholder("Search name or brand…");
   await search.fill("Synthetic");
   await expect(clear).toBeEnabled();
@@ -122,14 +122,14 @@ test("AC2, AC3, AC5 on Inventory › Bar: two categories, Clear resets search an
   await cancelEditing(page);
 });
 
-test("AC4: a saved view on one table doesn't appear on another table of the page", async ({ page }) => {
+test("a saved view on one table doesn't appear on another table of the page", async ({ page }) => {
   await page.goto("/#/sales/time-tracking?view=by-date");
   const byDate = page.locator('.filter-row[data-block="by-date"]');
   await byDate.getByRole("combobox", { name: "Saved views" }).click();
   await page.getByRole("textbox", { name: "Name this view" }).fill("Last month");
   await page.getByRole("textbox", { name: "Name this view" }).press("Enter");
   await expect(byDate.getByRole("combobox", { name: "Saved views" })).toHaveText("Last month");
-  // By event (FLOW-771) shows Effort per booking, another table with its own views.
+  // By event shows Effort per booking, another table with its own views.
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "By event" }).click();
   const effort = page.locator('.filter-row[data-block="effort"]');
   await effort.getByRole("combobox", { name: "Saved views" }).click();

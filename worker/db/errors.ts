@@ -24,7 +24,7 @@ export function postgresErrorCode(error: unknown): string | undefined {
   return undefined;
 }
 
-// Constraint violations the API answers as client errors (FLOW-187): a unique
+// Constraint violations the API answers as client errors: a unique
 // violation (two users saving the same item code at once) is a 409, a CHECK
 // violation (an unknown status, negative stock) a 400.
 export const constraintErrors: Record<

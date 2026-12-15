@@ -1,5 +1,5 @@
-// The Admin's arrangement of the sidebar headings and the tabs under them
-// (FLOW-405): order, names of custom headings and tabs, removed (hidden for
+// The Admin's arrangement of the sidebar headings and the tabs under them:
+// order, names of custom headings and tabs, removed (hidden for
 // everyone) built-ins and deleted custom ones. One document for the whole app,
 // stored with the page layouts under a reserved key (no table of its own),
 // saved by the live-edit Save. With no document the navigation is the code's.
@@ -19,9 +19,9 @@ export type NavLayoutTab = {
   custom?: true;
   // A built-in removed for everyone (restorable); a custom one deleted (restorable).
   removed?: NavRemoval;
-  // FLOW-539: the icon chosen in Settings › Navigation (none: the built-in one).
+  // The icon chosen in Settings › Navigation (none: the built-in one).
   icon?: NavIconName;
-  // FLOW-539: a built-in tab moved under another heading names its own heading
+  // A built-in tab moved under another heading names its own heading
   // here. Its page, wording and "Who sees this" key stay its home heading's.
   from?: string;
 };
@@ -33,7 +33,7 @@ export type CodeNav = { copyId: string; tabs: { copyId: string }[] }[];
 
 export const emptyNavLayout = (): NavLayoutDoc => ({ version: NAV_LAYOUT_VERSION, groups: [] });
 
-// A custom tab's page: a blank grid page (FLOW-295) at /<heading>/p/<tab>,
+// A custom tab's page: a blank grid page at /<heading>/p/<tab>,
 // whose layout is saved under custom.<heading>.<tab>.
 export const customTabPath = (groupId: string, tabId: string) => `/${groupId}/p/${tabId}`;
 export const customTabPageKey = (groupId: string, tabId: string) => `custom.${groupId}.${tabId}`;
@@ -68,7 +68,7 @@ export function mergeNav(code: CodeNav, doc: NavLayoutDoc | null): MergedGroup[]
     return code.find((group) => group.copyId === key.slice(0, dot))?.tabs.some((t) => t.copyId === key.slice(dot + 1)) ?? false;
   };
   const groups: MergedGroup[] = [];
-  // Built-in tabs already placed (FLOW-539: under any heading), by home key.
+  // Built-in tabs already placed (under any heading), by home key.
   const placed = new Set<string>();
   for (const entry of doc?.groups ?? []) {
     const builtin = code.find((group) => group.copyId === entry.id);
@@ -112,7 +112,7 @@ export function navDocOf(groups: MergedGroup[]): NavLayoutDoc {
   return { version: NAV_LAYOUT_VERSION, groups: groups.map((group) => ({ ...entry(group), tabs: group.tabs.map(entry) })) };
 }
 
-// FLOW-671: the tab already holding the key a new or renamed tab of the
+// The tab already holding the key a new or renamed tab of the
 // Admin's own would take under `groupId` (`<heading>.<id>`), with the heading
 // it sits under now; null when the key is free. A built-in tab keeps its own
 // heading's key wherever it sits (Invoices moved under Events still holds
@@ -124,12 +124,12 @@ export function tabKeyClash(groups: MergedGroup[], groupId: string, id: string, 
   return null;
 }
 
-// FLOW-671: every built-in heading and tab key of the code ("sales",
+// Every built-in heading and tab key of the code ("sales",
 // "sales.invoices"): what the server's layout check knows.
 export const builtinNavKeys = (code: CodeNav) =>
   new Set(code.flatMap((group) => [group.copyId, ...group.tabs.map((tab) => `${group.copyId}.${tab.copyId}`)]));
 
-// FLOW-672: deleting and renaming the Admin's own tabs, sent with Save to
+// Deleting and renaming the Admin's own tabs, sent with Save to
 // POST /api/permissions/navigation-layout/tabs. A rename gives the tab a new
 // id (its address and keys) as well as its name.
 export type NavTabDelete = { group: string; tab: string };
@@ -137,7 +137,7 @@ export type NavTabRename = { group: string; from: string; to: string; name: stri
 export type NavTabChanges = { deletes: NavTabDelete[]; renames: NavTabRename[] };
 
 // Every heading and tab key a custom entry adds to the "Who sees this"
-// setting (FLOW-284 keys: "<heading>" and "<heading>.<tab>").
+// setting (keys: "<heading>" and "<heading>.<tab>").
 export function customNavKeys(doc: NavLayoutDoc | null): string[] {
   return (doc?.groups ?? []).flatMap((group) => [
     ...(group.custom ? [group.id] : []),

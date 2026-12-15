@@ -65,7 +65,7 @@ import { Plural, T, LabelT } from "../../app/copy";
 type ItemRecord = InventoryItem & { associated: AssociatedItemView[] | null };
 type ItemPageDraft = ItemDraft & { associated: AssociatedRow[] | null };
 
-// One of Item facts' read facts (FLOW-749): its label over its value, in the
+// One of Item facts' read facts: its label over its value, in the
 // card's two-column grid; `wide` spans both columns.
 function Fact({ label, wide = false, children }: { label: ReactNode; wide?: boolean; children: ReactNode }) {
   return <div className={wide ? "item-fact item-fact--wide" : "item-fact"}><dt className="field-label">{label}</dt><dd className="field-value">{children}</dd></div>;
@@ -102,7 +102,7 @@ export function InventoryDetail() {
   const record: ItemRecord | undefined = item.data && (!isBar || associated.data || associated.error)
     ? { ...item.data, associated: isBar ? associated.data ?? null : null }
     : undefined;
-  // One Edit for the page (FLOW-831, as on the client page): Item facts with
+  // One Edit for the page (as on the client page): Item facts with
   // the kind's details, Purchasing and a bar item's Associated items at once.
   // The item saves first (or goes for approval), then the associated items.
   // Stock actions (Record movement, Count, Transfer) stay outside Edit.
@@ -136,7 +136,7 @@ export function InventoryDetail() {
     },
     what: "item",
   });
-  // Back to the item's own list (FLOW-289).
+  // Back to the item's own list.
   const list = item.data?.list;
   const back = list === "kitchen" ? (
     <TrailBackLink to="/kitchen/ingredients">
@@ -151,7 +151,7 @@ export function InventoryDetail() {
       <T id="inventory-detail.inventory-detail.all-inventory">← All inventory</T>
     </TrailBackLink>
   );
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (item.error)
     return <RecordLoadError load={item} backTo="/inventory" trail={back}
       title={<T id="inventory-detail.inventory-detail.no-access">You can't open this item</T>} />;
@@ -234,7 +234,7 @@ export function InventoryDetail() {
               <InfoItem wide label={<T id="inventory-detail.inventory-detail.description">Description</T>} editing input={factInput("description")}>{i.description || "—"}</InfoItem>
             </div>
           ) : (
-          // FLOW-749: the facts in two columns; long text (notes, description) spans both.
+          // The facts in two columns; long text (notes, description) spans both.
           <dl className="item-facts-grid">
           {i.list === "master" && <>
             <Fact label={<T id="inventory-detail.inventory-detail.item">Item</T>}>{i.item || "—"}</Fact>
@@ -346,7 +346,7 @@ export function InventoryDetail() {
             <p>
               {c.parLevel === null ? "—" : quantityLabel(c.parLevel, i.unit)}
             </p>
-            {/* Bar stock has no location on screen (FLOW-291). */}
+            {/* Bar stock has no location on screen. */}
             {i.list !== "bar" && <>
               <small><T id="inventory-detail.inventory-detail.storage">Storage</T></small>
               <p>{c.storageSectionName ?? "—"}</p>
@@ -413,7 +413,7 @@ export function InventoryDetail() {
             )
           }
         >
-          {/* On hand per location (FLOW-291); bar items show only the total. */}
+          {/* On hand per location; bar items show only the total. */}
           <table className="stock-table">
             <thead>
               <tr>
@@ -511,8 +511,8 @@ export function InventoryDetail() {
   );
 }
 
-// The task templates that match this service (FLOW-138): each is applied once
-// when an event with the service starts planning (FLOW-213 AC2). The link is set
+// The task templates that match this service: each is applied once
+// when an event with the service starts planning. The link is set
 // on the template.
 function ServiceTaskTemplates({ itemId }: { itemId: string }) {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());

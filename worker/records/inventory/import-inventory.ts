@@ -52,8 +52,8 @@ import { eventsImporter } from "../settings/import-events";
 import { eventOwnersImporter } from "../settings/import-event-owners";
 import { recipesImporter } from "../kitchen/import-recipes";
 
-// The Master Inventory (FLOW-78), Bar Inventory (FLOW-91) and Kitchen Inventory
-// (FLOW-89) importers, each writing only its own list's table (FLOW-289). Each
+// The Master Inventory, Bar Inventory and Kitchen Inventory
+// importers, each writing only its own list's table. Each
 // sheet row becomes an item keyed by its sheet identity, so re-running a file
 // updates what it imported before and, when nothing in the file changed, nothing
 // at all. The file is authoritative for what it carries: category, subcategory,
@@ -290,7 +290,7 @@ function inventoryImporter<
   return defineImportModule<Row>({
     key: config.key,
     label: config.label,
-    // Settings › Imports is Admin only (FLOW-290).
+    // Settings › Imports is Admin only.
     permission: "imports.run",
     fields: config.fields,
     transforms: config.transforms,
@@ -374,9 +374,9 @@ export const masterInventoryImporter = inventoryImporter<MasterRow>({
   describe: describeMasterRow,
   // The sheet lists gear bought from a store or distributor, not food or drink.
   vendorType: "food_distributor",
-  // Rentals and supplies are Master items (FLOW-289) and count in their sheet
+  // Rentals and supplies are Master items and count in their sheet
   // location; a location the list lacks is added. The sheet's "Jamie's" is
-  // Jamie's - Main Floor (Ash, 2026-11-23).
+  // Jamie's - Main Floor.
   stock: (row) =>
     row.kind === "service" ? null : { name: sheetLocations[row.location], kind: "location" },
   classification: (row) => ({ kind: row.kind === "consumable" ? "supply" : row.kind, category: row.kind === "service" ? "Services" : row.subtype ?? "Supply" }),
@@ -425,7 +425,7 @@ export const barInventoryImporter = inventoryImporter<BarRow>({
   externalKey: barExternalKey,
   describe: describeBarRow,
   vendorType: "beverage_distributor",
-  // Bar stock is kept per location but no bar screen shows it yet (FLOW-289).
+  // Bar stock is kept per location but no bar screen shows it yet.
   stock: () => ({ name: "Warehouse", kind: "location" }),
   classification: () => ({ kind: "bar", category: "Bar" }),
   duplicateFilter: (row) => eq(allInventoryItems.category, row.category),
@@ -461,9 +461,9 @@ export const kitchenInventoryImporter = inventoryImporter<KitchenRow>({
   externalKey: kitchenExternalKey,
   describe: describeKitchenRow,
   vendorType: "food_distributor",
-  // Q3: the item's default kitchen storage, which is also where its count goes.
+  // The item's default kitchen storage, which is also where its count goes.
   stock: (row) => ({ name: row.storage, kind: "storage" }),
-  // FLOW-728: the sheet's category is the ingredient's Category when the list
+  // The sheet's category is the ingredient's Category when the list
   // has it (migration 0164 added the ones in use); otherwise "Ingredient".
   classification: (row) => ({ kind: "ingredient", category: row.category, fallback: "Ingredient" }),
   costError: (actor, row) =>
@@ -491,8 +491,8 @@ export const kitchenInventoryImporter = inventoryImporter<KitchenRow>({
   }),
 });
 
-// Registered importers (FLOW-78, FLOW-91, FLOW-89, FLOW-299, FLOW-99, FLOW-686;
-// FLOW-101 and FLOW-239 add theirs).
+// Registered importers (
+// and add theirs).
 export const registeredImportModules: ImportModule[] = [
   masterInventoryImporter,
   barInventoryImporter,

@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { formatBusinessDate, formatBusinessInstant, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
 import { T } from "../../app/copy";
 
-// A table cell holding a date and a time (FLOW-296): the date as the main text,
+// A table cell holding a date and a time: the date as the main text,
 // the time beneath it, smaller and muted. A value with only one part shows
 // that part as plain text.
 export function DateTimeCell({ date, time }: { date?: ReactNode; time?: ReactNode }) {
   const hasDate = date !== undefined && date !== null && date !== "";
   const hasTime = time !== undefined && time !== null && time !== "";
   if (!hasDate && !hasTime) return <>—</>;
-  // FLOW-433: a "YYYY-MM-DD" date shows as "Dec 11, 2026".
+  // A "YYYY-MM-DD" date shows as "Dec 11, 2026".
   const shownDate = typeof date === "string" ? formatBusinessDate(date) : date;
   if (!hasDate || !hasTime) return <>{hasDate ? shownDate : typeof time === "string" ? formatBusinessTime(time) : time}</>;
   return (
@@ -45,7 +45,7 @@ export function instantLabels(iso: string): { date: string; time: string } | nul
 export const dateTimeSortKey = (date: string | null | undefined, time?: string | null) =>
   date ? `${date}T${time ?? ""}` : "";
 
-// A task's due date and time (FLOW-750): an open task past its due says
+// A task's due date and time: an open task past its due says
 // "Overdue" above them, in the warning colour, wherever tasks are listed.
 export function DueCell({ dueAt, overdue }: { dueAt: string; overdue: boolean }) {
   const parts = instantLabels(dueAt);

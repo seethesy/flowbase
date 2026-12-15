@@ -5,7 +5,7 @@ import { Attachments } from "../../src/features/common/attachments";
 import type { Attachment } from "../../shared/attachments";
 import { queryClient } from "../../src/app/queryClient";
 
-// FLOW-201: signed attachment links (five minutes, FLOW-42) are renewed while
+// Signed attachment links (five minutes) are renewed while
 // a record page stays open, without leaving the record.
 const recordId = "a0000000-0000-4000-8000-0000000000c1";
 const FIVE_MINUTES = 5 * 60_000;

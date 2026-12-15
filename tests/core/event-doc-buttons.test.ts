@@ -2,7 +2,7 @@
 import { expect, it } from "vitest";
 import { docButtonState, docMenuState } from "../../src/features/events/event-docs";
 
-// FLOW-447: each Event details document button is enabled when there is a
+// Each Event details document button is enabled when there is a
 // document, disabled (grey) when there isn't, and hidden when the viewer may
 // not see that type.
 it("enables, greys out or hides each document button", () => {
@@ -13,7 +13,7 @@ it("enables, greys out or hides each document button", () => {
   expect(docButtonState(undefined)).toBe("hidden");
 });
 
-// FLOW-681: a missing Proposal, BEO or Invoice the viewer may make is a
+// A missing Proposal, BEO or Invoice the viewer may make is a
 // "Not created yet" row; Contract and Payment are never made from the menu.
 it("opens, creates, greys out or hides each Documents menu row", () => {
   expect(docMenuState("beo", { allowed: true, url: "/events/e1/beo/b1", external: false })).toBe("open");

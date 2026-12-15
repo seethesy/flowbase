@@ -1,4 +1,4 @@
-// FLOW-552: the e2e shards run in the official Playwright image instead of
+// The e2e shards run in the official Playwright image instead of
 // installing browsers. This fails the job with a clear message when the image
 // in .github/workflows/ci.yml and the locked @playwright/test have drifted
 // apart (the browsers Playwright needs are then missing from the image).

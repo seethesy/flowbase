@@ -8,7 +8,7 @@ import { seedUsers } from "../../../worker/db/seed";
 const adminName = "Test Admin";
 
 // The Inventory screen's Purchasing, Vendors and Imports tabs, finished to match
-// the preview (FLOW-300).
+// the preview.
 
 // The cell under a column header in the row whose name matches.
 async function cellOf(page: Page, row: RegExp, header: string) {
@@ -28,7 +28,7 @@ async function saveInline(page: Page, path: string, method: string, value: strin
   expect((await saved).ok()).toBeTruthy();
 }
 
-test("Purchasing shows Created by and saves a list's notes inline (AC1)", async ({ page }) => {
+test("Purchasing shows Created by and saves a list's notes inline", async ({ page }) => {
   const admin = seedUsers[0];
   const listId = await browserDb(async (db) => {
     const [row] = await db.insert(orderLists).values({ fromDate: "2026-11-01", toDate: "2026-11-30", status: "draft",
@@ -46,7 +46,7 @@ test("Purchasing shows Created by and saves a list's notes inline (AC1)", async 
   await expect(page).toHaveURL(/#\/inventory\/order$/);
 });
 
-test("Purchasing deletes a Draft list and skips an Ordered one with a reason (AC1)", async ({ page }) => {
+test("Purchasing deletes a Draft list and skips an Ordered one with a reason", async ({ page }) => {
   await browserDb((db) => db.insert(orderLists).values([
     { fromDate: "2026-11-01", toDate: "2026-11-30", status: "draft" },
     { fromDate: "2026-12-01", toDate: "2026-12-31", status: "ordered" },
@@ -70,7 +70,7 @@ test("Purchasing deletes a Draft list and skips an Ordered one with a reason (AC
   await expect(draftRow).toBeVisible();
 });
 
-test("a vendor's phone is edited from the Vendors table and persists (AC2)", async ({ page }) => {
+test("a vendor's phone is edited from the Vendors table and persists", async ({ page }) => {
   const vendorId = await browserDb(async (db) => {
     const [vendor] = await db.insert(vendors).values({ name: "Synthetic produce", type: "food_distributor" }).returning();
     await db.insert(vendorContacts).values({ vendorId: vendor.id, name: "Synthetic rep", phone: "555-0101" });
@@ -85,9 +85,9 @@ test("a vendor's phone is edited from the Vendors table and persists (AC2)", asy
   expect(contacts.map((contact) => [contact.name, contact.phone])).toEqual([["Synthetic rep", "555-0199"]]);
 });
 
-// The importer cards themselves are Settings › Imports' (FLOW-290); this checks
+// The importer cards themselves are Settings › Imports'; this checks
 // the Recent imports table and its read-only record.
-test("Imports shows the Recent imports table of the preview and opens a record read-only (AC3)", async ({ page }) => {
+test("Imports shows the Recent imports table of the preview and opens a record read-only", async ({ page }) => {
   const admin = seedUsers[0];
   await browserDb((db) => db.insert(importLogs).values({ module: "test_rentals", fileName: "synthetic-rentals.csv",
     status: "completed", rowCount: 4, created: 2, updated: 1, skipped: 0, failed: 1,
@@ -101,7 +101,7 @@ test("Imports shows the Recent imports table of the preview and opens a record r
   const row = table.getByRole("row", { name: /synthetic-rentals\.csv/ });
   await expect(row).toContainText("Test rentals");
   await expect(row).toContainText(adminName);
-  // FLOW-614 AC6: the row opens the import's own page, not a panel.
+  // The row opens the import's own page, not a panel.
   await row.getByRole("cell").nth(2).click();
   await expect(page).toHaveURL(/#\/settings\/imports\/log\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -7,10 +7,10 @@ import { Button } from "../../components/shared";
 import { LabelT, T } from "../../app/copy";
 import { dayRows, monthDays, scheduleDays, type DayRow } from "./calendar-days";
 
-// The phone month grid's day panel (FLOW-820): a tap on a day selects it and
+// The phone month grid's day panel: a tap on a day selects it and
 // lists its entries under the grid, each a real link that opens the entry as
 // the grid's chips do (event page, task, Google event in a new tab). The
-// Schedule view (FLOW-821) lists the month's days the same way.
+// Schedule view lists the month's days the same way.
 
 function When({ when }: { when: DayRow["when"] }) {
   if (when.kind === "time") return <>{formatBusinessTime(when.time)}</>;

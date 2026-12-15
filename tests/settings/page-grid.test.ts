@@ -57,8 +57,8 @@ import {
   unstack,
 } from "../../shared/page-grid-edit";
 
-// The page grid model, version 5 (FLOW-454) and 6 (FLOW-528): each row has
-// its own height (px, FLOW-528; version 5 stored a % of the screen) and its
+// The page grid model, version 5 and 6: each row has
+// its own height (px; version 5 stored a % of the screen) and its
 // own columns; cells split into
 // stacks instead of merging across rows. Track math, editing operations,
 // conversion of saved layouts, the schema's invariants and view-mode pruning.
@@ -81,15 +81,15 @@ const total = (shares: number[]) => shares.reduce((a, b) => a + b, 0);
 const v4 = (cols: number[], rows: number[], blocks: LayoutBlock[], regions: { x: number; y: number; w: number; h: number }[] = []): LayoutDocV4 =>
   ({ version: 4, grid: { cols, rows, regions }, blocks, tables: {}, fieldBoxes: {} }) as LayoutDocV4;
 
-describe("row math (FLOW-357, px FLOW-528)", () => {
-  it("resizing a row changes only that row, to whole px, between 40 and 2000 px (AC1)", () => {
+describe("row math (px)", () => {
+  it("resizing a row changes only that row, to whole px, between 40 and 2000 px", () => {
     expect(resizeRow([200, 300, 250], 0, 350)).toEqual([350, 300, 250]);
     expect(resizeRow([200, 300], 1, 333.4)).toEqual([200, 333]);
     expect(resizeRow([200, 300], 0, 10)).toEqual([MIN_ROW, 300]);
     expect(resizeRow([200, 300], 0, 99999)).toEqual([MAX_ROW, 300]);
   });
 
-  it("an exact height changes only that row; under 40 px or over 2000 px is refused with a reason (AC6)", () => {
+  it("an exact height changes only that row; under 40 px or over 2000 px is refused with a reason", () => {
     expect(setShare([200, 300, 250], 1, 250)).toEqual({ ok: true, shares: [200, 250, 250] });
     expect(setShare([900], 0, 400)).toEqual({ ok: true, shares: [400] });
     expect(setShare([200, 300], 0, 39)).toMatchObject({ ok: false, reason: "Row 1 can't be under 40 px." });
@@ -111,7 +111,7 @@ describe("row math (FLOW-357, px FLOW-528)", () => {
   });
 });
 
-describe("column math (AC3, unchanged by FLOW-357)", () => {
+describe("column math", () => {
   it("dragging a divider changes only its two tracks and keeps their sum", () => {
     expect(dragDivider([3000, 7000], 0, 3500)).toEqual([3500, 6500]);
     expect(dragDivider([2000, 3000, 5000], 1, 4000)).toEqual([2000, 4000, 4000]);
@@ -171,13 +171,13 @@ describe("column math (AC3, unchanged by FLOW-357)", () => {
 });
 
 
-describe("each row has its own columns (FLOW-454)", () => {
-  // Row 1 = 40/30/30, Row 2 = 45/55 (AC1).
+describe("each row has its own columns", () => {
+  // Row 1 = 40/30/30, Row 2 = 45/55.
   const doc = rowsDoc([row([4000, 3000, 3000], 400), row([4500, 5500], 550)], [
     builtin("details", 0, 0), builtin("client", 1, 0), builtin("notes", 2, 0), builtin("tasks", 0, 1), builtin("files", 1, 1),
   ]);
 
-  it("saves, reads back and validates two rows with different columns (AC1)", () => {
+  it("saves, reads back and validates two rows with different columns", () => {
     expect(gridProblems(doc)).toEqual([]);
     const saved = layoutDocSaveSchema.parse(doc);
     expect(saved.grid.rows.map((r) => r.cols)).toEqual([[4000, 3000, 3000], [4500, 5500]]);
@@ -185,7 +185,7 @@ describe("each row has its own columns (FLOW-454)", () => {
     expect(read?.layout).toEqual(saved);
   });
 
-  it("dragging a divider in row 2 leaves row 1's columns alone (AC2)", () => {
+  it("dragging a divider in row 2 leaves row 1's columns alone", () => {
     const next = dragLineDivider(doc, { y: 1 }, 0, 3000);
     expect(next.grid.rows[1].cols).toEqual([3000, 7000]);
     expect(next.grid.rows[0].cols).toEqual([4000, 3000, 3000]);
@@ -194,7 +194,7 @@ describe("each row has its own columns (FLOW-454)", () => {
     expect(exact.grid.rows[0]).toEqual(doc.grid.rows[0]);
   });
 
-  it("resizing row 1 from 400 to 500 px leaves row 2's height alone (AC3)", () => {
+  it("resizing row 1 from 400 to 500 px leaves row 2's height alone", () => {
     const next = ok(setLineHeight(doc, { y: 0 }, 500));
     expect(next.doc.grid.rows.map((r) => r.height)).toEqual([500, 550]);
     expect(next.outcome.message).toBe("Row 1 is 500 px tall; the other rows keep theirs.");
@@ -242,7 +242,7 @@ describe("each row has its own columns (FLOW-454)", () => {
   });
 });
 
-describe("cell stacks (FLOW-454)", () => {
+describe("cell stacks", () => {
   // Event details tall on the left; Client and Notes stacked on the right.
   const base = rowsDoc([row([6000, 4000], 400)], [builtin("details", 0, 0), builtin("client", 1, 0), builtin("notes", 0, 1)]);
   base.grid.rows.push(row([10000], 200));
@@ -290,7 +290,7 @@ describe("cell stacks (FLOW-454)", () => {
   });
 });
 
-describe("locked elements (FLOW-455 AC4)", () => {
+describe("locked elements", () => {
   const doc = grid([5000, 5000], [400], [builtin("a", 0, 0, 1, 1, { locked: true }), builtin("b", 1, 0)]);
   it("can't move, be swapped away, merged over or stacked until unlocked", () => {
     expect(moveBlock(doc, "a", { y: 0, x: 1 })).toMatchObject({ ok: false, reason: "a is locked. Unlock it first." });
@@ -313,7 +313,7 @@ describe("adding and restoring blocks", () => {
     expect(addBlock(into, builtin("d", 0, 0), { y: 0, x: 0 }, (id) => id)).toMatchObject({ ok: false, reason: "That cell holds a. Pick an empty one." });
   });
 
-  it("restores to the last place when it's free, else asks for a place (FLOW-319 A3)", () => {
+  it("restores to the last place when it's free, else asks for a place", () => {
     const taken = grid([5000, 5000], [400, 400], [builtin("a", 0, 0), builtin("b", 1, 0), builtin("c", 0, 0, 1, 1, { hidden: true })]);
     expect(restoreBlock(taken, "c")).toMatchObject({ ok: false, needsPlace: true });
     expect(ok(restoreBlock(taken, "c", { y: 1, x: 1 })).doc.blocks[2]).toMatchObject({ x: 1, y: 1 });
@@ -323,9 +323,9 @@ describe("adding and restoring blocks", () => {
   });
 });
 
-// Versions 1 to 5 read as version 6 (FLOW-528): every row's % of the screen
+// Versions 1 to 5 read as version 6: every row's % of the screen
 // as px at a 900 px screen, so 30% is 270 px.
-describe("version 4 converts to version 5, then 6 (FLOW-454 AC4, FLOW-528)", () => {
+describe("version 4 converts to version 5, then 6", () => {
   it("gives every row the version 4 columns and keeps one-row merged areas", () => {
     const doc = asLatest(v4([5000, 5000], [3000, 4000], [builtin("a", 0, 0, 2, 1), builtin("b", 1, 1)], [{ x: 0, y: 0, w: 2, h: 1 }]));
     expect(doc.version).toBe(8);
@@ -349,7 +349,7 @@ describe("version 4 converts to version 5, then 6 (FLOW-454 AC4, FLOW-528)", () 
       builtin("notes", 0, 0, 1, 1, { at: 1, sub: 1 }),
       builtin("files", 0, 1, 2),
     ]);
-    // A version 5 Save (a tab open from before FLOW-528) writes version 6; version 4 is no longer saved.
+    // A version 5 Save (a tab still open on the older editor) writes version 6; version 4 is no longer saved.
     const older = v4([6000, 4000], [3000, 2500], [builtin("details", 0, 0, 1, 2)], [{ x: 0, y: 0, w: 1, h: 2 }]);
     expect(layoutDocSaveSchema.parse(convertV4(older)).version).toBe(8);
     expect(layoutDocSaveSchema.safeParse(older).success).toBe(false);
@@ -370,7 +370,7 @@ describe("version 4 converts to version 5, then 6 (FLOW-454 AC4, FLOW-528)", () 
     ]);
   });
 
-  it("converts version 1 to 3 through version 4, idempotently, and FLOW-277 renames still apply", () => {
+  it("converts version 1 to 3 through version 4, idempotently, and renames still apply", () => {
     const v1 = { version: 1 as const, blocks: [builtin("old-details", 0, 0, 12, 4), builtin("notes", 0, 4, 12, 4)], tables: {}, fieldBoxes: {} } as LayoutDocV1;
     const doc = asLatest(v1);
     expect(doc.version).toBe(8);
@@ -405,7 +405,7 @@ describe("version 1 to 3 conversion (unchanged)", () => {
     const doc = convertV1(v1([builtin("filters", 0, 0, 12, 3), builtin("list", 0, 3, 12, 24)]));
     expect(doc.grid).toEqual({ cols: [10000], rows: [1111, 8889], regions: [] });
   });
-  it("converts version 2 card boxes from 28px rows to pixels (FLOW-357 A2)", () => {
+  it("converts version 2 card boxes from 28px rows to pixels", () => {
     const box = { id: "field-1", kind: "field" as const, field: "name", x: 0, y: 2, w: 6, h: 2 };
     expect(boxRowsToPx(box)).toEqual({ ...box, y: 72, h: 64 });
     const v2 = { version: 2 as const, grid: { cols: [10000], rows: [10000], regions: [] }, blocks: [], tables: {}, fieldBoxes: { "lead-facts": { boxes: [box] } } };
@@ -422,10 +422,10 @@ describe("code default and new built-ins", () => {
 
 });
 
-// FLOW-849: a built-in the saved layout never placed joins at the foot of the
+// A built-in the saved layout never placed joins at the foot of the
 // right-most column of the main row of columns (the lowest row with two or
 // more), or a new full-width row at the bottom when there is none.
-describe("a new built-in joins a saved layout at the bottom of the right column (FLOW-849)", () => {
+describe("a new built-in joins a saved layout at the bottom of the right column", () => {
   const sub = (id: string, at: number, index: number): LayoutBlock => builtin(id, 0, 1, 1, 1, { at, sub: index });
   // An event page saved in two columns, each a stack, under a full-width row.
   const saved = () => rowsDoc(
@@ -439,7 +439,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column 
   const unchanged = (before: LayoutDoc, after: LayoutDoc) =>
     before.blocks.forEach((block, index) => expect(after.blocks[index]).toEqual(block));
 
-  it("puts a new card last in the right column's stack at its code height, moving nothing (AC1)", () => {
+  it("puts a new card last in the right column's stack at its code height, moving nothing", () => {
     const doc = saved();
     const next = withCodeBlocks(doc, [...code.slice(0, 4), { id: "influencers", h: 4 }, code[4]]);
     expect(next.blocks.at(-1)).toEqual(sub("influencers", 1, 2));
@@ -453,7 +453,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column 
     expect(gridProblems(next)).toEqual([]);
   });
 
-  it("puts two new cards in code order at the bottom of the right column (AC4)", () => {
+  it("puts two new cards in code order at the bottom of the right column", () => {
     const next = withCodeBlocks(saved(), [{ id: "canva-designs", h: 4 }, ...code, { id: "influencers", h: 4 }]);
     expect(next.blocks.slice(-2)).toEqual([sub("canva-designs", 1, 2), sub("influencers", 1, 3)]);
     expect(gridProblems(next)).toEqual([]);
@@ -482,7 +482,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column 
     expect(next.blocks).toEqual([builtin("a", 0, 0), builtin("b", 1, 0)]);
   });
 
-  it("a single-column layout gets a new full-width row at the bottom, several in code order (AC3)", () => {
+  it("a single-column layout gets a new full-width row at the bottom, several in code order", () => {
     const doc = grid([10000], [450, 450], [builtin("a", 0, 0), builtin("c", 0, 1)]);
     const next = withCodeBlocks(doc, [{ id: "a", h: 8 }, { id: "b", h: 4 }, { id: "c", h: 8 }, { id: "d", h: 12 }]);
     expect(next.grid.rows.map((r) => [r.height, r.cols])).toEqual([[450, [10000]], [450, [10000]], [90, [10000]], [270, [10000]]]);
@@ -510,7 +510,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column 
     expect(next.blocks.at(-1)).toEqual(sub("influencers", 1, 2));
   });
 
-  it("at the row limit the card joins hidden (AC5)", () => {
+  it("at the row limit the card joins hidden", () => {
     const doc = rowsDoc(
       [row([5000, 5000], 300), ...Array.from({ length: MAX_GRID_ROWS - 1 }, () => row([10000], 40))],
       [builtin("a", 0, 0), builtin("b", 1, 0)],
@@ -523,7 +523,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column 
     expect(withCodeBlocks(full, [{ id: "a", h: 8 }, { id: "n", h: 4 }]).blocks.at(-1)).toMatchObject({ id: "n", hidden: true });
   });
 
-  it("a page with no saved layout is the code default (AC7)", () => {
+  it("a page with no saved layout is the code default", () => {
     const code2 = [{ id: "a", h: 4 }, { id: "b", h: 8 }];
     expect(withCodeBlocks({ ...emptyLayout(), blocks: [] }, code2)).toEqual({ ...emptyLayout(), ...codeDefaultGrid(code2) });
   });
@@ -535,7 +535,7 @@ describe("a new built-in joins a saved layout at the bottom of the right column 
     expect(merged.grid.rows).toHaveLength(2);
   });
 
-  describe("built-ins removed for good close up (FLOW-853)", () => {
+  describe("built-ins removed for good close up", () => {
     const gone = new Set(["notes", "canva-designs"]);
 
     it("drops a row only they held, so the cards below move up and nothing else changes", () => {
@@ -638,7 +638,7 @@ describe("rendering", () => {
     expect(pruned.items.map((i) => [i.id, i.at, i.sub])).toEqual([["a", undefined, undefined], ["s1", 1, 0]]);
   });
 
-  it("collapses a row or a sub-row whose cards are all folded (FLOW-422)", () => {
+  it("collapses a row or a sub-row whose cards are all folded", () => {
     const items = [builtin("a", 0, 0), builtin("b", 1, 0), builtin("s", 0, 0, 1, 1, { at: 1, sub: 0 })];
     expect(lineFolded(items, { y: 0 }, new Set(["a", "b", "s"]))).toBe(true);
     expect(lineFolded(items, { y: 0 }, new Set(["a"]))).toBe(false);
@@ -647,10 +647,10 @@ describe("rendering", () => {
   });
 });
 
-describe("row heights in px (FLOW-528)", () => {
+describe("row heights in px", () => {
   const v5 = (doc: Omit<LayoutDoc, "version">) => ({ ...doc, version: 5 }) as unknown as Parameters<typeof asLatest>[0];
 
-  it("a version 5 layout with a 40% row reads back as a version 6 row of 360 px, card grids too (AC1)", () => {
+  it("a version 5 layout with a 40% row reads back as a version 6 row of 360 px, card grids too", () => {
     const card = { grid: { rows: [row([10000], 600, { stacks: [] })] }, boxes: [{ id: "field-1", kind: "field" as const, field: "name", x: 0, y: 0, w: 1, h: 1 }] };
     const stack = { x: 1, w: 1, rows: [{ height: 2000, cols: [10000], merges: [] }, { height: 2000, cols: [10000], merges: [] }] };
     const older = v5({
@@ -672,7 +672,7 @@ describe("row heights in px (FLOW-528)", () => {
     expect(asLatest(v5({ ...emptyLayout(), grid: { rows: [row([10000], 500), row([10000], 20000)] } })).grid.rows.map((r) => r.height)).toEqual([45, 1800]);
   });
 
-  it("PUT accepts versions 5 and 6 and stores 6; gridProblems names a height outside 40–2000 px (AC5)", () => {
+  it("PUT accepts versions 5 and 6 and stores 6; gridProblems names a height outside 40–2000 px", () => {
     const doc = grid([10000], [480], [builtin("notes", 0, 0)]);
     expect(layoutDocSaveSchema.parse(doc).version).toBe(8);
     expect(layoutDocSaveSchema.parse(doc).grid.rows[0].height).toBe(480);
@@ -681,7 +681,7 @@ describe("row heights in px (FLOW-528)", () => {
     expect(gridProblems(grid([10000], [40, 2000], []))).toEqual([]);
   });
 
-  describe("quick actions (AC4)", () => {
+  describe("quick actions", () => {
     const doc = rowsDoc([row([5000, 5000], 300), row([2000, 8000], 480), row([10000], 200)], [builtin("a", 0, 0), builtin("b", 1, 1)]);
 
     it("+ Row below adds an empty row with the active row's columns below it; + Row above, above it", () => {

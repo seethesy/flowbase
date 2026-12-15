@@ -6,7 +6,7 @@ import { browserFonts } from "./fonts";
 import { renderPdf } from "./pdf";
 import { buildProposalModel, type RenderInput } from "./proposal-model";
 
-// FLOW-516/517: a structured proposal in the browser: its pictures, the render
+// A structured proposal in the browser: its pictures, the render
 // input, and the Word and PDF files made from one model.
 
 // Pictures by attachment id, as PNG or JPEG (what PDF and Word both take).

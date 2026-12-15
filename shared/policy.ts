@@ -13,33 +13,33 @@ const common = [
   "attachments.read",
   "time.record",
   "time.read",
-  // Staff directory (FLOW-40): everyone reads it and edits their own phone number
+  // Staff directory: everyone reads it and edits their own phone number
   // and SMS consent; record modules limit the fields. users.manage edits everything.
   "staff.read",
   "staff.update_self",
-  // Business settings and lists (FLOW-45): forms read them; Admin changes them.
+  // Business settings and lists: forms read them; Admin changes them.
   "settings.read",
-  // Tasks (FLOW-58): everyone creates tasks and works the ones they can see;
+  // Tasks: everyone creates tasks and works the ones they can see;
   // taskScope limits which ones. Assigning others needs tasks.delegate.
   "tasks.read",
   "tasks.write",
-  // Their own notifications and email preferences (FLOW-43).
+  // Their own notifications and email preferences.
   "notifications.read",
-  // Messages (FLOW-802): every signed-in user messages any other; who is in
+  // Messages: every signed-in user messages any other; who is in
   // each conversation decides what they read. Admins post announcements.
   "messages.use",
   "sops.read",
-  // Approval requests (FLOW-44): anyone may have made one or be its approver;
+  // Approval requests: anyone may have made one or be its approver;
   // the engine checks who may see, decide or withdraw each request.
   "approvals.read",
   "approvals.write",
   // Production, BEOs and Vendors are their own areas in the roles and
-  // permissions editor (FLOW-269). Everyone reads them today, as they did when
+  // permissions editor. Everyone reads them today, as they did when
   // these screens were guarded by events.read and inventory.read.
   "production.read",
   "beos.read",
   "vendors.read",
-  // Marketing › Photos (FLOW-271): everyone looks; Sales roles and Admin change.
+  // Marketing › Photos: everyone looks; Sales roles and Admin change.
   "marketing.read",
 ] as const;
 const sales = [
@@ -52,7 +52,7 @@ const sales = [
   "leads.update",
   "leads.convert",
   "leads.merge",
-  // Proposals (FLOW-122/123): on the events the user can open.
+  // Proposals: on the events the user can open.
   "proposals.read",
   "proposals.write",
   "bookings.record",
@@ -86,26 +86,26 @@ const adminOnly = [
   "rentals.approve",
   "proposals.approve",
   "order_lists.approve",
-  // Admin live text editing (FLOW-240): change the app's built-in wording.
+  // Admin live text editing: change the app's built-in wording.
   "copy.edit",
-  // Admin live layout editing (FLOW-253): change page layouts, columns, field
-  // boxes, custom cards and their colors. Every Admin has it (FLOW-269).
+  // Admin live layout editing: change page layouts, columns, field
+  // boxes, custom cards and their colors. Every Admin has it.
   "layout.edit",
-  // Settings › Imports (FLOW-290): every spreadsheet importer. Outside the Roles &
+  // Settings › Imports: every spreadsheet importer. Outside the Roles &
   // permissions areas, so the matrix can't grant it to another role.
   "imports.run",
-  // Settings › Connections (FLOW-627): outside services' status. Outside the
+  // Settings › Connections: outside services' status. Outside the
   // Roles & permissions areas too: Admin only.
   "connections.read",
-  // Help guides (FLOW-800, Q15): write, reorder, publish and delete the
+  // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
 ] as const;
-// Contact details and staff notes, and item and recipe costs (FLOW-688): every
+// Contact details and staff notes, and item and recipe costs: every
 // built-in role but Part Time Staff by default, through the "Contact details"
 // and "Costs" areas, so an Admin can change either for any role.
 const details = ["contacts.read", "costs.read"] as const;
-// Staff pay (FLOW-269 area, FLOW-270 A1): the Payroll tab and every pay field.
+// Staff pay (area): the Payroll tab and every pay field.
 // Admin and Technical read and edit it; other roles only when an Admin grants it.
 const staffPay = ["staff.pay.read", "staff.pay.write"] as const;
 export const actions = [
@@ -118,39 +118,39 @@ export const actions = [
     ...staffPay,
     ...details,
     // Changing a staff member's role from the staff directory, one by one or in
-    // bulk (FLOW-270 A5): Admin and Technical. Only an Admin grants or removes Admin.
+    // bulk: Admin and Technical. Only an Admin grants or removes Admin.
     "staff.roles",
-    // Adding and removing people's skills (FLOW-805): Admin; other roles only
+    // Adding and removing people's skills: Admin; other roles only
     // when an Admin gives them Write on Staff directory in Roles & permissions.
     "staff.skills.write",
     "events.status",
-    // Naming an event's Production Leads (FLOW-140 Q-40): Admin and Sales Manager.
+    // Naming an event's Production Leads: Admin and Sales Manager.
     "events.production_leads",
-    // Assigning tasks to other people (FLOW-58, from FLOW-60): every built-in
+    // Assigning tasks to other people: every built-in
     // role but Part Time Staff by default.
     "tasks.delegate",
-    // The dashboard's "Needs delegation" section (FLOW-61) and task templates
-    // (FLOW-62): Admin, Technical, Sales Manager and Kitchen Lead.
+    // The dashboard's "Needs delegation" section and task templates:
+    // Admin, Technical, Sales Manager and Kitchen Lead.
     "tasks.triage",
     "tasks.templates",
-    // Role home and read-only operational summaries (FLOW-158/159).
+    // Role home and read-only operational summaries.
     "home.kitchen",
     "operations.read",
     "reports.operations.read",
     "beos.approve",
     "rentals.apply_directly",
-    // Master inventory changes (FLOW-73/74): staff with this action submit rental
+    // Master inventory changes: staff with this action submit rental
     // and service item edits as a batch; rentals.apply_directly applies them
     // without approval.
     "inventory.changes.request",
-    // Order lists (FLOW-86): Admin and Kitchen Lead build, edit and submit them;
+    // Order lists: Admin and Kitchen Lead build, edit and submit them;
     // order_lists.approve decides them.
     "order_lists.write",
     "inventory.consumables.count",
     "recipes.write",
     "attachments.write",
     "sops.write",
-    // Email templates for clients (FLOW-807): Admin and Sales Manager manage
+    // Email templates for clients: Admin and Sales Manager manage
     // them; Influencers templates follow marketing.write.
     "email_templates.manage",
   ] as const),
@@ -196,14 +196,14 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "email_templates.manage",
     ]),
   },
-  // FLOW-688: the seeded rules that were "full-time or above" are plain grants;
+  // The seeded rules that were "full-time or above" are plain grants;
   // Part Time Staff simply doesn't have them.
   salesperson: grants(common, sales, details, [
     "events.status",
     "attachments.write",
     "inventory.consumables.count",
     "inventory.changes.request",
-    // Recipes: the kitchen and staff edit them (Ash, 2026-10-27).
+    // Recipes: the kitchen and staff edit them.
     "recipes.write",
     "tasks.delegate",
   ]),
@@ -236,7 +236,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
     "tasks.delegate",
   ]),
   part_time_staff: grants(common),
-  // FLOW-362: Staff's access plus Marketing editing and assigning tasks; no
+  // Staff's access plus Marketing editing and assigning tasks; no
   // Leads, Clients, Proposals or Sales.
   marketing: grants(common, details, [
     "marketing.write",
@@ -252,7 +252,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
 const defaultCan = (actor: Actor, action: Action): boolean =>
   permissionMap[actor.role]?.[action]?.(actor) ?? false;
 
-// The Admin-edited roles and permissions matrix (FLOW-269) plugs in here
+// The Admin-edited roles and permissions matrix plugs in here
 // (shared/role-permissions.ts). It answers null for an action the matrix leaves
 // at the role's built-in rule, so with no matrix loaded, or one equal to the
 // seeded defaults, every answer is the built-in rule below.
@@ -291,7 +291,7 @@ export type Scope = "all" | "own" | "staffed" | "none";
 export type ScopedRecord = "client" | "lead" | "event" | "task";
 // Each built-in role's seeded record scopes. They seed the Roles & permissions
 // matrix (Own for "own" and "staffed"); a changed cell replaces them.
-// Tasks (FLOW-688): "own" is the tasks a person is assigned to, oversees or
+// Tasks: "own" is the tasks a person is assigned to, oversees or
 // created; "all" adds the communal list.
 export const recordScopes: Record<Role, Record<ScopedRecord, Scope>> =
   {
@@ -303,7 +303,7 @@ export const recordScopes: Record<Role, Record<ScopedRecord, Scope>> =
     kitchen_staff: { client: "none", lead: "none", event: "staffed", task: "all" },
     staff: { client: "none", lead: "none", event: "staffed", task: "all" },
     part_time_staff: { client: "none", lead: "none", event: "staffed", task: "own" },
-    // FLOW-689: Marketing reads every event (Events = Read), not only the
+    // Marketing reads every event (Events = Read), not only the
     // ones they work.
     marketing: { client: "none", lead: "none", event: "all", task: "all" },
   };
@@ -316,22 +316,22 @@ export const eventScope = (actor: Actor): Scope =>
   hooks?.scope(actor, "event") ?? recordScopes[actor.role].event;
 export const timeReportScope = (actor: Actor): "all" | "own" =>
   actor.role === "admin" || actor.role === "sales_manager" ? "all" : "own";
-// Tasks (FLOW-58): the Tasks level decides (FLOW-688). Own sees the tasks a
+// Tasks: the Tasks level decides. Own sees the tasks a
 // person is assigned to, oversees or created; Read and Write also see every task
-// (the communal list, FLOW-59).
+// (the communal list).
 export const taskScope = (actor: Actor): "all" | "own" =>
   (hooks?.scope(actor, "task") ?? recordScopes[actor.role].task) === "own" ? "own" : "all";
 // Changing a task's details, assignees or managers: its creator, a manager, or
 // anyone who may delegate. Assignees who can't still update status, checklist and
 // comments.
-// Approval requests (FLOW-44): people see the requests they made and those their
-// role approves; Admin sees all. Only the approver role or Admin decides one (AC3).
+// Approval requests: people see the requests they made and those their
+// role approves; Admin sees all. Only the approver role or Admin decides one.
 export const approvalScope = (actor: Actor): "all" | "own_and_role" =>
   actor.role === "admin" ? "all" : "own_and_role";
-// A custom role decides what its based-on role decides (FLOW-393).
+// A custom role decides what its based-on role decides.
 export const mayDecideApproval = (actor: Actor, approverRole: string) =>
   actor.role === "admin" || actor.role === approverRole;
-// FLOW-365: one of a "needs approval" task's managers, or an Admin, approves it
+// One of a "needs approval" task's managers, or an Admin, approves it
 // (or sends it back); Admin sees every task waiting for approval.
 export const mayApproveTask = (actor: Actor, managerIds: string[]) =>
   actor.role === "admin" || managerIds.includes(actor.userId);
@@ -352,21 +352,21 @@ export const mayOverrideStatus = (
 export const mayCloseLead = (actor: Actor, assignedSalespersonId: string | null) =>
   actor.role === "admin" || assignedSalespersonId === actor.userId;
 
-// The kitchen menu (FLOW-137): managers who edit events, and the Kitchen Lead, who
-// plans the quantities (Q-47).
+// The kitchen menu: managers who edit events, and the Kitchen Lead, who
+// plans the quantities.
 export const mayEditKitchenMenu = (actor: Actor) =>
   can(actor, "events.write") || actor.role === "kitchen_lead";
 
-// The pull list (FLOW-479, Q10 = A): only the Admin role builds it (groups,
+// The pull list: only the Admin role builds it (groups,
 // schedule, regenerate, line details, removing any line). Everyone else who can
 // see the event searches, checks lines off, adds lines and removes their own
 // unchecked ones.
 export const managesPullList = (actor: Actor) => actor.role === "admin";
 
-// FLOW-606: only the Admin retries a failed preparation step.
+// Only the Admin retries a failed preparation step.
 export const mayRetryPreparationStep = (actor: Actor) => actor.role === "admin";
 
-// FLOW-605: the Admin, the Sales Manager and the Salesperson add and remove pull
+// The Admin, the Sales Manager and the Salesperson add and remove pull
 // list lines and regenerate the lists; everyone else who pulls checks lines off.
 export const editsPullList = (actor: Actor) =>
   managesPullList(actor) || actor.role === "sales_manager" || actor.role === "salesperson";
@@ -391,13 +391,13 @@ export const attachmentWriteActions = {
   task: "tasks.write",
   sop: "sops.write",
   beo_area: "events.write",
-  // A help guide's step screenshots (FLOW-800).
+  // A help guide's step screenshots.
   help_guide: "help.manage",
 } as const satisfies Record<string, Action>;
 
 export const canChangeProtectedDocumentType = (actor: Actor) => actor.role === "admin";
 
-// The BEO as one reader may see it (FLOW-148). The single projection every BEO
+// The BEO as one reader may see it. The single projection every BEO
 // surface uses: the calendar detail, print and offline copies must call this and
 // never re-derive what a role sees. Client and venue phones and emails are for
 // roles that read Contact details; everyone else sees names and roles only. Nothing here
@@ -437,7 +437,7 @@ export function projectBeo(
     setupCleanup: { ...content.setupCleanup },
     notes: { ...content.notes },
     pullLists: content.pullLists ?? [],
-    // FLOW-491: drink packages and their items (no prices).
+    // Drink packages and their items (no prices).
     drinks: content.drinks ?? null,
   };
 }

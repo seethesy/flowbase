@@ -1,4 +1,4 @@
-/* Event payments (FLOW-131/132). Shared tokens and components stay in
+/* Event payments. Shared tokens and components stay in
    src/styles/globals.css. */
 .payments-summary {
   display: flex;

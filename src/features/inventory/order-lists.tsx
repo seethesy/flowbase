@@ -58,7 +58,7 @@ export function OrderLists() {
   </>;
 }
 
-// FLOW-725: statuses in sentence case ("Partially received").
+// Statuses in sentence case ("Partially received").
 const statusLabel = (status: string) => {
   const words = status.replaceAll("_", " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
@@ -66,7 +66,7 @@ const statusLabel = (status: string) => {
 const dollars = (cents: number | null) => cents === null ? "—" : `$${(cents / 100).toFixed(2)}`;
 const toCents = (value: string) => value.trim() === "" ? null : Math.round(Number(value) * 100);
 
-// The order list page's Edit (FLOW-832): its lines, each quantity as typed.
+// The order list page's Edit: its lines, each quantity as typed.
 type OrderLineDraft = Omit<OrderLine, "quantity"> & { quantity: string };
 type OrderListDraft = { lines: OrderLineDraft[] };
 const lineDraftOf = (line: OrderLine): OrderLineDraft => ({ ...line, quantity: String(line.quantity) });
@@ -97,7 +97,7 @@ export function OrderListDetail() {
   // approved (saving an approved list sends it back to draft), never once
   // orders are recorded against it.
   const changeable = data ? (!isPlaced(data.status) || data.status === "approved") && data.status !== "submitted" : false;
-  // One Edit for the page (FLOW-832): the Items rows (quantity, vendor, note,
+  // One Edit for the page: the Items rows (quantity, vendor, note,
   // remove) and Add items in one draft, saved through the list's update.
   const edit = usePageEdit({
     record: data,
@@ -119,7 +119,7 @@ export function OrderListDetail() {
   const placed = isPlaced(data.status);
   const showCosts = actor !== null && canSeeField(actor, "internal_cost");
   const cancellable = can("order_lists.approve") && ["approved", "ordered"].includes(data.status);
-  // FLOW-725: a draft list takes items at or below par from its own Add items.
+  // A draft list takes items at or below par from its own Add items.
   const canAdd = edit.canEdit && data.status === "draft";
   const cancelList = async () => {
     setError(""); setMessage("");
@@ -177,7 +177,7 @@ export function OrderListDetail() {
     const vendor = vendors.data?.find((other) => other.id === vendorId);
     if (vendor) setLine(line.itemId, { vendorId: vendor.id, vendorName: vendor.name, orderingInstructions: vendor.orderingInstructions });
   };
-  // FLOW-607: the list's history, oldest first: built, each vendor order
+  // The list's history, oldest first: built, each vendor order
   // placed (or cancelled) and each delivery.
   const history = [
     { at: data.createdAt, text: data.createdBy
@@ -211,7 +211,7 @@ export function OrderListDetail() {
     </div>
     <ErrorText message={error || edit.error} />
     {message && <p role="status">{message}</p>}
-    {/* FLOW-607: Option A. The glance, one card per vendor in the wide column,
+    {/* Option A. The glance, one card per vendor in the wide column,
         Approval and History in the rail. */}
     <RecordPageLayout pageKey="inventory.order-detail">
     <PageGrid pageKey="inventory.order-detail"
@@ -300,7 +300,7 @@ export function OrderListDetail() {
   </div>;
 }
 
-// One vendor's portal order (FLOW-87) and its deliveries (FLOW-88).
+// One vendor's portal order and its deliveries.
 function VendorOrderPanel({ list, vendor, showCosts, canRecord, canReceive, onChange, onError }: {
   list: OrderList; vendor: string; showCosts: boolean; canRecord: boolean; canReceive: boolean;
   onChange: (list: OrderList, message: string) => void; onError: (message: string) => void;

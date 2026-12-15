@@ -55,15 +55,15 @@ import type { Action } from "../../../../shared/policy";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
 
-// FLOW-515: Settings › Templates (Admin). The templates (left), the selected
+// Settings › Templates (Admin). The templates (left), the selected
 // template's blocks in order (center) and the selected block's settings
-// (right). FLOW-845: the list is a column beside the builder on a wide page and
+// (right). The list is a column beside the builder on a wide page and
 // a dropdown above it on a narrow one; the builder has Blocks and Style tabs and
 // the sample preview beside it when there is room. Anyone else who writes proposals gets My proposal templates: their
 // own copies of company proposal templates in the same builder, without the
 // style settings (a copy's style follows its company template). Edits make a draft; Publish makes it the live version. Each document
 // type has one default. Preview with a sample event renders the draft as the
-// client will receive it (FLOW-516).
+// client will receive it.
 
 const newId = (kind: string) => `${kind}-${crypto.randomUUID().slice(0, 8)}`;
 const move = <Item,>(list: Item[], index: number, to: number) => {
@@ -74,8 +74,8 @@ const move = <Item,>(list: Item[], index: number, to: number) => {
 };
 
 
-// FLOW-736: the Blocks list names each block in sentence case ("Setup /
-// decor"); the printed heading keeps the template's own capitals. FLOW-845: a
+// The Blocks list names each block in sentence case ("Setup /
+// decor"); the printed heading keeps the template's own capitals. A
 // BEO's or an invoice's priced block is named for the part of the event it
 // shows (Menu, Drinks, Staff, Setup / decor).
 const listName = (block: TemplateBlock, documentType: DocumentType) => {
@@ -91,7 +91,7 @@ const listName = (block: TemplateBlock, documentType: DocumentType) => {
 export const showsTemplatesTab = (can: (action: Action) => boolean) =>
   can("settings.manage") || can("proposals.write") || can("clients.read") || companyEmailAudiences(can).length > 0;
 
-// FLOW-845: on a wide page (1280-wide screens and up) the list is a column
+// On a wide page (1280-wide screens and up) the list is a column
 // about a quarter wide beside the selected template's builder; narrower, the
 // list is one dropdown above the builder, so the builder starts on the first
 // screen. Measured on the page's content, so the docked page editor counts.
@@ -121,7 +121,7 @@ export function TemplatesTab() {
   const company = inListOrder((list.data ?? []).filter((one) => !one.owner));
   const owned = inListOrder((list.data ?? []).filter((one) => one.owner));
   const copyable = company.filter((one) => one.documentType === "proposal" && one.liveNumber);
-  // FLOW-845: the page opens on the first template listed (the default proposal).
+  // The page opens on the first template listed (the default proposal).
   const current = selected ?? (documents ? company[0]?.id : owned[0]?.id) ?? null;
   const picked = (id: string | null) => { list.reload(); setSelected(id); };
   const builder = current
@@ -151,7 +151,7 @@ export function TemplatesTab() {
             </div>
             {adding && <NewTemplate templates={company} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); picked(id); }} />}
             {pick}
-            {/* FLOW-753: uploaded template files live in Documents › Templates. */}
+            {/* Uploaded template files live in Documents › Templates. */}
             {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded template files</T></Link>}
           </section>
         </Block>}
@@ -197,7 +197,7 @@ function TemplateTags({ template }: { template: TemplateSummary }) {
   );
 }
 
-// FLOW-845: the wide page's list: compact one-line rows under the type headings.
+// The wide page's list: compact one-line rows under the type headings.
 function TemplateLists({ groups, current, onPick }: { groups: TemplateGroup[]; current: string | null; onPick: (id: string) => void }) {
   return (
     <>
@@ -224,7 +224,7 @@ function TemplateLists({ groups, current, onPick }: { groups: TemplateGroup[]; c
   );
 }
 
-// FLOW-845: the narrow page's list: one dropdown, grouped by type.
+// The narrow page's list: one dropdown, grouped by type.
 function TemplatePicker({ groups, current, onPick }: { groups: TemplateGroup[]; current: string | null; onPick: (id: string) => void }) {
   return (
     <Dropdown aria-label="Template" className="template-picker" value={current ?? ""} onValueChange={(value) => { if (value) onPick(value); }}
@@ -318,7 +318,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
   const save = useSaveState();
   const dragFrom = useRef<number | null>(null);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
-  // FLOW-845: Blocks and Style are tabs; the sample preview sits beside the
+  // Blocks and Style are tabs; the sample preview sits beside the
   // builder when there is room (the Preview switch, on by default), else it
   // opens over the builder (`preview`) with Back to builder.
   const [tab, setTab] = useState<BuilderTab>("Blocks");
@@ -360,7 +360,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
   const reorder = (index: number, to: number) => {
     if (to < 0 || to >= blocks.length) return;
     setBlocks(move(blocks, index, to));
-    // Keep the moved block focused, so the keys can keep moving it (AC4).
+    // Keep the moved block focused, so the keys can keep moving it.
     requestAnimationFrame(() => rows.current[to]?.focus());
   };
   const onRowKey = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
@@ -372,7 +372,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
     else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedBlock(blocks[index].id); }
   };
 
-  // FLOW-835: a proposal template saved before the menu layout choice is
+  // A proposal template saved before the menu layout choice is
   // saved with the layout its Style shows (Grouped by course).
   const saved = (): TemplateContent => (template.documentType === "proposal" && !content.style.menuLayout
     ? { ...content, style: { ...content.style, menuLayout: "grouped" } } : content);
@@ -538,12 +538,12 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
       {block.kind === "locked" && (
         <>
           {nameInput(block.name)}
-          {/* FLOW-683: a BEO's header prints on page 1 only, so BEO templates
+          {/* a BEO's header prints on page 1 only, so BEO templates
               say so instead of offering the every-page header. */}
           {documentType === "beo"
             ? <p className="muted template-header-note"><T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T></p>
             : <label className="template-check"><RoundCheck checked={block.repeat} onChange={(event) => onChange({ ...block, repeat: event.target.checked })} /> <T id="templates.settings.repeat">Print at the top of every page (page header)</T></label>}
-          {/* FLOW-836: the contract ends with the client's and the company's signature and date lines. */}
+          {/* The contract ends with the client's and the company's signature and date lines. */}
           {documentType === "proposal" && !block.repeat && (
             <label className="template-check"><RoundCheck checked={Boolean(block.signatureLines)} onChange={(event) => onChange({ ...block, signatureLines: event.target.checked })} /> <T id="templates.settings.signature-lines">Signature lines</T></label>
           )}
@@ -696,12 +696,12 @@ function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture
       </span>
     );
   };
-  // FLOW-845: the Style tab's settings, no longer folded under the blocks.
+  // The Style tab's settings, no longer folded under the blocks.
   return (
     <div className="template-style">
       <Labelled label={<T id="templates.style.body-font">Body font</T>}>{font("bodyFont", "Body font")}</Labelled>
       <Labelled label={<T id="templates.style.heading-font">Heading font</T>}>{font("headingFont", "Heading font")}</Labelled>
-      {/* FLOW-835: how the Catering quote prints its menu (proposals). */}
+      {/* How the Catering quote prints its menu (proposals). */}
       {documentType === "proposal" && (
         <Labelled label={<T id="templates.style.menu-layout">Menu layout</T>}>
           <Dropdown aria-label="Menu layout" value={style.menuLayout ?? "grouped"} onChange={(event) => onChange({ ...style, menuLayout: event.target.value as TemplateStyle["menuLayout"] })}>

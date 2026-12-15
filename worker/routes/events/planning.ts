@@ -39,8 +39,8 @@ import {
   updateHold,
 } from "../../records/inventory/reservations";
 
-// Equipment holds and availability (FLOW-76), conflicts (FLOW-77) and consumable
-// requirements and allocations (FLOW-85), mounted at /api. Events and items the
+// Equipment holds and availability, conflicts and consumable
+// requirements and allocations, mounted at /api. Events and items the
 // user can't see answer 404.
 const availabilityQuerySchema = z
   .object({ from: localDate, to: localDate })
@@ -141,7 +141,7 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, requirementsInputSchema);
     return c.json(await record(c, (db, actor) => setManualRequirements(db, actor, id, input)));
   });
-  // The Drinks card (FLOW-487), which replaced the Bar plan (FLOW-170).
+  // The Drinks card, which replaced the Bar plan.
   routes.get("/events/:id/drinks", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getEventDrinks(db, actor, id)));
@@ -151,12 +151,12 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, eventDrinksInputSchema);
     return c.json(await record(c, async (db, actor) => {
       const drinks = await setEventDrinks(db, actor, id, input);
-      // FLOW-491: the Active proposal's Drinks lines follow the card.
+      // The Active proposal's Drinks lines follow the card.
       await draftEventProposals(db, c.env ?? {}, id);
       return drinks;
     }));
   });
-  // FLOW-512: the event's linked inventory items (a hidden event field).
+  // The event's linked inventory items (a hidden event field).
   routes.get("/events/:id/linked-inventory", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     return c.json(await record(c, (db, actor) => getLinkedInventory(db, actor, id)));

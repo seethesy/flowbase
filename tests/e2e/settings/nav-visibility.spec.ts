@@ -2,7 +2,7 @@ import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing, saveAndExit } from "../live-edit";
 
-// Which roles see each sidebar heading and tab (FLOW-284), on the real Worker and
+// Which roles see each sidebar heading and tab, on the real Worker and
 // database. Each scenario starts from an empty database: nothing hidden.
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
@@ -10,18 +10,18 @@ const saveSettings = async (page: Page) => {
   await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 };
-// Venues are under Sales › Network since FLOW-340.
+// Venues are under Sales › Network.
 const venuesCell = (page: Page) => page.getByLabel("Sales › Network for Part Time Staff", { exact: true });
 
-test("Admin hides Sales › Network, Past Events and Time Tracking from Part-time Staff (AC1, AC2)", async ({ page, browser }) => {
+test("Admin hides Sales › Network, Past Events and Time Tracking from Part-time Staff", async ({ page, browser }) => {
   await page.goto("/#/settings?view=staff&tab=navigation");
   const grid = page.getByRole("table", { name: "Navigation by role" });
   // Admin's column can be changed: it hides things from Admin's normal view
-  // only (FLOW-406).
+  // only.
   await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeChecked();
   await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeEnabled();
-  // A tab the role can't open anyway is disabled with the reason (AC3).
-  // FLOW-328: the leads table is Leads › Overview.
+  // A tab the role can't open anyway is disabled with the reason.
+  // The leads table is Leads › Overview.
   const leadsCell = grid.getByLabel("Leads › Overview for Part Time Staff", { exact: true });
   await expect(leadsCell).toBeDisabled();
   await expect(grid.getByRole("row").filter({ has: page.getByLabel("Leads › Overview for Part Time Staff", { exact: true }) }))
@@ -41,7 +41,7 @@ test("Admin hides Sales › Network, Past Events and Time Tracking from Part-tim
   // Every available Sales tab is hidden, so the heading goes with them.
   await expect(sidebar.getByRole("link", { name: "Sales" })).toHaveCount(0);
 
-  // A direct link to a hidden tab (AC2).
+  // A direct link to a hidden tab.
   await other.goto("/#/sales/network?view=venues");
   await expect(other.getByRole("heading", { name: "Not available for your role" })).toBeVisible();
   await expect(other.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Venues");
@@ -60,7 +60,7 @@ test("Admin hides Sales › Network, Past Events and Time Tracking from Part-tim
   await expect(page.getByRole("heading", { name: "Not available for your role" })).toHaveCount(0);
 });
 
-test("the live-edit popover and the Settings grid show and save the same values (AC5)", async ({ page }) => {
+test("the live-edit popover and the Settings grid show and save the same values", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await startEditing(page);
   await page.getByRole("button", { name: "Who sees Sales › Network" }).click();

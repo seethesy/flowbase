@@ -4,11 +4,11 @@ import { assignableRoleSchema, roleKeySchema } from "./access";
 import { id, text } from "./schema-primitives";
 import { userStatuses } from "./users";
 
-// Staff directory and profiles (FLOW-40): one list of staff with the positions they
+// Staff directory and profiles: one list of staff with the positions they
 // can work, used by tasks, staffing and the truck log. A staff
 // member is a user (shared/users.ts); revoked invitations aren't listed.
 //
-// Staff without accounts (FLOW-270 A3): an Admin adds them with a name, phone and
+// Staff without accounts: an Admin adds them with a name, phone and
 // positions. They have no email, no invite and no sign-in, their Role is blank,
 // they can be scheduled on event shifts, and they never receive notifications.
 export const staffMemberSchema = z.object({
@@ -19,7 +19,7 @@ export const staffMemberSchema = z.object({
   secondaryEmail: z.email().nullable(),
   // Visible to FT+ and to the person themselves (staff_contact); null otherwise.
   mobile: z.string().nullable(),
-  // Blank (null) for staff without an account (FLOW-270 A3).
+  // Blank (null) for staff without an account.
   role: roleKeySchema.nullable(),
   // False for staff added without a Flowbase account: no sign-in, no notifications.
   hasAccount: z.boolean(),
@@ -27,13 +27,13 @@ export const staffMemberSchema = z.object({
   // Active staff can sign in and be staffed; pending and deactivated staff can't.
   active: z.boolean(),
   positions: z.array(z.string()),
-  // FLOW-727: the positions the person is scheduled for on the staffing sheet,
+  // The positions the person is scheduled for on the staffing sheet,
   // sorted; only on the directory list, which shows them when the profile has
   // no positions of its own.
   scheduledPositions: z.array(z.string()).optional(),
   // FT+ only (staff_notes); null otherwise.
   notes: z.string().nullable(),
-  // Profile details (FLOW-333), on every staff profile. Address and the internal
+  // Profile details, on every staff profile. Address and the internal
   // staff ID follow the mobile number's rule (staff_contact), so they're null
   // for everyone else. The staff ID is worked out from the phone number
   // (staffIds below), never typed in; "" when there's no phone number. Drives and
@@ -44,10 +44,10 @@ export const staffMemberSchema = z.object({
   drives: z.boolean().nullable(),
   hasCar: z.boolean().nullable(),
   // The SMS opt-in and when it was given. STOP replies are honored by the SMS
-  // channel (FLOW-52).
+  // channel.
   smsConsent: z.boolean(),
   smsConsentAt: z.iso.datetime().nullable(),
-  // FLOW-513: the live title and bio on proposals ("" when not set), readable
+  // The live title and bio on proposals ("" when not set), readable
   // by everyone who can see the directory.
   proposalTitle: z.string().default(""),
   proposalBio: z.string().default(""),
@@ -59,19 +59,19 @@ export const staffMemberSchema = z.object({
     proposalTitle: z.string(),
     proposalBio: z.string(),
   }).nullable().optional(),
-  // Staff pay (FLOW-270): present only for people who may read pay (Admin and
-  // Technical by default, the Staff pay area of FLOW-269). Everyone else's
+  // Staff pay: present only for people who may read pay (Admin and
+  // Technical by default, the Staff pay area). Everyone else's
   // response has no pay keys at all.
   payType: z.enum(["hourly", "per_event", "salary"]).nullable().optional(),
   payRate: z.string().optional(),
-  // FLOW-805: the person's skills, in the list's order (category, then skill);
+  // The person's skills, in the list's order (category, then skill);
   // everyone who can see the directory reads them.
   skills: z.array(staffSkillSchema).default([]),
 });
 export type StaffMember = z.infer<typeof staffMemberSchema>;
 
 const mobile = text(40).min(1, "Mobile number is required.");
-// FLOW-513: both optional, always; the bio keeps its line breaks.
+// Both optional, always; the bio keeps its line breaks.
 export const MAX_PROPOSAL_TITLE = 100;
 export const MAX_PROPOSAL_BIO = 600;
 export const proposalTitleSchema = z.string().trim().max(MAX_PROPOSAL_TITLE, `Keep the title to ${MAX_PROPOSAL_TITLE} characters.`);
@@ -99,22 +99,22 @@ export const staffUpdateSchema = z
       )
       .optional(),
     notes: text(5000).optional(),
-    // Admin only (FLOW-333).
+    // Admin only.
     address: text(1000).optional(),
     drives: z.boolean().nullable().optional(),
     hasCar: z.boolean().nullable().optional(),
     smsConsent: z.boolean().optional(),
-    // FLOW-513: Admin only; anyone else submits their own for approval.
+    // Admin only; anyone else submits their own for approval.
     proposalTitle: proposalTitleSchema.optional(),
     proposalBio: proposalBioSchema.optional(),
-    // Active or Inactive for staff without an account (FLOW-270 A3); people
+    // Active or Inactive for staff without an account; people
     // with an account change status in Settings › Users.
     status: z.enum(["active", "deactivated"]).optional(),
   })
   .strict();
 export type StaffUpdate = z.infer<typeof staffUpdateSchema>;
 
-// An Admin adds a staff member who has no Flowbase account (FLOW-270 A3).
+// An Admin adds a staff member who has no Flowbase account.
 export const staffCreateSchema = z
   .object({
     name: text(200).min(1, "Name is required."),
@@ -131,7 +131,7 @@ export type StaffCreate = z.input<typeof staffCreateSchema>;
 export const selfEditableStaffFields = ["mobile", "secondaryEmail", "smsConsent"] as const;
 
 
-// The internal staff ID (FLOW-333 A1): the last 4 digits of the phone number;
+// The internal staff ID: the last 4 digits of the phone number;
 // when another listed staff member's number ends the same way, the 5th-last
 // digit is added, then the 6th, and so on until it's unique. It's worked out from
 // the current numbers, so adding someone whose number ends the same way

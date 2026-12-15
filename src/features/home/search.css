@@ -1,4 +1,4 @@
-/* search styles, moved from globals.css (FLOW-193). Shared tokens and
+/* search styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
 .search-result {
   display: flex;

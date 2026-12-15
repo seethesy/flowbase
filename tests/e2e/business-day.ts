@@ -1,6 +1,6 @@
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../shared/time";
 
-// One business day (New York) for a whole test (FLOW-549). Read "today" once and
+// One business day (New York) for a whole test. Read "today" once and
 // build every seeded date and the page's fixed clock from it: a test that calls
 // `utcToBusinessTime(new Date())` twice can straddle midnight and seed one day
 // while pinning the page to the next. Node's and the browser's own time zones

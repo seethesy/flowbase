@@ -8,11 +8,11 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-518 as the seeded Admin on the structured editor (New from template):
-// prices locked by default and skipped by Tab (AC6), the menu item search
-// (AC7), removing lines updates the totals (AC8), a menu item's associated
-// rental lands in Rentals (AC9) and saving writes the event's linked inventory
-// items (AC3). Invented names only; Fall gala has 120 guests.
+// As the seeded Admin on the structured editor (New from template):
+// prices locked by default and skipped by Tab, the menu item search,
+// removing lines updates the totals, a menu item's associated
+// rental lands in Rentals and saving writes the event's linked inventory
+// items. Invented names only; Fall gala has 120 guests.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000518" };
 
@@ -44,7 +44,7 @@ const focusedLabel = (page: Page) => page.evaluate(() => {
   return { label: active?.getAttribute("aria-label") ?? "", price: active?.classList.contains("price-input") ?? false };
 });
 
-test("prices are locked and skipped by Tab until a section is unlocked (AC6)", async ({ page }) => {
+test("prices are locked and skipped by Tab until a section is unlocked", async ({ page }) => {
   await seed();
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
@@ -73,7 +73,7 @@ test("prices are locked and skipped by Tab until a section is unlocked (AC6)", a
   expect(await focusedLabel(page)).toEqual({ label: "Hourly rate for Servers", price: true });
 });
 
-test("searches menu items, adds a custom item and the menu item's associated rental (AC7, AC9, AC1)", async ({ page }) => {
+test("searches menu items, adds a custom item and the menu item's associated rental", async ({ page }) => {
   await seed();
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
@@ -84,13 +84,13 @@ test("searches menu items, adds a custom item and the menu item's associated ren
   await expect(page.getByRole("listbox", { name: "Add item" }).getByRole("option", { name: /Synthetic cocoa cake/ })).toHaveAttribute("aria-selected", "true", { timeout: 15_000 });
   await page.keyboard.press("Enter");
   await expect(catering.getByRole("listitem").filter({ hasText: "Synthetic cocoa cake" })).toBeVisible();
-  // AC9: its associated rental goes to Rentals (120 guests ÷ 20), not to the quote.
+  // Its associated rental goes to Rentals (120 guests ÷ 20), not to the quote.
   const rentals = page.getByRole("region", { name: "RENTALS" });
   await expect(rentals.getByRole("row", { name: /Synthetic chafing dish/ })).toBeVisible();
   await expect(rentals.getByLabel("Quantity of Synthetic chafing dish")).toHaveValue("6");
   await expect(catering).not.toContainText("Synthetic chafing dish");
 
-  // AC7: matches, the one already added marked, and the custom item offer.
+  // Matches, the one already added marked, and the custom item offer.
   await search.fill("coc");
   const list = page.getByRole("listbox", { name: "Add item" });
   await expect(list.getByRole("option", { name: /Synthetic cocoa cake/ })).toContainText("already added");
@@ -113,7 +113,7 @@ test("searches menu items, adds a custom item and the menu item's associated ren
   await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
 });
 
-test("removing a line updates its total and the breakdown, and saving writes the linked inventory (AC8, AC3)", async ({ page }) => {
+test("removing a line updates its total and the breakdown, and saving writes the linked inventory", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -140,7 +140,7 @@ test("removing a line updates its total and the breakdown, and saving writes the
   expect(linked).toEqual([{ quantity: 2, name: "Synthetic heat lamp" }]);
 });
 
-test("a custom item needs no price: it adds nothing to the Food total, and its Notes field is named Notes (FLOW-700 AC1, AC3)", async ({ page, isMobile }) => {
+test("a custom item needs no price: it adds nothing to the Food total, and its Notes field is named Notes", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -164,7 +164,7 @@ test("a custom item needs no price: it adds nothing to the Food total, and its N
   await expect(form).toBeHidden();
   await expect(catering.getByLabel("Custom item 1 notes")).toHaveValue("Served at 10 PM");
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveValue("");
-  // AC1: no price adds nothing; AC3: a priced one still adds its price.
+  // No price adds nothing; a priced one still adds its price.
   await expect(catering.getByLabel("Food total")).toHaveText("$5,400.00");
   await search.fill("Hot Cocoa Bar");
   await page.keyboard.press("ArrowDown");
@@ -174,18 +174,18 @@ test("a custom item needs no price: it adds nothing to the Food total, and its N
   await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
 });
 
-// FLOW-838: a custom section line saves with a name alone (AC1); Add priced
-// line starts empty (AC4); custom items have the column headings Item,
-// Details and Price, and no price reads "No price" (AC5). The rows and their
+// A custom section line saves with a name alone; Add priced
+// line starts empty; custom items have the column headings Item,
+// Details and Price, and no price reads "No price". The rows and their
 // headings stay uncrowded at 1280×800 with the page editor open.
-test("a custom section line needs no amount, and custom rows have column headings and say No price (FLOW-838 AC1, AC4, AC5)", async ({ page, isMobile }) => {
+test("a custom section line needs no amount, and custom rows have column headings and say No price", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await seed();
   await storage(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
 
-  // AC5: a custom item with no price, under the Item, Details and Price headings.
+  // A custom item with no price, under the Item, Details and Price headings.
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
   await catering.getByRole("combobox", { name: "Add item" }).fill("Late-night sliders");
   await page.keyboard.press("ArrowDown");
@@ -202,7 +202,7 @@ test("a custom section line needs no amount, and custom rows have column heading
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveValue("");
   await expect(catering.getByLabel("Price of Late-night sliders")).toHaveAttribute("placeholder", "No price");
 
-  // AC4: Add priced line adds an empty row under the Item and Amount headings.
+  // Add priced line adds an empty row under the Item and Amount headings.
   await page.getByRole("button", { name: "Add custom section" }).click();
   await page.getByRole("textbox", { name: "Title of custom section 1" }).fill("Extras");
   const section = page.locator("article.structured-custom");
@@ -213,7 +213,7 @@ test("a custom section line needs no amount, and custom rows have column heading
   await expect(amount).toHaveValue("");
   await expect(amount).toHaveAttribute("placeholder", "No price");
   await expect(section.locator(".structured-custom-columns span")).toHaveText(["Item", "Amount"]);
-  // AC1: a name alone; a second line left empty is dropped on save.
+  // A name alone; a second line left empty is dropped on save.
   await name.fill("Valet attendants");
   await section.getByRole("button", { name: "Add priced line" }).click();
   await page.getByRole("button", { name: "Save as new version" }).click();

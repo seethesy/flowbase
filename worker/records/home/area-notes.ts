@@ -4,7 +4,7 @@ import { areaNoteKeys, type AreaNote, type AreaNoteInput, type AreaNoteKey } fro
 import type { DbLike } from "../../db/client";
 import { areaNotes, users } from "../../db/schema";
 
-// Shared area notes (FLOW-341 A2): read and saved by anyone who sees the tab.
+// Shared area notes: read and saved by anyone who sees the tab.
 
 export async function getAreaNote(db: DbLike, key: AreaNoteKey): Promise<AreaNote> {
   const [row] = await db
@@ -20,7 +20,7 @@ export async function getAreaNote(db: DbLike, key: AreaNoteKey): Promise<AreaNot
   };
 }
 
-// Marketing › Notes' "Tab notes" (FLOW-853): every note with text, in the
+// Marketing › Notes' "Tab notes": every note with text, in the
 // tabs' order. A tab with no text (or never saved) is left out.
 export async function listAreaNotes(db: DbLike): Promise<AreaNote[]> {
   const rows = await db

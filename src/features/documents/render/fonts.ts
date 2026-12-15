@@ -5,7 +5,7 @@ import boldItalic from "@fontsource/playfair-display/files/playfair-display-lati
 import type { FaceStyle } from "./layout";
 import type { FontLoader } from "./pdf";
 
-// FLOW-516: Playfair Display (SIL Open Font License, from @fontsource) for the
+// Playfair Display (SIL Open Font License, from @fontsource) for the
 // structured proposal: the PDF embeds these files and the preview draws with
 // the same ones, so both measure text alike. Loaded only when a structured
 // document is rendered.

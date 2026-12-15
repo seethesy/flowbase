@@ -40,7 +40,7 @@ export const events = pgTable(
     guestCount: integer("guest_count"),
     servingsCount: integer("servings_count"),
     clientId: uuid("client_id").references(() => clients.id),
-    // The retired leads row this record was made from (FLOW-375), so old lead ids
+    // The retired leads row this record was made from, so old lead ids
     // and URLs still resolve. Null for records created since.
     leadId: uuid("lead_id").references((): AnyPgColumn => retiredLeads.id),
     pocContactId: uuid("poc_contact_id").references(() => clientContacts.id),
@@ -51,11 +51,11 @@ export const events = pgTable(
       .notNull()
       .default([]),
     dressCode: text("dress_code").notNull().default(""),
-    // Staffing › Schedule's sheet (FLOW-617): an internal shift with no client
+    // Staffing › Schedule's sheet: an internal shift with no client
     // (a prep day), the phases as free-text lines ("7AM–10AM Early load-in") and
     // the staffing notes.
     internal: boolean("internal").notNull().default(false),
-    // FLOW-790: "Show on Marketing › Events", and the event's current poster:
+    // "Show on Marketing › Events", and the event's current poster:
     // one of its file attachments (attachments.id; no key, because attachments
     // point at their record by (record_type, record_id) without one either).
     marketing: boolean("marketing").notNull().default(false),
@@ -63,22 +63,22 @@ export const events = pgTable(
     staffingPhases: jsonb("staffing_phases").$type<string[]>().notNull().default([]),
     staffingNotes: text("staffing_notes").notNull().default(""),
     // A free-text note beside the start and end times, e.g. "guests 6:30, band
-    // until 11" (FLOW-434 A1: C). The times themselves stay real times.
+    // until 11" (C). The times themselves stay real times.
     timeNote: text("time_note").notNull().default(""),
-    // Venue arrival time on the event date (FLOW-140).
+    // Venue arrival time on the event date.
     arrivesAt: timestamptz("arrives_at"),
-    // FLOW-678: the event page's Notes card, one rich-text block (TipTap JSON).
+    // The event page's Notes card, one rich-text block (TipTap JSON).
     // Null when none were written. Not the lead's notes (`notes` below).
     eventNotes: jsonb("event_notes").$type<JSONContent>(),
     status: text("status", { enum: eventStatuses })
       .notNull()
       .default("inquiry"),
-    // When the client signed the event's first DocuSign contract (FLOW-4). Set only
+    // When the client signed the event's first DocuSign contract. Set only
     // by recording that contract, never by a status change.
     bookedAt: timestamptz("booked_at"),
     planningStaleAt: timestamptz("planning_stale_at"),
     rentalRequests: jsonb("rental_requests").$type<RentalRequestSettings[]>().notNull().default([]),
-    // FLOW-375: a lead is an Events record from its first inquiry, so the lead's
+    // A lead is an Events record from its first inquiry, so the lead's
     // own details live here too. title is the lead's event name; address its
     // location; contact_* the person who inquired (before any client exists).
     receivedAt: timestamptz("received_at").notNull().defaultNow(),
@@ -96,22 +96,22 @@ export const events = pgTable(
     // and the lead's event date reads as empty.
     dateTbd: boolean("date_tbd").notNull().default(false),
     notes: jsonb("notes").$type<JSONContent>(),
-    // FLOW-435: the budget as typed or as the source gave it ("$3–5k"); "" when
+    // The budget as typed or as the source gave it ("$3–5k"); "" when
     // none. budget_cents is the number it replaced, copied into budget by
     // migration 0116 and no longer read or written; a later release drops it.
     budget: text("budget").notNull().default(""),
     budgetCents: moneyCents("budget_cents"),
-    // FLOW-418: how the client means to pay, picked when the record moves to
+    // How the client means to pay, picked when the record moves to
     // Closing (optional). Pre-selects the method when a payment is recorded.
     paymentMethod: text("payment_method", { enum: paymentMethods }),
     message: text("message").notNull().default(""),
-    // FLOW-783: the lead's social handle (bare, no "@") for a lead from
+    // The lead's social handle (bare, no "@") for a lead from
     // Instagram, Facebook, TikTok or LinkedIn; "" otherwise.
     socialHandle: text("social_handle").notNull().default(""),
     rawPayload: jsonb("raw_payload"),
     lostReason: text("lost_reason").notNull().default(""),
     firstRespondedAt: timestamptz("first_responded_at"),
-    // Set when this record was merged into another (FLOW-110). The merged one is
+    // Set when this record was merged into another. The merged one is
     // archived but kept, with its source record and raw payload.
     mergedIntoEventId: uuid("merged_into_event_id").references((): AnyPgColumn => events.id),
     mergedAt: timestamptz("merged_at"),
@@ -136,7 +136,7 @@ export const events = pgTable(
     oneOf("events_payment_method_check", table.paymentMethod, paymentMethods),
   ],
 ).enableRLS();
-// FLOW-793: an event's salespeople, in order. The first is the lead
+// An event's salespeople, in order. The first is the lead
 // salesperson, mirrored in events.assigned_salesperson_id (kept readable for
 // one release); migration 0183's events_sync_salespeople trigger keeps a row
 // written only through that column in step (one entry).
@@ -168,7 +168,7 @@ export const eventAreas = pgTable(
   },
   (table) => [index("event_areas_event_idx").on(table.eventId)],
 ).enableRLS();
-// The event's staff roster (FLOW-140): shifts on the pull/load day, the setup day
+// The event's staff roster: shifts on the pull/load day, the setup day
 // and the event day, each with its own times and activities.
 export const eventShifts = pgTable(
   "event_shifts",
@@ -202,14 +202,14 @@ export const eventStaffSlots = pgTable(
     sortOrder: integer("sort_order").notNull().default(0),
     proposalId: uuid("proposal_id").references(() => proposals.id),
     proposalSlotKey: text("proposal_slot_key"),
-    // FLOW-617: a free-text person when no user fills the role ("Ian or John"),
+    // A free-text person when no user fills the role ("Ian or John"),
     // and a free-text time ("7AM–3PM"); empty uses the shift's times.
     personName: text("person_name").notNull().default(""),
     timeText: text("time_text").notNull().default(""),
-    // FLOW-773: a side note on the position ("lead server", "float"), shown
+    // A side note on the position ("lead server", "float"), shown
     // under the role; empty: none.
     note: text("note").notNull().default(""),
-    // FLOW-665: what the person on the role was last told (null: nobody). The
+    // What the person on the role was last told (null: nobody). The
     // schedule notice sweep compares it with the role now and tells each person
     // once their roles have been quiet for 10 minutes.
     notifiedAssigneeId: uuid("notified_assignee_id").references(() => users.id),
@@ -225,7 +225,7 @@ export const eventStaffSlots = pgTable(
     oneOf("event_staff_slots_department_check", table.department, departments),
   ],
 ).enableRLS();
-// The event timeline and production schedule (FLOW-126): time ranges on any day the
+// The event timeline and production schedule: time ranges on any day the
 // event involves, each with an activity, who does it (a staff member, a role, or an
 // outside vendor) and where (an event area, by name). proposal_id and source_key
 // record the mapped proposal line an entry came from, so the line is suggested once.
@@ -245,7 +245,7 @@ export const eventTimelineEntries = pgTable(
     whoRole: text("who_role"),
     whoVendorId: uuid("who_vendor_id").references(() => vendors.id),
     areaName: text("area_name").notNull().default(""),
-    // FLOW-615: the BEO editor's "Who / notes" free text.
+    // The BEO editor's "Who / notes" free text.
     notes: text("notes").notNull().default(""),
     proposalId: uuid("proposal_id").references(() => proposals.id),
     sourceKey: text("source_key"),
@@ -268,7 +268,7 @@ export const eventTimelineEntries = pgTable(
     ),
   ],
 ).enableRLS();
-// Status history (FLOW-56): one row per status change of an event: who
+// Status history: one row per status change of an event: who
 // (created_by; null for the system), when (created_at), from and to, and why.
 export const eventStatusHistory = pgTable(
   "event_status_history",
@@ -290,8 +290,8 @@ export const eventStatusHistory = pgTable(
     oneOf("event_status_history_to_status_check", table.toStatus, eventStatuses),
   ],
 ).enableRLS();
-// Start planning (FLOW-133). One row per event once planning has started, and one
-// row per step with where it stands. Each step runs as its own job (FLOW-27).
+// Start planning. One row per event once planning has started, and one
+// row per step with where it stands. Each step runs as its own job.
 export const eventPlanning = pgTable("event_planning", {
   ...baseColumns(),
   eventId: uuid("event_id")
@@ -369,15 +369,15 @@ export const readinessResponses = pgTable("readiness_responses", {
   uniqueIndex("readiness_responses_event_key_idx").on(table.eventId, table.checkKey),
   oneOf("readiness_responses_state_check", table.state, ["answered", "dismissed"]),
 ]).enableRLS();
-// FLOW-603: questions asked by people alongside automatically generated checks.
+// Questions asked by people alongside automatically generated checks.
 export const readinessQuestions = pgTable("readiness_questions", {
   ...baseColumns(),
   eventId: uuid("event_id").notNull(),
   question: text("question").notNull(),
   dueAt: timestamptz("due_at"),
 }, (table) => [index("readiness_questions_event_idx").on(table.eventId)]).enableRLS();
-// The pull list (FLOW-134): one per event, with a scheduled pull time. FLOW-489:
-// its lines sit on three lists (Rental, Bar, Misc), each with its own pullers
+// The pull list: one per event, with a scheduled pull time.
+// Its lines sit on three lists (Rental, Bar, Misc), each with its own pullers
 // (pull_list_pullers); the schedule stays one per event.
 export const pullLists = pgTable("pull_lists", {
   ...baseColumns(),
@@ -387,7 +387,7 @@ export const pullLists = pgTable("pull_lists", {
     .references(() => events.id),
   scheduledAt: timestamptz("scheduled_at"),
   generatedAt: timestamptz("generated_at"),
-  // FLOW-493: the Subitem the Admin picked for an associated Item set to "Each
+  // The Subitem the Admin picked for an associated Item set to "Each
   // event picks", by the Item's name in lower case -> Master Inventory item id.
   // Kept through regenerations.
   subitemPicks: jsonb("subitem_picks").$type<Record<string, string>>().notNull().default({}),
@@ -404,18 +404,18 @@ export const pullListLines = pgTable(
       .notNull()
       .references(() => pullLists.id),
     truckId: uuid("truck_id").references(() => trucks.id),
-    // FLOW-489: which of the event's pull lists the line is on (rental, bar or
+    // Which of the event's pull lists the line is on (rental, bar or
     // misc; shared/pull-list.ts pullListKeys). The column kept its old name from
-    // FLOW-440's groups, which the lists replaced.
+    // the groups the lists replaced.
     list: text("line_group").notNull(),
     itemId: uuid("item_id").references(() => masterInventoryItems.id),
-    // FLOW-489: the Bar Pull List also takes Bar Inventory items.
+    // The Bar Pull List also takes Bar Inventory items.
     barItemId: uuid("bar_item_id").references(() => barInventoryItems.id),
     name: text("name").notNull().default(""),
     sectionId: uuid("section_id").references(() => inventoryLocations.id),
     quantity: quantity("quantity"),
     notes: text("notes").notNull().default(""),
-    // FLOW-361: where the line is unloaded on site (buffet, bar, kitchen…).
+    // Where the line is unloaded on site (buffet, bar, kitchen…).
     unload: text("unload").notNull().default(""),
     status: text("status", { enum: pullStatuses }).notNull().default("to_pull"),
     setupDay: boolean("setup_day").notNull().default(false),
@@ -439,7 +439,7 @@ export const pullListLines = pgTable(
     ),
   ],
 ).enableRLS();
-// FLOW-489: who pulls each of the event's pull lists (Rental, Bar, Misc).
+// Who pulls each of the event's pull lists (Rental, Bar, Misc).
 // Rows go with their pull list or user.
 export const pullListPullers = pgTable(
   "pull_list_pullers",
@@ -458,7 +458,7 @@ export const pullListPullers = pgTable(
     oneOf("pull_list_pullers_list_check", table.list, pullListKeys),
   ],
 ).enableRLS();
-// FLOW-483: an event's own choice to show or hide one of its cards, for
+// An event's own choice to show or hide one of its cards, for
 // everyone who opens it. A card with no row follows the Settings default.
 export const eventCardChoices = pgTable(
   "event_card_choices",
@@ -472,12 +472,12 @@ export const eventCardChoices = pgTable(
   },
   (table) => [uniqueIndex("event_card_choices_card_idx").on(table.eventId, table.cardId)],
 ).enableRLS();
-// FLOW-487: an event's Drinks card: the drink packages it picked (with this
+// An event's Drinks card: the drink packages it picked (with this
 // event's own quantity changes and removed items) and items added just for it.
-// FLOW-512: the event's linked inventory items (a hidden event field): Master
+// The event's linked inventory items (a hidden event field): Master
 // Inventory rental items with a quantity, an own unit price (null: the item's
 // rental price) and a client note, in order. The proposal's Rentals come from
-// it. Associated lines (FLOW-488) record what the sync last set and the menu
+// it. Associated lines record what the sync last set and the menu
 // items or drinks that brought them, so a hand change is kept.
 export const eventInventoryLinks = pgTable(
   "event_inventory_links",
@@ -514,7 +514,7 @@ export const eventDrinks = pgTable(
   },
   (table) => [uniqueIndex("event_drinks_event_idx").on(table.eventId)],
 ).enableRLS();
-// Post-event closeout (FLOW-157): one per event, with what came back of each pull
+// Post-event closeout: one per event, with what came back of each pull
 // line. The stock movements it created link to the event.
 export const eventCloseouts = pgTable("event_closeouts", {
   ...baseColumns(),
@@ -552,8 +552,8 @@ export const closeoutLines = pgTable(
     uniqueIndex("closeout_lines_closeout_line_idx").on(table.closeoutId, table.pullLineId),
   ],
 ).enableRLS();
-// Per-user Google Calendar sync (FLOW-268). One connection per user: the
-// refresh token encrypted with AES-GCM (worker/google/crypto.ts, AC4) and the
+// Per-user Google Calendar sync. One connection per user: the
+// refresh token encrypted with AES-GCM (worker/google/crypto.ts) and the
 // "Flowbase events" calendar the app created in their account. Disconnecting
 // archives the row and deletes the token. The user's own Google events are
 // never stored.
@@ -576,7 +576,7 @@ export const googleCalendarConnections = pgTable(
       .where(sql`${table.archivedAt} is null`),
   ],
 ).enableRLS();
-// OAuth states the Google Calendar callback has spent (FLOW-642): a state works
+// OAuth states the Google Calendar callback has spent: a state works
 // once, so a replayed callback links nothing. Rows past their expiry are
 // deleted by the next callback.
 export const googleOauthStates = pgTable(
@@ -605,7 +605,7 @@ export const googleCalendarEventLinks = pgTable(
       .where(sql`${table.archivedAt} is null`),
   ],
 ).enableRLS();
-// Calendar default views (FLOW-66): a person's own saved filters (userId) or
+// Calendar default views: a person's own saved filters (userId) or
 // the Admin's default for a role (role), one each. A person's own view wins.
 // No foreign key on userId, as with saved task and sales views.
 export const calendarViews = pgTable(
@@ -623,7 +623,7 @@ export const calendarViews = pgTable(
     uniqueIndex("calendar_views_role_idx").on(table.role).where(sql`${table.archivedAt} is null and ${table.role} is not null`),
   ],
 ).enableRLS();
-// Canva designs (FLOW-781): saved Canva links (no Canva sign-in, Art's Q13 A)
+// Canva designs: saved Canva links (no Canva sign-in)
 // with a title, the Marketing tab they belong to, an optional event and an
 // optional preview picture, stored inline (a small data: URL, like the logo).
 export const canvaDesigns = pgTable(
@@ -642,7 +642,7 @@ export const canvaDesigns = pgTable(
     index("canva_designs_event_idx").on(table.eventId).where(sql`${table.archivedAt} is null`),
   ],
 ).enableRLS();
-// Marketing › Orders (FLOW-792, Art's Q12 A): UPS orders for prints, signs and
+// Marketing › Orders: UPS orders for prints, signs and
 // merch, typed by hand (no UPS API). Who picks it up is a user; the event is
 // an optional tag; the cost is optional.
 export const marketingOrders = pgTable(

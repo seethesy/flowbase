@@ -30,7 +30,7 @@ import { barCategoryRows, barInventoryCsv, barNonBlankRows } from "../fixtures/b
 import { masterInventoryCsv, masterNonBlankRows } from "../fixtures/master-inventory";
 import { kitchenInventoryCsv, kitchenNonBlankRows } from "../fixtures/kitchen-inventory";
 
-// The Master Inventory (FLOW-78) and Bar Inventory (FLOW-91) row rules, run the
+// The Master Inventory and Bar Inventory row rules, run the
 // way the Imports screen runs them: parse the file, map columns, apply the
 // importer's transforms, then parse each row. The fixtures reproduce the real
 // files' layouts with invented values (ADR-27).
@@ -57,7 +57,7 @@ const rowOf = <Row>(
   return found.row;
 };
 
-describe("Master Inventory importer (FLOW-78)", () => {
+describe("Master Inventory importer", () => {
   const master = run<MasterRow>(masterInventoryCsv, masterInventoryFields, "master", parseMasterRow);
   const at = (rowNumber: number) => rowOf(master.parsed, rowNumber);
 
@@ -67,7 +67,7 @@ describe("Master Inventory importer (FLOW-78)", () => {
       .every(([, index]) => index !== null)).toBe(true);
   });
 
-  it("accounts for every non-blank row: imported, merged or skipped and reported (AC1)", () => {
+  it("accounts for every non-blank row: imported, merged or skipped and reported", () => {
     const dropped = master.notes.filter((note) => /skipped|merged into/.test(note.text));
     expect(master.rows.length + dropped.length).toBe(masterNonBlankRows);
     expect(master.parsed.every((entry) => "row" in entry.result)).toBe(true);
@@ -78,14 +78,14 @@ describe("Master Inventory importer (FLOW-78)", () => {
     expect(master.notes.filter((note) => note.text === "No Item; skipped.").map((n) => n.rowNumber)).toEqual([14, 15]);
   });
 
-  it("merges rows with the same Item and Description and reports it (AC2)", () => {
+  it("merges rows with the same Item and Description and reports it", () => {
     expect(master.notes.find((note) => note.rowNumber === 9)?.text).toBe(
       "Same Item and Description as row 8; merged into it.",
     );
     expect(master.rows.filter((row) => row.values.item === "Sample Cutting Board")).toHaveLength(1);
   });
 
-  it("makes rows with the same Item and different Descriptions separate items (AC2)", () => {
+  it("makes rows with the same Item and different Descriptions separate items", () => {
     expect([5, 6, 7].map((n) => at(n).name)).toEqual([
       "Sample Microphone – wireless",
       "Sample Microphone – wired",
@@ -102,7 +102,7 @@ describe("Master Inventory importer (FLOW-78)", () => {
     expect(at(2)).toMatchObject({ item: "Sample Wire Chafer", subitem: "" });
   });
 
-  it("imports Sternos as a supply and follows Q6 for every other row (AC3)", () => {
+  it("imports Sternos as a supply and follows the consumables rule for every other row", () => {
     expect(at(3)).toMatchObject({ kind: "consumable", subtype: "supply" });
     expect(at(10)).toMatchObject({ kind: "consumable", subtype: "supply" });
     expect(at(12)).toMatchObject({ kind: "consumable", subtype: "supply" });
@@ -198,11 +198,11 @@ describe("Master Inventory importer (FLOW-78)", () => {
   });
 });
 
-describe("Bar Inventory importer (FLOW-91)", () => {
+describe("Bar Inventory importer", () => {
   const bar = run<BarRow>(barInventoryCsv, barInventoryFields, "bar", parseBarRow);
   const at = (rowNumber: number) => rowOf(bar.parsed, rowNumber);
 
-  it("lists every bar item with its category, subcategory, tier, unit and quantity (AC1)", () => {
+  it("lists every bar item with its category, subcategory, tier, unit and quantity", () => {
     expect(bar.parsed.every((entry) => "row" in entry.result)).toBe(true);
     expect(bar.rows.length + barCategoryRows.length).toBe(barNonBlankRows);
     expect(bar.notes.map((note) => note.rowNumber)).toEqual(barCategoryRows);
@@ -298,7 +298,7 @@ describe("Bar Inventory importer (FLOW-91)", () => {
   });
 });
 
-describe("Kitchen Inventory importer (FLOW-89)", () => {
+describe("Kitchen Inventory importer", () => {
   const kitchen = run<KitchenRow>(kitchenInventoryCsv, kitchenInventoryFields, "kitchen", parseKitchenRow);
   const at = (rowNumber: number) => rowOf(kitchen.parsed, rowNumber);
 
@@ -307,7 +307,7 @@ describe("Kitchen Inventory importer (FLOW-89)", () => {
     expect(Object.values(autoMap(sheet[0], kitchenInventoryFields)).every((index) => index !== null)).toBe(true);
   });
 
-  it("AC1: accounts for every non-blank row as an item, a merge or a skip, with no errors", () => {
+  it("accounts for every non-blank row as an item, a merge or a skip, with no errors", () => {
     const accounted = new Set([...kitchen.rows, ...kitchen.notes].map((row) => row.rowNumber));
     expect(accounted.size).toBe(kitchenNonBlankRows);
     expect(kitchen.parsed.filter((entry) => "errors" in entry.result)).toEqual([]);
@@ -317,7 +317,7 @@ describe("Kitchen Inventory importer (FLOW-89)", () => {
     ]);
   });
 
-  it("AC2: keeps Category and Subcategory and picks the Q3 default storage", () => {
+  it("keeps Category and Subcategory and picks the default storage", () => {
     expect(at(2)).toMatchObject({ category: "Protein", subcategory: "Poultry", storage: "Fridge" });
     expect(at(4).storage).toBe("Fridge");
     expect(at(5).storage).toBe("Fridge");
@@ -330,7 +330,7 @@ describe("Kitchen Inventory importer (FLOW-89)", () => {
     expect(describeKitchenRow(at(6)).summary).toBe("Dessert / Ice Creams · Freezer · qty 0 · Needs count, Needs cost");
   });
 
-  it("AC3: imports filled Quantity, Cost/Unit and Distributor and flags empty ones", () => {
+  it("imports filled Quantity, Cost/Unit and Distributor and flags empty ones", () => {
     expect(at(4)).toMatchObject({ quantity: 3, costCents: 450, distributor: "Sample Produce Co", flags: [] });
     expect(at(5)).toMatchObject({ quantity: 2, costCents: 450 });
     expect(at(2)).toMatchObject({ quantity: 0, costCents: null, distributor: "", flags: ["needs_count", "needs_cost"] });

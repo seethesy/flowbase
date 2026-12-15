@@ -2,9 +2,9 @@ import { test, expect } from "../auth-fixture";
 import { chairs, lead } from "../fixtures";
 import { seedInventory, seedLeads } from "../database";
 
-// FLOW-259: the shared Dropdown on real screens.
+// The shared Dropdown on real screens.
 
-test("Leads: no native select, and a status dropdown on the last row opens fully (AC1, AC2, AC4)", async ({ page }) => {
+test("Leads: no native select, and a status dropdown on the last row opens fully", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 700 });
   const leads = Array.from({ length: 12 }, (_, index) => lead({ name: `Dropdown lead ${String(index + 1).padStart(2, "0")}` }));
   await seedLeads(leads);
@@ -28,18 +28,18 @@ test("Leads: no native select, and a status dropdown on the last row opens fully
   await expect(last).toBeFocused();
 });
 
-test("Inventory: filters are custom dropdowns that work from the keyboard (AC1, AC3)", async ({ page }) => {
+test("Inventory: filters are custom dropdowns that work from the keyboard", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto("/#/inventory");
   await expect(page.getByRole("link", { name: chairs().name }).or(page.getByText(chairs().name)).first()).toBeVisible();
   await expect(page.locator("select")).toHaveCount(0);
-  // The Location filter (FLOW-291 replaced the Kind filter).
+  // The Location filter (it replaced the Kind filter).
   const kind = page.getByRole("combobox", { name: "Location", exact: true }).first();
   await kind.focus();
   await page.keyboard.press("ArrowDown");
   const list = page.getByRole("listbox");
   await expect(list).toBeVisible();
-  // FLOW-586: Location picks any number of locations, so Enter ticks the
+  // Location picks any number of locations, so Enter ticks the
   // active one and keeps the list open; Esc closes it.
   await page.keyboard.press("Enter");
   await expect(list.locator("[aria-selected='true']")).toHaveCount(1);
@@ -54,7 +54,7 @@ test("A form in a drawer: picking an option keeps the drawer open and saves the 
   await page.getByRole("button", { name: "New item", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("select")).toHaveCount(0);
-  // Admin's Stock tracking choice (FLOW-289) stands in for the old Kind picker.
+  // Admin's Stock tracking choice stands in for the old Kind picker.
   const kind = dialog.getByRole("combobox", { name: "Stock tracking", exact: true });
   await kind.click();
   // The list renders inside the dialog, so the dialog's focus trap and outside-click

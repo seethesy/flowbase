@@ -5,9 +5,9 @@ import { copyAliases, liveEditRenames, type LiveEditRenames } from "../../../sha
 import type { Db, DbLike } from "../../db/client";
 import { uiCopy } from "../../db/schema";
 
-// Admin live text editing (FLOW-240): overrides of the app's built-in wording.
+// Admin live text editing: overrides of the app's built-in wording.
 // Rows are stored under the key they were saved with; GET /api/copy reads them
-// through shared/live-edit-renames.ts (FLOW-277).
+// through shared/live-edit-renames.ts.
 
 export async function listCopy(db: DbLike): Promise<CopyOverrides> {
   const rows = await db.select({ key: uiCopy.key, text: uiCopy.text }).from(uiCopy);
@@ -40,7 +40,7 @@ export async function saveCopy(
 
 // Reset to the default in code, old (renamed) keys included, or the alias
 // would bring the override back. Resetting a key with no override is a no-op:
-// false (FLOW-304 sends no ping for it).
+// false (no ping is sent for it).
 export async function resetCopy(db: DbLike, key: string, renames: LiveEditRenames = liveEditRenames): Promise<boolean> {
   const removed = await db
     .delete(uiCopy)
@@ -49,7 +49,7 @@ export async function resetCopy(db: DbLike, key: string, renames: LiveEditRename
   return removed.length > 0;
 }
 
-// An orphaned row (FLOW-277): delete it as it is.
+// An orphaned row: delete it as it is.
 export async function deleteCopyRow(db: DbLike, key: string): Promise<void> {
   await db.delete(uiCopy).where(eq(uiCopy.key, key));
 }

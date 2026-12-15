@@ -47,8 +47,8 @@ it("navigates using the sidebar and exposes mobile navigation", async () => {
       </Route>
     </Routes>,
   );
-  // Clients are under the Sales heading's Network tab (FLOW-246, FLOW-340); the
-  // heading opens on its Overview (FLOW-295).
+  // Clients are under the Sales heading's Network tab; the
+  // heading opens on its Overview.
   await user.click(screen.getByRole("link", { name: "Sales" }));
   await user.click(screen.getByRole("link", { name: "Network" }));
   expect(screen.getByRole("heading", { name: "Clients" })).toBeInTheDocument();

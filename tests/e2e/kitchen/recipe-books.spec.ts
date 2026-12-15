@@ -7,7 +7,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { createRecipe } from "../../../worker/records/kitchen/recipes";
 import { recipeInputSchema } from "../../../shared/recipes";
 
-// FLOW-353: these tables have no Open column; a click on a plain cell opens the row.
+// These tables have no Open column; a click on a plain cell opens the row.
 async function cellUnder(row: Locator, header: string) {
   await expect(row).toBeVisible();
   const headers = (await row.locator("xpath=ancestor::table[1]").locator("thead th").allTextContents()).map((text) => text.trim());
@@ -40,16 +40,16 @@ test("browses by category, ingredient, allergen and dietary tag and prints a kit
   await page.getByPlaceholder("Search recipes…").fill("chicken");
   await expect(page.getByRole("button", { name: "Tuscan Chicken", exact: true })).toBeVisible();
   await page.getByPlaceholder("Search recipes…").fill("breast");
-  // FLOW-586: the recipe list's filters pick any number of values.
+  // The recipe list's filters pick any number of values.
   await choose(page.getByLabel("Category", { exact: true }), ["Mains"]);
-  // FLOW-267: the Allergen filter is "Free of …", so a dish with milk drops out.
+  // The Allergen filter is "Free of …", so a dish with milk drops out.
   await choose(page.getByLabel("Allergen", { exact: true }), ["Milk"]);
   await expect(page.getByText("0 recipes", { exact: true })).toBeVisible();
   await choose(page.getByLabel("Allergen", { exact: true }), []);
   await choose(page.getByLabel("Dietary tag", { exact: true }), ["Vegan"]);
   await expect(page.getByText("0 recipes", { exact: true })).toBeVisible();
   await choose(page.getByLabel("Dietary tag", { exact: true }), ["Gluten-free"]);
-  // A row click opens the recipe's page (FLOW-614); its Kitchen card prints it.
+  // A row click opens the recipe's page; its Kitchen card prints it.
   await (await cellUnder(page.getByRole("row", { name: /Tuscan Chicken/ }), "Updated")).click();
   await expect(page).toHaveURL(new RegExp(`#/recipes/${dish.id}$`));
   await choose(page.locator('[data-page-header="recipes.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Kitchen card" });
@@ -83,14 +83,14 @@ test("a salesperson selects ten dishes and prints a branded client PDF or catego
   await expect(page.getByRole("heading", { name: "Tuscan Chicken", exact: true })).toBeVisible();
   await expect(page.locator(".client-recipe-grid")).not.toContainText("Sear until golden.");
   await expect(page.locator(".client-recipe-grid")).not.toContainText("Internal");
-  // FLOW-740 AC2: the one Print button says what it prints.
+  // The one Print button says what it prints.
   await expect(page.getByRole("button", { name: "Print all dishes" })).toBeVisible();
   await page.getByRole("checkbox", { name: `Select ${dishes[0].name}`, exact: true }).check();
   await page.getByRole("checkbox", { name: `Select ${dishes[1].name}`, exact: true }).check();
   await expect(page.getByRole("button", { name: "Print 2 selected" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Print all dishes" })).toHaveCount(0);
   for (const dish of dishes.slice(2)) await page.getByRole("checkbox", { name: `Select ${dish.name}`, exact: true }).check();
-  // FLOW-682 AC2: Print opens the print dialog over this page, no new tab or page.
+  // Print opens the print dialog over this page, no new tab or page.
   const opened: string[] = [];
   page.context().on("page", (other) => opened.push(other.url()));
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
@@ -115,7 +115,7 @@ test("a salesperson selects ten dishes and prints a branded client PDF or catego
     await testInfo.attach("client-recipe-book.pdf", { body: pdf, contentType: "application/pdf" });
   }
   await page.emulateMedia({ media: "screen" });
-  // AC4: when the dialog closes the page is as it was.
+  // When the dialog closes the page is as it was.
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator("body > .print-portal")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Print 10 selected" })).toBeVisible();

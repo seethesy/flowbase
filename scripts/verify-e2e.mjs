@@ -1,4 +1,4 @@
-// FLOW-554: `npm run verify:e2e` runs, before a push, the Playwright specs CI's
+// `npm run verify:e2e` runs, before a push, the Playwright specs CI's
 // affected tier would select for this branch: the smoke specs plus the specs of
 // every area the branch changes (scripts/select-e2e.mjs, tests/e2e/areas.json).
 // It runs the `desktop` project only; `webkit-offline` (offline.spec.ts) and the

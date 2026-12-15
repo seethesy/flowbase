@@ -22,12 +22,12 @@ import { formatBusinessDate } from "../../../shared/time";
 import "../sales/proposal-page.css";
 import "./documents.css";
 
-// FLOW-448: a document's own page (/documents/:id), opened from the Documents
+// A document's own page (/documents/:id), opened from the Documents
 // panel's Open. The file fills the page: a PDF inline, every page; an image; a
-// Word file drawn as a PDF in the browser (FLOW-402). Other types say so and
-// offer Download. Opening never downloads (FLOW-451): Download is a button.
-// Q1 A: Download, Upload new version and Delete, with earlier versions in a
-// folded History card. A proposal opens its proposal page instead (FLOW-443).
+// Word file drawn as a PDF in the browser. Other types say so and
+// offer Download. Opening never downloads: Download is a button.
+// Download, Upload new version and Delete, with earlier versions in a
+// folded History card. A proposal opens its proposal page instead.
 export function DocumentPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -82,7 +82,7 @@ export function DocumentPage() {
           </Button>
         )}
         {writable && !document.protected && <>
-          {/* FLOW-432: the button and its hidden file input move together. */}
+          {/* the button and its hidden file input move together. */}
           <LayoutItem id="documents.page.new-version" name="Upload new version">
           <Button variant="outline" disabled={busy} onClick={() => uploadInput.current?.click()}>
             <Upload size={14} aria-hidden /><T id="documents.page.new-version">Upload new version</T>

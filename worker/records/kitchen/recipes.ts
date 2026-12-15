@@ -36,11 +36,11 @@ import { toItems } from "../inventory/inventory-items";
 import { syncChildren } from "../core/sync";
 import { notDeleted } from "../settings/deleted";
 
-// Recipe book (FLOW-93). Every signed-in user can read recipes; recipes.write
-// changes them. Costs (FLOW-94) and scaled quantities (FLOW-98) are worked out
+// Recipe book. Every signed-in user can read recipes; recipes.write
+// changes them. Costs and scaled quantities are worked out
 // from the ingredients on every read, so a new ingredient cost shows at once on
-// every dish that uses it; allergens and dietary tags (FLOW-95) are set on the
-// dish. Costs, including entered line costs, are FT+ only (F-01-04).
+// every dish that uses it; allergens and dietary tags are set on the
+// dish. Costs, including entered line costs, are FT+ only.
 type RecipeRow = typeof recipes.$inferSelect;
 type LineRow = typeof recipeLines.$inferSelect;
 
@@ -76,7 +76,7 @@ async function ingredientsOf(
   );
 }
 
-// Other live recipes with the same name in the same category (FLOW-93).
+// Other live recipes with the same name in the same category.
 async function duplicatesOf(db: DbLike, rows: RecipeRow[]) {
   const names = [...new Set(rows.map((row) => row.name.toLowerCase()))];
   if (!names.length) return [];
@@ -189,7 +189,7 @@ export async function listRecipes(
         filter.archived
           ? and(isNotNull(recipes.archivedAt), notDeleted("recipe", recipes.id))
           : isNull(recipes.archivedAt),
-        // A dish listed under several menu categories shows under each (FLOW-426).
+        // A dish listed under several menu categories shows under each.
         filter.category ? or(eq(recipes.category, filter.category),
           sql`${recipes.otherCategories} @> ${JSON.stringify([{ category: filter.category }])}::jsonb`) : undefined,
         filter.subcategory ? or(eq(recipes.subcategory, filter.subcategory),
@@ -236,8 +236,8 @@ export async function getRecipe(db: DbLike, actor: Actor, id: string) {
   return recipe;
 }
 
-// FLOW-169: recalculate from current catalog data, never the event's old price.
-// Costs remain derived on reads (FLOW-94); the resulting domain events record
+// Recalculate from current catalog data, never the event's old price.
+// Costs remain derived on reads; the resulting domain events record
 // the background calculation without introducing a second, stale cost cache.
 export function registerRecipeCostChanges(registry: JobRegistry) {
   registry.register("event:inventory_item.cost_changed", async (job, { db }) => {
@@ -259,7 +259,7 @@ export function registerRecipeCostChanges(registry: JobRegistry) {
   });
 }
 
-// The recipe as an audit snapshot (FLOW-41): what was entered, not what is worked
+// The recipe as an audit snapshot: what was entered, not what is worked
 // out from the ingredients, so an ingredient's new cost isn't a recipe change.
 async function recipeSnapshot(db: DbLike, id: string) {
   const row = await findRecipe(db, id);
@@ -316,7 +316,7 @@ export async function recipeHistory(db: DbLike, actor: Actor, id: string) {
 const invalid = (message: string) =>
   new ApiError(400, "INVALID_REQUEST", message);
 
-// Every line uses a catalog consumable (FLOW-81, FLOW-169): kitchen, bar or supply. An archived one can stay
+// Every line uses a catalog consumable: kitchen, bar or supply. An archived one can stay
 // on a line that already had it but can't be added.
 async function requireIngredients(
   tx: DbLike,
@@ -408,7 +408,7 @@ const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   updatedBy: actor.userId,
 });
 
-// Category, allergens and dietary tags come from the settings lists (FLOW-218). A
+// Category, allergens and dietary tags come from the settings lists. A
 // dish may newly take only active values; ones it already has stay valid when
 // archived since.
 async function assertRecipeLists(
@@ -475,7 +475,7 @@ export async function updateRecipe(
   return getRecipe(db, actor, id);
 }
 
-// FLOW-301: a recipe on the menu of an upcoming event can't be deleted. Upcoming
+// A recipe on the menu of an upcoming event can't be deleted. Upcoming
 // means the event isn't Finished (or Lost, or deleted) yet. Returns the reason,
 // naming the events, or null.
 export async function recipeDeleteBlocked(db: DbLike, _actor: Actor, id: string): Promise<string | null> {
@@ -514,7 +514,7 @@ export async function setRecipeArchived(
   return getRecipe(db, actor, id);
 }
 
-// The dish for `servings` (FLOW-98). Without a yield it answers "no yield" rather
+// The dish for `servings`. Without a yield it answers "no yield" rather
 // than quantities.
 export async function scaleRecipeFor(
   db: DbLike,

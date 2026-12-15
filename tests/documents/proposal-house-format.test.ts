@@ -11,7 +11,7 @@ import { buildProposalModel, money, type RenderInput } from "../../src/features/
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 import { LOGO_PNG } from "../fixtures/proposals/synthetic-proposal-template";
 
-// FLOW-835: the proposal's menu and drinks in the house format. The template's
+// The proposal's menu and drinks in the house format. The template's
 // Style chooses Centred list or Grouped by course; custom items and drinks
 // print the house way in both. Invented names and prices only (ADR-27).
 
@@ -45,8 +45,8 @@ const menuAndDrinks = (blocks: DocBlock[]) => {
   return all.slice(from, to);
 };
 
-describe("FLOW-835 menu layout", () => {
-  it("AC1: Centred list prints the Food total, one highlighted Menu line and the dishes centred, no bullets or course headings", () => {
+describe("House format menu layout", () => {
+  it("Centred list prints the Food total, one highlighted Menu line and the dishes centred, no bullets or course headings", () => {
     const blocks = menuAndDrinks(modelOf("centred").body);
     // Food: 45 × $45 + the $250 custom item.
     expect(plainText([blocks[0]])).toBe("CATERING QUOTE $2,275");
@@ -65,7 +65,7 @@ describe("FLOW-835 menu layout", () => {
     expect(blocks.some((one) => one.list)).toBe(false);
   });
 
-  it("AC2: Grouped by course prints the menu as before: the per-guest line, course headings and bullets", () => {
+  it("Grouped by course prints the menu as before: the per-guest line, course headings and bullets", () => {
     const grouped = menuAndDrinks(modelOf("grouped").body);
     expect(texts(grouped).slice(0, 6)).toEqual(["CATERING QUOTE", "$45.00 per guest", "Appetizers", "Mini crab cakes", "Roasted vegetable skewers", "Entrées"]);
     expect(find(grouped, "Mini crab cakes").list).toEqual({ type: "bullet", level: 0 });
@@ -75,7 +75,7 @@ describe("FLOW-835 menu layout", () => {
     expect(menu(grouped)).toEqual(menu(before));
   });
 
-  it("AC3: a custom item prints its underlined name with the price in bold, its details in italics beneath; no price prints no amount", () => {
+  it("a custom item prints its underlined name with the price in bold, its details in italics beneath; no price prints no amount", () => {
     for (const layout of ["centred", "grouped"] as const) {
       const blocks = menuAndDrinks(modelOf(layout).body);
       const item = find(blocks, "Hot Cocoa Bar");
@@ -97,8 +97,8 @@ describe("FLOW-835 menu layout", () => {
   });
 });
 
-describe("FLOW-835 drinks", () => {
-  it("AC4: one non-alcoholic line and two numbered alcohol lines, each with its formula and total, in both layouts", () => {
+describe("House format drinks", () => {
+  it("one non-alcoholic line and two numbered alcohol lines, each with its formula and total, in both layouts", () => {
     for (const layout of ["centred", "grouped"] as const) {
       const lines = texts(menuAndDrinks(modelOf(layout).body));
       const start = lines.indexOf("NON-ALCOHOLIC DRINKS $450");
@@ -123,7 +123,7 @@ describe("FLOW-835 drinks", () => {
     expect(runs(rail).at(-1)).toMatchObject({ text: "$2,160", bold: true });
   });
 
-  it("AC5: only the packages on the proposal print", () => {
+  it("only the packages on the proposal print", () => {
     // The catalogue's other packages never reach the document; a proposal
     // with only the mocktails prints no alcohol group at all.
     const lines = texts(menuAndDrinks(modelOf("centred", { drinks: [drinks[0]] }).body));
@@ -135,14 +135,14 @@ describe("FLOW-835 drinks", () => {
     const unpriced = { ...drinks[0], priceCents: 0, pricing: { mode: "per_guest" as const, priceCents: null } };
     expect(texts(menuAndDrinks(modelOf("centred", { drinks: [unpriced] }).body))).toContain("Mocktail pair");
     // A template that always shows the Drinks block keeps its heading; the
-    // base template's optional block is left out (see the FLOW-836 tests).
+    // base template's optional block is left out (see the base proposal template tests).
     const input = house("centred", { drinks: [] });
     const content = input.template.content;
     const shown = { ...content, blocks: content.blocks.map((block) => (block.kind === "priced" && block.section === "drinks" ? { ...block, optional: false } : block)) };
     expect(texts(menuAndDrinks(buildProposalModel({ ...input, template: { content: shown } }).body))).toContain("DRINKS");
   });
 
-  it("AC6: with prices hidden no formula or dollar amount prints in the menu or drinks; names and drink lists still do", () => {
+  it("with prices hidden no formula or dollar amount prints in the menu or drinks; names and drink lists still do", () => {
     for (const layout of ["centred", "grouped"] as const) {
       const lines = texts(menuAndDrinks(modelOf(layout, {}, { hidePrices: true }).body));
       expect(lines.filter((line) => line.includes("$") || / x \d+ guests/.test(line))).toEqual([]);
@@ -161,7 +161,7 @@ describe("FLOW-835 drinks", () => {
   });
 });
 
-describe("FLOW-835 preview, PDF and Word agree", () => {
+describe("House format: preview, PDF and Word agree", () => {
   const wanted = [
     "Menu $45 x 45 guests = $2,025",
     "Hot Cocoa Bar $250",
@@ -171,14 +171,14 @@ describe("FLOW-835 preview, PDF and Word agree", () => {
     "2. Winter cocktails package = $300",
   ];
 
-  it("AC7: the PDF's pages carry the preview's Menu line, custom item and numbered packages", async () => {
+  it("the PDF's pages carry the preview's Menu line, custom item and numbered packages", async () => {
     const { layout } = await renderPdf(modelOf("centred"), nodeFonts);
     const squash = (value: string) => value.replace(/\s+/g, "");
     const all = squash(layoutText(layout).flat().join(""));
     for (const line of wanted) expect(all).toContain(squash(line));
   });
 
-  it("AC7: the Word file has the same lines, centred, with the underlines and italics", async () => {
+  it("the Word file has the same lines, centred, with the underlines and italics", async () => {
     const model = modelOf("centred");
     const { model: read } = await readDocx(await writeDocxBytes(model));
     for (const line of wanted) {
@@ -190,7 +190,7 @@ describe("FLOW-835 preview, PDF and Word agree", () => {
     expect(runs(find(read.body, "Marshmallows"))[0].italic).toBe(true);
   });
 
-  it("AC8: a template saved before the choice prints as it did", () => {
+  it("a template saved before the choice prints as it did", () => {
     const before = texts(buildProposalModel(sampleInput({ drinks })).body);
     expect(before).toContain("$45.00 per guest");
     expect(before).toContain("Hot Cocoa Bar $250.00\nMarshmallows and peppermint sticks");
@@ -200,7 +200,7 @@ describe("FLOW-835 preview, PDF and Word agree", () => {
   });
 });
 
-describe("FLOW-836 base proposal template in the house layout", () => {
+describe("Base proposal template in the house layout", () => {
   const photo = { kind: "image" as const, data: LOGO_PNG, type: "png" as const, width: 400, height: 100, alt: "Photo" };
   const full = (change: Partial<StructuredDocumentInput> = {}): RenderInput => {
     const input = sampleInput({
@@ -217,7 +217,7 @@ describe("FLOW-836 base proposal template in the house layout", () => {
   };
   const pageWith = (pages: string[][], line: string) => pages.findIndex((page) => page.includes(line));
 
-  it("AC1, AC2: a cover page alone on page 1; About and Team, the menu, Staffing, the breakdown and the Contract each start a page", async () => {
+  it("a cover page alone on page 1; About and Team, the menu, Staffing, the breakdown and the Contract each start a page", async () => {
     const pages = await pagesOf(full());
     expect(pages).toHaveLength(6);
     expect(pages[0][0]).toBe("Juniper Winter Gala");
@@ -231,12 +231,12 @@ describe("FLOW-836 base proposal template in the house layout", () => {
     expect(pageWith(pages, "PHOTOS")).toBe(pageWith(pages, "STAFFING"));
   });
 
-  it("AC1: the logo banner opens the cover page", async () => {
+  it("the logo banner opens the cover page", async () => {
     const { layout } = await prepare(buildProposalModel(full()), nodeFonts);
     expect(layout.pages[0].items.some((item) => item.kind === "image" && item.image.alt === "Logo")).toBe(true);
   });
 
-  it("AC3: no drinks, rentals or photos print no heading and leave no blank page", async () => {
+  it("no drinks, rentals or photos print no heading and leave no blank page", async () => {
     const pages = await pagesOf(full({ drinks: [], rentals: [], photos: [], customSections: [] }));
     const all = pages.flat();
     for (const heading of ["DRINKS", "NON-ALCOHOLIC DRINKS", "RENTALS", "PHOTOS"]) expect(all).not.toContain(heading);
@@ -257,7 +257,7 @@ describe("FLOW-836 base proposal template in the house layout", () => {
     expect(await pagesOf({ ...input, template: { content } })).toHaveLength(6);
   });
 
-  it("AC4: the Contract ends with a client and a company signature line, each with a date line and the name beneath", async () => {
+  it("the Contract ends with a client and a company signature line, each with a date line and the name beneath", async () => {
     const pages = await pagesOf(full());
     const last = pages.at(-1)!;
     expect(last.slice(-4)).toEqual([
@@ -270,7 +270,7 @@ describe("FLOW-836 base proposal template in the house layout", () => {
     expect((await pagesOf({ ...input, template: { content } })).flat().some((line) => line.includes("signature"))).toBe(false);
   });
 
-  it("AC4: the signature lines stay on one page with the Contract's last paragraph, however long the Contract", async () => {
+  it("the signature lines stay on one page with the Contract's last paragraph, however long the Contract", async () => {
     const input = full();
     const { fonts } = await prepare(buildProposalModel(input), nodeFonts);
     const kept = new Set<number>();
@@ -290,7 +290,7 @@ describe("FLOW-836 base proposal template in the house layout", () => {
     expect(kept.size).toBeGreaterThan(1);
   }, 20_000);
 
-  it("AC4: keeps the Contract's last paragraph and the signature lines together in Word too", async () => {
+  it("keeps the Contract's last paragraph and the signature lines together in Word too", async () => {
     const model = buildProposalModel(full());
     const from = paragraphs(model.body).findIndex((one) => plainText([one]).startsWith("Replace this with your terms"));
     expect(paragraphs(model.body).slice(from).map((one) => Boolean(one.keepWithNext))).toEqual([true, true, true, true, false]);

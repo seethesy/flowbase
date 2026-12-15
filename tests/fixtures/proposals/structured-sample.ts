@@ -7,11 +7,11 @@ import type { RenderInput } from "../../../src/features/documents/render/proposa
 import type { FontLoader } from "../../../src/features/documents/render/pdf";
 import { LOGO_PNG } from "./synthetic-proposal-template";
 
-// FLOW-516: an invented sample event for the structured proposal renderer
+// An invented sample event for the structured proposal renderer
 // (45 guests, December 5, 2026, 7pm-11pm, three schedule rows). Every name,
 // number and address here is made up (ADR-27).
 
-// The base default proposal as seeded before the house format (FLOW-835/836):
+// The base default proposal as seeded before the house format:
 // no menu layout, page breaks or optional sections. Proposal versions made
 // from it print as they always did.
 export const legacyProposalContent = (): TemplateContent => templateContentSchema.parse({
@@ -58,7 +58,7 @@ export const legacyProposalContent = (): TemplateContent => templateContentSchem
   ],
 });
 
-// FLOW-516's sample renders use the template as it was then.
+// The sample renders use the template as it was when they were made.
 export const SAMPLE_TEMPLATE: PublishedTemplate = {
   id: "5a5a0000-0000-4000-8000-000000000001",
   templateId: "5a5a0000-0000-4000-8000-000000000002",

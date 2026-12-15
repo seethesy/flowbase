@@ -17,9 +17,9 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { staffFullName } from "./staff";
 
-// Staff pay and the Payroll tab (FLOW-270). Only people with the Staff pay area
+// Staff pay and the Payroll tab. Only people with the Staff pay area
 // (Admin and Technical by default) reach this module; it checks again so no
-// caller can leak pay. Rows are linked to staff by full name (A4).
+// caller can leak pay. Rows are linked to staff by full name.
 
 const mayRead = (actor: Actor) => {
   if (!can(actor, "staff.pay.read")) throw forbidden();

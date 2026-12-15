@@ -1,18 +1,18 @@
 import { z } from "zod";
 
-// Settings › Connections (FLOW-627): which outside services are set up, from
+// Settings › Connections: which outside services are set up, from
 // the Worker secrets each one needs. Only secret names leave the Worker, never
 // their values. Setup stays in Cloudflare (Worker secrets) and the ops
 // repository's GitHub secrets: there is no connect or disconnect here.
 export const connectionServices = ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"] as const;
 export type ConnectionService = (typeof connectionServices)[number];
 
-// The Worker secrets each service needs. Square's are FLOW-543's. DocuSign,
-// Eventbrite and ZoomInfo's setup tickets (FLOW-628, FLOW-629, FLOW-632) leave
-// the names to their implementation tickets (FLOW-630, FLOW-631, FLOW-633),
+// The Worker secrets each service needs. Square's come with its own setup. DocuSign,
+// Eventbrite and ZoomInfo's setup tickets leave
+// the names to their implementation tickets,
 // which use these. Bark, Eventective and the lead mailbox come in through the
 // lead collector, which posts with INGEST_TOKEN_LEADS; its Gmail secrets are
-// in the ops repository (FLOW-116), where the Worker can't see them.
+// in the ops repository, where the Worker can't see them.
 export const connectionSecrets = {
   docusign: [
     "DOCUSIGN_INTEGRATION_KEY",

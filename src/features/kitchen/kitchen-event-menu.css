@@ -1,11 +1,11 @@
-/* The kitchen menu page of one event (FLOW-621). */
+/* The kitchen menu page of one event. */
 .kitchen-allergies {
   padding: 12px 16px;
   border: 2px solid var(--progress-not_started-fg);
   border-radius: var(--radius);
   background: var(--progress-not_started-bg);
 }
-/* FLOW-723: no notes, no red box. */
+/* No notes, no red box. */
 .kitchen-allergies--empty {
   border: 1px solid var(--border);
   background: transparent;
@@ -14,7 +14,7 @@
   margin: 0 0 6px;
   font-size: 15px;
 }
-/* FLOW-678: the event's notes, formatted as written. */
+/* The event's notes, formatted as written. */
 .kitchen-allergies-text {
   margin: 0;
   font-size: 15px;
@@ -55,7 +55,7 @@
   .kitchen-event-document a::after { content: none !important; }
   .kitchen-allergies:not(.kitchen-allergies--empty) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
-/* FLOW-841: the BEO's notes: a dish's or drink's in italics under its name, a
+/* The BEO's notes: a dish's or drink's in italics under its name, a
    menu group's kitchen note in a row of its own after the group's last dish. */
 .kitchen-event-beo-note {
   display: block;

@@ -3,17 +3,17 @@ import type { LayoutBlock, LayoutDocV4, LayoutDocV5 } from "../../../shared/layo
 import { convertV4, REFERENCE_SCREEN_PX, type GridRow } from "../../../shared/page-grid";
 import { editorBar, openPanel, startEditing, saveAndExit, select } from "../live-edit";
 
-// Page grid (FLOW-319 to 322, version 5 FLOW-454, version 6 FLOW-528) helpers
+// Page grid (versions 5 and 6) helpers
 // for the specs in this folder: seeding a layout through the real API, entering and saving live
 // edit, selecting elements, and measuring a grid's rows and boxes.
 
 export const GAP = 12;
 
-// A version 4 document (FLOW-357, FLOW-390): one set of columns for every row
+// A version 4 document: one set of columns for every row
 // and merged regions, rows as % of the screen; card grids likewise. putLayout
-// sends it as version 5 (convertV4, FLOW-454: every row gets these columns, a
+// sends it as version 5 (convertV4, every row gets these columns, a
 // region across rows becomes a stack beside it), which PUT /api/layout accepts
-// and stores as version 6 (FLOW-528).
+// and stores as version 6.
 export const gridDoc = (
   cols: number[],
   rows: number[],
@@ -21,8 +21,8 @@ export const gridDoc = (
   regions: LayoutDocV4["grid"]["regions"] = [],
 ): LayoutDocV4 => ({ version: 4, grid: { cols, rows, regions }, blocks, tables: {}, fieldBoxes: {} }) as LayoutDocV4;
 // A version 5 row: its height (% of the screen, basis points) and its own
-// columns. PUT stores it as version 6, the height in px at a 900 px screen
-// (FLOW-528), so 30% is 270 px.
+// columns. PUT stores it as version 6, the height in px at a 900 px screen,
+// so 30% is 270 px.
 export const row = (cols: number[], height: number, extra: Partial<GridRow> = {}): GridRow => ({ height, cols, merges: [], stacks: [], ...extra });
 export const stackRow = (cols: number[], height: number) => ({ height, cols, merges: [] });
 export const rowsDoc = (rows: GridRow[], blocks: LayoutBlock[]): LayoutDocV5 => ({ version: 5, grid: { rows }, blocks, tables: {}, fieldBoxes: {} });
@@ -34,7 +34,7 @@ export const builtin = (id: string, x: number, y: number, w = 1, h = 1, extra: P
 export const stacked = (id: string, y: number, at: number, sub: number, x = 0, w = 1, extra: Partial<LayoutBlock> = {}) =>
   builtin(id, x, y, w, 1, { at, sub, ...extra });
 
-// The event page saved in its two columns (FLOW-849): At a glance across the
+// The event page saved in its two columns: At a glance across the
 // top, then a stack per column, as the code default draws them. `leave` are
 // cards the layout never placed; `hide` are placed but hidden (no cell, as
 // the editor's Hide leaves them).
@@ -62,7 +62,7 @@ export function eventColumnsDoc({ leave = [], hide = [], heights = {} }: { leave
 
 // PUT /api/layout/:pageKey as the signed-in browser user.
 export async function putLayout(page: Page, pageKey: string, doc: unknown, { asIs = false } = {}) {
-  // PUT takes versions 5 and 6 (FLOW-528); a version 4 seed goes as version 5
+  // PUT takes versions 5 and 6; a version 4 seed goes as version 5
   // unless sent as is.
   const layout = !asIs && (doc as { version?: number } | null)?.version === 4 ? convertV4(doc as LayoutDocV4) : doc;
   return page.evaluate(
@@ -83,7 +83,7 @@ export const edit = (page: Page) => startEditing(page);
 export async function save(page: Page) {
   await saveAndExit(page);
 }
-// The page's own grid toolbar is drawn beside the page (FLOW-490); a nested grid's stays in its cell.
+// The page's own grid toolbar is drawn beside the page; a nested grid's stays in its cell.
 export const toolbar = (page: Page, pageKey: string) =>
   page.locator(`[data-page-layout="${pageKey}"] > [role="toolbar"], .app-shell > [role="toolbar"][aria-label="Page layout"]`).first();
 
@@ -99,12 +99,12 @@ export const namedBlock = (page: Page, pageKey: string, name: string) =>
   page
     .locator(`[data-grid-key="page:${pageKey}"][data-block-id]`)
     .and(page.getByLabel(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, row \\d`)));
-// Selects a block in edit mode; its mini toolbar (FLOW-455).
+// Selects a block in edit mode; its mini toolbar.
 export const selectBlock = (page: Page, pageKey: string, name: string) => select(page, namedBlock(page, pageKey, name), name);
-// The page's own grid's guides, controls and dividers (FLOW-458).
+// The page's own grid's guides, controls and dividers.
 export const dividers = (grid: Locator) => grid.locator(".layout-divider");
 // Gives the block's row a second column from the Grid panel (the block is then
-// half width) and moves the block into it with the keyboard (FLOW-458).
+// half width) and moves the block into it with the keyboard.
 export async function halfWidthAndMove(page: Page, pageKey: string, name: string) {
   const item = namedBlock(page, pageKey, name);
   const label = (await item.getAttribute("aria-label")) ?? "";
@@ -113,16 +113,16 @@ export async function halfWidthAndMove(page: Page, pageKey: string, name: string
   await (await gridRow(page, rowNumber)).getByRole("button", { name: `Add a column to row ${rowNumber}`, exact: true }).click();
   await expect(editGrid(page, pageKey).getByRole("button", { name: `Empty cell, row ${rowNumber}, column 2`, exact: true })).toBeVisible();
   await item.focus();
-  // FLOW-578: Space picks an organizer up (Enter steps inside it).
+  // Space picks an organizer up (Enter steps inside it).
   await page.keyboard.press("Space");
   await expect(editorBar(page).getByRole("status")).toContainText(`Picked up ${name}`);
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
   await expect(namedBlock(page, pageKey, name)).toHaveAttribute("aria-label", new RegExp(`row ${rowNumber}, column 2`));
 }
-// The editor panel's Grid tab (FLOW-576).
+// The editor panel's Grid tab.
 export const openGridPanel = (page: Page) => openPanel(page, "Grid");
-// The Grid tab with row n active (FLOW-589: its actions are the active row's;
+// The Grid tab with row n active (its actions are the active row's;
 // clicking the row in the layout map makes it active).
 export async function gridRow(page: Page, n: number | string) {
   const panel = await openGridPanel(page);
@@ -163,7 +163,7 @@ export async function boxOf(locator: Locator): Promise<Box> {
     return { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height };
   });
 }
-// An element's box with its margin (FLOW-534: a new card starts at Fit
+// An element's box with its margin (a new card starts at Fit
 // spacing, an 8 px margin inside its cell), in screen px at any editor zoom.
 export async function marginBoxOf(locator: Locator): Promise<Box> {
   await locator.scrollIntoViewIfNeeded();
@@ -198,9 +198,9 @@ export function expectSameBox(actual: Box, expected: Box, label: string) {
   for (const key of ["x", "y", "width", "height"] as const)
     expect(Math.abs(actual[key] - expected[key]), `${label} ${key}: ${actual[key]} vs ${expected[key]}`).toBeLessThanOrEqual(1);
 }
-// FLOW-461: a view-mode block fills its whole cell, as tall as its row.
+// A view-mode block fills its whole cell, as tall as its row.
 export const expectFills = (actual: Box, cell: Box, label: string) => expectSameBox(actual, cell, label);
-// "Fill the whole space" off (FLOW-461 AC4, FLOW-389's rule): left, top and
+// "Fill the whole space" off (rule): left, top and
 // width are the cell's; it is its row's set height at least (`setHeight`) and
 // grows only for its own content, so a row grown by a neighbour leaves it
 // shorter than the cell.
@@ -209,9 +209,9 @@ export function expectInCell(actual: Box, cell: Box, label: string, setHeight = 
   expect(actual.height, `${label} height ${actual.height} within ${cell.height}`).toBeLessThanOrEqual(cell.height + 1);
   expect(actual.height, `${label} height ${actual.height} at least ${setHeight}`).toBeGreaterThanOrEqual(setHeight - 1);
 }
-// The screen the specs' % rows are converted at (FLOW-528): rows are px, a
+// The screen the specs' % rows are converted at: rows are px, a
 // version 5 row's % of a 900 px screen, the same on every device. In live
-// edit it is as drawn at the editor's zoom (FLOW-490), so rows measured on
+// edit it is as drawn at the editor's zoom, so rows measured on
 // screen compare with it.
 export async function screenHeight(page: Page) {
   // The app shell (and its header, or the editor's top bar) must be on screen first.
@@ -228,7 +228,7 @@ export function expectRowHeights(rows: number[], percents: number[], screen: num
   percents.forEach((percent, index) =>
     expect(Math.abs(rows[index] - (screen * percent) / 100), `${label} row ${index + 1}: ${rows[index]}px`).toBeLessThanOrEqual(1));
 }
-// View mode (FLOW-368): each row is at least its height (FLOW-528: % × 900 px);
+// View mode: each row is at least its height (% × 900 px);
 // it grows to fit a card that doesn't fit.
 export function expectRowsAtLeast(rows: number[], percents: number[], screen: number, label = "") {
   expect(rows, label).toHaveLength(percents.length);
@@ -240,7 +240,7 @@ export function expectSameColumns(actual: Box, expected: Box, label: string) {
   for (const key of ["x", "width"] as const)
     expect(Math.abs(actual[key] - expected[key]), `${label} ${key}: ${actual[key]} vs ${expected[key]}`).toBeLessThanOrEqual(1);
 }
-// The main area's content width: what a full-width page grid spans (FLOW-358).
+// The main area's content width: what a full-width page grid spans.
 export async function contentWidth(page: Page) {
   return page.locator("main#main-content").evaluate((main) => {
     const style = getComputedStyle(main);
@@ -251,15 +251,15 @@ export async function contentWidth(page: Page) {
 export const share = (sizes: number[], index: number) => sizes[index] / sizes.reduce((a, b) => a + b, 0);
 
 // A point on a grid element where a press drags the element itself: not on a
-// control, an inner selectable part (FLOW-480) or a resize handle. The page is
-// laid out at its reference width while editing (FLOW-490), so an element's
+// control, an inner selectable part or a resize handle. The page is
+// laid out at its reference width while editing, so an element's
 // own controls can sit anywhere in its frame; this looks from its top right.
 export async function dragPoint(frame: Locator) {
   await frame.scrollIntoViewIfNeeded();
   const point = await frame.evaluate((el) => {
     const skip = "input, textarea, select, button, a, [contenteditable='true'], [role='button'], [role='separator'], [role='menuitem'], label, [data-selectable], [data-handle]";
     const box = el.getBoundingClientRect();
-    // A mini toolbar inside the frame (FLOW-579) lets presses through just after
+    // A mini toolbar inside the frame lets presses through just after
     // it shows, so elementFromPoint misses it: its area is left out too.
     const tools = [...el.querySelectorAll(".layout-mini-toolbar")].map((tool) => tool.getBoundingClientRect());
     const free = (x: number, y: number) => {
@@ -272,10 +272,10 @@ export async function dragPoint(frame: Locator) {
     for (let y = 4; y < box.height - 4; y += 4) {
       for (let x = box.width - 22; x > 4; x -= 6) if (free(x, y)) return { x: box.x + x, y: box.y + y };
     }
-    // An element its content fills (a table takes its own presses, FLOW-480)
+    // An element its content fills (a table takes its own presses)
     // is still dragged by its frame's top edge.
     for (const d of [0.5, 1.5, 2.5, 3.5]) {
-      // A pixel lower on the top edge: the open row bar ends flush on it (FLOW-579).
+      // A pixel lower on the top edge: the open row bar ends flush on it.
       for (let x = box.width - 22; x > 16; x -= 6) if (free(x, d + 1)) return { x: box.x + x, y: box.y + d + 1 };
       for (let y = 16; y < box.height - 16; y += 6) {
         if (free(d, y)) return { x: box.x + d, y: box.y + y };
@@ -306,7 +306,7 @@ export async function pressFrame(frame: Locator, shift = false) {
   if (shift) await page.keyboard.down("Shift");
   await page.mouse.click(at.x, at.y);
   if (shift) await page.keyboard.up("Shift");
-  // FLOW-578: an element in a nested grid takes a press per organizer around it.
+  // An element in a nested grid takes a press per organizer around it.
   // Measured again each time: a card that is still loading can move or grow.
   for (let more = 0; !shift && more < 3 && (await frame.getAttribute("data-selected")) !== "true"; more += 1) {
     await page.waitForTimeout(550);

@@ -20,23 +20,22 @@ import { deleteCopyRow, listCopy, moveCopy, resetCopy, saveCopy } from "../../re
 import { unchanged } from "../../realtime";
 import { getLayout, listLayouts, saveLayout } from "../../records/settings/layout";
 
-// "{foo} isn't a value this text can show" (FLOW-457).
+// "{foo} isn't a value this text can show".
 const placeholderMessage = (unknown: string[]) => placeholderError([], unknown.map((name) => `{${name}}`).join(" ")) ?? "";
 
-// Every wording key and layout id the code has (FLOW-277), built by
+// Every wording key and layout id the code has, built by
 // scripts/live-edit-keys.mjs.
 const manifest = manifestJson as LiveEditManifest;
 
-// Admin live text editing (FLOW-240). Everyone signed in (auth.read) reads the overrides;
+// Admin live text editing. Everyone signed in (auth.read) reads the overrides;
 // only copy.edit (Admin) saves or resets them. Saved keys are read through
 // shared/live-edit-renames.ts, so a key renamed in code keeps its override
-// (FLOW-277).
 export function copyRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   routes.get("/", requirePermission("auth.read"), async (c) =>
     c.json(renameCopyOverrides(await record(c, (db) => listCopy(db)), liveEditRenames)));
-  // Saved edits that no longer match a screen (FLOW-277), for the Admin's notice.
+  // Saved edits that no longer match a screen, for the Admin's notice.
   routes.get("/orphans", requirePermission("copy.edit"), async (c) =>
     c.json(
       await record(c, async (db) => findOrphans(await listCopy(db), await listLayouts(db), manifest, liveEditRenames)),
@@ -54,7 +53,7 @@ export function copyRoutes(options: { withDb?: RunWithDb }) {
       const moved = await record(c, async (db, actor) => {
         const text = (await listCopy(db))[action.key];
         if (text === undefined) return false;
-        // A moved text may leave values out (FLOW-457), not use one the key can't show.
+        // A moved text may leave values out, not use one the key can't show.
         const { unknown } = comparePlaceholders(placeholders, text);
         if (unknown.length)
           throw new ApiError(400, "INVALID_PLACEHOLDERS", placeholderMessage(unknown), {
@@ -84,7 +83,7 @@ export function copyRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/", requirePermission("copy.edit"), async (c) => {
     const edits = await parseBody(c, copyBatchSchema);
     // The request names each default's placeholders. A text may leave any of
-    // them out (FLOW-457) but may only use those: an unknown one is refused.
+    // them out but may only use those: an unknown one is refused.
     const invalid = edits.flatMap((edit) => {
       const { unknown } = comparePlaceholders(edit.placeholders, edit.text);
       return unknown.length ? [{ key: edit.key, unknown }] : [];

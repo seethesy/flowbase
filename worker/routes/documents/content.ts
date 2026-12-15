@@ -18,7 +18,7 @@ import {
   startMediaUpload,
 } from "../../records/documents/content";
 
-// /api/content (FLOW-788): the content library. Every signed-in user lists,
+// /api/content: the content library. Every signed-in user lists,
 // downloads and uploads; marketing.write sets statuses and moves items. Delete
 // is POST /api/photos/:id/archive (marketing.write).
 export function contentRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {

@@ -40,7 +40,7 @@ import { replaceRequirements, requestEventRecompute } from "../inventory/allocat
 import { scaleRecipeFor } from "./recipes";
 import { clearPlanningStale } from "../events/planning-stale";
 
-// The kitchen menu (FLOW-137): the dishes for one event, generated from the mapped
+// The kitchen menu: the dishes for one event, generated from the mapped
 // proposal and planned by the Kitchen Lead. Prep is handed out as kitchen tasks
 // linked to the event (the existing tasks module).
 
@@ -188,7 +188,7 @@ const snapshot = (row: LineRow, name: string) => ({
 export type KitchenGenerationSummary = { added: number; changed: number; removed: number; kept: number };
 
 // Builds or rebuilds the menu inside the caller's transaction. Safe to repeat.
-// restoreRemoved (FLOW-605) brings back generated dishes someone removed.
+// restoreRemoved brings back generated dishes someone removed.
 export async function generateKitchenMenu(
   tx: DbLike,
   actor: Actor | null,
@@ -333,7 +333,7 @@ export async function getKitchenMenu(db: Db, actor: Actor, eventId: string): Pro
     leavesKitchenTime: leaves ? utcToBusinessTime(leaves).time : null,
     venueArrivalAt: event.arrivesAt?.toISOString() ?? null,
     tasks: kitchenTasks,
-    // FLOW-605: the Menu card's "From proposal vN" and the Service style the
+    // The Menu card's "From proposal vN" and the Service style the
     // Kitchen's view shows.
     proposalVersion: await eventProposalVersion(db, eventId),
     serviceStyle: event.foodServiceStyle,
@@ -448,7 +448,7 @@ export async function updateKitchenLine(
     const { line: before, name } = await findLine(tx, eventId, lineId);
     const [row] = await tx
       .update(kitchenMenuLines)
-      // FLOW-621: Display is how the dish is served, not a planning change, so
+      // Display is how the dish is served, not a planning change, so
       // it alone doesn't mark a generated line edited.
       .set({ ...input, edited: before.sourceKey !== null && planningChange(input) ? true : before.edited, updatedBy: actor.userId })
       .where(eq(kitchenMenuLines.id, lineId))
@@ -487,7 +487,7 @@ export async function removeKitchenLine(db: Db, actor: Actor, eventId: string, l
   return getKitchenMenu(db, actor, eventId);
 }
 
-// FLOW-720: Undo after removing a dish puts the same line back. A line that is
+// Undo after removing a dish puts the same line back. A line that is
 // already on the menu (Regenerate brought it back) is left as it is.
 export async function restoreKitchenLine(db: Db, actor: Actor, eventId: string, lineId: string) {
   if (!mayEditKitchenMenu(actor)) throw forbidden();
@@ -519,7 +519,7 @@ export async function restoreKitchenLine(db: Db, actor: Actor, eventId: string, 
   return getKitchenMenu(db, actor, eventId);
 }
 
-// The time food leaves the kitchen, on the event date in New York time (AC2).
+// The time food leaves the kitchen, on the event date in New York time.
 export async function setLeavesKitchen(
   db: Db,
   actor: Actor,

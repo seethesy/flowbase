@@ -6,10 +6,10 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { usePermissions } from "../permissions";
 import { columnPickerRows, type ColumnRow } from "./column-labels";
 
-// The Columns editor (FLOW-254): the table's shown columns in their order, a
+// The Columns editor: the table's shown columns in their order, a
 // RoundCheck to hide each and a handle to drag it into place (or the arrows),
 // then the columns it can add under "Not shown": checking one is the one way
-// to add a column (FLOW-767). Each reads as the table's header. Locked columns
+// to add a column. Each reads as the table's header. Locked columns
 // (row controls) stay put. Edit chrome: its wording isn't wrapped in <T>.
 
 export function ColumnPicker({
@@ -23,9 +23,9 @@ export function ColumnPicker({
   onChange,
   hidden = [],
 }: {
-  // Null for a table whose columns are all its code's (FLOW-404).
+  // Null for a table whose columns are all its code's.
   source: SourceKey | null;
-  // FLOW-728: registry fields the table never offers.
+  // Registry fields the table never offers.
   hidden?: string[];
   columns: ColumnConfig[];
   locked?: string[];
@@ -33,7 +33,7 @@ export function ColumnPicker({
   controls?: Record<string, string>;
   // Code-only columns that may be hidden and shown again (named in controls).
   extra?: string[];
-  // FLOW-767: every code column's header, and the registry field each shows.
+  // Every code column's header, and the registry field each shows.
   headers?: Record<string, string>;
   same?: Record<string, string>;
   onChange: (columns: ColumnConfig[]) => void;

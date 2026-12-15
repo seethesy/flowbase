@@ -1,12 +1,12 @@
 # Lead collector
 
 Reads new and updated leads from the lead sites that have no official integration
-(Bark, Perfect Venue, WeddingPro, Eventective), since FLOW-427 from their
-notification emails in the lead mailbox, and posts them to Flowbase (FLOW-102,
+(Bark, Perfect Venue, WeddingPro, Eventective), from their
+notification emails in the lead mailbox, and posts them to Flowbase (
 ADR-13, ADR-14). It runs on a schedule in the private **ops repo**, never in Flowbase
 CI, and never with credentials in this repo (ADR-21, ADR-26).
 
-## Lead mailbox (FLOW-427)
+## Lead mailbox
 
 Every lead site blocks the browser scrapers (403, CAPTCHA, unrecognized login
 pages), but each one emails new leads to the business mailbox. The collector
@@ -24,8 +24,8 @@ therefore reads those notification emails through the Gmail API instead:
   the request's reply address) and The Knot / WeddingPro "… sent you a new
   message" (source lead id from the couple's relay address, so later messages
   update the same lead). Perfect Venue account mail is ignored.
-- Bark and Eventective (FLOW-623) are parsed without a real sample (best-guess
-  layouts, Ash 2026-12-07): `labelledFields` reads "Label: value" lines and
+- Bark and Eventective are parsed without a real sample (best-guess
+  layouts): `labelledFields` reads "Label: value" lines and
   question/answer pairs ("How many guests?" then "50 - 75"), and the site's lead
   subject ("Sam is looking for a Caterer", "New Event Request from …") must be
   there with at least one of event date, guests or event type. A lead subject
@@ -34,7 +34,7 @@ therefore reads those notification emails through the Gmail API instead:
   `raw.layout: "best-guess"`. When a real email shows up as not recognized, add
   an invented copy of its layout to `fixtures/email/` and adjust the parser.
 - Every parser keeps the lead's "View / Respond" link as `sourceLeadUrl`
-  (FLOW-624, `leadLinkFrom`): the link after the site's label, only on the site's
+  (`leadLinkFrom`): the link after the site's label, only on the site's
   own domain or its mail-tracking domain (`linkDomains`: Perfect Venue also
   `sendgrid.net`), kept as given (never followed), always https.
 - One `CollectorRun` with site `gmail` per run. A revoked or expired grant is
@@ -42,7 +42,7 @@ therefore reads those notification emails through the Gmail API instead:
 - Fixtures are synthetic emails in `fixtures/email/`
   (`tests/leads/collector-email.test.ts`).
 
-**Import past lead emails (FLOW-625, once):** in the ops repo, Actions → Flowbase
+**Import past lead emails (once):** in the ops repo, Actions → Flowbase
 lead collector → Run workflow, tick **Import past lead emails** and give a start
 date (`YYYY-MM-DD`; empty is two years back). Instead of the normal run it walks
 the mailbox from that date forward 14 days per search (`src/email/import.ts`),
@@ -85,7 +85,7 @@ not installed and `COLLECTOR_STATE_KEY` is not needed.
 - Each site is a module (`src/types.ts`, registered in `src/sites/index.ts`) with
   `checkLogin`, optional `logIn`, `listLeads` (new or updated since the last
   successful run) and `readLead(id)`, which returns the normalized lead fields
-  (F-09-01). FLOW-103 to FLOW-106 add the four site modules.
+  (`shared/collector.ts`).
 - **Configuration** (`src/config.ts`): a site runs when its login
   (`COLLECTOR_<SITE>_USERNAME` and `_PASSWORD`) or its `COLLECTOR_<SITE>_BASE_URL`
   is set. Each site has a built-in origin (`src/sites/index.ts`: `www.bark.com`,
@@ -114,7 +114,7 @@ not installed and `COLLECTOR_STATE_KEY` is not needed.
   details), so unchanged leads are ignored and changed ones update the stored lead.
 - After each site, a `CollectorRun` (start, finish, leads found, status
   `ok | needs_login | blocked | error`) posts to `POST /api/ingest/collector-runs`
-  and is stored in `collector_runs` for FLOW-107.
+  and is stored in `collector_runs` for the System status card.
 - **Sessions:** each site's Playwright `storageState` and last successful run are
   saved in `.collector-state/<site>.state`, encrypted with AES-256-GCM under
   `COLLECTOR_STATE_KEY`; the workflow caches the folder between runs, so a site
@@ -131,7 +131,7 @@ repo and add these Actions secrets (names only here; values never enter Flowbase
 | Secret | What it is |
 | --- | --- |
 | `FLOWBASE_READ_TOKEN` | Fine-grained PAT with read-only access to `seethesy/Flowbase` contents |
-| `FLOWBASE_URL` | Optional. The Worker URL; defaults to the production address, `https://acecrm.cloud` (FLOW-638) |
+| `FLOWBASE_URL` | Optional. The Worker URL; defaults to the production address, `https://acecrm.cloud` |
 | `INGEST_TOKEN_LEADS` | Same value as the Worker secret `INGEST_TOKEN_LEADS` |
 | `COLLECTOR_GMAIL_CLIENT_ID`, `COLLECTOR_GMAIL_CLIENT_SECRET` | The Google Cloud OAuth client (Desktop app) for the lead mailbox |
 | `COLLECTOR_GMAIL_REFRESH_TOKEN` | Printed by `src/email/authorize.ts` for the lead mailbox |
@@ -148,13 +148,13 @@ unrecognized form or two-factor challenge reports `needs_login` for manual renew
 WeddingPro's direct inbox URL may mark a lead as read when opened;
 the fixture cannot establish whether the site supports a non-mutating read path.
 Confirm this with a dedicated test account before enabling that module.
-Every site sends its budget as text, as the site states it (FLOW-435): `budget` is
+Every site sends its budget as text, as the site states it: `budget` is
 "$15 - $25 / person" or "Flexible" for Eventective, the budget field for the others.
-A collector built before FLOW-435 still sends `budgetCents`; Flowbase stores it as
+An older collector build still sends `budgetCents`; Flowbase stores it as
 "$3,000" until the ops repo runs a newer commit (below).
 
 The workflow checks out Flowbase at a full commit SHA written in the ops repo's
-`collector.yml`, never a tag or `main` (FLOW-649), so a merged change to `collector/`,
+`collector.yml`, never a tag or `main`, so a merged change to `collector/`,
 or to a `shared/` file it imports, runs with these secrets only after you review it
 and commit its SHA in the ops repo. Steps: [Update the scripts the ops repo runs](../docs/restore.md#update-the-scripts-the-ops-repo-runs).
 
@@ -164,4 +164,4 @@ Flowbase CI tests the framework against sanitized fixture pages in
 `collector/fixtures/<site>/` only (`tests/e2e/leads/collector.spec.ts`,
 `tests/leads/collector.test.ts`); it never signs in to a live site or uses a secret.
 
-Run reports use `INGEST_TOKEN_COLLECTOR`; Actions usage reports use `INGEST_TOKEN_USAGE` (FLOW-641). Each falls back to `INGEST_TOKEN_LEADS` until its own secret is configured. Set matching values in the Worker and ops repository; after a source-specific Worker secret is set, the lead token no longer opens that endpoint. Worker secrets accept comma-separated tokens during rotation.
+Run reports use `INGEST_TOKEN_COLLECTOR`; Actions usage reports use `INGEST_TOKEN_USAGE`. Each falls back to `INGEST_TOKEN_LEADS` until its own secret is configured. Set matching values in the Worker and ops repository; after a source-specific Worker secret is set, the lead token no longer opens that endpoint. Worker secrets accept comma-separated tokens during rotation.

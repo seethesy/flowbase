@@ -26,10 +26,10 @@ import { useUploadError } from "../common/upload-error";
 import "./event-proposals.css";
 import { T } from "../../app/copy";
 
-// The event's proposals (FLOW-122) on the event hub: each one's stage, salesperson
-// and current version. A proposal opens on its own page (FLOW-419,
+// The event's proposals on the event hub: each one's stage, salesperson
+// and current version. A proposal opens on its own page (
 // /proposals/<id>), where its stage, versions and history are, and time spent
-// there is credited to it (FLOW-167).
+// there is credited to it.
 
 const stamp = formatBusinessDateTime;
 
@@ -38,11 +38,11 @@ export function EventProposalsSection({
   onEventChanged,
 }: {
   event: FlowEvent;
-  // Losing the last open proposal moves the event to Lost (FLOW-122 AC2).
+  // Losing the last open proposal moves the event to Lost.
   onEventChanged: () => void;
 }) {
-  // Proposals follow the event's salesperson (FLOW-395 trigger): a change of
-  // salesperson (FLOW-602) loads the rows again.
+  // Proposals follow the event's salesperson (trigger): a change of
+  // salesperson loads the rows again.
   const list = useResource(["event-proposals", event.id, event.assignedSalespersonId ?? ""], () =>
     proposalsApi.list(event.id),
   );
@@ -51,7 +51,7 @@ export function EventProposalsSection({
   const { can } = usePermissions();
   const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
-  // FLOW-419: a proposal opens its own page.
+  // A proposal opens its own page.
   const open = (id: string) => navigate(proposalPath(id));
   const canWrite = can("proposals.write");
   if (list.error)
@@ -99,7 +99,7 @@ export function EventProposalsSection({
           title={event.title}
           onClose={() => setCreating(false)}
           onSave={async ({ files, ...input }, createdId) => {
-            // FLOW-443: the first version (.docx, PDF or both) may come with it. A
+            // The first version (.docx, PDF or both) may come with it. A
             // retry after a failed upload uploads to the proposal already made.
             const id = createdId ?? (await proposalsApi.create({ eventId: event.id, ...input })).id;
             list.reload();
@@ -153,7 +153,7 @@ function ProposalRow({
 }) {
   const canWrite = usePermissions().can("proposals.write");
   return (
-    // FLOW-369: no Open button; the row (or its title) opens the proposal.
+    // No Open button; the row (or its title) opens the proposal.
     <li className="proposal-row proposal-row--openable" aria-label={proposal.title}
       {...rowOpenProps(onOpen)}>
       <FileText size={18} aria-hidden />
@@ -166,14 +166,14 @@ function ProposalRow({
             : <T id="event-proposals.proposal-row.no-version-yet">No version yet</T>}
         </small>
       </span>
-      {/* FLOW-443: the event's Active proposal. */}
+      {/* the event's Active proposal. */}
       {proposal.active && <ActiveProposalBadge />}
       <StatusPill status={proposal.stage} />
-      {/* FLOW-376 AC3: a generated draft not ready to send, in grey. */}
+      {/* a generated draft not ready to send, in grey. */}
       {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
       {proposal.approvalStatus && <span className="badge neutral">{proposal.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : proposal.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : proposal.approvalStatus}</span>}
       <MakeActiveButton proposal={proposal} onChanged={onActivated} />
-      {/* FLOW-517: a new version from the default proposal template. */}
+      {/* a new version from the default proposal template. */}
       {canWrite && (uploadableProposalStages as readonly string[]).includes(proposal.stage) && (
         <Button variant="ghost" asChild>
           <Link to={`/proposals/${proposal.id}/edit?new=template`} aria-label={`New from template for ${proposal.title}`}>
@@ -181,7 +181,7 @@ function ProposalRow({
           </Link>
         </Button>
       )}
-      {/* FLOW-400: the Admin and the record's salesperson. */}
+      {/* the Admin and the record's salesperson. */}
       <DeleteProposalButton proposal={proposal} onDeleted={onDeleted} />
     </li>
   );

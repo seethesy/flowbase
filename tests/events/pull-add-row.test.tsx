@@ -4,8 +4,8 @@ import { expect, it, vi } from "vitest";
 import { TestAuth } from "../auth-provider";
 import { PullAddRow, PullWarning } from "../../src/features/events/event-preparation";
 
-// FLOW-478: the pull list's type-ahead add row and its warning icon. FLOW-489:
-// the row adds to its card's list; there is no Category.
+// The pull list's type-ahead add row and its warning icon.
+// The row adds to its card's list; there is no Category.
 const inventory = [
   { id: "a0000000-0000-4000-8000-000000000001", name: "Chafing dish", kind: "rental", subtype: "equipment", totalQuantity: 12 },
   { id: "a0000000-0000-4000-8000-000000000002", name: "Gold chafer", kind: "rental", subtype: "decor", totalQuantity: 4 },

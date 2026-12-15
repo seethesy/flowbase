@@ -15,7 +15,7 @@ import { createRecipe } from "../../../worker/records/kitchen/recipes";
 import { createSop } from "../../../worker/records/tasks/sops";
 import { createTask } from "../../../worker/records/tasks/tasks";
 
-// FLOW-827: the record header rule on the other record pages. Beside the
+// The record header rule on the other record pages. Beside the
 // title and its status, at most a main action, Edit and More; More lists the
 // rest with Archive, Deactivate or Delete last in red; a page with nothing for
 // More has no More. Each at 1280×800, then with the page editor open.
@@ -53,22 +53,22 @@ const open = async (page: Page, path: string) => {
   await page.goto(path);
 };
 
-// FLOW-828: the client page has the page-wide Edit before More.
-test("AC1: a client page shows Edit and More, which lists Archive", async ({ page }) => {
+// The client page has the page-wide Edit before More.
+test("a client page shows Edit and More, which lists Archive", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await open(page, `/#/clients/${juniper().id}`);
   await expectHeader(page, { title: juniper().name, ids: ["clients.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-// FLOW-829: the venue, vendor and partner pages have the page-wide Edit too.
-test("AC1: a venue page shows Edit and More, which lists Archive", async ({ page }) => {
+// The venue, vendor and partner pages have the page-wide Edit too.
+test("a venue page shows Edit and More, which lists Archive", async ({ page }) => {
   const id = "d0000000-0000-4000-8000-000000000827";
   await browserDb((db) => db.insert(s.venues).values({ id, name: "Synthetic Glasshouse", address: "100 Garden Way" }));
   await open(page, `/#/venues/${id}`);
   await expectHeader(page, { title: "Synthetic Glasshouse", ids: ["venues.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-test("AC1: vendor and partner pages show Edit and More, which lists Archive", async ({ page }) => {
+test("vendor and partner pages show Edit and More, which lists Archive", async ({ page }) => {
   const vendor = "e0000000-0000-4000-8000-000000000827";
   const partner = "e0000000-0000-4000-8000-000000000828";
   await browserDb((db) => db.insert(s.vendors).values([
@@ -81,23 +81,23 @@ test("AC1: vendor and partner pages show Edit and More, which lists Archive", as
   await expectHeader(page, { title: "Synthetic Lens Studio", ids: ["vendors.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-// FLOW-831: the inventory item and recipe pages have the page-wide Edit
+// The inventory item and recipe pages have the page-wide Edit
 // before More.
-test("AC1: an inventory item page shows Edit and More, which lists Archive", async ({ page }) => {
+test("an inventory item page shows Edit and More, which lists Archive", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await open(page, `/#/inventory/${chairs().id}`);
   await expectHeader(page, { title: chairs().name, ids: ["inventory.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
-test("AC2: a recipe page shows Edit and More, which lists Kitchen card then Archive; Kitchen card opens the card", async ({ page }) => {
+test("a recipe page shows Edit and More, which lists Kitchen card then Archive; Kitchen card opens the card", async ({ page }) => {
   const dish = await browserDb((db) => createRecipe(db, admin, recipeInputSchema.parse({ name: "Synthetic herb chicken", category: "Mains", yield: { servings: 20 } })));
   await open(page, `/#/recipes/${dish.id}`);
   await expectHeader(page, { title: "Synthetic herb chicken", ids: ["recipes.detail.edit", "record-header.more"], items: ["Kitchen card", "Archive"] });
   await expect(header(page).getByRole("link", { name: "Kitchen card" })).toHaveCount(0);
 });
 
-// FLOW-830: the staff member page has the page-wide Edit before More.
-test("AC3: a staff member page shows the status beside the name, Edit and More, which lists Message then Deactivate", async ({ page }) => {
+// The staff member page has the page-wide Edit before More.
+test("a staff member page shows the status beside the name, Edit and More, which lists Message then Deactivate", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await open(page, `/#/staff/${member.id}`);
   await expect(header(page).locator(".record-title-line").getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
@@ -105,9 +105,9 @@ test("AC3: a staff member page shows the status beside the name, Edit and More, 
   await expectHeader(page, { title: member.name, ids: ["staff.detail.edit", "record-header.more"], items: ["Message", "Deactivate"] });
 });
 
-// AC9: More keeps each action's own permission check: someone who doesn't
+// More keeps each action's own permission check: someone who doesn't
 // manage users sees Message on a colleague's page, but no Deactivate.
-databaseTest("AC9: a staff page for someone who doesn't manage users lists only Message", async ({ page }) => {
+databaseTest("a staff page for someone who doesn't manage users lists only Message", async ({ page }) => {
   const viewer = seedUsers.find((user) => user.role === "kitchen_lead")!;
   const member = seedUsers.find((user) => user.role === "staff")!;
   await mockBrowserAuth(page, { userId: viewer.id });
@@ -116,8 +116,8 @@ databaseTest("AC9: a staff page for someone who doesn't manage users lists only 
   expect(await optionTexts(more(page))).toEqual(["Message"]);
 });
 
-// FLOW-832: the task page has the page-wide Edit after Pick up.
-test("AC4: a task page shows the status, Pick up, Edit and More, which lists Delete task", async ({ page }) => {
+// The task page has the page-wide Edit after Pick up.
+test("a task page shows the status, Pick up, Edit and More, which lists Delete task", async ({ page }) => {
   const taskId = await browserDb((db) => createTask(db, null, taskInputSchema.parse({ title: "Synthetic ice delivery", managerIds: [signedInUser.id] })));
   await open(page, `/#/tasks/${taskId}`);
   await expect(header(page).locator(".record-title-line").getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
@@ -125,8 +125,8 @@ test("AC4: a task page shows the status, Pick up, Edit and More, which lists Del
   await expectHeader(page, { title: "Synthetic ice delivery", ids: ["tasks.detail.claim", "tasks.detail.edit", "record-header.more"], items: ["Delete task"] });
 });
 
-// FLOW-832: the page-wide Edit in Save edits' place.
-test("AC5: an order list shows Submit for approval, Edit and More, which lists Print list", async ({ page }) => {
+// The page-wide Edit in Save edits' place.
+test("an order list shows Submit for approval, Edit and More, which lists Print list", async ({ page }) => {
   const listId = await browserDb(async (db) => {
     const [list] = await db.insert(s.orderLists).values({ fromDate: "2026-11-01", toDate: "2026-11-30", status: "draft",
       createdBy: signedInUser.id, updatedBy: signedInUser.id }).returning();
@@ -144,7 +144,7 @@ test("AC5: an order list shows Submit for approval, Edit and More, which lists P
   await expect(page.locator("body[data-printed='yes']")).toBeVisible();
 });
 
-test("AC6: an influencer page shows the star, Edit and More, which lists Email then Archive", async ({ page }) => {
+test("an influencer page shows the star, Edit and More, which lists Email then Archive", async ({ page }) => {
   const id = "a0000000-0000-4000-8000-000000000827";
   await browserDb((db) => db.insert(s.influencers).values({ id, name: "Synthetic Sunny Eats" }));
   await open(page, `/#/marketing/influencers/${id}`);
@@ -152,13 +152,13 @@ test("AC6: an influencer page shows the star, Edit and More, which lists Email t
   await expectHeader(page, { title: "Synthetic Sunny Eats", ids: ["marketing.influencer.edit", "record-header.more"], items: ["Email", "Archive"] });
 });
 
-// FLOW-830: the SOP page's one header button is its page-wide Edit; it has
+// The SOP page's one header button is its page-wide Edit; it has
 // nothing for More.
-test("AC8: an SOP page shows only Edit", async ({ page }) => {
+test("an SOP page shows only Edit", async ({ page }) => {
   const doc = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Wipe every station before close." }] }] };
   const sop = await browserDb((db) => createSop(db, admin, sopInputSchema.parse({ title: "Synthetic closing procedure", category: "Kitchen", content: doc })));
   await open(page, `/#/sops/${sop.id}`);
   await expectHeader(page, { title: "Synthetic closing procedure", ids: ["sops.detail.edit"], items: [] });
 });
 
-// AC7, the kitchen event menu, is checked in kitchen/kitchen-event-menu.spec.ts.
+// The kitchen event menu, is checked in kitchen/kitchen-event-menu.spec.ts.

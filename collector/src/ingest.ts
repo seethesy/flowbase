@@ -2,13 +2,13 @@
 import { createHash } from "node:crypto";
 import type { CollectedLead, CollectorRun } from "../../shared/collector.ts";
 
-// Posts to the Worker's machine ingestion endpoints (FLOW-28) with the collector's
+// Posts to the Worker's machine ingestion endpoints with the collector's
 // service token: POST /api/ingest/leads, one lead per request (the endpoint stores
 // one receipt per record), and POST /api/ingest/collector-runs.
 export type Ingest = {
   // Optional preflight; see httpIngest.
   check?: () => Promise<void>;
-  // FLOW-625: how many of the leads the Worker already had (the same record id
+  // How many of the leads the Worker already had (the same record id
   // again); undefined when the sender can't tell.
   postLeads: (leads: CollectedLead[]) => Promise<void | { duplicates: number }>;
   postRun: (run: CollectorRun) => Promise<void>;

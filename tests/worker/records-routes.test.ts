@@ -61,7 +61,7 @@ it("validates bodies before touching the database", async () => {
   expect((await response.json()).error.message).toBe("Title is required.");
   expect(mock).not.toHaveBeenCalled();
 });
-it("answers 400 for an impossible event date before touching the database (FLOW-191)", async () => {
+it("answers 400 for an impossible event date before touching the database", async () => {
   const { mock, withDb } = mockDb();
   const app = createApp({ withDb, resolveActor: async () => actor("admin") });
   const response = await app.request(
@@ -112,7 +112,7 @@ it("scopes records by role", () => {
     kitchen_staff: ["none", "staffed", false],
     staff: ["none", "staffed", false],
     part_time_staff: ["none", "staffed", false],
-    // FLOW-689: Marketing reads every event.
+    // Marketing reads every event.
     marketing: ["none", "all", false],
   });
 });

@@ -1,4 +1,4 @@
-// Messages (FLOW-802..804): conversations, who is in them, and what was said.
+// Messages: conversations, who is in them, and what was said.
 import { sql } from "drizzle-orm";
 import { index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { conversationKinds } from "../../../shared/messages";
@@ -48,8 +48,8 @@ export const conversationMembers = pgTable(
 ).enableRLS();
 
 // A message. Edits set `edited_at`; a delete sets `deleted_at` and the text is
-// no longer shown (soft delete only, FLOW-802). `pinned_at`: a pinned
-// announcement (FLOW-804).
+// no longer shown (soft delete only). `pinned_at`: a pinned
+// announcement.
 export const chatMessages = pgTable(
   "chat_messages",
   {

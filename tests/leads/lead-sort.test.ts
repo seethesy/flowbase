@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { sortLeads } from "../../src/features/leads/lead-sort";
 import type { Lead } from "../../shared/leads";
 
-// FLOW-636 AC4: the Leads and Sales tables hold every matching lead, so a
+// The Leads and Sales tables hold every matching lead, so a
 // header click sorts them in the browser, the way the API's sort did.
 const lead = (id: string, overrides: Partial<Lead>): Lead => ({
   id, name: "", email: "", phone: "", source: "", status: "inquiry", receivedAt: "2026-10-01T14:00:00.000Z",

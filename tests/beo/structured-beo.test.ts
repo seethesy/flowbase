@@ -25,9 +25,9 @@ import { layoutDocument, layoutText, type Layout, type TextItem } from "../../sr
 import JSZip from "jszip";
 import { nodeFonts, SAMPLE_VALUES } from "../fixtures/proposals/structured-sample";
 
-// FLOW-521: a structured BEO built from a structured proposal version: the
-// build mapping (AC1), the re-sync merge rules (AC2, AC3), the change log rows
-// after approval (AC4) and the exported files' text (AC5). Invented values only.
+// A structured BEO built from a structured proposal version: the
+// build mapping, the re-sync merge rules, the change log rows
+// after approval and the exported files' text. Invented values only.
 
 const BEO_TEMPLATE: PublishedTemplate = {
   id: "5b5b0000-0000-4000-8000-000000000001",
@@ -76,8 +76,8 @@ const input = (document = proposalDoc(), version = { id: ids.v1, number: 1 }, gu
   components: "food, drinks, staffing, rentals",
 });
 
-describe("FLOW-521 building a structured BEO", () => {
-  it("fills Menu, Drinks, Staff and Setup with the proposal's items and guests from the event (AC1)", () => {
+describe("building a structured BEO", () => {
+  it("fills Menu, Drinks, Staff and Setup with the proposal's items and guests from the event", () => {
     const beo = buildBeoDocument(input());
     expect(beo.documentType).toBe("beo");
     expect(beo.templateVersionId).toBe(BEO_TEMPLATE.id);
@@ -95,7 +95,7 @@ describe("FLOW-521 building a structured BEO", () => {
     });
   });
 
-  it("carries no price (FLOW-143 AC2)", () => {
+  it("carries no price", () => {
     const beo = buildBeoDocument(input());
     expect(beo.catering.perGuestCents).toBeNull();
     expect([
@@ -108,19 +108,19 @@ describe("FLOW-521 building a structured BEO", () => {
   });
 });
 
-describe("FLOW-521 re-sync from a newer proposal version", () => {
+describe("re-sync from a newer proposal version", () => {
   const v2Doc = proposalDoc({
     values: { ...SAMPLE_VALUES, guestCount: "55" },
     catering: { ...proposalDoc().catering, menuItems: [...proposalDoc().catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }] },
   });
 
-  it("names what changed: guests and menu (AC3)", () => {
+  it("names what changed: guests and menu", () => {
     const changes = proposalChanges(proposalDoc(), v2Doc);
     expect(changes.map((one) => one.key)).toEqual(["guests", "menu"]);
     expect(changes[0]).toMatchObject({ from: "45", to: "55" });
   });
 
-  it("updates guests and the menu, keeping the timeline and custom sections (AC3)", () => {
+  it("updates guests and the menu, keeping the timeline and custom sections", () => {
     const built = buildBeoDocument(input());
     const edited: StructuredDocument = {
       ...built,
@@ -136,7 +136,7 @@ describe("FLOW-521 re-sync from a newer proposal version", () => {
     expect(next.customSections.map((one) => one.title)).toEqual(["Synthetic parking note"]);
   });
 
-  it("keeps an overridden Drinks section and its edited line (AC2)", () => {
+  it("keeps an overridden Drinks section and its edited line", () => {
     const built = buildBeoDocument(input());
     const overridden: StructuredDocument = {
       ...built,
@@ -152,9 +152,9 @@ describe("FLOW-521 re-sync from a newer proposal version", () => {
   });
 });
 
-// FLOW-840: every Menu, Drinks, Staff and Setup line can carry a note, kept
+// Every Menu, Drinks, Staff and Setup line can carry a note, kept
 // by the line's key in the BEO's own parts.
-describe("FLOW-840 line notes", () => {
+describe("BEO line notes", () => {
   const withNotes = (doc: StructuredDocument, lineNotes: Record<string, string>, overridden: BeoParts["overridden"] = []): StructuredDocument =>
     ({ ...doc, beo: { ...doc.beo!, lineNotes, overridden } });
   const v2 = (menuItems: StructuredDocument["catering"]["menuItems"]) => input(proposalDoc({ catering: { ...proposalDoc().catering, menuItems } }), { id: ids.v2, number: 2 });
@@ -172,7 +172,7 @@ describe("FLOW-840 line notes", () => {
       .toEqual(["drink:p:bar:x", "drink:p:bar:x~1", "drink:p:#2", "drink:p:menu:r"]);
   });
 
-  it("opens a BEO saved before line notes with its group notes intact and no line notes (AC8)", () => {
+  it("opens a BEO saved before line notes with its group notes intact and no line notes", () => {
     const built = buildBeoDocument(input());
     // Saved before line notes: the parts have no lineNotes at all.
     const oldParts: Record<string, unknown> = { ...built.beo!, kitchenNotes: { Appetizers: "Pass on trays" } };
@@ -182,7 +182,7 @@ describe("FLOW-840 line notes", () => {
     expect(parsed.beo?.lineNotes).toEqual({});
   });
 
-  it("keeps the notes of lines still there after a re-sync that adds a dish (AC4), and a note on an overridden line", () => {
+  it("keeps the notes of lines still there after a re-sync that adds a dish, and a note on an overridden line", () => {
     const built = withNotes(buildBeoDocument(input()), {
       [beoLineKey.menu({ id: "m0" })]: "Plate on slate",
       [beoLineKey.staff({ id: "s1" })]: "Black aprons",
@@ -194,7 +194,7 @@ describe("FLOW-840 line notes", () => {
     expect(droppedLineNotes(built, next)).toEqual([]);
   });
 
-  it("drops the note of a dish the proposal no longer has, and names it for the review (AC5)", () => {
+  it("drops the note of a dish the proposal no longer has, and names it for the review", () => {
     const built = withNotes(buildBeoDocument(input()), { "menu:m0": "Plate on slate", "menu:m1": "Garnish last" });
     const next = resyncBeoDocument(built, v2(proposalDoc().catering.menuItems.filter((item) => item.id !== "m1")));
     expect(next.beo?.lineNotes).toEqual({ "menu:m0": "Plate on slate" });
@@ -208,7 +208,7 @@ describe("FLOW-840 line notes", () => {
     expect(next.beo?.lineNotes).toEqual({ "menu:m1": "Garnish last" });
   });
 
-  it("moves a note with its dish in an overridden Menu, and removes it with the dish (AC6)", () => {
+  it("moves a note with its dish in an overridden Menu, and removes it with the dish", () => {
     const built = withNotes(buildBeoDocument(input()), { "menu:m1": "Garnish last" }, ["menu"]);
     const items = built.catering.menuItems;
     const moved: StructuredDocument = { ...built, catering: { ...built.catering, menuItems: [items[1], items[0], ...items.slice(2)] } };
@@ -219,7 +219,7 @@ describe("FLOW-840 line notes", () => {
     expect(removed.beo?.lineNotes).toEqual({});
   });
 
-  it("never prints a line note on the proposal (AC9)", () => {
+  it("never prints a line note on the proposal", () => {
     const built = withNotes(buildBeoDocument(input()), { "menu:m0": "Synthetic plating note", "staff:s1": "Synthetic apron note" });
     const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
     const model = buildProposalModel({
@@ -232,9 +232,9 @@ describe("FLOW-840 line notes", () => {
   });
 });
 
-// FLOW-841: a line that is a recipe with a BEO note starts with a copy of it
+// A line that is a recipe with a BEO note starts with a copy of it
 // when it first arrives on the BEO; afterwards the note is the BEO's.
-describe("FLOW-841 starting notes and printing", () => {
+describe("Line notes from recipes, and printing", () => {
   const recipe = { rib: "5c5c0000-0000-4000-8000-0000000000b1", tart: "5c5c0000-0000-4000-8000-0000000000b2", lemonade: "5c5c0000-0000-4000-8000-0000000000b3", salad: "5c5c0000-0000-4000-8000-0000000000b4" };
   const barCola = "5c5c0000-0000-4000-8000-0000000000c1";
   const recipeNotes = { [recipe.rib]: "Plate the jus last\nWarm plates", [recipe.tart]: "", [recipe.lemonade]: "Mint sprig", [recipe.salad]: "Dress at the pass" };
@@ -247,7 +247,7 @@ describe("FLOW-841 starting notes and printing", () => {
   };
   const noted = (document = doc(), version = { id: ids.v1, number: 1 }): BeoBuildInput => ({ ...input(document, version), drinks: [softDrinks], recipeNotes });
 
-  it("starts a new BEO's dishes and recipe-book drinks with their recipe's BEO note, nothing else (AC2)", () => {
+  it("starts a new BEO's dishes and recipe-book drinks with their recipe's BEO note, nothing else", () => {
     const built = buildBeoDocument(noted());
     expect(built.beo?.lineNotes).toEqual({
       "menu:m0": "Plate the jus last\nWarm plates",
@@ -255,7 +255,7 @@ describe("FLOW-841 starting notes and printing", () => {
     });
   });
 
-  it("gives a dish arriving in a re-sync its recipe's note, and a cleared note stays cleared (AC4)", () => {
+  it("gives a dish arriving in a re-sync its recipe's note, and a cleared note stays cleared", () => {
     const built = buildBeoDocument(noted());
     // The planner edits the rib's note and clears the lemonade's.
     const edited: StructuredDocument = { ...built, beo: { ...built.beo!, lineNotes: { "menu:m0": "Sauce on the side" } } };
@@ -263,7 +263,7 @@ describe("FLOW-841 starting notes and printing", () => {
     expect(next.beo?.lineNotes).toEqual({ "menu:m0": "Sauce on the side", "menu:m2": "Dress at the pass" });
   });
 
-  it("leaves the recipe's note alone when the BEO's copy changes (AC3)", () => {
+  it("leaves the recipe's note alone when the BEO's copy changes", () => {
     const notes = { ...recipeNotes };
     const built = buildBeoDocument({ ...noted(), recipeNotes: notes });
     built.beo!.lineNotes["menu:m0"] = "Changed on the BEO";
@@ -280,7 +280,7 @@ describe("FLOW-841 starting notes and printing", () => {
     return { ...built, beo: { ...built.beo!, lineNotes } };
   };
 
-  it("prints a line's note in italics right under it, its line breaks kept; a line with none prints as before (AC5)", () => {
+  it("prints a line's note in italics right under it, its line breaks kept; a line with none prints as before", () => {
     const model = printed(withLineNotes({ "menu:m0": "Plate the jus last\nWarm plates", [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig" }));
     const rib = paragraphWith(model, "Synthetic short rib")!;
     expect(rib.list).toEqual({ type: "bullet", level: 0 });
@@ -308,7 +308,7 @@ describe("FLOW-841 starting notes and printing", () => {
     expect(plainText(cells.find((blocks) => plainText(blocks).startsWith("Synthetic rental 1"))!)).toContain("Ivory only");
   });
 
-  it("lines the note up with its line's text in the PDF, and Word has it in italics (AC5)", async () => {
+  it("lines the note up with its line's text in the PDF, and Word has it in italics", async () => {
     const model = printed(withLineNotes({ "menu:m0": "Plate the jus last" }));
     const { layout } = await prepare(model, nodeFonts);
     const items = layout.pages.flatMap((page) => page.items.filter((item): item is TextItem => item.kind === "text"));
@@ -322,7 +322,7 @@ describe("FLOW-841 starting notes and printing", () => {
     expect(xml).toMatch(/<w:i\/>(?:(?!<\/w:r>).)*Plate the jus last/s);
   });
 
-  it("never prints a recipe's note on the proposal (AC8)", () => {
+  it("never prints a recipe's note on the proposal", () => {
     const built = buildBeoDocument(noted());
     const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
     const model = buildProposalModel({
@@ -334,10 +334,10 @@ describe("FLOW-841 starting notes and printing", () => {
   });
 });
 
-// FLOW-842: the printed BEO keeps a drink package's name and its drinks on
+// The printed BEO keeps a drink package's name and its drinks on
 // one page when they fit on one, a menu group's heading with its first dish
 // and a line with its note, in the preview/PDF layout and in Word.
-describe("FLOW-842 printed BEO keeps lines together", () => {
+describe("A printed BEO keeps lines together", () => {
   const pack = (number: number, count: number): StructuredDocument["drinks"][number] => ({
     ...drinks[0], id: `drinks-p${number}`, name: `Synthetic package ${number}`,
     lines: Array.from({ length: count }, (_, at) => `Synthetic package ${number} drink ${at + 1}`), lineRefs: Array.from({ length: count }, (_, at) => `custom:${at}`),
@@ -371,7 +371,7 @@ describe("FLOW-842 printed BEO keeps lines together", () => {
     layout.pages.findIndex((page) => page.items.some((item) => item.kind === "text" && item.text === text));
   const variants = Array.from({ length: 36 }, (_, at) => at * 2);
 
-  it("never prints a drink alone at the top of a page: a package that fits on a page moves to the next one whole (AC4)", async () => {
+  it("never prints a drink alone at the top of a page: a package that fits on a page moves to the next one whole", async () => {
     let moved = 0;
     for (const extra of variants) {
       const layout = await layoutOf(model(extra));
@@ -386,7 +386,7 @@ describe("FLOW-842 printed BEO keeps lines together", () => {
     expect(moved).toBeGreaterThan(0);
   }, 30_000);
 
-  it("keeps a line and its note on one page, and a group's heading with its first dish (AC5)", async () => {
+  it("keeps a line and its note on one page, and a group's heading with its first dish", async () => {
     for (const extra of variants) {
       const layout = await layoutOf(model(extra));
       for (const [line, note] of [
@@ -431,8 +431,8 @@ describe("FLOW-842 printed BEO keeps lines together", () => {
   });
 });
 
-describe("FLOW-521 changes since approval", () => {
-  it("lists a timeline edit as a Timeline change (AC4)", () => {
+describe("changes since approval", () => {
+  it("lists a timeline edit as a Timeline change", () => {
     const before = buildBeoDocument(input());
     const after: StructuredDocument = { ...before, beo: { ...before.beo!, timeline: [{ id: "row1", time: "7:30pm", what: "Doors open", who: "" }] } };
     const changes = beoSectionChanges(before, after);
@@ -443,7 +443,7 @@ describe("FLOW-521 changes since approval", () => {
   });
 });
 
-describe("FLOW-521 BEO output", () => {
+describe("BEO output", () => {
   const beo = (): StructuredDocument => {
     const built = buildBeoDocument(input());
     return {
@@ -479,7 +479,7 @@ describe("FLOW-521 BEO output", () => {
     expect(text).not.toContain("STAFF · CHANGED SINCE APPROVAL");
   });
 
-  it("exports PDF and Word files whose text has every section's content (AC5)", async () => {
+  it("exports PDF and Word files whose text has every section's content", async () => {
     const model = buildProposalModel(renderInput());
     const { bytes } = await renderPdf(model, nodeFonts);
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
@@ -494,10 +494,10 @@ describe("FLOW-521 BEO output", () => {
   });
 });
 
-// FLOW-683: a BEO's page header (locked text marked to print at the top of
+// A BEO's page header (locked text marked to print at the top of
 // the page) prints on page 1 only, in the preview/PDF pages and in Word; a
 // proposal's still repeats on every page.
-describe("FLOW-683 BEO header on the first page only", () => {
+describe("BEO header on the first page only", () => {
   const headerBlock = {
     id: "page-header", kind: "locked", name: "Header", repeat: true,
     content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Synthetic header line" }] }] },
@@ -522,7 +522,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     return { document: await read("word/document.xml"), rels: await read("word/_rels/document.xml.rels"), headers };
   };
 
-  it("puts the header on page 1 only of a 3-page BEO, and pages 2+ start higher (AC1)", async () => {
+  it("puts the header on page 1 only of a 3-page BEO, and pages 2+ start higher", async () => {
     const model = buildProposalModel(beoInput());
     expect(model.headerFirstPageOnly).toBe(true);
     expect(model.header.map((one) => plainText([one]))).toEqual(["Synthetic header line"]);
@@ -536,7 +536,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     expect(topOf(1)).toBeLessThan(topOf(0));
   });
 
-  it("has the header on page 1 only in the saved PDF (AC1)", async () => {
+  it("has the header on page 1 only in the saved PDF", async () => {
     const { bytes } = await renderPdf(buildProposalModel(beoInput()), nodeFonts);
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     expect(pdf.numPages).toBeGreaterThanOrEqual(3);
@@ -547,7 +547,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     for (const text of texts.slice(1)) expect(text.replace(/\s+/g, "")).not.toContain("Syntheticheaderline");
   });
 
-  it("writes the header as Word's first-page header (titlePage) (AC1)", async () => {
+  it("writes the header as Word's first-page header (titlePage)", async () => {
     const { document, rels, headers } = await wordXml(buildProposalModel(beoInput()));
     expect(document).toContain("<w:titlePg");
     const firstRef = /<w:headerReference w:type="first" r:id="(rId\d+)"/.exec(document)?.[1];
@@ -559,7 +559,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     expect(xmlOf(defaultRef)).not.toContain("Synthetic header line");
   });
 
-  it("keeps a proposal's header on every page (AC3)", async () => {
+  it("keeps a proposal's header on every page", async () => {
     const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
     const model = buildProposalModel({ ...beoInput(), template: proposal, document: { ...buildBeoDocument(input()), documentType: "proposal", beo: null } });
     expect(model.headerFirstPageOnly).toBeUndefined();
@@ -570,7 +570,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
   });
 });
 
-describe("FLOW-615 the BEO's timeline is the event's", () => {
+describe("the BEO's timeline is the event's", () => {
   const entry = (id: string, startTime: string, activity: string, notes = "", who: { type: "role"; label: string } | null = null) => ({ id, startTime, activity, notes, who });
   it("lists the event's entries in order: time, what happens, who with notes; another day carries its date", () => {
     expect(beoTimelineRows([

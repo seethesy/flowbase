@@ -1,4 +1,4 @@
-/* FLOW-487: the Drinks card. */
+/* The Drinks card. */
 .drinks-package { margin: 0 0 12px; }
 .drinks-package > summary { display: flex; align-items: center; gap: 6px; cursor: pointer; flex-wrap: wrap; }
 .drinks-package > summary > button { margin-left: auto; }

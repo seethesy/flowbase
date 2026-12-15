@@ -24,10 +24,10 @@ import {
   vendorHistory,
 } from "../../records/inventory/vendors";
 
-// Vendor and distributor directory (FLOW-84), mounted at /api/vendors. Every
+// Vendor and distributor directory, mounted at /api/vendors. Every
 // signed-in user with vendors.read sees it; vendors.write edits it, and
-// marketing.write the partner types (FLOW-791). There is
-// no route or field for a portal password (AC1).
+// marketing.write the partner types. There is
+// no route or field for a portal password.
 export function vendorRoutes(options: {
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
@@ -64,7 +64,7 @@ export function vendorRoutes(options: {
       return getItemsByIds(db, actor, vendor.items.map((item) => item.id));
     })));
   historyRoute(routes, record, { path: "/:id", what: "Vendor", guard: requirePermission("vendors.read"), read: vendorHistory });
-  // FLOW-791: marketing.write may add and edit the partner types only
+  // marketing.write may add and edit the partner types only
   // (requireVendorWrite in the record module checks the type).
   routes.post("/", requireAnyPermission("vendors.write", "marketing.write"), async (c) => {
     const input = await parseBody(c, vendorInputSchema);

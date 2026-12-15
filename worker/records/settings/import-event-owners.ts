@@ -15,8 +15,8 @@ import { auditLead, leadSnapshot } from "../leads/lead-audit";
 import { salespersonIdsOf, salespersonUsers, writeEventSalespeople } from "../sales/salespeople";
 import { defineImportModule } from "./imports";
 
-// The Event owners importer (FLOW-686), in Settings › Imports. Sets only the
-// Owner (the salespeople list, FLOW-793, with `events.assigned_salesperson_id`
+// The Event owners importer, in Settings › Imports. Sets only the
+// Owner (the salespeople list, with `events.assigned_salesperson_id`
 // as its first entry) of existing Events records from an events export,
 // matched by name and date; it never creates an event and changes nothing
 // else, whatever the event's status, contract or BEO. The file's owner replaces
@@ -36,7 +36,7 @@ async function matchingEvents(db: DbLike, row: EventOwnerImportRow) {
   return found.filter((event) => event.title.trim() === row.title && utcToBusinessTime(event.startsAt).date === row.date);
 }
 
-// People who can own events: the Salesperson picker's people (FLOW-688).
+// People who can own events: the Salesperson picker's people.
 const owners = (db: DbLike): Promise<Person[]> =>
   db.select({ id: users.id, name: users.name }).from(users)
     .where(salespersonUsers())
@@ -72,7 +72,7 @@ async function currentOwnerName(db: DbLike, id: string | null) {
 export const eventOwnersImporter = defineImportModule<EventOwnerImportRow>({
   key: "event-owners",
   label: "Event owners",
-  // Settings › Imports is Admin only (FLOW-290).
+  // Settings › Imports is Admin only.
   permission: "imports.run",
   fields: eventOwnerImportFields,
   parse: parseEventOwnerRow,
@@ -107,7 +107,7 @@ export const eventOwnersImporter = defineImportModule<EventOwnerImportRow>({
   wouldChange: async (db, _actor, eventId, row) => {
     const owner = ownerOf(row, (await resolveNames(db, row.names)).matched);
     if (!owner) return true;
-    // FLOW-793: a list of several people changes to the one owner too.
+    // A list of several people changes to the one owner too.
     return (await salespersonIdsOf(db, eventId)).join(",") !== owner.id;
   },
   // Only the owner, recorded and notified as a reassignment is (bulkAssignLeads).

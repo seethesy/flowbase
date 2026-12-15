@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 
-// FLOW-626 AC2/AC4: migration 0136 copies a saved Settings › Records layout to
+// Migration 0136 copies a saved Settings › Records layout to
 // the Lists, Events, Inventory and Imports tabs. Its statements run against a
 // scratch schema holding the two tables it touches (synthetic rows only), so
 // the real, already-migrated tables are untouched.
@@ -32,7 +32,7 @@ const records = {
   fieldBoxes: { "ratio-defaults": { grid: { rows: [] }, boxes: [] } },
 };
 
-describe("Settings › Records split migration (FLOW-626)", () => {
+describe("Settings › Records split migration", () => {
   it("gives each tab only its cards with their saved place, moves custom notes to Lists and drops Records", async () => {
     const result = await client.begin(async (tx) => {
       await tx.unsafe("create schema flow626_migration");

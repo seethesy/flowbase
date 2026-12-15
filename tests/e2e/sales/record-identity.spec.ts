@@ -5,7 +5,7 @@ import { seedRecords } from "../database";
 import type { Client } from "../../../shared/core-records";
 import { editRecord, recordHeader } from "../record-page";
 
-// FLOW-197: a draft, a late response or a finished save for one record must never
+// A draft, a late response or a finished save for one record must never
 // land on another. Runs on the real stack with both clients seeded; responses are
 // held and released by hand to force the races.
 const alpha = juniper();
@@ -46,7 +46,7 @@ const saveChanges = (page: Page) => recordHeader(page, "clients.detail").getByRo
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 });
 
-test("a delayed record never offers the previous record's data to edit (AC1)", async ({
+test("a delayed record never offers the previous record's data to edit", async ({
   page,
 }) => {
   await seedRecords({ clients: [alpha, beta] });
@@ -72,7 +72,7 @@ test("a delayed record never offers the previous record's data to edit (AC1)", a
   expect(puts[0].body.name).toBe(beta.name);
 });
 
-test("navigating away closes an open draft without saving it (AC2)", async ({
+test("navigating away closes an open draft without saving it", async ({
   page,
 }) => {
   await seedRecords({ clients: [alpha, beta] });
@@ -91,7 +91,7 @@ test("navigating away closes an open draft without saving it (AC2)", async ({
   expect(puts).toEqual([]);
 });
 
-test("a save that finishes after navigating away doesn't replace the record on screen (AC2)", async ({
+test("a save that finishes after navigating away doesn't replace the record on screen", async ({
   page,
 }) => {
   await seedRecords({ clients: [alpha, beta] });
@@ -117,7 +117,7 @@ test("a save that finishes after navigating away doesn't replace the record on s
   await expect(heading(page, "Juniper Events")).toBeVisible();
 });
 
-test("an older response arriving last doesn't win, and back/forward keep the right record (AC3)", async ({
+test("an older response arriving last doesn't win, and back/forward keep the right record", async ({
   page,
 }) => {
   await seedRecords({ clients: [alpha, beta] });

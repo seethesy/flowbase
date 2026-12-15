@@ -9,7 +9,7 @@ import { leadsFinancialsApi } from "../../services/leads-financials";
 import { formatCents, scheduleKindLabels } from "../../../shared/payments";
 import { formatBusinessDate } from "../../../shared/time";
 
-// FLOW-733: an empty list says where its rows come from.
+// An empty list says where its rows come from.
 const fromProposals = <EmptyState title={<T id="leads.financials.empty">Signed proposals appear here</T>}
   description={null} action={<Link to="/proposals"><T id="leads.financials.empty-link">Go to Proposals</T></Link>} />;
 

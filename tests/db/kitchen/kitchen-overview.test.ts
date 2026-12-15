@@ -13,7 +13,7 @@ import { defaultMatrix, type Matrix } from "../../../shared/role-permissions";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Kitchen › Overview (FLOW-293, FLOW-404, FLOW-621) through the real API and
+// Kitchen › Overview through the real API and
 // database: which events show and their order, an event's kitchen menu page,
 // Display, and a line's Who, Progress and Notes.
 const url = process.env.DATABASE_URL;
@@ -69,7 +69,7 @@ beforeEach(async () => {
       role: roles[who],
       mobile: "2025550100",
       status: who === "gone" ? ("deactivated" as const) : ("active" as const),
-      // Who offers kitchen roles only (FLOW-404): a Kitchen position isn't enough.
+      // Who offers kitchen roles only: a Kitchen position isn't enough.
       positions: who === "chef" ? ["Kitchen prep"] : who === "server" ? ["Server"] : [],
     })),
   );
@@ -109,8 +109,8 @@ const assigneesOf = async (lineId: string) =>
   (await db.select({ userId: schema.kitchenMenuLineAssignees.userId }).from(schema.kitchenMenuLineAssignees)
     .where(eq(schema.kitchenMenuLineAssignees.lineId, lineId))).map((row) => row.userId);
 
-describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
-  it("FLOW-621 AC1: lists each qualifying event of the next 14 days once, in order, with its sales manager", async () => {
+describe("Kitchen › Overview", () => {
+  it("lists each qualifying event of the next 14 days once, in order, with its sales manager", async () => {
     const rib = await dish("Short rib", ["Milk"]);
     const late = await eventWithMenu("Late supper", 2, { start: "20:00" });
     const early = await eventWithMenu("Brunch", 2, { start: "10:00", leaves: "09:15" });
@@ -136,7 +136,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
       // Food leaves the kitchen at 9:15; without that time, the event start.
       foodReadyTime: "09:15",
       salesManager: null,
-      // FLOW-793: every salesperson, for the page's person bubbles.
+      // Every salesperson, for the page's person bubbles.
       salespeople: [],
     });
     expect(overview.rows[2].foodReadyTime).toBe("20:00");
@@ -144,7 +144,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     expect(overview.rows[4].salespeople).toEqual([{ id: people.server, name: "Server" }]);
   });
 
-  it("FLOW-621 AC2, AC3, AC6: the kitchen menu page has the tiles, event notes, dishes and non-alcoholic drinks", async () => {
+  it("the kitchen menu page has the tiles, event notes, dishes and non-alcoholic drinks", async () => {
     const rib = await dish("Short rib", ["Milk"]);
     const { event, menu } = await eventWithMenu("Gala", 4, { leaves: "16:30" });
     await db.update(schema.events).set({
@@ -164,7 +164,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
       foodReadyTime: "16:30",
       servings: 55,
       salesManager: "Server",
-      // FLOW-678: the event's notes block, where the allergies now live.
+      // The event's notes block, where the allergies now live.
       eventNotes: paragraphsDoc("Severe nut allergy: pack items separately"),
       drinks: [],
     });
@@ -173,13 +173,13 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
       allergens: ["Milk"], dietaryTags: [], notes: "Sauce on the side", beoNote: "",
     }]);
 
-    // AC3: none entered.
+    // None entered.
     const other = await eventWithMenu("Picnic", 5);
     expect((await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${other.event.id}`)).eventNotes).toBeNull();
     await admin("GET", "/api/kitchen/events/00000000-0000-4000-8000-000000000000", undefined, 404);
   });
 
-  // FLOW-841: the notes of the event's BEO on the kitchen sheet; with no BEO
+  // The notes of the event's BEO on the kitchen sheet; with no BEO
   // made in the BEO editor, each recipe's BEO note.
   const notedDishes = async () => {
     const rib = (await db.insert(schema.recipes).values({ name: "Short rib", category: "Mains", beoNote: "Sear hard" }).returning())[0];
@@ -208,14 +208,14 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     },
   });
 
-  it("FLOW-841 AC6: with no BEO made in the BEO editor, the sheet shows each recipe's BEO note", async () => {
+  it("with no BEO made in the BEO editor, the sheet shows each recipe's BEO note", async () => {
     const { event } = await notedDishes();
     const page = await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`);
     expect(page.dishes.map((dish) => [dish.name, dish.beoNote])).toEqual([["Short rib", "Sear hard"], ["Pear tart", "Dust with sugar"]]);
     expect(page.kitchenNotes).toEqual([]);
   });
 
-  it("FLOW-841 AC6: with a BEO, the sheet shows its line notes and each group's kitchen note in menu order", async () => {
+  it("with a BEO, the sheet shows its line notes and each group's kitchen note in menu order", async () => {
     const { rib, tart, event } = await notedDishes();
     await db.insert(schema.beos).values({ eventId: event.id, document: beoDocument(rib.id, tart.id) });
     const page = await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`);
@@ -229,7 +229,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     expect((await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`)).dishes[0].beoNote).toBe("Sear hard");
   });
 
-  it("FLOW-841 AC9: a role that reads the kitchen menu but not BEOs sees the notes on the sheet and nothing else of the BEO", async () => {
+  it("a role that reads the kitchen menu but not BEOs sees the notes on the sheet and nothing else of the BEO", async () => {
     const { rib, tart, event } = await notedDishes();
     await db.insert(schema.beos).values({ eventId: event.id, document: beoDocument(rib.id, tart.id) });
     const matrix: Matrix = { ...defaultMatrix, kitchen_staff: { ...defaultMatrix.kitchen_staff, events: "read", beos: "none" } };
@@ -247,7 +247,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     }
   });
 
-  it("FLOW-621: Display saves on a kitchen line without marking a generated line edited, and only the listed values", async () => {
+  it("Display saves on a kitchen line without marking a generated line edited, and only the listed values", async () => {
     const rib = await dish("Short rib");
     const { event, menu } = await eventWithMenu("Gala", 4);
     const [line] = await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains", sourceKey: "line:1" }).returning();
@@ -260,7 +260,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     expect((await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`)).dishes[0].display).toBe("");
   });
 
-  it("FLOW-720 AC2: Undo puts a removed dish back on the menu, once", async () => {
+  it("Undo puts a removed dish back on the menu, once", async () => {
     const rib = await dish("Short rib");
     const { event, menu } = await eventWithMenu("Gala", 4);
     const [line] = await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains" }).returning();
@@ -275,7 +275,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     await admin("POST", `/api/events/${other.event.id}/kitchen-menu/lines/${line.id}/restore`, {}, 404);
   });
 
-  it("FLOW-404 AC2: saves several kitchen staff in Who, and keeps them", async () => {
+  it("saves several kitchen staff in Who, and keeps them", async () => {
     const rib = await dish("Short rib");
     const { menu } = await eventWithMenu("Gala", 4);
     const [line] = await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains" }).returning();
@@ -305,7 +305,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     expect(audit).toHaveLength(3);
   });
 
-  it("FLOW-404 AC3: Progress takes the three choices and Notes saves", async () => {
+  it("Progress takes the three choices and Notes saves", async () => {
     const rib = await dish("Short rib");
     const { menu } = await eventWithMenu("Gala", 4);
     const [line] = await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains" }).returning();
@@ -319,7 +319,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     await expect(db.update(schema.kitchenMenuLines).set({ progress: "started" as never }).where(eq(schema.kitchenMenuLines.id, line.id))).rejects.toThrow();
   });
 
-  it("FLOW-404 AC5: refuses writes to people who can't edit the kitchen menu", async () => {
+  it("refuses writes to people who can't edit the kitchen menu", async () => {
     const rib = await dish("Short rib");
     const { menu } = await eventWithMenu("Gala", 4);
     const [line] = await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains" }).returning();
@@ -328,7 +328,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     await as("server")("PATCH", `/api/kitchen/lines/${line.id}`, { notes: "x" }, 403);
   });
 
-  it("FLOW-404 AC4: migration 0104 moved In charge into Who", async () => {
+  it("migration 0104 moved In charge into Who", async () => {
     const rib = await dish("Short rib");
     const { menu } = await eventWithMenu("Gala", 4);
     const [line] = await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains", inChargeStaffId: people.cook }).returning();
@@ -341,7 +341,7 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
   });
 });
 
-describe("FLOW-729: Kitchen › Menus' Event menus", () => {
+describe("Kitchen › Menus' Event menus", () => {
   it("lists each upcoming event whose kitchen menu has a dish, by date, with its dish count", async () => {
     const rib = await dish("Short rib");
     const soup = await dish("Squash soup");

@@ -8,11 +8,11 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { ApiRequestError, clientsApi } from "../../services/core";
 import "./quick-client.css";
 
-// "Create client" on the event form and the event page (FLOW-370): a name,
+// "Create client" on the event form and the event page: a name,
 // Person or Organization, and an email and phone for its Primary POC. The new
 // client is chosen for the event. A possible duplicate asks once before adding.
-// FLOW-693: `link` shows the opener as a small "+ New client" link (the New
-// event form). FLOW-844: elsewhere it is a one-line "+ New client" outline
+// `link` shows the opener as a small "+ New client" link (the New
+// event form). Elsewhere it is a one-line "+ New client" outline
 // button as tall as the client picker beside it (see quick-client.css).
 export function QuickClient({ onCreated, link = false }: { onCreated: (client: Client) => void; link?: boolean }) {
   const namePlaceholder = useCopy("events.quick-client.name.placeholder", "Client name");

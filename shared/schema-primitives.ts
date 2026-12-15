@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Zod primitives every schema shares (FLOW-191), so a rule means the same thing on
+// Zod primitives every schema shares, so a rule means the same thing on
 // every record and route. Messages are the ones the forms already show.
 export const id = z.string().uuid();
 export const text = (max: number) => z.string().trim().max(max);
@@ -20,7 +20,7 @@ export const email = text(254).refine(
   "Enter a valid email address.",
 );
 
-// Version-checked saves (FLOW-186): a PUT carries the updatedAt the user loaded,
+// Version-checked saves: a PUT carries the updatedAt the user loaded,
 // and the server applies it only if the record still has that version; otherwise
 // it answers 409 STALE and changes nothing.
 export const versionSchema = z.object({ updatedAt: timestamp });

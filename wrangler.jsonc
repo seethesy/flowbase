@@ -4,33 +4,32 @@
   "name": "flowbase",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-19",
-  // FLOW-641: invocation logs include the full URL (and Thumbtack path token).
+  // Invocation logs include the full URL (and Thumbtack path token).
   // Retain application logs, whose intake paths are masked in worker/app.ts.
   "observability": { "enabled": true, "head_sampling_rate": 1, "logs": { "invocation_logs": false } },
   "compatibility_flags": ["nodejs_compat"],
-  // FLOW-670: Smart Placement runs the Worker near the database (each save makes
+  // Smart Placement runs the Worker near the database (each save makes
   // several round trips to it) instead of near the person. Every environment
   // inherits it. With run_worker_first, page and asset requests go to the placed
   // Worker too; hashed assets are cached by the browser after the first load.
   "placement": { "mode": "smart" },
-  // The one Cron Trigger (FLOW-27): each run processes a small batch of due jobs.
+  // The one Cron Trigger: each run processes a small batch of due jobs.
   "triggers": { "crons": ["*/5 * * * *"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
     // The Worker sets security headers on every response, including hashed files; pages on
-    // the old hosts can redirect to the app's address (FLOW-638, worker/canonical-host.ts).
+    // the old hosts can redirect to the app's address (worker/canonical-host.ts).
     "run_worker_first": true,
   },
   // No top-level Hyperdrive binding: plain `wrangler dev` and CI run without a
   // database and report "not_configured". Bindings are per environment.
   "env": {
     // Dev database. Use: npx wrangler dev --remote --env dev (see README, Database).
-    // FLOW-797: also the dev site, its own Worker `flowbase-dev` at
+    // Also the dev site, its own Worker `flowbase-dev` at
     // dev.acecrm.cloud, deployed by CI after every green full run on main, with
-    // dev-only secrets (FLOW-799). Never a version of the production Worker
-    // (FLOW-176).
+    // dev-only secrets. Never a version of the production Worker
     "dev": {
       "name": "flowbase-dev",
       "routes": [{ "pattern": "dev.acecrm.cloud", "custom_domain": true }],
@@ -38,10 +37,10 @@
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "925a83ae72554fdd8e25e630cc7060d8" },
       ],
-      // File storage (FLOW-499, FLOW-505): Supabase Storage in flowbase-dev once
+      // File storage: Supabase Storage in flowbase-dev once
       // the SUPABASE_S3_ACCESS_KEY_ID and SUPABASE_S3_SECRET_ACCESS_KEY dev
-      // secrets are set (FLOW-498); without them the attachment routes answer 503.
-      // DEV_SITE shows the "Dev site, test data only" bar (FLOW-797). APP_URL is
+      // secrets are set; without them the attachment routes answer 503.
+      // DEV_SITE shows the "Dev site, test data only" bar. APP_URL is
       // a var here, not a secret: it is the dev site's public address.
       "vars": {
         "DEV_SITE": "true",
@@ -56,7 +55,7 @@
     "production": {
       "version_metadata": { "binding": "CF_VERSION_METADATA" },
       "name": "flowbase",
-      // Custom domain (FLOW-638): the app's address is acecrm.cloud, www is a second
+      // Custom domain: the app's address is acecrm.cloud, www is a second
       // host. The workers.dev address stays on forever: its pages redirect once
       // APP_URL names acecrm.cloud, and /api/* (webhooks) keeps answering there.
       "routes": [
@@ -67,9 +66,9 @@
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "d6486e8ab1314d8ca1dbf5addf1036d0" },
       ],
-      // File storage (FLOW-504, FLOW-505): files live in Supabase Storage, bucket
-      // `files`, signed with the SUPABASE_S3_* Worker secrets (FLOW-498, FLOW-499).
-      // Usage figures (FLOW-305): with the CF_ANALYTICS_TOKEN Worker secret, the
+      // File storage: files live in Supabase Storage, bucket
+      // `files`, signed with the SUPABASE_S3_* Worker secrets.
+      // Usage figures: with the CF_ANALYTICS_TOKEN Worker secret, the
       // hourly cron reads today's requests and Hyperdrive queries from Cloudflare.
       "vars": {
         "STORAGE_BUCKET": "files",
@@ -80,7 +79,7 @@
         "CF_HYPERDRIVE_ID": "d6486e8ab1314d8ca1dbf5addf1036d0",
       },
     },
-    // No preview environment (FLOW-176): non-production branches are not
+    // No preview environment: non-production branches are not
     // deployed, so unmerged code never runs with the flowbase Worker's secrets.
   },
 }

@@ -13,7 +13,7 @@ import { JobRegistry, runDueJobs } from "../../../worker/jobs/queue";
 import { registerIngestProcessing } from "../../../worker/ingest/receipts";
 import { BACKUP_RUN_RETENTION_DAYS, pruneBackupRuns } from "../../../worker/jobs/cleanup";
 
-// The nightly backup job's reports (FLOW-652): POST /api/ingest/backup-runs with
+// The nightly backup job's reports: POST /api/ingest/backup-runs with
 // its own token, stored in backup_runs, read by Admins only, kept 90 days.
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -67,8 +67,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("backup-runs intake (FLOW-652)", () => {
-  it("stores a run once, with its counts and result (AC1)", async () => {
+describe("backup-runs intake", () => {
+  it("stores a run once, with its counts and result", async () => {
     expect((await post(run())).status).toBe(202);
     expect((await post(run())).status).toBe(200);
     await runDueJobs(db, registry);
@@ -87,7 +87,7 @@ describe("backup-runs intake (FLOW-652)", () => {
     ]);
   });
 
-  it("stores a failed restore check with its reason (AC2)", async () => {
+  it("stores a failed restore check with its reason", async () => {
     const failed = run({
       status: "failed",
       restore: "failed",
@@ -101,7 +101,7 @@ describe("backup-runs intake (FLOW-652)", () => {
     ]);
   });
 
-  it("refuses every token but INGEST_TOKEN_BACKUP, and stores nothing (AC3)", async () => {
+  it("refuses every token but INGEST_TOKEN_BACKUP, and stores nothing", async () => {
     expect((await post(run(), "lead-token")).status).toBe(401);
     expect((await post(run(), "guessed")).status).toBe(401);
     expect((await post(run(), null)).status).toBe(401);
@@ -110,7 +110,7 @@ describe("backup-runs intake (FLOW-652)", () => {
     expect(await db.select().from(ingestReceipts)).toEqual([]);
   });
 
-  it("refuses an unknown body field or a missing count with 400 (AC3)", async () => {
+  it("refuses an unknown body field or a missing count with 400", async () => {
     expect((await post({ ...run(), clientName: "Sample" })).status).toBe(400);
     const missing: Partial<BackupRun> = run();
     delete missing.dumpBytes;
@@ -120,7 +120,7 @@ describe("backup-runs intake (FLOW-652)", () => {
   });
 });
 
-describe("reading backup runs (FLOW-652)", () => {
+describe("reading backup runs", () => {
   it("lists runs newest first for an Admin, and refuses other roles", async () => {
     await post(run());
     await post(run({ runId: "1c7a2d0f-3e4b-4d6c-8f9a-8b7c6d5e4f3a", finishedAt: "2026-12-09T07:20:00Z" }));

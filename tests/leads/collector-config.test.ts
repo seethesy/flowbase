@@ -12,7 +12,7 @@ import { runCollector } from "../../collector/src/run.ts";
 import type { SiteModule } from "../../collector/src/types.ts";
 
 // The collector's configuration and the failures it should survive or explain.
-// Browser sites run only with COLLECTOR_BROWSER_SITES=on (FLOW-427).
+// Browser sites run only with COLLECTOR_BROWSER_SITES=on.
 const base = {
   INGEST_TOKEN_LEADS: "ingest-value",
   COLLECTOR_STATE_KEY: "state-value",
@@ -50,7 +50,7 @@ describe("collector configuration", () => {
       COLLECTOR_BARK_BASE_URL: "",
     });
     expect(config.flowbaseUrl).toBe(DEFAULT_FLOWBASE_URL);
-    expect(DEFAULT_FLOWBASE_URL).toBe("https://acecrm.cloud"); // FLOW-638
+    expect(DEFAULT_FLOWBASE_URL).toBe("https://acecrm.cloud");
     expect(config.sites.map(({ module, origin, originFrom }) => [module.site, origin, originFrom]))
       .toEqual([
         ["bark", "https://www.bark.com", "default"],
@@ -147,7 +147,7 @@ describe("collector configuration", () => {
   });
 });
 
-describe("lead mailbox configuration (FLOW-427)", () => {
+describe("lead mailbox configuration", () => {
   it("reads the mailbox without browser sites or a state key", () => {
     const config = readCollectorConfig({ INGEST_TOKEN_LEADS: "x", ...gmail });
     expect(config.email).toEqual({
@@ -160,7 +160,7 @@ describe("lead mailbox configuration (FLOW-427)", () => {
     expect(config.warnings).toEqual([]);
   });
 
-  it("leaves the scrapers off when only their logins are saved (AC5)", () => {
+  it("leaves the scrapers off when only their logins are saved", () => {
     const config = readCollectorConfig({ INGEST_TOKEN_LEADS: "x", ...gmail, ...logins });
     expect(config.sites).toEqual([]);
     expect(config.warnings).toEqual([

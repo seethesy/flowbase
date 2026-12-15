@@ -3,9 +3,9 @@ import type { StructuredContext, StructuredDocument, TeamMember } from "../../..
 import { T, useCopy } from "../../../app/copy";
 import { RowTools, SearchAdd, useCatalog, type SearchOption } from "./priced-sections";
 
-// FLOW-520: The Team. Team members are staff picked from the directory; each
-// shows the live (approved) proposal title and bio from their profile
-// (FLOW-513), read-only here. Saving the version keeps them as shown, so a
+// The Team. Team members are staff picked from the directory; each
+// shows the live (approved) proposal title and bio from their profile,
+// read-only here. Saving the version keeps them as shown, so a
 // sent version keeps its wording; a version not sent yet reads them again
 // when it opens (the server does that).
 
@@ -32,13 +32,13 @@ export function TeamEditor({ context, document, editable, onChange }: {
   }));
   const pick = (id: string) => {
     const person = catalog.data?.staff.find((one) => one.id === id);
-    // A person can be added once (AC5).
+    // A person can be added once.
     if (!person || added.has(id)) return;
     setTeam([...team, { id: `team-${id}`, userId: id, name: person.name.slice(0, 200), title: person.title.slice(0, 200), bio: person.bio.slice(0, 4000) }]);
   };
   return (
     <div className="team-section">
-      {/* FLOW-843: the hint sits at the card's top right; members are small cards. */}
+      {/* The hint sits at the card's top right; members are small cards. */}
       {team.length === 0 && <p className="doc-card-hint"><T id="structured-editor.team.empty">No team members yet.</T></p>}
       <ol className="team-list">
         {team.map((member, index) => (

@@ -20,6 +20,7 @@
     "db:seed": "node scripts/seed.mjs",
     "db:check": "node scripts/check-migration-drift.mjs",
     "docs:check-links": "node scripts/check-doc-links.mjs",
+    "check:keys": "node scripts/check-tracking-keys.mjs",
     "live-edit:keys": "node scripts/live-edit-keys.mjs",
     "repo-map": "node scripts/repo-map.mjs",
     "verify": "node scripts/verify.mjs",

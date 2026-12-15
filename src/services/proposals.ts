@@ -26,43 +26,43 @@ import type { ProposalGenerateInput } from "../../shared/proposal-pricing";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
 import { contractSchema, addendumSchema, openAddendumSchema, type RecordContractInput } from "../../shared/contracts";
 
-// Proposals (FLOW-122) and their versions (FLOW-123).
+// Proposals and their versions.
 export const proposalsApi = {
   list: (eventId: string) =>
     request(proposalSchema.array(), `/api/proposals${query({ eventId })}`),
   get: (id: string) => request(proposalDetailSchema, at("proposals", id)),
-  // FLOW-517: the structured editor's document; a fresh one from the default template.
+  // The structured editor's document; a fresh one from the default template.
   structured: (id: string) => request(structuredContextSchema, at("proposals", id, "structured")),
   newStructured: (id: string, templateId?: string | null) =>
     request(structuredContextSchema, at("proposals", id, "structured/new"), "POST", templateId ? { templateId } : {}),
   // What New from template may start from.
   structuredTemplates: (id: string) => request(proposalTemplateChoiceSchema.array(), at("proposals", id, "structured/templates")),
-  // FLOW-518: the Add item / Add rental options, and Rentals with the menu
+  // The Add item / Add rental options, and Rentals with the menu
   // items' associated rentals brought in.
   structuredCatalog: (id: string) => request(structuredCatalogSchema, at("proposals", id, "structured/catalog")),
   structuredRentals: (id: string, rentals: RentalLine[], recipeIds: string[]) =>
     request(structuredRentalsSchema, at("proposals", id, "structured/rentals"), "POST", { rentals, recipeIds }),
-  // FLOW-519: the Drinks section worked out for drinks not saved yet.
+  // The Drinks section worked out for drinks not saved yet.
   structuredDrinks: (id: string, eventDrinks: EventDrinksInput) =>
     request(structuredDrinksSchema, at("proposals", id, "structured/drinks"), "POST", { eventDrinks }),
-  // FLOW-401: the document editor's lock.
+  // The document editor's lock.
   editLock: (id: string, takeOver = false) =>
     request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "POST", { takeOver }),
   releaseEditLock: (id: string) => request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "DELETE"),
-  // FLOW-400: archives it with its versions; Settings › History restores it.
+  // Archives it with its versions; Settings › History restores it.
   remove: (id: string) => request(proposalDeleteResultSchema, at("proposals", id), "DELETE"),
-  // FLOW-443: make it its event's Active proposal.
+  // Make it its event's Active proposal.
   activate: (id: string) => request(proposalDetailSchema, at("proposals", id, "activate"), "POST", {}),
   files: () => request(proposalLibraryFileSchema.array(), "/api/proposals/files"),
-  // FLOW-376 AC4: whether the Admin has uploaded a proposal template.
+  // Whether the Admin has uploaded a proposal template.
   templateStatus: () => request(proposalTemplateStatusSchema, "/api/proposals/template"),
   mapping: (id: string) => request(proposalMappingSchema.nullable(), at("proposals", id, "mapping")),
   previousMapping: (id: string) => request(proposalMappingSchema.nullable(), at("proposals", id, "previous-mapping")),
   catalog: (id: string) => request(proposalCatalogSchema, at("proposals", id, "catalog")),
-  // FLOW-511: the same before a proposal exists (the bulk import's review).
+  // The same before a proposal exists (the bulk import's review).
   catalogAll: () => request(proposalCatalogSchema, "/api/proposals/catalog"),
   saveMapping: (id: string, input: ProposalMapping) => request(proposalMappingSchema, at("proposals", id, "mapping"), "PUT", input),
-  // FLOW-337: the event's BEO from this proposal (Closing or Closed).
+  // The event's BEO from this proposal (Closing or Closed).
   generateBeo: (id: string) => request(beoViewSchema, at("proposals", id, "beo"), "POST", {}),
   submit: (id: string) => request(proposalDetailSchema, at("proposals", id, "submit"), "POST", {}),
   recordSent: (id: string, input: ProposalSentInput) => request(proposalDetailSchema, at("proposals", id, "sent"), "POST", input),
@@ -78,12 +78,12 @@ export const proposalsApi = {
     request(proposalDetailSchema, "/api/proposals", "POST", input),
   update: (id: string, input: ProposalInput) =>
     request(proposalDetailSchema, at("proposals", id), "PUT", input),
-  // FLOW-420: a new version from the template with these priced lines.
+  // A new version from the template with these priced lines.
   generate: (id: string, input: ProposalGenerateInput) =>
     request(proposalDetailSchema, at("proposals", id, "generate"), "POST", input),
   changeStage: (id: string, input: ProposalStageChangeInput) =>
     request(proposalDetailSchema, at("proposals", id, "stage"), "POST", input),
-  // FLOW-403: Settings › Imports sets an imported proposal's stage.
+  // Settings › Imports sets an imported proposal's stage.
   importStage: (id: string, input: ProposalImportStageInput) =>
     request(proposalDetailSchema, at("proposals", id, "import-stage"), "POST", input),
   startUpload: (id: string, input: ProposalUploadInput) =>
@@ -100,7 +100,7 @@ export const proposalsApi = {
       "POST",
       {},
     ),
-  // Removes a version whose files never reached storage (FLOW-381).
+  // Removes a version whose files never reached storage.
   cancelUpload: (id: string, versionId: string) =>
     request(
       proposalUploadCancelSchema,
@@ -112,12 +112,12 @@ export const proposalsApi = {
 
 // Checks the picked files, uploads the .docx and/or the PDF straight to storage
 // with their signed URLs, then completes the version. A file that can't reach
-// storage raises StorageUnreachableError (FLOW-381) and the pending version is
+// storage raises StorageUnreachableError and the pending version is
 // removed, so no half-uploaded version is left.
 export async function uploadProposalVersion(id: string, files: File[], document?: StructuredDocument) {
   const problem = checkProposalFiles(files);
   if (problem) throw new Error(problem);
-  // FLOW-443: a .docx, a PDF, or one of each.
+  // A .docx, a PDF, or one of each.
   const docx = files.find((file) => file.type === DOCX_TYPE);
   const pdf = files.find((file) => file !== docx);
   const describe = (file: File) => ({

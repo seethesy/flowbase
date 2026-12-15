@@ -30,8 +30,8 @@ import { date } from "./event-format";
 import { Plural, T, LabelT } from "../../app/copy";
 import "./event-payments.css";
 
-// The event's payment schedule and payment log (FLOW-131), with the overdue flag
-// (FLOW-132). Amounts are integer cents everywhere; the forms take dollars.
+// The event's payment schedule and payment log, with the overdue flag.
+// Amounts are integer cents everywhere; the forms take dollars.
 // The server answers 403 for anyone who may not see the event's financials, so the
 // section shows an error rather than an amount.
 
@@ -400,7 +400,7 @@ function PaymentDrawer({
   onSave,
 }: {
   today: string;
-  // FLOW-418: the event's payment method, pre-selected (still changeable).
+  // The event's payment method, pre-selected (still changeable).
   defaultMethod?: PaymentMethod | null;
   onClose: () => void;
   onSave: (input: PaymentInput) => Promise<void>;

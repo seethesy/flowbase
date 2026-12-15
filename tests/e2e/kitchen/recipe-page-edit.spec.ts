@@ -45,7 +45,7 @@ const associatedNames = (id: string) => browserDb(async (db) =>
   (await db.select({ items: s.associatedItems.items }).from(s.associatedItems)
     .where(and(eq(s.associatedItems.sourceType, "recipe"), eq(s.associatedItems.sourceId, id))))[0]?.items.map((row) => row.item) ?? []);
 
-test("AC3, AC4: Edit makes every card editable at once; one Save changes saves a new ingredient, a changed description and an associated item", async ({ page }) => {
+test("Edit makes every card editable at once; one Save changes saves a new ingredient, a changed description and an associated item", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const recipe = await seedRecipe();
   await page.goto(`/#/recipes/${recipe.id}`);
@@ -66,7 +66,7 @@ test("AC3, AC4: Edit makes every card editable at once; one Save changes saves a
   await expect(block(page, "method").getByLabel(/^Steps/)).toHaveValue("Blend the basil.");
   await expect(block(page, "tags").getByRole("group", { name: "Allergens" })).toBeVisible();
   await expect(block(page, "associated-items").getByRole("button", { name: "Add associated item", exact: true })).toBeVisible();
-  // AC4: the card has no Save of its own.
+  // The card has no Save of its own.
   await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
   await expectNoCardEdit(page, recipeCards);
 
@@ -105,7 +105,7 @@ test("Save changes names the first problem and keeps every typed value", async (
   await expect.poll(async () => (await recipeRow(recipe.id)).description).toBe("Kept as typed");
 });
 
-test("AC5: changing Servings in Scale never marks the page as changed", async ({ page }) => {
+test("changing Servings in Scale never marks the page as changed", async ({ page }) => {
   const recipe = await seedRecipe();
   await page.goto(`/#/recipes/${recipe.id}`);
   const scale = block(page, "scale");
@@ -142,7 +142,7 @@ test("with unsaved changes, leaving the recipe page or Cancel asks first", async
   expect((await recipeRow(recipe.id)).steps).toEqual(["Blend the basil."]);
 });
 
-databaseTest("AC6: a role without Recipes write sees no Edit", async ({ page }) => {
+databaseTest("a role without Recipes write sees no Edit", async ({ page }) => {
   const recipe = await seedRecipe();
   await mockBrowserAuth(page, { userId: partTime.id });
   await page.goto(`/#/recipes/${recipe.id}`);

@@ -10,7 +10,7 @@ import { answerDialog } from "../dialog";
 import { cancelEvent, editEvent, eventBasics, eventHeader, saveEvent } from "../event-page";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-694: the event page has one Edit, left of Documents, instead of an Edit
+// The event page has one Edit, left of Documents, instead of an Edit
 // on each card. It edits the name, the line under it and Event details (and
 // Notes); Save changes saves them together. Invented data only.
 const venueId = "a6940000-0000-4000-8000-000000000001";
@@ -23,13 +23,13 @@ async function seed() {
   await browserDb((db) => db.insert(s.venues).values({ id: venueId, name: "Maple Hall", address: "120 Oak St, Springfield" }));
 }
 
-test("AC1: no card has its own Edit; the page has one Edit, left of Documents, then More", async ({ page }) => {
+test("no card has its own Edit; the page has one Edit, left of Documents, then More", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(page.locator(".eyebrow").first()).toHaveText("Event");
   const actions = await eventHeader(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
-  // FLOW-825: the record header rule: Edit, Documents and More, nothing else.
+  // The record header rule: Edit, Documents and More, nothing else.
   expect(actions).toEqual(["events.detail.edit", "events.docs.menu", "record-header.more"]);
   await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
   for (const block of ["event-details", "event-notes", "client", "venue", "staff"])
@@ -41,7 +41,7 @@ test("AC1: no card has its own Edit; the page has one Edit, left of Documents, t
   await cancelEvent(page);
 });
 
-test("AC2: Edit, change the name, start time, venue and food service style, Save: all four persist after a reload", async ({ page }) => {
+test("Edit, change the name, start time, venue and food service style, Save: all four persist after a reload", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
@@ -62,7 +62,7 @@ test("AC2: Edit, change the name, start time, venue and food service style, Save
   await expect(card(page, "Event details")).toContainText("Plated");
 });
 
-test("AC4: an empty Notes card shows the dashed No notes yet box; an empty field shows Not set", async ({ page }) => {
+test("an empty Notes card shows the dashed No notes yet box; an empty field shows Not set", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const empty = card(page, "Notes").locator(".empty-box");
@@ -74,7 +74,7 @@ test("AC4: an empty Notes card shows the dashed No notes yet box; an empty field
   await expect(details).not.toContainText("—");
 });
 
-test("AC5: Cancel after edits restores the page with nothing saved", async ({ page }) => {
+test("Cancel after edits restores the page with nothing saved", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const before = await eventRow();
@@ -104,10 +104,10 @@ test("the header and Event details don't crowd at 1280×800, in Edit and with th
   await expectNoCrowding(page.locator('[data-block-id="event-details"]').first());
 });
 
-// FLOW-850 R3: in Edit the form is a grid across the whole header under the
+// In Edit the form is a grid across the whole header under the
 // name; Cancel and Save changes stay on the name's row, top right; a time is
 // one compact group with its own ×; the two switches share a row.
-test("FLOW-850 AC1, AC2: in Edit at 1280×800 the form spans the header, Cancel and Save changes sit on the name's row, and a time is one compact group", async ({ page }) => {
+test("in Edit at 1280×800 the form spans the header, Cancel and Save changes sit on the name's row, and a time is one compact group", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
@@ -118,7 +118,7 @@ test("FLOW-850 AC1, AC2: in Edit at 1280×800 the form spans the header, Cancel 
   const headerBox = (await header.boundingBox())!;
   const formBox = (await form.boundingBox())!;
   const name = (await header.getByRole("textbox", { name: "Event name" }).boundingBox())!;
-  // AC1: the form's right edge is within 24px of the header's, under the name.
+  // The form's right edge is within 24px of the header's, under the name.
   expect(headerBox.x + headerBox.width - (formBox.x + formBox.width)).toBeLessThanOrEqual(24);
   expect(formBox.y).toBeGreaterThanOrEqual(name.y + name.height - 1);
   for (const label of ["Cancel", "Save changes"]) {
@@ -143,7 +143,7 @@ test("FLOW-850 AC1, AC2: in Edit at 1280×800 the form spans the header, Cancel 
   sameRow("Address", "Venue");
   sameRow("Guests", "Venue");
   expect(fields.Salespeople.top).toBeGreaterThan(fields.Venue.top + 10);
-  // AC2: Start time is one group of at most 260px: hour, minute, AM, PM and its ×.
+  // Start time is one group of at most 260px: hour, minute, AM, PM and its ×.
   const start = timeGroup(form, "Start time");
   const startBox = (await start.boundingBox())!;
   expect(startBox.width).toBeLessThanOrEqual(260);
@@ -174,7 +174,7 @@ test("FLOW-850 AC1, AC2: in Edit at 1280×800 the form spans the header, Cancel 
 });
 
 
-// FLOW-844 AC4: in Edit, "+ New client" beside the client picker is one line
+// In Edit, "+ New client" beside the client picker is one line
 // (the icon and the words share it) and as tall as the picker.
 test("in Edit, New client beside the client picker is one line, as tall as the picker, at 1280×800", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

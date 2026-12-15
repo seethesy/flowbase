@@ -25,15 +25,15 @@ import { ImportBeoButton } from "./import-beo";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
-// One BEO list (FLOW-744) for Leads › BEOs, Events › BEOs and Documents › BEOs
-// (FLOW-265, FLOW-521): every event's BEO the viewer may open, with Event,
-// Date, Status (Final = approved on a Finished event, A1), Owner and Updated.
+// One BEO list for Leads › BEOs, Events › BEOs and Documents › BEOs:
+// every event's BEO the viewer may open, with Event,
+// Date, Status (Final = approved on a Finished event), Owner and Updated.
 // The BEO version, guests, last editor and the approved PDF saved in Documents
-// (FLOW-263) are columns an Admin can add in live edit's Columns. BEO content
-// is edited on the BEO page. A row opens the BEO page (FLOW-614; Ctrl or
+// are columns an Admin can add in live edit's Columns. BEO content
+// is edited on the BEO page. A row opens the BEO page (Ctrl or
 // middle-click a new tab, and Back returns to the list with its filters, sort,
-// page and scroll). Rows select (drag or Shift-click) for bulk Delete with Undo
-// (FLOW-288); approved and Final BEOs are skipped with the reason.
+// page and scroll). Rows select (drag or Shift-click) for bulk Delete with Undo;
+// approved and Final BEOs are skipped with the reason.
 
 const tone: Record<BeoListStatus, string> = {
   draft: "neutral",
@@ -50,14 +50,14 @@ function BeoStatusBadge({ status }: { status: BeoListStatus }) {
 }
 
 const day = (instant: string) => weekday(utcToBusinessTime(new Date(instant)).date);
-// The event's day with its time beneath it (FLOW-296).
+// The event's day with its time beneath it.
 const eventDay = (row: BeoListRow) => {
   const { date, time } = utcToBusinessTime(new Date(row.eventStartsAt));
   const parts = calendarWhenParts({ start: `${date}T${time}` });
   return <DateTimeCell date={parts.date} time={parts.time} />;
 };
 
-// Leads › BEOs: the Leads heading reads "All BEOs" (FLOW-367).
+// Leads › BEOs: the Leads heading reads "All BEOs".
 export function BeoListPage() {
   return (
     <>
@@ -78,7 +78,7 @@ export function BeoList() {
   const [status, setStatus] = useBackState<BeoListStatus[]>("beo-list.status", []);
   const [owner, setOwner] = useBackState<string[]>("beo-list.owner", []);
   const filters = useFilterSet({ when: [when, setWhen, "upcoming"], status: [status, setStatus, []], owner: [owner, setOwner, []] });
-  // FLOW-586: Status and Owner pick any number, matched here on the BEOs in view.
+  // Status and Owner pick any number, matched here on the BEOs in view.
   const ownerList = useResource(["beos", when, "owners"], () => beoApi.list({ when }));
   const beos = {
     ...ownerList,
@@ -103,7 +103,7 @@ export function BeoList() {
     },
     { id: "owner", header: "Owner", accessorFn: (row) => row.owner?.name ?? "—" },
     { id: "updated", header: "Updated", accessorFn: (row) => row.updatedAt, cell: ({ row }) => day(row.original.updatedAt) },
-    // Added by an Admin in Columns (FLOW-404).
+    // Added by an Admin in Columns.
     {
       id: "version",
       header: "BEO version",

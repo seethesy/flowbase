@@ -1,4 +1,4 @@
-// FLOW-539: the icons a sidebar heading or tab can show, by name. The browser
+// The icons a sidebar heading or tab can show, by name. The browser
 // maps each name to its lucide-react icon in src/app/nav-icons.ts (the picker
 // and the sidebar read that one map); the saved navigation document stores the
 // name, checked against this list.

@@ -2,15 +2,15 @@ import { test, databaseTest, expect, mockBrowserAuth } from "../auth-fixture";
 import { choose } from "../dropdown";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Roles & permissions (FLOW-269), cards on Settings › Staff since FLOW-471 and
-// on its Roles & access sub-tab since FLOW-746, on the real Worker and database.
+// Roles & permissions, cards on Settings › Staff's
+// Roles & access sub-tab, on the real Worker and database.
 const rolesTab = "/#/settings?view=staff&tab=roles";
 const staff = seedUsers.find((user) => user.role === "staff")!;
 const salesManager = seedUsers.find((user) => user.role === "sales_manager")!;
 // The Worker keeps the matrix in memory across scenarios, so each one that changes
 // it puts the seeded rules back before it ends.
 
-test("an Admin removes Inventory from Staff, and the change applies (AC2, AC3)", async ({ page, browser }) => {
+test("an Admin removes Inventory from Staff, and the change applies", async ({ page, browser }) => {
   await page.goto(rolesTab);
   await expect(page.getByRole("heading", { name: "Areas", exact: true })).toBeVisible();
   // The Admin column is locked.
@@ -45,7 +45,7 @@ test("an Admin removes Inventory from Staff, and the change applies (AC2, AC3)",
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
-test("hiding a dashboard card for a role hides it on their dashboard (AC4)", async ({ page, browser }) => {
+test("hiding a dashboard card for a role hides it on their dashboard", async ({ page, browser }) => {
   await page.goto(rolesTab);
   await choose(page.getByLabel("Working Staff for Sales Manager", { exact: true }), { label: "Hidden" });
   await page.getByRole("button", { name: "Save permissions" }).click();
@@ -69,7 +69,7 @@ test("hiding a dashboard card for a role hides it on their dashboard (AC4)", asy
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
-// FLOW-745 AC2 / FLOW-748 AC2: a Sales Manager's Settings is "My settings" with
+// A Sales Manager's Settings is "My settings" with
 // My settings and Templates; Staff, Connections and the permissions cards are
 // not there, even by their address.
 databaseTest("a Sales Manager sees only My settings and Templates", async ({ page }) => {
@@ -78,7 +78,7 @@ databaseTest("a Sales Manager sees only My settings and Templates", async ({ pag
   for (const path of [rolesTab, "/#/settings?view=connections&tab=usage", "/#/settings/collector"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
-    // FLOW-807: Sales Managers keep the Clients email templates, under Templates.
+    // Sales Managers keep the Clients email templates, under Templates.
     await expect(page.getByRole("tab")).toHaveText(["My settings", "Templates"]);
     await expect(page.getByRole("heading", { name: "My notifications" })).toBeVisible();
     for (const name of ["Roles", "Areas", "Navigation", "Collector health", "Usage", "Limits"])
@@ -86,7 +86,7 @@ databaseTest("a Sales Manager sees only My settings and Templates", async ({ pag
   }
 });
 
-test("an Admin creates, renames, assigns, removes and restores a role (FLOW-394)", async ({ page }) => {
+test("an Admin creates, renames, assigns, removes and restores a role", async ({ page }) => {
   await page.goto(rolesTab);
   const roles = page.getByRole("table", { name: "Roles" });
   await expect(roles).toBeVisible();

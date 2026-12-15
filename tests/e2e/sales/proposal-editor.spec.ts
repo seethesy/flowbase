@@ -11,8 +11,8 @@ import { syntheticProposalTemplate, TEMPLATE_MENU_LINE } from "../../fixtures/pr
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-523 (FLOW-515 A1) as the seeded Admin: a Word version opens read-only in
-// the FLOW-401 document view, with no Save and a note offering New from template
+// As the seeded Admin: a Word version opens read-only in
+// the document view, with no Save and a note offering New from template
 // to whoever may upload a version. E2E has no file storage: the signed storage
 // link is answered here with a synthetic .docx.
 
@@ -45,7 +45,7 @@ async function storage(page: Page) {
 }
 const documentBox = (page: Page) => page.getByRole("textbox", { name: "Proposal document" });
 
-test("Edit (FLOW-826, was Edit document) on a Word version shows it read-only, with no Save as new version (AC1)", async ({ page }) => {
+test("Edit (was Edit document) on a Word version shows it read-only, with no Save as new version", async ({ page }) => {
   await seedProposal();
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}`);
@@ -73,7 +73,7 @@ test("Edit (FLOW-826, was Edit document) on a Word version shows it read-only, w
   expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("flowbase.proposal-edit.")))).toBe(false);
 });
 
-test("the read-only note offers New from template to whoever may upload a version (AC2)", async ({ page }) => {
+test("the read-only note offers New from template to whoever may upload a version", async ({ page }) => {
   await seedProposal();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit`);
@@ -84,7 +84,7 @@ test("the read-only note offers New from template to whoever may upload a versio
   await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
 });
 
-test("at a stage that takes no versions, the note doesn't offer New from template (AC2)", async ({ page }) => {
+test("at a stage that takes no versions, the note doesn't offer New from template", async ({ page }) => {
   await seedProposal();
   await browserDb((db) => db.update(proposals).set({ stage: "lost" }).where(eq(proposals.id, gala.proposal)));
   await storage(page);
@@ -94,7 +94,7 @@ test("at a stage that takes no versions, the note doesn't offer New from templat
   await expect(page.getByRole("note").filter({ hasText: "Word file" }).getByRole("link", { name: "New from template" })).toHaveCount(0);
 });
 
-// FLOW-843: the structured editor in its planned look, on a small seeded
+// The structured editor in its planned look, on a small seeded
 // proposal (a structured version with four dishes, a custom item, a staffing
 // line, a rental and a schedule row; the event has one drink package).
 // Invented names only; Fall gala has 120 guests.
@@ -139,11 +139,11 @@ async function openSmallProposal(page: Page, width: number, height: number) {
   return { catering, drinks: page.getByRole("region", { name: "DRINKS" }) };
 }
 
-test("sections are soft cards with a kind bar; menu rows are one line; Catering quote opens with the per-guest strip (FLOW-843 AC1, AC2, AC3, AC5)", async ({ page, isMobile }) => {
+test("sections are soft cards with a kind bar; menu rows are one line; Catering quote opens with the per-guest strip", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering } = await openSmallProposal(page, 1280, 800);
 
-  // AC1: one hairline colour on all four sides, never a coloured outline; the
+  // One hairline colour on all four sides, never a coloured outline; the
   // kind is a 4 px bar on the left edge, a different colour per kind.
   const looks = await page.locator(".structured-editor-blocks > section").evaluateAll((sections) => sections.map((section) => {
     const style = getComputedStyle(section);
@@ -164,7 +164,7 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
   await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toContainText("Prices locked");
   await expect(page.getByRole("region", { name: "Header", exact: true })).toContainText("Locked client text");
 
-  // AC2: each dish is one line: handle, name, course, Remove at the right end.
+  // Each dish is one line: handle, name, course, Remove at the right end.
   await expect(catering).toContainText("Menu items · included in the per-guest price · drag to reorder");
   for (const row of await catering.getByRole("list", { name: "Menu items" }).getByRole("listitem").all()) {
     const box = (await row.boundingBox())!;
@@ -181,7 +181,7 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
   await expect(custom).toContainText("Custom");
   await expect(custom.getByLabel("Price of Synthetic cocoa bar")).toHaveText("$250.00");
 
-  // AC3: the per-guest formula on the left, the Food total on the right.
+  // The per-guest formula on the left, the Food total on the right.
   const strip = catering.locator(".doc-strip");
   await expect(strip).toContainText("$45.00 per guest × 120 guests = $5,400.00 + custom items $250.00");
   await expect(strip.getByLabel("Food total")).toHaveText("$5,650.00");
@@ -189,12 +189,12 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
   const total = (await strip.getByLabel("Food total").boundingBox())!;
   expect(stripBox.x + stripBox.width - (total.x + total.width)).toBeLessThanOrEqual(16);
 
-  // AC5: the whole editor is at most 3,300 px tall at 1280 wide.
+  // The whole editor is at most 3,300 px tall at 1280 wide.
   const height = await page.locator(".structured-editor").evaluate((element) => element.getBoundingClientRect().height);
   expect(height).toBeLessThanOrEqual(3_300);
 });
 
-test("the price summary cards sit at the top of their sections at 1280 and in a right-hand rail at 1440 (FLOW-843 AC4)", async ({ page, isMobile }) => {
+test("the price summary cards sit at the top of their sections at 1280 and in a right-hand rail at 1440", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
   const food = catering.getByRole("complementary", { name: "How Food is totalled" });
@@ -222,7 +222,7 @@ test("the price summary cards sit at the top of their sections at 1280 and in a 
   expect(railBox.x).toBeGreaterThanOrEqual(cateringBox.x + cateringBox.width);
 });
 
-test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor open (FLOW-843)", async ({ page, isMobile }) => {
+test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
   await startEditing(page);
@@ -234,7 +234,7 @@ test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor
   await expectNoCrowding(catering);
 });
 
-// FLOW-844 AC4: "+ New client" beside the client picker is one line (the
+// "+ New client" beside the client picker is one line (the
 // icon and the words share it) and as tall as the picker.
 async function expectOneLineNewClient(scope: ReturnType<Page["locator"]>) {
   const button = scope.getByRole("button", { name: "New client", exact: true });
@@ -249,7 +249,7 @@ async function expectOneLineNewClient(scope: ReturnType<Page["locator"]>) {
   expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
 }
 
-test("New client beside the proposal's client picker is one line, as tall as the picker, also with the page editor open (FLOW-844 AC4)", async ({ page, isMobile }) => {
+test("New client beside the proposal's client picker is one line, as tall as the picker, also with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await openSmallProposal(page, 1280, 800);
   const details = page.getByRole("region", { name: "Event details", exact: true });
@@ -262,14 +262,14 @@ test("New client beside the proposal's client picker is one line, as tall as the
   await expect(details.getByRole("group", { name: "Create client" })).toBeVisible();
 });
 
-// FLOW-846: the structured editor on a phone (390×844): one column, a sticky
+// The structured editor on a phone (390×844): one column, a sticky
 // row of section chips, rows that open a sheet, and a bottom bar with the
 // estimated total, Preview and Save version. Same seeded proposal as above.
 const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "").toLowerCase();
 const bottomBar = (page: Page) => page.getByRole("region", { name: "Bottom bar" });
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
-test("on a phone nothing scrolls sideways, every control is a finger tall and the bar never covers the last section (FLOW-846 AC1, AC2)", async ({ page }) => {
+test("on a phone nothing scrolls sideways, every control is a finger tall and the bar never covers the last section", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
   await expect(page.getByText("Proposal · Editing")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Gala proposal" })).toBeVisible();
@@ -288,11 +288,11 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   await expect(page.getByRole("region", { name: "STAFFING" }).getByRole("listitem")).toContainText("3 staff × 5 hours × $30.00");
   await expect(page.locator(".doc-handle")).toHaveCount(0);
 
-  // AC1: the page is never wider than the screen.
+  // The page is never wider than the screen.
   const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await sideways()).toBe(0);
 
-  // AC2: every visible control in the editor and its bar is at least 44 px tall.
+  // Every visible control in the editor and its bar is at least 44 px tall.
   const short = await page.locator(".structured-editor").evaluate((root) =>
     [...root.querySelectorAll("button, a[href], input, select, textarea, summary, [role='button'], [role='combobox']")]
       .filter((control) => !(control instanceof HTMLInputElement && ["checkbox", "radio", "file", "hidden"].includes(control.type)))
@@ -318,7 +318,7 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   await expectNoCrowding(bottomBar(page));
 });
 
-test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM (FLOW-846)", async ({ page }) => {
+test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
   const details = page.getByRole("region", { name: "Event details", exact: true });
   for (const [label, group] of [["Starts", "Start time"], ["Ends", "End time"]]) {
@@ -328,7 +328,7 @@ test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM (FL
   }
 });
 
-test("on a phone the Drinks chip brings the Drinks card under the chip row and fills the chip (FLOW-846 AC3)", async ({ page }) => {
+test("on a phone the Drinks chip brings the Drinks card under the chip row and fills the chip", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
   const chips = page.getByRole("navigation", { name: "Sections" });
   await expect(chips.getByRole("button")).toHaveText(["Details", "Team", "Catering", "Drinks", "Staffing", "Rentals"]);
@@ -348,7 +348,7 @@ test("on a phone the Drinks chip brings the Drinks card under the chip row and f
   await expect(chips.getByRole("button", { name: "Details" })).not.toHaveAttribute("aria-current", "true");
 });
 
-test("on a phone a custom item is added with no price, edited and removed in its sheet, and Save version stores it (FLOW-846 AC4)", async ({ page }) => {
+test("on a phone a custom item is added with no price, edited and removed in its sheet, and Save version stores it", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
   await storage(page);
   await catering.getByRole("button", { name: "Add a custom item" }).click();
@@ -384,7 +384,7 @@ test("on a phone a custom item is added with no price, edited and removed in its
   expect(document.catering.customItems.map((item) => [item.name, item.priceCents, item.details])).toEqual([["Synthetic tasting", null, "Synthetic tasting spoons"]]);
 });
 
-test("on a phone Move down in a dish's sheet changes the order the preview prints (FLOW-846 AC5)", async ({ page }) => {
+test("on a phone Move down in a dish's sheet changes the order the preview prints", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
   const menu = catering.getByRole("list", { name: "Menu items" }).getByRole("listitem");
   await menu.first().getByRole("button", { name: "More for Synthetic sliders" }).click();
@@ -409,7 +409,7 @@ test("on a phone Move down in a dish's sheet changes the order the preview print
   await expect(bottomBar(page)).toBeVisible();
 });
 
-test("on a phone, with Catering locked, a custom item's sheet shows its price read-only and says how to change it (FLOW-846 AC6)", async ({ page }) => {
+test("on a phone, with Catering locked, a custom item's sheet shows its price read-only and says how to change it", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
   await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toBeVisible();
   await catering.getByRole("button", { name: "More for Synthetic cocoa bar" }).click();
@@ -427,7 +427,7 @@ test("on a phone, with Catering locked, a custom item's sheet shows its price re
   await expect(item.getByRole("note")).toHaveCount(0);
 });
 
-test("on a phone the bar's Estimated total is the preview's Total Cost (FLOW-846 AC7)", async ({ page }) => {
+test("on a phone the bar's Estimated total is the preview's Total Cost", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
   const total = (await bottomBar(page).getByLabel("Estimated total").textContent())!;
   expect(total).toMatch(/^\$[\d,]+\.\d\d$/);
@@ -439,7 +439,7 @@ test("on a phone the bar's Estimated total is the preview's Total Cost (FLOW-846
   await expect.poll(async () => squash(await pages.textContent())).toContain(squash(`Total Cost ${total.replace(/\.00$/, "")}`));
 });
 
-test("at 1280×800 the editor keeps its desktop layout, with no phone chips or bar, also with the page editor open (FLOW-846 AC8)", async ({ page, isMobile }) => {
+test("at 1280×800 the editor keeps its desktop layout, with no phone chips or bar, also with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
   await expect(page.locator(".doc-phone-chips, .doc-phone-bar, .doc-phone-head")).toHaveCount(0);

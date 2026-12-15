@@ -1,4 +1,4 @@
-// FLOW-402: download names. "<Event title> - Proposal v<n>.docx|pdf" and
+// Download names. "<Event title> - Proposal v<n>.docx|pdf" and
 // "<Event title> - BEO.docx|pdf", with characters Windows, macOS and browsers
 // refuse in file names removed.
 export type ExportFormat = "docx" | "pdf";

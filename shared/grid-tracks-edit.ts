@@ -15,7 +15,7 @@ import {
   type TrackRefusal,
 } from "./grid-tracks";
 
-// Track editing (FLOW-357, FLOW-454): resize, drag, set, insert and remove
+// Track editing: resize, drag, set, insert and remove
 // rows and columns. Only the editors use it, so it loads with them.
 
 const refuse = (reason: string): TrackRefusal => ({ ok: false, reason });
@@ -39,7 +39,7 @@ export function dragDivider(shares: number[], index: number, first: number): num
 }
 
 // An exact size for one track. A row takes it alone, between 5% and 200% of
-// the screen height (FLOW-357). A column's share: the others scale
+// the screen height. A column's share: the others scale
 // proportionally to absorb the difference, to the nearest 0.1% when that totals
 // exactly (so 30% of three equal columns gives 30/35/35), else to the basis
 // point.
@@ -72,7 +72,7 @@ export function setShare(shares: number[], index: number, value: number, axis: A
 }
 
 // A new row at position `at` is 20% of the screen height and leaves the others
-// alone (FLOW-357). A new column gets 1/(n+1); the others shrink proportionally.
+// alone. A new column gets 1/(n+1); the others shrink proportionally.
 export function insertShare(shares: number[], at: number, axis: Axis = "rows"): SharesResult {
   const max = axis === "cols" ? MAX_GRID_COLUMNS : MAX_GRID_ROWS;
   if (shares.length >= max) return refuse(`A page grid holds at most ${max} ${trackNoun(axis)}s.`);
@@ -85,7 +85,7 @@ export function insertShare(shares: number[], at: number, axis: Axis = "rows"): 
   return { ok: true, shares: next };
 }
 
-// A removed row leaves the others alone (FLOW-357); a removed column's share
+// A removed row leaves the others alone; a removed column's share
 // goes to the others proportionally.
 export function removeShare(shares: number[], at: number, axis: Axis = "rows"): SharesResult {
   if (shares.length === 1) return refuse(`A page grid keeps at least one ${trackNoun(axis)}.`);

@@ -91,7 +91,7 @@ export async function seedDatabase(value: string | undefined, mode?: string) {
       await tx.insert(schema.users).values(seedUsers).onConflictDoNothing();
       const salesperson = seedUsers.find((u) => u.role === "salesperson")!.id;
       const staff = seedUsers.find((u) => u.role === "staff")!.id;
-      // Assistants need a full-time primary Production Lead (FLOW-140).
+      // Assistants need a full-time primary Production Lead.
       const productionLead = seedUsers.find((u) => u.role === "kitchen_lead")!.id;
       for (const [i, row] of fixtures.clients.entries()) {
         await tx
@@ -162,7 +162,7 @@ export async function seedDatabase(value: string | undefined, mode?: string) {
         .select()
         .from(schema.inventoryLocations)
         .where(isNull(schema.inventoryLocations.archivedAt));
-      // Locations and kitchen storage (FLOW-289), seeded by the migrations.
+      // Locations and kitchen storage, seeded by the migrations.
       const rentalSections = ["Warehouse", "Jamie's - Garage", "Cozy Cafe", "Vendor"]
         .map((name) => sections.find((s) => s.kind === "location" && s.name === name))
         .filter((s): s is NonNullable<typeof s> => s !== undefined);
@@ -264,7 +264,7 @@ export async function seedDatabase(value: string | undefined, mode?: string) {
           }
         }
       }
-      // A lead is an Events record at Inquiry (FLOW-375).
+      // A lead is an Events record at Inquiry.
       await tx
         .insert(schema.events)
         .values({

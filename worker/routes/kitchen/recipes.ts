@@ -30,7 +30,7 @@ import {
   updateRecipe,
 } from "../../records/kitchen/recipes";
 
-// Recipe book API (FLOW-93/94/95/98), mounted at /api/recipes. Every signed-in user
+// Recipe book API, mounted at /api/recipes. Every signed-in user
 // can read recipes; recipes.write creates, edits and archives them. Costs come back
 // null for callers who can't see costs.
 export function recipeRoutes(options: {
@@ -54,7 +54,7 @@ export function recipeRoutes(options: {
   routes.get("/client", requirePermission("recipes.read"), async (c) =>
     c.json(await record(c, (db, actor) => listClientRecipes(db, actor, c.env ?? {}, filters(c)))),
   );
-  // FLOW-301: the client recipe book, stored as a PDF on Kitchen › Menus.
+  // The client recipe book, stored as a PDF on Kitchen › Menus.
   routes.post("/client-book", requirePermission("recipes.read"), async (c) => {
     const input = await parseBody(c, clientRecipeBookInputSchema);
     return c.json(await record(c, (db, actor) => saveClientRecipeBook(db, actor, c.env ?? {}, input)), 201);
@@ -78,14 +78,14 @@ export function recipeRoutes(options: {
     const input = await parseBody(c, associatedItemsInputSchema);
     return c.json(await record(c, (db, actor) => putAssociatedItems(db, actor, "recipe", id, input)));
   });
-  // Record history (FLOW-41): read-only, like the core records'.
+  // Record history: read-only, like the core records'.
   routes.get("/:id/history", requirePermission("recipes.read"), async (c) => {
     const id = idParam(c, "Recipe");
     return c.json(
       await record(c, (db, actor) => recipeHistory(db, actor, id)),
     );
   });
-  // FLOW-98: GET /api/recipes/<id>/scale?servings=120.
+  // GET /api/recipes/<id>/scale?servings=120.
   routes.get("/:id/scale", requirePermission("recipes.read"), async (c) => {
     const id = idParam(c, "Recipe");
     const servings = scaleQuerySchema.safeParse(c.req.query("servings"));

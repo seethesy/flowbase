@@ -30,14 +30,14 @@ import { PersonPicker } from "../staff/person-picker";
 import "../staff/schedule.css";
 import "./event-staff.css";
 
-// The event page's Staffing card (FLOW-668), in the Schedule's look: Staff
+// The event page's Staffing card, in the Schedule's look: Staff
 // (role, person, time) and Notes, the same roles and Notes as the event's row on
 // Staffing › Schedule. View shows record bubbles; the card's Edit turns them into
 // the Schedule's role rows and its growing Notes box, and every change saves on
 // its own. An event with more than one shift (a prep day) has one Staff block
-// per day, under its date. No phases, Production Leads (Event details has them,
-// FLOW-666), department breakdown or double-booking warnings.
-// FLOW-694: the card has no Edit of its own: the page's Edit shows the role
+// per day, under its date. No phases, Production Leads (Event details has them),
+// department breakdown or double-booking warnings.
+// The card has no Edit of its own: the page's Edit shows the role
 // rows (each change still saves on its own), and the add row under the roles
 // (Role, Person, Notes, Add) works without Edit.
 
@@ -142,7 +142,7 @@ export function EventStaffSection({ event, editing = false }: { event: FlowEvent
             : <p className="event-staffing-notes-text">{data.notes || <span className="not-set"><T id="events.event-detail.not-set">Not set</T></span>}</p>}
         </section>
       </div></div>
-      {/* FLOW-694: adds at once, without the page's Edit. An event with no
+      {/* adds at once, without the page's Edit. An event with no
           shift yet gets its event-day shift from the first role, as on the
           Schedule; with several days the role goes on the event day. */}
       {data.canEdit && (
@@ -176,9 +176,9 @@ function NotesBox({ value, onSave }: { value: string; onSave: (notes: string) =>
     data-copy-id="staffing-sheet.notes.placeholder" onSave={onSave} />;
 }
 
-// FLOW-694: the add row under the roles, like the pull list's: Role (from the
-// Staff positions list), Person (optional; FLOW-774's picker: a staff member's
-// exact name links them, anything else is kept as typed) and Notes (FLOW-773:
+// The add row under the roles, like the pull list's: Role (from the
+// Staff positions list), Person (optional; the person picker: a staff member's
+// exact name links them, anything else is kept as typed) and Notes (
 // the role's note, shown under it), then Add.
 function StaffAddRow({ date, onAdd }: { date: string; onAdd: (input: { position: string; person: string; note: string }) => Promise<boolean> }) {
   const settings = useBusinessSettings();

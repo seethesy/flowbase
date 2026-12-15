@@ -1,4 +1,4 @@
-/* Staff skills (FLOW-805/806): chips in the directory, on the staff page and in
+/* Staff skills: chips in the directory, on the staff page and in
    the person picker. */
 .skill-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
 .skill-chip {
@@ -61,7 +61,7 @@
 .skills-settings-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .position-skills { display: inline-flex; min-width: 9rem; max-width: 14rem; }
 
-/* FLOW-806: the person picker's Skill chip row. */
+/* The person picker's Skill chip row. */
 .person-picker-skills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px 0 2px; }
 .person-picker-skills .skill-chip { cursor: default; }
 .person-picker-skills .fb-select { min-width: 0; }

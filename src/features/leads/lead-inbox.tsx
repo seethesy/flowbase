@@ -68,7 +68,7 @@ import { notesText, sortLeads } from "./lead-sort";
 import { LeadSourceBubble } from "./lead-source-bubble";
 import { SalespeopleNames, salespeopleText } from "../events/event-salesperson";
 
-// A lead's one-line summary, with its labels editable (FLOW-257).
+// A lead's one-line summary, with its labels editable.
 export function SummaryLine({ lead }: { lead: LeadSummary }) {
   return (
     <>
@@ -82,9 +82,9 @@ export function SummaryLine({ lead }: { lead: LeadSummary }) {
   );
 }
 
-// The shared pipeline table. Each row is an Events record (FLOW-375) and opens
-// the Event page (FLOW-386). Each
-// heading's Overview lists its own pipeline stages (FLOW-328): `statuses` are
+// The shared pipeline table. Each row is an Events record and opens
+// the Event page. Each
+// heading's Overview lists its own pipeline stages: `statuses` are
 // the ones its status filter offers, `shownByDefault` the ones listed while the
 // filter is empty. The table goes in a page Block; `overlays` (drawers, the undo
 // toast) go outside the page grid.
@@ -106,7 +106,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     else next.delete(key);
     return next;
   }, { replace: true });
-  // FLOW-586: what Clear resets and a saved view keeps, from the address.
+  // What Clear resets and a saved view keeps, from the address.
   const filters = paramFilters(["search", "status", "owners", "sources"], params, setParams);
   const changeSort = (key: string) => {
     const next = sort === key && direction === "asc" ? "desc" : "asc";
@@ -117,7 +117,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
       return updated;
     }, { replace: true });
   };
-  // FLOW-481: the Rows per page default an Admin set in the table's inspector.
+  // The Rows per page default an Admin set in the table's inspector.
   const tableDefault = usePageLayout(heading === "leads" ? "leads.inbox" : "sales.pipeline", [], null).doc?.tables["leads.inbox.table"]?.pageSize;
   const [pageSize, setPageSize] = usePageSize(heading === "leads" ? "leads.inbox" : "sales.pipeline", true, tableDefault);
   const [pageNumber, setPageNumber] = useState(1);
@@ -127,7 +127,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const term = useDebounced(search.trim());
   const owners = useResource(["lead-owners"], leadsApi.owners);
   const listed = status || shownByDefault.join(",");
-  // FLOW-636: every matching lead is loaded, so the sort runs in the browser
+  // Every matching lead is loaded, so the sort runs in the browser
   // (lead-sort.ts), and other filters keep the rows on screen, dimmed, until
   // the new ones arrive.
   const leads = useResource(["leads", "table", heading, listed, source, owner, term],
@@ -155,23 +155,23 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   };
   const changeStatus = async (lead: Lead, next: Lead["status"]) => {
     if (next === "lost") {
-      // FLOW-667: it asks to confirm; the reason is optional.
+      // It asks to confirm; the reason is optional.
       const reason = await confirmLost({ name: leadTitle(lead) });
       if (reason === null) return;
       try { await leadsApi.setStatus(lead.id, { status: next, reason }); leads.reload(); }
       catch (cause) { setError((cause as Error).message); }
       return;
     }
-    // FLOW-395: asks first when the proposal isn't sent or signed.
-    // FLOW-418: Closing asks for an optional payment method.
+    // Asks first when the proposal isn't sent or signed.
+    // Closing asks for an optional payment method.
     await unsent.check(lead.id, next, async ({ paymentMethod }) => {
       try { await leadsApi.setStatus(lead.id, { status: next, paymentMethod }); leads.reload(); }
       catch (cause) { setError((cause as Error).message); }
     });
   };
-  // FLOW-260 selection: drag, Shift+click and Ctrl/Cmd+click select rows instead
+  // selection: drag, Shift+click and Ctrl/Cmd+click select rows instead
   // of opening them. Finished isn't offered (the event moves
-  // there on its own, FLOW-56), nor Closed (it follows Closing).
+  // there on its own), nor Closed (it follows Closing).
   const deletable = useDeletable("lead", () => leads.reload());
   const selection = useTableSelection({
     ...deletable,
@@ -190,18 +190,18 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     </>,
   }, shown.map((lead) => lead.id));
   // A click anywhere on a row opens the lead, except on the Status cell and the
-  // row's controls, including a dropdown menu they opened (FLOW-296).
+  // row's controls, including a dropdown menu they opened.
   const openRow = (lead: Lead, event: MouseEvent<HTMLTableRowElement>) => {
     if (fromRowControl(event) || (event.target as HTMLElement).closest(".lead-status-cell")) return;
     navigate(`/events/${lead.id}`);
   };
-  // The table's code columns (FLOW-254) remain configurable while row
+  // The table's code columns remain configurable while row
   // selection and navigation use the same behavior for every visible column.
   const leadColumns: { key: string; heading: string; cell: (lead: Lead) => ReactNode }[] = [
     { key: "status", heading: "Status", cell: (lead) => <StatusSelect label={`Status for ${leadTitle(lead)}`} value={lead.status} onChange={(value) => void changeStatus(lead, value as Lead["status"])} /> },
     { key: "receivedAt", heading: "Created", cell: (lead) => businessDate(lead.receivedAt) },
     { key: "updatedAt", heading: "Last updated", cell: (lead) => businessDate(lead.updatedAt) },
-    // FLOW-706/777: the record's client (a bubble) when it has one, else the
+    // The record's client (a bubble) when it has one, else the
     // person who inquired as a link, else nothing. Warnings are not words here:
     // the row is yellow and a triangle sits at its far left.
     { key: "name", heading: "Client", cell: (lead) => {
@@ -209,19 +209,19 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
       const name = leadClientName(lead);
       return name ? <RecordBubble kind="lead" id={lead.id} to={`/events/${lead.id}`} className="lead-client-link" draggable={false}>{name}</RecordBubble> : "";
     } },
-    // FLOW-706: a lead that gave no event name shows its event type or "Inquiry",
+    // A lead that gave no event name shows its event type or "Inquiry",
     // not the person's name again.
     { key: "eventName", heading: "Event", cell: (lead) => leadEventLabel(lead) ?? <T id="leads.inbox.inquiry">Inquiry</T> },
     { key: "phone", heading: "Phone", cell: (lead) => formatPhone(lead.phone) || "—" },
     { key: "email", heading: "Email", cell: (lead) => lead.email || "—" },
     { key: "eventDate", heading: "Time & Date", cell: (lead) => {
       const startsAt = lead.latestEvent ? utcToBusinessTime(new Date(lead.latestEvent.startsAt)) : null;
-      // FLOW-296: the date with the time beneath it.
+      // The date with the time beneath it.
       return startsAt ? <DateTimeCell date={startsAt.date} time={startsAt.time} /> : lead.eventDate ? formatBusinessDate(lead.eventDate) : "—";
     } },
     { key: "notes", heading: "Notes", cell: (lead) => notesText(lead.notes) || "—" },
     { key: "source", heading: "Source", cell: (lead) => <LeadSourceBubble source={lead.source} url={lead.sourceLeadUrl} channel={lead.channel} /> },
-    // FLOW-794: every salesperson as bubbles, two by name then "+N".
+    // Every salesperson as bubbles, two by name then "+N".
     { key: "salespeople", heading: "Salespeople", cell: (lead) => <SalespeopleNames people={lead.salespeople} oneLine empty="—" /> },
     { key: "latestProposal", heading: "Proposal", cell: (lead) => lead.latestProposal ? <RecordBubble kind="proposal" id={lead.latestProposal.id} draggable={false}>{lead.latestProposal.title}</RecordBubble> : "—" },
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo-version" values={{ version: lead.latestBeo.version }}>{"BEO v{version}"}</T></RecordBubble> : "—" },
@@ -251,14 +251,14 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
       {unsent.alert}
       {selection.bar}
       {leads.error ? <ErrorText message={leads.error} /> : leads.loading && !leads.data ? <LoadingSkeleton /> : phone ?
-        // FLOW-714: on a phone each lead is a card: name, event, date, owner and status.
+        // On a phone each lead is a card: name, event, date, owner and status.
         <div className="table-card" aria-busy={leads.refreshing || undefined}>{leads.refreshing && <TableRefreshBar />}
           {shown.length ? <ul className="table-phone-cards">{shown.map((lead) => <LeadCard key={lead.id} lead={lead}
             open={() => navigate(`/events/${lead.id}`)} />)}</ul> : <EmptyState />}
         </div> :
         <TableLayout tableKey="leads.inbox.table" title={heading === "sales" ? "Sales" : "Leads"} paged codeColumns={leadColumns.map((column) => ({ key: column.key, header: column.heading }))}>
           {(layout) => {
-            // FLOW-425: the Delete column only for a viewer who can delete leads.
+            // The Delete column only for a viewer who can delete leads.
             const visible: { key: string; width?: number }[] = (layout.custom ? layout.columns : leadColumns.map((column) => ({ key: column.key })))
               .filter((column) => column.key !== DELETE_COLUMN || Boolean(deletable.onDelete));
             const code = (key: string) => leadColumns.find((column) => column.key === key);
@@ -309,7 +309,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   return { table, overlays, reload: leads.reload };
 }
 
-// FLOW-714: a lead as a phone card. The name opens the lead, as does a tap
+// A lead as a phone card. The name opens the lead, as does a tap
 // anywhere on the card; the event, its date and the owner sit beneath it.
 function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
   const startsAt = lead.latestEvent ? utcToBusinessTime(new Date(lead.latestEvent.startsAt)).date : lead.eventDate;
@@ -327,7 +327,7 @@ function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
   </li>;
 }
 
-// Leads › Overview (FLOW-328): Inquiry and Pitching only (FLOW-399); every
+// Leads › Overview: Inquiry and Pitching only; every
 // later status, Lost included, is under Sales.
 export function LeadInbox() {
   const [entering, setEntering] = useState(false);

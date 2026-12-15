@@ -42,7 +42,7 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { usePrintDocument } from "../../components/print/print-document";
 import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
 
-// The pull list and the menu (FLOW-133/134/137, FLOW-605).
+// The pull list and the menu.
 
 const useAction = () => {
   const [error, setError] = useState("");
@@ -57,7 +57,7 @@ const useAction = () => {
   return { error, run };
 };
 
-// The regenerate flow (FLOW-133 AC3): preview what would change, optionally discard
+// The regenerate flow: preview what would change, optionally discard
 // manual edits, then confirm.
 function RegenerateButton({
   label,
@@ -160,7 +160,7 @@ function RegenerateButton({
 
 // --- Pull list ------------------------------------------------------------------
 
-// FLOW-605: a line or dish added by hand (Regenerate keeps it); who added it
+// A line or dish added by hand (Regenerate keeps it); who added it
 // shows on hover.
 export function AddedTag({ by }: { by: string | null }) {
   const title = useCopy("event-preparation.added-tag.title", "Added by {name}", { name: by ?? "" });
@@ -171,7 +171,7 @@ export function AddedTag({ by }: { by: string | null }) {
   );
 }
 
-// FLOW-720: quiet (grey, no red) where the removal can be undone.
+// Quiet (grey, no red) where the removal can be undone.
 function RemoveButton({ name, onRemove, quiet = false }: { name: string; onRemove: () => void; quiet?: boolean }) {
   return (
     <Button variant={quiet ? "ghost" : "destructive-ghost"} className={quiet ? "prep-remove prep-remove--quiet" : "prep-remove"} aria-label={`Remove ${name}`} onClick={onRemove}>
@@ -180,7 +180,7 @@ function RemoveButton({ name, onRemove, quiet = false }: { name: string; onRemov
   );
 }
 
-// FLOW-478: every line or card warning is a yellow icon. Its reason shows on
+// Every line or card warning is a yellow icon. Its reason shows on
 // hover or keyboard focus and names the icon for screen readers.
 export function PullWarning({ kind, children }: { kind?: "tbd" | "unlinked" | "short" | "subitem"; children: ReactNode }) {
   const id = useId();
@@ -205,7 +205,7 @@ function PullCardWarning({ children }: { children: ReactNode }) {
 
 type PullItemOption = { id: string; name: string; kind: string; subtype: string | null; totalQuantity: number };
 
-// FLOW-478: the add row: quantity | item | notes | Add. FLOW-489: the line goes
+// The add row: quantity | item | notes | Add. The line goes
 // on the card's own list, so there is no Category. Typing an item lists matching
 // Inventory items; arrow keys move the highlight and Enter or a click picks it.
 // Enter with nothing highlighted adds the line and focus goes back to the
@@ -351,7 +351,7 @@ export function PullAddRow({
   );
 }
 
-// FLOW-669: a removed menu line leaves at once and comes back if the save fails.
+// A removed menu line leaves at once and comes back if the save fails.
 const removeKitchenLine = (eventId: string, lineId: string) => optimistic({
   queries: { queryKey: ["event-kitchen-menu", eventId], exact: true },
   apply: (cached) => mapRecords(cached, new Set([lineId]), () => null),
@@ -360,8 +360,8 @@ const removeKitchenLine = (eventId: string, lineId: string) => optimistic({
   queue: `kitchen-line:${lineId}`,
 });
 
-// FLOW-669: a line's check, status and details show at once (lineChange); the
-// server's answer is that line (FLOW-670), and a failed save puts it back.
+// A line's check, status and details show at once (lineChange); the
+// server's answer is that line, and a failed save puts it back.
 type LineChange = (line: PullLine, expect: (line: PullLine) => PullLine, save: () => Promise<PullLine>) => Promise<void>;
 
 function PullLineRow({
@@ -436,7 +436,7 @@ function PullLineRow({
         {line.tbd && (
           <PullWarning kind="tbd"><T id="event-preparation.pull-line-row.no-quantity-yet-tbd">No quantity yet (TBD).</T></PullWarning>
         )}
-        {/* FLOW-493: an associated Item set to "Each event picks". */}
+        {/* an associated Item set to "Each event picks". */}
         {line.itemId === null && line.subitemChoices && (
           <PullWarning kind="subitem"><T id="event-preparation.pull-line-row.pick-a-subitem">Pick a subitem</T></PullWarning>
         )}
@@ -475,7 +475,7 @@ function PullLineRow({
           <Ellipsis size={14} />
         </Button>
       )}
-      {/* FLOW-605: a remove × on each line; Regenerate brings a generated one back. */}
+      {/* a remove × on each line; Regenerate brings a generated one back. */}
       {line.canRemove && <RemoveButton name={line.name} onRemove={() => void remove(line)} />}
       {manage && details && (
         <div className="pull-line-details" role="group" aria-label={`Details of ${line.name}`}>
@@ -488,7 +488,7 @@ function PullLineRow({
             {sections.filter((section) => !section.archivedAt || section.id === line.sectionId)
               .map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
           </Dropdown>
-          {/* FLOW-361: where it is unloaded on site, the BEO pull list's Unload. */}
+          {/* where it is unloaded on site, the BEO pull list's Unload. */}
           <input
             className="pull-unload"
             aria-label={`Unload ${line.name} at`}
@@ -519,7 +519,7 @@ function PullLineRow({
               </option>
             ))}
           </Dropdown>
-          {/* FLOW-493: the Subitem of an "Each event picks" line; kept on Regenerate. */}
+          {/* the Subitem of an "Each event picks" line; kept on Regenerate. */}
           {line.subitemChoices && (
             <Dropdown
               aria-label={`Subitem of ${line.name}`}
@@ -530,7 +530,7 @@ function PullLineRow({
               {line.subitemChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
             </Dropdown>
           )}
-          {/* FLOW-489: move the line to another list. */}
+          {/* move the line to another list. */}
           <Dropdown
             aria-label={`Move ${line.name} to list`}
             value={line.list}
@@ -550,21 +550,21 @@ function PullLineRow({
   );
 }
 
-// FLOW-478: each card is a checklist (search, one row per line, the check
-// crosses a line off, the add row at the bottom). FLOW-479: only the Admin gets
-// the schedule, the pullers and the ⋯ details. FLOW-605: the Admin, Sales Manager
+// Each card is a checklist (search, one row per line, the check
+// crosses a line off, the add row at the bottom). Only the Admin gets
+// the schedule, the pullers and the ⋯ details. The Admin, Sales Manager
 // and Salesperson add and remove lines and Regenerate; pullers check lines off.
-// FLOW-489:
-// the Rental, Bar and Misc Pull Lists are three cards over one pull list, with
+//
+// The Rental, Bar and Misc Pull Lists are three cards over one pull list, with
 // one schedule for the event and pullers per list.
 export function EventPullListSection({ event, list: key }: { event: FlowEvent; list: PullListKey }) {
   const searchPlaceholder = useCopy("event-preparation.event-pull-list-section.search.placeholder", "Search items or notes");
   const list = useResource(["event-pull-list", event.id], () => preparationApi.pullList(event.id));
   const sections = useResource(["inventory-sections"], () => sectionsApi.list());
   const staff = useResource(["staff"], () => staffApi.list());
-  // FLOW-378: suggestions come from the current Inventory List (the master
-  // list; the API leaves archived items out). Services aren't pulled. FLOW-489:
-  // the Bar Pull List also offers Bar Inventory.
+  // Suggestions come from the current Inventory List (the master
+  // list; the API leaves archived items out). Services aren't pulled.
+  // The Bar Pull List also offers Bar Inventory.
   const items = useResource(
     ["inventory-items", "master"],
     () => allPages((cursor) => inventoryApi.list({ list: "master" }, cursor)),
@@ -579,9 +579,9 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
     .filter((item) => item.kind !== "service");
   const { error, run } = useAction();
   const [search, setSearch] = useState("");
-  // FLOW-493: lines Regenerate added to lists hidden on this event.
+  // Lines Regenerate added to lists hidden on this event.
   const [hiddenAdded, setHiddenAdded] = useState<{ list: PullListKey; count: number }[]>([]);
-  // FLOW-684: the printout is drawn beside the app, so it starts at the top
+  // The printout is drawn beside the app, so it starts at the top
   // of page 1 and the hidden page takes no room.
   const printer = usePrintDocument();
   const title = <LabelT id="labels.pull-list" value={key}>{pullListLabels[key]}</LabelT>;
@@ -596,7 +596,7 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
   const manage = data.can.manage;
   const edit = data.can.edit;
   const change = (action: () => Promise<PullList>) => run(async () => list.replace(await action()));
-  // FLOW-669: one line's change, shown at once; saves for the same line wait
+  // One line's change, shown at once; saves for the same line wait
   // for each other.
   const queryKey = ["event-pull-list", event.id];
   const lineChange: LineChange = (line, expect, save) => run(() => optimistic({
@@ -617,7 +617,7 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
     queue: `pull-line:${line.id}`,
   }));
   const found = data.lists.find((each) => each.list === key);
-  // FLOW-492: a list the viewer doesn't pull isn't sent; its card isn't shown.
+  // A list the viewer doesn't pull isn't sent; its card isn't shown.
   if (!found) return null;
   const own = found;
   const lines = own.lines;
@@ -636,7 +636,7 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
     .filter((member) => member.active || pullerIds.includes(member.id))
     .map((member) => ({ value: member.id, label: member.name }));
   const tbdCount = lines.filter((line) => line.tbd).length;
-  // FLOW-850 (R8): a list with nothing on it yet (an inquiry with no menu) has
+  // A list with nothing on it yet (an inquiry with no menu) has
   // nothing to check or print.
   const hasLines = lines.length > 0;
   const needsCheck = hasLines && (data.missingSchedule || tbdCount > 0);
@@ -645,7 +645,7 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
       title={title}
       action={
         <span className="page-actions">
-          {/* FLOW-694: a card with a warning says so in its header. */}
+          {/* a card with a warning says so in its header. */}
           {needsCheck && (
             <span className="card-chip card-chip--warn"><T id="event-preparation.event-pull-list-section.needs-a-check">Needs a check</T></span>
           )}
@@ -743,7 +743,7 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
         <p className="muted"><T id="event-preparation.event-pull-list-section.no-lines-match">No lines match.</T></p>
       )}
       {!searching && !hasLines ? (
-        // FLOW-694: an empty card's dashed box says what to do. FLOW-850: the
+        // An empty card's dashed box says what to do. The
         // same box whether or not the pull list was built yet.
         <EmptyBox icon={<Package size={18} />} title={<T id="event-preparation.event-pull-list-section.nothing-to-pull-yet">Nothing to pull yet</T>}>
           <T id="event-preparation.event-pull-list-section.nothing-to-pull-yet-hint">Lines appear when the event has a menu, drinks or rentals.</T>
@@ -765,8 +765,8 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
         </ul>
       )}
       {data.can.add && <PullAddRow list={key} inventory={inventory} onAdd={addLine} />}
-      {/* FLOW-601: Regenerate sits under the list, so the header fits the 320 px rail.
-          FLOW-605: the foot says when the pull is and how many lines there are. */}
+      {/* Regenerate sits under the list, so the header fits the 320 px rail.
+          The foot says when the pull is and how many lines there are. */}
       {(lines.length > 0 || edit) && (
         <div className="pull-list-footer">
           <small className="muted pull-list-count">
@@ -794,8 +794,8 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
   );
 }
 
-// FLOW-489: one printout with a section per list; a list hidden on the event
-// is left off. FLOW-684: big type on Letter (14pt, title 20pt, list headings
+// One printout with a section per list; a list hidden on the event
+// is left off. Big type on Letter (14pt, title 20pt, list headings
 // 16pt), the event's facts at the top, each list a table (box, Qty, Item,
 // Notes) whose heading and column heads repeat when it runs onto the next
 // page; a row never splits; "Page n of m" at the bottom (globals.css @page).
@@ -868,7 +868,7 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
 
 // --- Kitchen menu ---------------------------------------------------------------
 
-// FLOW-605: the Event page's Menu card for most people; the Kitchen (Kitchen Lead
+// The Event page's Menu card for most people; the Kitchen (Kitchen Lead
 // and Kitchen Staff) keeps its full view with Service style, Food leaves the
 // kitchen, the courses and prep.
 export function EventKitchenMenuSection({ event }: { event: FlowEvent }) {
@@ -890,7 +890,7 @@ const usePrinting = (bodyClass: string) => {
   return () => setPrinting(true);
 };
 
-// FLOW-621: how a dish is served (Display), shown on the kitchen menu page.
+// How a dish is served (Display), shown on the kitchen menu page.
 function DisplayPick({ line, onChange }: { line: KitchenLine; onChange: (display: KitchenDisplay) => void }) {
   return (
     <Dropdown aria-label={`Display of ${line.name}`} value={line.display}
@@ -924,9 +924,9 @@ function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMen
   );
 }
 
-// FLOW-605: the Menu card. One table (Dish, Dietary, Servings, ×), an add row
+// The Menu card. One table (Dish, Dietary, Servings, ×), an add row
 // that searches the recipe book, and "From proposal vN", Regenerate and Print in
-// the head. Regenerate keeps dishes added by hand. FLOW-720: no "Added" pill;
+// the head. Regenerate keeps dishes added by hand. No "Added" pill;
 // × is quiet and the removal shows Undo for ten seconds.
 function EventMenuCard({ event }: { event: FlowEvent }) {
   const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");
@@ -1065,7 +1065,7 @@ function EventMenuCard({ event }: { event: FlowEvent }) {
   );
 }
 
-// The Kitchen's own view of the menu (FLOW-137): Service style, Food leaves the
+// The Kitchen's own view of the menu: Service style, Food leaves the
 // kitchen, the courses, planned quantities and prep tasks.
 function KitchenMenuView({ event }: { event: FlowEvent }) {
   const tbdPlaceholder = useCopy("event-preparation.event-kitchen-menu-section.tbd.placeholder", "TBD");

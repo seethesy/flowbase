@@ -4,7 +4,7 @@ import { allowEditorMove, blocksEditorMove, changedPageCount, trackChangedPages 
 import { lastRecord, recordOf, rememberRecord } from "../../src/app/last-record";
 import type { Staged } from "../../src/app/copy";
 
-// FLOW-538: while editing, the page can't navigate; the Page menu moves and
+// While editing, the page can't navigate; the Page menu moves and
 // changes stay staged across pages.
 
 const at = (pathname: string, search = ""): Location => ({ pathname, search, hash: "", state: null, key: pathname });
@@ -14,7 +14,7 @@ const edit = { text: "x", defaultText: "y", placeholders: [] };
 
 afterEach(() => localStorage.clear());
 
-describe("moves while editing (AC2, AC3)", () => {
+describe("moves while editing", () => {
   it("stops a push to another page the Page menu didn't make", () => {
     expect(blocksEditorMove(move("/", "/sales/pricing", "PUSH"), 1000)).toBe(true);
   });
@@ -28,7 +28,7 @@ describe("moves while editing (AC2, AC3)", () => {
   });
 });
 
-describe("changes staged across pages (AC4)", () => {
+describe("changes staged across pages", () => {
   it("counts the pages the staged changes were made on, and forgets what is no longer staged", () => {
     let pages = trackChangedPages({}, { ...none, layoutPending: { "dashboard.home": null } }, "dashboard.home");
     expect(changedPageCount(pages)).toBe(1);
@@ -44,7 +44,7 @@ describe("changes staged across pages (AC4)", () => {
   });
 });
 
-describe("the record a record page opens (AC5, Q1)", () => {
+describe("the record a record page opens", () => {
   const id = "53800000-0000-4000-8000-000000000001";
   it("remembers the last record viewed per kind", () => {
     expect(lastRecord("events")).toBeNull();

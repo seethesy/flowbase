@@ -12,7 +12,7 @@ import { answerDialog } from "../dialog";
 import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 import { seedUsers } from "../../../worker/db/seed";
 const id = "e5400000-0000-4000-8000-000000000001";
-// The invoice page (FLOW-833: one page-wide Edit while the invoice is Pending).
+// The invoice page (one page-wide Edit while the invoice is Pending).
 const pageKey = "sales.invoice";
 async function seedInvoice() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
@@ -27,12 +27,12 @@ test("pending invoices, disabled sending, full payment and review at 1280 with e
   await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toContainText("$1,000.00");
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   await startEditing(page);
-  // FLOW-735: the shared pill filter row.
+  // The shared pill filter row.
   await expectNoCrowding(page.locator('.filter-row[data-filter-row="invoices.table"]'));
   await expectNoCrowding(page.locator(".invoice-actions").first());
   await cancelEditing(page);
   await page.getByRole("link", { name: "Review", exact: true }).click();
-  // FLOW-610: no Review screen or "Save invoice". FLOW-833: the header's Edit
+  // No Review screen or "Save invoice". The header's Edit
   // makes the lines editable, and Save changes saves them.
   const lineItems = page.locator('[data-block-id="document"]');
   await expect(lineItems.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
@@ -56,7 +56,7 @@ test("pending invoices, disabled sending, full payment and review at 1280 with e
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toContainText("Paid");
 });
-// FLOW-707: a part-paid invoice shows one balance on the list, its page and in
+// A part-paid invoice shows one balance on the list, its page and in
 // Mark paid, read from the server even when the stored balance is out of date;
 // the notice sits above the table and the Actions column is in view at 1280.
 test("a part-paid invoice shows the same balance on the list, its page and Mark paid", async ({ page }) => {
@@ -75,7 +75,7 @@ test("a part-paid invoice shows the same balance on the list, its page and Mark 
   await expect(row).toContainText("$2,425.00");
   await expect(page.getByRole("note").filter({ hasText: "Sending is unavailable" })).toBeVisible();
   await startEditing(page);
-  // AC3: the whole of each button is on screen (sub-pixel rounding aside).
+  // The whole of each button is on screen (sub-pixel rounding aside).
   for (const name of ["Send", "Mark paid"])
     await expect(row.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 0.99 });
   await expectNoCrowding(row.locator(".invoice-actions"));
@@ -107,7 +107,7 @@ test("company invoice instructions fit with editor open", async ({ page }) => {
   await expectNoCrowding(page.locator(".invoice-payment-settings"));
 });
 
-// FLOW-704: Settings › Company Email and Phone print in the invoice PDF header.
+// Settings › Company Email and Phone print in the invoice PDF header.
 test("company email and phone save, fit with the editor open and print on the invoice PDF", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -143,7 +143,7 @@ test("company email and phone save, fit with the editor open and print on the in
   const text = (await (await document.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ").replace(/\s+/g, " ");
   for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance due $1,000.00", "Page 1 of 1"])
     expect(text).toContain(part);
-  // FLOW-837: the "#" prints in the fallback face, its own text run in the PDF.
+  // The "#" prints in the fallback face, its own text run in the PDF.
   expect(text).toMatch(/Invoice #\s?INV-1114/);
   expect(text).not.toMatch(/Needs lines|Garden salad|Due date/i);
 });
@@ -175,10 +175,10 @@ test("opens the generated PDF from Documents and shows invoice status", async ({
   await expect(page.getByLabel("Document PDF").locator("canvas").first()).toBeVisible();
 });
 
-// FLOW-826 AC4/AC5: the invoice page's header by the record header rule: the
-// status once, beside the number; Mark paid, Edit (FLOW-833), Documents and
+// The invoice page's header by the record header rule: the
+// status once, beside the number; Mark paid, Edit, Documents and
 // More (View PDF, Send greyed out); the back row with Collapse at its right end.
-test("FLOW-826 AC4, AC5: the invoice header shows Mark paid, Edit, Documents and More, the status once and a back row", async ({ page }) => {
+test("the invoice header shows Mark paid, Edit, Documents and More, the status once and a back row", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/sales/invoices/${id}`);
@@ -187,7 +187,7 @@ test("FLOW-826 AC4, AC5: the invoice header shows Mark paid, Edit, Documents and
   const actions = () => header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(await actions()).toEqual(["sales.invoice.mark-paid", "sales.invoice.edit", "events.docs.menu", "record-header.more"]);
   await expect(header.getByRole("button", { name: "Mark paid", exact: true })).toBeEnabled();
-  // AC5: the status shows once, beside the number, and not again in the glance.
+  // The status shows once, beside the number, and not again in the glance.
   await expect(header.locator(".record-title-line .status-pill")).toHaveText("Pending");
   await expect(page.locator('[data-glance="status"]')).toHaveCount(0);
   await expect(page.locator('[data-glance="sent"]')).toContainText("Not sent yet");
@@ -225,7 +225,7 @@ test("FLOW-826 AC4, AC5: the invoice header shows Mark paid, Edit, Documents and
   expect(await actions()).toEqual(["events.docs.menu", "record-header.more"]);
 });
 
-// FLOW-833: the invoice page's one Edit (page-wide, as on the client page).
+// The invoice page's one Edit (page-wide, as on the client page).
 // While the invoice is Pending, the header's Edit makes Line items, Fees,
 // discounts and taxes and Payment instructions editable together; one Save
 // changes saves them in one update (one History entry, one PDF refresh); Mark
@@ -259,7 +259,7 @@ async function storedPdfText() {
   return (await (await document.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ").replace(/\s+/g, " ");
 }
 
-test("FLOW-833 AC1, AC3: Edit makes the lines, fees and payment instructions editable at once; Cancel leaves the invoice as it was", async ({ page }) => {
+test("Edit makes the lines, fees and payment instructions editable at once; Cancel leaves the invoice as it was", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/sales/invoices/${id}`);
@@ -280,7 +280,7 @@ test("FLOW-833 AC1, AC3: Edit makes the lines, fees and payment instructions edi
   await expect(header(page).getByRole("button", { name: "Mark paid", exact: true })).toBeVisible();
   await expectNoCardEdit(page, invoiceCards);
 
-  // AC3: Cancel after adding a line asks first, then leaves it as it was.
+  // Cancel after adding a line asks first, then leaves it as it was.
   await block(page, "document").getByRole("button", { name: "Add line" }).click();
   await block(page, "document").getByRole("textbox", { name: "Description", exact: true }).last().fill("Late night snack");
   await block(page, "document").getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("120");
@@ -294,7 +294,7 @@ test("FLOW-833 AC1, AC3: Edit makes the lines, fees and payment instructions edi
   expect((await invoiceRow()).content.lines).toHaveLength(1);
 });
 
-test("FLOW-833 AC2, AC6: a new line and fee save with one Save changes; the totals, the PDF and History follow once", async ({ page }) => {
+test("a new line and fee save with one Save changes; the totals, the PDF and History follow once", async ({ page }) => {
   await seedInvoice();
   await page.goto(`/#/sales/invoices/${id}`);
   const writes = invoiceWrites(page);
@@ -323,7 +323,7 @@ test("FLOW-833 AC2, AC6: a new line and fee save with one Save changes; the tota
     .toEqual([["Catering quote", "Garden salad", 100000], ["Desserts", "Synthetic dessert table", 25000]]);
   expect(stored.content.adjustments).toEqual([{ label: "Delivery fee", amountCents: 7500 }]);
   expect(stored.amountTotal).toBe(132500);
-  // AC6: one History entry and one PDF refresh for the one save.
+  // One History entry and one PDF refresh for the one save.
   await expect(page.getByRole("list", { name: "Invoice history" }).getByRole("listitem").filter({ hasText: "Invoice edited" })).toHaveCount(1);
   expect(await renderJobs()).toHaveLength(1);
   // View PDF shows both: the stored PDF has the new section and the fee.
@@ -332,7 +332,7 @@ test("FLOW-833 AC2, AC6: a new line and fee save with one Save changes; the tota
     expect(text).toContain(part);
 });
 
-test("FLOW-833: Save changes names the first line that stops it and keeps every typed value", async ({ page }) => {
+test("Save changes names the first line that stops it and keeps every typed value", async ({ page }) => {
   await seedInvoice();
   await page.goto(`/#/sales/invoices/${id}`);
   const writes = invoiceWrites(page);
@@ -349,7 +349,7 @@ test("FLOW-833: Save changes names the first line that stops it and keeps every 
   expect(writes).toHaveLength(0);
 });
 
-test("FLOW-833 AC4, AC5: Mark paid works without Edit, and a paid invoice shows no Edit", async ({ page }) => {
+test("Mark paid works without Edit, and a paid invoice shows no Edit", async ({ page }) => {
   await seedInvoice();
   await page.goto(`/#/sales/invoices/${id}`);
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
@@ -359,7 +359,7 @@ test("FLOW-833 AC4, AC5: Mark paid works without Edit, and a paid invoice shows 
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(header(page).locator(".record-title-line .status-pill")).toHaveText("Paid");
-  // AC5: a paid invoice can't change, so there is no Edit.
+  // A paid invoice can't change, so there is no Edit.
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await expect(header(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
   await expect(block(page, "document").getByRole("textbox")).toHaveCount(0);
@@ -369,7 +369,7 @@ test("FLOW-833 AC4, AC5: Mark paid works without Edit, and a paid invoice shows 
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
-test("FLOW-833: the invoice page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
+test("the invoice page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/sales/invoices/${id}`);

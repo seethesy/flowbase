@@ -1,7 +1,7 @@
 # Live text editing
 
 The Admin can change the app's built-in wording (headings, labels, button text,
-help text, empty states) on screen, without a code change (FLOW-240). This page is
+help text, empty states) on screen, without a code change. This page is
 for anyone adding or changing screen text.
 
 ## How it works
@@ -12,10 +12,10 @@ for anyone adding or changing screen text.
   `GET /api/copy` returns every override; `PUT /api/copy` saves a batch in one
   transaction; `DELETE /api/copy/:key` resets one key to its default. Saving needs
   `copy.edit` (Admin only). Overrides render as text, never HTML.
-- In the header, the Admin's **Edit page** button turns on edit mode (FLOW-455;
+- In the header, the Admin's **Edit page** button turns on edit mode (
   it was a pencil): every string gets a dashed outline, a click opens an inline
   editor (a click on text inside a button or link edits it and doesn't press
-  it; it shows the words only, never the internal wording key, FLOW-764), a dot
+  it; it shows the words only, never the internal wording key), a dot
   marks strings that differ from their default, and the editor's top
   bar replaces the header with **Undo** / **Redo**, **Cancel** and **Save
   changes ▾** (Save and keep editing, Save and exit), saving wording, layouts and
@@ -47,7 +47,7 @@ native `<option>` labels and server-generated text (notification messages).
   Never build a sentence by concatenating strings around `<T>`: the Admin edits the
   whole sentence. In the editor each `{name}` shows as a chip with a readable
   label ("client name") and an ✕ that removes it; **Insert value ▾** puts one of
-  the default's values back at the cursor, once or several times (FLOW-457,
+  the default's values back at the cursor, once or several times (
   `src/app/live-edit/wording-editor.tsx`). An edit may leave any value out but
   may only use the default's values: `{foo}` is refused ("{foo} isn't a value
   this text can show") by the editor and by `PUT /api/copy` (400
@@ -68,7 +68,7 @@ native `<option>` labels and server-generated text (notification messages).
 - `DataTable` and `Tabs` take `copyKey`; their column headers and tab names become
   `<copyKey>.column.<header>` and `<copyKey>.tab.<name>`. Sidebar headings, section
   tabs and breadcrumb labels share `nav.<copyId>`, where `copyId` is a fixed id
-  next to the name in `src/app/navigation.ts` (FLOW-277): renaming a page there
+  next to the name in `src/app/navigation.ts`: renaming a page there
   keeps the Admin's saved label. Never change a `copyId`.
 
 ## Key convention
@@ -90,7 +90,7 @@ when the meaning stays the same; an Admin's override of it then still applies.
 
 ## The lint guard
 
-`live-copy/no-literal-text` (`scripts/eslint-live-copy.mjs`, FLOW-244) fails
+`live-copy/no-literal-text` (`scripts/eslint-live-copy.mjs`) fails
 `npm run lint` on unwrapped text in `src/features/**` and `src/components/**`
 (print documents excluded): JSX text with a letter, a string or template literal
 rendered as a child (including `?:` branches and `&&` / `||` / `??`), and a literal
@@ -104,7 +104,7 @@ exception, disable it for the line with a reason:
 
 The lint rule sees only literals in JSX. Labels a screen renders from a constant
 map or array (e.g. a status label map) are wrapped at the render site with a
-dynamic key; the rule can't check those. Use `LabelT` (FLOW-257), which keys the
+dynamic key; the rule can't check those. Use `LabelT`, which keys the
 label by its map value, so one map shares its keys on every screen:
 
 ```tsx
@@ -119,7 +119,7 @@ Shared maps use the `labels` area (`labels.pipeline-status`, `labels.role`,
 `LabelT`. Strings chosen in plain code (`x ? "Supply" : "Ingredient"`) become one
 `<T>` per branch.
 
-## Keeping saved edits across releases (FLOW-277)
+## Keeping saved edits across releases
 
 Saved wording is matched to the code by key, and so are the block and field-card
 ids in saved page layouts. A release that renames a key would otherwise drop the
@@ -143,7 +143,7 @@ Admin's edit silently: the row stays in the database and nothing reads it.
   base branch's (from git) and fails, naming the file to update, when a key or
   block id disappears without a rename or removed entry. It needs no access to
   production.
-- **Orphans.** In edit mode the editor panel's Deleted tab (FLOW-576) lists "Saved
+- **Orphans.** In edit mode the editor panel's Deleted tab lists "Saved
   edits that no longer match a screen" (`GET /api/copy/orphans`, Admin only): wording under a key no screen
   renders, and saved blocks or field cards a page no longer has. Each can be
   deleted, or moved to a key or block id a screen has (`POST /api/copy/orphans`;
@@ -151,7 +151,7 @@ Admin's edit silently: the row stays in the database and nothing reads it.
 - **Placeholders.** An override that uses a `{placeholder}` its default no
   longer has (a release renamed or dropped one) isn't shown: the default shows,
   and in edit mode the string gets a warning dot and "Update for new {…}". An
-  override that only leaves values out still fits (FLOW-457, `placeholdersMatch`
+  override that only leaves values out still fits (`placeholdersMatch`
   is a subset check). Save refuses an edit that uses an unknown placeholder.
   "Use original" restores the default text, chips included.
 - **Line breaks.** Saved wording loses leading and trailing line breaks
@@ -159,7 +159,7 @@ Admin's edit silently: the row stays in the database and nothing reads it.
 
 Page layout editing (blocks, columns, field boxes, custom cards) uses the same session: see `docs/page-layouts.md`.
 
-## Recovering unsaved changes (FLOW-468)
+## Recovering unsaved changes
 
 If the browser closes, crashes or reloads during live edit, the Admin can pick
 up their unsaved changes on this device.
@@ -185,9 +185,9 @@ up their unsaved changes on this device.
 - The top bar shows the session's count, "4 unsaved changes", beside Save
   changes.
 - Tests: `tests/settings/edit-draft.test.tsx`; Playwright
-  `tests/e2e/settings/edit-draft.spec.ts` (AC1–AC3).
+  `tests/e2e/settings/edit-draft.spec.ts`.
 
-## Deleting words and Reset wording (FLOW-464, FLOW-576)
+## Deleting words and Reset wording
 
 - Static wording on a page grid can be deleted from the wording editor
   (**Delete text**): it is saved in the page's layout (`LayoutDoc.texts`, by
@@ -195,7 +195,7 @@ up their unsaved changes on this device.
   for that key on that page until it is restored from the Deleted tab. A
   control's words, status pills, table headers and headings with their own
   Delete heading don't offer it. See docs/page-layouts.md.
-- There is no Words panel (FLOW-576): words are edited on the page
+- There is no Words panel: words are edited on the page
   (double-click). The editor panel's Deleted tab has **Reset wording…**: the
   count of changed texts on this page and, after a confirm, each put back to
   its default (staged until Save), and the orphans. In edit mode `<T>`

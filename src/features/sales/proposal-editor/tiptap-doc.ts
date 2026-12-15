@@ -11,8 +11,8 @@ import type {
   DocTable,
 } from "../../documents/export/doc-model";
 
-// FLOW-401: the editor's document (TipTap JSON) to and from the shared document
-// model (FLOW-402), which the .docx reader and writer speak. Lists are flat
+// The editor's document (TipTap JSON) to and from the shared document
+// model, which the .docx reader and writer speak. Lists are flat
 // paragraphs with a level in the model and nested lists in the editor. Pictures
 // are data URLs in the editor and bytes in the model.
 

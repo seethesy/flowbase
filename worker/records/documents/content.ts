@@ -31,7 +31,7 @@ import { fileStorage } from "../../attachments/storage";
 import { findVisibleEvent } from "../events/events";
 import type { z } from "zod";
 
-// The content library (FLOW-788): Marketing › Content's albums and items, read
+// The content library: Marketing › Content's albums and items, read
 // from the same attachment rows the Documents library and record pages use.
 // An item is a photo or video uploaded to the library (an unlinked document in
 // the "marketing" group), or one attached to an event or a BEO setup area.
@@ -117,7 +117,7 @@ async function toItems(db: DbLike, env: Partial<Bindings>, rows: Row[], now = ne
       const eventId = eventOf(row);
       const thumb = variantOf(row, "thumb") ?? variantOf(row, "original") ?? row.variants[0];
       const display = variantOf(row, "display") ?? variantOf(row, "original") ?? row.variants[0];
-      // Photos uploaded before FLOW-788 kept no original: their 1600 px copy
+      // Older photo uploads kept no original: their 1600 px copy
       // is the largest file there is.
       const original = variantOf(row, "original") ?? display;
       return {
@@ -293,7 +293,7 @@ export async function moveItems(db: Db, actor: Actor, env: Partial<Bindings>, id
 
 // POST /api/content/uploads: records the item as pending and returns signed PUT
 // links for the original and its two resized pictures. Every signed-in user
-// uploads to General, a folder, or an event they can open (Q6 A).
+// uploads to General, a folder, or an event they can open.
 export async function startMediaUpload(
   db: Db,
   actor: Actor,

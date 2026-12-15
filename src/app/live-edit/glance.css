@@ -5,7 +5,7 @@
 .glance-content li > span { flex: 1; min-width: 0; }
 .glance-content fieldset { display: grid; gap: 8px; }
 .glance-content label { display: flex; gap: 8px; }
-/* FLOW-713: on a phone the strip is a label/value list, one fact per line, so
+/* On a phone the strip is a label/value list, one fact per line, so
    no value wraps letter by letter; under 360px each label sits above its value. */
 @media (max-width: 640px) {
   .glance-tiles { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }

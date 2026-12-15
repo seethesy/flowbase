@@ -5,11 +5,11 @@ import { chairs } from "../fixtures";
 import { seedInventory } from "../database";
 import { editRecord, recordHeader, saveRecord } from "../record-page";
 
-// FLOW-831: the item page has one Edit in its header (Cancel and Save changes
+// The item page has one Edit in its header (Cancel and Save changes
 // while editing), as on the client page; no card has its own.
 const editItem = (page: Page) => editRecord(page, "inventory.detail");
 const saveItem = (page: Page) => saveRecord(page, "inventory.detail");
-// FLOW-728: a new item's Category, added from its picker (Admin).
+// A new item's Category, added from its picker (Admin).
 const newCategory = async (dialog: Locator, name: string) => {
   const category = dialog.getByRole("combobox", { name: "Category", exact: true });
   await category.click();
@@ -18,7 +18,7 @@ const newCategory = async (dialog: Locator, name: string) => {
   await expect(category).toContainText(name);
 };
 
-// FLOW-353: these tables have no Open column; a click on a plain cell opens the row.
+// These tables have no Open column; a click on a plain cell opens the row.
 async function cellUnder(row: Locator, header: string) {
   await expect(row).toBeVisible();
   const headers = (await row.locator("xpath=ancestor::table[1]").locator("thead th").allTextContents()).map((text) => text.trim());
@@ -32,7 +32,7 @@ test("edits rental details and maintains separate color stock on one item", asyn
 }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
-  // FLOW-415: the item page edits in place, every card at once (FLOW-831).
+  // The item page edits in place, every card at once.
   await editItem(page);
   const dialog = page.getByRole("dialog");
   await page
@@ -89,7 +89,7 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     await page.getByRole("button", { name: "New item", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Item *", { exact: true }).fill(name);
-    // Master items read "Rental"; Stock tracking makes one a service (FLOW-289).
+    // Master items read "Rental"; Stock tracking makes one a service.
     await choose(dialog
       .getByRole("combobox", { name: "Stock tracking", exact: true }), "not_stocked");
     if (basis === "quote")
@@ -139,7 +139,7 @@ test("creates and edits fixed, per-person and quoted services with includes and 
   }
 });
 
-test("creates a decor kit and a used-up Master item, filters below par and counts it (FLOW-289)", async ({
+test("creates a decor kit and a used-up Master item, filters below par and counts it", async ({
   page,
 }) => {
   await seedInventory({ items: [chairs()] });
@@ -196,7 +196,7 @@ test("transfers stock between locations from the item page", async ({
 }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto("/#/inventory");
-  // FLOW-586: Location picks any number of locations.
+  // Location picks any number of locations.
   await choose(page
     .getByRole("combobox", { name: "Location", exact: true }), ["Cozy Cafe"]);
   await (await cellUnder(page.getByRole("row", { name: /Chiavari Chair/ }), "Stock")).click();
@@ -257,7 +257,7 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   await dialog.getByLabel(/^Unit cost/).fill("24");
   await dialog.getByLabel(/^Par level/).fill("6");
   await choose(dialog.getByLabel(/^Storage area/), { label: "Fridge" });
-  // Allergens are set on dishes, not ingredients (FLOW-95).
+  // Allergens are set on dishes, not ingredients.
   await expect(dialog.getByRole("group", { name: "Allergens" })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Save item" }).click();
   await expect(dialog).toHaveCount(0);
@@ -295,7 +295,7 @@ test("creates, edits and filters ingredients", async ({ page }) => {
     page.getByRole("heading", { name: "Heavy Cream", level: 1 }),
   ).toBeVisible();
   // The preferred vendor is edited in the Purchasing card, in the page's Edit
-  // (FLOW-831).
+  //.
   await editItem(page);
   await page.getByLabel("Preferred vendor", { exact: true }).fill("Sysco");
   await saveItem(page);
@@ -332,7 +332,7 @@ test("records and corrects a stock movement from the item page", async ({
   await expect(history.getByRole("row").nth(1)).toContainText("−2");
   await expect(history.getByRole("row").nth(1)).toContainText("Broken legs");
 
-  // AC3: the correction is a new, linked movement; the original stays.
+  // The correction is a new, linked movement; the original stays.
   await history.getByRole("button", { name: /^Correct the damage/ }).click();
   await expect(dialog.getByLabel(/^Should have been/)).toHaveValue("-2");
   await dialog.getByLabel(/^Should have been/).fill("-3");
@@ -353,7 +353,7 @@ test("records and corrects a stock movement from the item page", async ({
   await expect(history.getByRole("row").nth(2)).toContainText("−2");
 });
 
-// FLOW-198 AC3: once stock has moved, the item form explains why the stock unit
+// Once stock has moved, the item form explains why the stock unit
 // can't change, and nothing is saved.
 test("explains that an item with stock history can't change its stock unit", async ({
   page,

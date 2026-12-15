@@ -14,7 +14,7 @@ import { peopleOptions } from "../../components/ui/people-picker";
 import { TaskTable } from "./task-table";
 import "./tasks.css";
 
-// The task dashboard at /tasks (FLOW-60/345): four task tables.
+// The task dashboard at /tasks: four task tables.
 
 // A link to the task list showing exactly the tasks a dashboard section counts.
 const listLink = (filter: TaskFilter) =>
@@ -24,7 +24,7 @@ const listLink = (filter: TaskFilter) =>
     ),
   ).toString()}`;
 
-// A dashboard card's table (FLOW-345): the shared task table, one column set for
+// A dashboard card's table: the shared task table, one column set for
 // every card (an Admin picks and resizes it in live edit), with a link to the
 // task list showing exactly the tasks the card counts.
 function DashboardCard({
@@ -61,7 +61,7 @@ function DashboardCard({
   );
 }
 
-// FLOW-365: Approve (done) or Send back (in progress) a finished task.
+// Approve (done) or Send back (in progress) a finished task.
 function ApprovalActions({ task, onChanged, onError }: { task: TaskSummary; onChanged: () => void; onError: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
   const set = async (status: "done" | "in_progress") => {
@@ -143,8 +143,8 @@ function QuickAssign({
   );
 }
 
-// /tasks: each person's home for their own work and the work they manage
-// (FLOW-345): All Tasks, My Tasks, Managing and, for those who triage, Needs
+// /tasks: each person's home for their own work and the work they manage:
+// All Tasks, My Tasks, Managing and, for those who triage, Needs
 // Delegation. Done tasks stay for the Settings' "hide completed tasks after N
 // days" (the API keeps them).
 export function TaskDashboardPage() {
@@ -166,7 +166,7 @@ export function TaskDashboardPage() {
   return (
     <>
       <PageHeader pageKey="tasks.dashboard" title={<T id="task-lists.task-dashboard-page.tasks">Tasks</T>} subtitle={<T id="task-lists.task-dashboard-page.your-tasks-and-the-ones">Your tasks and the ones you manage.</T>}>
-        {/* FLOW-365: a Manager filter for the All tasks card replaces the All tasks
+        {/* a Manager filter for the All tasks card replaces the All tasks
             and Templates buttons (Templates stays at /tasks/templates). */}
         <label className="task-manager-filter">
           <span><T id="task-lists.task-dashboard-page.manager">Manager</T></span>
@@ -200,7 +200,7 @@ export function TaskDashboardPage() {
               actions={(task) => <QuickAssign task={task} staff={staff} onChanged={reload} onError={setError} />} />
           </Block>
         )}
-        {/* FLOW-365: finished "needs approval" tasks waiting for this person (Admin: all). */}
+        {/* finished "needs approval" tasks waiting for this person (Admin: all). */}
         <Block id="needs-approval" name="Needs approval" h={12}>
           <DashboardCard {...card} section={data.needsApproval} filter={{ status: "awaiting_approval" }}
             label="Needs Approval" title={<T id="task-lists.task-dashboard-page.needs-approval">Needs approval</T>}

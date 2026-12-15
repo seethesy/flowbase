@@ -2,17 +2,17 @@ import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { findDeleteButtons } from "./delete-buttons";
 
-// FLOW-449: every Delete button in the app is red. This guard reads every
+// Every Delete button in the app is red. This guard reads every
 // component and fails on a button that says "delete" or shows a trash icon
 // without the red style, so new ones stay red.
 //
-// FLOW-460 change: the guard checks each button's DEFAULT style only (what the
+// change: the guard checks each button's DEFAULT style only (what the
 // code draws). In live edit an Admin may recolor a button, Delete buttons
 // included (`rows[row].items[id].style.buttonFill`, `.layout-button-fill` in
 // globals.css); a recolored Delete button isn't an offender. The default stays
-// red #a91e34 (FLOW-456).
+// red #a91e34.
 
-// Trash buttons that only take something off a view (AC2): not red.
+// Trash buttons that only take something off a view: not red.
 const notDeleting: { file: string; label: RegExp; reason: string }[] = [
   { file: "src/app/live-edit/card-builder.tsx", label: /Remove filter/, reason: "takes a filter off a card's view" },
   { file: "src/app/live-edit/table-filters-editor.tsx", label: /Remove \$\{name\} filter/, reason: "takes a filter off a table's filter bar" },
@@ -20,8 +20,8 @@ const notDeleting: { file: string; label: RegExp; reason: string }[] = [
 
 const allowed = (file: string, label: string) => notDeleting.some((entry) => entry.file === file.replaceAll("\\", "/") && entry.label.test(label));
 
-describe("red Delete buttons (FLOW-449)", () => {
-  it("makes every delete button in the app red (AC1)", () => {
+describe("red Delete buttons", () => {
+  it("makes every delete button in the app red", () => {
     const files = globSync("src/**/*.tsx");
     expect(files.length).toBeGreaterThan(100);
     const offenders = files.flatMap((file) => findDeleteButtons(file, readFileSync(file, "utf8")))
@@ -30,7 +30,7 @@ describe("red Delete buttons (FLOW-449)", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("keeps the AC2 exceptions to buttons that exist and aren't red", () => {
+  it("keeps the exceptions to buttons that exist and aren't red", () => {
     for (const entry of notDeleting) {
       const found = findDeleteButtons(entry.file, readFileSync(entry.file, "utf8")).filter((button) => entry.label.test(button.label));
       expect(found.length, entry.file).toBeGreaterThan(0);
@@ -38,7 +38,7 @@ describe("red Delete buttons (FLOW-449)", () => {
     }
   });
 
-  // AC3: a new Delete button without the red style is caught.
+  // A new Delete button without the red style is caught.
   it("fails on a new Delete button that isn't red", () => {
     const fixture = `
       export const Plain = () => <Button variant="outline" onClick={go}><T id="x.delete">Delete</T></Button>;
@@ -56,9 +56,9 @@ describe("red Delete buttons (FLOW-449)", () => {
     expect(found.filter((button) => button.red)).toHaveLength(4);
   });
 
-  // FLOW-456: the app's red is #a91e34 everywhere (AC1); hover and pressed #8a1829.
+  // The app's red is #a91e34 everywhere; hover and pressed #8a1829.
   it("uses #a91e34 for the app's red and no longer #b91c1c", () => {
-    // FLOW-815: the colours are tokens (tokens.css), used by name in globals.css.
+    // The colours are tokens (tokens.css), used by name in globals.css.
     const tokens = readFileSync("src/styles/tokens.css", "utf8");
     expect(tokens).toMatch(/--error:\s*#a91e34;/);
     expect(tokens).toMatch(/--danger-hover:\s*#8a1829;/);
@@ -73,10 +73,10 @@ describe("red Delete buttons (FLOW-449)", () => {
   });
 });
 
-describe("recolored Delete buttons (FLOW-460)", () => {
+describe("recolored Delete buttons", () => {
   it("lets an Admin's button colors win over the default red, but never on edit chrome", () => {
     const css = readFileSync("src/styles/globals.css", "utf8");
-    // FLOW-547: real buttons (.btn) and a styled row item's own <button>.
+    // Real buttons (.btn) and a styled row item's own <button>.
     expect(css).toContain(":is(.layout-button-fill .btn, .layout-row-item.layout-button-fill button):not(.layout-mini-button, .layout-delete) { background: var(--button-fill); }");
   });
 });

@@ -8,7 +8,7 @@ import { documentTemplateVersions, drinkPackages, eventDrinks, events, proposalE
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 
-// FLOW-517 as the seeded Admin: New from template opens the structured editor
+// As the seeded Admin: New from template opens the structured editor
 // with the event's details, a custom section is added, the client preview
 // renders, and Save as new version uploads the Word and PDF files with the
 // document. E2E has no file storage: the signed links are answered here.
@@ -34,7 +34,7 @@ async function storage(page: Page) {
   return uploads;
 }
 
-test("New from template fills the event's details and saves a structured version (AC1, AC2, AC4, AC6)", async ({ page }) => {
+test("New from template fills the event's details and saves a structured version", async ({ page }) => {
   await seedProposal();
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -42,7 +42,7 @@ test("New from template fills the event's details and saves a structured version
   await expect(page.getByRole("spinbutton", { name: "# of Guests" })).toHaveValue("120");
   await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-11-14");
 
-  // AC2: the guest count saves to the event and the locked Contract shows it.
+  // The guest count saves to the event and the locked Contract shows it.
   const guests = page.getByRole("spinbutton", { name: "# of Guests" });
   await guests.fill("50");
   await guests.blur();
@@ -71,7 +71,7 @@ test("New from template fills the event's details and saves a structured version
 const rail = (page: Page) => page.getByRole("navigation", { name: "Sections" }).locator(".structured-rail-custom > li");
 const railOrder = async (page: Page) => (await rail(page).allTextContents()).map((text) => text.trim());
 
-test("custom sections are dragged and moved with Alt+Up in the Sections rail, and keep that order (FLOW-522 AC1, AC2)", async ({ page }) => {
+test("custom sections are dragged and moved with Alt+Up in the Sections rail, and keep that order", async ({ page }) => {
   await seedProposal();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -81,11 +81,11 @@ test("custom sections are dragged and moved with Alt+Up in the Sections rail, an
   }
   await expect.poll(() => railOrder(page)).toEqual(["Welcome", "String trio", "Late snack"]);
 
-  // AC1: drag the last section onto the first.
+  // Drag the last section onto the first.
   await rail(page).filter({ hasText: "Late snack" }).dragTo(rail(page).filter({ hasText: "Welcome" }));
   await expect.poll(() => railOrder(page)).toEqual(["Late snack", "Welcome", "String trio"]);
 
-  // AC2: Alt+Up moves the focused section and keeps focus on it.
+  // Alt+Up moves the focused section and keeps focus on it.
   const trio = rail(page).filter({ hasText: "String trio" });
   await trio.focus();
   await page.keyboard.press("Alt+ArrowUp");
@@ -115,7 +115,7 @@ const png = async (page: Page) => Buffer.from(await page.evaluate(() => {
   return canvas.toDataURL("image/png").split(",")[1];
 }), "base64");
 
-test("three photos are added with captions, reordered, saved and reopened in that order (FLOW-517 AC5)", async ({ page }) => {
+test("three photos are added with captions, reordered, saved and reopened in that order", async ({ page }) => {
   await seedProposal();
   const bucket = await mockAttachmentsApi(page);
   await storage(page);
@@ -143,7 +143,7 @@ test("three photos are added with captions, reordered, saved and reopened in tha
   await expect.poll(shown).toEqual(["Ceremony arch", "Dessert bar", "Head table"]);
 });
 
-test("a second person opening the editor sees who is editing and can't save (FLOW-517 AC7)", async ({ page }) => {
+test("a second person opening the editor sees who is editing and can't save", async ({ page }) => {
   await seedProposal();
   await storage(page);
   // Someone else has had it open for a minute.
@@ -154,7 +154,7 @@ test("a second person opening the editor sees who is editing and can't save (FLO
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   await expect(page.getByText(/is editing this proposal \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
   await expect(page.getByRole("button", { name: "Add custom section" })).toBeDisabled();
-  // FLOW-843: read-only values read as plain text, not disabled boxes.
+  // Read-only values read as plain text, not disabled boxes.
   await expect(page.getByLabel("# of Guests")).toBeDisabled();
   await expect(page.getByLabel("# of Guests")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(page.getByLabel("# of Guests")).toHaveCSS("opacity", "1");
@@ -166,7 +166,7 @@ test("a second person opening the editor sees who is editing and can't save (FLO
   await expect(page.getByRole("button", { name: "Add custom section" })).toBeEnabled();
 });
 
-// FLOW-835: the client preview prints the menu and drinks in the house layout.
+// The client preview prints the menu and drinks in the house layout.
 // A saved version on a 45-guest event with a 4 hour bar (18:00–22:00): two
 // dishes, a $250 custom item, and the event's chosen packages (one
 // non-alcoholic, two alcoholic). The default template prints the menu as a
@@ -213,7 +213,7 @@ async function seedHouseProposal() {
   });
 }
 
-test("the client preview prints a centred menu under one price line, the custom item, and the chosen packages as numbered lines (FLOW-835 AC1, AC3, AC4)", async ({ page, isMobile }) => {
+test("the client preview prints a centred menu under one price line, the custom item, and the chosen packages as numbered lines", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await seedHouseProposal();
   await storage(page);
@@ -224,16 +224,16 @@ test("the client preview prints a centred menu under one price line, the custom 
   await expect(pages.locator("svg.document-preview-page").first()).toBeVisible();
   // Lines can wrap anywhere, so the text is compared without spaces.
   const shown = () => pages.textContent().then(squash);
-  // AC1: Food 45 × $45 + $250; one Menu line; the dishes without course headings or bullets.
+  // Food 45 × $45 + $250; one Menu line; the dishes without course headings or bullets.
   await expect.poll(shown).toContain(squash("CATERING QUOTE $2,275"));
   await expect.poll(shown).toContain(squash("Menu $45 x 45 guests = $2,025"));
   await expect.poll(shown).toContain(squash("Synthetic sliders Synthetic meatballs"));
   await expect(pages).not.toContainText("Appetizers");
   await expect(pages.locator("circle")).toHaveCount(0);
-  // AC3: the custom item, its details in italics.
+  // The custom item, its details in italics.
   await expect.poll(shown).toContain(squash("Synthetic Cocoa Bar $250"));
   await expect(pages.locator('text[font-style="italic"]').filter({ hasText: "Synthetic marshmallows" }).first()).toBeVisible();
-  // AC4: one non-alcoholic line and two numbered alcohol lines, each with its formula.
+  // One non-alcoholic line and two numbered alcohol lines, each with its formula.
   await expect.poll(shown).toContain(squash("NON-ALCOHOLIC DRINKS $450"));
   await expect.poll(shown).toContain(squash("Synthetic Mocktail Duo $10 per guest x 45 guests = $450"));
   await expect.poll(shown).toContain(squash("ALCOHOL PACKAGE $2,460"));
@@ -241,14 +241,14 @@ test("the client preview prints a centred menu under one price line, the custom 
   await expect.poll(shown).toContain(squash("Synthetic Winter Cocktails package = $300"));
   await expect.poll(shown).toMatch(/1\.SyntheticRailBar|1\.SyntheticWinterCocktails/);
   await expect.poll(shown).toMatch(/2\.SyntheticRailBar|2\.SyntheticWinterCocktails/);
-  // AC5: a package on offer but not chosen isn't printed.
+  // A package on offer but not chosen isn't printed.
   await expect(pages).not.toContainText("Synthetic Premium Bar");
 });
 
-// FLOW-837 AC4: the "#" of "# of Guests" prints in the label's weight and
+// The "#" of "# of Guests" prints in the label's weight and
 // colour, from the one fallback face (Times New Roman), not Playfair
 // Display's faint hairline "#".
-test("the client preview prints the \"#\" of \"# of Guests\" in the label's weight and colour (FLOW-837 AC4)", async ({ page, isMobile }) => {
+test("the client preview prints the \"#\" of \"# of Guests\" in the label's weight and colour", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await seedHouseProposal();
   await storage(page);

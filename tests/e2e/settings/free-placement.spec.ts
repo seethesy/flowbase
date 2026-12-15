@@ -7,7 +7,7 @@ import type { LayoutDoc } from "../../../shared/layout";
 import { builtin, dragPoint, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { editorBar, inspectorTab, saveAndExit, select, startEditing, tool } from "../live-edit";
 
-// FLOW-462 on the real Worker and database: free (unsnapped) placement of
+// On the real Worker and database: free (unsnapped) placement of
 // elements inside their cell. An element set to Free sits at a % position and
 // size inside its cell, several may share a cell and overlap, Bring forward /
 // Send back order them, pink guides catch on lined-up edges (Alt turns that
@@ -31,7 +31,7 @@ async function seed(page: Page) {
 }
 async function setFree(page: Page, name: string, free: boolean) {
   await select(page, namedBlock(page, KEY, name), name);
-  // Placement sits on the inspector's Layout tab (FLOW-459).
+  // Placement sits on the inspector's Layout tab.
   const layout = await inspectorTab(page, "Layout");
   await layout.getByRole("group", { name: "Placement" }).getByRole("button", { name: free ? "Free" : "Snap to grid", exact: true }).click();
 }
@@ -70,7 +70,7 @@ async function overlap(page: Page) {
   return area;
 }
 
-test("a free element overlapping another in one cell saves and renders at the same % place on desktop and phone (AC1)", async ({ page, browser }) => {
+test("a free element overlapping another in one cell saves and renders at the same % place on desktop and phone", async ({ page, browser }) => {
   await overlap(page);
   await saveAndExit(page);
   const doc = await stored();
@@ -97,7 +97,7 @@ test("a free element overlapping another in one cell saves and renders at the sa
   await context.close();
 });
 
-test("Bring forward and Send back order overlapping free elements (AC2)", async ({ page }) => {
+test("Bring forward and Send back order overlapping free elements", async ({ page }) => {
   await overlap(page);
   const z = async (id: string) => Number(await frame(page, id).evaluate((element) => getComputedStyle(element).zIndex));
   // List came in last, so it is in front.
@@ -115,7 +115,7 @@ test("Bring forward and Send back order overlapping free elements (AC2)", async 
   await expect(layout.getByRole("button", { name: "Send back" })).toBeVisible();
 });
 
-test("pink guides show when edges line up, and Alt turns the catch off (AC3)", async ({ page }) => {
+test("pink guides show when edges line up, and Alt turns the catch off", async ({ page }) => {
   const area = await overlap(page);
   const guides = page.locator(".layout-free-guide.is-x");
   // List's left edge 2px from the cell's left edge (Filters' left edge too): a guide, and it catches.
@@ -137,7 +137,7 @@ test("pink guides show when edges line up, and Alt turns the catch off (AC3)", a
   expect(left).toBeLessThan(1);
 });
 
-test("the arrow keys nudge a free element by 0.5%, Shift+arrow by 5% (AC4)", async ({ page }) => {
+test("the arrow keys nudge a free element by 0.5%, Shift+arrow by 5%", async ({ page }) => {
   await overlap(page);
   const list = frame(page, "gallery");
   const place = async () => list.evaluate((element) => ({ left: parseFloat(element.style.left), top: parseFloat(element.style.top) }));
@@ -152,7 +152,7 @@ test("the arrow keys nudge a free element by 0.5%, Shift+arrow by 5% (AC4)", asy
   expect(await place()).toEqual({ left: 25, top: 5 });
 });
 
-test("Snap to grid is refused while the cell holds other free elements, then puts back one snapped element (AC5)", async ({ page }) => {
+test("Snap to grid is refused while the cell holds other free elements, then puts back one snapped element", async ({ page }) => {
   await overlap(page);
   await setFree(page, "Photo gallery", false);
   await expect(status(page)).toHaveText("Row 1, column 1 also holds Photo filters: a snapped element fills its cell alone. Move it out first.");

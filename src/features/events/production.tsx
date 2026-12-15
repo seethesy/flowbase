@@ -19,7 +19,7 @@ import "./production.css";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 
-// FLOW-734: a due time as "Dec 8, 2026, 6:00 PM"; items group by their New York date.
+// A due time as "Dec 8, 2026, 6:00 PM"; items group by their New York date.
 const when = (instant: string) => formatBusinessDateTime(instant);
 const dueDay = (instant: string) => utcToBusinessTime(new Date(instant)).date;
 
@@ -52,7 +52,7 @@ export function EventProductionSection({ eventId }: { eventId: string }) {
   </Section>;
 }
 
-// The Events screen's Production tab (FLOW-265): readiness questions for the
+// The Events screen's Production tab: readiness questions for the
 // events in the window, then the work grouped by day, each line with its type,
 // a round check, the event, team and due time. Tasks are checked off here (the
 // task's own status); other work completes on its own page and shows its state.
@@ -69,7 +69,7 @@ const typeLabels: Record<Exclude<ProductionItem["type"], "readiness">, string> =
   setup: "Setup",
 };
 const workTypes = Object.keys(typeLabels) as (keyof typeof typeLabels)[];
-// FLOW-721: departments read in sentence case ("hot line" → "Hot line").
+// Departments read in sentence case ("hot line" → "Hot line").
 const teamLabel = (team: string) => team.charAt(0).toUpperCase() + team.slice(1);
 const clockOf = (instant: string) => {
   const [hours, minutes] = utcToBusinessTime(new Date(instant)).time.split(":").map(Number);
@@ -89,7 +89,7 @@ export function ProductionOverviewPage() {
     days: [days, setDays, 7], team: [team, setTeam, []], type: [type, setType, []], eventId: [eventId, setEventId, []],
   });
   const [error, setError] = useState("");
-  // FLOW-721: done work is hidden until Show done.
+  // Done work is hidden until Show done.
   const [showDone, setShowDone] = useState(false);
   const overview = useResource(["production-overview", days], () => productionApi.overview(days));
   const today = utcToBusinessTime(new Date()).date;

@@ -5,7 +5,7 @@ file describes the current behaviour only; each rule appears once, with the
 FLOW ticket that introduced it for context. When a ticket changes a rule,
 update the rule here in place (`docs/agents-workflow.md` §4.3).
 
-The Admin's live edit (FLOW-240) changes page **layout** as well as wording:
+The Admin's live edit changes page **layout** as well as wording:
 blocks on the page grid, table columns and filters, field boxes, custom cards,
 row items and the sidebar. There is one layout per page, shared by everyone,
 saved by the same Edit page → Save changes session as wording. With no saved
@@ -17,10 +17,10 @@ layout a page renders exactly as its code does.
 | --- | --- |
 | Field registry: every field a layout may show, per source, with its read rule | `shared/fields/` |
 | `LayoutDoc` schema, limits, styles, contrast check, server validation (`layoutProblems`) | `shared/layout.ts`, `shared/contrast.ts` |
-| Organizer presets and button sizes (FLOW-547) | `shared/card-presets.ts` |
+| Organizer presets and button sizes | `shared/card-presets.ts` |
 | Page grid model, conversion of older versions, view sizing, invariants (`gridProblems`) | `shared/page-grid.ts` (track math `shared/grid-tracks.ts`, versions 1–4 `shared/page-grid-v4.ts`) |
 | Grid editing operations, slot and name helpers, track editing (loaded only with the editors, so the app's first chunk stays under 500 kB) | `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts` |
-| An organizer's own grid (FLOW-533) | `shared/organizer-grid.ts`, `src/app/live-edit/organizer-grid-panel.tsx` |
+| An organizer's own grid | `shared/organizer-grid.ts`, `src/app/live-edit/organizer-grid-panel.tsx` |
 | `fields=` projection and card queries | `worker/fields.ts`, `worker/card-sql.ts` |
 | `GET/PUT/DELETE /api/layout/:pageKey` (`layout.edit`, Admin), audit-logged | `worker/routes/settings/layout.ts`, `worker/records/settings/layout.ts` |
 | Page grid in view mode (`PageGrid`, `Block`, `useGridFrame`) | `src/app/live-edit/page-grid.tsx`, `grid-layout.tsx` |
@@ -29,28 +29,28 @@ layout a page renders exactly as its code does.
 | Card grid editor (boxes in cards and field cards) | `src/app/live-edit/card-grid-editor.tsx` |
 | Editor shell: top bar, the one editor panel, zoom, undo history | `src/app/live-edit/editor-shell.tsx`, `editor-context.tsx`, `edit-history.ts` |
 | The editor panel's Add and Deleted tabs (Reset wording, saved edits that match no screen) | `src/app/live-edit/editor-panels.tsx` |
-| Selecting from the outside in: organizer, then element (FLOW-578) | `src/app/live-edit/selection-step.ts` |
-| The editor's Page menu and canvas navigation (FLOW-538) | `src/app/live-edit/page-menu.tsx`, `edit-navigation.ts`, `src/app/last-record.ts` |
-| Settings › Navigation and the icon library (FLOW-539) | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
-| Element registry: names, tabs, toolbar actions, style options (FLOW-524) | `src/app/live-edit/element-kinds.ts` |
+| Selecting from the outside in: organizer, then element | `src/app/live-edit/selection-step.ts` |
+| The editor's Page menu and canvas navigation | `src/app/live-edit/page-menu.tsx`, `edit-navigation.ts`, `src/app/last-record.ts` |
+| Settings › Navigation and the icon library | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
+| Element registry: names, tabs, toolbar actions, style options | `src/app/live-edit/element-kinds.ts` |
 | Shared inspector controls (`ColorField`, `SizePick`, `SpacingField`, `Stepper`, `Choice`) | `src/app/live-edit/inspector-controls.tsx`, `color-palette.tsx` |
 | Style tab (`StylePanel`) and how a style renders (`styleClass`, `styleVars`) | `src/app/live-edit/layout-style.tsx`, `layout-style-view.ts` |
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
 | Record pages (Option A layout, At a glance, page-wide Edit, card edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
-| Which blocks and tables are editable, and how (FLOW-392, FLOW-530 to 532) | `shared/layout-editability.ts` |
-| Parts of a built-in card (`CardParts`, FLOW-530 to 532) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
-| Confirm dialogs (`confirmDialog`, FLOW-537) | `src/components/shared/dialog.tsx` |
+| Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
+| Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
+| Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
 | Columns editor and layout-aware tables | `src/app/live-edit/column-picker.tsx`, `column-chrome.tsx`, `table-layout.tsx`, `DataTable` |
-| Row items (FLOW-432) | `src/app/live-edit/layout-row.tsx` |
-| Nothing acts while editing (FLOW-525) | `src/app/live-edit/edit-guard.ts` |
+| Row items | `src/app/live-edit/layout-row.tsx` |
+| Nothing acts while editing | `src/app/live-edit/edit-guard.ts` |
 
 ## Making a page arrangeable
 
 Wrap the page's sections in a `PageGrid` and each section in a `Block` with a
 stable id (lowercase, hyphenated). Ids are saved: renaming one needs an entry
-in `shared/live-edit-renames.ts` (FLOW-277, see `docs/live-text-editing.md`),
+in `shared/live-edit-renames.ts` (see `docs/live-text-editing.md`),
 and `npm run live-edit:keys` must be run after adding a block. A block whose id
 isn't a literal (built from a list) needs the full list in the PageGrid's
 `blockIds` prop. Error and loading messages go outside the `PageGrid` or inside
@@ -69,11 +69,11 @@ a `Block`: with a saved layout only blocks render.
 - `h` sets the block's row height in the code default grid (one column, a row
   per block, 22.5 px per unit of `h`, so the default 8 is a 180 px row); `w`
   doesn't matter.
-- Every routed page renders a `PageGrid` (FLOW-283):
+- Every routed page renders a `PageGrid`:
   `tests/settings/page-layout-coverage.test.ts` follows each router component
   through local imports and fails for a route without one. Printable, sign-in
   and offline BEO pages are exempt; redirects render no page.
-- Never combine cards into one block; a block is one card (FLOW-429).
+- Never combine cards into one block; a block is one card.
 - A built-in card becomes editable when its `pageKey/blockId` has an entry in
   `builtinCards` (`shared/layout.ts`, its code default as a card config). Only
   record lists qualify; notes, files, photos, floor plans, communications and
@@ -81,7 +81,7 @@ a `Block`: with a saved layout only blocks render.
 - A table becomes layout-aware when its `DataTable` `copyKey` is listed in
   `layoutTables` and it sits inside a `PageGrid`; list its locked row controls
   and its code-only columns there. A routed `DataTable` is in either
-  `layoutTables` or `fixedTables` (FLOW-392).
+  `layoutTables` or `fixedTables`.
 - Field boxes: wrap the record's facts in a `FieldCard` and list its key under
   `recordPages`. `useShownFields` tells the record's Edit form which optional
   fields to show.
@@ -93,7 +93,7 @@ a `Block`: with a saved layout only blocks render.
 - Filters: put a table's `FilterBar` inside the `<Block>` that holds the
   table, with `state` (what Clear resets and a saved view keeps) and
   `actionsOf` the table's `tableKey` when it has no layout `table` key
-  (FLOW-586; `tests/e2e/settings/filter-row.spec.ts` sweeps the pages).
+  (`tests/e2e/settings/filter-row.spec.ts` sweeps the pages).
 
 ## Rules
 
@@ -106,11 +106,11 @@ a `Block`: with a saved layout only blocks render.
   4.5:1, checked on the client and the server.
 - Limits: 40 blocks and 12 custom cards per page (deleted items don't count),
   a page grid of 1 to 12 columns and 1 to 40 rows, at most 100 rows in a card.
-- A card never renders blank (FLOW-326, `cardProblem`): with no source on this
+- A card never renders blank (`cardProblem`): with no source on this
   page it says "This card's source isn't available on this page."; with rows
   but no field the viewer can be shown, "None of this card's fields can be
   shown"; with no rows, "No data".
-- A card costs one list query (FLOW-308). The list endpoint runs it as the
+- A card costs one list query. The list endpoint runs it as the
   viewer with its own row scope and adds the card's filters, sort and
   `LIMIT take` in SQL when every filter and the sort are on plain columns
   (`cardColumns` in `worker/card-sql.ts`); otherwise it filters one page of at
@@ -126,35 +126,35 @@ to 8 and stores 8; older documents convert on read (`asLatest`, on the
 server in `getLayout` and in the client schema), so no SQL migration was ever
 needed:
 
-- version 1 (free placement, FLOW-253): column edges at the blocks' left and
+- version 1 (free placement): column edges at the blocks' left and
   right edges, row edges at their tops and bottoms, gaps as empty cells;
-- version 2 (rows as shares of 100%) and 3 (rows as % of the screen, FLOW-357):
+- version 2 (rows as shares of 100%) and 3 (rows as % of the screen):
   a share becomes that % of the screen height;
 - version 4 (one set of columns, regions across rows): rows joined by a region
   become one row, its columns split into cells and stacks so every element
   keeps its place (`convertV4`); version 3 card boxes in px become card grids
   (`convertBoxes`);
-- version 5 (heights as % of the screen, FLOW-454): each height becomes
+- version 5 (heights as % of the screen): each height becomes
   `round(% × 900 / 100)` px (`convertV5`, a 900 px reference screen);
-- version 6 (loose content, optional titles; FLOW-580 to 582): each loose
+- version 6 (loose content, optional titles): each loose
   Heading, Text, Button, List or Note becomes a Card or Note organizer in
   place, with the same block id (so a note keeps its notes doc and pin); its
   box keeps the words, link, edit roles and look. Every organizer gets a title,
   hidden where it showed none (`organizeV6` in `shared/organizers.ts`);
-- version 7 (no merges across rows, no page defaults; FLOW-590, FLOW-593):
+- version 7 (no merges across rows, no page defaults):
   converts unchanged (`convertV7`).
 
 Version 8 adds a row's `downs` (merged-down cells, below) and the page's own
-`defaults` (Page defaults, FLOW-593).
+`defaults` (Page defaults).
 
-Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
-`app.navigation` (the sidebar, FLOW-405); the page layout routes refuse them.
+Reserved keys in `ui_layout`: `app.palette` (Your colors) and
+`app.navigation` (the sidebar); the page layout routes refuse them.
 `gridProblems` and `layoutProblems` name the offending path in a 400
 (`grid.rows.0.cols`, `blocks.3.style`, `fieldBoxes.<card>.boxes.<n>`).
 
 ## The page grid
 
-- **Rows** (FLOW-454, FLOW-528): `grid.rows[i] = { height, cols, merges, stacks }`.
+- **Rows**: `grid.rows[i] = { height, cols, merges, stacks }`.
   Each row has its own height, a **minimum in px** (40 to 2000), and its own
   columns: shares of the content width in basis points, exactly 10000, each at
   least 1%. Changing one row never changes another. A new row is 180 px; the
@@ -162,7 +162,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
 - **Merges** join cells next to each other in one row (`{ x, w }`). A cell (or
   merged area) can be split into a **stack** (`{ x, w, rows }`), 2 to 40
   sub-rows each with its own height and columns, never split again.
-- **Merge down** (FLOW-590): a cell (or merged area) reaches down over the
+- **Merge down**: a cell (or merged area) reaches down over the
   cells below it, saved on its top row as `downs: [{ x, w, h }]` (h rows,
   at least 2). Every covered row needs a cell with exactly the same edges,
   empty and not in a stack; otherwise Merge down is refused and says why.
@@ -183,15 +183,15 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   into a stack or unstack, add into an empty cell, a new row at the bottom or
   a new row between two rows, restore to the last place or a picked cell,
   merge down and unmerge down, and the whole page's Equal columns and Fit
-  content (FLOW-592).
-- **Drop rules** (FLOW-591, `dropBlock`): dropped on an empty cell, an element
+  content.
+- **Drop rules** (`dropBlock`): dropped on an empty cell, an element
   takes it; on a taken cell, a new row with the same columns opens below that
   cell (below its merged-down span; in a stack, a new stack row) and the
   element that was there moves down into it, while the dropped one takes the
   cell; between two rows, a new row opens there. Content from the Add panel
   follows the same rules inside a new Card, so content dropped on an empty
   cell becomes a Card in that cell. With snap off, a drop places the element
-  free in the cell (FLOW-462).
+  free in the cell.
   Column math changes only the two columns beside a divider; an exact share
   rescales the others, rounded by largest remainder. A **locked** element
   (`locked: true`) can't be moved, swapped away, merged over, stacked or
@@ -223,8 +223,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
 
 - `GridLayout` (`grid-layout.tsx`, shared with edit mode) draws each row as its
   own CSS grid: columns `minmax(0, <share>fr)` of the content width (phones
-  included: phones keep every row's arrangement, FLOW-320), each row
-  `minmax(<px>, auto)`, so it grows to fit its tallest element (FLOW-368) and
+  included: phones keep every row's arrangement), each row
+  `minmax(<px>, auto)`, so it grows to fit its tallest element and
   pushes the rows below down. A stack's sub-rows share the row's height.
 - **Fill**: every element stretches to its cell and the
   card inside fills it, so backgrounds, borders and corners cover the cell;
@@ -246,10 +246,10 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   organizer's inner grid, else its body) and again whenever that changes, so
   the band only fills empty space under the content.
 - **Absent elements** (a role that can't see it, another tab, a condition): a
-  row, column or stack row holding only absent elements collapses (FLOW-320
-  A3); otherwise the cell stays empty so neighbours stay put. "Hide on phone"
+  row, column or stack row holding only absent elements collapses;
+  otherwise the cell stays empty so neighbours stay put. "Hide on phone"
   (`hidePhone`) drops an element below 900 px and leaves its cell empty.
-- **Every organizer folds** (FLOW-595): on a page grid a block's outermost
+- **Every organizer folds**: on a page grid a block's outermost
   card (a `Section`, a custom organizer) always has the fold arrow; a block
   with no card that folds (a table under its filter row, a Note, a row of
   tiles) folds as a whole (`OrganizerFold`, `notes-fold.tsx`): open, its arrow
@@ -259,7 +259,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
   starts. Off the page grid the screen decides.
-- **Folded cards** (FLOW-422, FLOW-535): a block whose foldable cards are all
+- **Folded cards**: a block whose foldable cards are all
   folded is header height (`data-folded`). A row whose present blocks are all
   folded drops its minimum. A block moves up into space freed by folded cards
   when everything directly above it across its whole width is folded (or empty
@@ -268,12 +268,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   applied as a negative top margin, `data-lifted`). The saved layout never
   changes; live edit shows the saved rows, except that a Note organizer is as
   tall in the editor as on the page, folded or not, and a row of only folded
-  Notes shrinks there too (FLOW-583; `GridCanvas` `folded`).
+  Notes shrinks there too (`GridCanvas` `folded`).
 - **Nested grids**: a grid in another grid's cell (event section grids such as
   `events.closeout`, `events.beo`, `events.staff`) follows the same rules and
   keeps its own saved layout. A drag that starts in a nested grid moves only the
   nested item.
-- **Record pages** (FLOW-358): the record heading and tab bar stay above and
+- **Record pages**: the record heading and tab bar stay above and
   the grid spans the content area's full width (`.detail-grid`). Their toolbar
   says the layout applies to every record of that type.
 - **Option A record pages** (the event, client, venue, vendor, inventory
@@ -295,7 +295,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   (a column of one card), or the tallest stacked column's total when every
   column is stacked (`codeColumnsGrid`). Which card sits in which column is
   in each page's notes (`docs/features/`).
-- **At a glance** (FLOW-600, FLOW-607 to 610): a row of tiles (section
+- **At a glance**: a row of tiles (section
   "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
@@ -306,16 +306,16 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   as for a consumable's rental price), leaves its tile out and the rest share
   the row. The invoice and order list pages have no field source: their
   tiles are `GlanceTiles`, a fixed list in code. On a phone (640px and
-  narrower, FLOW-713) the tiles are a label/value list, one fact per line,
+  narrower) the tiles are a label/value list, one fact per line,
   each label above its value under 360px (`glance.css`).
 
 ### Who sees an element
 
-- **Roles** (`visibleTo`, FLOW-269/406): a block or box can be limited to roles,
+- **Roles** (`visibleTo`): a block or box can be limited to roles,
   Admin included; a card also hides from a role that can't read its source
   area. Edit mode shows everything, dimmed with a "Hidden" badge listing the
   roles.
-- **Show only when…** (FLOW-469, `shared/show-when.ts`): a block or box may carry
+- **Show only when…** (`shared/show-when.ts`): a block or box may carry
   `showWhen: [{ field, op, value }]` (AND, at most 10) on the page record's
   fields. Operators by kind: pipeline status (is, is not, is at or after, is
   before; Lost is off the order), choice (is, is not, is any of), yes/no,
@@ -324,12 +324,12 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   A failing element is left out, re-checked when the record changes; a field
   the viewer can't read counts as empty. Edit mode shows a "Conditional" tag;
   Preview as evaluates it.
-- **Hidden on this record** (FLOW-483): `PageGrid`'s `hiddenHere` (the event's
+- **Hidden on this record**: `PageGrid`'s `hiddenHere` (the event's
   Cards menu) hides blocks on one record, closing up a row whose present blocks
   are all hidden; `onVisibleIds` reports which code blocks the viewer could
   see. Edit mode shows a "Hidden on this event" badge.
 
-### Free placement inside a cell (FLOW-462)
+### Free placement inside a cell
 
 An element with `free: { x, y, w, h, z }` sits freely **inside its cell**
 (never across cells), in basis points of the cell's width and height, `z` its
@@ -341,16 +341,16 @@ in cards.
 
 ## Cards, organizers and boxes
 
-- **Organizers** (FLOW-580, `shared/organizers.ts`) are custom-card blocks of
+- **Organizers** (`shared/organizers.ts`) are custom-card blocks of
   four kinds: **Card** (`card.organizer: "card"`, holds Heading, Text, Button
   and List), **Note** (`organizer: "note"`, holds its notes doc), **Fields**
   (a boxes display: one record's fields, plus content) and **Table** (a table
   display; the old "Rows"). A Table organizer draws through `DataTable`
-  (`organizer-table.tsx`, FLOW-768): sortable headers where the field is
+  (`organizer-table.tsx`): sortable headers where the field is
   sortable, rows per page, the Search box and Export CSV (named after its
   title), its rows opening their records. Its Content tab's **Columns** is the
   built-in tables' Columns list, and its columns take the column settings
-  (FLOW-766), saved in its own `card.display.columns` (a built-in card's in
+, saved in its own `card.display.columns` (a built-in card's in
   `data.display`); its filters, source and Row limit are unchanged. Card and Note fetch no records (their `source` is
   an unused events list) and don't count toward the 12 custom cards. There is
   no "Display as": a Fields organizer stays Fields and a Table stays a Table.
@@ -359,30 +359,30 @@ in cards.
   A Button opens a Flowbase page (`link: { page }`) or a web link
   (`link: { url }`, https only); a List has one item per line, bulleted or
   numbered; a Divider is a line across its cell. Content sits in a Card, Note
-  or Fields organizer (FLOW-581); only a Divider may be a page block. The
+  or Fields organizer; only a Divider may be a page block. The
   server refuses other loose content ("Content must sit in an organizer").
-- **Titles** (FLOW-582): every organizer has a required title, its name in
+- **Titles**: every organizer has a required title, its name in
   the editor, Structure and Deleted panels. New ones are titled by kind:
-  "Card", "Note", "Fields", "Table", then "Card 2" and so on (FLOW-763: a
+  "Card", "Note", "Fields", "Table", then "Card 2" and so on (a
   Note was "Notes")
   (`nextTitle`, case-insensitive, the page's built-in card names counted as
   taken); a numbered one says so and puts the cursor in its Title field. An
   empty title shows an error and Save changes is off (`layoutTitleProblems`);
   the server refuses it too. Every organizer shows its title as a header bar
-  by default (FLOW-698). **Show header** off (`style.titleHidden`, in its
+  by default. **Show header** off (`style.titleHidden`, in its
   Content tab and at the top of its Style tab) hides it
   on the page and in the editor alike, so the organizer is as tall in both
-  (FLOW-583); its frame and its Title field keep the name. A new Note's
-  header is its one name (FLOW-763): its notes doc shows no title of its own
+; its frame and its Title field keep the name. A new Note's
+  header is its one name: its notes doc shows no title of its own
   unless the layout saved a `noteTitle`, and the empty box's hint is "Double-click
-  to write". A built-in card's Content tab starts the same way (FLOW-764,
+  to write". A built-in card's Content tab starts the same way (
   `builtin-title.tsx`): **Title** edits the wording key of the heading the card
   draws (staged and saved with the page like any wording) and **Show header**
   saves `style.titleHidden`, which hides that heading on the page and in the
   editor (no longer a Deleted panel entry). A card with no heading shows no
   Title. A built-in card's block heading (`BlockHeading`, key
   `layout.block-heading.<page>.<block>`) shows only where the Admin renamed it.
-- **Which record** (FLOW-585, FLOW-769, `shared/record-picker.ts`): a Fields
+- **Which record** (`shared/record-picker.ts`): a Fields
   organizer over a main list of records (`source.type: "list"`, boxes; not
   Working Staff or the Settings sources, `recordPickerNouns` lists the rest;
   never a Card or Note organizer) shows one record, so its Content tab has no
@@ -399,7 +399,7 @@ in cards.
     organizer in `localStorage` (`flowbase.record-pick.<user>.<page>.<card>`).
     With no pick, or a pick that is gone or no longer theirs to see (404/403),
     the organizer shows "Pick an event" (`layout.record-picker.empty`).
-    FLOW-585's **Show a record picker** switch (`card.picker`) is retired: it is
+    The old **Show a record picker** switch (`card.picker`) is retired: it is
     still read and ignored, so an organizer saved without it shows the picker
     too, never the list's first row; the next change drops it.
   - **Always the same one** (`card.record`): the Admin picks the record in the
@@ -413,7 +413,7 @@ in cards.
   <record>" line (`layout.custom-card.editing-example`). Other Fields
   organizers show their first row there. Each field in the Fields list has
   **Show label** (`labelHidden`).
-- **Built-in cards** that list records (`builtinCards`, FLOW-279/281/392) edit in
+- **Built-in cards** that list records (`builtinCards`) edit in
   place: their Content tab saves `data` (filters, sort, rows, columns or boxes)
   on the builtin block, the card then renders through the custom-card path with
   `fields=`, and **Reset card** drops `data`. Title and source are locked.
@@ -422,12 +422,12 @@ in cards.
   (below). `shared/layout-editability.ts` lists, per `<pageKey>/<blockId>`,
   the tables and field cards a block holds (`blockParts`), the cards of parts
   with what each does (`partBlocks`, `partKinds`), and the blocks with nothing
-  to change (`fixedBlocks`: none since the placeholder page went, FLOW-710).
+  to change (`fixedBlocks`: none since the placeholder page went).
   `tests/settings/layout-editability.test.ts` fails for a page-grid block in
   none of these, a stale entry, any block in `fixedBlocks`, or a DataTable
   in neither `layoutTables` nor `fixedTables`.
-- **Cards of parts** (FLOW-530 to 532): what a built-in card does stays in
-  code; each part of it is a row item (FLOW-432) of its parts row
+- **Cards of parts**: what a built-in card does stays in
+  code; each part of it is a row item of its parts row
   (`CardParts`): a `Section`'s body is `<heading key>.parts`, a block without
   a Section `<block id>.parts`. A lone wrapper (a card's `<form>`) is looked
   through so the form still submits; a child with parts of its own
@@ -443,19 +443,19 @@ in cards.
   permissions. A heading's button has **Move into card**
   (`rows["<heading key>.actions"].items[id].inCard`) and **Move to heading**.
   The Content tab says what the card does and lists its parts
-  (`card-parts.tsx`). FLOW-751: every part is named in words, never by its
+  (`card-parts.tsx`). Every part is named in words, never by its
   wording key: its own name or label, else a component's `partName`
   (SearchInput is "Search box"), else its kind ("Button", "Text box",
   "Table"); the selection toolbar's label follows the same rule
   (`elementName`, `isCopyKey` in `element-kinds.ts`). Saved in `LayoutDoc.rows`; tests
   `tests/settings/card-parts.test.tsx`, `tests/e2e/settings/card-parts.spec.ts`.
-- **Card grids** (FLOW-390): a card's boxes (a field card's `fieldBoxes[key]`, a
+- **Card grids**: a card's boxes (a field card's `fieldBoxes[key]`, a
   Boxes display) carry their own grid with the page grid's model, rows and
-  operations, edited in the organizer's own Grid tab (FLOW-589). A box's place is track coordinates; a restored box returns to its
+  operations, edited in the organizer's own Grid tab. A box's place is track coordinates; a restored box returns to its
   cell, else the first empty cell or a new row (`placeRestoredBox`). Phones keep
   the card's columns. Tables inside cards keep their Columns editor.
-- **An organizer's own grid** (FLOW-533, FLOW-589): an organizer's inspector
-  has a **Grid** tab, headed "Inside this card" (FLOW-763), with Rows and Columns steppers (added or removed at the
+- **An organizer's own grid**: an organizer's inspector
+  has a **Grid** tab, headed "Inside this card", with Rows and Columns steppers (added or removed at the
   bottom or right; taking away one that holds a box is refused and names it),
   each column's exact % (Apply widths, totalling 100%) and the Gap, Compact /
   Fit / Spacious (6×4, 12×8, 20×14 px; `gap`, absent = Fit), then the same
@@ -463,7 +463,7 @@ in cards.
   organizer or a box in it is selected, the canvas draws its inner grid
   (`OrganizerCanvas`). Content clicked in the Add panel or the Content tab's
   "+ Add" goes into a selected organizer's first empty cell, else a new row at
-  its bottom (FLOW-762); a row new content lands in (new, or empty until then)
+  its bottom; a row new content lands in (new, or empty until then)
   starts at the least height (`FIT_BOX_ROW`, 40 px), so it fits its content. A
   new Heading, Text or Note has no words: its kind shows as a placeholder while
   editing, is never saved, and an empty one shows nothing on the page (a
@@ -471,15 +471,15 @@ in cards.
   from the Add panel is selected and scrolled into view. Content dragged onto
   an organizer goes in at the insertion line (`insertBoxRow`). An organizer
   can't go inside another.
-- **Field boxes on record pages** (FLOW-273/274): client, venue, vendor, staff,
+- **Field boxes on record pages**: client, venue, vendor, staff,
   inventory item, proposal and event pages have field cards (`client-facts`,
   `venue-facts`, `vendor-facts`, `staff-facts`, `item-facts`,
   `proposal-facts`, `event-facts`). Hiding a box only hides it; stored data
   never changes. Every field box has Hide and Delete, `required` fields
-  included (FLOW-431): the card's edit form then doesn't show it and saving
+  included: the card's edit form then doesn't show it and saving
   keeps its value, while New forms still ask for it. A box's label hides with
   "Show the field's label" (`labelHidden`). In live edit a field card works
-  like a Fields organizer (FLOW-770): its block's Content tab lists its fields
+  like a Fields organizer: its block's Content tab lists its fields
   (each with **Show label**), and **+ Add a field** and **+ Add text** put the
   new box into the card's first empty cell at once, else a new row at its
   bottom (`field-card-content.tsx`; the card tells the page grid editor its
@@ -534,7 +534,7 @@ in cards.
 
 ## Tables
 
-- **One look** (FLOW-596): every table in the app has the Data table look: a
+- **One look**: every table in the app has the Data table look: a
   `--table-head-bg` (#f2f7f3) header row, 11 px header text, 12 px cells and a
   `--table-divider` line under each row (base `th`/`td` in `globals.css`);
   feature stylesheets set only spacing and behaviour. Print sheets and tables
@@ -543,7 +543,7 @@ in cards.
   `DataTable` takes `empty` (its empty message) and `stickyFirstColumn`
   (`.table-sticky-first`, also on the permission grids). Page defaults' table
   text and Compact rows apply to every table on the page.
-- **Columns** (FLOW-254, FLOW-767): the shown columns to hide, drag or move,
+- **Columns**: the shown columns to hide, drag or move,
   then **Not shown**: checking one is the one way to add a column (no "+ Add
   column"); Reset columns; locked columns are marked and a built-in table's
   required column stays. Each entry reads exactly as the table's header (the
@@ -556,7 +556,7 @@ in cards.
   Widths are dragged at the header's handle (`role=separator`, arrow keys
   10 px) and saved as `columns[].width` (40 to 1200). Export CSV writes the
   visible columns.
-- **Column settings** (FLOW-766, `column-chrome.tsx`): in the editor a click on
+- **Column settings** (`column-chrome.tsx`): in the editor a click on
   a column's header selects the column (kind `column`, inside its table: Esc
   steps back to the table; the table is still selected from its frame and
   toolbar). Its inspector has Header (empty: the default header), Width
@@ -567,19 +567,19 @@ in cards.
   `columns[]` (`header`, `width`, `align`, `longText`) with the table's
   settings, for every viewer; a renamed header shows as written and Export
   CSV uses it. A sourceless table's columns take these settings too, without
-  moves or Hide. Number and date formats stay app-wide (FLOW-734).
-- **Delete column** (FLOW-425): a table whose rows can be deleted names its
+  moves or Hide. Number and date formats stay app-wide.
+- **Delete column**: a table whose rows can be deleted names its
   record type in `layoutTables` (`deletable`); its Columns list offers
   **Delete** (`DELETE_COLUMN`), a trash button per row (`RowDeleteButton`) that
   asks, archives through the table's own delete and offers Undo. A viewer
   without delete permission gets no Delete column.
-- **Rows per page** (FLOW-424, FLOW-481): every `DataTable` shows Rows per page
+- **Rows per page**: every `DataTable` shows Rows per page
   (10, 25, 50, 100), kept per person and table in `localStorage`
   (`flowbase.page-size.<user>.<tableKey>`). The Admin's default is
   `tables[key].pageSize`; a person's own choice wins. API-paged lists fetch the
   next page as needed ("1–25 of 100+"); Export CSV still writes every matching
   row. A record page's own tables show every row (`allRows`).
-- **Filters** (FLOW-391): a layout-aware table's filter bar can add a filter on
+- **Filters**: a layout-aware table's filter bar can add a filter on
   any `filterable` field the Admin can read, rename it, hide or show a built-in
   one (`<FilterItem id name>`), remove an added one and reorder them, saved in
   `tableFilters[tableKey]`. An added filter's control follows the field type
@@ -587,7 +587,7 @@ in cards.
   doesn't filter for them (`rowMatches`). Paged lists send `tableWhere=<json>`
   (`tableWhereSql` for plain columns, the rest in memory per page).
 - **Header row**: "Show the header row" off saves `headerHidden`.
-- **One table in several cards** (FLOW-765, `blockTableKey` in
+- **One table in several cards** (`blockTableKey` in
   `shared/layout.ts`): where one page shows the same layout table in more than
   one block (`sharedTableBlocks`: the Tasks dashboard's five cards hold
   `tasks.dashboard.table`), each block's settings are saved under
@@ -596,9 +596,9 @@ in cards.
   every card (`tableConfigOf`) until one changes; that change first copies
   them to each card (`splitSharedTable`) and drops the shared key, so nothing
   visible moves. The server checks a block's key as its table's (`tableOfKey`).
-- **Header bar** (FLOW-698, `src/app/live-edit/table-title.tsx`): every
+- **Header bar** (`src/app/live-edit/table-title.tsx`): every
   built-in table shows its name on the first line inside its own card
-  (FLOW-764, `TableCardHead`: the name on the left, then its Search box and its
+  (`TableCardHead`: the name on the left, then its Search box and its
   actions such as Export CSV on the right, one line that wraps only when
   narrow; with nothing in it, it takes no room): its saved `title`, else
   the name the code passes (`TableLayout title`), else the heading of the
@@ -606,20 +606,20 @@ in cards.
   "Leads", "Events", "All tasks"…). The bar is a group labelled by the name,
   not a page heading. In a Section (or other card with its own heading) the
   heading already names the table, so the line shows only its tools and never
-  a second name (FLOW-764; the Tasks dashboard's cards): the table's Content
+  a second name (the Tasks dashboard's cards): the table's Content
   tab says to rename it with the card's Title, and its Style tab has no Show
   header. It also starts hidden when its name only repeats the
-  page title, word for word ("Inventory" under Master inventory; FLOW-731,
+  page title, word for word ("Inventory" under Master inventory;
   `repeatsTitle` and the title store in `src/app/live-edit/page-title.ts`).
-  The bar holds the table's info tip (`DataTable tip`, FLOW-733: how-to
+  The bar holds the table's info tip (`DataTable tip`, how-to
   sentences such as "Click opens the page…" sit behind one "About this
   table" button) before its Search box. The table's Content tab starts with
   **Title** (empty is the default name; another organizer's or table's name on
-  the page is flagged) and **Show header** (FLOW-764, as an organizer's), also
+  the page is flagged) and **Show header** (as an organizer's), also
   in its Style tab; `titleHidden` saves
   the choice (absent: the default). Hidden, the name still labels the table.
   The bar is separate from the column header row (`headerHidden`).
-- **Search box** (FLOW-702/703, `useTableSearch` in
+- **Search box** (`useTableSearch` in
   `src/components/shared/index.tsx`, `table-search.ts`): a `DataTable` with
   more than 8 rows (`TABLE_SEARCH_MIN_ROWS`, counted before the search) shows
   a small Search box on the right of its card's head line, which then has no
@@ -631,7 +631,7 @@ in cards.
   follow, nothing matching says "No rows match", and × or Esc restores every
   row. A paged table (`paging`) passes `search` (value and setter, from
   `usePagedSearch` in `src/app/paging.tsx`) and sends the text to its list
-  route as `search`, so the whole list is searched (FLOW-703: the events
+  route as `search`, so the whole list is searched (the events
   tables on Events › Overview and Sales › Past events, All tasks, Inventory
   and Inventory › Order); there the box counts the whole list (more pages, or
   text typed) and keeps the table on screen with no match, so it can be
@@ -679,9 +679,9 @@ in cards.
   "…", cells are a little tighter (`table-fit`), and only columns an Admin
   adds past the card's width scroll inside it.
 
-## Page headers (FLOW-587, FLOW-588)
+## Page headers
 
-The fixed page header (FLOW-587, FLOW-588) sits above the grid, with an 84 px
+The fixed page header sits above the grid, with an 84 px
 minimum band, a page name, title, optional subheading, and page buttons. It cannot
 be moved, deleted, or styled per page. Selecting it opens the Header inspector:
 Content edits wording and enables the subheading (off by default), Layout orders
@@ -692,7 +692,7 @@ mode; in the editor its placeholder reports the hidden action count. Settings
 are saved in `pageHeader` on the page layout, while existing wording keys keep
 their saved overrides. Record names remain record data; record pages identify
 their type in the page-name line. A page name that only repeats the title starts
-hidden (FLOW-731); the Content tab's **Show page name** (`pageNameShown`) shows
+hidden; the Content tab's **Show page name** (`pageNameShown`) shows
 or hides it. Section tabs always sit above the title, Settings' too.
 
 **Record page header rule** (`src/components/shared/record-header.tsx`). Every
@@ -718,12 +718,12 @@ editor's own controls (Edit page in the top bar, Collapse or Expand all) are
 not record actions and stay where they are. On a phone the buttons wrap under
 the title.
 
-## Row items (FLOW-432)
+## Row items
 
 Card headings, card action rows and filter bars retain their element settings.
 Their elements can be reordered, styled, hidden and deleted independently.
 
-## Deletion (FLOW-282, FLOW-464)
+## Deletion
 
 - Delete is separate from Hide. Blocks, field boxes, free text, card headings,
   tables and row items can be deleted with a named
@@ -747,7 +747,7 @@ the element's default look. `styleClass` and `styleVars`
 (`layout-style-view.ts`) turn a style into classes and CSS custom properties on
 the element's wrapper; the look reaches the card inside (`globals.css`).
 
-- **Organizer presets** (FLOW-547, `shared/card-presets.ts`): four chips at the
+- **Organizer presets** (`shared/card-presets.ts`): four chips at the
   top of the Style tab of an organizer (Card, Note, Fields, Table) and built-in cards:
   **Soft** (white, hairline border, soft shadow, 10 px corners; the default,
   and how every card looks with no style), **Outline** (a 1.5 px border in the
@@ -767,7 +767,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   the same hue, a strong colour stays, coloured text gets lighter until it
   reads, and words on a fill (Oreo's title band, a table header, a filled
   button) take whichever of light or dark text reads. Light is unchanged.
-- **Presets per organizer kind** (FLOW-584): the four presets keep their names
+- **Presets per organizer kind**: the four presets keep their names
   everywhere, but each organizer kind draws them on its own parts
   (`presetLook` in `shared/card-presets.ts`). The frame is the same on every
   kind; inside, a **Card** keeps its title and content as they are; a
@@ -777,7 +777,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   zebra rows (Stripe) or with its header row as the accent band and white
   headings (Oreo); a **Note** shows the notes doc as it is, with an accent edge
   on Stripe and open under Oreo's band. `blockOrganizerKind`
-  (`element-kinds.ts`) reads the kind: a custom card's FLOW-580 kind
+  (`element-kinds.ts`) reads the kind: a custom card's kind
   (`cardOrganizerKind`: `card.organizer`, else table → Table, boxes →
   Fields), and for a built-in its card config or the tables and field cards it
   holds (`blockParts`), else Card; a Divider is none. The block's wrapper
@@ -795,7 +795,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   see below. **Table** (a Table organizer): header color
   (`tableHeader`, its words get a readable color) and striped rows
   (`tableStripes`). **Default look** clears the style.
-- **Buttons** (FLOW-460, FLOW-547): shape Rounded / Pill / Square
+- **Buttons**: shape Rounded / Pill / Square
   (`buttonShape`), size S / M / L at 28 / 34 / 40 px (`buttonSize`), style
   Filled / Outlined / Text (`buttonVariant`), color (`buttonFill`) and an
   optional text color (`buttonText`). A filled button's words get white, or the
@@ -805,31 +805,31 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   button inside it; a button's own values win (custom properties, nearest
   wins). They reach real buttons (`.btn`) and a styled row item's `<button>`,
   never edit chrome or a card's fold arrow. A button's words are edited on the
-  canvas or in its Content tab. Delete buttons start red (FLOW-449) and take the
+  canvas or in its Content tab. Delete buttons start red and take the
   Admin's colors like any other.
-- **Colors** come only from `ColorField` (FLOW-456, FLOW-524): a swatch that
+- **Colors** come only from `ColorField`: a swatch that
   opens the picker with a spectrum and hue, the Flowbase colors (`flowbaseColors`,
-  values unchanged) in named groups (FLOW-635, `flowbaseColorGroups`: Brand,
+  values unchanged) in named groups (`flowbaseColorGroups`: Brand,
   Neutrals and text, Accents with Red #a91e34, Status backgrounds, Pastels), each
   swatch named on hover and focus and by screen readers, the groups one Tab stop
   moved through with the arrow keys (Up/Down change group, Home/End), **Your colors** (the Admin's saved colors, shared by all Admins, up
   to 24, "+ Add color (hex)", ✕ to remove; staged and saved with Save changes
   via `PUT /api/layout-palette`), a hex box and Default. A hex box appears only
   inside the picker. Escape closes it and returns focus to the swatch.
-- **Text sizes** (FLOW-525, `shared/text-style.ts`): every text kind has S / M /
+- **Text sizes** (`shared/text-style.ts`): every text kind has S / M /
   L (heading 16/20/26, subheading 14/16/19, body 13/15/17, label 12/13/14 px) on
   its mini toolbar and Content tab, saved as `style.font`; **Default text**
   clears it. The exact px, bold, italic, underline, strikethrough, highlight,
   align, line height and letter case moved to Page defaults › Advanced, per
-  kind of text (FLOW-593); text saved with them before still renders them
+  kind of text; text saved with them before still renders them
   from its own `style.font`, and Default text clears them.
   A heading's older `titleSize` reads as its size until changed. Button words
   are labels; the page subtitle is a subheading.
-- **Spacing** (FLOW-430, FLOW-534): in the Layout tab of cards, Notes and boxes
+- **Spacing**: in the Layout tab of cards, Notes and boxes
   (in Style for headings, buttons and filter bars): **Compact / Fit / Spacious**
   (margin / padding 4/8 and 16/24 px, saved as `margin` and `paddingPx`; Fit is
   no spacing of its own, nothing saved, so the card lines up with the page's
-  built-in cards, FLOW-763; a card saved at the old Fit, 8/14, shows as Custom
+  built-in cards; a card saved at the old Fit, 8/14, shows as Custom
   and keeps its look) and
   **Custom**, with − / + steppers for padding, margin and border width, border
   style and "Link sides". Values clamp (padding and margin 0–64, border 0–8,
@@ -846,41 +846,41 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 ### Shell
 
 - **Edit page** (a round pencil in the header, for Admins with `copy.edit`)
-  turns the header into the editor's **top bar** (FLOW-577). Its left group
+  turns the header into the editor's **top bar**. Its left group
   reads **Undo** / **Redo** (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y outside
   text fields), the **Page** dropdown, about 230 px wide, showing the page
   being edited ("Staffing › Notes"; a longer name ends in "…" and shows whole
   on hover), and **Preview as…** a role (without edit chrome, until "Back to
   editing"), then the scope on record pages ("Applies to every event"). The
-  center is kept for the page's quick buttons (FLOW-592, FLOW-593); the right
+  center is kept for the page's quick buttons; the right
   has the zoom, **Hide panels**, **Cancel** (discards everything) and **Save
   changes ▾** (Save and keep editing / Save and exit). When the three groups
   don't fit on one line (about 1600 px and wider they do), the center group
   takes a second line of its own, centred under the first, and the bar, the
   docked panel and the page move down with it; nothing in the bar overlaps
-  (FLOW-677, `useTopRowSplit`). There is no breadcrumb and no status line.
+  (`useTopRowSplit`). There is no breadcrumb and no status line.
   Edit chrome is indigo (`#4f46e5`).
 - Every edit applies at once and is one undo step (`edit-history.ts`, wording,
   layout and navigation alike, until Save or Cancel; typing into one field
   within a second is one step). Undo and Redo leave the canvas where it is,
-  scrolling only to bring the selected element back on screen (FLOW-762,
+  scrolling only to bring the selected element back on screen (
   `stepInPlace`). The editor's messages (a refused edit, a row's new height)
-  go to a screen-reader-only live region (FLOW-577); the page toolbar under
+  go to a screen-reader-only live region; the page toolbar under
   the page shows what an edit did for about 3 s and a refusal until the next
-  message, then fades out (FLOW-762).
-  Unsaved layout changes survive a reload (FLOW-468, `edit-draft.ts`).
-- **Nothing acts while editing** (FLOW-525): `guardPage()` stops clicks, Enter,
+  message, then fades out.
+  Unsaved layout changes survive a reload (`edit-draft.ts`).
+- **Nothing acts while editing**: `guardPage()` stops clicks, Enter,
   Space, typing, `submit`, `change` and `beforeinput` on the page content
   (`.page-zoom`); editor chrome (listed in `EDIT_CHROME`) is exempt. A click
-  selects from the outside in (FLOW-578, below); a double click on words
+  selects from the outside in (below); a double click on words
   opens the word editor, and typing a key on a selected text opens it with the
   key added. Canvas texts stay read-only until then; a Note opens only on a
   double click.
-- **Room to work** (FLOW-486, FLOW-538): there is no app sidebar while
+- **Room to work**: there is no app sidebar while
   editing (`.shell-editing` sets `--sidebar-width: 0`); it comes back as the
   Admin left it. **Hide panels** (Ctrl/Cmd+\) hides the editor panel, docked
   or floating. At 1280×800 the page area stays at least 780 px wide.
-- **One editor panel** (FLOW-576): every tool is in one panel, docked on the
+- **One editor panel**: every tool is in one panel, docked on the
   left under the top bar, with four tabs in this order: **Inspector**, **Add**,
   **Grid**, **Deleted**. Drag its inner (right) edge, or focus it and press
   ←/→, for 320–480 px, default 360. One **Float** button in its head floats
@@ -889,15 +889,15 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   made from inside the panel, such as an Add tile that goes in at once, keeps
   that tab); every tab stays mounted, so a tab keeps its state while another
   shows. There is no icon rail, Structure panel or Words panel: wording is
-  edited on the page (double-click, FLOW-525). Scrolling something into view
+  edited on the page (double-click). Scrolling something into view
   keeps it clear of the docked panel (`scroll-padding-left`).
-- **Opens fresh** (FLOW-536): every session starts with the panel docked on
+- **Opens fresh**: every session starts with the panel docked on
   the left at 360 px on its Inspector tab, nothing selected, zoom Fit width,
   grid lines and snap on. Editor layout is session state only (`EditorPrefs`),
   never stored.
-- **Zoom** (FLOW-490): the page is laid out at the width it has outside the
+- **Zoom**: the page is laid out at the width it has outside the
   editor and scaled (`usePageZoom`): **Fit width** (default, never above 100%;
-  named so it isn't confused with a row's Fit content, FLOW-577), 100%,
+  named so it isn't confused with a row's Fit content), 100%,
   − / + between 50% and 150%, Ctrl/Cmd+scroll, Ctrl/Cmd+0 for Fit width. Pointer
   movement is divided by the zoom (`screenScale()`), so an edit saves the same
   at any zoom. The grid's toolbar, drawers, dialogs, popovers and panels are
@@ -905,14 +905,14 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 
 ### Selecting and the inspector
 
-- **From the outside in** (FLOW-578, `selection-step.ts`): the organizers are
+- **From the outside in** (`selection-step.ts`): the organizers are
   the elements in a grid's cells (page blocks, an organizer's boxes); the
   elements inside them are what `Selectable` draws. The first click inside an
   organizer that isn't selected selects the **organizer**; a second click
   selects the **element** under the pointer; while the organizer (or anything
   in it) is selected, a click selects another of its elements directly. The
   same holds in a cell's stack and for an organizer in another organizer's
-  grid. The exception is a record page's field card (FLOW-770): one click on
+  grid. The exception is a record page's field card: one click on
   one of its field boxes selects that box at once (`DIRECT`). A click on empty page space (between rows, including a row's lower
   edge when it isn't dragged, or beside the grid) clears the selection: the inspector shows "Nothing selected" and the mini toolbar and
   the row's quick actions close. Keyboard: focus selects an organizer; **Enter**
@@ -922,13 +922,13 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 - A selected element (a page block, a card's box, a heading or text, a button
   or row item, a filter bar, a layout-aware table) gets an indigo outline, a
   **mini toolbar** just above its top-left corner, so it never covers the
-  element's title or words (FLOW-760; raised over the row bar where they would
+  element's title or words (raised over the row bar where they would
   meet; only where there is no room above, under the editor top bar or a
   scroller's edge: just under a heading's or text's frame, else inside the
   element's top-right corner; for half a second
   after it appears it lets clicks through, so a double-click still reaches the
   words under it) and the **Inspector** tab, headed with its name. What each kind offers comes from the element registry
-  (`element-kinds.ts`, FLOW-524): its name, tabs, toolbar actions and style
+  (`element-kinds.ts`): its name, tabs, toolbar actions and style
   options. Mini toolbars: a block or box Edit, Move, Lock, Hide, Delete (texts
   add S / M / L); a heading or text Edit words, Style, Delete; a button or row
   item Edit, Move left/right, Hide, Delete; a filter bar Edit, Hide; a table
@@ -940,17 +940,17 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Note's title and edit roles; a button's link; a table's Header, Columns,
   Filters and Rows), **Layout** (Snap to grid / Free, width and row height, Fill the whole
   space, Show on phones, Locked, spacing, an organizer's inner grid, and
-  Starts: Open / Collapsed, FLOW-463, FLOW-595), **Style** (above) and
+  Starts: Open / Collapsed), **Style** (above) and
   **Visibility** (roles, "Not a security setting", Show only when…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
-- **Select several** (FLOW-467): Shift-click adds or removes a block on the same
+- **Select several**: Shift-click adds or removes a block on the same
   grid, Ctrl/Cmd+A selects every block of the grid, Esc clears. Group actions:
   Align and Distribute (free elements), Same width / height as the first
   picked, Lock, Hide (built-ins only), Delete, Style (differing options show
   "(Mixed)" and a change sets that option on all; a preset keeps each element's
   own spacing) and Visibility. Each is one undo step; locked blocks are skipped
   and counted.
-- **Card folding** (FLOW-463, FLOW-595): `fold: { allowed, start, stamp? }` on
+- **Card folding**: `fold: { allowed, start, stamp? }` on
   a block sets how it starts (`allowed` is always saved true and no longer
   stops a card folding); a person's remembered choice counts only while its
   stamp matches, so a changed Starts shows once to everyone.
@@ -961,22 +961,22 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   dividers (arrow keys 1%, Shift 5%); in the gutter its height ("Row 1 ·
   360"), resized by dragging its lower edge in px at any zoom (arrow keys
   10 px, Shift 50). Each value is one click from an exact entry; these size
-  labels are 11 px (FLOW-579). Empty cells show "+".
-- **Active row** (FLOW-528): the row under the pointer or holding the selection
+  labels are 11 px. Empty cells show "+".
+- **Active row**: the row under the pointer or holding the selection
   is tinted and its **quick actions** bar offers + Row above, + Row below,
   + Column, Equal columns, Fit content, Duplicate row and Delete row. The bar
   sits flush on the row's top edge at its right end and is part of the row's
   hover area, so moving the pointer up from the row into the bar keeps it
   open (on the row's lower edge it stays closed); it draws over the column
   labels under it, whose exact values are also in the Grid tab; its text is
-  13 px (FLOW-579).
-- **Grid tab** (FLOW-589, `grid-map.tsx`): **Grid actions** on top, then the
+  13 px.
+- **Grid tab** (`grid-map.tsx`): **Grid actions** on top, then the
   **Layout map**. Actions: **Show grid lines** and **Snap to grid** (Alt while
   dragging flips it; dropping with snap off makes the element Free there);
   the picked cells' Merge, Split merged cell, Merge down / Unmerge down and
   Unstack; the active row's exact height and column %, "+ Column", remove a
   column, "Split a cell ▾", its stack rows, Remove row and its quick actions
-  (without a second "+ Column", FLOW-763); one-line hints say what Merge down
+  (without a second "+ Column"); one-line hints say what Merge down
   and Split a cell do;
   "+ Add row" (180 px). The map draws the grid small, row by row (0.14 of the
   row heights, at least 26 px), each cell showing its element's title. A click
@@ -985,20 +985,20 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   picks the run in its row. Dragging an element onto a cell or between rows
   moves it by the drop rules, one undo step. The active row is the
   selection's or picked cell's, else the row last clicked in the map.
-- **Whole page** (FLOW-592): the top bar's center has **Fit content** (every
+- **Whole page**: the top bar's center has **Fit content** (every
   row as tall as its tallest content, measured on the canvas; a merged-down
   cell counts across its span) and **Equal columns** (every row splits its
   width evenly; merged and merged-down cells count as one), each one undo
   step, then **Page defaults ⌄**.
-- **Page defaults** (FLOW-593, `page-defaults-panel.tsx`,
+- **Page defaults** (`page-defaults-panel.tsx`,
   `shared/page-defaults.ts`): one panel for the page's Organizer look (Soft,
   Outline, Stripe, Oreo), Colors (Accent, Organizer titles, Text, Field
   labels), Spacing and corners (Between and Inside organizers Tight / Normal /
   Roomy; Corners 0 / 6 / 10 / 16), Text sizes (S / M / L per kind with the
   px: Page title 24, Organizer titles 13, Body text 13, Field labels 10.5,
   Table text 12), Field labels (Small caps, the default, or Plain, with a
-  sample; FLOW-599), Tables (header fill, striped rows, Compact / Normal rows,
-  for every table on the page, FLOW-596), Buttons (shape, size,
+  sample), Tables (header fill, striped rows, Compact / Normal rows,
+  for every table on the page), Buttons (shape, size,
   style) and, folded, **Advanced** per kind of text. The canvas updates live;
   Cancel and Save changes cover it. Saved as the layout's `defaults`. Each
   page's set starts from the **app defaults**, stored with Your colors in
@@ -1011,16 +1011,16 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   its own set uses it, and drops this page's own set. The **Page title** size
   is set for all pages only (app defaults; a page's set with one is refused
   on save). Text rules are written under `:where(.page-grid[data-page-defaults])`,
-  so an element's own look always wins. Organizer looks wait on FLOW-584's
-  per-type drawings; label contrast on FLOW-599.
+  so an element's own look always wins. Organizer looks follow the
+  per-type drawings.
 - **Move**: drag the element or its toolbar's Move (a taken cell swaps); Space
   picks up (Enter too, for an element with nothing inside; Enter otherwise
-  steps in, FLOW-578), arrow keys move, Enter drops, Esc cancels. A free element drags
+  steps in), arrow keys move, Enter drops, Esc cancels. A free element drags
   inside its cell, resizes from eight handles (5% minimum), lines up on pink
   guides within 4 px (Alt turns that off), nudges with the arrow keys (0.5%,
   Shift 5%) and has Bring forward / Send back.
 
-### The editor panel's Add and Deleted tabs (FLOW-465, FLOW-466, FLOW-576)
+### The editor panel's Add and Deleted tabs
 
 Each page grid registers its `PageTools` (nested grids too).
 
@@ -1031,27 +1031,27 @@ Each page grid registers its `PageTools` (nested grids too).
   bottom"; an empty cell's "+" offers the same. Content goes into the selected
   or dropped-on organizer; dropped on the page it comes in a new Card ("Card
   N") placed by the drop rules (an empty cell, a new row below a taken cell,
-  or between rows; FLOW-591); with nothing selected and clicked, in a new
-  bottom row (FLOW-581). **Adding to: …** names the destination: the selected organizer,
+  or between rows); with nothing selected and clicked, in a new
+  bottom row. **Adding to: …** names the destination: the selected organizer,
   else the selected nested grid, else the page; Esc goes back to the page.
   The limits disable a tile and say why.
 - **Deleted**: Hidden items with Show, deleted items with Restore and Delete
   forever, "Reset this page to the original…", **Reset wording…** (the count
   of changed texts on this page; after a confirm, each goes back to its
   original, staged until Save and one undo step each) and the saved edits
-  that no longer match a screen (FLOW-277).
+  that no longer match a screen.
 
 ### Popovers and controls
 
 - Popovers that remain (`FloatingPopover`) are portalled to `document.body`,
   placed under their trigger, flipped or capped to the viewport and scroll
   inside; Escape or a click outside closes them (a Dropdown list opened inside
-  counts as inside). Layers come from the z-index tokens (FLOW-526).
-- Editor controls never crowd (FLOW-527): `expectNoCrowding`
+  counts as inside). Layers come from the z-index tokens.
+- Editor controls never crowd: `expectNoCrowding`
   (`tests/e2e/no-crowding.ts`) fails on a control overlapping a sibling, closer
   than 4 px to one on its line, or past its container.
 
-## Navigation (FLOW-284, FLOW-405, FLOW-406)
+## Navigation
 
 - The sidebar's arrangement is one document, `NavLayoutDoc`
   (`shared/navigation-layout.ts`) under `app.navigation`, delivered with
@@ -1059,7 +1059,7 @@ Each page grid registers its `PageTools` (nested grids too).
   (`layout.edit`, audit-logged, validated by `navLayoutProblem`). `mergeNav`
   puts its order first and appends code headings and tabs it doesn't name.
   Documents saved by the old Menu panel still load.
-- **Settings › Navigation** (FLOW-539, Admin, `layout.edit`) arranges it, out
+- **Settings › Navigation** (Admin, `layout.edit`) arranges it, out
   of the editor: a tree of headings and tabs dragged or arrowed into order, a
   name field per row (blank goes back to the default; a built-in's name is its
   wording `nav.<id>`), Hide/Show, "Visible to" role checks, an icon picker
@@ -1068,13 +1068,13 @@ Each page grid registers its `PageTools` (nested grids too).
   tab may sit under another heading: stored there with `from: <home heading>`,
   it keeps its address, wording key and "Who sees" key (`homeKey`), and the
   breadcrumb follows. Headings fall back to their built-in icon
-  (`defaultGroupIcons`; FLOW-699: Sales is Trending up, Leads the inbox); tabs show one
+  (`defaultGroupIcons`; Sales is Trending up, Leads the inbox); tabs show one
   only when chosen. An Admin's own tab is a blank grid page at
   `/<heading>/p/<tab>` (`custom.<heading>.<tab>`). Tests:
   `tests/settings/navigation-settings.test.ts`,
   `tests/e2e/settings/navigation-settings.spec.ts`,
   `tests/db/settings/navigation-tabs.test.ts`.
-- **Hidden** means one thing (FLOW-671): the "Who sees this" role lists. Hide
+- **Hidden** means one thing: the "Who sees this" role lists. Hide
   in Settings puts the key on every role's list and Show takes it off every
   list, the same lists live edit's eye sets, so either place undoes the
   other. A row hidden from some roles says who sees it ("Visible to Admin,
@@ -1087,17 +1087,17 @@ Each page grid registers its `PageTools` (nested grids too).
   bumps the navigation version). Save first runs `navLayoutProblem` in the
   browser, then reads `GET /api/permissions` again: if the arrangement or
   the role lists changed since the page loaded, nothing is written and a
-  notice offers Reload (FLOW-671).
+  notice offers Reload.
 - A new tab's name, and a new name for an Admin's own tab, can't take a key a
   tab already holds (`tabKeyClash`: built-in tabs keep their home key wherever
   they sit) or a name already under that heading; the clash shows under the
-  field and Add stays disabled (FLOW-671).
-- **Delete and rename** (FLOW-672): only an Admin's own tabs have Delete (a
+  field and Add stays disabled.
+- **Delete and rename**: only an Admin's own tabs have Delete (a
   confirm; a heading of their own keeps one tab); built-ins can be hidden, not
   deleted. Renaming an Admin's own tab gives it the new name's id: its
   address, page layout, Notes docs, page header wording
   (`page-header.custom.<heading>.<tab>.*`) and "Who sees" key move to it, and
-  the old address shows Page not found (no forwarding, FLOW-616, FLOW-710).
+  the old address shows Page not found (no forwarding).
   Renaming a built-in changes its label only. Save sends deletes and renames
   first, to `POST /api/permissions/navigation-layout/tabs` (`layout.edit`,
   `changeNavTabs`, one transaction, audit-logged); a delete removes the page
@@ -1113,7 +1113,7 @@ Each page grid registers its `PageTools` (nested grids too).
   buttons while editing. A hidden page by URL shows "Not available
   for your role" with a link to the role's first visible page.
 
-## Editing across pages: Page menu (FLOW-538)
+## Editing across pages: Page menu
 
 - While editing, the canvas doesn't navigate: links, buttons, tabs and rows
   inside `.page-zoom` and `.section-tabs` are inert (`edit-guard.ts`), and a
@@ -1127,19 +1127,19 @@ Each page grid registers its `PageTools` (nested grids too).
 - Changes stay staged across pages; the top bar reads "N pages changed" when
   more than one page has changes, and Save / Cancel cover all of them. There
   is no prompt when switching pages.
-- Confirmations use `confirmDialog` (FLOW-537), never `window.confirm`.
+- Confirmations use `confirmDialog`, never `window.confirm`.
 - Tests: `tests/settings/edit-navigation.test.ts`,
   `tests/e2e/settings/page-menu.spec.ts`.
 
 ## App-wide looks documented here
 
-- **Red for deleting** (FLOW-449, FLOW-456): the app's red is `#a91e34`
+- **Red for deleting**: the app's red is `#a91e34`
   (`--error`), hover and pressed `#8a1829`. A labelled delete button is
   `variant="destructive"`; a row's Delete in a table or card is
-  `destructive-outline` (red text and border, no fill, FLOW-738); an icon
+  `destructive-outline` (red text and border, no fill); an icon
   `destructive-ghost`; disabled red buttons don't fade. Removing a filter in live edit is neutral.
   `tests/core/red-delete-buttons.test.ts` guards it.
-- **Forms are centered cards** (FLOW-808, footer FLOW-739): every Add, New and
+- **Forms are centered cards** : every Add, New and
   Edit form is `FormDrawer` (or a `DetailDrawer` with `card` and
   `footer={<DrawerFooter …/>}`), a card centered over the dimmed page: title and
   hint at the top, one footer pinned to its bottom (an optional note on the
@@ -1151,15 +1151,15 @@ Each page grid registers its `PageTools` (nested grids too).
   something was typed; focus stays inside and returns to the opener. Record
   previews from a table row stay side drawers (`DetailDrawer` without `card`).
   Required-field messages show only after the first Save.
-- **Check boxes** (FLOW-740): `RoundCheck` is a 16 px rounded square, the same
+- **Check boxes**: `RoundCheck` is a 16 px rounded square, the same
   box as a Dropdown's checkbox options, so a multi-select never looks like a
   single-choice radio.
-- **File uploads** (FLOW-741): `UploadDropZone` (or `UploadField` inside a
+- **File uploads**: `UploadDropZone` (or `UploadField` inside a
   form) is the one upload control: a dashed box to click or drop on that lists
   the chosen files. A visible raw `<input type="file">` is a test failure
   (`tests/core/row-actions-drawers.test.tsx`); a button-opened picker keeps its
   input `hidden`.
-- **One look per element** (FLOW-597): buttons, dropdowns, inputs, pills,
+- **One look per element**: buttons, dropdowns, inputs, pills,
   badges, filter bars and cards each have one look, set only by the shared
   styles (`globals.css`, `tokens.css`, `src/components`); the two variants
   are the danger button and the segmented control (a Button keeps its shared
@@ -1168,29 +1168,29 @@ Each page grid registers its `PageTools` (nested grids too).
   `status-pill--<tone>`); `tests/core/one-look.test.ts` fails on a stylesheet
   outside the shared ones that sets a background or border on `.btn`, a pill,
   `.badge` or a card. Inputs are 12 px with 7 px corners.
-- **Nothing runs past a card** (FLOW-598): a card's head wraps, its actions
+- **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
   a list row (a proposal row) wraps its pills, amount and actions onto a
   second line; a wide table scrolls inside its card (`.table-scroll`).
-- **Field labels and values** (FLOW-599): every field label (field boxes,
+- **Field labels and values**: every field label (field boxes,
   At a glance tiles, card edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,
   uppercase, 0.6 px letter-spacing, `--field-label` (#7a877f); its value is
   14 px, weight 500, `--field-value` (#202c27), 4 px below. Page defaults'
   Field labels Plain turns the caps off on that page. A document's own fields
   (the structured proposal editor) keep the document's text.
-- **Status is a colored bubble** (FLOW-597): every status (an event's, an
+- **Status is a colored bubble**: every status (an event's, an
   invoice's, an order list's, a planning hold's, `StatusBadge`, the active
   proposal, an At a glance Status tile) is `.status-pill`: a dot and the label on the status's tint, one
   color per status across the app, in the page header's Status control, fields,
   tables, lists and the calendar alike. Pick up and Drop on task rows are
   ordinary buttons.
-- **Loading** (FLOW-450): one `LoadingIndicator` (spinner and "Loading …" line,
+- **Loading**: one `LoadingIndicator` (spinner and "Loading …" line,
   `role="status"`) where something loads and the `TopLoadingBar` while a page's
   first data or an indicator is on screen; neither shows for loads under
   200 ms; still under `prefers-reduced-motion`. PDF views keep it until pages
-  are drawn. Only a first load is `loading` (`usePagedList`, `useResource`,
-  FLOW-636): loading again with rows on screen (another filter or search, a
+  are drawn. Only a first load is `loading` (`usePagedList`, `useResource`):
+  loading again with rows on screen (another filter or search, a
   reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed
   (`aria-busy`), under a thin `TableRefreshBar` instead of the spinner, from its
   `paging` or a `refreshing` prop. A `useResource` list whose key carries
@@ -1216,8 +1216,8 @@ Each page grid registers its `PageTools` (nested grids too).
   `page-grid-cross-device.spec.ts`, `card-grid.spec.ts`, `free-placement.spec.ts`,
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
-  `organizers.spec.ts` (FLOW-580 to 583), `grid-tab-batch.spec.ts` (FLOW-589
-  to 593), `default-styling.spec.ts` (FLOW-594 to 599: fill, folding, the
+  `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid
+  tab, merge down, drop rules, Fit content, Page defaults), `default-styling.spec.ts` (fill, folding, the
   table look, element looks, wrapping and field labels, with a sweep of every
   routed page),
   `style-presets.spec.ts`, `color-palette.spec.ts`, `layout-every-screen.spec.ts`,

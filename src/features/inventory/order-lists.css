@@ -6,7 +6,7 @@
 .order-vendor table { width: 100%; border-collapse: collapse; }
 .order-vendor th, .order-vendor td { padding: 8px; text-align: left; }
 .order-vendor input[type="number"] { width: 75px; }
-/* The page's Edit (FLOW-832): every row's inputs fit the card, so the table
+/* The page's Edit: every row's inputs fit the card, so the table
    never scrolls; Order by and Events read under the item. */
 .order-vendor .order-lines-edit { table-layout: fixed; }
 .order-vendor .order-lines-edit td { white-space: normal; overflow-wrap: anywhere; }
@@ -21,7 +21,7 @@
   .order-list-page { color: #000; background: #fff; }
   .order-vendor { page-break-inside: avoid; }
 }
-/* Ordering record and receiving (FLOW-87, FLOW-88): stacked fields that fit a phone. */
+/* Ordering record and receiving: stacked fields that fit a phone. */
 .vendor-order { margin-top: 12px; display: grid; gap: 8px; }
 .vendor-order h3 { margin: 0; font-size: 1rem; }
 .vendor-order-note { white-space: pre-line; }

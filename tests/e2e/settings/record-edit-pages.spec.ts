@@ -6,8 +6,8 @@ import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
 import { cancelRecord, editRecord, saveRecord } from "../record-page";
 
-// FLOW-413: the client, venue and vendor pages' Edit follows the page layout.
-// FLOW-828/829: the page-wide Edit in the header (no card has its own Edit).
+// The client, venue and vendor pages' Edit follows the page layout.
+// The page-wide Edit in the header (no card has its own Edit).
 const venueId = "d0000000-0000-4000-8000-000000000413";
 const vendorId = "e0000000-0000-4000-8000-000000000413";
 
@@ -22,7 +22,7 @@ const layoutWith = (factsCard: string, factsBlock: string, facts: string[], move
   fieldBoxes: { [factsCard]: { grid: { cols: [5000, 5000], rows: [600], regions: [] }, boxes: facts.map((field, i) => ({ id: `field-${i + 1}`, kind: "field", field, x: i, y: 0, w: 1, h: 1 })) } },
 });
 
-// Page-wide Edit (as on the event page, FLOW-388): the header's one Edit turns
+// Page-wide Edit (as on the event page): the header's one Edit turns
 // every field box on the page into its input, in the field card and in any
 // "This record" card alike; a field no box shows has no input. Save changes is
 // one request; Cancel discards everything.

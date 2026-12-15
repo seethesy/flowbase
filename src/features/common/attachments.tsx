@@ -18,16 +18,16 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 const ACCEPT =
   "image/jpeg,image/png,image/webp,image/heic,application/pdf,.docx";
 
-// Signed links last five minutes (FLOW-42). Treat one as expired slightly
+// Signed links last five minutes. Treat one as expired slightly
 // early, so it can't lapse between the click and the download starting.
 const EXPIRY_MARGIN_MS = 10_000;
 const expired = (file: Attachment) =>
   Boolean(file.urlsExpireAt) &&
   Date.parse(file.urlsExpireAt!) - EXPIRY_MARGIN_MS <= Date.now();
 
-// Photos and documents attached to a record (FLOW-42). Signed links expire after
+// Photos and documents attached to a record. Signed links expire after
 // a few minutes, so the list reloads them on every visit and renews them while
-// the record stays open (FLOW-201). Every group on a record shares one list
+// the record stays open. Every group on a record shares one list
 // request, so the groups renew together.
 export function Attachments({
   recordType,
@@ -174,7 +174,7 @@ export function Attachments({
           ))}
         </ul></LayoutItem>
       ) : (
-        // FLOW-531: the card's hint, one part whether loading or empty.
+        // The card's hint, one part whether loading or empty.
         <LayoutItem id="attachments.hint" name="Files hint"><p className="muted">
           {files.loading ? <T id="attachments.attachments.loading-files">Loading files…</T> : <T id="attachments.attachments.no-files-yet">No files yet.</T>}
         </p></LayoutItem>

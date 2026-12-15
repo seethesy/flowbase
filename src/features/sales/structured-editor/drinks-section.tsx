@@ -17,14 +17,14 @@ import { CustomDrinkPackageForm } from "../../events/event-drinks-custom";
 import { NumberInput, Price, PricesLockedNote, SearchAdd, SheetPrice, useCatalog, type PricedProps, type SearchOption } from "./priced-sections";
 import { PhoneAdd, PhoneRow, PhoneRowsHead, PhoneTotal, RowSheet, SheetActions, SheetField } from "./editor-chrome";
 
-// FLOW-519: the structured editor's Drinks section. It reads and writes the
-// event's drinks (the Drinks card, FLOW-487): the packages picked from Settings
-// with this event's changes, and custom packages made for this event
-// (FLOW-514). Each change is worked out by the server as the card does it
+// The structured editor's Drinks section. It reads and writes the
+// event's drinks (the Drinks card): the packages picked from Settings
+// with this event's changes, and custom packages made for this event.
+// Each change is worked out by the server as the card does it
 // (POST …/structured/drinks); saving the version writes the event's drinks,
 // and the version keeps its own copy (document.drinks). Prices sit behind the
 // section's price lock; a package's price comes from the shared price function.
-// FLOW-843: the total and the lock sit at the card's top right; each package
+// The total and the lock sit at the card's top right; each package
 // is a card (name, type and price; the price formula; the drinks).
 
 const emptyDrinks: EventDrinksValue = { packages: [], extras: [], custom: [] };
@@ -46,7 +46,7 @@ function priceSummary(pricing: DrinkPricing): string {
 export function DrinksEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
   const [creating, setCreating] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
-  // FLOW-846: on a phone each package opens a sheet, and adding one opens the
+  // On a phone each package opens a sheet, and adding one opens the
   // search in a full-screen sheet.
   const phone = usePhone();
   const [sheet, setSheet] = useState<string | null>(null);
@@ -285,7 +285,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
   );
 }
 
-// FLOW-843: how the Drinks section prints, beside the sections (or at the top
+// How the Drinks section prints, beside the sections (or at the top
 // of Drinks when there is no room): the packages by type.
 export function DrinksSummary({ document, inline = false }: { document: StructuredDocument; inline?: boolean }) {
   const line = (alcoholic: boolean) => document.drinks.filter((pack) => pack.alcoholic === alcoholic)
@@ -311,7 +311,7 @@ export function DrinksSummary({ document, inline = false }: { document: Structur
 }
 
 // The pricing formula in words with its numbers; the price is an input only
-// while the section's prices are unlocked (AC6).
+// while the section's prices are unlocked.
 function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
   pack: DrinkPackageCopy;
   pricing: DrinkPricing;

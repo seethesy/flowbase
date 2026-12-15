@@ -3,7 +3,7 @@ import { itemRequirements, type RequirementItem } from "../../shared/inventory-r
 import { describeRegeneration, planRegeneration, type RegenRow } from "../../shared/planning";
 import { legacyGroupList, pullListOf, pullScheduleInputSchema, samePullValue, type PullLineValue } from "../../shared/pull-list";
 
-// The regeneration planner and the pull list's pure rules (FLOW-133/134).
+// The regeneration planner and the pull list's pure rules.
 type V = { qty: number | null };
 const same = (a: V, b: V) => a.qty === b.qty;
 const row = (sourceKey: string, qty: number | null, extra: Partial<RegenRow<V>> = {}): RegenRow<V> => ({
@@ -59,7 +59,7 @@ describe("planRegeneration", () => {
     expect(plan.kept).toEqual([]);
   });
 
-  // FLOW-605: the Event page's Regenerate restores removed generated lines, updates
+  // The Event page's Regenerate restores removed generated lines, updates
   // automatic quantities and keeps hand edits; hand-added lines (no source key)
   // never reach the planner.
   it("restores removed lines and updates quantities while keeping edits (restoreRemoved)", () => {
@@ -93,7 +93,7 @@ describe("describeRegeneration", () => {
 });
 
 describe("pull list rules", () => {
-  // FLOW-489: rentals go on the Rental Pull List, decor and supplies on Misc.
+  // Rentals go on the Rental Pull List, decor and supplies on Misc.
   it("puts rentals on Rental and decor and consumables on Misc", () => {
     expect(pullListOf({ kind: "consumable", subtype: "supply" })).toBe("misc");
     expect(pullListOf({ kind: "rental", subtype: "decor" })).toBe("misc");
@@ -112,7 +112,7 @@ describe("pull list rules", () => {
     const value: PullLineValue = { list: "misc", itemId: null, barItemId: null, name: "Vase", sectionId: null, quantity: null, notes: "", setupDay: false };
     expect(samePullValue(value, { ...value })).toBe(true);
     expect(samePullValue(value, { ...value, quantity: 2 })).toBe(false);
-    // FLOW-493: a drink line is its Bar Inventory item.
+    // A drink line is its Bar Inventory item.
     expect(samePullValue({ ...value, barItemId: "b0000000-0000-4000-8000-000000000001" }, value)).toBe(false);
   });
 

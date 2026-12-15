@@ -2,7 +2,7 @@ import { test, expect } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { seedRecords } from "../database";
 
-// FLOW-417: a lead from someone who is already a client opens with that client
+// A lead from someone who is already a client opens with that client
 // linked, on the real Worker and database.
 test("a lead created with a known client's email opens with that client linked", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });

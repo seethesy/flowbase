@@ -28,11 +28,11 @@ import { documentTemplates, documentTemplateVersions, proposalVersions, users } 
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 
-// Settings › Templates (FLOW-515): structured proposal and BEO templates. The
+// Settings › Templates: structured proposal and BEO templates. The
 // builder edits a template's draft; Publish stores the draft as the next
 // version and makes it live. Published versions never change, so a proposal
-// version made from v5 keeps v5's wording after v6 is published (AC7). Each
-// document type has exactly one default template (AC5), always a company one.
+// version made from v5 keeps v5's wording after v6 is published. Each
+// document type has exactly one default template, always a company one.
 // The base default proposal and BEO are seeded the first time templates are read.
 //
 // Company templates are the Admin's (settings.manage). Anyone who writes
@@ -273,7 +273,7 @@ export async function saveTemplateDraft(db: Db, actor: Actor, id: string, input:
   return present(db, actor, row, env);
 }
 
-// Publish (AC2): the draft becomes the next version and the live one. A
+// Publish: the draft becomes the next version and the live one. A
 // company template's copies follow its new style in the same transaction.
 export async function publishTemplate(db: Db, actor: Actor, id: string, env: Partial<Bindings> = {}) {
   const row = await db.transaction(async (tx) => {
@@ -335,7 +335,7 @@ async function restyleCopies(tx: DbLike, actor: Actor, sourceId: string, style: 
   }
 }
 
-// AC5: a type always has exactly one default.
+// A type always has exactly one default.
 export async function setDefaultTemplate(db: Db, actor: Actor, id: string, env: Partial<Bindings> = {}) {
   const row = await db.transaction(async (tx) => {
     // A personal template is never the default (409), whoever asks.
@@ -436,7 +436,7 @@ export async function templateVersionOwner(db: DbLike, versionId: string): Promi
   return row?.ownerId ?? null;
 }
 
-// The default template's live version for a document type (FLOW-517's New
+// The default template's live version for a document type (New
 // from template).
 export async function defaultPublishedTemplate(db: Db, type: DocumentType): Promise<PublishedTemplate> {
   await ensureBaseTemplates(db);
@@ -450,7 +450,7 @@ export async function defaultPublishedTemplate(db: Db, type: DocumentType): Prom
   return published(row.template, row.version);
 }
 
-// FLOW-742: whether a default published template of the type exists (the base
+// Whether a default published template of the type exists (the base
 // one is seeded on first use, as for defaultPublishedTemplate).
 export async function hasDefaultTemplate(db: Db, type: DocumentType): Promise<boolean> {
   await ensureBaseTemplates(db);

@@ -14,9 +14,9 @@ import type { LayoutBlock } from "../../shared/layout";
 import { TestAuth } from "../auth-provider";
 import { cardCounts, EventCardsMenu } from "../../src/features/events/event-cards-menu";
 
-// FLOW-483: each event shows or hides its own cards; Settings sets defaults.
-describe("which cards an event shows (FLOW-483)", () => {
-  it("hides Drinks by default and shows the rest (AC4)", () => {
+// Each event shows or hides its own cards; Settings sets defaults.
+describe("which cards an event shows", () => {
+  it("hides Drinks by default and shows the rest", () => {
     expect(businessDefaultsSchema.parse({}).hiddenEventCards).toEqual(["drinks"]);
     expect(hiddenEventCards({}, defaultHiddenEventCards)).toEqual(["drinks"]);
   });
@@ -40,9 +40,9 @@ describe("which cards an event shows (FLOW-483)", () => {
   });
 });
 
-// AC5: a row whose cards are all hidden closes up; a row with a shown card
+// A row whose cards are all hidden closes up; a row with a shown card
 // keeps its neighbours in place (an empty cell).
-describe("hidden cards on the page grid (FLOW-483 AC5)", () => {
+describe("hidden cards on the page grid", () => {
   const block = (id: string, x: number, y: number): LayoutBlock => ({ kind: "builtin", id, x, y, w: 1, h: 1 }) as LayoutBlock;
   const grid = { rows: [newRow([5000, 5000]), newRow([5000, 5000]), newRow([10000])] };
   const blocks = [block("client", 0, 0), block("kitchen-menu", 1, 0), block("drinks", 0, 1), block("beo", 1, 1), block("history", 0, 2)];
@@ -66,23 +66,23 @@ describe("hidden cards on the page grid (FLOW-483 AC5)", () => {
   });
 });
 
-describe("the Cards menu (FLOW-483)", () => {
+describe("the Cards menu", () => {
   const state = { choices: {}, hidden: ["drinks"], canEdit: true };
 
-  it("lists only the cards this viewer could see on the page and counts the shown ones (AC7)", () => {
+  it("lists only the cards this viewer could see on the page and counts the shown ones", () => {
     render(<TestAuth><EventCardsMenu eventId="e1" state={state} visibleIds={["kitchen-menu", "drinks", "client"]} onChange={vi.fn()} /></TestAuth>);
     expect(screen.getByRole("combobox", { name: "Cards" })).toHaveTextContent("Cards · 2 of 3");
   });
 
-  it("is not shown without Events write (AC3)", () => {
+  it("is not shown without Events write", () => {
     render(<TestAuth><EventCardsMenu eventId="e1" state={{ ...state, canEdit: false }} visibleIds={["kitchen-menu"]} onChange={vi.fn()} /></TestAuth>);
     expect(screen.queryByRole("combobox", { name: "Cards" })).toBeNull();
   });
 });
 
-// FLOW-848: Canva designs is in the Cards list under Marketing; on an event with
+// Canva designs is in the Cards list under Marketing; on an event with
 // no design tagged it is greyed with why, can't be ticked and isn't counted.
-describe("Canva designs in the Cards menu (FLOW-848 AC6)", () => {
+describe("Canva designs in the Cards menu", () => {
   const state = { choices: {}, hidden: ["drinks"], canEdit: true };
 
   it("lists Canva designs and Influencers under Marketing", () => {

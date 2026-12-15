@@ -1,4 +1,4 @@
-// FLOW-451: the name a stored file is saved or opened under. Signed storage links
+// The name a stored file is saved or opened under. Signed storage links
 // are on another origin, so the browser ignores <a download="…">; the link carries
 // a Content-Disposition instead, built here.
 
@@ -61,7 +61,7 @@ export function contentDisposition(mode: FileOpenMode, fileName: string) {
   return `${mode === "download" ? "attachment" : "inline"}; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(fileName)}`;
 }
 
-// A readable name for a file Flowbase made (FLOW-451): "<Event title> - Proposal
+// A readable name for a file Flowbase made: "<Event title> - Proposal
 // v3.pdf", "<Event title> - BEO.docx".
 export const generatedFileName = (eventTitle: string, label: string, contentType: string) =>
   downloadFileName(`${eventTitle.trim() || "Untitled"} - ${label}`, contentType);

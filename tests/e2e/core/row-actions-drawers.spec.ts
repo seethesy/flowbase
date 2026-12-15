@@ -10,9 +10,9 @@ import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { syntheticBeoDocx } from "../../fixtures/beo/synthetic-beo";
 
-// batch-row-actions-drawers (Dec 8 UI audit): row Delete buttons (FLOW-738),
-// one create-drawer footer (FLOW-739), check boxes for multi-selects (FLOW-740)
-// and one upload drop zone (FLOW-741). Each changed screen is checked at
+// Row Delete buttons,
+// one create-drawer footer, check boxes for multi-selects
+// and one upload drop zone. Each changed screen is checked at
 // 1280×800, with the editor open where the screen has one.
 
 const proposalId = "e5400000-0000-4000-8000-000000000738";
@@ -43,7 +43,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test("FLOW-738 AC1: proposal, event proposal and Deleted records rows show an outlined red Delete", async ({ page }) => {
+test("proposal, event proposal and Deleted records rows show an outlined red Delete", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
@@ -60,7 +60,7 @@ test("FLOW-738 AC1: proposal, event proposal and Deleted records rows show an ou
   await page.goto(`/#/events/${fallGala().id}`);
   const eventDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" });
   await expect(eventDelete).toHaveClass(/btn-danger-outline/);
-  // AC2: it still asks first.
+  // It still asks first.
   await eventDelete.click();
   await page.getByRole("button", { name: "Delete proposal" }).click();
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
@@ -76,7 +76,7 @@ test("FLOW-738 AC1: proposal, event proposal and Deleted records rows show an ou
   await editorOpenFits(page, purge, clear);
 });
 
-test("FLOW-739 AC1: the create drawers share one footer, Cancel then the primary button", async ({ page }) => {
+test("the create drawers share one footer, Cancel then the primary button", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const drawers: { path: string; open: string; title: string; primary: string }[] = [
     { path: "/leads", open: "New lead", title: "New lead", primary: "Save lead" },
@@ -97,7 +97,7 @@ test("FLOW-739 AC1: the create drawers share one footer, Cancel then the primary
   }
 });
 
-test("FLOW-739: New lead shows its required message only after Save", async ({ page }) => {
+test("New lead shows its required message only after Save", async ({ page }) => {
   await page.goto("/#/leads");
   await page.getByRole("button", { name: "New lead", exact: true }).first().click();
   const drawer = page.getByRole("dialog", { name: "New lead" });
@@ -106,7 +106,7 @@ test("FLOW-739: New lead shows its required message only after Save", async ({ p
   await expect(drawer.getByRole("alert")).toHaveText("Enter the lead's name.");
 });
 
-test("FLOW-739: Start stock count asks Count which locations? instead of repeating its label", async ({ page }) => {
+test("Start stock count asks Count which locations? instead of repeating its label", async ({ page }) => {
   await seedInventory({ items: [consumable("Heavy Cream", { unit: "qt" })] });
   await page.goto("/#/kitchen/ingredients");
   const start = page.getByRole("combobox", { name: "Start stock count" });
@@ -120,7 +120,7 @@ test("FLOW-739: Start stock count asks Count which locations? instead of repeati
   await editorOpenFits(page, start);
 });
 
-test("FLOW-740 AC1: the profile's check boxes (positions, SMS) are square, not round", async ({ page }) => {
+test("the profile's check boxes (positions, SMS) are square, not round", async ({ page }) => {
   await page.goto("/#/profile");
   const checks = page.getByRole("checkbox");
   await expect(checks.first()).toBeVisible();
@@ -128,7 +128,7 @@ test("FLOW-740 AC1: the profile's check boxes (positions, SMS) are square, not r
 
 });
 
-test("FLOW-741 AC1/AC2: Import BEOs has a drop zone, a dropped .docx starts the review, and the crumb leads back to Imports", async ({ page }) => {
+test("Import BEOs has a drop zone, a dropped .docx starts the review, and the crumb leads back to Imports", async ({ page }) => {
   await page.goto("/#/settings/imports/files/beos");
   const zone = page.locator(".upload-drop-zone");
   await expect(zone).toBeVisible();
@@ -153,7 +153,7 @@ test("FLOW-741 AC1/AC2: Import BEOs has a drop zone, a dropped .docx starts the 
   await expect(page).toHaveURL(/#\/settings\?view=imports$/);
 });
 
-test("FLOW-741 AC1: New proposal and Import proposals use the drop zone, not the raw file input", async ({ page }) => {
+test("New proposal and Import proposals use the drop zone, not the raw file input", async ({ page }) => {
   await page.goto("/#/proposals");
   await page.getByRole("button", { name: "New proposal" }).click();
   const drawer = page.getByRole("dialog", { name: "New proposal" });

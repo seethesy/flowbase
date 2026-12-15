@@ -28,7 +28,7 @@ import { setProductionLeads } from "../../records/events/events";
 import { eventRoleCreateSchema, eventStaffingNotesSchema, sheetRoleUpdateSchema } from "../../../shared/schedule";
 import { addEventRole, removeEventRole, setEventStaffingNotes, updateEventRole } from "../../records/staff/schedule";
 
-// Staff roster and Production Leads (FLOW-140), mounted at /api/events. Every
+// Staff roster and Production Leads, mounted at /api/events. Every
 // roster call answers with the whole roster. Events the user can't see answer 404.
 export function eventStaffRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -117,7 +117,7 @@ export function eventStaffRoutes(options: { withDb?: RunWithDb }) {
         archiveSlot(db, actor, id, slotId, options.notifyRemovedStaff)));
     },
   );
-  // The Staffing card (FLOW-668): the Schedule's roles and Notes for this event.
+  // The Staffing card: the Schedule's roles and Notes for this event.
   routes.post("/:id/staffing/roles", requirePermission("events.write"), async (c) => {
     const id = eventId(c);
     const input = await parseBody(c, eventRoleCreateSchema);

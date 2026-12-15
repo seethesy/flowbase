@@ -6,7 +6,7 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, saveAndExit, inspectorTab, selectElement, resetPage } from "../live-edit";
 
-// FLOW-391 on the real Worker and database: the Admin arranges the Staff
+// On the real Worker and database: the Admin arranges the Staff
 // table's filters in live edit, saved in the page layout for everyone.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const pending = seedUsers.find((user) => user.role === "kitchen_staff")!;
@@ -16,7 +16,7 @@ const rowOf = (page: import("@playwright/test").Page, name: string) =>
   page.getByRole("row", { name: new RegExp(name.replace(/[()]/g, "\\$&")) });
 const filtersBar = (page: import("@playwright/test").Page) => page.locator(".filter-bar").first();
 
-test("Admin adds an Account status filter and hides Has a car; everyone gets them and the table filters (FLOW-391 AC1)", async ({
+test("Admin adds an Account status filter and hides Has a car; everyone gets them and the table filters", async ({
   page,
   browser,
 }) => {
@@ -27,7 +27,7 @@ test("Admin adds an Account status filter and hides Has a car; everyone gets the
   await expect(filtersBar(page).getByLabel("Has a car", { exact: true })).toBeVisible();
 
   await startEditing(page);
-  // FLOW-460: the bar's filters are in its inspector's Content tab.
+  // The bar's filters are in its inspector's Content tab.
   await selectElement(page, "Filter bar");
   const editor = (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters" });
   await choose(editor.getByLabel("Add filter", { exact: true }), "status");
@@ -60,10 +60,10 @@ test("Admin adds an Account status filter and hides Has a car; everyone gets the
   await context.close();
 });
 
-test("Reset this page to the original brings the code's filters back (FLOW-391 AC2)", async ({ page }) => {
+test("Reset this page to the original brings the code's filters back", async ({ page }) => {
   await page.goto("/#/staff");
   await startEditing(page);
-  // FLOW-460: the bar's filters are in its inspector's Content tab.
+  // The bar's filters are in its inspector's Content tab.
   await selectElement(page, "Filter bar");
   const editor = (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters" });
   await choose(editor.getByLabel("Add filter", { exact: true }), "status");

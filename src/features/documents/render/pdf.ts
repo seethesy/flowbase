@@ -2,8 +2,8 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pd
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "../export/doc-model";
 import { fallbackFace, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./layout";
 
-// FLOW-516: the PDF of a structured document, drawn from its page layout with
-// real text (a text layer, AC6) in the template's font: Playfair Display is
+// The PDF of a structured document, drawn from its page layout with
+// real text (a text layer) in the template's font: Playfair Display is
 // embedded from the app's own font files; Times and Helvetica are PDF standard
 // fonts. The preview measures with the same fonts, so its pages are the PDF's.
 
@@ -45,7 +45,7 @@ export async function embedFonts(pdf: PDFDocument, families: Layout["fonts"], lo
     const set = charset(faces[face]);
     return Array.from(text, (char) => (set.has(char.codePointAt(0)!) ? char : (fallbacks[char] ?? (char.trim() ? "?" : " ")))).join("");
   };
-  // FLOW-837: a character the face lacks, or draws poorly, prints in the
+  // A character the face lacks, or draws poorly, prints in the
   // fallback face when that has it.
   const fallback = (char: string, face: Face) => {
     const family = face.split("-")[0] as FaceFamily;

@@ -2,10 +2,10 @@ import { beoImportKind, type BeoImportBlock } from "../../../shared/beo-import";
 import { parseProposalDocx } from "../sales/proposal-docx";
 import { parseProposalPdf } from "../sales/proposal-pdf";
 
-// Reads a BEO file in the browser into blocks for extractBeo (FLOW-338): a Word
+// Reads a BEO file in the browser into blocks for extractBeo: a Word
 // file as proposal intake reads it (paragraphs and table rows), a PDF through
-// the shared PDF layout reader (FLOW-508: lines, table rows and two-column
-// pages in reading order; Q3: text PDFs only, a scan has no text to read).
+// the shared PDF layout reader (lines, table rows and two-column
+// pages in reading order; text PDFs only, a scan has no text to read).
 export async function readBeoFile(file: File): Promise<BeoImportBlock[]> {
   const kind = beoImportKind(file);
   if (!kind) throw new Error("Choose a Word (.docx) or PDF file.");

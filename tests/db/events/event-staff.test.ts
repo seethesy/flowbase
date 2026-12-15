@@ -11,9 +11,9 @@ import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 import type { EventRoster, ShiftInput } from "../../../shared/event-staff";
 
-// Staff assignment and Production Leads (FLOW-140) through the real API and
-// database: shifts and slots, double-booking warnings (AC1), open slots and the
-// staffing breakdown (AC2), and the Production Lead rules (AC3, AC4).
+// Staff assignment and Production Leads through the real API and
+// database: shifts and slots, double-booking warnings, open slots and the
+// staffing breakdown, and the Production Lead rules.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -148,7 +148,7 @@ const eventDay = (date = "2026-11-14"): ShiftInput => ({
 });
 
 describe("roster", () => {
-  it("builds a multi-day roster with numbered open slots and a staffing breakdown (AC2)", async () => {
+  it("builds a multi-day roster with numbered open slots and a staffing breakdown", async () => {
     const gala = await newEvent("Fall gala");
     await addShift(gala, {
       kind: "pull_load",
@@ -217,7 +217,7 @@ describe("roster", () => {
     expect(hub.sections).toContain("staff");
   });
 
-  it("warns about double-booking on both overlapping shifts, not on back-to-back ones (AC1)", async () => {
+  it("warns about double-booking on both overlapping shifts, not on back-to-back ones", async () => {
     const gala = await newEvent("Fall gala");
     const brunch = await newEvent("Board brunch");
     const galaRoster = await addShift(gala, eventDay());
@@ -308,7 +308,7 @@ describe("roster", () => {
     ]);
   });
 
-  it("doesn't notify the assignee at once (the schedule notice sweep does, FLOW-665) and lets assigned staff open the event", async () => {
+  it("doesn't notify the assignee at once (the schedule notice sweep does) and lets assigned staff open the event", async () => {
     const gala = await newEvent("Fall gala");
     const roster = await addShift(gala, eventDay());
     const slot = (await addSlots(gala, roster.shifts[0].id, "Server")).shifts[0]
@@ -376,7 +376,7 @@ describe("Production Leads", () => {
     body: unknown,
   ) => as.call("PUT", `/api/events/${event.id}/production-leads`, body);
 
-  it("can't have assistants without a primary (AC3)", async () => {
+  it("can't have assistants without a primary", async () => {
     const gala = await newEvent("Fall gala");
     const response = await setLeads(manager, gala, {
       productionLeadId: null,
@@ -388,7 +388,7 @@ describe("Production Leads", () => {
     );
   });
 
-  it("names only full-time staff as the primary (AC4)", async () => {
+  it("names only full-time staff as the primary", async () => {
     const gala = await newEvent("Fall gala");
     const partTime = await setLeads(manager, gala, {
       productionLeadId: people.jamie,

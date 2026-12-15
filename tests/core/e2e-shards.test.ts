@@ -7,7 +7,7 @@ import type { TimingRecord } from "../../scripts/e2e-timings.mjs";
 import { buildManifest, writeManifest } from "../../scripts/e2e-timings.mjs";
 import { listSpecs } from "../../scripts/select-e2e.mjs";
 
-// FLOW-495: the time-balanced splitter, on a synthetic manifest (invented seconds).
+// The time-balanced splitter, on a synthetic manifest (invented seconds).
 const synthetic = Array.from({ length: 139 }, (_, i) => `tests/e2e/area-${i % 9}/spec-${String(i).padStart(3, "0")}.spec.ts`)
   .concat("tests/e2e/beo/offline.spec.ts");
 // Deterministic spread from 2 s to about 40 s, like the real suite.
@@ -20,19 +20,19 @@ const spread = (shards: { seconds: number }[]) => {
 const coverage = (shards: { specs: string[] }[]) => shards.flatMap((shard) => shard.specs).sort();
 
 describe("splitter", () => {
-  it("balances eight shards within 10% (AC1)", () => {
+  it("balances eight shards within 10%", () => {
     const split = splitSpecs(synthetic, 8, manifest);
     expect(split.shards).toHaveLength(8);
     expect(spread(split.shards)).toBeLessThanOrEqual(1.1);
   });
 
-  it("covers every spec exactly once for 1, 4 and 8 shards (AC2)", () => {
+  it("covers every spec exactly once for 1, 4 and 8 shards", () => {
     for (const n of [1, 4, 8])
       expect(coverage(splitSpecs(synthetic, n, manifest).shards)).toEqual([...synthetic].sort());
     expect(coverage(splitSpecs([...synthetic, synthetic[0]], 8, manifest).shards)).toEqual([...synthetic].sort());
   });
 
-  it("weights a missing spec at the median and ignores a deleted one, reporting both (AC3)", () => {
+  it("weights a missing spec at the median and ignores a deleted one, reporting both", () => {
     const specs = [...synthetic.slice(1), "tests/e2e/new/new.spec.ts"];
     const { weights, median, missing, stale } = weigh(specs, manifest);
     expect(missing).toEqual(["tests/e2e/new/new.spec.ts"]);
@@ -47,13 +47,13 @@ describe("splitter", () => {
     expect(coverage(splitSpecs(specs, 8, manifest).shards)).not.toContain(synthetic[0]);
   });
 
-  it("gives identical output for identical inputs, whatever the input order (AC4)", () => {
+  it("gives identical output for identical inputs, whatever the input order", () => {
     const once = splitSpecs(synthetic, 8, manifest);
     expect(splitSpecs(synthetic, 8, manifest)).toEqual(once);
     expect(splitSpecs([...synthetic].reverse(), 8, manifest)).toEqual(once);
   });
 
-  it("puts offline.spec.ts in exactly one shard (AC5)", () => {
+  it("puts offline.spec.ts in exactly one shard", () => {
     const split = splitSpecs(synthetic, 8, manifest);
     expect(split.shards.filter((shard) => shard.specs.includes("tests/e2e/beo/offline.spec.ts"))).toHaveLength(1);
   });

@@ -4,7 +4,7 @@ import { contentDisposition, downloadFileName, generatedFileName } from "../../s
 const PDF = "application/pdf";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
-// FLOW-451: the names stored files are saved and opened under.
+// The names stored files are saved and opened under.
 describe("downloadFileName", () => {
   it("keeps a stored name whose extension matches its type", () => {
     expect(downloadFileName("Luana_Holiday_Party_125.pdf", PDF)).toBe("Luana_Holiday_Party_125.pdf");

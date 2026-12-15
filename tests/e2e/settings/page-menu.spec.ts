@@ -4,7 +4,7 @@ import { seedRecords } from "../database";
 import { builtin, editBlock, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { cancelEditing, editorBar, saveAndExit, startEditing } from "../live-edit";
 
-// FLOW-538 on the real Worker and database: no sidebar while editing, the
+// On the real Worker and database: no sidebar while editing, the
 // canvas doesn't navigate, and the top bar's Page menu opens another page with
 // the session's changes kept; one Save covers every page.
 
@@ -31,7 +31,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
 });
 
-test("the sidebar is gone while editing and the canvas's tabs don't navigate (AC1, AC2)", async ({ page }) => {
+test("the sidebar is gone while editing and the canvas's tabs don't navigate", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   await startEditing(page);
@@ -44,7 +44,7 @@ test("the sidebar is gone while editing and the canvas's tabs don't navigate (AC
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });
 
-test("the Page menu opens Sales › Pricing in the editor with the current page checked; Back stays in the editor (AC3)", async ({ page }) => {
+test("the Page menu opens Sales › Pricing in the editor with the current page checked; Back stays in the editor", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await startEditing(page);
   await editorBar(page).getByRole("button", { name: /^Page: / }).click();
@@ -62,7 +62,7 @@ test("the Page menu opens Sales › Pricing in the editor with the current page 
   await cancelEditing(page);
 });
 
-test("changes on two pages show as 2 pages changed and one Save keeps both (AC4)", async ({ page }) => {
+test("changes on two pages show as 2 pages changed and one Save keeps both", async ({ page }) => {
   await page.goto("/#/inventory/photos");
   expect((await putLayout(page, "inventory.photos", filtersRight)).status).toBe(200);
   expect((await putLayout(page, "kitchen.photos", filtersRight)).status).toBe(200);
@@ -83,7 +83,7 @@ test("changes on two pages show as 2 pages changed and one Save keeps both (AC4)
   }
 });
 
-test("Records › Event opens the last event viewed (AC5)", async ({ page }) => {
+test("Records › Event opens the last event viewed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();

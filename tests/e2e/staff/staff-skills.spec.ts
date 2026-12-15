@@ -9,8 +9,8 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Staff skills (FLOW-805) and the staffing person picker's Skill filter
-// (FLOW-806) on the real Worker and database. Seed people only.
+// Staff skills and the staffing person picker's Skill filter
+// on the real Worker and database. Seed people only.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const kitchenStaff = seedUsers.find((user) => user.role === "kitchen_staff")!;
 const escaped = (name: string) => new RegExp(name.replace(/[()]/g, "\\$&"));
@@ -30,17 +30,17 @@ async function findInDirectory(page: Page, name: string) {
   await expect(rowOf(page, name)).toBeVisible();
 }
 
-test("an Admin adds Bartending and a new skill on the staff page; the directory shows them and filters by category (FLOW-805 AC1, AC5)", async ({ page }) => {
+test("an Admin adds Bartending and a new skill on the staff page; the directory shows them and filters by category", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/staff/${staffUser.id}`);
   const card = skillsCard(page);
   await expect(card.getByText("No skills yet.")).toBeVisible();
-  // The page's one Edit (FLOW-830): the card has none of its own.
+  // The page's one Edit: the card has none of its own.
   await expectNoCardEdit(page, ["staff-skills"]);
   await editRecord(page, "staff.detail");
   await card.getByRole("button", { name: "Add Bartending", exact: true }).click();
   await card.getByLabel("Note for Bartending").fill("Certified until 2027-06");
-  // A new skill, typed with its category, joins the list and the person (AC5).
+  // A new skill, typed with its category, joins the list and the person.
   await card.getByLabel("New skill", { exact: true }).fill("Ice carving");
   await choose(card.getByRole("combobox", { name: "Category", exact: true }), "Kitchen");
   await card.getByRole("button", { name: "Add skill", exact: true }).click();
@@ -68,7 +68,7 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await expectNoCrowding(card);
 });
 
-test("Add skill puts Stocking on three selected people at once (FLOW-805 AC2)", async ({ page }) => {
+test("Add skill puts Stocking on three selected people at once", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await findInDirectory(page, staffUser.name);
   // Shift-click the first row, then the third: a range of three people.
@@ -83,7 +83,7 @@ test("Add skill puts Stocking on three selected people at once (FLOW-805 AC2)", 
   await expect(rows.nth(3)).not.toContainText("Stocking");
 });
 
-test("a Staff user sees skills but can't add any, their own neither (FLOW-805 AC3)", async ({ browser }) => {
+test("a Staff user sees skills but can't add any, their own neither", async ({ browser }) => {
   await giveSkill(staffUser.id, "Serving");
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -104,7 +104,7 @@ test("a Staff user sees skills but can't add any, their own neither (FLOW-805 AC
   await context.close();
 });
 
-test("archiving Grill on Settings › Lists › Skills keeps it greyed on people and takes it out of the picker (FLOW-805 AC4)", async ({ page }) => {
+test("archiving Grill on Settings › Lists › Skills keeps it greyed on people and takes it out of the picker", async ({ page }) => {
   await giveSkill(kitchenStaff.id, "Grill");
   await page.goto("/#/settings?view=lists");
   await choose(page.getByLabel(/^List/), { label: "Skills" });
@@ -128,7 +128,7 @@ const gala = "c8060000-0000-4000-8000-0000000000a1";
 const today = utcToBusinessTime(new Date()).date;
 const on = (time: string) => businessTimeToUtc(addLocalDays(today, 3), time);
 
-test("the staffing sheet's picker opens filtered to the Bartender position's skill; Clear shows everyone (FLOW-806 AC1-AC3)", async ({ page }) => {
+test("the staffing sheet's picker opens filtered to the Bartender position's skill; Clear shows everyone", async ({ page }) => {
   await giveSkill(kitchenStaff.id, "Bartending");
   const bartending = await skillId("Bartending");
   await browserDb(async (db) => {

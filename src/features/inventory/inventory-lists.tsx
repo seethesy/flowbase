@@ -54,7 +54,7 @@ const costCsv = (item: InventoryItem) => {
   return cents === null || cents === undefined ? "" : (cents / 100).toFixed(2);
 };
 
-// FLOW-586: the list filters pick any number of values.
+// The list filters pick any number of values.
 function SectionFilter({
   value,
   onChange,
@@ -85,7 +85,7 @@ function ClassificationFilters({ kind, categoryId, typeId, onCategory, onType }:
 }) {
   const catalog = useResource(["inventory-categories"], inventoryCategoriesApi.list, { reference: true });
   const categories = (catalog.data?.categories ?? []).filter((entry) => entry.kind === kind ||
-    // The Master list holds rentals, services and supplies (FLOW-289).
+    // The Master list holds rentals, services and supplies.
     (kind === "master" && ["rental", "service", "supply"].includes(entry.kind)));
   const typesOf = (chosen: string[]) => (catalog.data?.types ?? []).filter((entry) =>
     chosen.length ? chosen.includes(entry.categoryId) : categories.some((category) => category.id === entry.categoryId));
@@ -104,9 +104,9 @@ function ClassificationFilters({ kind, categoryId, typeId, onCategory, onType }:
   </>;
 }
 
-// How a consumable is bought, one stored field per column (FLOW-275): purchase
+// How a consumable is bought, one stored field per column: purchase
 // unit, pack count, and each size with its unit. Each saves through the inline
-// endpoint. Pack count and each size start hidden; Columns shows them (FLOW-728).
+// endpoint. Pack count and each size start hidden; Columns shows them.
 function purchaseColumns(
   save: (item: InventoryItem, field: string, value: string) => Promise<void>,
   canEdit: (item: InventoryItem) => boolean,
@@ -144,7 +144,7 @@ function purchaseColumns(
   ];
 }
 
-// When an item's stock was last counted, and by whom (FLOW-291, from the old
+// When an item's stock was last counted, and by whom (from the old
 // Counts page).
 function countedColumns(): ColumnDef<InventoryItem, unknown>[] {
   return [
@@ -162,7 +162,7 @@ function countedColumns(): ColumnDef<InventoryItem, unknown>[] {
   ];
 }
 
-// Category, then Type; Type starts hidden and Columns shows it (FLOW-728).
+// Category, then Type; Type starts hidden and Columns shows it.
 function classificationColumns(
   catalog: Awaited<ReturnType<typeof inventoryCategoriesApi.list>> | undefined,
   save: (item: InventoryItem, field: string, value: string) => Promise<void>,
@@ -208,13 +208,13 @@ function classificationColumns(
   ];
 }
 
-// The Inventory screen's Inventory tab (FLOW-266, FLOW-291): the Master inventory
+// The Inventory screen's Inventory tab: the Master inventory
 // list (rentals, decor, supplies and services; bar stock and ingredients have
 // their own lists). Filters (category, type, vendor, location, below par) and
 // the "Inventory" table: Open, Item, Kind (always "Rental"), Category, Type, On
 // hand (the total; the item page shows each location), Par, Stock, Storage,
 // Vendor, Unit cost, how it's bought, Last counted and Last counted by, then the
-// item's other stored fields (FLOW-275). On hand comes from counts and Unit cost
+// item's other stored fields. On hand comes from counts and Unit cost
 // from receiving, so neither is edited here. Bulk: Move to storage and Set vendor
 // (stocked items), Delete (reserved items are skipped).
 export function InventoryList() {
@@ -232,9 +232,9 @@ export function InventoryList() {
   });
   const [create, setCreate] = useState(false);
   const [bulkError, setBulkError] = useState("");
-  // Filters run on the server across every item (FLOW-179/180).
+  // Filters run on the server across every item.
   const tableWhere = useTableWhere("inventory-lists.inventory-list");
-  // FLOW-703: the table's Search box searches every item on the server.
+  // The table's Search box searches every item on the server.
   const { search, term } = usePagedSearch();
   const items = usePagedList(
     ["inventory-items", "list", tableWhere, archived, categoryId, typeId, sectionId, vendor, belowPar, term],
@@ -269,7 +269,7 @@ export function InventoryList() {
     { accessorKey: "name", header: "Name", meta: { edit: "text", canEdit, onEdit: (item, value) => save(item, "name", value) } },
     { accessorKey: "item", header: "Item", meta: { edit: "text", canEdit, onEdit: (row, value) => save(row, "item", value) } },
     { accessorKey: "subitem", header: "Subitem", meta: { edit: "text", canEdit, onEdit: (row, value) => save(row, "subitem", value) } },
-    // Every Master item reads "Rental" (FLOW-289); the item form's Admin-only
+    // Every Master item reads "Rental"; the item form's Admin-only
     // Stock tracking says whether it's returned, used up or not stocked.
     {
       id: "kind",
@@ -318,10 +318,10 @@ export function InventoryList() {
       accessorFn: (item) => item.consumable?.unitCostCents ?? null,
       cell: ({ row }) => (row.original.consumable?.unitCostCents == null ? "—" : centsLabel(row.original.consumable.unitCostCents)),
     },
-    // The old Supplies and Counts pages' fields (FLOW-291).
+    // The old Supplies and Counts pages' fields.
     ...purchaseColumns(save, canEdit),
     ...countedColumns(),
-    // The item's other stored fields, edited here too (FLOW-275).
+    // The item's other stored fields, edited here too.
     {
       accessorKey: "code",
       header: "Code",
@@ -439,7 +439,7 @@ function BulkVendor({ onSet }: { onSet: (name: string) => Promise<void> }) {
   );
 }
 
-// The kitchen ingredient catalog (FLOW-81, FLOW-289): the Kitchen Ingredients
+// The kitchen ingredient catalog: the Kitchen Ingredients
 // list, at /kitchen/ingredients.
 export function IngredientList() {
   const searchIngredientsPlaceholder = useCopy("inventory-lists.ingredient-list.search-ingredients.placeholder", "Search ingredients…");
@@ -483,14 +483,14 @@ export function IngredientList() {
   );
   const deletable = useDeletable("inventory_item", () => items.reload());
   const catalog = useResource(["inventory-categories"], inventoryCategoriesApi.list, { reference: true });
-  // Kitchen Ingredients are the kitchen's list (FLOW-289).
+  // Kitchen Ingredients are the kitchen's list.
   const canEdit = () => can("recipes.write");
   const storageSections = useResource(["sections", { kind: "storage" }], () => sectionsApi.list({ kind: "storage" }), { reference: true });
   const save = async (item: InventoryItem, field: string, value: string) => {
     await inventoryApi.inline(item.id, field, value, item.updatedAt);
     items.reload();
   };
-  // Business settings' categories (FLOW-45), archived ones included so old items
+  // Business settings' categories, archived ones included so old items
   // can still be found.
   const listed = useListLabels("ingredient_category");
   const categories = [
@@ -548,10 +548,10 @@ export function IngredientList() {
           )}
         </>
       ),
-      // FLOW-767: the registry's On hand, so the Columns list offers it once.
+      // The registry's On hand, so the Columns list offers it once.
       meta: { field: { source: "inventory", key: "totalQuantity" } },
     },
-    // FLOW-267: par and the stock state.
+    // Par and the stock state.
     {
       id: "par",
       header: "Par",
@@ -565,7 +565,7 @@ export function IngredientList() {
       cell: ({ row }) => <IngredientStockPill item={row.original} />,
     },
   ];
-  // Bulk on the Kitchen › Ingredients tab (FLOW-267): Move to storage, Set vendor.
+  // Bulk on the Kitchen › Ingredients tab: Move to storage, Set vendor.
   const applyBulk = (ids: string[], clear: () => void) => async (field: string, value: string) => {
     setBulkError("");
     const failed: string[] = [];
@@ -582,7 +582,7 @@ export function IngredientList() {
   return (
     <>
       <KitchenHeading tab="ingredients">
-        {/* FLOW-292: what's below par is ordered from the Order tab. */}
+        {/* what's below par is ordered from the Order tab. */}
         <Button variant="outline" asChild>
           <Link to="/inventory/order#kitchen"><T id="inventory-lists.ingredient-list.order">Order</T></Link>
         </Button>
@@ -608,7 +608,7 @@ export function IngredientList() {
             />
             <MultiFilter label="Category" options={categories.map((option) => ({ value: option, label: option }))} value={category} onChange={setCategory} />
             <ClassificationFilters kind="ingredient" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
-            {/* FLOW-735: a text filter is a fixed-width search pill. */}
+            {/* a text filter is a fixed-width search pill. */}
             <SearchInput className="filter-search-pill" value={vendor} onChange={setVendor}
               placeholder={vendorPlaceholder} copyId="inventory-lists.ingredient-list.vendor.placeholder" />
             <SectionFilter
@@ -668,7 +668,7 @@ export function IngredientList() {
   );
 }
 
-// Bar stock (FLOW-90, FLOW-289): the Bar Inventory list, counted, flagged below
+// Bar stock: the Bar Inventory list, counted, flagged below
 // par and costed like ingredients. Bar stock is kept at locations, but no bar
 // screen shows them.
 export function BarList() {
@@ -808,10 +808,10 @@ export function BarList() {
           )}
         </>
       ),
-      // FLOW-767: the registry's On hand, so the Columns list offers it once.
+      // The registry's On hand, so the Columns list offers it once.
       meta: { field: { source: "inventory", key: "totalQuantity" } },
     },
-    // FLOW-266: par and the stock state, as on the Inventory tab.
+    // Par and the stock state, as on the Inventory tab.
     {
       id: "par",
       header: "Par",
@@ -825,7 +825,7 @@ export function BarList() {
       cell: ({ row }) => <StockPill state={stockState(row.original)} />,
     },
   ];
-  // Bulk: Set tier (FLOW-266).
+  // Bulk: Set tier.
   const [bulkError, setBulkError] = useState("");
   const setTiers = async (ids: string[], clear: () => void, value: string) => {
     setBulkError("");
@@ -857,7 +857,7 @@ export function BarList() {
       <PageGrid pageKey="inventory.bar">
         <Block id="list" name="List" h={24}>
           <FilterBar table="inventory-lists.bar-list" state={filters}>
-            {/* FLOW-735: the name search is a fixed-width pill too, so the
+            {/* the name search is a fixed-width pill too, so the
                 filters take as little of the row as they can. */}
             <SearchInput className="filter-search-pill"
               value={search}
@@ -873,7 +873,7 @@ export function BarList() {
               }} />
             <MultiFilter label="Subcategory" options={subcategoriesOf(category)} value={subcategory} onChange={setSubcategory} />
             <MultiFilter label="Tier" options={barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))} value={tier} onChange={setTier} />
-            {/* FLOW-735: a text filter is a fixed-width search pill. */}
+            {/* a text filter is a fixed-width search pill. */}
             <SearchInput className="filter-search-pill" value={distributor} onChange={setDistributor}
               placeholder={distributorPlaceholder} copyId="inventory-lists.bar-list.distributor.placeholder" />
             <label className="checkbox-filter">

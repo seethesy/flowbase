@@ -27,7 +27,7 @@ const toHex = (rgb: string) => `#${(rgb.match(/\d+/g) ?? []).slice(0, 3).map((n)
 const style = (locator: Locator, property: "color" | "backgroundColor") =>
   locator.evaluate((element, name) => getComputedStyle(element)[name], property).then(toHex);
 
-test("a new person starts in Light; Dark switches at once and follows them to another browser (AC1, AC6)", async ({ page, browser }) => {
+test("a new person starts in Light; Dark switches at once and follows them to another browser", async ({ page, browser }) => {
   await page.goto("/#/settings?view=notifications");
   const card = appearanceCard(page);
   await expect(card.getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
@@ -53,7 +53,7 @@ test("a new person starts in Light; Dark switches at once and follows them to an
   }
 });
 
-test("Match my device follows the device and changes when the device switches (AC2)", async ({ page }) => {
+test("Match my device follows the device and changes when the device switches", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await choose(page, "Match my device");
   expect(await theme(page)).toBeNull();
@@ -63,7 +63,7 @@ test("Match my device follows the device and changes when the device switches (A
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
 });
 
-test("an Oreo organizer with a custom accent keeps its band in that hue with readable words in Dark (AC3)", async ({ page }) => {
+test("an Oreo organizer with a custom accent keeps its band in that hue with readable words in Dark", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const accent = "#7c3aed";
   const doc = rowsDoc([row([10000], 3000)], [builtin("event-notes", 0, 0, 1, 1, { style: { preset: "oreo", accent } as BlockStyle })]);
@@ -80,7 +80,7 @@ test("an Oreo organizer with a custom accent keeps its band in that hue with rea
   expect(contrastRatio(words, band)).toBeGreaterThanOrEqual(MIN_CONTRAST);
 });
 
-test("a proposal's client preview looks the same in Dark as in Light (AC4)", async ({ page }) => {
+test("a proposal's client preview looks the same in Dark as in Light", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const proposal = "f0000000-0000-4000-8000-000000000816";
   await browserDb(async (db) => {
@@ -105,7 +105,7 @@ test("a proposal's client preview looks the same in Dark as in Light (AC4)", asy
   expect(dark.equals(light)).toBe(true);
 });
 
-// AC5: every visible piece of text on the main pages reads at 4.5:1 (3:1 when
+// Every visible piece of text on the main pages reads at 4.5:1 (3:1 when
 // large) against what is drawn behind it.
 async function lowContrast(page: Page) {
   return page.evaluate(() => {
@@ -146,7 +146,7 @@ async function lowContrast(page: Page) {
   });
 }
 
-test("text on Dashboard, Leads and an event page meets AA contrast in Dark (AC5)", async ({ page }) => {
+test("text on Dashboard, Leads and an event page meets AA contrast in Dark", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await choose(page, "Dark");

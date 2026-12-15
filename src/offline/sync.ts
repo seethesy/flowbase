@@ -6,7 +6,7 @@ import { attachmentsKey, clearOfflineData, imageKey, offlineDb, safely, savedPdf
 
 // Each time Flowbase is opened online: keep the approved BEOs of the person's
 // assigned events in the next days, with their layout images and setup photos, in
-// IndexedDB for reading with no signal (FLOW-150).
+// IndexedDB for reading with no signal.
 
 const areaIds = (beo: BeoView) => [
   ...beo.content.layout.areas.map((area) => area.id),
@@ -54,7 +54,7 @@ export async function syncOfflineBeos(userId: string) {
           }
         }
       }
-      // FLOW-521: a structured BEO is read from its saved PDF.
+      // A structured BEO is read from its saved PDF.
       if (beo.structured && beo.savedPdf?.url) {
         const key = savedPdfKey(event.id);
         photoKeys.add(key);

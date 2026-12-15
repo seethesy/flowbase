@@ -58,7 +58,7 @@ beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-it("decides each tick's work from its scheduled time (FLOW-307 AC1)", () => {
+it("decides each tick's work from its scheduled time", () => {
   expect(tickWork(at("10:05"))).toEqual({ productionScan: false, hourly: false });
   expect(tickWork(at("10:15"))).toEqual({ productionScan: true, hourly: false });
   expect(tickWork(at("10:30"))).toEqual({ productionScan: true, hourly: false });
@@ -75,7 +75,7 @@ it("runs only the 5-minute sweeps at :05", async () => {
     sweepGoogleCalendars: true, sendScheduleNotices: true, scanProductionAlerts: false, emitAddendumReminders: false,
     emitPaymentReminders: false, scanCollectorHealth: false, refreshUsage: false, cleanupJobs: false,
     cleanupAttachments: false });
-  // The isolate's pending counts are written at the end of every run (FLOW-305).
+  // The isolate's pending counts are written at the end of every run.
   expect(sweeps.flushUsage).toHaveBeenCalledTimes(1);
 });
 
@@ -105,7 +105,7 @@ it("runs the job batch before any scan", async () => {
   expect(order(sweeps.runDueJobs)).toBeLessThan(order(sweeps.emitPaymentReminders));
 });
 
-it("still runs the jobs and the other sweeps when a sweep throws (FLOW-307 AC2)", async () => {
+it("still runs the jobs and the other sweeps when a sweep throws", async () => {
   sweeps.emitDueTaskEvents.mockRejectedValueOnce(new Error("due sweep failed"));
   sweeps.scanProductionAlerts.mockRejectedValueOnce(new Error("scan failed"));
   const summary = await run({ scheduledTime: at("10:00") });

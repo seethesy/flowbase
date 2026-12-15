@@ -16,11 +16,11 @@ import { can } from "../../policy";
 import { findVisibleEvent } from "../events/events";
 import type { z } from "zod";
 
-// Marketing › Orders (FLOW-792): UPS orders typed by hand. marketing.read reads
+// Marketing › Orders: UPS orders typed by hand. marketing.read reads
 // them; marketing.write adds, edits, archives and changes any status; the
 // person named as Pickup by may mark an order Picked up (from the notification
-// or the tab) without marketing.write (AC3). Naming someone as Pickup by tells
-// them, and so does Ready for pickup (AC2), through the notification types
+// or the tab) without marketing.write. Naming someone as Pickup by tells
+// them, and so does Ready for pickup, through the notification types
 // pickup_assigned and pickup_ready.
 
 type Row = typeof marketingOrders.$inferSelect;
@@ -126,7 +126,7 @@ async function checkInput(tx: DbLike, actor: Actor, input: Input): Promise<Input
   return { ...input, placed, trackingNumber: input.trackingNumber.trim() };
 }
 
-// Tells the person named as Pickup by (AC2), inside the saving transaction.
+// Tells the person named as Pickup by, inside the saving transaction.
 async function notifyPickup(tx: DbLike, actor: Actor, row: Row, kind: "assigned" | "ready") {
   if (!row.pickupById) return;
   const from = row.orderedFrom ? ` from ${row.orderedFrom}` : "";
@@ -174,7 +174,7 @@ export async function updateMarketingOrder(db: Db, actor: Actor, id: string, inp
   return getMarketingOrder(db, actor, id);
 }
 
-// The status chip (AC3): marketing.write picks any status; the person named as
+// The status chip: marketing.write picks any status; the person named as
 // Pickup by may only mark it Picked up.
 export async function changeMarketingOrderStatus(db: Db, actor: Actor, id: string, status: MarketingOrderStatus): Promise<MarketingOrder> {
   await db.transaction(async (tx) => {

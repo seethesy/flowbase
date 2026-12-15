@@ -1,4 +1,4 @@
-/* FLOW-517: the structured proposal editor. FLOW-843: the frame, cards,
+/* The structured proposal editor. The frame, cards,
    chips, rows and tables it shares with the BEO editor are in
    editor-chrome.css; this file keeps what is inside each section. */
 .structured-page-break { border: 0; border-top: 2px dashed var(--border-dark); margin: 0 var(--space-2); }
@@ -22,7 +22,7 @@
 .structured-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 6px var(--space-4); margin: 0; }
 .structured-field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--space-2); min-width: 0; }
 .structured-field--wide { grid-column: 1 / -1; }
-/* A document's own fields keep the document's text (not FLOW-599's labels). */
+/* A document's own fields keep the document's text (not the uppercase field labels). */
 .structured-field dt { font-size: 0.8125rem; font-weight: 600; text-transform: none; letter-spacing: normal; color: var(--muted); }
 .structured-field dd { margin: 0; min-width: 0; font-size: 0.8125rem; font-weight: inherit; color: inherit; }
 .structured-field-readonly { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
@@ -41,7 +41,7 @@
 .structured-custom-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px 90px auto; gap: 6px; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border); }
 .structured-custom-row:nth-child(odd) { background: var(--soft); }
 .structured-custom-amount { text-align: right; font-variant-numeric: tabular-nums; }
-/* FLOW-838: the column headings over custom section lines and custom items. */
+/* The column headings over custom section lines and custom items. */
 .structured-custom-columns, .priced-custom-columns { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
 
 .structured-photos { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
@@ -52,7 +52,7 @@
 .structured-photo-picker button { padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
 .structured-photo-picker img { display: block; width: 72px; height: 54px; object-fit: cover; border-radius: 6px; }
 
-/* FLOW-518: priced sections, price lock, searches and the estimated breakdown. */
+/* Priced sections, price lock, searches and the estimated breakdown. */
 .priced-section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .priced-section-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .price-lock { cursor: pointer; }
@@ -89,7 +89,7 @@
 .applies-to summary { cursor: pointer; font-size: 0.8125rem; }
 .applies-to label { display: flex; align-items: center; gap: var(--space-1); font-size: 0.8125rem; }
 
-/* FLOW-519: Drinks, one card per package: name, type and price; the price
+/* Drinks, one card per package: name, type and price; the price
    formula; the drinks as chips. */
 .drink-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .drink-cards:empty { display: none; }
@@ -106,7 +106,7 @@
 .drink-lines li .btn-icon { width: 22px; min-height: 22px; padding: 4px; }
 .drinks-custom h4 { margin: var(--space-1) 0; }
 
-/* FLOW-520: The Team, as small cards. */
+/* The Team, as small cards. */
 .team-section { display: flex; flex-direction: column; gap: var(--space-2); }
 .team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-2); }
 .team-list:empty { display: none; }
@@ -119,7 +119,7 @@
 .template-picker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .template-picker-list .button, .template-picker-list button { width: 100%; justify-content: flex-start; }
 
-/* FLOW-846, FLOW-847: a phone's preview takes the whole screen: a back
+/* A phone's preview takes the whole screen: a back
    arrow, its title and Download at the top. */
 .structured-preview--phone { position: fixed; inset: 0; z-index: var(--z-lifted); overflow-y: auto; border-radius: 0; padding: 0 var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom)); }
 .structured-preview--phone .structured-preview-bar { gap: var(--space-2); border-bottom: 1px solid var(--border); }
@@ -132,7 +132,7 @@
 .structured-preview-actions .download-menu > summary { min-height: 44px; }
 .structured-preview-actions .download-menu-items { left: auto; right: 0; }
 
-/* FLOW-846: on a phone each section is one column: fields are label-left
+/* On a phone each section is one column: fields are label-left
    rows, tables are stacked rows, nothing is wider than the screen. */
 @media (max-width: 640px) {
   .structured-editor :is(input, textarea, .fb-select) { max-width: 100%; }

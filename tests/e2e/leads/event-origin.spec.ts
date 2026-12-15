@@ -4,7 +4,7 @@ import { seedLeads } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-810 on the real Worker and database: only records that came in as leads
+// On the real Worker and database: only records that came in as leads
 // are flagged Needs review. An event added in the app or imported has no
 // triangle or yellow row, whatever it is missing, and its empty Source reads
 // "Added in app" or "Imported" as a plain grey bubble.
@@ -16,7 +16,7 @@ const added = lead({ name: "Garden lunch", eventName: "Garden lunch", channel: "
 const imported = lead({ name: "Harbor reunion", eventName: "Harbor reunion", channel: "import", source: "", sourceLeadId: "", email: "", phone: "", eventDate: null });
 const walkIn = lead({ name: "Walk-in caller", eventName: "Walk-in caller", channel: "manual", source: "Phone", sourceLeadId: "", email: "", phone: "" });
 
-test("AC1, AC3, AC5: events added in the app or imported have no triangle and read their origin; a bare New lead still needs review", async ({ page }) => {
+test("events added in the app or imported have no triangle and read their origin; a bare New lead still needs review", async ({ page }) => {
   await seedLeads([added, imported, walkIn]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");

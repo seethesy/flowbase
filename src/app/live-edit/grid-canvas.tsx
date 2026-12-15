@@ -69,21 +69,21 @@ import { fillStyle, GridLayout } from "./grid-layout";
 import { actingTarget } from "./edit-guard";
 import { notePress, pointerPressing, pressTarget, selectByKeyboard, stepChildren } from "./selection-step";
 
-// The Workspace Builder canvas (FLOW-458): one grid being edited, page or
-// card, drawn exactly as view mode draws it (FLOW-461) with the editing guides
+// The Workspace Builder canvas: one grid being edited, page or
+// card, drawn exactly as view mode draws it with the editing guides
 // on top. Over each row: its own columns' percentages with draggable dividers
 // between them (only that row changes); at its left, "Row 2 · 480": its
-// height in px, resized by dragging its lower edge (FLOW-528: 40–2000 px);
+// height in px, resized by dragging its lower edge (40–2000 px);
 // each number is one click from an exact value. The row under the pointer, or
 // holding the selection, is tinted and outlined, the others' guides fade, and
-// a bar above it has its quick actions (FLOW-528). Empty cells are outlined
+// a bar above it has its quick actions. Empty cells are outlined
 // with "+" to put something there. Elements move by dragging them (or their
-// Move handle) by the drop rules (FLOW-591, dropBlock): onto an empty cell it
+// Move handle) by the drop rules (dropBlock): onto an empty cell it
 // goes in; onto a filled cell the occupant moves down into a new row below;
 // onto the space between rows or under the last a new row holds it, its
 // insertion line drawn while dragging. With the keyboard: Enter picks up, the
 // arrow keys move, Enter drops, Esc cancels.
-// Every edit applies at once; Undo takes it back (FLOW-455), and a refused
+// Every edit applies at once; Undo takes it back, and a refused
 // edit says why. "Show grid lines" off hides the guides, not the selection.
 // Edit chrome: its wording isn't wrapped in <T>.
 
@@ -93,7 +93,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export const lineCrumb = (ref: LineRef, line: GridLine) =>
   `${capital(inStack(ref) ? `${elementName("stack")} ${elementName("row").toLowerCase()} ${ref.sub! + 1}` : `${elementName("row")} ${ref.y + 1}`)} (${line.height} px)`;
 
-// FLOW-528 Fit content: a row's content height, in layout px. The row is laid
+// Fit content: a row's content height, in layout px. The row is laid
 // out for a moment with no set height and nothing stretched, measured, and
 // put back, all before the browser paints.
 export function contentHeight(row: HTMLElement | null): number {
@@ -104,8 +104,8 @@ export function contentHeight(row: HTMLElement | null): number {
   return Math.round(height);
 }
 
-// FLOW-592 Fit content for the whole grid: each row's and stack row's content
-// height, measured the same way, and each merged-down cell's (FLOW-590)
+// Fit content for the whole grid: each row's and stack row's content
+// height, measured the same way, and each merged-down cell's
 // element's own height, laid out for a moment at its content's height.
 export function measureGrid(gridKey: string) {
   const rows = new Map<string, number>();
@@ -138,9 +138,9 @@ export function measureGrid(gridKey: string) {
 export const rowElement = (gridKey: string, y: number) =>
   document.querySelector<HTMLElement>(`[role="group"][data-grid-key="${CSS.escape(gridKey)}"] > .grid-row[data-row="${y}"]`);
 
-// FLOW-528: a row's quick actions, on the canvas's bar over the active row
+// A row's quick actions, on the canvas's bar over the active row
 // and in the Grid panel. Each is one edit, so one undo step.
-// FLOW-590: with a cell of the row picked or selected, Merge down (or
+// With a cell of the row picked or selected, Merge down (or
 // Unmerge) for it; disabled, with the reason, where it can't merge down.
 export type RowAction = { label: string; run: () => GridResult<AnyGridDoc>; disabled?: string };
 export function rowActions<D extends AnyGridDoc>(doc: D, y: number, names: Names, measure: () => number, cell?: Slot): RowAction[] {
@@ -188,23 +188,23 @@ export type ItemFrame = {
   // Move from the mini toolbar: drag from its handle, or pick up with the keyboard.
   startMove: (event: ReactPointerEvent<HTMLElement>) => void;
   pickUp: () => void;
-  // FLOW-462: a free element's resize handles and alignment guides, drawn
+  // A free element's resize handles and alignment guides, drawn
   // inside its frame.
   freeChrome: ReactNode;
-  // FLOW-467: one of several selected elements, and the one that draws the
+  // One of several selected elements, and the one that draws the
   // group's mini toolbar (the last picked).
   grouped: boolean;
   groupLead: boolean;
 };
 
-// `between`: over the space between rows (or under the last), the new row's index (FLOW-591).
+// `between`: over the space between rows (or under the last), the new row's index.
 type Carry = { id: string; to: Slot | null; pointer: boolean; between?: number };
-// `scale` is the live-edit zoom's screen px per layout px when the drag began
-// (FLOW-490), so a drag at 75% moves a divider as far as the pointer went.
+// `scale` is the live-edit zoom's screen px per layout px when the drag began,
+// so a drag at 75% moves a divider as far as the pointer went.
 type ColumnDrag = { ref: LineRef; index: number; startX: number; pairPx: number; start: number[]; first: number; scale: number };
 type EdgeDrag = { ref: LineRef; startY: number; start: number; height: number; scale: number };
 type Exact = { ref: LineRef; index: number | "height" };
-// FLOW-462: dragging a free element inside its cell, or one of its handles.
+// Dragging a free element inside its cell, or one of its handles.
 type Handle = "n" | "s" | "e" | "w" | "ne" | "nw" | "se" | "sw";
 type Guide = { axis: "x" | "y"; at: number };
 type FreeDrag = {
@@ -219,7 +219,7 @@ type FreeDrag = {
   guides: Guide[];
 };
 const HANDLES: Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
-// Alignment guides catch within 4px (FLOW-462).
+// Alignment guides catch within 4px.
 const GUIDE_PX = 4;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 // A drag's rectangle: moved, or one edge or corner pulled, inside the cell and
@@ -332,10 +332,10 @@ export function GridCanvas<I extends GridItem>({
   multiSelect = false,
   folded,
 }: {
-  // FLOW-534: what an element without its own Fill setting does; FLOW-850:
+  // What an element without its own Fill setting does,
   // per element on a record page (a card in a column doesn't fill).
   fillDefault?: boolean | ((item: I, slot: Slot, grid: PageGridSpec) => boolean);
-  // FLOW-583: elements folded to their header here; a line of only those shrinks to them.
+  // Elements folded to their header here; a line of only those shrinks to them.
   folded?: ReadonlySet<string>;
   gridKey: string;
   label: string;
@@ -359,11 +359,11 @@ export function GridCanvas<I extends GridItem>({
   selectionFor: (item: I, slot: Slot, crumbs: string[]) => Selection;
   renderItem: (item: I, frame: ItemFrame) => ReactNode;
   onMessage?: (text: string, refused: boolean) => void;
-  // A page's own grid: its tools for the rail's panels (FLOW-465, FLOW-466).
+  // A page's own grid: its tools for the rail's panels.
   page?: PageTools;
-  // FLOW-529: an organizer's grid, where the Add panel's content can go.
+  // An organizer's grid, where the Add panel's content can go.
   organizer?: OrganizerTools;
-  // FLOW-467: Shift-click adds or removes an element, Ctrl/Cmd+A selects all.
+  // Shift-click adds or removes an element, Ctrl/Cmd+A selects all.
   multiSelect?: boolean;
 }) {
   const editor = useEditor();
@@ -376,9 +376,9 @@ export function GridCanvas<I extends GridItem>({
   const [exact, setExact] = useState<Exact | null>(null);
   const [adding, setAdding] = useState<string | null>(null);
   const [freeDrag, setFreeDrag] = useState<FreeDrag | null>(null);
-  // Where the pointer last was while carrying, for a free drop (FLOW-462).
+  // Where the pointer last was while carrying, for a free drop.
   const lastPointer = useRef<{ x: number; y: number; alt: boolean } | null>(null);
-  // Snap to grid (FLOW-458), the other way while Alt is held.
+  // Snap to grid, the other way while Alt is held.
   const snapOn = (alt: boolean) => (prefs?.snap ?? true) !== alt;
   const say = useCallback(
     (text: string, refused = false) => {
@@ -449,7 +449,7 @@ export function GridCanvas<I extends GridItem>({
     const key = `[data-grid-key="${CSS.escape(gridKey)}"][data-slot-key="${slotKey(slot)}"]`;
     return (document.querySelector<HTMLElement>(`${key}[data-free-area]`) ?? document.querySelector<HTMLElement>(key))?.getBoundingClientRect() ?? null;
   };
-  // Snap to grid off (FLOW-462): a drop places the element freely where the
+  // Snap to grid off: a drop places the element freely where the
   // pointer is, keeping its size if it was free already (else half the cell).
   const freeDrop = (id: string, slot: Slot) => {
     const pointer = lastPointer.current;
@@ -464,7 +464,7 @@ export function GridCanvas<I extends GridItem>({
     return { x: clamp(Math.round(cx - w / 2), 0, FREE_TOTAL - w), y: clamp(Math.round(cy - h / 2), 0, FREE_TOTAL - h), w, h };
   };
   const preview = carry && dropAt(carry) ? dropBlock(doc, carry.id, dropAt(carry)!, names, { free: target ? freeDrop(carry.id, target) : undefined }) : null;
-  // FLOW-591: the space between rows (or under the last) under the pointer: the new row's index.
+  // The space between rows (or under the last) under the pointer: the new row's index.
   const betweenUnder = (clientY: number): number | undefined => {
     const root = own.current;
     if (!root) return undefined;
@@ -506,7 +506,7 @@ export function GridCanvas<I extends GridItem>({
   };
   // Pointer moves while carrying, and the drag-to-move threshold.
   const pending = useRef<{ id: string; x: number; y: number; area?: HTMLElement | null } | null>(null);
-  // A free element's drag or resize, inside its cell (FLOW-462).
+  // A free element's drag or resize, inside its cell.
   const startFree = (id: string, mode: FreeDrag["mode"], x: number, y: number, area: HTMLElement | null | undefined) => {
     const item = doc.blocks.find((b) => b.id === id);
     if (!item?.free || item.locked) return;
@@ -632,11 +632,11 @@ export function GridCanvas<I extends GridItem>({
 
   // ---- Selection -----------------------------------------------------------------
   const selectedKey = editor?.selection?.key;
-  // FLOW-528: the row holding the selection (or the picked cell) stays the
+  // The row holding the selection (or the picked cell) stays the
   // active row; the pointer makes another one active too (CSS :hover).
   const held = editor?.selection?.gridKey === gridKey ? editor.selection.slot : editor?.pick?.gridKey === gridKey ? editor.pick.slot : undefined;
   const activeRow = held?.y;
-  // FLOW-467: several elements of this grid selected at once.
+  // Several elements of this grid selected at once.
   const group = editor?.group.length && editor.group[0].gridKey === gridKey ? editor.group : [];
   // A Shift-press adds or removes; the focus that follows it mustn't reselect.
   const toggling = useRef(false);
@@ -757,14 +757,14 @@ export function GridCanvas<I extends GridItem>({
           if (!event.currentTarget.contains(event.target as Node)) return;
           if (handled.has(event.nativeEvent)) return;
           notePress();
-          // FLOW-578: from the outside in. An organizer around this one that
+          // From the outside in. An organizer around this one that
           // isn't selected takes the press (its own grid's handler, next);
           // an element inside this one takes it once this one is selected.
           const to = pressTarget(event.target as Element);
           if (to && to !== event.currentTarget && !event.currentTarget.contains(to)) return;
           handled.add(event.nativeEvent);
           if (to && to !== event.currentTarget) return;
-          // FLOW-467: Shift adds the element to the selection, or takes it out.
+          // Shift adds the element to the selection, or takes it out.
           if (multiSelect && event.shiftKey && editor) {
             toggling.current = true;
             window.setTimeout(() => (toggling.current = false), 0);
@@ -776,14 +776,14 @@ export function GridCanvas<I extends GridItem>({
           // button) acts on its own and doesn't select the element: selecting
           // shows the mini toolbar under the pointer and docks the inspector,
           // which would move the page under the click.
-          // FLOW-525: a control of the page itself is inert while editing, so
+          // A control of the page itself is inert while editing, so
           // a press on it selects the element like any other press; only the
           // editor's own controls (and a canvas text being typed in) act.
           const control = (event.target as HTMLElement).closest(INTERACTIVE);
           if (control && !actingTarget(event.target) && !control.matches("[data-edit-input]:not([data-editing])")) return;
           if (!isSelected && !grouped) selectItem(item, slot);
           if (!grouped) editor?.setPick({ gridKey, slot });
-          // A free element drags inside its cell (FLOW-462); Move takes it to another.
+          // A free element drags inside its cell; Move takes it to another.
           if (event.button === 0 && !item.locked)
             pending.current = { id: item.id, x: event.clientX, y: event.clientY, area: item.free ? event.currentTarget.closest<HTMLElement>("[data-free-area]") : undefined };
         },
@@ -791,7 +791,7 @@ export function GridCanvas<I extends GridItem>({
         // drag, which cancels the pointer and ends the free drag at once.
         onDragStart: item.free ? (event) => event.preventDefault() : undefined,
         onFocus: (event) => {
-          // A press chose what to select (FLOW-578); only keyboard focus selects.
+          // A press chose what to select; only keyboard focus selects.
           if (toggling.current || pointerPressing()) return;
           if (event.target === event.currentTarget && !isSelected && !grouped) selectItem(item, slot);
         },
@@ -810,7 +810,7 @@ export function GridCanvas<I extends GridItem>({
             }
             return;
           }
-          // FLOW-578: Enter steps inside a selected organizer, to its first
+          // Enter steps inside a selected organizer, to its first
           // element; Space picks it up to move (so does Enter, with nothing inside).
           if (event.key === "Enter" && isSelected) {
             const first = stepChildren(event.currentTarget)[0];
@@ -897,7 +897,7 @@ export function GridCanvas<I extends GridItem>({
   };
   const onEdgeMove = (event: ReactPointerEvent<HTMLElement>) => {
     if (!edgeDrag) return;
-    // Rows are layout px (FLOW-528), so the drag counts layout px at any zoom (FLOW-490).
+    // Rows are layout px, so the drag counts layout px at any zoom.
     const height = edgeDrag.start + (event.clientY - edgeDrag.startY) / edgeDrag.scale;
     const next = getLine(resizeLine(doc, edgeDrag.ref, height).grid, edgeDrag.ref)!.height;
     if (next !== edgeDrag.height) {
@@ -908,7 +908,7 @@ export function GridCanvas<I extends GridItem>({
   const onEdgeUp = (event: ReactPointerEvent<HTMLElement>) => {
     if (!edgeDrag) return;
     if (edgeDrag.height !== edgeDrag.start) commit(resizeLine(doc, edgeDrag.ref, edgeDrag.height));
-    // FLOW-578: a click between rows (on the lower edge, not dragged) is a
+    // A click between rows (on the lower edge, not dragged) is a
     // click on empty space: it clears the selection.
     else if (Math.abs(event.clientY - edgeDrag.startY) < 3) {
       editor?.select(null);
@@ -932,7 +932,7 @@ export function GridCanvas<I extends GridItem>({
     const line = getLine(doc.grid, target.ref);
     if (!line) return;
     if (target.index === "height") {
-      // A row's height is px (FLOW-528).
+      // A row's height is px.
       if (Math.round(number) !== line.height) run(setLineHeight(doc, target.ref, number));
       return;
     }
@@ -961,7 +961,7 @@ export function GridCanvas<I extends GridItem>({
   );
   const sameExact = (a: Exact | null, ref: LineRef, index: number | "height") => Boolean(a && sameLine(a.ref, ref) && a.index === index);
 
-  // FLOW-591: where a dragged element would go as a new row, on the row below
+  // Where a dragged element would go as a new row, on the row below
   // that line (or under the last row).
   const insertRow = (ref: LineRef) => {
     if (!carry || carry.between === undefined || inStack(ref)) return null;

@@ -27,7 +27,7 @@ beforeEach(async () => {
 });
 afterAll(async () => { await db.execute(clear); await client.end(); await counting.end(); });
 
-// A second client that logs its statements (FLOW-305).
+// A second client that logs its statements.
 const statements: string[] = [];
 const counting = postgres(url, { max: 1, debug: (_connection, query) => { statements.push(String(query)); } });
 const countedDb = drizzle(counting, { schema });
@@ -72,7 +72,7 @@ it("authenticates and ingests an account-wide Actions report", async () => {
   expect(rows.find((row) => row.metric === "github_minutes")?.value).toBe(125);
 });
 
-it("adds many requests' counts to the day's total in one upsert per minute per isolate (FLOW-305 AC3)", async () => {
+it("adds many requests' counts to the day's total in one upsert per minute per isolate", async () => {
   resetPendingUsage();
   const now = new Date();
   await setUsage(db, "worker_requests", 5, now);
@@ -89,7 +89,7 @@ it("adds many requests' counts to the day's total in one upsert per minute per i
   expect(rows.find((row) => row.metric === "worker_requests")).toMatchObject({ value: 15, source: "estimate" });
 });
 
-it("stores today's requests and queries from Cloudflare in the hourly sweep (FLOW-305 AC2)", async () => {
+it("stores today's requests and queries from Cloudflare in the hourly sweep", async () => {
   resetPendingUsage();
   const now = new Date();
   const hour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
@@ -110,7 +110,7 @@ it("stores today's requests and queries from Cloudflare in the hourly sweep (FLO
   expect((await readUsage(db, now)).find((row) => row.metric === "worker_requests")?.value).toBe(4167);
 });
 
-it("still raises the 70% and 90% alerts from counts the isolate flushed (FLOW-305 AC4)", async () => {
+it("still raises the 70% and 90% alerts from counts the isolate flushed", async () => {
   resetPendingUsage();
   const now = new Date();
   await setUsage(db, "worker_requests", 69, now);
@@ -125,9 +125,9 @@ it("still raises the 70% and 90% alerts from counts the isolate flushed (FLOW-30
     .toEqual(["Worker API requests reached 70%", "Worker API requests reached 90%"]);
 });
 
-// FLOW-503: migration 0123 moves the old r2_bytes figure, its alerts and the saved limits
+// Migration 0123 moves the old r2_bytes figure, its alerts and the saved limits
 // to Supabase Storage and the Pro plan, without losing history or re-alerting.
-it("keeps the storage history and alerts under the new metric, with Pro limits (FLOW-503 AC3, AC4)", async () => {
+it("keeps the storage history and alerts under the new metric, with Pro limits", async () => {
   const now = new Date();
   const month = now.toISOString().slice(0, 7);
   const [admin] = await db.select().from(schema.users);
@@ -163,7 +163,7 @@ it("keeps the storage history and alerts under the new metric, with Pro limits (
   expect(alerts.some((row) => row.sourceKey.startsWith("usage:r2_bytes:"))).toBe(false);
 });
 
-it("counts ready attachments for Storage when the storage schema isn't readable (FLOW-503)", async () => {
+it("counts ready attachments for Storage when the storage schema isn't readable", async () => {
   await db.insert(schema.attachments).values([
     { recordType: "venue", recordId: crypto.randomUUID(), fileName: "a.jpg", status: "ready",
       variants: [{ name: "thumb", key: "k1", contentType: "image/jpeg", size: 10 }, { name: "display", key: "k2", contentType: "image/jpeg", size: 20 }] },

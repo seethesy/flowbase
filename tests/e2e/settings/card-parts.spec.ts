@@ -6,7 +6,7 @@ import { beos, events, listValues, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 import { openPanel, saveAndExit, selectElement, startEditing } from "../live-edit";
 
-// On the real Worker and database, FLOW-530 to 532: every part of a built-in
+// On the real Worker and database, every part of a built-in
 // card is a layout item. What the card does stays in code; its hint, buttons,
 // lists and words are moved within the card, restyled, hidden, deleted and
 // restored, and the card still does its job in view mode.
@@ -16,7 +16,7 @@ const storedOf = async (pageKey: string) =>
 const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Restore" };
 const tools = (page: Page, name: string | RegExp) => page.getByRole("toolbar", { name: typeof name === "string" ? `${name} tools` : name });
 
-test("FLOW-530 AC1, AC4: Event cards' Save moves up, its hint hides, and Save still saves", async ({ page }) => {
+test("Event cards' Save moves up, its hint hides, and Save still saves", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/settings?view=events");
   await startEditing(page);
@@ -40,7 +40,7 @@ test("FLOW-530 AC1, AC4: Event cards' Save moves up, its hint hides, and Save st
   await expect(card.getByText("Event cards saved.")).toBeVisible();
 });
 
-test("FLOW-530 AC2: the Lists card's deleted Restore leaves the archived rows and comes back from the Deleted panel", async ({ page }) => {
+test("the Lists card's deleted Restore leaves the archived rows and comes back from the Deleted panel", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await browserDb((db) => db.insert(listValues).values({ listKey: "staff_position", label: "Retired position", archivedAt: new Date() }));
   const doc: LayoutDoc = { ...emptyLayout(), rows: { "lists.archived-row": { items: { "settings.list-settings.restore": { deleted } } } } };
@@ -60,7 +60,7 @@ test("FLOW-530 AC2: the Lists card's deleted Restore leaves the archived rows an
   await expect(lists.getByRole("button", { name: "Restore", exact: true })).toBeVisible();
 });
 
-test("FLOW-531 AC1: an Event's Upload moves into the Files card, the Notes body is restyled, and both stay after reload", async ({ page }) => {
+test("an Event's Upload moves into the Files card, the Notes body is restyled, and both stay after reload", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
@@ -86,7 +86,7 @@ test("FLOW-531 AC1: an Event's Upload moves into the Files card, the Notes body 
   await expect(page.locator('[data-row-item="events.event-detail.notes-body"]')).toHaveCount(1);
 });
 
-test("FLOW-531 AC2: on a Client page the Files hint hides and Upload is deleted, then Restore brings Upload back", async ({ page }) => {
+test("on a Client page the Files hint hides and Upload is deleted, then Restore brings Upload back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()] });
   const doc: LayoutDoc = { ...emptyLayout(), rows: {
@@ -107,7 +107,7 @@ test("FLOW-531 AC2: on a Client page the Files hint hides and Upload is deleted,
   await expect(files.getByRole("button", { name: "Add files" })).toBeVisible();
 });
 
-test("FLOW-532 AC3: no built-in card says its content can't be changed", async ({ page }) => {
+test("no built-in card says its content can't be changed", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
@@ -116,7 +116,7 @@ test("FLOW-532 AC3: no built-in card says its content can't be changed", async (
   await expect(page.locator(".layout-fixed-note")).toHaveCount(0);
 });
 
-test("FLOW-532 AC4: Closeout's Close out event, moved above Final notes and enlarged, still closes out the event", async ({ page }) => {
+test("Closeout's Close out event, moved above Final notes and enlarged, still closes out the event", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.update(events).set({ status: "closed" }).where(eq(events.id, fallGala().id)));
@@ -139,12 +139,12 @@ test("FLOW-532 AC4: Closeout's Close out event, moved above Final notes and enla
   expect((await posted).ok()).toBe(true);
 });
 
-test("FLOW-532 AC2: a BEO section heading deleted on the BEO tab is gone there and comes back from the Deleted panel", async ({ page }) => {
+test("a BEO section heading deleted on the BEO tab is gone there and comes back from the Deleted panel", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const doc: LayoutDoc = { ...emptyLayout(), rows: { "summary.parts": { items: { "event-beo.summary.heading": { deleted: { ...deleted, name: "Event summary heading" } } } } } };
   await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.beo", layout: doc }));
-  // FLOW-718: the BEO lives on its own page (the ops page shows a tile).
+  // The BEO lives on its own page (the ops page shows a tile).
   const [beo] = await browserDb((db) => db.insert(beos).values({ eventId: fallGala().id }).returning());
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}/edit`);
   const summary = page.locator('[data-page-layout="events.beo"] [data-block-id="summary"]').first();

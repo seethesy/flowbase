@@ -22,8 +22,8 @@ export * from "./grid-tracks";
 export { BOX_ROW, BOX_GAP_PX, BOX_ROW_PX, boxRowsToPx, CONVERT_SCREEN_PX, convertBoxes, convertV1, convertV2 } from "./page-grid-v4";
 export type { PageGridSpecV4, Rect } from "./page-grid-v4";
 
-// The page grid, version 5 (FLOW-454, "Workspace Builder"; version 6 changes
-// only row heights, FLOW-528). A page is a stack of rows. Each row is its own
+// The page grid, version 5 ("Workspace Builder"; version 6 changes
+// only row heights). A page is a stack of rows. Each row is its own
 // minimum height in px (40 to 2000, no total, so changing one row never
 // resizes another; it still grows to fit its content), and has its own columns: shares of the content width in basis points
 // (1% = 100) totalling exactly 10000. Cells next to each other in a row can be
@@ -33,10 +33,10 @@ export type { PageGridSpecV4, Rect } from "./page-grid-v4";
 // gone: a version 4 region spanning rows converts into stacks (convertV4).
 //
 // One element sits in each cell or merged area, or several free ones placed
-// by percentages inside it (FLOW-462); empty cells keep their space.
+// by percentages inside it; empty cells keep their space.
 // An element's place is its line (row `y`, or sub-row `sub` of the stack at
 // column `at` of row y) and its columns in that line (`x`, `w`); `h` is
-// always 1. Card grids (FLOW-390: field boxes inside a field card or a Boxes
+// always 1. Card grids (field boxes inside a field card or a Boxes
 // card) use the same model and the same operations, as { grid, blocks }.
 //
 // Pure functions only. Only type imports from ./layout, which imports this
@@ -48,7 +48,7 @@ export type Span = { x: number; w: number };
 export type GridLine = { height: number; cols: number[]; merges: Span[] };
 // A cell or merged area of a row split into sub-rows.
 export type GridStack = Span & { rows: GridLine[] };
-// FLOW-590: a cell (or merged area) of a row merged down into the rows below:
+// A cell (or merged area) of a row merged down into the rows below:
 // its columns in that row, and how many rows it spans (2 or more, its own
 // included). Each row it covers has a cell or merged area with exactly the
 // same left and right edges there, which it hides.
@@ -75,10 +75,10 @@ export type GridItem = Rect & {
   removed?: true;
   locked?: boolean;
   fill?: boolean;
-  // FLOW-462: placed freely inside its cell instead of filling it.
+  // Placed freely inside its cell instead of filling it.
   free?: FreeRect;
 };
-// A free element's place inside its cell (FLOW-462): left, top, width and
+// A free element's place inside its cell: left, top, width and
 // height as basis points of the cell's width and height (100% = 10000), and
 // its stacking order among the cell's free elements (higher is in front).
 export type FreeRect = { x: number; y: number; w: number; h: number; z: number };
@@ -121,12 +121,12 @@ export function slotAt(grid: PageGridSpec, cell: CellRef): Slot | undefined {
   const line = getLine(grid, cell);
   if (!line || cell.x < 0 || cell.x >= line.cols.length) return undefined;
   if (!inStack(cell) && grid.rows[cell.y].stacks.some((stack) => covers(stack, cell.x))) return undefined;
-  // FLOW-590: a cell a merged-down cell above covers is part of that cell.
+  // A cell a merged-down cell above covers is part of that cell.
   if (!inStack(cell) && coveredSpans(grid, cell.y).some((span) => covers(span, cell.x))) return undefined;
   const merge = line.merges.find((m) => covers(m, cell.x));
   return { ...lineOf(cell), x: merge?.x ?? cell.x, w: merge?.w ?? 1 };
 }
-// ---- Merging down across rows (FLOW-590) -----------------------------------------
+// ---- Merging down across rows -----------------------------------------
 
 // A span's left and right edges in shares of the width.
 export const spanEdges = (cols: number[], span: Span): [number, number] => {
@@ -271,7 +271,7 @@ export function gridProblems(doc: GridDoc): GridProblem[] {
       stack.rows.forEach((line, sub) => lineProblems(line, `${at}.rows.${sub}`, `stack row ${sub + 1} in row ${y + 1}`, problems));
     });
   });
-  // FLOW-590: merged-down cells line up with the rows they cover and don't overlap.
+  // merged-down cells line up with the rows they cover and don't overlap.
   const fixed = fixDowns(doc.grid);
   rows.forEach((row, y) => {
     (row.downs ?? []).forEach((down, index) => {
@@ -299,7 +299,7 @@ export function gridProblems(doc: GridDoc): GridProblem[] {
     else if (slot.x !== block.x || slot.w !== block.w)
       problems.push({ path, message: `"${block.id}" must fill exactly one cell or merged area.` });
     if (block.free) freeProblems(block.free, `${path}.free`, block.id, problems);
-    // A cell holds one snapped element, or free ones only (FLOW-462).
+    // A cell holds one snapped element, or free ones only.
     const key = slotKey(slotOf(block));
     const here = taken.get(key) ?? [];
     const other = here.find((item) => !item.free) ?? (block.free ? undefined : here[0]);
@@ -347,7 +347,7 @@ export function codeDefaultGrid(builtins: CodeBlock[]): Pick<LayoutDoc, "grid" |
   };
 }
 
-// A code default in columns (FLOW-472, the Settings Records tab): one row whose
+// A code default in columns (the Settings Records tab): one row whose
 // cells are the columns, equal widths, a column of several blocks a stack with a
 // sub-row each, then a full-width row per block in `below`. Blocks the spec
 // doesn't name, or the code didn't render, follow in the one-column default.
@@ -362,12 +362,12 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: { above?: string[];
   const heightOf = (id: string) => codeRow(builtins.find((block) => block.id === id)!.h);
   const cols = apportion(spec.columns.flatMap((ids, index) => ids.some(has) ? [spec.weights?.[index] ?? 1] : []), SHARE_TOTAL);
   // A column of one block is a plain cell, the row's height its minimum; a
-  // stacked column sizes itself from its sub-rows. FLOW-850: so a lone block
+  // stacked column sizes itself from its sub-rows. So a lone block
   // isn't held to a stacked column's total, the row is the tallest lone
   // block's code height; with none, the tallest column's total.
   const lone = columns.filter((ids) => ids.length === 1).map((ids) => heightOf(ids[0]));
   const height = clampRow(lone.length ? Math.max(...lone) : Math.max(...columns.map((ids) => sum(ids.map(heightOf)))));
-  // Full-width rows above the columns (FLOW-613), then the columns' row.
+  // Full-width rows above the columns, then the columns' row.
   const rows: GridRow[] = above.map((id) => newRow([SHARE_TOTAL], heightOf(id)));
   const blocks: LayoutBlock[] = above.map((id, y): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }));
   const top = rows.length;
@@ -405,7 +405,7 @@ export function rowSpans(row: GridRow): Span[] {
   return spans;
 }
 
-// FLOW-850: an element on this line sits in a column: in a stack's sub-row,
+// An element on this line sits in a column: in a stack's sub-row,
 // or in a row of two or more cells or merged areas.
 export const inColumn = (grid: PageGridSpec, ref: LineRef) =>
   inStack(ref) || (grid.rows[ref.y] ? rowSpans(grid.rows[ref.y]).length > 1 : false);
@@ -413,7 +413,7 @@ export const inColumn = (grid: PageGridSpec, ref: LineRef) =>
 const replaceRow = (doc: LayoutDoc, y: number, row: GridRow, blocks: LayoutBlock[]): LayoutDoc =>
   ({ ...doc, grid: { rows: doc.grid.rows.map((each, k) => (k === y ? row : each)) }, blocks });
 
-// FLOW-849: a new built-in at the foot of the right-most column of the main row
+// A new built-in at the foot of the right-most column of the main row
 // of columns, the lowest row with two or more (cells or merged areas). A stack
 // there gets a sub-row as tall as the block's code height; an empty cell takes
 // the block; a cell holding one element becomes a stack of that element, at
@@ -445,14 +445,14 @@ function joinRightColumn(doc: LayoutDoc, fresh: LayoutBlock, height: number): La
   return replaceRow(doc, y, { ...row, stacks: [...row.stacks, stacked].sort((a, b) => a.x - b.x) }, [...blocks, place(fresh, { y, at: right.x, sub: 1, x: 0, w: 1 })]);
 }
 
-// A saved document against the built-ins the code has now (FLOW-849). A
+// A saved document against the built-ins the code has now. A
 // built-in added since the save (or rendered only after edit mode started)
 // joins at the foot of the right-most column of the main row of columns
 // (joinRightColumn), as tall as its code height, or, with no row of columns,
 // in a new full-width row at the bottom; several join in code order. Nothing
 // placed moves or changes size. At the row limit it joins hidden. With
 // `codeIds`, built-ins the code dropped leave their cell empty; without it
-// they stay (absent blocks, FLOW-320 A3).
+// they stay (absent blocks).
 export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: readonly string[]): LayoutDoc {
   // Nothing placed yet (a document holding only header or table edits): the code default.
   if (!doc.blocks.length && trivialGrid(doc.grid)) return { ...doc, ...codeDefaultGrid(builtins) };
@@ -470,7 +470,7 @@ export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: 
   return next;
 }
 
-// ---- Version 4 to version 5 (FLOW-454) -------------------------------------------------------
+// ---- Version 4 to version 5 -------------------------------------------------------
 
 // Shares of a run of version 4 columns, as a line of their own.
 const lineCols = (cols: number[]) => withMinimum(apportion(cols, SHARE_TOTAL));
@@ -478,7 +478,7 @@ const lineCols = (cols: number[]) => withMinimum(apportion(cols, SHARE_TOTAL));
 // A version 4 grid (one set of columns for every row, merged regions that may
 // span rows) and what sits on it, as version 5 (rows still basis points of the
 // screen; convertV5 makes them px), keeping every element in its
-// place and reading order (FLOW-454 AC4):
+// place and reading order:
 // - rows no region crosses keep their heights; each takes the version 4
 //   columns and its one-row merged areas;
 // - rows joined by a region spanning rows become one row, as tall as they were
@@ -571,12 +571,12 @@ export function convertGridV4<I extends GridItem>(grid: PageGridSpecV4, items: I
   return { grid: { rows }, items: converted };
 }
 
-// ---- Card grids (FLOW-390) -----------------------------------------------------------
+// ---- Card grids -----------------------------------------------------------
 
 // A new card grid row: version 4's 6% of the screen, as px (54).
 export const NEW_BOX_ROW = rowPx(BOX_ROW);
 
-// The code's default field card (FLOW-390): two equal columns, the fields two
+// The code's default field card: two equal columns, the fields two
 // to a row in order.
 export function defaultBoxGrid(fields: string[]): BoxGrid {
   const count = Math.max(1, Math.min(Math.ceil(fields.length / 2), MAX_GRID_ROWS));
@@ -598,7 +598,7 @@ function boxGridOfV5(container: { grid?: PageGridSpec | PageGridSpecV4; boxes: L
   return { grid, boxes: items };
 }
 
-// ---- Version 5 to version 6 (FLOW-528) -------------------------------------------------------
+// ---- Version 5 to version 6 -------------------------------------------------------
 
 // Every line of a version 5 grid with its height as px: round(% × 900 / 100).
 export function gridToPx(grid: PageGridSpec): PageGridSpec {
@@ -609,7 +609,7 @@ export function gridToPx(grid: PageGridSpec): PageGridSpec {
 // A card's boxes on their current grid: as saved (version 6), or converted
 // from an older one (version 4 grid, version 3 pixel boxes), rows in px.
 export function boxGridOf(container: { grid?: PageGridSpec | PageGridSpecV4; boxes: LayoutBox[]; gap?: BoxGrid["gap"] }): BoxGrid {
-  // FLOW-533: the organizer's gap travels with its grid.
+  // The organizer's gap travels with its grid.
   const gap = container.gap ? { gap: container.gap } : {};
   if (container.grid && !isV4Grid(container.grid)) return { grid: container.grid, boxes: container.boxes, ...gap };
   const v5 = boxGridOfV5(container);
@@ -653,7 +653,7 @@ function withBoxGrids<D extends LayoutDoc | LayoutDocV7 | LayoutDocV6 | LayoutDo
 }
 
 // A version 5 document (every card on a version 5 grid) as version 6: every
-// row and stack row of the page grid and of every card grid in px (FLOW-528).
+// row and stack row of the page grid and of every card grid in px.
 export function convertV5(doc: LayoutDocV5): LayoutDocV6 {
   const cardPx = (boxes: BoxGrid): BoxGrid => ({ ...boxes, grid: gridToPx(boxes.grid) });
   const grids = withBoxGrids(doc, boxGridOfV5);
@@ -666,14 +666,14 @@ export function convertV5(doc: LayoutDocV5): LayoutDocV6 {
   } as LayoutDocV6;
 }
 
-// A version 6 document as version 7 (FLOW-580/581/582): loose content and
+// A version 6 document as version 7: loose content and
 // Note elements become organizers, untitled organizers get a hidden title.
 export function convertV6(doc: LayoutDocV6): LayoutDocV7 {
   const organized = organizeV6(doc, () => ({ rows: [newRow([SHARE_TOTAL], NEW_BOX_ROW)] }));
   return { ...organized, version: 7 } as LayoutDocV7;
 }
 
-// A version 7 document as version 8 (FLOW-590): the same, with no cell merged
+// A version 7 document as version 8: the same, with no cell merged
 // down and no Page defaults of its own.
 export const convertV7 = (doc: LayoutDocV7): LayoutDoc => ({ ...doc, version: 8 }) as LayoutDoc;
 
@@ -686,7 +686,7 @@ export const asLatest = (doc: StoredLayoutDoc): LayoutDoc =>
 
 // ---- Rendering --------------------------------------------------------------------
 
-// FLOW-483: blocks hidden on this record (an event's Cards choice). A row whose
+// Blocks hidden on this record (an event's Cards choice). A row whose
 // present blocks are all hidden here closes up (they count as absent); in a row
 // that still shows a block they leave an empty cell, so its neighbours stay put.
 export function hideHere<I extends GridItem>(shown: I[], present: I[], hidden: ReadonlySet<string>): { shown: I[]; present: I[] } {
@@ -698,7 +698,7 @@ export function hideHere<I extends GridItem>(shown: I[], present: I[], hidden: R
   };
 }
 
-// The grid view mode draws (FLOW-320 A3): a column of a line, a row or a
+// The grid view mode draws: a column of a line, a row or a
 // stack's sub-row whose only occupants are absent (not rendered by the code,
 // or hidden from the role) collapses; tracks authored empty never do. Returns
 // the pruned grid and the present items placed on it. Column shares stay as
@@ -719,7 +719,7 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
   });
   const rows: GridRow[] = [];
   const placed: I[] = [];
-  // FLOW-590: rows a merged-down cell spans stay whole, so it keeps its rows.
+  // Rows a merged-down cell spans stay whole, so it keeps its rows.
   const spanned = new Set(grid.rows.flatMap((row, y) => (row.downs ?? []).flatMap((down) => Array.from({ length: down.h }, (_, k) => y + k))));
   grid.rows.forEach((row, y) => {
     const inRow = shown.filter((item) => item.y === y);
@@ -764,7 +764,7 @@ export function viewGrid<I extends GridItem>(grid: PageGridSpec, shown: I[], pre
   return { grid: { rows }, items: placed.sort((a, b) => slotOrder(slotOf(a), slotOf(b))) };
 }
 
-// FLOW-853: built-ins the code took out for good close up on a saved layout,
+// Built-ins the code took out for good close up on a saved layout,
 // as absent blocks do in view mode (viewGrid), so they leave no gap in view or
 // edit mode and the next Save keeps it closed. A row, column or stack row only
 // they held goes; the columns left in a line share 100% again; every other
@@ -794,9 +794,9 @@ export function closeUp(doc: LayoutDoc, ids: ReadonlySet<string>): LayoutDoc {
   return { ...doc, grid: { rows: rows.length ? rows : [newRow()] }, blocks };
 }
 
-// A line's minimum height on screen: its px (FLOW-528).
+// A line's minimum height on screen: its px.
 export const linePixels = (line: GridLine) => line.height;
-// View mode (FLOW-422): a line collapses when every element in it, and every
+// View mode: a line collapses when every element in it, and every
 // element of its stacks, is folded. A line with nothing in it keeps its space.
 export function lineFolded(items: (GridItem & { id: string })[], ref: LineRef, folded: ReadonlySet<string>): boolean {
   const inside = inStack(ref) ? items.filter((item) => sameLine(item, ref)) : items.filter((item) => item.y === ref.y);

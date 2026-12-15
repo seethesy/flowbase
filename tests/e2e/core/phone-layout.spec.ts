@@ -10,7 +10,7 @@ import { baseInvoiceContent } from "../../../shared/document-template";
 import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
 import { createTask } from "../../../worker/records/tasks/tasks";
 
-// The phone layout batch (FLOW-713 to FLOW-715), at 390×844 unless a step says
+// The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
 // and the page name in the top bar, bigger back arrows, and the calendar's
 // week cards stacked. Desktop keeps its layout; 1280×800 with the editor open
@@ -40,7 +40,7 @@ async function expectScreenWide(page: Page) {
   expect(width, `wider than the screen: ${wider.join(", ")}`).toBe(phone.width);
 }
 
-// FLOW-713 AC2: no value breaks inside a word. A word split over two lines
+// No value breaks inside a word. A word split over two lines
 // has two boxes.
 async function expectWholeWords(scope: Locator) {
   const broken = await scope.evaluate((root) => {
@@ -106,16 +106,16 @@ const glancePages = [
   { name: "invoice", path: `/#/sales/invoices/${invoiceId}` },
 ];
 
-test("FLOW-713: At a glance is a label/value list on a phone, with no sideways scroll, and a strip on desktop", async ({ page }) => {
+test("At a glance is a label/value list on a phone, with no sideways scroll, and a strip on desktop", async ({ page }) => {
   await seedGlancePages();
   for (const { name, path } of glancePages) {
-    await test.step(`${name} page at 390px (AC1, AC2)`, async () => {
+    await test.step(`${name} page at 390px`, async () => {
       await page.setViewportSize(phone);
       await page.goto(path);
       await expectGlanceList(page);
       await expectScreenWide(page);
     });
-    await test.step(`${name} page at 1280px keeps one row of tiles (AC3)`, async () => {
+    await test.step(`${name} page at 1280px keeps one row of tiles`, async () => {
       await page.setViewportSize(desktop);
       const tiles = glance(page).locator(".glance-tile");
       await expect(tiles.first()).toBeVisible();
@@ -129,7 +129,7 @@ test("FLOW-713: At a glance is a label/value list on a phone, with no sideways s
   await expectNoCrowding(glance(page));
 });
 
-test("FLOW-714 AC1: Leads show as cards with the lead's name, event, date, owner and status on a phone", async ({ page }) => {
+test("Leads show as cards with the lead's name, event, date, owner and status on a phone", async ({ page }) => {
   const owned = lead({ name: "Casey Example", eventName: "Harbor gala", status: "pitching", assignedSalespersonId: signedInUser.id });
   const open = lead({ name: "Robin Example", eventName: "Spring lunch", status: "inquiry" });
   await seedLeads([owned, open]);
@@ -161,7 +161,7 @@ test("FLOW-714 AC1: Leads show as cards with the lead's name, event, date, owner
 const seedTask = (input: TaskInput) =>
   browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [signedInUser.id], ...input })));
 
-test("FLOW-714 AC2: task lists show as cards; an overdue task says Overdue in the warning colour, with no red row", async ({ page }) => {
+test("task lists show as cards; an overdue task says Overdue in the warning colour, with no red row", async ({ page }) => {
   const day = businessDay();
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedTask({ title: "Order dry ice", eventId: fallGala().id, dueAt: day.at("09:00", -2).toISOString() });
@@ -185,7 +185,7 @@ test("FLOW-714 AC2: task lists show as cards; an overdue task says Overdue in th
   await expect(page).toHaveURL(/#\/tasks\/[0-9a-f-]{36}$/);
 });
 
-test("FLOW-714 AC3/AC4: the phone top bar is a back arrow and the page name; back arrows are bigger with room around them", async ({ page }) => {
+test("the phone top bar is a back arrow and the page name; back arrows are bigger with room around them", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const header = page.locator(".top-header");
   const trail = header.getByRole("navigation", { name: "Breadcrumb" });
@@ -195,11 +195,11 @@ test("FLOW-714 AC3/AC4: the phone top bar is a back arrow and the page name; bac
   const roomy = async (minHeight: number) => {
     const link = await box(backLink);
     expect(link.height).toBeGreaterThanOrEqual(minHeight);
-    // AC4: it never touches the page title.
+    // It never touches the page title.
     expect((await box(title)).y - (link.y + link.height)).toBeGreaterThanOrEqual(8);
   };
 
-  // Desktop keeps FLOW-397's breadcrumb trail; the back arrow is 36px tall.
+  // Desktop keeps the breadcrumb trail; the back arrow is 36px tall.
   await page.setViewportSize(desktop);
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(title).toHaveText("Fall gala");
@@ -233,7 +233,7 @@ test("FLOW-714 AC3/AC4: the phone top bar is a back arrow and the page name; bac
   await expectNoCrowding(topRow);
 });
 
-test("FLOW-715: the calendar's week cards stack on a phone and their ranges don't overlap", async ({ page }) => {
+test("the calendar's week cards stack on a phone and their ranges don't overlap", async ({ page }) => {
   const day = businessDay();
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), date: day.today, startsAt: day.at("18:00").toISOString() }] });
   await page.setViewportSize(phone);
@@ -267,10 +267,10 @@ test("FLOW-715: the calendar's week cards stack on a phone and their ranges don'
   await expectNoCrowding(nextWeek);
 });
 
-// FLOW-852 AC5: Marketing › Events on a phone: one card per event (poster,
+// Marketing › Events on a phone: one card per event (poster,
 // name, date and time, venue and guests, the status at the top right), New
 // event full width above the list, and no sideways scroll.
-test("FLOW-852 AC5: Marketing › Events shows each event as a card on a phone, with no sideways scroll", async ({ page }) => {
+test("Marketing › Events shows each event as a card on a phone, with no sideways scroll", async ({ page }) => {
   const night = {
     ...fallGala(), id: "e0000000-0000-4000-8000-0000000008a1", title: "Movie night: Casablanca",
     date: "2027-03-20", startTime: "19:00", endTime: "23:00", startsAt: "2027-03-20T23:00:00.000Z", endsAt: "2027-03-21T03:00:00.000Z",

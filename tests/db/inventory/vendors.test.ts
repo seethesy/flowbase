@@ -17,7 +17,7 @@ import type {
   VendorInput,
 } from "../../../shared/vendors";
 
-// Vendor directory (FLOW-84) and sub-rental items (FLOW-75) against the CI
+// Vendor directory and sub-rental items against the CI
 // Postgres service, through the real API.
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -81,7 +81,7 @@ const signedInAs = (
 };
 const admin = signedInAs(people.admin, "admin");
 // Kitchen leads edit inventory, and so the directory. Employment type no longer
-// changes access; Part-time Staff is a role (FLOW-249).
+// changes access; Part-time Staff is a role.
 const kitchenLead = signedInAs(people.lead, "kitchen_lead");
 const fullTimeStaff = signedInAs(people.staff, "staff");
 const partTimeStaff = signedInAs(people.staff, "staff", "part_time");
@@ -123,7 +123,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("vendor directory (FLOW-84)", () => {
+describe("vendor directory", () => {
   it("saves every ordering field and writes history", async () => {
     const vendor = await admin.create(imperio);
     expect(vendor).toMatchObject({
@@ -139,7 +139,7 @@ describe("vendor directory (FLOW-84)", () => {
     expect(history.map((entry) => entry.action)).toEqual(["create"]);
   });
 
-  it("AC1: refuses any field named like a password and stores none", async () => {
+  it("refuses any field named like a password and stores none", async () => {
     for (const body of [
       { ...imperio, password: "hunter2" },
       { ...imperio, portalPassword: "hunter2" },
@@ -163,7 +163,7 @@ describe("vendor directory (FLOW-84)", () => {
     ).toEqual([]);
   });
 
-  it("AC3: hides contacts and the account number from part-time users", async () => {
+  it("hides contacts and the account number from part-time users", async () => {
     const vendor = await admin.create(imperio);
     for (const who of [partTimeStaff]) {
       const seen = await who.get<VendorDetail>(`/api/vendors/${vendor.id}`);
@@ -243,7 +243,7 @@ describe("vendor directory (FLOW-84)", () => {
     expect(names).toEqual(["Imperio", "Southern Glazer's"]);
   });
 
-  it("AC2: lists the items a vendor supplies and links each back to it", async () => {
+  it("lists the items a vendor supplies and links each back to it", async () => {
     const vendor = await admin.create(imperio);
     const titos = await admin.createItem({
       kind: "consumable",
@@ -313,7 +313,7 @@ describe("vendor directory (FLOW-84)", () => {
     expect(item.consumable?.preferredVendor).toBe("Imperio Wine & Spirits");
   });
 
-  it("AC4: global search finds a vendor by name for everyone, and by contact only for FT+", async () => {
+  it("global search finds a vendor by name for everyone, and by contact only for FT+", async () => {
     await admin.create(imperio);
     for (const who of [admin, partTimeStaff]) {
       const [first] = (await who.search("Imperoi")).filter(
@@ -336,7 +336,7 @@ describe("vendor directory (FLOW-84)", () => {
   });
 });
 
-describe("vendor (sub-rental) items (FLOW-75)", () => {
+describe("vendor (sub-rental) items", () => {
   it("links a rental to a vendor with its cost, price and lead time", async () => {
     const vendor = await admin.create(partyRentals);
     const tent = await admin.createItem({

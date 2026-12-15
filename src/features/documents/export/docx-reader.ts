@@ -1,11 +1,11 @@
 import { strFromU8, unzipSync } from "fflate";
 import type { DocBlock, DocCell, DocImageType, DocInline, DocModel, DocParagraph, DocRun, DocTable } from "./doc-model";
 
-// FLOW-401: reads a Word file into the document model in the browser, for the
+// Reads a Word file into the document model in the browser, for the
 // proposal editor. Supported: headings, paragraphs, bold/italic/underline, font
 // size and colour, alignment, bulleted and numbered lists, tables (merged cells,
 // borders), images, page breaks and the default header and footer. Anything else
-// is simplified and named in `warnings` (Q1, A: the editor opens with a warning;
+// is simplified and named in `warnings` (A: the editor opens with a warning;
 // the source version is never overwritten).
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";

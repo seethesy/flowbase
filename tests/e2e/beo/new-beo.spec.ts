@@ -6,7 +6,7 @@ import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-336 AC3: New BEO on the BEOs tab for an event without one creates the BEO
+// New BEO on the BEOs tab for an event without one creates the BEO
 // and opens it; an event that has one is listed but can't be picked.
 test("New BEO creates the event's BEO and opens it; an event with a BEO can't be picked", async ({ page }) => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
@@ -18,7 +18,7 @@ test("New BEO creates the event's BEO and opens it; an event with a BEO can't be
   await page.goto("/#/beos");
   await page.getByRole("button", { name: "New BEO" }).click();
   const drawer = page.getByRole("dialog", { name: "New BEO" });
-  // FLOW-743: one Event list, searched from its own search box.
+  // One Event list, searched from its own search box.
   const picker = drawer.getByRole("combobox", { name: "Event" });
   await picker.click();
   await page.getByRole("searchbox", { name: "Search options" }).fill("Fall gala");

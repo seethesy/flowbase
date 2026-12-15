@@ -13,7 +13,7 @@ import { NAV_LAYOUT_KEY, type NavLayoutDoc } from "../../../shared/navigation-la
 import { setPolicyMatrix } from "../../../shared/role-permissions";
 import { invalidatePolicy } from "../../../worker/records/settings/permissions";
 
-// FLOW-672: deleting and renaming the Admin's own tabs through the real API and
+// Deleting and renaming the Admin's own tabs through the real API and
 // database: the tab's page layout, Notes docs, page header wording and "Who
 // sees this" key go or move with it, in one transaction, audit-logged.
 
@@ -79,7 +79,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("deleting a tab of the Admin's own (AC1)", () => {
+describe("deleting a tab of the Admin's own", () => {
   it("removes the tab, its page layout row, its wording and its who-sees key; its Notes are archived", async () => {
     const response = await tabs({ deletes: [{ group: "sales", tab: "vendors-list" }], renames: [] });
     expect(response.status).toBe(200);
@@ -98,7 +98,7 @@ describe("deleting a tab of the Admin's own (AC1)", () => {
   });
 });
 
-describe("renaming a tab of the Admin's own (AC3)", () => {
+describe("renaming a tab of the Admin's own", () => {
   it("moves its page, Notes, wording and who-sees key to the new key in one save", async () => {
     const response = await tabs({ deletes: [], renames: [{ group: "sales", from: "vendors-list", to: "suppliers", name: "Suppliers" }] });
     expect(response.status).toBe(200);
@@ -113,7 +113,7 @@ describe("renaming a tab of the Admin's own (AC3)", () => {
   });
 });
 
-describe("what is refused (AC2, AC4)", () => {
+describe("what is refused", () => {
   it("refuses a built-in tab, a clash and a non-Admin, and changes nothing", async () => {
     expect((await tabs({ deletes: [{ group: "sales", tab: "pricing" }], renames: [] })).status).toBe(400);
     const clash = await tabs({ deletes: [], renames: [{ group: "sales", from: "vendors-list", to: "invoices", name: "Invoices" }] });

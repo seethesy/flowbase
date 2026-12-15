@@ -12,15 +12,15 @@ import { useTableTitle } from "./table-title";
 const TableChrome = lazy(() => import("./element-chrome").then((module) => ({ default: module.TableChrome })));
 const ColumnChrome = lazy(() => import("./column-chrome").then((module) => ({ default: module.ColumnChrome })));
 
-// A table's columns (FLOW-254): the saved column set of the surrounding page's
+// A table's columns: the saved column set of the surrounding page's
 // layout, or the code's own columns when none is saved. A viewer never gets a
 // registry column whose field they can't read; code-only columns keep their own
-// rules. In live edit the table is selected like a block (FLOW-480): its mini
-// toolbar has Edit, Hide and Delete, and the inspector (FLOW-460) its columns,
+// rules. In live edit the table is selected like a block: its mini
+// toolbar has Edit, Hide and Delete, and the inspector its columns,
 // filters and rows per page in one place.
 
-// hidden: left out until an Admin adds it in Columns (FLOW-404). field: the
-// registry field of the table's source it shows (its meta.field, FLOW-767).
+// hidden: left out until an Admin adds it in Columns. field: the
+// registry field of the table's source it shows (its meta.field).
 export type CodeColumn = { key: string; header: string; hidden?: boolean; field?: string };
 
 // A table's name in the editor: "Events table", or "Table" with no source.
@@ -51,30 +51,30 @@ export function withLocked(columns: ColumnConfig[], locked: string[], codeColumn
   return [...first.map(find), ...result, ...last.map(find)];
 }
 
-// `paged`: a DataTable, whose pager takes the rows per page default (FLOW-460).
+// `paged`: a DataTable, whose pager takes the rows per page default.
 // `title`: this table's default name where the code knows a better one than
-// the table key's (FLOW-698).
+// the table key's.
 export function useTableLayout(tableKey: string, codeColumns: CodeColumn[], paged = false, title?: string) {
   const layout = usePageLayoutContext();
 
   const { actor } = usePermissions();
   const personal = useTableWidths(tableKey);
   const target = layoutTables[tableKey];
-  // FLOW-765: in a block of a page where several blocks hold this table, the
+  // In a block of a page where several blocks hold this table, the
   // block's own settings (configKey), seeded from the shared ones.
   const pageKey = layout?.pageKey ?? "";
   const blockId = useLayoutBlockId();
   const configKey = blockTableKey(pageKey, tableKey, blockId);
   const config: TableConfig | undefined = target && layout?.doc ? tableConfigOf(layout.doc, pageKey, tableKey, blockId) : undefined;
   const saved = config?.columns;
-  // A table with no source (FLOW-296) shows only its code's own columns.
+  // A table with no source shows only its code's own columns.
   const readable = (key: string) =>
-    // FLOW-728: a field the table hides never shows, even from a saved set.
+    // A field the table hides never shows, even from a saved set.
     !target?.hiddenFields?.includes(key) && (!target ||
     !target.source ||
     controlColumns.has(key) ||
     target.locked.includes(key) ||
-    // FLOW-425: the Delete column, on a table whose rows can be deleted.
+    // The Delete column, on a table whose rows can be deleted.
     (key === DELETE_COLUMN && Boolean(target.deletable)) ||
     target.code.includes(key) ||
     (actor !== null && canReadField(actor, target.source, codeColumns.find((column) => column.key === key)?.field ?? key)));
@@ -93,9 +93,9 @@ export function useTableLayout(tableKey: string, codeColumns: CodeColumn[], page
       return { ...doc, tables: { ...doc.tables, [configKey]: { ...(doc.tables[configKey] ?? { columns }), ...values } } };
     });
   const setColumns = (next: ColumnConfig[]) => change({ columns: next });
-  // Column width drag in edit mode (FLOW-273): sets one column's width, saving
+  // Column width drag in edit mode: sets one column's width, saving
   // the table's column set the first time.
-  // A table with no source (FLOW-296) may show a code column its saved set
+  // A table with no source may show a code column its saved set
   // doesn't list yet; resizing it adds it.
   const resizeColumn = (key: string, width: number) => {
     const clamped = clampColumnWidth(width);
@@ -105,7 +105,7 @@ export function useTableLayout(tableKey: string, codeColumns: CodeColumn[], page
         : [...columns, { key, width: clamped }],
     );
   };
-  // FLOW-766: one column's settings, saved with the table's column set (a
+  // One column's settings, saved with the table's column set (a
   // code column of a sourceless table that the set doesn't list yet is added).
   const changeColumn = (key: string, patch: Partial<Omit<ColumnConfig, "key">>) =>
     setColumns(
@@ -171,26 +171,26 @@ export function useTableLayout(tableKey: string, codeColumns: CodeColumn[], page
     });
   const editing = Boolean(target && layout?.editing);
   const name = tableName(tableKey);
-  // FLOW-698: the header bar (table-title.tsx).
+  // The header bar (table-title.tsx).
   const bar = useTableTitle(tableKey, config, title);
   const selectionKey = `table:${layout?.pageKey ?? "page"}:${configKey}`;
   return {
     // Whether a column set is saved or staged; without one the table renders
     // exactly as its code does.
     deleted: Boolean(config && layoutItemGone(config)),
-    // FLOW-480: hidden from the page; Hidden items brings it back.
+    // Hidden from the page; Hidden items brings it back.
     hidden: Boolean(config?.hidden),
     custom: saved !== undefined,
     columns,
-    // FLOW-460: the rows per page a person starts with, and the header row hidden.
+    // The rows per page a person starts with, and the header row hidden.
     pageSize: config?.pageSize,
     headerHidden: Boolean(config?.headerHidden),
-    // FLOW-698: the header bar's name and whether it shows.
+    // The header bar's name and whether it shows.
     title: bar.name,
     titleShown: bar.shown,
     personalWidths: layout?.editing ? {} : personal.widths,
     editable: editing,
-    // FLOW-766: in edit mode, a header's content made selectable as its column.
+    // In edit mode, a header's content made selectable as its column.
     columnHeader: editing ? columnHeader : undefined,
     // Only in edit mode, where a header's drag handle calls it.
     resize: target ? (layout?.editing ? resizeColumn : personal.resize) : undefined,
@@ -244,9 +244,9 @@ export function TableLayout({
 }: {
   tableKey: string;
   codeColumns: CodeColumn[];
-  // A table with its own pager that reads the rows per page default (FLOW-481).
+  // A table with its own pager that reads the rows per page default.
   paged?: boolean;
-  // FLOW-698: the header bar's default name, where the code knows it.
+  // The header bar's default name, where the code knows it.
   title?: string;
   children: (layout: ReturnType<typeof useTableLayout>) => ReactNode;
 }) {

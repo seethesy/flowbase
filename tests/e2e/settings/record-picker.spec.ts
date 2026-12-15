@@ -8,7 +8,7 @@ import { editBlock, putLayout, row, rowsDoc, save, viewBlock } from "./page-grid
 import { addCard, inspectorTab, select, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-585 on the real Worker and database: a Fields organizer off its
+// On the real Worker and database: a Fields organizer off its
 // source's record page lets each viewer pick the record it shows.
 
 const DASHBOARD = "dashboard.home";
@@ -49,9 +49,9 @@ test.beforeEach(async ({ page }) => {
   await page.goto("/#/");
 });
 
-// FLOW-769 AC1, AC4: People pick one is the default, so an organizer saved
-// before it without FLOW-585's switch shows the picker, not the first row.
-test("AC1, AC2 (FLOW-769 AC1, AC4): an organizer saved with no picker shows it; typing part of a name and choosing it fills the fields, and a reload keeps it", async ({ page }) => {
+// People pick one is the default, so an organizer saved
+// without the old picker switch shows the picker, not the first row.
+test("an organizer saved with no picker shows it; typing part of a name and choosing it fills the fields, and a reload keeps it", async ({ page }) => {
   await seed(page, DASHBOARD);
   await page.reload();
   const card = viewBlock(page, DASHBOARD, "event-pick");
@@ -69,7 +69,7 @@ test("AC1, AC2 (FLOW-769 AC1, AC4): an organizer saved with no picker shows it; 
   await expect(card.locator(".layout-box--field").filter({ hasText: "Guests" })).toContainText("120");
 });
 
-test("FLOW-769 AC1: a new Fields organizer on the dashboard defaults to People pick one and shows the picker on the page", async ({ page }) => {
+test("a new Fields organizer on the dashboard defaults to People pick one and shows the picker on the page", async ({ page }) => {
   await startEditing(page);
   const content = await addCard(page, "Fields");
   await expect(content.getByRole("radio", { name: "People pick one" })).toBeChecked();
@@ -79,7 +79,7 @@ test("FLOW-769 AC1: a new Fields organizer on the dashboard defaults to People p
   await expect(page.getByRole("paragraph").filter({ hasText: "Pick an event" })).toBeVisible();
 });
 
-test("FLOW-769 AC1, AC3, AC5: a new Fields organizer defaults to People pick one; selected, its boxes show an example event's values", async ({ page }) => {
+test("a new Fields organizer defaults to People pick one; selected, its boxes show an example event's values", async ({ page }) => {
   await seed(page, DASHBOARD);
   await page.reload();
   await startEditing(page);
@@ -90,9 +90,9 @@ test("FLOW-769 AC1, AC3, AC5: a new Fields organizer defaults to People pick one
   await expect(which.getByRole("radio", { name: "Always the same one" })).not.toBeChecked();
   await expect(content.getByRole("group", { name: "Which rows" })).toHaveCount(0);
   await expect(content.getByRole("combobox", { name: "Sort by" })).toHaveCount(0);
-  // AC5: each field row reads "Show label".
+  // Each field row reads "Show label".
   await expect(content.getByRole("list", { name: "Shown fields, in order" }).getByText("Show label", { exact: true })).toHaveCount(2);
-  // AC3: real values (the first event by name) and the line naming it, no "—".
+  // Real values (the first event by name) and the line naming it, no "—".
   const inner = editBlock(page, DASHBOARD, "event-pick");
   await expect(inner.getByRole("note")).toHaveText("Showing while you edit: Fall gala");
   await expect(inner.locator(".layout-box--field").filter({ hasText: "Guests" })).toContainText("120");
@@ -101,7 +101,7 @@ test("FLOW-769 AC1, AC3, AC5: a new Fields organizer defaults to People pick one
   await expectNoCrowding(which);
 });
 
-test("FLOW-769 AC2: Always the same one shows the Admin's event to every viewer", async ({ page, browser }) => {
+test("Always the same one shows the Admin's event to every viewer", async ({ page, browser }) => {
   await seed(page, DASHBOARD);
   await page.reload();
   await startEditing(page);
@@ -130,7 +130,7 @@ test("FLOW-769 AC2: Always the same one shows the Admin's event to every viewer"
   await context.close();
 });
 
-test("AC3: an Events Fields organizer on an Event page has no Which record and shows that page's event", async ({ page }) => {
+test("an Events Fields organizer on an Event page has no Which record and shows that page's event", async ({ page }) => {
   await seed(page, "events.detail");
   await page.goto(`/#/events/${springBrunch().id}`);
   await expect(viewBlock(page, "events.detail", "event-pick").locator(".layout-box--field").filter({ hasText: "Guests" })).toContainText("45");
@@ -142,7 +142,7 @@ test("AC3: an Events Fields organizer on an Event page has no Which record and s
   await expect(content.getByText("Shows this page's record.")).toBeVisible();
 });
 
-test("AC4: a salesperson's picker lists only their own events", async ({ page, browser }) => {
+test("a salesperson's picker lists only their own events", async ({ page, browser }) => {
   await seed(page, DASHBOARD, true);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const viewer = await context.newPage();

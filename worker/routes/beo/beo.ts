@@ -34,10 +34,10 @@ import {
   updateArea,
 } from "../../records/beo/beo-edit";
 
-// The banquet event order (FLOW-143, 144, 148), mounted at /api/events. Anyone who
+// The banquet event order (144, 148), mounted at /api/events. Anyone who
 // can open the event reads the BEO, as projectBeo allows their role; an event they
 // can't open answers 404. The records check who may generate, edit and approve.
-// The run of show, areas, layouts and cleanup checklist (FLOW-145, 146, 147) are
+// The run of show, areas, layouts and cleanup checklist (146, 147) are
 // edited through the routes below.
 export function beoRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -49,7 +49,7 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => getBeo(db, actor, id, c.env ?? {})));
   });
-  // FLOW-521: a BEO built from a structured proposal: its editor's data, Review
+  // A BEO built from a structured proposal: its editor's data, Review
   // changes (nothing written) and Save (the PDF's upload, then the document).
   routes.get("/:id/beo/structured", read, async (c) => {
     const id = eventId(c);
@@ -70,7 +70,7 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     const input = await parseBody(c, structuredBeoSaveCompleteSchema);
     return c.json(await record(c, (db, actor) => completeStructuredBeoSave(db, actor, c.env ?? {}, id, input)));
   });
-  // FLOW-615: the BEO editor's lock, one editor at a time (events.write edits).
+  // The BEO editor's lock, one editor at a time (events.write edits).
   routes.post("/:id/beo/structured/edit-lock", read, async (c) => {
     const id = eventId(c);
     const input = await parseBody(c, proposalEditLockInputSchema);
@@ -98,14 +98,14 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, (db, actor) => approveBeo(db, actor, id)));
   });
 
-  // Run of show (FLOW-145).
+  // Run of show.
   routes.put("/:id/beo/run-of-show", read, async (c) => {
     const id = eventId(c);
     const input = await parseBody(c, runOfShowInputSchema);
     return c.json(await record(c, (db, actor) => saveRunOfShow(db, actor, id, input)));
   });
 
-  // Setup and layout areas (FLOW-146, 147).
+  // Setup and layout areas (147).
   routes.post("/:id/beo/areas", read, async (c) => {
     const id = eventId(c);
     const input = await parseBody(c, beoAreaInputSchema);
@@ -139,7 +139,7 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, (db, actor) => copyLayout(db, actor, c.env, id, input)));
   });
 
-  // Cleanup checklist (FLOW-146).
+  // Cleanup checklist.
   routes.put("/:id/beo/cleanup", read, async (c) => {
     const id = eventId(c);
     const input = await parseBody(c, cleanupInputSchema);
@@ -154,8 +154,8 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
   return routes;
 }
 
-// The approved BEOs of the signed-in person's upcoming events, for offline use
-// (FLOW-150), mounted at /api/offline-beos.
+// The approved BEOs of the signed-in person's upcoming events, for offline use,
+// mounted at /api/offline-beos.
 export function offlineBeoRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -165,7 +165,7 @@ export function offlineBeoRoutes(options: { withDb?: RunWithDb }) {
   return routes;
 }
 
-// The BEOs tab (FLOW-265), mounted at /api/beos: every BEO of an event the viewer
+// The BEOs tab, mounted at /api/beos: every BEO of an event the viewer
 // may open, filtered by when, status and owner.
 export function beoListRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -176,7 +176,7 @@ export function beoListRoutes(options: { withDb?: RunWithDb }) {
       throw new ApiError(400, "INVALID_REQUEST", query.error.issues[0]?.message ?? "Invalid BEO filter.");
     return c.json(await record(c, (db, actor) => listBeos(db, actor, query.data)));
   });
-  // Import BEO (FLOW-338): the values reviewed in the browser, saved to the
+  // Import BEO: the values reviewed in the browser, saved to the
   // event's BEO (and the event created from the file when asked).
   routes.post("/import", requirePermission("events.write"), async (c) => {
     const input = await parseBody(c, beoImportInputSchema);

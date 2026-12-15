@@ -1,7 +1,7 @@
 import { structuredDocumentSchema, type StructuredDocument } from "../../../../shared/structured-document";
 
-// FLOW-517: the structured editor's work kept on this device after each change
-// (as FLOW-401's local draft), per user, proposal and version ("new" for a
+// The structured editor's work kept on this device after each change
+// (like the Word editor's local draft), per user, proposal and version ("new" for a
 // fresh document). Storage can be full or blocked; then nothing is kept.
 export type StructuredDraft = { savedAt: string; document: StructuredDocument };
 
@@ -20,7 +20,7 @@ export function readStructuredDraft(key: string): StructuredDraft | null {
   }
 }
 
-// FLOW-838: a custom section line just added (no name, no amount) is left
+// A custom section line just added (no name, no amount) is left
 // out, so it doesn't make the rest of the draft unreadable.
 function withoutBlankLines(document: unknown) {
   const sections = (document as { customSections?: unknown } | null)?.customSections;

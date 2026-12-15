@@ -4,7 +4,7 @@ import { cardFields, cardRequestPath } from "../../src/services/layout";
 import { builtinCard, cardConfigSchema, type CardConfig } from "../../shared/layout";
 import type { Actor } from "../../shared/access";
 
-// Data cards (FLOW-326): a card the builder makes resolves to a request and
+// Data cards: a card the builder makes resolves to a request and
 // columns, and a card never renders blank.
 const admin: Actor = { userId: "a0000000-0000-4000-8000-000000000001", role: "admin" };
 const eventsTable = cardConfigSchema.parse({
@@ -14,7 +14,7 @@ const eventsTable = cardConfigSchema.parse({
 });
 
 describe("custom cards", () => {
-  it("a Main list: Events table resolves to the events list with its fields, filters, sort and rows (AC1)", () => {
+  it("a Main list: Events table resolves to the events list with its fields, filters, sort and rows", () => {
     const path = cardRequestPath(eventsTable, "events", null, null)!;
     const url = new URL(path, "https://x");
     expect(url.pathname).toBe("/api/events");
@@ -23,7 +23,7 @@ describe("custom cards", () => {
     expect(cardProblem(eventsTable, "events", admin)).toBeNull();
   });
 
-  it("Boxes with Event, Status and Date read those fields (AC2)", () => {
+  it("Boxes with Event, Status and Date read those fields", () => {
     const boxes = cardConfigSchema.parse({
       ...eventsTable,
       display: { type: "boxes", boxes: ["title", "status", "date"].map((field, i) => ({ id: `f${i}`, kind: "field", field, x: 0, y: i * 2, w: 6, h: 2 })) },
@@ -32,7 +32,7 @@ describe("custom cards", () => {
     expect(cardProblem(boxes, "events", admin)).toBeNull();
   });
 
-  it("edited built-in cards keep their source and show the new fields (AC3)", () => {
+  it("edited built-in cards keep their source and show the new fields", () => {
     const upcoming = builtinCard("dashboard.home", "upcoming-events", {
       filters: [{ field: "date", op: "within_days", value: 30 }],
       sort: { field: "date", dir: "asc" },
@@ -52,7 +52,7 @@ describe("custom cards", () => {
     expect(cardProblem(leads, "leads", admin)).toBeNull();
   });
 
-  it("a related list reads that record's related rows (AC4)", () => {
+  it("a related list reads that record's related rows", () => {
     const related: CardConfig = { ...eventsTable, source: { type: "related", relation: "events" } };
     const path = cardRequestPath(related, "events", "c0000000-0000-4000-8000-000000000001", "/api/clients/c0000000-0000-4000-8000-000000000001/events");
     expect(path).toMatch(/^\/api\/clients\/c0000000-0000-4000-8000-000000000001\/events\?fields=title%2Cstatus%2Cdate/);

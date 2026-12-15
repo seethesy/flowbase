@@ -5,25 +5,25 @@ import { addTile, cancelEditing, inspector, inspectorTab, saveAndExit, startEdit
 import { boxOf, builtin, editBlock, GAP, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import type { LayoutBlock } from "../../../shared/layout";
 
-// FLOW-533 (an organizer's own grid, in its Grid tab since FLOW-589; one "+ Add"), FLOW-534
-// (spacing you can see; Settings cards stop padding out) and FLOW-535
-// (column-based collapse; Notes collapsible) on the real Worker and database.
+// An organizer's own grid (in its Grid tab; one "+ Add"), spacing you can
+// see (Settings cards stop padding out), and column-based collapse (Notes
+// collapsible) on the real Worker and database.
 test.use({ openCards: false });
 
 const open = { allowed: true, start: "open" as const, stamp: "s1" };
 
-test("FLOW-533, FLOW-589 AC4: a Fields organizer's grid is set in its Grid tab and its Content tab has one + Add (AC1, AC3)", async ({ page }) => {
+test("a Fields organizer's grid is set in its Grid tab and its Content tab has one + Add", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/sales/network?view=venues");
   await startEditing(page);
   await addTile(page, "Fields");
   const content = inspector(page).getByRole("group", { name: "Card content" });
   await expect(content).toBeVisible();
-  // AC3: one "+ Add", no mini grid editor, no "Add text…" menus.
+  // One "+ Add", no mini grid editor, no "Add text…" menus.
   await expect(content.getByRole("button", { name: "+ Add", exact: true })).toHaveCount(1);
   await expect(content.getByRole("group", { name: "Box layout" })).toHaveCount(0);
   await expect(content.getByRole("combobox", { name: /Add text|Add field or text/ })).toHaveCount(0);
-  // AC1: Columns 3 and Rows 2 in the Grid tab (FLOW-589 moved them from Layout).
+  // Columns 3 and Rows 2 in the Grid tab (not in Layout).
   const grid = await inspectorTab(page, "Grid");
   const inside = grid.getByRole("region", { name: "Inside this organizer" });
   // Step each from where the new card starts to Columns 3 and Rows 2.
@@ -40,7 +40,7 @@ test("FLOW-533, FLOW-589 AC4: a Fields organizer's grid is set in its Grid tab a
   const tracks = await canvas.locator(".layout-card-grid-frame > .grid-row").first().evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   expect(tracks).toBe(3);
   await saveAndExit(page);
-  // It saved, and view mode draws it once an event is picked (FLOW-769: People
+  // It saved, and view mode draws it once an event is picked (People
   // pick one is the default off the Event page).
   const picker = page.locator('.page-grid[data-page-layout="venues.list"] [data-card-id]').getByRole("combobox", { name: "Pick an event" });
   await picker.click();
@@ -49,13 +49,13 @@ test("FLOW-533, FLOW-589 AC4: a Fields organizer's grid is set in its Grid tab a
   await expect(view.locator(":scope > .grid-row")).toHaveCount(2);
 });
 
-test("FLOW-534: hovering a card's Spacing shows its margin, border and padding, updated on each press (AC1)", async ({ page }) => {
+test("hovering a card's Spacing shows its margin, border and padding, updated on each press", async ({ page }) => {
   await page.goto("/#/sales/network?view=venues");
   await startEditing(page);
   await addTile(page, "Table");
   const layout = await inspectorTab(page, "Layout");
   const spacing = layout.getByRole("group", { name: "Spacing" });
-  // A new card starts at Fit (FLOW-763: no spacing of its own, so it lines up
+  // A new card starts at Fit (no spacing of its own, so it lines up
   // with the page's cards): margin 0 and a card's own padding, 20.
   await expect(spacing.getByRole("button", { name: "Fit" })).toHaveAttribute("aria-pressed", "true");
   await spacing.hover();
@@ -70,7 +70,7 @@ test("FLOW-534: hovering a card's Spacing shows its margin, border and padding, 
   await expect(overlay.getByText("padding 22")).toBeVisible();
 });
 
-test("FLOW-534: on Settings › Inventory a short card is only as tall as its content; a stretched card says so in edit mode (AC3, AC4)", async ({ page }) => {
+test("on Settings › Inventory a short card is only as tall as its content; a stretched card says so in edit mode", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/settings?view=inventory");
   const KEY = "settings.inventory";
@@ -92,7 +92,7 @@ test("FLOW-534: on Settings › Inventory a short card is only as tall as its co
   await expect(editBlock(page, KEY, "locations").getByText("Stretched to match row")).toBeHidden();
 });
 
-// Settings › Inventory (Company has one card per sub-tab since FLOW-745).
+// Settings › Inventory (Company has one card per sub-tab).
 // Row 1: Per-guest ratio defaults over columns 1–2 and Locations in column 3;
 // row 2: Categories and types over columns 1–2 and Pull list buffer in column 3.
 const KEY = "settings.inventory";
@@ -102,7 +102,7 @@ const blocks: LayoutBlock[] = [
   builtin("locations", 2, 0, 1, 1, { fold: open }),
   builtin("categories", 0, 1, 2, 1, { fold: open }),
   builtin("pull-list-buffer", 2, 1, 1, 1, { fold: open }),
-  // Placed (hidden), so it doesn't join Pull list buffer's column (FLOW-849).
+  // Placed (hidden), so it doesn't join Pull list buffer's column.
   builtin("drink-packages", 0, 0, 1, 1, { hidden: true }),
 ];
 async function seedInventory(page: Page, extra: LayoutBlock[] = [], rows = [merged(), merged()]) {
@@ -115,7 +115,7 @@ async function seedInventory(page: Page, extra: LayoutBlock[] = [], rows = [merg
 const fold = (page: Page, title: string) => page.getByRole("button", { name: `Fold ${title}`, exact: true }).click();
 const unfold = (page: Page, title: string) => page.getByRole("button", { name: `Unfold ${title}`, exact: true }).click();
 
-test("FLOW-535: folding the card above both columns moves the card below up; folding only the other column moves nothing (AC1, AC2, AC4)", async ({ page }) => {
+test("folding the card above both columns moves the card below up; folding only the other column moves nothing", async ({ page }) => {
   await seedInventory(page);
   const below = viewBlock(page, KEY, "categories");
   const before = await boxOf(below);
@@ -130,7 +130,7 @@ test("FLOW-535: folding the card above both columns moves the card below up; fol
   const above = await boxOf(viewBlock(page, KEY, "ratio-defaults"));
   const lifted = await boxOf(below);
   expect(Math.abs(lifted.y - (above.y + above.height + GAP))).toBeLessThanOrEqual(2);
-  // AC4: edit mode shows the saved layout; nothing moves.
+  // Edit mode shows the saved layout; nothing moves.
   await startEditing(page);
   const editAbove = await boxOf(editBlock(page, KEY, "ratio-defaults"));
   const editBelow = await boxOf(editBlock(page, KEY, "categories"));
@@ -138,13 +138,13 @@ test("FLOW-535: folding the card above both columns moves the card below up; fol
   await expect(page.locator("[data-lifted]")).toHaveCount(0);
   await cancelEditing(page);
   await page.reload({ waitUntil: "networkidle" });
-  // AC2: unfolding puts it back.
+  // Unfolding puts it back.
   await unfold(page, "Per-guest ratio defaults");
   await expect(below).not.toHaveAttribute("data-lifted", "true");
   expect(Math.abs((await boxOf(below)).y - before.y)).toBeLessThanOrEqual(1);
 });
 
-test("FLOW-535: a Notes organizer set collapsible shows a chevron, folds to its header and remembers it (AC3)", async ({ page }) => {
+test("a Notes organizer set collapsible shows a chevron, folds to its header and remembers it", async ({ page }) => {
   const note = { kind: "text", id: "note-kitchen", variant: "note", text: "Prep starts at 3", noteTitle: "Kitchen notes", x: 0, y: 2, w: 1, h: 1, fold: open } as unknown as LayoutBlock;
   await seedInventory(page, [note], [merged(), merged(), row([10000], 2000)]);
   const block = viewBlock(page, KEY, "note-kitchen");

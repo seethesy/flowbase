@@ -9,10 +9,10 @@ import { usePageLayoutContext } from "./layout-context";
 import { usePermissions } from "../permissions";
 import { DeleteLayoutButton, useDeletion } from "./layout-deletion";
 
-// A table's filters in live edit (FLOW-391): add a filter on any filterable
+// A table's filters in live edit: add a filter on any filterable
 // field of the table's source, rename an added one, hide or show a built-in,
 // delete an added one, and reorder them. Shown in the inspector of the table
-// and of its filter bar (FLOW-460; the Filters popover is gone). Saved in the
+// and of its filter bar (the Filters popover is gone). Saved in the
 // page layout with the live-edit Save; Reset page layout brings the code's
 // filters back. Edit chrome: its wording isn't wrapped in <T>.
 export function FiltersList({
@@ -36,7 +36,7 @@ export function FiltersList({
     item.field ? (item.label ?? fieldDef(source, item.field)?.label ?? item.field) : (builtins.find((each) => each.id === item.id)?.name ?? item.id);
   const live = items.filter((item) => !item.deleted && !item.removed);
   const used = new Set(live.flatMap((item) => (item.field ? [item.field] : [])));
-  // FLOW-728: not a field the table hides.
+  // Not a field the table hides.
   const hidden = layoutTables[table]?.hiddenFields ?? [];
   const addable = actor ? readableFields(actor, source).filter((field) => field.filterable && !used.has(field.key) && !hidden.includes(field.key)) : [];
   return (

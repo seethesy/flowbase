@@ -17,7 +17,7 @@ import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { activeRoleKeys, roleKeySchema } from "../../../shared/access";
 
-// A stored role key, custom roles too (FLOW-393).
+// A stored role key, custom roles too.
 type Role = string;
 import type { StaffMember, StaffUpdate } from "../../../shared/staff";
 import { staffApi } from "../../services/staff";
@@ -60,7 +60,7 @@ import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills
 import { filterSkillIds, matchesSkillFilter } from "../../../shared/skills";
 import { InviteStaffDrawer } from "../settings/users";
 
-// Staff directory and profiles (FLOW-40): one list of staff with the positions they
+// Staff directory and profiles: one list of staff with the positions they
 // can work. Phone numbers show to FT+ and to the person; notes to FT+.
 
 const statusLabel = (member: StaffMember) =>
@@ -71,7 +71,7 @@ const statusLabel = (member: StaffMember) =>
       : "Inactive";
 const mobileLabel = (mobile: string | null) =>
   mobile === null ? "Hidden" : mobile ? formatPhone(mobile) : "—";
-// Drives / Has a car (FLOW-333): Yes, No or not set.
+// Drives / Has a car: Yes, No or not set.
 const yesNoLabel = (value: boolean | null) => (value === null ? "—" : value ? "Yes" : "No");
 const yesNoValue = (value: boolean | null) => (value === null ? "" : value ? "yes" : "no");
 const yesNoParse = (value: string) => (value === "yes" ? true : value === "no" ? false : null);
@@ -82,21 +82,21 @@ const yesNoOptions = [
 ];
 const yesNoMatches = (filter: string, value: boolean | null) =>
   !filter || (filter === "unset" ? value === null : yesNoValue(value) === filter);
-// FLOW-586: any of the picked answers.
+// Any of the picked answers.
 const yesNoMatchesAny = (filters: string[], value: boolean | null) =>
   !filters.length || filters.some((filter) => yesNoMatches(filter, value));
 const yesNoFilterOptions = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "unset", label: "Not set" }];
 const hiddenLabel = (value: string | null) => (value === null ? "Hidden" : value || "—");
-// Staff without an account have a blank role (FLOW-270 A3).
+// Staff without an account have a blank role.
 const roleOf = (member: StaffMember) => (member.role ? roleLabel(member.role) : "");
-// FLOW-727: the profile's positions, or, with none set, the ones the person is
+// The profile's positions, or, with none set, the ones the person is
 // scheduled for on the staffing sheet.
 const shownPositions = (member: StaffMember) =>
   member.positions.length ? member.positions : (member.scheduledPositions ?? []);
 const assignableRoles = (adminToo: boolean) =>
   activeRoleKeys().filter((role) => adminToo || role !== "admin");
 
-// Staffing › Staff directory (FLOW-270): Name, Positions, Role (Admin and
+// Staffing › Staff directory: Name, Positions, Role (Admin and
 // Technical only), Phone, Email and Status. Clicking a row opens the profile.
 export function StaffDirectory() {
   const { actor, can } = usePermissions();
@@ -123,9 +123,9 @@ export function StaffDirectory() {
   );
   const deletable = useDeletable("staff_member", () => staff.reload());
   const manage = can("users.manage");
-  // Role column, Role filter and bulk Change role: Admin and Technical (A5).
+  // Role column, Role filter and bulk Change role: Admin and Technical.
   const roles = can("staff.roles");
-  // FLOW-805: bulk Add skill / Remove skill.
+  // Bulk Add skill / Remove skill.
   const writesSkills = can("staff.skills.write");
   const catalog = useSkillCatalog();
   const anyLabel = useAnyLabel();
@@ -169,7 +169,7 @@ export function StaffDirectory() {
       await refreshSkills();
     } catch (e) { setBulkError((e as Error).message); }
   };
-  // FLOW-407: the directory is read-only; every change is made on the staff
+  // The directory is read-only; every change is made on the staff
   // page's Edit mode. A row (or its name) opens the page.
   const roleColumn: ColumnDef<StaffMember, unknown> = {
       id: "role",
@@ -178,7 +178,7 @@ export function StaffDirectory() {
       cell: ({ row }) => row.original.role ? <RoleText role={row.original.role} /> : "",
   };
   const columns: ColumnDef<StaffMember, unknown>[] = [
-    // FLOW-662: the name is the person's bubble; the rest of the row opens the page too.
+    // The name is the person's bubble; the rest of the row opens the page too.
     { accessorKey: "name", header: "Name", cell: ({ row }) => <RecordBubble kind="person" id={row.original.id}>{row.original.name}</RecordBubble>,
       meta: { opensRecord: true } },
     {
@@ -191,7 +191,7 @@ export function StaffDirectory() {
         : "—",
       meta: { csv: (member) => shownPositions(member).join("; ") },
     },
-    // FLOW-805: up to three skills, then "+N".
+    // Up to three skills, then "+N".
     {
       id: "skills",
       header: "Skills",
@@ -208,7 +208,7 @@ export function StaffDirectory() {
     },
     { accessorKey: "email", header: "Email" },
     { id: "status", header: "Status", accessorFn: statusLabel },
-    // Profile details (FLOW-333): staff ID and address follow the phone
+    // Profile details: staff ID and address follow the phone
     // number's rule; drives and has a car show to everyone.
     { id: "employeeId", header: "Staff ID", accessorFn: (member) => hiddenLabel(member.employeeId),
       meta: { fieldGroup: "staff_contact", csv: (member) => member.employeeId ?? "" } },
@@ -226,7 +226,7 @@ export function StaffDirectory() {
         subtitle={<T id="staff.staff-directory.who-works-for-the-business">Who works for the business and the positions they can work.</T>}
         eyebrow={<T id="staff.staff-directory.team">TEAM</T>}
       >
-        {/* FLOW-727: Invite staff is the main button; More holds Add without an account. */}
+        {/* Invite staff is the main button; More holds Add without an account. */}
         {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite staff</T></Button>}
         {manage && <Dropdown aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
           options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add without an account</T>, text: "Add without an account" }]}
@@ -234,7 +234,7 @@ export function StaffDirectory() {
       </PageHeader>
       <PageGrid pageKey="staff.list">
       <Block id="list" name="List" h={24}>
-      {/* FLOW-391: the Admin adds, hides and reorders these filters in live edit. */}
+      {/* the Admin adds, hides and reorders these filters in live edit. */}
       <FilterBar table="staff.staff-directory" state={filters}>
         <SearchInput
           value={search}
@@ -328,7 +328,7 @@ export function StaffDirectory() {
   );
 }
 
-// An Admin adds a staff member who has no Flowbase account (FLOW-270 A3): no
+// An Admin adds a staff member who has no Flowbase account: no
 // invite and no sign-in; their Role stays blank and they get no notifications.
 function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (member: StaffMember) => void }) {
   const [name, setName] = useState("");
@@ -411,7 +411,7 @@ export function StaffProfile({
   const reload = async () => member.replace(await staffApi.get(data.id));
   // The page's Edit, or Cancel and Save changes while editing.
   const actions = edit.canEdit && <PageEditActions edit={edit} />;
-  // FLOW-608: the status beside the name; the record header rule puts Edit
+  // The status beside the name; the record header rule puts Edit
   // next, then the rest under More (Message, then Deactivate last).
   return (
     <>
@@ -454,7 +454,7 @@ export function StaffStatusPill({ member }: { member: StaffMember }) {
   return <span className={`status-pill status-pill--${staffStatusTone[status]}`} data-staff-status={status}>{staffStatusText[status]}</span>;
 }
 
-// The header's Status (FLOW-608, the Status bubble of FLOW-597): Active or
+// The header's Status (the Status bubble): Active or
 // Inactive. An account is deactivated or reactivated (the Settings › Staff
 // actions); staff without an account change their own status. An invited
 // person stays Invited until they sign in.
@@ -480,8 +480,8 @@ function StaffStatus({ member, manage, onChanged, onError }: {
 }
 
 // The header's More: Message opens (or starts) the direct chat with this
-// person (FLOW-803); Resend invite for an invited account and Deactivate, last,
-// for an active one (FLOW-608), for whoever manages users.
+// person; Resend invite for an invited account and Deactivate, last,
+// for an active one, for whoever manages users.
 function useStaffMore() {
   const navigate = useNavigate();
   const [opening, setOpening] = useState(false);
@@ -533,12 +533,12 @@ type Draft = {
   drives: boolean | null;
   hasCar: boolean | null;
   notes: string;
-  // Active or Inactive, for staff without an account (FLOW-270 A3).
+  // Active or Inactive, for staff without an account.
   status: "active" | "deactivated";
-  // FLOW-513: the Admin edits them directly.
+  // The Admin edits them directly.
   proposalTitle: string;
   proposalBio: string;
-  // FLOW-805: the held skills, for whoever may change them (else null).
+  // The held skills, for whoever may change them (else null).
   skills: HeldSkill[] | null;
 };
 type Who = { manage: boolean; own: boolean; writesSkills: boolean };
@@ -562,7 +562,7 @@ const staffDraftOf = (member: StaffMember, writesSkills: boolean): Draft => ({
 // Employee profile's phone number and secondary email.
 const staffChecks = (member: StaffMember, { manage, own }: Who): EditCheck<Draft>[] => [
   (draft) => manage && !draft.name.trim() && { field: "name", message: "Name is required." },
-  // Staff without an account may have no phone number yet (FLOW-270 A3).
+  // Staff without an account may have no phone number yet.
   (draft) => (manage || own) && member.hasAccount && member.mobile !== null && !draft.mobile.trim() &&
     { field: "mobile", message: "Employee profile › Phone number: enter the phone number." },
   (draft) => {
@@ -617,7 +617,7 @@ function staffInputOf(member: StaffMember, draft: Draft, manage: boolean, own: b
   };
 }
 
-// The page's inputs by field key (FLOW-415): each shows in the box that shows
+// The page's inputs by field key: each shows in the box that shows
 // its field; null shows the value (not this person's to change, or calculated).
 // The name is edited in the page's title, or here where the page has none.
 function staffInputs(member: StaffMember, edit: StaffEdit, draft: Draft, { manage, own, nameInTitle }: { manage: boolean; own: boolean; nameInTitle: boolean }): Partial<Record<string, ReactNode | null>> {
@@ -711,7 +711,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
   const editor = draft ? recordFieldEditor({ source: "staff", inputs }) : null;
   const input = (field: string) => (field in inputs ? (inputs[field] ?? undefined) : undefined);
   const row = member as unknown as Record<string, unknown>;
-  // In Edit, each card the viewer may change shows its inputs (FLOW-608 rules):
+  // In Edit, each card the viewer may change shows its inputs:
   // the person their own phone, secondary email and work texts; the Admin
   // every card. The others keep reading as they do outside Edit.
   const contact = draft && (manage || own) ? draft : null;
@@ -726,13 +726,13 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
           labels={{ mobile: <T id="staff.glance.phone">Phone</T>, status: <T id="staff.glance.status">Status</T> }}
           values={{
             role: member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">No Flowbase account</T>,
-            // FLOW-608: names only, no counts.
+            // Names only, no counts.
             positions: member.positions.join(", ") || "—",
             mobile: mobileLabel(member.mobile),
             email: <EmailText email={member.email} />,
             drives: yesNoLabel(member.drives),
             status: <StaffStatusPill member={member} />,
-            // FLOW-805: how many, with their names under it.
+            // How many, with their names under it.
             skills: member.skills.length,
           }}
           sublines={{
@@ -743,7 +743,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
             status: member.hasAccount && (member.status === "pending" ? <T id="staff.glance.invite-pending">Invite pending</T> : <T id="staff.glance.invite-accepted">Invite accepted</T>),
           }} />
       </Block>
-      {/* FLOW-805: the person's skills by category; Admins add and remove them. */}
+      {/* the person's skills by category; Admins add and remove them. */}
       <Block id="staff-skills" name="Skills" w={6} h={10}>
         <StaffSkillsCard member={member} draft={draft?.skills ?? null}
           onDraft={(change) => edit.update("skills", (rows) => rows && change(rows))} />
@@ -766,7 +766,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
             </InfoItem>
           </div>
         ) : (
-          // FLOW-749: the name is the page title and the glance shows email and
+          // The name is the page title and the glance shows email and
           // phone, so read, the card keeps only what is nowhere else.
           <dl className="employee-profile-grid staff-profile-readonly">
             <UnlessInGlance source="staff" field="email"><div><dt><T id="staff.staff-summary.primary-email">Primary email</T></dt><dd><EmailText email={member.email} /></dd></div></UnlessInGlance>
@@ -847,7 +847,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
   );
 }
 
-// FLOW-513: the title and bio shown on proposals' "The Team" section. The Admin
+// The title and bio shown on proposals' "The Team" section. The Admin
 // edits them in the page's Edit; the person edits their own here and submits
 // them for Admin approval. Proposals use the live values until then.
 function ProposalBioCard({ member, manage, own, draft, set, onChanged }: {

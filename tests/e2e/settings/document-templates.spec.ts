@@ -5,11 +5,11 @@ import { mockAttachmentsApi } from "../mock-api";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 
-// FLOW-515 as the seeded Admin: the base default proposal is listed, a block
+// As the seeded Admin: the base default proposal is listed, a block
 // moves with the keyboard, Publish makes the draft the next live version, and
 // the sample preview renders the draft.
 
-test("reorders a block and publishes the draft as version 2 (AC2, AC4)", async ({ page }) => {
+test("reorders a block and publishes the draft as version 2", async ({ page }) => {
   await page.goto("/#/settings?view=templates");
   const list = page.locator("section.template-list");
   await expect(list.getByRole("button", { name: /Base default proposal/ })).toBeVisible();
@@ -27,7 +27,7 @@ test("reorders a block and publishes the draft as version 2 (AC2, AC4)", async (
   await expect(page.getByText("Live version 2")).toBeVisible();
   await expect(page.getByText("Version 1", { exact: true })).toBeVisible();
 
-  // FLOW-845: Preview (the page is too narrow for the preview beside the builder).
+  // Preview (the page is too narrow for the preview beside the builder).
   await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
   await expect(page.getByRole("button", { name: "Back to builder" })).toBeVisible();
   await expect(page.locator("svg.document-preview-page").first()).toBeVisible();
@@ -41,10 +41,10 @@ test("previews the default invoice with its number and deposit", async ({ page }
   const preview = page.locator("svg.document-preview-page").first();
   await expect(preview).toBeVisible();
   await expect(preview).toContainText("INV-1205");
-  // FLOW-704: the statement's totals.
+  // The statement's totals.
   await expect(preview).toContainText("Balance due");
   await page.getByRole("button", { name: "Back to builder" }).click();
-  // Editor open (FLOW-525: a click selects, so the page acts before it opens).
+  // Editor open (a click selects, so the page acts before it opens).
   // The builder's card remounts in edit mode; the picked template stays.
   await startEditing(page);
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue(/Base default invoice/);
@@ -67,10 +67,10 @@ const expectNoteClear = async (settings: Locator) => {
   expect(below - (text!.y + text!.height)).toBeGreaterThanOrEqual(4);
 };
 
-// FLOW-683: a BEO's page header prints on page 1 only, so a BEO template's
+// A BEO's page header prints on page 1 only, so a BEO template's
 // Locked text says so instead of offering the every-page header; a proposal
 // template keeps the checkbox.
-test("BEO templates say the header prints on the first page only; proposals keep the checkbox (FLOW-683)", async ({ page, isMobile }) => {
+test("BEO templates say the header prints on the first page only; proposals keep the checkbox", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
@@ -98,15 +98,15 @@ test("BEO templates say the header prints on the first page only; proposals keep
   await expect(settings.getByText("Print at the top of every page (page header)")).toHaveCount(0);
 });
 
-// FLOW-835: a proposal template's Style chooses the menu layout; the control
+// A proposal template's Style chooses the menu layout; the control
 // stays clear of its neighbours at 1280×800 with the page editor open.
-test("a proposal template's Style offers the Menu layout, uncrowded with the editor open (FLOW-835)", async ({ page, isMobile }) => {
+test("a proposal template's Style offers the Menu layout, uncrowded with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
   const list = page.locator("section.template-list");
   await list.getByRole("button", { name: /Base default proposal/ }).click();
-  // FLOW-845: Style is a tab of the builder.
+  // Style is a tab of the builder.
   await page.getByRole("tab", { name: "Style" }).click();
   const style = page.locator(".template-style");
   const layout = style.getByRole("combobox", { name: "Menu layout" });
@@ -144,11 +144,11 @@ const png = async (page: Page) => Buffer.from(await page.evaluate(() => {
   return canvas.toDataURL("image/png").split(",")[1];
 }), "base64");
 
-// FLOW-836: the base proposal template is in the house layout. The sample
+// The base proposal template is in the house layout. The sample
 // preview opens on a cover page (logo banner, title, details, schedule and
 // nothing else) and the Contract ends with the client's and the company's
 // signature lines; the Contract's settings stay uncrowded with the editor open.
-test("the base proposal previews a cover page and ends with signature lines (FLOW-836 AC1, AC4)", async ({ page, isMobile }) => {
+test("the base proposal previews a cover page and ends with signature lines", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await mockAttachmentsApi(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -169,14 +169,14 @@ test("the base proposal previews a cover page and ends with signature lines (FLO
   await page.locator(".template-builder-bar").getByRole("button", { name: "Preview", exact: true }).click();
   const pages = page.locator("svg.document-preview-page");
   await expect(pages).toHaveCount(6);
-  // AC1: the logo banner, the title, the details and the schedule, and nothing else.
+  // The logo banner, the title, the details and the schedule, and nothing else.
   const cover = pages.first();
   await expect(cover.locator("image")).toHaveCount(1);
   const coverText = (await cover.locator("text").allTextContents()).join("\n");
   for (const line of ["Sample Winter Gala", "Robin Example", "SCHEDULE", "Dessert and dancing"]) expect(coverText).toContain(line);
   for (const heading of ["ABOUT OUR COMPANY", "THE TEAM", "CATERING QUOTE"]) expect(coverText).not.toContain(heading);
   await expect(pages.nth(1)).toContainText("ABOUT OUR COMPANY");
-  // AC4: the last page ends with the two signature lines, each with a date line.
+  // The last page ends with the two signature lines, each with a date line.
   const lastText = await pages.last().locator("text").allTextContents();
   const signatures = lastText.filter((line) => /^(Client|Company) signature _+ +Date _+$/.test(line));
   expect(signatures.map((line) => line.split(" ")[0])).toEqual(["Client", "Company"]);
@@ -202,18 +202,18 @@ test("the base proposal previews a cover page and ends with signature lines (FLO
   expect(below.top - box.bottom).toBeGreaterThanOrEqual(4);
 });
 
-// FLOW-845: the list beside the builder, Blocks and Style tabs, the live
+// The list beside the builder, Blocks and Style tabs, the live
 // preview beside the builder on a wide page, plain block names.
 type Box = { x: number; y: number; width: number; height: number };
 const boxOf = async (locator: Locator): Promise<Box> => (await locator.boundingBox())!;
 const middle = (box: Box) => box.y + box.height / 2;
 
-test("the page opens on the default proposal template with the list beside its builder, the Blocks list in view (FLOW-845 AC1, AC2)", async ({ page, isMobile }) => {
+test("the page opens on the default proposal template with the list beside its builder, the Blocks list in view", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
   const list = page.locator("section.template-list");
-  // AC1: the first template listed, the default proposal, is selected and open.
+  // The first template listed, the default proposal, is selected and open.
   const first = list.locator(".template-list-item").first();
   await expect(first).toHaveAccessibleName(/^Base default proposal/);
   await expect(first).toHaveAttribute("aria-current", "true");
@@ -235,7 +235,7 @@ test("the page opens on the default proposal template with the list beside its b
   expect(add.y + add.height).toBeLessThanOrEqual(row.y);
   await expectNoCrowding(list);
   await expectNoCrowding(page.locator(".template-builder-head"));
-  // AC2: the Blocks list is on the first screen, the Style tab beside Blocks.
+  // The Blocks list is on the first screen, the Style tab beside Blocks.
   await expect(page.getByRole("region", { name: "Blocks" }).getByRole("listitem").first()).toBeInViewport();
   await expect(page.getByRole("tab", { name: "Blocks" })).toHaveAttribute("aria-selected", "true");
   // Save draft, Publish and Make default in one row beside the name.
@@ -268,7 +268,7 @@ test("below 1280 wide the list is one dropdown above the builder", async ({ page
   await expect(page.getByRole("region", { name: "Blocks" }).getByRole("listitem").first()).toBeInViewport();
 });
 
-test("at 1440 the preview is beside the builder and follows a Style change (FLOW-845 AC3)", async ({ page, isMobile }) => {
+test("at 1440 the preview is beside the builder and follows a Style change", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/settings?view=templates");
@@ -293,7 +293,7 @@ test("at 1440 the preview is beside the builder and follows a Style change (FLOW
   await expect(panel.locator("svg.document-preview-page").first()).toBeVisible();
 });
 
-test("at 1280 Preview opens over the builder and Back to builder keeps unsaved changes (FLOW-845 AC4)", async ({ page, isMobile }) => {
+test("at 1280 Preview opens over the builder and Back to builder keeps unsaved changes", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
@@ -312,15 +312,15 @@ test("at 1280 Preview opens over the builder and Back to builder keeps unsaved c
   await expect(page.getByRole("button", { name: "Save draft" })).toBeEnabled();
 });
 
-test("a BEO template's priced blocks are Sections from the event named for their part; a proposal's stay Priced sections (FLOW-845 AC5, AC6)", async ({ page, isMobile }) => {
+test("a BEO template's priced blocks are Sections from the event named for their part; a proposal's stay Priced sections", async ({ page, isMobile }) => {
   test.skip(isMobile, "Settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=templates");
   const list = page.locator("section.template-list");
   const builder = page.locator(".template-builder");
-  // AC6: the proposal's Catering quote is a Priced section.
+  // The proposal's Catering quote is a Priced section.
   await expect(page.getByRole("listitem", { name: /^Catering quote, Priced section, block/ })).toBeVisible();
-  // AC5: in the BEO template, none is.
+  // In the BEO template, none is.
   await list.getByRole("button", { name: /Base default BEO/ }).click();
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default BEO");
   for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])

@@ -1,6 +1,6 @@
 import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime, utcToBusinessTime } from "../../shared/time";
 
-// List export (FLOW-48). Files are built in the browser from the rows on screen
+// List export. Files are built in the browser from the rows on screen
 // (ADR-09): the list's current filter and sort, and only fields the API returned.
 export type CsvValue = string | number | boolean | null | undefined;
 
@@ -17,7 +17,7 @@ export function csvCell(value: CsvValue): string {
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
-// FLOW-433: a cell holding a stored date ("2026-12-11"), a wall-clock date and
+// A cell holding a stored date ("2026-12-11"), a wall-clock date and
 // time ("2026-12-11T19:00") or an instant exports as the screens show it:
 // "Dec 11, 2026" or "Dec 11, 2026, 7:00 PM". Other values are unchanged.
 export function csvDate(value: CsvValue): CsvValue {

@@ -1,9 +1,9 @@
-/* Task detail (FLOW-58) and lists (FLOW-59–62). Shared tokens and components stay in
+/* Task detail and lists. Shared tokens and components stay in
    src/styles/globals.css. */
 .task-description {
   white-space: pre-wrap;
 }
-/* FLOW-609: the Task page's Details card. */
+/* The Task page's Details card. */
 .task-detail-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -65,7 +65,7 @@ button.back-link {
   font-weight: 500;
 }
 
-/* Task lists, dashboard and templates (FLOW-59/60/61/62). */
+/* Task lists, dashboard and templates. */
 .task-lines {
   list-style: none;
   margin: 0;
@@ -85,7 +85,7 @@ button.back-link {
   flex-direction: column;
   min-width: 0;
 }
-/* All tasks edits each field in place (FLOW-275). */
+/* All tasks edits each field in place. */
 .task-line-fields {
   display: flex;
   flex-wrap: wrap;
@@ -152,8 +152,8 @@ button.back-link {
   color: var(--muted);
 }
 
-/* The task tables (FLOW-345): pastel rows for overdue, due today and done (the
-   title struck through). Pick up and Drop are ordinary buttons (FLOW-597). */
+/* The task tables: pastel rows for overdue, due today and done (the
+   title struck through). Pick up and Drop are ordinary buttons. */
 .table-card tr.task-row--overdue > td { background: var(--task-overdue-bg); }
 .table-card tr.task-row--today > td { background: var(--task-today-bg); }
 .table-card tr.task-row--done > td { background: var(--task-done-bg); }
@@ -162,13 +162,13 @@ button.back-link {
 .task-history { margin: 0; padding-left: 18px; }
 .task-deleted { display: flex; flex-direction: column; gap: 8px; }
 
-/* FLOW-365: the Manager filter beside New task, and Approve / Send back. */
+/* The Manager filter beside New task, and Approve / Send back. */
 .task-manager-filter { display: inline-flex; align-items: center; gap: 8px; }
 .task-approval-actions { display: inline-flex; gap: 6px; }
 
-/* FLOW-714: a task card on a phone. No row colour: an overdue task says
+/* A task card on a phone. No row colour: an overdue task says
    "Overdue" in the warning colour on its meta line. */
 .task-card-due--overdue { color: var(--warning); font-weight: 600; }
 .table-phone-card .task-line-actions { flex: 0 0 auto; }
-/* FLOW-750: a task row's menu (Drop, Delete), a small quiet trigger. */
+/* A task row's menu (Drop, Delete), a small quiet trigger. */
 .task-line-actions .task-row-menu.fb-select { min-height: 32px; padding: 4px 10px; gap: 4px; }

@@ -1,4 +1,4 @@
-// FLOW-538 Q1: the editor's Page menu opens a record page (an event, a
+// The editor's Page menu opens a record page (an event, a
 // client…) on the record this person viewed last on this device, else the
 // newest one. Kept per browser; storage can be unavailable (private mode).
 

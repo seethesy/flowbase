@@ -10,8 +10,8 @@ import { baseInvoiceContent } from "../../../shared/document-template";
 import { editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-246 (sidebar headings, tabs, collapse edge) and FLOW-247 (breadcrumb,
-// header cleanup, profile menu). seedUsers: each role full-time then part-time.
+// Sidebar headings, tabs and collapse edge, and the breadcrumb, header and
+// profile menu. seedUsers: each role full-time then part-time.
 const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
@@ -37,33 +37,33 @@ test("a heading opens its first tab", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staffing", exact: true }).click();
   await expect(page).toHaveURL(/#\/staffing\/schedule$/);
-  // FLOW-355: Schedule holds the pinned Notes card until the schedule lands.
+  // Schedule holds the pinned Notes card until the schedule lands.
   await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
   await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   await expect(tabs(page, "Staffing")).toHaveText(["Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
-  // Marketing › Content is the photo gallery (FLOW-271; Photos until FLOW-779).
+  // Marketing › Content is the photo gallery.
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
-  // Documents is a live library since FLOW-263, no longer a placeholder.
+  // Documents is a live library, not a placeholder.
   await page.goto("/#/documents");
   await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
 });
 
 databaseTest("a salesperson sees Leads and Sales but not operational reports", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: salesperson.id });
-  // FLOW-328: the leads table is Leads › Overview; FLOW-329: Sales › Pricing.
+  // The leads table is Leads › Overview; Sales › Pricing.
   await page.goto("/#/leads");
   await expect(tabs(page, "Leads")).toHaveText(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Leads\s*\/\s*Overview/);
   await page.goto("/#/sales/overview");
-  // FLOW-340: Past Events, Network and Analytics.
+  // Past Events, Network and Analytics.
   await expect(tabs(page, "Sales")).toHaveText(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
   expect(await headings(page, isMobile)).toEqual(allHeadings);
 });
 
 databaseTest("part-time staff only see the tabs they can open", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: partTimeStaff.id });
-  // Venues are under Sales › Network (FLOW-340); they can't read clients.
+  // Venues are under Sales › Network; they can't read clients.
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("heading", { name: "Venues", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Clients" })).toHaveCount(0);
@@ -98,7 +98,7 @@ test("the right edge collapses and expands the sidebar, and it is remembered", a
 });
 
 test("breadcrumb segments link back up the path", async ({ page, isMobile }) => {
-  // FLOW-365: Approvals left the Dashboard tabs; Tasks is under Dashboard.
+  // Approvals left the Dashboard tabs; Tasks is under Dashboard.
   await page.goto("/#/tasks");
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   // Phones hide the Workspace segment to save room.
@@ -126,7 +126,7 @@ test("the profile menu closes on an outside click, Escape and navigation", async
   await expect(item).toHaveCount(0);
 });
 
-// FLOW-855: the breadcrumb says where a page lives, the same however it was
+// The breadcrumb says where a page lives, the same however it was
 // reached; the back link names the page someone came from. Desktop only:
 // phones show a back arrow and the page's name instead.
 const crumbsOf = (page: Page) => page.getByRole("navigation", { name: "Breadcrumb" });
@@ -140,7 +140,7 @@ async function seedProposal() {
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: longTitle, stage: "negotiation" }));
 }
 
-test("FLOW-855 AC1: Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
+test("Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();
@@ -165,7 +165,7 @@ test("FLOW-855 AC1: Settings › Templates reads Workspace / Settings / Template
   await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Settings"]);
 });
 
-test("FLOW-855 AC2: a task's crumb is its title and an invoice's its number, on a direct visit and after a reload", async ({ page, isMobile }) => {
+test("a task's crumb is its title and an invoice's its number, on a direct visit and after a reload", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
@@ -187,7 +187,7 @@ test("FLOW-855 AC2: a task's crumb is its title and an invoice's its number, on 
   await expect(current).toHaveText("INV-8551");
 });
 
-test("FLOW-855 AC3: a record page's breadcrumb is the same from its list and from a link on another record", async ({ page, isMobile }) => {
+test("a record page's breadcrumb is the same from its list and from a link on another record", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -219,7 +219,7 @@ test("FLOW-855 AC3: a record page's breadcrumb is the same from its list and fro
   expect(await crumbText(crumbs)).toBe(direct);
 });
 
-test("FLOW-855 AC4: after opening an event from a lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
+test("after opening an event from a lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const ada = lead({ name: "Synthetic Ada Park", source: "Bark", sourceLeadId: "bark-855" });
@@ -239,7 +239,7 @@ test("FLOW-855 AC4: after opening an event from a lead's page, the event's back 
   await expect(page).toHaveURL(new RegExp(`#/events/${ada.id}/operations$`));
 });
 
-test("FLOW-855 AC6: at 1280×800 the proposal editor's breadcrumb fits on one line, clear of the search box", async ({ page, isMobile }) => {
+test("at 1280×800 the proposal editor's breadcrumb fits on one line, clear of the search box", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones show a back arrow and the page's name.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedProposal();

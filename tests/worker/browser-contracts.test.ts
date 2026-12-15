@@ -46,21 +46,21 @@ it("maps production responses to their shared contracts", () => {
     .toEqual(readinessCheckSchema.array());
 });
 
-it("maps the Google Calendar responses to their shared contracts (FLOW-268)", () => {
+it("maps the Google Calendar responses to their shared contracts", () => {
   expect(responseSchema("/api/google-calendar", "GET", 200)).toBe(googleCalendarStatusSchema);
   expect(responseSchema("/api/google-calendar", "DELETE", 200)).toBe(googleCalendarStatusSchema);
   expect(responseSchema("/api/google-calendar/connect", "POST", 200)).toBe(googleConnectSchema);
   expect(responseSchema("/api/google-calendar/events", "GET", 200)).toBe(googleEventsSchema);
 });
 
-it("maps the shared Marketing notes to their contract (FLOW-341)", () => {
+it("maps the shared Marketing notes to their contract", () => {
   expect(responseSchema("/api/area-notes/marketing.socials", "GET", 200)).toBe(areaNoteSchema);
   expect(responseSchema("/api/area-notes/marketing.socials", "PUT", 200)).toBe(areaNoteSchema);
-  // FLOW-853: every tab note with text, for Marketing › Notes.
+  // Every tab note with text, for Marketing › Notes.
   expect(responseSchema("/api/area-notes", "GET", 200)).toBe(areaNoteListSchema);
 });
 
-it("maps the help guides to their contracts (FLOW-800)", () => {
+it("maps the help guides to their contracts", () => {
   const id = "00000000-0000-4000-8000-000000000800";
   expect(responseSchema("/api/help-guides", "GET", 200)).toEqual(guideSummarySchema.array());
   expect(responseSchema("/api/help-guides/reorder", "POST", 200)).toEqual(guideSummarySchema.array());
@@ -69,7 +69,7 @@ it("maps the help guides to their contracts (FLOW-800)", () => {
   expect(responseSchema(`/api/help-guides/${id}`, "PUT", 200)).toBe(guideSchema);
 });
 
-it("maps Marketing's social links and Canva designs to their contracts (FLOW-780/781)", () => {
+it("maps Marketing's social links and Canva designs to their contracts", () => {
   const id = "d0000000-0000-4000-8000-000000000001";
   expect(responseSchema("/api/marketing/socials", "GET", 200)).toBe(socialLinksSchema);
   expect(responseSchema("/api/marketing/socials", "PUT", 200)).toBe(socialLinksSchema);
@@ -79,7 +79,7 @@ it("maps Marketing's social links and Canva designs to their contracts (FLOW-780
   expect(responseSchema(`/api/marketing/designs/${id}/archive`, "POST", 200).parse({ id })).toEqual({ id });
 });
 
-it("maps the influencers, event tags and social leads to their contracts (FLOW-782/783/784/809)", () => {
+it("maps the influencers, event tags and social leads to their contracts", () => {
   const id = "f0000000-0000-4000-8000-000000000001";
   expect(responseSchema("/api/influencers", "GET", 200)).toBe(influencerListSchema);
   expect(responseSchema("/api/influencers", "POST", 201)).toBe(influencerSchema);
@@ -96,12 +96,12 @@ it("maps the influencers, event tags and social leads to their contracts (FLOW-7
   expect(responseSchema("/api/marketing/social-leads", "GET", 200)).toBe(socialLeadListSchema);
 });
 
-it("maps Marketing › Overview's cards to their contracts (FLOW-851)", () => {
+it("maps Marketing › Overview's cards to their contracts", () => {
   expect(responseSchema("/api/influencers/unposted", "GET", 200)).toBe(unpostedTagsSchema);
   expect(responseSchema("/api/content/review", "GET", 200)).toBe(contentReviewSchema);
 });
 
-it("maps the skills responses to their shared contracts (FLOW-805/806)", () => {
+it("maps the skills responses to their shared contracts", () => {
   const someId = "e0000000-0000-4000-8000-000000000001";
   expect(responseSchema("/api/skills", "GET", 200)).toBe(skillCatalogSchema);
   expect(responseSchema("/api/skills", "POST", 201)).toBe(skillSchema);
@@ -116,7 +116,7 @@ it("maps the skills responses to their shared contracts (FLOW-805/806)", () => {
   expect(responseSchema(`/api/staff/${someId}/skills`, "PUT", 200)).toEqual(staffSkillSchema.array());
 });
 
-it("maps the email template responses to their shared contracts (FLOW-807)", async () => {
+it("maps the email template responses to their shared contracts", async () => {
   const { emailFillSchema, emailTemplateSchema } = await import("../../shared/email-templates");
   const { communicationSchema } = await import("../../shared/communications");
   const templateId = "e8070000-0000-4000-8000-000000000001";
@@ -125,18 +125,18 @@ it("maps the email template responses to their shared contracts (FLOW-807)", asy
   expect(responseSchema(`/api/email-templates/${templateId}`, "PUT", 200)).toBe(emailTemplateSchema);
   expect(responseSchema(`/api/email-templates/${templateId}/promote`, "POST", 201)).toBe(emailTemplateSchema);
   expect(responseSchema("/api/email-templates/fill", "GET", 200)).toBe(emailFillSchema);
-  // FLOW-809: an event's draft answers the communication, an influencer's the activity entry.
+  // An event's draft answers the communication, an influencer's the activity entry.
   const used = responseSchema(`/api/email-templates/${templateId}/used`, "POST", 201) as z.ZodUnion<[z.ZodTypeAny, z.ZodTypeAny]>;
   expect(used.options).toContain(communicationSchema);
 });
 
-// FLOW-816: My settings › Appearance.
+// My settings › Appearance.
 it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "GET", 200)).toBe(appearanceSchema);
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// FLOW-832: the order list page's Add items answers with the lines to add.
+// The order list page's Add items answers with the lines to add.
 it("maps the order list responses to their shared contracts", async () => {
   const { orderLineSchema, orderListSchema } = await import("../../shared/order-lists");
   const listId = "e8320000-0000-4000-8000-000000000001";

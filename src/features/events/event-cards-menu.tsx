@@ -7,14 +7,14 @@ import { eventsApi } from "../../services/core";
 
 const ALL = "__all__";
 
-// FLOW-483: the "Cards" dropdown (FLOW-694: opened from the page's More menu). Lists the cards this
+// The "Cards" dropdown (opened from the page's More menu). Lists the cards this
 // viewer could see on the page (Event details is always shown and isn't
 // listed), by section; ticking or unticking one saves at once on the event, for
 // everyone who opens it. Only shown to users with events.write (the API refuses
 // others).
-// FLOW-694: the menu sits in the page's More menu; its "Cards · 4 of 4" item
+// The menu sits in the page's More menu; its "Cards · 4 of 4" item
 // opens it (onClose: it closes again with its list).
-// FLOW-848: `unavailable` cards are listed greyed with why: they can't show on
+// `unavailable` cards are listed greyed with why: they can't show on
 // this event now (Canva designs with no design tagged), so they can't be
 // ticked and don't count.
 export function cardCounts(state: EventCardState, visibleIds: readonly string[], unavailable: readonly string[] = []) {
@@ -41,7 +41,7 @@ export function EventCardsMenu({
   onClose?: () => void;
 }) {
   const [error, setError] = useState("");
-  // Why a greyed card can't be ticked (FLOW-848).
+  // Why a greyed card can't be ticked.
   const hints: Record<string, string> = {
     "canva-designs": useCopy("events.event-cards-menu.canva-designs-hint", "Shows when a design is tagged with this event"),
   };

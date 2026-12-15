@@ -2,17 +2,17 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutDocSchema, layoutProblems, MAX_BLOCKS, styleContrastOk, styleSchema } from "../../shared/layout";
 import { cleanStyle, styleClass, styleVars } from "../../src/app/live-edit/layout-style";
 import { blockClass } from "../../src/app/live-edit/page-grid";
-// Light's variables only: styleVars also writes each colour's Dark twin (FLOW-816).
+// Light's variables only: styleVars also writes each colour's Dark twin.
 const lightVars = (vars: object | undefined) => Object.fromEntries(Object.entries(vars ?? {}).filter(([name]) => !name.endsWith("-dark")));
 
-// FLOW-278: more appearance options and hide on phone (size controls moved to
-// the page grid, FLOW-321, and the card grid, FLOW-390). Fit content
-// is dropped on the page grid (FLOW-319 A4).
+// More appearance options and hide on phone (size controls moved to
+// the page grid, and the card grid). Fit content
+// is dropped on the page grid.
 
 // Card boxes no longer have width presets or free arrow-key moves: they sit on
-// the card's own grid (FLOW-390, tests/settings/card-grid.test.ts).
+// the card's own grid (tests/settings/card-grid.test.ts).
 
-describe("fit content and hide on phone (AC2, AC5; FLOW-319 A4)", () => {
+describe("fit content and hide on phone", () => {
   const block = { kind: "builtin" as const, id: "list", x: 0, y: 3, w: 6, h: 10 };
   it("hides a block on phones and no longer lets it fit its content", () => {
     expect(blockClass({ ...block, hidePhone: true })).toBe("layout-hide-phone");
@@ -36,7 +36,7 @@ describe("fit content and hide on phone (AC2, AC5; FLOW-319 A4)", () => {
   });
 });
 
-describe("appearance options (AC3)", () => {
+describe("appearance options", () => {
   it("saves border, corners, padding, title and accent", () => {
     const style = styleSchema.parse({
       border: "#AA0000",
@@ -65,7 +65,7 @@ describe("appearance options (AC3)", () => {
     expect(styleClass({ border: "none" })).toContain("layout-border-none");
   });
 
-  it("still accepts the looks saved from the old preset list (FLOW-547 AC6)", () => {
+  it("still accepts the looks saved from the old preset list", () => {
     const saved = [
       { border: "#d6ddd8", radius: "large", padding: "normal" },
       { border: "none", radius: "large", padding: "normal", shadow: "large" },

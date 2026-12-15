@@ -14,11 +14,11 @@ import { taskInputSchema } from "../../../shared/tasks";
 
 test.use({ openCards: false });
 
-test("FLOW-600: glance fields have a shared saved order and refuse a seventh", async ({ page, browser }) => {
+test("glance fields have a shared saved order and refuse a seventh", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  // FLOW-720: At a glance keeps Staff and Readiness; the header line has the rest.
+  // At a glance keeps Staff and Readiness; the header line has the rest.
   await expect(page.locator(".glance-tile small")).toHaveText(["Staff", "Readiness"]);
   await startEditing(page);
   await select(page, page.locator('[data-block-id="at-a-glance"]').first(), "At a glance");
@@ -44,7 +44,7 @@ test("FLOW-600: glance fields have a shared saved order and refuse a seventh", a
   await context.close();
 });
 
-test("FLOW-601/604/694: the Event layout removes old tools, edits from the page's one Edit, and has no page Print", async ({ page }) => {
+test("the Event layout removes old tools, edits from the page's one Edit, and has no page Print", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -54,7 +54,7 @@ test("FLOW-601/604/694: the Event layout removes old tools, edits from the page'
     await expect(page.locator(`[data-block-id="${removed}"]`)).toHaveCount(0);
   await expect(page.locator('[data-block-id="drinks"]')).toHaveCount(0);
   await expect(page.locator(".record-page-heading").getByRole("button", { name: /Print/ })).toHaveCount(0);
-  // FLOW-694: no card has its own Edit; Guests is in the line under the name.
+  // No card has its own Edit; Guests is in the line under the name.
   await expect(details.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await editEvent(page);
   await expect(eventBasics(page).getByRole("spinbutton", { name: "Guests" })).toBeVisible();
@@ -75,7 +75,7 @@ test("FLOW-601/604/694: the Event layout removes old tools, edits from the page'
   await expectNoCrowding(details);
 });
 
-test("FLOW-603: answers, overdue dates and closed groups are shared with Production", async ({ page }) => {
+test("answers, overdue dates and closed groups are shared with Production", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const today = utcToBusinessTime(new Date()).date;
   const event = { ...fallGala(), date: addLocalDays(today, 2), productionLeadId: signedInUser.id };
@@ -114,7 +114,7 @@ test("FLOW-603: answers, overdue dates and closed groups are shared with Product
 });
 
 
-test("FLOW-602/666/694: the page's Edit searches and saves the salesperson with audit history, and clears it", async ({ page }) => {
+test("the page's Edit searches and saves the salesperson with audit history, and clears it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -124,18 +124,18 @@ test("FLOW-602/666/694: the page's Edit searches and saves the salesperson with 
   });
   await page.goto(`/#/events/${fallGala().id}`);
   const details = page.locator('[data-block-id="event-details"]').first();
-  // FLOW-666: no Change button outside Edit; Edit is the one way. FLOW-694:
-  // the salesperson is in the line under the name.
+  // No Change button outside Edit; Edit is the one way.
+  // The salesperson is in the line under the name.
   await expect(details.getByRole("button", { name: "Change", exact: true })).toHaveCount(0);
   await editEvent(page);
-  // FLOW-794: the Salespeople picker searches as you type.
+  // The Salespeople picker searches as you type.
   await eventBasics(page).getByRole("combobox", { name: "Salespeople" }).fill("jor");
   // Exact: the seeded Admin is "Jordan Ellis (admin)".
   await page.locator(".salespeople-popover").getByRole("option", { name: "Jordan Ellis", exact: true }).click();
   await page.keyboard.press("Escape");
   await saveEvent(page);
   await expect(eventBasics(page).locator(".event-salesperson-name").first()).toContainText("Jordan Ellis");
-  // FLOW-662: the salesperson is a person bubble to their staff page.
+  // The salesperson is a person bubble to their staff page.
   await expect(eventBasics(page).locator('.event-salesperson-name .record-bubble[data-record-kind="person"]').first())
     .toHaveAttribute("href", new RegExp(`/staff/${salesperson.id}$`));
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.events).where(eq(s.events.id, fallGala().id)))[0].assignedSalespersonId)).toBe(salesperson.id);
@@ -144,7 +144,7 @@ test("FLOW-602/666/694: the page's Edit searches and saves the salesperson with 
   await expect(page.locator('[data-block-id="proposal"] .event-salesperson-name')).toContainText("Jordan Ellis");
   const history = await browserDb((db) => db.select().from(s.auditLog).where(eq(s.auditLog.entityId, fallGala().id)));
   expect(history.some((entry) => JSON.stringify(entry.changes).includes(salesperson.id))).toBe(true);
-  // AC4: removing everyone saves "no salesperson".
+  // Removing everyone saves "no salesperson".
   await editEvent(page);
   await eventBasics(page).getByRole("button", { name: "Remove Jordan Ellis" }).click();
   await saveEvent(page);
@@ -155,7 +155,7 @@ test("FLOW-602/666/694: the page's Edit searches and saves the salesperson with 
   await expectNoCrowding(page.locator('[data-block-id="event-details"]').first());
 });
 
-test("FLOW-604: record pages show Print only on the Menu and pull list cards", async ({ page }) => {
+test("record pages show Print only on the Menu and pull list cards", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const taskId = await browserDb((db) => createTask(db, null, taskInputSchema.parse({ title: "Polish chafing dishes" })));

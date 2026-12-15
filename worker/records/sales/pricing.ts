@@ -8,7 +8,7 @@ import { priceListItems } from "../../db/schema";
 import { notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
-// Sales › Pricing (FLOW-329): the Admin's price list. Roles that read proposals
+// Sales › Pricing: the Admin's price list. Roles that read proposals
 // read it; only the Admin (settings.manage) changes it. Each change is audited.
 type PriceRow = typeof priceListItems.$inferSelect;
 type PriceInput = z.output<typeof priceInputSchema>;

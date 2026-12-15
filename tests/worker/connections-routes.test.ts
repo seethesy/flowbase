@@ -7,7 +7,7 @@ import type { RunWithDb } from "../../worker/hono";
 import { connectionSecrets, connectionStatuses, connectionsSchema, type ConnectionActivityInput } from "../../shared/connections";
 import { emailRunCounts, emailRunSummary } from "../../shared/collector";
 
-// Settings › Connections (FLOW-627).
+// Settings › Connections.
 const asDb = (mock: unknown) => mock as RunWithDb;
 const actor = (role: Role): Actor => ({ userId: "8d6f2a4e-5b1c-4e8a-9f3d-2c7b1a0e6d54", role, employmentType: "full_time" });
 const none: ConnectionActivityInput = { webhooks: {}, mailbox: null };
@@ -23,7 +23,7 @@ const secrets = {
 const mailbox = { at: "2026-12-05T14:00:00.000Z", ok: true, result: "Finished", counts: { read: 12, imported: 3, unrecognized: 2 } };
 
 describe("GET /api/admin/connections", () => {
-  it("shows an Admin seven services with no secret values (AC1, AC3)", async () => {
+  it("shows an Admin seven services with no secret values", async () => {
     const withDb = vi.fn().mockResolvedValue({ webhooks: {}, mailbox });
     const app = createApp({ withDb: asDb(withDb), resolveActor: async () => actor("admin") });
     const response = await app.request("/api/admin/connections", {}, { ASSETS: { fetch }, ...secrets });
@@ -36,11 +36,11 @@ describe("GET /api/admin/connections", () => {
       docusign: "problem", square: "connected", eventbrite: "not_set_up", bark: "connected",
       eventective: "connected", zoominfo: "not_set_up", "lead-mailbox": "connected",
     });
-    // The lead mailbox card shows the latest run's time and counts (AC4).
+    // The lead mailbox card shows the latest run's time and counts.
     expect(body.find((connection) => connection.service === "lead-mailbox")?.last).toEqual(mailbox);
   });
 
-  it.each(roleSchema.options.filter((role) => role !== "admin"))("refuses the %s role (AC1)", async (role) => {
+  it.each(roleSchema.options.filter((role) => role !== "admin"))("refuses the %s role", async (role) => {
     const withDb = vi.fn();
     const app = createApp({ withDb: asDb(withDb), resolveActor: async () => actor(role) });
     const response = await app.request("/api/admin/connections", {}, { ASSETS: { fetch }, ...secrets });
@@ -49,7 +49,7 @@ describe("GET /api/admin/connections", () => {
   });
 });
 
-describe("connection statuses (AC2)", () => {
+describe("connection statuses", () => {
   it("reads Not set up without secrets and Connected with all of them", () => {
     const missing = connectionStatuses({}, none);
     expect(missing.every((connection) => connection.status === "not_set_up")).toBe(true);
@@ -74,7 +74,7 @@ describe("connection statuses (AC2)", () => {
   });
 });
 
-describe("lead collector run counts (AC4)", () => {
+describe("lead collector run counts", () => {
   it("reads back the counts the collector writes in its run message", () => {
     expect(emailRunCounts(emailRunSummary({ emails: 12, leads: 3, invalid: 1 }, { bark: 2, eventective: 1 }))).toEqual({ read: 12, imported: 3, unrecognized: 3 });
     expect(emailRunCounts(emailRunSummary({ emails: 4, leads: 0, invalid: 0 }, {}))).toEqual({ read: 4, imported: 0, unrecognized: 0 });

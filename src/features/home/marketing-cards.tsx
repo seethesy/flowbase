@@ -35,7 +35,7 @@ import {
 } from "../../../shared/marketing";
 import "./marketing-cards.css";
 
-// ---- Socials (FLOW-780) -------------------------------------------------------
+// ---- Socials -------------------------------------------------------
 
 const channelIcons: Record<SocialChannelKey, LucideIcon> = {
   instagram: Instagram,
@@ -181,7 +181,7 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
   );
 }
 
-// ---- Canva designs (FLOW-781) -------------------------------------------------
+// ---- Canva designs -------------------------------------------------
 
 // Scales the picked picture to fit PREVIEW_SIZE and re-encodes it, so only a
 // small JPEG (or PNG, when that's smaller) is stored with the design.
@@ -210,7 +210,7 @@ export function useCanvaDesigns(filter: { eventId: string }, enabled = true) {
   return useResource(["marketing", "designs", filter.eventId], () => marketingApi.designs(filter), { enabled });
 }
 
-// Every design (FLOW-853): Marketing › Overview's card and each tab header's
+// Every design: Marketing › Overview's card and each tab header's
 // "Designs (n)" link read the same list.
 export function useAllCanvaDesigns(enabled = true) {
   return useResource(["marketing", "designs", "all"], () => marketingApi.designs({ all: true }), { enabled });
@@ -221,7 +221,7 @@ const refreshDesigns = () => queryClient.invalidateQueries({ queryKey: ["marketi
 // The designs as preview tiles with the title under each; a tile opens its
 // Canva link in a new tab. marketing.write adds, edits and removes them. On an
 // event's page (`eventId`): that event's designs. On Marketing › Overview
-// (FLOW-853), the one place a tab's designs show: every design, with a chip
+//, the one place a tab's designs show: every design, with a chip
 // per tab that has designs (?designs=<tab> chooses one, a tab header's link),
 // each tile labelled with its tab, and Add design starting on the chosen tab.
 export function CanvaDesignsCard({ eventId }: { eventId?: string }) {

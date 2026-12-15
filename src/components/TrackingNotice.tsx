@@ -8,7 +8,7 @@ import { queryClient } from "../app/queryClient";
 import { T } from "../app/copy";
 import "../features/staff/time-tracking.css";
 
-// The idle cutoff is a business setting (FLOW-45).
+// The idle cutoff is a business setting.
 export const trackingNoticeText = (idleMinutes: number) =>
   `Flowbase records how long you actively work on each screen, so the team can see the effort behind each booking and everyone's workload. Only time inside Flowbase counts: time stops when this tab is hidden or after ${idleMinutes} minutes without typing or clicking.`;
 
@@ -25,7 +25,7 @@ const usePhone = () => useSyncExternalStore(
   () => false,
 );
 
-// FLOW-712: one line, with More for the full text and Got it, until the person
+// One line, with More for the full text and Got it, until the person
 // presses Got it, which is saved on their user so it stays gone on every device
 // and browser. It shows nothing until the server says it isn't dismissed. The
 // app shell shows it above the tabs; on a phone the page header shows it below

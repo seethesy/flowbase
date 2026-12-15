@@ -12,7 +12,7 @@ import {
 } from "../../hono";
 import { recordSessions, timeReport } from "../../records/staff/time-tracking";
 
-// Activity time tracking (FLOW-119), mounted at /api/time. Every signed-in user
+// Activity time tracking, mounted at /api/time. Every signed-in user
 // records their own sessions; reports follow timeReportScope in worker/policy.ts.
 export function timeTrackingRoutes(options: {
   withDb?: RunWithDb;
@@ -31,7 +31,7 @@ export function timeTrackingRoutes(options: {
   });
 
   // ?from=&to= (New York dates, inclusive; the last 30 days by default) and, for
-  // Admin and Sales Manager, ?userId= or ?userIds=<id>,<id> (FLOW-444) to narrow
+  // Admin and Sales Manager, ?userId= or ?userIds=<id>,<id> to narrow
   // to those people.
   routes.get("/report", requirePermission("time.read"), async (c) => {
     const today = utcToBusinessTime(new Date()).date;

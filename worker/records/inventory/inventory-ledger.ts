@@ -36,7 +36,7 @@ import { findItem, getItem } from "./inventory-items";
 import { requireStockSection } from "./inventory-sections";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 
-// ---- Stock ledger (FLOW-71) ----
+// ---- Stock ledger ----
 
 export type Movement = {
   color?: string;
@@ -50,7 +50,7 @@ export type Movement = {
 
 // The only way stock changes: appends the movements and updates every section's
 // cached on-hand in the caller's transaction, so the cache always equals the sum of
-// movements. Services never have stock (FLOW-69 AC2), and no section may go below
+// movements. Services never have stock, and no section may go below
 // zero. Returns the new movement ids, in the order of the changes.
 export async function recordMovement(
   tx: DbLike,
@@ -146,7 +146,7 @@ export async function recordMovement(
     )
     .returning({ id: stockMovements.id });
   const ids = rows.map((row) => row.id);
-  // One audit row per movement, in the movement's transaction (FLOW-168 AC2).
+  // One audit row per movement, in the movement's transaction.
   for (const [index, change] of movement.changes.entries())
     await writeAudit(tx, actor, {
       entityType: "stock_movement",
@@ -173,7 +173,7 @@ export async function recordMovement(
   return ids;
 }
 
-// Imported quantities (FLOW-168 AC1). A module importer calls this inside its row's
+// Imported quantities. A module importer calls this inside its row's
 // transaction: the file's quantity becomes the section's on-hand through a count
 // movement for the difference, linked to the import's log entry, never as a set
 // quantity. Re-running an import sets the section back to the file's quantity,
@@ -275,7 +275,7 @@ export async function listMovements(
   });
 }
 
-// FLOW-70 AC2: one transfer, both sections updated.
+// One transfer, both sections updated.
 export async function transferStock(
   db: Db,
   actor: Actor,
@@ -298,7 +298,7 @@ export async function transferStock(
   return getItem(db, actor, itemId);
 }
 
-// Bar stock is counted in steps: beer and wine to 0.5, liquor to 0.25 (FLOW-90).
+// Bar stock is counted in steps: beer and wine to 0.5, liquor to 0.25.
 function requireCountStep(item: ItemRow, quantity: number) {
   const step =
     item.kind === "consumable" && item.subtype === "bar"
@@ -314,7 +314,7 @@ function requireCountStep(item: ItemRow, quantity: number) {
     );
 }
 
-// Records a counted quantity as a count movement for the difference (FLOW-82 AC1:
+// Records a counted quantity as a count movement for the difference (
 // counting 12 where the section holds 15 writes -3). A count that matches still
 // writes a zero movement, so the ledger shows when it was counted.
 export async function recordCount(
@@ -407,7 +407,7 @@ export async function addMovement(
   return getItem(db, actor, itemId);
 }
 
-// FLOW-71 AC3: a correction is a new movement of the difference, linked to the
+// A correction is a new movement of the difference, linked to the
 // original, which stays untouched. Corrections always point at the original, and
 // a transfer is corrected by transferring back.
 export async function correctMovement(

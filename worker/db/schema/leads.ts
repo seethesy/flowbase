@@ -10,7 +10,7 @@ import { events } from "./events";
 import { jobs } from "./platform";
 import { clients } from "./sales";
 
-// Raw payloads pushed by outside systems (FLOW-28). One row per source record;
+// Raw payloads pushed by outside systems. One row per source record;
 // processing happens in the job named by job_id.
 export const ingestReceipts = pgTable(
   "ingest_receipts",
@@ -29,7 +29,7 @@ export const ingestReceipts = pgTable(
     ),
   ],
 ).enableRLS();
-// The retired leads table (FLOW-375). Leads are Events records now: migration
+// The retired leads table. Leads are Events records now: migration
 // 0098 copied every lead onto the events table and made this one read-only (a
 // trigger refuses writes). Kept so old lead ids resolve (events.lead_id) and as
 // the migration's record; nothing reads or writes it.
@@ -70,7 +70,7 @@ export const retiredLeads = pgTable(
     assignedSalespersonId: uuid("assigned_salesperson_id"),
     convertedClientId: uuid("converted_client_id").references(() => clients.id),
     convertedEventId: uuid("converted_event_id").references(() => events.id),
-    // Set when this lead was merged into another (FLOW-110). The merged lead is
+    // Set when this lead was merged into another. The merged lead is
     // archived but kept, with its source record and raw payload.
     mergedIntoLeadId: uuid("merged_into_lead_id").references(
       (): AnyPgColumn => retiredLeads.id,
@@ -91,8 +91,8 @@ export const retiredLeads = pgTable(
     oneOf("leads_status_check", table.status, leadStatuses),
   ],
 ).enableRLS();
-// Lead collector runs (FLOW-102): one row per site per run, posted by the collector.
-// FLOW-107 builds collector health and alerts on these.
+// Lead collector runs: one row per site per run, posted by the collector.
+// Collector health and alerts build on these.
 export const collectorRunStatuses = [
   "ok",
   "needs_login",
@@ -127,7 +127,7 @@ export const collectorSites = pgTable(
     alertState: text("alert_state").notNull().default("ok"),
   },
 ).enableRLS();
-// Possible duplicates (FLOW-110): a lead matched to an earlier lead, or to a client,
+// Possible duplicates: a lead matched to an earlier lead, or to a client,
 // by email or phone, or by name and event date. Open until someone merges the
 // leads or dismisses the match.
 export const leadDuplicateReasons = [
@@ -140,7 +140,7 @@ export const leadDuplicates = pgTable(
   "lead_duplicates",
   {
     ...baseColumns(),
-    // Both are Events records since FLOW-375 (the column names stay).
+    // Both are Events records (the column names stay).
     leadId: uuid("lead_id")
       .notNull()
       .references(() => events.id),
@@ -167,10 +167,10 @@ export const leadDuplicates = pgTable(
     oneOf("lead_duplicates_status_check", table.status, leadDuplicateStatuses),
   ],
 ).enableRLS();
-// Dismissed record warnings (FLOW-436): one row per cause dismissed, for
+// Dismissed record warnings: one row per cause dismissed, for
 // everyone; created_by and created_at are who dismissed it and when. Needs
 // review's causes are "no_date" and "no_contact"; Possible duplicate's are
-// lead_duplicates ids. Q1 B: a Needs review cause that stops being true has its
+// lead_duplicates ids. A Needs review cause that stops being true has its
 // dismissal archived (trigger in migration 0118), so it shows again when it
 // comes back; a new duplicate is a new cause.
 export const leadWarningDismissals = pgTable(

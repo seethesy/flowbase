@@ -18,7 +18,7 @@ import { runDueJobs } from "../../../worker/jobs/queue";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3, mapStore } from "../../worker/fake-s3";
 
-// The BEO core (FLOW-143, 144, 148) through the real API, jobs and database.
+// The BEO core (144, 148) through the real API, jobs and database.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -116,7 +116,7 @@ beforeEach(async () => {
       smsConsentAt: name === "jamie" ? new Date() : null,
     })),
   );
-  // SMS is opt-in per type (FLOW-249); consent still decides who can be texted.
+  // SMS is opt-in per type; consent still decides who can be texted.
   await db.insert(schema.notificationPreferences).values(
     directory.map(([name]) => ({
       userId: people[name],
@@ -219,8 +219,8 @@ const approved = async (event: FlowEvent) => {
   return manager.send<BeoView>("POST", `/api/events/${event.id}/beo/approve`, {}, 200);
 };
 
-describe("FLOW-143: generating the BEO", () => {
-  it("starts as working on, with the ten sections' data and open or TBD items marked (AC1, AC3)", async () => {
+describe("generating the BEO", () => {
+  it("starts as working on, with the ten sections' data and open or TBD items marked", async () => {
     const event = await seed();
     const [dish] = await db.insert(schema.recipes).values({ name: "Short rib", category: "Mains" }).returning();
     await sam.send("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: dish.id, course: "Mains" });
@@ -240,15 +240,15 @@ describe("FLOW-143: generating the BEO", () => {
       "layout",
       "setupCleanup",
       "notes",
-      // FLOW-361: the pull list by storage location.
+      // The pull list by storage location.
       "pullLists",
-      // FLOW-491: the Drinks card's packages and items (null while not in use).
+      // The Drinks card's packages and items (null while not in use).
       "drinks",
     ]);
     expect(beo.content.drinks).toBeNull();
     expect(beo.content.event).toMatchObject({ title: "Fall gala", client: "Juniper & Co.", venue: "The Atrium" });
     expect(beo.content.summary).toMatchObject({ guestCount: 80, dressCode: "Black tie" });
-    // AC3: one server slot is still open; the dish defaults to the guest count.
+    // One server slot is still open; the dish defaults to the guest count.
     expect(beo.content.staff.openSlots).toBe(1);
     expect(beo.content.staff.shifts[0].slots.filter((slot) => slot.open)).toHaveLength(1);
     expect(beo.content.foodSetup.courses[0].lines[0]).toMatchObject({ name: "Short rib", quantity: 80, tbd: false });
@@ -263,7 +263,7 @@ describe("FLOW-143: generating the BEO", () => {
     expect((await casey.call("POST", `/api/events/${event.id}/beo`, {})).status).toBe(403);
   });
 
-  it("carries no price, cost or payment for any reader (AC2)", async () => {
+  it("carries no price, cost or payment for any reader", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     for (const who of [admin, manager, sam, casey, jamie, kit])
@@ -271,7 +271,7 @@ describe("FLOW-143: generating the BEO", () => {
   });
 });
 
-describe("FLOW-144: approval and changes after approval", () => {
+describe("approval and changes after approval", () => {
   it("is approved by the Sales Manager through the approvals queue and emits beo.approved", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
@@ -302,7 +302,7 @@ describe("FLOW-144: approval and changes after approval", () => {
     ).toHaveLength(0);
   });
 
-  it("a dress code change keeps it approved, marks the field and notifies assigned staff (AC1)", async () => {
+  it("a dress code change keeps it approved, marks the field and notifies assigned staff", async () => {
     const event = await seed();
     await approved(event);
     await edit(event, { dressCode: "Cocktail" });
@@ -326,7 +326,7 @@ describe("FLOW-144: approval and changes after approval", () => {
     expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:beo.changed_after_approval"))).toHaveLength(1);
   });
 
-  it("a guest count change sends it back to working on until the next approval (AC2)", async () => {
+  it("a guest count change sends it back to working on until the next approval", async () => {
     const event = await seed();
     await approved(event);
     await edit(event, { guestCount: 120 });
@@ -378,7 +378,7 @@ describe("FLOW-144: approval and changes after approval", () => {
     expect(beo.changes.map((change) => change.fieldKey).sort()).toEqual(["additional_notes", "cleanup_checklist"]);
   });
 
-  it("queues an SMS for opted-in staff when the change is within 48 hours (AC3)", async () => {
+  it("queues an SMS for opted-in staff when the change is within 48 hours", async () => {
     const event = await seed(soon);
     await approved(event);
     await edit(event, { dressCode: "Cocktail" });
@@ -389,7 +389,7 @@ describe("FLOW-144: approval and changes after approval", () => {
     expect(texts[0].body).toContain("BEO changed");
   });
 
-  it("FLOW-227: texts each opted-in recipient once, Admins included, and never twice for one change (AC1)", async () => {
+  it("texts each opted-in recipient once, Admins included, and never twice for one change", async () => {
     await db.update(schema.users).set({ smsConsentAt: new Date() }).where(eq(schema.users.id, people.admin));
     const event = await seed(soon);
     await approved(event);
@@ -401,7 +401,7 @@ describe("FLOW-144: approval and changes after approval", () => {
     expect(await notificationsOf("admin")).toHaveLength(1);
   });
 
-  it("FLOW-227: a person without consent gets no SMS row, only the in-app notice (AC3)", async () => {
+  it("a person without consent gets no SMS row, only the in-app notice", async () => {
     await db.update(schema.users).set({ smsConsentAt: null }).where(eq(schema.users.id, people.jamie));
     const event = await seed(soon);
     await approved(event);
@@ -411,7 +411,7 @@ describe("FLOW-144: approval and changes after approval", () => {
     expect(await notificationsOf("jamie")).toHaveLength(1);
   });
 
-  it("FLOW-227: the monthly cap falls back to email instead of a second SMS (AC3)", async () => {
+  it("the monthly cap falls back to email instead of a second SMS", async () => {
     await db.insert(schema.settings).values({ key: "defaults", value: { monthlySmsCap: 1 } });
     await db.update(schema.users).set({ smsConsentAt: new Date() }).where(eq(schema.users.id, people.admin));
     const event = await seed(soon);
@@ -444,8 +444,8 @@ describe("FLOW-144: approval and changes after approval", () => {
   });
 });
 
-describe("FLOW-148: who sees the BEO and what", () => {
-  it("shows a part-time server names and roles only (AC1)", async () => {
+describe("who sees the BEO and what", () => {
+  it("shows a part-time server names and roles only", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     const beo = await getBeo(jamie, event);
@@ -474,7 +474,7 @@ describe("FLOW-148: who sees the BEO and what", () => {
     }
   });
 
-  it("opens for everyone assigned, kitchen staff included, and is 404 for unassigned staff (AC2)", async () => {
+  it("opens for everyone assigned, kitchen staff included, and is 404 for unassigned staff", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     for (const who of [admin, manager, sam, jamie, casey, kit])
@@ -482,7 +482,7 @@ describe("FLOW-148: who sees the BEO and what", () => {
     expect((await nora.call("GET", `/api/events/${event.id}/beo`)).status).toBe(404);
   });
 
-  it("serves the same content the policy projection gives each role (AC3)", async () => {
+  it("serves the same content the policy projection gives each role", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     const full = await getBeo(admin, event);
@@ -497,9 +497,9 @@ describe("FLOW-148: who sees the BEO and what", () => {
   });
 });
 
-describe("FLOW-145: the run of show", () => {
+describe("the run of show", () => {
   const base = `/beo/run-of-show`;
-  it("follows the guest threshold when automatic and the manual setting otherwise (AC1)", async () => {
+  it("follows the guest threshold when automatic and the manual setting otherwise", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     // 80 guests against the default threshold of 150.
@@ -526,8 +526,8 @@ describe("FLOW-145: the run of show", () => {
   });
 });
 
-describe("FLOW-146: setup areas and the cleanup checklist", () => {
-  it("starts a BEO with the settings template and never changes the template (AC2)", async () => {
+describe("setup areas and the cleanup checklist", () => {
+  it("starts a BEO with the settings template and never changes the template", async () => {
     const event = await seed();
     const beo = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
     expect(beo.content.setupCleanup.cleanup.map((section) => section.section)).toContain("Kitchen");
@@ -547,7 +547,7 @@ describe("FLOW-146: setup areas and the cleanup checklist", () => {
     expect(second.content.setupCleanup.cleanup.find((section) => section.section === "Kitchen")!.items.length).toBeGreaterThan(1);
   });
 
-  it("records who checked an item and when, for anyone who can open the event (AC3)", async () => {
+  it("records who checked an item and when, for anyone who can open the event", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     const set = await sam.send<BeoView>("PUT", `/api/events/${event.id}/beo/cleanup`, {
@@ -578,7 +578,7 @@ describe("FLOW-146: setup areas and the cleanup checklist", () => {
   });
 });
 
-// FLOW-237, also run against Supabase Storage (FLOW-499 AC4).
+// Layout images are copied; also run against Supabase Storage.
 async function copiesLayoutImages() {
   const past = await seed();
   const [{ venueId }] = await db.select({ venueId: schema.events.venueId }).from(schema.events).where(eq(schema.events.id, past.id));
@@ -632,8 +632,8 @@ async function copiesLayoutImages() {
   expect(bucket.has(image.variants[0].key)).toBe(true);
 }
 
-describe("FLOW-147: layouts and annotations", () => {
-  it("stores and returns an annotation scene for a layout area (AC1)", async () => {
+describe("layouts and annotations", () => {
+  it("stores and returns an annotation scene for a layout area", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     const added = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo/areas`, { kind: "layout", name: "Ballroom" });
@@ -647,7 +647,7 @@ describe("FLOW-147: layouts and annotations", () => {
     expect(scene.scene.elements).toHaveLength(1);
   });
 
-  it("copies the venue's areas as layout areas without duplicating names (AC2)", async () => {
+  it("copies the venue's areas as layout areas without duplicating names", async () => {
     const event = await seed();
     await sam.send("POST", `/api/events/${event.id}/beo`, {});
     const first = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo/layout/copy`, { from: "venue" }, 200);
@@ -655,10 +655,10 @@ describe("FLOW-147: layouts and annotations", () => {
     expect(second.content.layout.areas.map((a) => a.name).sort()).toEqual(first.content.layout.areas.map((a) => a.name).sort());
   });
 
-  it("FLOW-237: copies a past event's layout image to new storage keys, so archiving the source can't remove it", copiesLayoutImages);
+  it("copies a past event's layout image to new storage keys, so archiving the source can't remove it", copiesLayoutImages);
 });
 
-describe("FLOW-150: BEOs for offline use", () => {
+describe("BEOs for offline use", () => {
   it("returns the approved BEOs of the person's upcoming assigned events, projected for their role", async () => {
     const event = await seed(soon);
     await approved(event);
@@ -667,7 +667,7 @@ describe("FLOW-150: BEOs for offline use", () => {
     expect(mine.beos).toHaveLength(1);
     expect(mine.beos[0].event.id).toBe(event.id);
     expect(mine.beos[0].beo.status).toBe("approved");
-    // A part-time person's copy carries no contact details (FLOW-148).
+    // A part-time person's copy carries no contact details.
     expect(mine.beos[0].beo.content.event.contactHidden).toBe(true);
     expect(JSON.stringify(mine)).not.toContain("pat@juniper.example");
     expect(JSON.stringify(mine)).not.toContain("2025550100");
@@ -694,7 +694,7 @@ describe("FLOW-150: BEOs for offline use", () => {
   });
 });
 
-describe("FLOW-237: setup photos on the day", () => {
+describe("setup photos on the day", () => {
   const photo = (recordId: string, group: string) => ({
     recordType: "beo_area",
     recordId,
@@ -717,9 +717,9 @@ describe("FLOW-237: setup photos on the day", () => {
   });
 });
 
-describe("FLOW-264: a lead's BEO link", () => {
+describe("a lead's BEO link", () => {
   it("lists the BEO of the lead's event with its version and status, on the lead page and in the Leads table", async () => {
-    // A lead is its event's own record (FLOW-375): the event is the lead.
+    // A lead is its event's own record: the event is the lead.
     const event = await seed();
     const lead = { id: event.id };
     expect(await admin.send("GET", `/api/leads/${lead.id}/beos`)).toEqual([]);
@@ -742,7 +742,7 @@ describe("FLOW-264: a lead's BEO link", () => {
   });
 });
 
-describe("FLOW-265: the BEOs tab", () => {
+describe("the BEOs tab", () => {
   type Row = import("../../../shared/beo-list").BeoListRow;
   const list = (who: ReturnType<typeof signedInAs>, query = "") => who.send<Row[]>("GET", `/api/beos${query}`);
 
@@ -771,7 +771,7 @@ describe("FLOW-265: the BEOs tab", () => {
     const [approvedRow] = await list(admin);
     expect(approvedRow).toMatchObject({ status: "approved", version: 1, pdf: { documentId: event.id, name: "BEO - Fall gala" } });
 
-    // A1: Final is an approved BEO whose event has reached Finished.
+    // Final is an approved BEO whose event has reached Finished.
     await db.update(schema.events).set({ status: "finished" }).where(eq(schema.events.id, event.id));
     expect((await list(admin))[0].status).toBe("final");
   });
@@ -804,10 +804,10 @@ describe("FLOW-265: the BEOs tab", () => {
   });
 });
 
-describe("FLOW-288: deleting BEOs from the BEOs tab", () => {
+describe("deleting BEOs from the BEOs tab", () => {
   const listed = async () => (await sam.send<BeoListRow[]>("GET", "/api/beos?when=all")).map((row) => row.id);
 
-  it("deletes a draft and an awaiting-approval BEO, and Undo brings them back (AC1)", async () => {
+  it("deletes a draft and an awaiting-approval BEO, and Undo brings them back", async () => {
     const draftEvent = await seed();
     // A second event for the same client (a second seed would duplicate it).
     const pendingEvent = await sam.send<FlowEvent>("POST", "/api/events", {
@@ -838,7 +838,7 @@ describe("FLOW-288: deleting BEOs from the BEOs tab", () => {
     expect((await getBeo(sam, pendingEvent)).status).toBe("working_on");
   });
 
-  it("skips approved and Final BEOs with the reason (AC2)", async () => {
+  it("skips approved and Final BEOs with the reason", async () => {
     const event = await seed();
     const beo = await approved(event);
     const result = await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [beo.id] }, 200);
@@ -847,7 +847,7 @@ describe("FLOW-288: deleting BEOs from the BEOs tab", () => {
     expect(await listed()).toEqual([beo.id]);
   });
 
-  it("generates a new BEO after a delete, and the old one can no longer be restored (AC3)", async () => {
+  it("generates a new BEO after a delete, and the old one can no longer be restored", async () => {
     const event = await seed();
     const first = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
     await sam.send<DeleteResult>("POST", "/api/deletions/beo", { ids: [first.id] }, 200);
@@ -871,14 +871,14 @@ describe("FLOW-288: deleting BEOs from the BEOs tab", () => {
   });
 });
 
-// FLOW-336 AC4: the New event, New proposal and New BEO buttons reuse these
+// The New event, New proposal and New BEO buttons reuse these
 // create APIs, which refuse a role without the permission.
-describe("FLOW-336: creating from the list pages needs the permission", () => {
+describe("creating from the list pages needs the permission", () => {
   it("refuses events, lead events, proposals and BEOs for staff", async () => {
     const event = await seed();
     const someLead = "c1500000-0000-4000-8000-0000000003a6";
     expect((await casey.call("POST", "/api/events", { title: "Walk-in", date: later, startTime: "12:00", clientId: event.client!.id })).status).toBe(403);
-    // FLOW-375: a lead has no separate events to add.
+    // A lead has no separate events to add.
     expect((await casey.call("POST", `/api/leads/${someLead}/events`, { title: "Walk-in", date: later, startTime: "12:00" })).status).toBe(404);
     expect((await casey.call("POST", "/api/proposals", { eventId: event.id, title: "Proposal" })).status).toBe(403);
     expect((await casey.call("POST", `/api/events/${event.id}/beo`, {})).status).toBe(403);
@@ -886,10 +886,10 @@ describe("FLOW-336: creating from the list pages needs the permission", () => {
   });
 });
 
-// FLOW-337: Generate BEO from a proposal at Closing or Closed, through the real
-// API: the stage gate, the confirmed mapping first (A1), the mapping applied to
-// the event's records once, the source shown, and an existing BEO updated (A2).
-describe("FLOW-337: generating the BEO from a proposal", () => {
+// Generate BEO from a proposal at Closing or Closed, through the real
+// API: the stage gate, the confirmed mapping first, the mapping applied to
+// the event's records once, the source shown, and an existing BEO updated.
+describe("generating the BEO from a proposal", () => {
   async function proposalFor(event: FlowEvent, stage: "negotiation" | "p_sent" | "closing" | "closed" = "closing", reviewed = true) {
     const [proposal] = await db.insert(schema.proposals)
       .values({ eventId: event.id, clientId: event.client!.id, title: "Gala proposal", stage, assignedSalespersonId: people.sam }).returning();
@@ -917,7 +917,7 @@ describe("FLOW-337: generating the BEO from a proposal", () => {
   const generate = (proposalId: string, status = 200) =>
     sam.send<BeoView>("POST", `/api/proposals/${proposalId}/beo`, {}, status);
 
-  it("refuses before Closing, and for people who can't edit events (AC2)", async () => {
+  it("refuses before Closing, and for people who can't edit events", async () => {
     const event = await seed();
     for (const stage of ["p_sent", "negotiation"] as const) {
       const proposal = await proposalFor(event, stage);
@@ -931,7 +931,7 @@ describe("FLOW-337: generating the BEO from a proposal", () => {
     expect(await db.select().from(schema.beos)).toHaveLength(0);
   });
 
-  it("asks for the reviewed mapping first (A1)", async () => {
+  it("asks for the reviewed mapping first", async () => {
     const event = await seed();
     const proposal = await proposalFor(event, "closing", false);
     const response = await sam.call("POST", `/api/proposals/${proposal.id}/beo`, {});
@@ -940,7 +940,7 @@ describe("FLOW-337: generating the BEO from a proposal", () => {
     expect(await db.select().from(schema.beos)).toHaveLength(0);
   });
 
-  it("creates the BEO from the mapping, shows the source, and adds nothing twice (AC1, AC3, AC4)", async () => {
+  it("creates the BEO from the mapping, shows the source, and adds nothing twice", async () => {
     const event = await seed();
     const proposal = await proposalFor(event, "closed");
     const beo = await generate(proposal.id);
@@ -962,7 +962,7 @@ describe("FLOW-337: generating the BEO from a proposal", () => {
     expect((await getBeo(jamie, event)).source).toBeNull();
   });
 
-  it("updates an approved BEO and logs the changes (A2)", async () => {
+  it("updates an approved BEO and logs the changes", async () => {
     const event = await seed();
     const before = await approved(event);
     const proposal = await proposalFor(event);
@@ -974,10 +974,10 @@ describe("FLOW-337: generating the BEO from a proposal", () => {
   });
 });
 
-// FLOW-338: Import BEO saves the reviewed values to the event's BEO (Q1:
-// BEO-only), creating the BEO, or the event (Q4), when missing; an approved BEO
-// takes the import and logs it (Q2).
-describe("FLOW-338: importing a BEO from a file", () => {
+// Import BEO saves the reviewed values to the event's BEO (
+// BEO-only), creating the BEO, or the event, when missing; an approved BEO
+// takes the import and logs it.
+describe("importing a BEO from a file", () => {
   const values = {
     runOfShow: [
       { time: "17:00", cue: "Guests arrive", owner: "", notes: "Welcome drinks" },
@@ -989,7 +989,7 @@ describe("FLOW-338: importing a BEO from a file", () => {
   };
   type Result = { eventId: string; beoId: string; created: boolean };
 
-  it("creates the event's BEO with the schedule as run of show and the rest as notes (AC2, AC3)", async () => {
+  it("creates the event's BEO with the schedule as run of show and the rest as notes", async () => {
     const event = await seed();
     const result = await sam.send<Result>("POST", "/api/beos/import", { eventId: event.id, ...values });
     expect(result).toMatchObject({ eventId: event.id, created: true });
@@ -998,13 +998,13 @@ describe("FLOW-338: importing a BEO from a file", () => {
     expect(beo.content.runOfShow.rows.map((row) => [row.time, row.cue])).toEqual([["17:00", "Guests arrive"], ["18:30", "Toasts"]]);
     expect(beo.content.setupCleanup.setupDetails).toBe(values.setupDetails);
     expect(beo.content.notes.additionalNotes).toContain("Not recognized\nPost event: team unloads the truck");
-    // Q1: the event's own records stay as they were.
+    // The event's own records stay as they were.
     expect(await db.select().from(schema.eventTimelineEntries).where(eq(schema.eventTimelineEntries.eventId, event.id))).toHaveLength(0);
     const [audit] = await db.select().from(schema.auditLog).where(and(eq(schema.auditLog.entityType, "beo"), eq(schema.auditLog.entityId, result.beoId)));
     expect(audit.changes).toMatchObject({ importedFrom: { after: "synthetic-beo.docx" }, runOfShowRows: { after: 2 } });
   });
 
-  it("imports into an approved BEO and logs the changes (Q2, AC5)", async () => {
+  it("imports into an approved BEO and logs the changes", async () => {
     const event = await seed();
     const before = await approved(event);
     const result = await sam.send<Result>("POST", "/api/beos/import", { eventId: event.id, ...values });
@@ -1014,7 +1014,7 @@ describe("FLOW-338: importing a BEO from a file", () => {
     expect(await db.select().from(schema.beos)).toHaveLength(1);
   });
 
-  it("creates the event from the file when asked (Q4), and refuses people who can't edit events", async () => {
+  it("creates the event from the file when asked, and refuses people who can't edit events", async () => {
     const result = await sam.send<Result>("POST", "/api/beos/import", {
       newEvent: { title: "Sample Harbor Reunion", date: later, startTime: "17:00", guestCount: 64, address: "12 Example Lane" },
       ...values,
@@ -1028,10 +1028,10 @@ describe("FLOW-338: importing a BEO from a file", () => {
   });
 });
 
-// FLOW-511: the bulk file import creates the record a file is for: a BEO's at
+// The bulk file import creates the record a file is for: a BEO's at
 // Preparation, a proposal's new lead at its stage, each with the client read
 // from the file linked when one contact matches its email or phone, else made.
-describe("FLOW-511: creating the record a file is for", () => {
+describe("creating the record a file is for", () => {
   const values = { runOfShow: [], setupDetails: "", additionalNotes: "Menu\nInvented roast", fileName: "synthetic-beo.pdf" };
   type Result = { eventId: string; beoId: string; created: boolean };
   type Lead = { eventId: string; clientId: string | null; linked: boolean };
@@ -1041,7 +1041,7 @@ describe("FLOW-511: creating the record a file is for", () => {
     return row;
   };
 
-  it("creates a BEO's event at Closed with a new client from the file (AC6, FLOW-692)", async () => {
+  it("creates a BEO's event at Closed with a new client from the file", async () => {
     const result = await sam.send<Result>("POST", "/api/beos/import", {
       newEvent: { title: "Sample Cedar Anniversary", date: later, startTime: "15:00", endTime: "21:00", guestCount: 65, address: "88 Example Pier",
         status: "closed", client: { name: "Cedar Sample Family", email: "cedar@example.test" } },
@@ -1054,7 +1054,7 @@ describe("FLOW-511: creating the record a file is for", () => {
     expect(await db.select().from(schema.beos).where(eq(schema.beos.eventId, result.eventId))).toHaveLength(1);
   });
 
-  it("links a new lead to the client whose contact has the file's email (AC5), and needs a title and date (AC4)", async () => {
+  it("links a new lead to the client whose contact has the file's email, and needs a title and date", async () => {
     const existing = await client("Testwell Household", "morgan@example.test");
     const result = await admin.send<Lead>("POST", "/api/imports/leads", {
       title: "Sample Winter Holiday Party", date: later, startTime: "19:00", endTime: "23:00", guestCount: 45,
@@ -1078,14 +1078,14 @@ describe("FLOW-511: creating the record a file is for", () => {
     expect(event).toMatchObject({ startTime: "12:00", timeNote: "Start time not in the imported file", status: "p_creation" });
     const [made] = await db.select().from(schema.clients).where(eq(schema.clients.id, result.clientId!));
     expect(made.name).toBe("Riley Example");
-    // Created at P Creation, it starts with its proposal (FLOW-398), which the import then adds the file to.
+    // Created at P Creation, it starts with its proposal, which the import then adds the file to.
     expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, result.eventId))).toHaveLength(1);
   });
 });
 
-// FLOW-499 AC4: FILES is the Supabase Storage backend (FLOW-505); the
+// FILES is the Supabase Storage backend; the
 // approved BEO's PDF and a copied layout's images go through it unchanged.
-describe("FLOW-499: on Supabase Storage", () => {
+describe("on Supabase Storage", () => {
   const original = { ...env.FILES };
   beforeAll(() => {
     const s3 = fakeS3(mapStore(bucket), { bucket: "files", basePath: "/storage/v1/s3" });

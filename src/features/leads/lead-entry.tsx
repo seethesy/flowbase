@@ -11,10 +11,10 @@ import { SalespeoplePicker } from "../events/event-salesperson";
 
 const wholeNumber = /^\d+$/;
 
-// Manual lead entry (FLOW-101): a quick form for referrals, phone calls and
-// walk-ins, laid out to work on a phone. Duplicate checks run when it is saved
-// (FLOW-110); possible duplicates then show in the Duplicates tab.
-// FLOW-783: a social source (Instagram, Facebook, TikTok, LinkedIn) asks for
+// Manual lead entry: a quick form for referrals, phone calls and
+// walk-ins, laid out to work on a phone. Duplicate checks run when it is saved;
+// possible duplicates then show in the Duplicates tab.
+// A social source (Instagram, Facebook, TikTok, LinkedIn) asks for
 // the person's handle too; `initialSource` presets the source ("New social
 // lead" on Marketing › Influencers).
 export function NewLeadForm({
@@ -44,7 +44,7 @@ export function NewLeadForm({
   const [eventType, setEventType] = useState("");
   const [budget, setBudget] = useState("");
   const [message, setMessage] = useState("");
-  // FLOW-794: the salespeople, for whoever sees every lead (a salesperson's
+  // The salespeople, for whoever sees every lead (a salesperson's
   // own lead is theirs).
   const [salespeopleIds, setSalespeopleIds] = useState<string[]>([]);
   const { actor } = usePermissions();
@@ -69,7 +69,7 @@ export function NewLeadForm({
           guestCount: guests.trim() ? Number(guests) : null,
           location,
           eventType,
-          // FLOW-435: any text, as the client put it.
+          // Any text, as the client put it.
           budget,
           message,
           socialHandle: social ? socialHandle : "",

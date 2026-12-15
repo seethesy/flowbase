@@ -6,7 +6,7 @@ import { seedInventory, seedRecords } from "../database";
 import { scrollToHolds } from "./holds";
 import type { InventoryItem } from "../../../shared/inventory";
 
-// Decor kits on the event hub (FLOW-212): holding a kit holds its parts, a short
+// Decor kits on the event hub: holding a kit holds its parts, a short
 // part is named in the conflict, and the kit's candles become a consumable need.
 const rental = (
   name: string,
@@ -38,7 +38,7 @@ test("holds a decor kit and names the short part in its conflict", async ({ page
   ]);
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedInventory({ items: [hurricane, candle, kit] });
-  // FLOW-601: Equipment holds are on the event's Operations page.
+  // Equipment holds are on the event's Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   // The planning sections load when they scroll into view.
   await scrollToHolds(page);

@@ -1,5 +1,5 @@
-// Influencers (FLOW-782), their channels, the events they are tagged on and
-// their posts (FLOW-784), and what was done with them (FLOW-809).
+// Influencers, their channels, the events they are tagged on and
+// their posts, and what was done with them.
 import { sql } from "drizzle-orm";
 import { boolean, date, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { influencerPlatforms, type InfluencerRole } from "../../../shared/influencers";
@@ -52,7 +52,7 @@ export const influencerChannels = pgTable(
   ],
 ).enableRLS();
 
-// An influencer tagged on an event (FLOW-784): their own link, apart from the
+// An influencer tagged on an event: their own link, apart from the
 // client or lead. Internal events can be tagged too. One live link per pair.
 export const eventInfluencers = pgTable(
   "event_influencers",
@@ -90,7 +90,7 @@ export const influencerPosts = pgTable(
   ],
 ).enableRLS();
 
-// What was done with an influencer (FLOW-809): an email drafted from a
+// What was done with an influencer: an email drafted from a
 // template, an event tag. Shown newest first on their page.
 export const influencerActivityKinds = ["email", "event", "note"] as const;
 export const influencerActivity = pgTable(

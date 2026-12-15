@@ -9,9 +9,9 @@ import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";
 
-// FLOW-402 as the seeded Admin: a proposal version with only a .docx downloads
+// As the seeded Admin: a proposal version with only a .docx downloads
 // as Word (the stored file) and as a PDF made in the browser, under the event's
-// name, and nothing but the stored file is requested (AC1, AC3, AC4). E2E has no
+// name, and nothing but the stored file is requested. E2E has no
 // file storage, so the signed storage link is answered here.
 
 const gala = { proposal: "f0000000-0000-4000-8000-000000000402", v1: "a0000000-0000-4000-8000-000000004021" };
@@ -66,7 +66,7 @@ test("downloads a .docx-only proposal version as Word and as a browser-made PDF"
   const made = await PDFDocument.load(bytes);
   expect(made.getPageCount()).toBeGreaterThanOrEqual(1);
   expect(made.getPage(0).getSize()).toEqual({ width: 612, height: 792 });
-  // AC4: no conversion service; only the stored file was fetched.
+  // No conversion service; only the stored file was fetched.
   expect(outside).toEqual([]);
 
   // Each version has the menu too.

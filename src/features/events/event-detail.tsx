@@ -68,13 +68,13 @@ import { Calendar, Clock, MapPin, Pencil, Users } from "lucide-react";
 import { eventAlbumId } from "../../../shared/content";
 import { actorFor } from "../../../shared/access";
 
-// The client and point of contact in the event page's Edit mode (FLOW-335),
-// as the New event form picks them (FLOW-693): the Client box searches clients
+// The client and point of contact in the event page's Edit mode,
+// as the New event form picks them: the Client box searches clients
 // and their contacts on the server as you type, the chosen client stays
 // selectable, and the Point of contact lists that client's contacts.
-// FLOW-694: the event page shows each in its own box (`only`); the proposal
+// The event page shows each in its own box (`only`); the proposal
 // page shows both together.
-// FLOW-795: with `internal`, "Internal (no client)" is the first choice: it
+// With `internal`, "Internal (no client)" is the first choice: it
 // turns Internal on (`onChange(true)`); while on, the box reads "Internal" and
 // a real client turns it off first (`onChange(false)`, which may ask and
 // answer false to keep it).
@@ -101,7 +101,7 @@ export function EventClientInput({
   );
   const listed = clients.data?.find((client) => client.id === clientId);
   const fetched = useResource(["clients", clientId], () => clientsApi.get(clientId), { enabled: Boolean(clientId && !listed) });
-  // A client picked from a search, or made with + New client (FLOW-370),
+  // A client picked from a search, or made with + New client,
   // before the list or the fetch has it.
   const [picked, setPicked] = useState<Client | null>(null);
   const chosen = listed ?? (fetched.data?.id === clientId ? fetched.data : picked?.id === clientId ? picked : undefined);
@@ -148,8 +148,8 @@ export function EventClientInput({
   );
 }
 
-// The event hub (FLOW-57): one page per event with a section for each part of it.
-// Hub sections as page blocks (FLOW-253), named for the edit chrome.
+// The event hub: one page per event with a section for each part of it.
+// Hub sections as page blocks, named for the edit chrome.
 const hubSectionNames: Record<HubSection, string> = {
   details: "Details",
   client: "Client",
@@ -170,8 +170,8 @@ const hubSectionNames: Record<HubSection, string> = {
   history: "History",
 };
 
-// FLOW-350: the hub sections whose cards start open. Details is three blocks
-// (FLOW-429, detailBlocks below), each with its own default.
+// The hub sections whose cards start open. Details is three blocks
+// (detailBlocks below), each with its own default.
 const openByDefault: ReadonlySet<HubSection> = new Set(["client", "proposal", "payments"]);
 
 // The API decides which sections the user may see; a section whose module doesn't
@@ -182,38 +182,38 @@ export function EventDetail() {
     ["event-hub", id],
     () => eventsApi.hub(id),
   );
-  // FLOW-483: the cards this event shows or hides, and the ones this viewer
+  // The cards this event shows or hides, and the ones this viewer
   // could see on the page (for the Cards menu).
   const cards = useResource(["event-cards", id], () => eventsApi.cards(id));
-  // FLOW-492: a non-Admin is sent only the pull lists they pull, so only those
+  // A non-Admin is sent only the pull lists they pull, so only those
   // cards are on the page (and in the Cards menu). Shared with each card's load.
   const pulls = useResource(["event-pull-list", id], () => preparationApi.pullList(id), {
     enabled: Boolean(hub.data?.sections.includes("pull_list")),
   });
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
-  // FLOW-694: the Cards menu, opened from More.
+  // The Cards menu, opened from More.
   const [cardsOpen, setCardsOpen] = useState(false);
-  // More › Email's draft card (FLOW-807).
+  // More › Email's draft card.
   const [emailing, setEmailing] = useState(false);
   const navigate = useNavigate();
-  // Edit mode (FLOW-335, FLOW-694): one Edit for the page turns the name, the
+  // Edit mode: one Edit for the page turns the name, the
   // line under it, Event details and Notes into one form, saved together.
   // Null when not editing.
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [draftVersion, setDraftVersion] = useState<string>();
   const [areas, setAreas] = useState<string | undefined>(undefined);
-  // FLOW-666: Production Lead and Assistants are edited in Event details and
+  // Production Lead and Assistants are edited in Event details and
   // saved through the production-leads route (its own permission and checks).
   const [leads, setLeads] = useState<{ productionLeadId: string | null; assistantLeadIds: string[] } | null>(null);
   const { actor, can } = usePermissions();
-  // FLOW-778: the record's warnings for the triangle beside its status: the
+  // The record's warnings for the triangle beside its status: the
   // lead's own detail, without the lead cards this page doesn't show. An
-  // internal event never has one (FLOW-775).
+  // internal event never has one.
   const internalEvent = Boolean(hub.data?.event.internal);
   const warnings = useResource(["leads", id, "warnings"], () => leadsApi.get(id), {
     enabled: Boolean(hub.data) && !internalEvent && can("leads.read"),
   });
-  // FLOW-781: Canva designs tagged with this event (a movie poster), for
+  // Canva designs tagged with this event (a movie poster), for
   // anyone with marketing.read; the card shows only when there are some.
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
   const [saving, setSaving] = useState(false);
@@ -223,7 +223,7 @@ export function EventDetail() {
   const requiredText = useCopy("events.event-detail.required", "Required.");
   const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
   const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
-  // Edit shows the fields the page shows (FLOW-255): every one with the code
+  // Edit shows the fields the page shows: every one with the code
   // default, else the card's visible boxes.
   const shows = useShownFields("events.detail", "event-facts");
   const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), {
@@ -240,7 +240,7 @@ export function EventDetail() {
     setEditError("");
   }
   // ?tab=<card> (Leads › Payment, the Docs card's Payment link) scrolls to that
-  // card once the page has loaded (FLOW-379).
+  // card once the page has loaded.
   const [params] = useSearchParams();
   const tab = params.get("tab");
   const loaded = Boolean(hub.data);
@@ -250,27 +250,27 @@ export function EventDetail() {
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
   }, [tab, loaded, cards.data]);
-  // FLOW-386: a lead is this record (FLOW-375), so its lead cards are here.
-  // FLOW-436: the page's Edit edits the lead's fields too.
+  // A lead is this record, so its lead cards are here.
+  // The page's Edit edits the lead's fields too.
 
   const back = (
     <TrailBackLink to="/events/overview">
       <T id="events.event-detail.all-events">← All events</T>
     </TrailBackLink>
   );
-  // FLOW-419: an old link to the proposal drawer (?proposal=<id>) lands on
+  // An old link to the proposal drawer (?proposal=<id>) lands on
   // the proposal's own page.
   const legacyProposal = legacyProposalRedirect(`?${params.toString()}`);
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
   if (tab && ["timeline", "trucks", "closeout", "files", "history", "activity", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"].includes(tab))
     return <Navigate to={`/events/${id}/operations?${params}`} replace />;
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}
       title={<T id="events.event-detail.no-access">You can't open this event</T>} />;
   if (!hub.data) return <LoadingSkeleton />;
   const { event: e, client, sections, canEdit, canChangeStatus } = hub.data;
-  // FLOW-776: Edit's Internal event switch shows the page as it will save.
+  // Edit's Internal event switch shows the page as it will save.
   const internal = draft ? Boolean(draft.internal) : Boolean(e.internal);
   const hiddenHere = new Set(cards.data?.hidden ?? []);
   if (tab === "payments") hiddenHere.delete("payments");
@@ -289,7 +289,7 @@ export function EventDetail() {
     setDraft(draftOf(e));
     setLeads(leadsOf(e));
   };
-  // FLOW-795: the client picker's "Internal (no client)" and the switch share
+  // The client picker's "Internal (no client)" and the switch share
   // this. Turning Internal off on an event that is internal asks first.
   const setInternal = async (on: boolean) => {
     if (!on && e.internal && !(await confirmClientEvent())) return false;
@@ -307,7 +307,7 @@ export function EventDetail() {
     if (!draft.title.trim() || !draft.date || !draft.startTime)
       return setEditError("Title, date and start time are required.");
     setEditError("");
-    // FLOW-776: turning Internal on names what it archives first (FLOW-775).
+    // Turning Internal on names what it archives first.
     if (draft.internal && !e.internal) {
       try {
         if (!(await confirmInternalSwitch(e.id))) return;
@@ -347,12 +347,12 @@ export function EventDetail() {
       setDraft(null);
       setLeads(null);
       // The client may have changed, so reload the whole hub, and the page's
-      // "This record" cards (FLOW-388).
+      // "This record" cards.
       hub.reload();
       void refreshCards();
     } catch (cause) {
       if (isStale(cause)) {
-        // FLOW-186: start again from the current version.
+        // Start again from the current version.
         try {
           const current = await eventsApi.get(e.id);
           setEvent(current);
@@ -368,9 +368,9 @@ export function EventDetail() {
       setSaving(false);
     }
   };
-  // FLOW-694: an empty value reads "Not set", in grey.
+  // An empty value reads "Not set", in grey.
   const notSet = <span className="not-set"><T id="events.event-detail.not-set">Not set</T></span>;
-  // FLOW-696: the Address box suggests Google Maps places as you type.
+  // The Address box suggests Google Maps places as you type.
   const textInput = (key: "address" | "dressCode", label: string) =>
     key === "address" ? (
       <AddressInput aria-label={label} value={draft?.address ?? ""} onChange={(value) => set("address", value)} />
@@ -393,33 +393,33 @@ export function EventDetail() {
         ...(venues.data ?? []).map((venue) => ({ value: venue.id, label: venue.name, text: venue.name }))]}
       onValueChange={(value) => set("venueId", value || null)} />
   );
-  // Only managers whose scope is every event pick the salespeople (FLOW-666);
+  // Only managers whose scope is every event pick the salespeople;
   // for anyone else the API keeps them, so they see them read-only.
-  // FLOW-794: several, the first being the lead salesperson.
+  // Several, the first being the lead salesperson.
   const picksSalesperson = Boolean(actor && eventScope(actor) === "all");
   const salespersonInput = draft && picksSalesperson ? (
     <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} />
   ) : undefined;
   const pocName = client?.contacts.find((contact) => contact.id === e.pocContactId)?.name;
   // Each fact: its label, its value, the field box it belongs to (Edit shows
-  // only what the card shows, FLOW-255) and, for a stored field, its input in
+  // only what the card shows) and, for a stored field, its input in
   // Edit mode. Status changes beside the name, so it has no input.
   type Fact = { label: string; value: ReactNode; field?: string; input?: ReactNode };
   const facts: Fact[] = [
-    // FLOW-434 (A1: C): real start and end times, with a free-text note beside them.
+    // Real start and end times, with a free-text note beside them.
     { label: "Date & time", value: <>{when(e)}{e.timeNote && <span className="event-time-note"> · {e.timeNote}</span>}</>, field: "date", input: draft && (
       <input aria-label="Date" type="date" value={draft.date} onChange={(event) => set("date", event.target.value)} />
     ) },
-    // FLOW-350: outside Edit mode the client's name opens the client's page
-    // (a record bubble, FLOW-662).
-    // FLOW-795: an internal event's Client reads "Internal"; in Edit, the
+    // Outside Edit mode the client's name opens the client's page
+    // (a record bubble).
+    // An internal event's Client reads "Internal"; in Edit, the
     // picker's "Internal (no client)" turns Internal on, a real client off.
     { label: "Client", value: e.client ? <RecordBubble kind="client" id={e.client.id}>{e.client.name}</RecordBubble> : e.internal ? <InternalClientText /> : notSet, field: "client", input: draft && (
       <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
         internal={{ on: Boolean(draft.internal), onChange: setInternal }}
         onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
     ) },
-    // FLOW-694: the point of contact beside the client (not a field box of its own).
+    // The point of contact beside the client (not a field box of its own).
     { label: "Point of contact", value: pocName ?? notSet, input: draft && (
       <EventClientInput only="contact" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
         onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
@@ -441,7 +441,7 @@ export function EventDetail() {
         <ListSuggestions id="dress-code-presets" list="dress_code" />
       </>
     ) },
-    // FLOW-418: picked when the record moved to Closing; editable here.
+    // Picked when the record moved to Closing; editable here.
     { label: "Payment method", value: e.paymentMethod ? <LabelT id="labels.payment-method" value={e.paymentMethod}>{paymentMethodLabels[e.paymentMethod]}</LabelT> : notSet, field: "paymentMethod", input: draft && (
       <Dropdown aria-label="Payment method" value={draft.paymentMethod ?? ""} onChange={(event) => set("paymentMethod", (event.target.value || null) as PaymentMethod | null)}>
         <option value="">—</option>
@@ -449,15 +449,15 @@ export function EventDetail() {
       </Dropdown>
     ) },
     { label: "Documents", value: <EventDocsRow eventId={e.id} />, field: "documents" },
-    // FLOW-794: every salesperson as bubbles, the first two by name then "+N".
+    // Every salesperson as bubbles, the first two by name then "+N".
     { label: "Salespeople", field: "assignedSalespersonId", value: <SalespeopleNames people={e.salespeople} />, input: salespersonInput },
-    // FLOW-666: Production Lead and Assistants moved here from the Staffing card.
+    // Production Lead and Assistants moved here from the Staffing card.
     { label: "Production Lead", field: "productionLeadId", value: <SalespersonName id={e.productionLeadId} empty={<T id="events.event-detail.no-production-lead">Not named</T>} />,
       input: leads && can("events.production_leads") ? (
         <Dropdown searchable aria-label="Production Lead" value={leads.productionLeadId ?? "none"}
           options={[
-            // The primary's role must see contact details (FLOW-688), and staff
-            // without an account can't receive its alerts (FLOW-270 A3).
+            // The primary's role must see contact details, and staff
+            // without an account can't receive its alerts.
             ...(staff.data ?? []).filter((member) => member.active && member.hasAccount && member.role !== null && roleCan(actorFor(member.id, member.role), "contacts.read"))
               .map((member) => ({ value: member.id, label: member.name })),
             { value: "none", label: noLead, text: noLead },
@@ -474,14 +474,14 @@ export function EventDetail() {
       ) : undefined },
     { label: "Status", value: <LabelT id="labels.pipeline-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
   ];
-  // FLOW-388: Edit mode keeps the page's layout; each shown field box (in this
+  // Edit mode keeps the page's layout; each shown field box (in this
   // card or a "This record" card) becomes its input, from the facts above.
   const editor = draft
     ? recordFieldEditor({
         source: "events",
         inputs: {
           ...Object.fromEntries(facts.flatMap((fact) => (fact.field ? [[fact.field, fact.input ?? null]] : []))),
-          // FLOW-694: the name and times are edited in the page's header.
+          // The name and times are edited in the page's header.
           title: null,
           startsAt: null,
           endsAt: null,
@@ -490,23 +490,23 @@ export function EventDetail() {
           address: null,
           guestCount: null,
           assignedSalespersonId: null,
-          // FLOW-678: the notes as a field box edit as rich text too.
+          // The notes as a field box edit as rich text too.
           eventNotes: <EventNotesBody notes={draft.eventNotes} editing onChange={(notes) => set("eventNotes", notes)} />,
-          // The status changes beside the name (FLOW-388 AC6).
+          // The status changes beside the name.
           status: null,
         },
         errors: {},
       })
     : null;
-  // FLOW-694: Event details lists the event's own details; the date, times,
+  // Event details lists the event's own details; the date, times,
   // venue, address, guests and salesperson are in the line under the name.
-  // FLOW-718: the Operations page no longer repeats Event details, so the
+  // The Operations page no longer repeats Event details, so the
   // facts only it showed (event type, servings, areas, payment method) are here.
   const detailsOrder = ["client", "pocContactId", "eventType", "serviceType", "foodServiceStyle", "servingsCount", "arrivalTime", "dressCode", "areas", "paymentMethod", "productionLeadId", "assistantLeadIds"];
   const factOf = (field: string) => field === "pocContactId" ? facts.find((fact) => fact.label === "Point of contact")
     : field === "areas" ? facts.find((fact) => fact.label === "Areas") : facts.find((fact) => fact.field === field);
-  // FLOW-776: an internal event has no point of contact or payment (FLOW-775).
-  // Its Client fact stays and reads "Internal" (FLOW-795): in Edit, picking a
+  // An internal event has no point of contact or payment.
+  // Its Client fact stays and reads "Internal": in Edit, picking a
   // client there is how it becomes a client event again.
   const internalHides = new Set(["pocContactId", "paymentMethod"]);
   const shownFacts = detailsOrder.filter((field) => !(internal && internalHides.has(field))).flatMap((field) => {
@@ -532,14 +532,14 @@ export function EventDetail() {
     stale: "reload",
     onReload: hub.reload,
   };
-  // FLOW-429: the hub's Details section is three cards, each its own block
+  // The hub's Details section is three cards, each its own block
   // (moved, resized, styled and folded on its own): Event details, Notes and
   // the Communication log. Never combine cards into one block.
-  // FLOW-350: Event details starts open; FLOW-694: Notes too, so its empty
+  // Event details starts open; Notes too, so its empty
   // box says what to do.
   const detailBlocks: { id: string; name: string; h: number; open: boolean; render: () => ReactNode }[] = [
     { id: "event-details", name: "Event details", h: 8, open: true, render: () => (
-          // Edit mode shows the card as view mode does (FLOW-388): its saved
+          // Edit mode shows the card as view mode does: its saved
           // boxes become inputs; with none, the facts show their inputs.
           <RecordEditing source="events" editor={editor}><FieldCard cardKey="event-facts" source="events" row={e as unknown as Record<string, unknown>}
             title={<T id="events.event-detail.event-details">Event details</T>}
@@ -551,7 +551,7 @@ export function EventDetail() {
     ) },
     { id: "event-notes", name: "Notes", h: 2, open: true, render: () => (
           <Section title={<T id="events.event-detail.notes">Notes</T>} action={
-            // FLOW-813: earlier versions of the notes. Restore saves one as an
+            // Earlier versions of the notes. Restore saves one as an
             // edit of the event, for whoever may edit it, outside Edit (whose
             // Save would otherwise meet a newer version).
             <LayoutItem id="events.event-detail.notes-history" name="Notes history">
@@ -559,9 +559,9 @@ export function EventDetail() {
                 title={<T id="events.event-detail.notes-history-title">Event notes</T>} />
             </LayoutItem>
           }>
-            {/* FLOW-531: the notes are one part of the card, restyled or moved as one. */}
+            {/* the notes are one part of the card, restyled or moved as one. */}
             <LayoutItem id="events.event-detail.notes-body" name="Notes body"><div className="event-notes-body">
-            {/* FLOW-678: one rich-text block, no built-in headings. */}
+            {/* one rich-text block, no built-in headings. */}
             {draft
               ? <EventNotesBody notes={draft.eventNotes} editing onChange={(notes) => set("eventNotes", notes)} />
               : <EventNotesBody notes={e.eventNotes} editing={false} onChange={() => undefined} />}
@@ -569,7 +569,7 @@ export function EventDetail() {
           </Section>
     ) },
   ];
-  // FLOW-350: every card folds. Client and Proposals start open; the rest
+  // Every card folds. Client and Proposals start open; the rest
   // start closed (the Block wraps each section in FoldableSections below).
   const render: Partial<Record<HubSection, () => ReactNode>> = {
     client: () =>
@@ -609,7 +609,7 @@ export function EventDetail() {
       />
     ),
     production: () => <EventProductionSection key={`production:${e.id}`} eventId={e.id} />,
-    // FLOW-694: the page's Edit shows the role rows; the add row needs no Edit.
+    // The page's Edit shows the role rows; the add row needs no Edit.
     staff: () => (
       <EventStaffSection key={`staff:${e.id}`} event={e} editing={editing} />
     ),
@@ -620,9 +620,9 @@ export function EventDetail() {
   };
   const statusBand = (      <div className="record-summary"><div>
           <div className="record-heading-meta">
-            {/* FLOW-350: the status changes here, for Admin or the event's
-                salesperson (any status, FLOW-56); others see the pill.
-                FLOW-694: it works with or without Edit. */}
+            {/* the status changes here, for Admin or the event's
+                salesperson (any status); others see the pill.
+                It works with or without Edit. */}
             {canChangeStatus ? (
               <StatusSelect
                 label="Event status"
@@ -633,9 +633,9 @@ export function EventDetail() {
                 onChange={async (value) => {
                   setStatusError("");
                   const status = eventStatusSchema.parse(value);
-                  // A record marked Lost keeps why (FLOW-375: the lead's lost reason).
-                  // FLOW-667: it asks to confirm; the reason is optional.
-                  // FLOW-776: an internal event's Canceled asks with no reason box.
+                  // A record marked Lost keeps why (the lead's lost reason).
+                  // It asks to confirm; the reason is optional.
+                  // An internal event's Canceled asks with no reason box.
                   const reason = await askStatusReason(e, status);
                   if (reason === null) return;
                   const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {
@@ -648,9 +648,9 @@ export function EventDetail() {
                       setStatusError((cause as Error).message);
                     }
                   };
-                  // FLOW-395: P Sent or Closed before the proposal is sent or
+                  // P Sent or Closed before the proposal is sent or
                   // the contract signed asks first (never for an internal event).
-                  // FLOW-418: Closing asks for an optional payment method.
+                  // Closing asks for an optional payment method.
                   if (e.internal) await save({});
                   else await unsent.check(e.id, status, save);
                 }}
@@ -658,7 +658,7 @@ export function EventDetail() {
             ) : (
               <StatusPill status={e.status} internal={Boolean(e.internal)} />
             )}
-            {/* FLOW-778: the record's warnings, a triangle right of the status. */}
+            {/* the record's warnings, a triangle right of the status. */}
             {warnings.data && !e.internal && <RecordWarnings lead={warnings.data} onChanged={(lead) => warnings.replace(lead)} />}
             {internal && <InternalTag />}
             {e.archivedAt && <span className="badge error"><T id="events.event-detail.archived">Archived</T></span>}
@@ -667,13 +667,13 @@ export function EventDetail() {
           {unsent.alert}
         </div></div>
   );
-  // FLOW-694: the line under the name: date, start–end, venue and address,
+  // The line under the name: date, start–end, venue and address,
   // guests and the salesperson, each with a small icon. Edit turns it into
   // their inputs.
   // The header's fields show in Edit as they do in view mode: they aren't
   // boxes of the Event details card, so its saved boxes don't hide them.
   const headerShows = (field: string) => fieldAvailable("events", field);
-  // FLOW-850 (R3): in Edit the fields are a grid across the whole header:
+  // In Edit the fields are a grid across the whole header:
   // Date, Start and End; Venue, Address and Guests; Salespeople and the time
   // note (data-row; narrower screens let them flow). Each time is one compact
   // group with its own ×.
@@ -686,7 +686,7 @@ export function EventDetail() {
       {headerShows("venue") && <div className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.venue">Venue</T></span>{venueInput}</div>}
       {headerShows("address") && <label className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.address">Address</T></span>{textInput("address", "Address")}</label>}
       {headerShows("guestCount") && <label className="event-header-field event-header-field--narrow" data-row="2"><span className="field-label"><T id="events.event-detail.guests">Guests</T></span>{countInput("guestCount", "Guests")}</label>}
-      {/* Someone who may not pick the salesperson sees it read-only (FLOW-666 AC3). */}
+      {/* Someone who may not pick the salesperson sees it read-only. */}
       {!internal && headerShows("assignedSalespersonId") && (salespersonInput || e.salespeople?.length) && <div className="event-header-field" data-row="3"><span className="field-label"><T id="events.event-detail.salespeople">Salespeople</T></span>
         {salespersonInput ?? <span className="event-header-readonly"><SalespeopleNames people={e.salespeople} /></span>}</div>}
       <label className="event-header-field event-header-field--note" data-row="3"><span className="field-label"><T id="events.event-detail.time-note">Time note</T></span>
@@ -702,7 +702,7 @@ export function EventDetail() {
     </ul>
   );
   const editErrors = editError && draft && (!draft.title.trim() || !draft.date || !draft.startTime);
-  // FLOW-848: Canva designs is listed in Cards even on an event with no design
+  // Canva designs is listed in Cards even on an event with no design
   // tagged, greyed: it shows only once one is.
   const unavailableCards = can("marketing.read") && designs.data && !designs.data.length ? ["canva-designs"] : [];
   const counts = cards.data ? cardCounts(cards.data, visibleIds, unavailableCards) : null;
@@ -731,16 +731,16 @@ export function EventDetail() {
         titleAside={statusBand}
         recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
         belowTitle={<>{headerLine}{editErrors && <p className="error-message" role="alert">{requiredText}</p>}
-          {/* FLOW-850: the two switches share one row under the form. */}
+          {/* The two switches share one row under the form. */}
           {draft && <div className="event-header-switches">
-            {/* FLOW-776: Edit can turn Internal on or off; on asks first when it archives anything. */}
+            {/* Edit can turn Internal on or off; on asks first when it archives anything. */}
             <InternalSwitch checked={Boolean(draft.internal)}
               onChange={(next) => setDraft((current) => (current ? { ...current, internal: next, ...(next && { clientId: "", pocContactId: null }) } : current))} />
-            {/* FLOW-790: lists the event on Marketing › Events and shows its Poster card. */}
+            {/* Lists the event on Marketing › Events and shows its Poster card. */}
             <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />
           </div>}</>}>
         {/* The record header rule: Edit, Documents and More (Operations, Photos
-            and videos, Email, Cards, then Archive or Restore). FLOW-694: one
+            and videos, Email, Cards, then Archive or Restore). One
             Edit for the page; Cancel and Save changes take its place while
             editing, and Documents and More stay. */}
         <RecordHeaderActions
@@ -758,16 +758,16 @@ export function EventDetail() {
           more={[
             { id: "operations", kind: "navigate", label: <T id="events.navigation.operations">Operations</T>, text: "Operations",
               onSelect: () => navigate(`/events/${id}/operations`) },
-            // FLOW-789: this event's album in the content library.
+            // This event's album in the content library.
             !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
               text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`) },
-            // FLOW-807: draft an email to the client from a template.
+            // Draft an email to the client from a template.
             !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
               text: "Email", onSelect: () => setEmailing(true) },
             showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,
               label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.available.length }}>{"Cards · {shown} of {total}"}</T>,
               onSelect: () => setCardsOpen(true) },
-            // FLOW-667: Archive (Restore once archived).
+            // Archive (Restore once archived).
             canArchive && (e.archivedAt
               ? { id: "restore", kind: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore", onSelect: () => archive(false) }
               : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
@@ -783,7 +783,7 @@ export function EventDetail() {
       </div>
       <ErrorText message={editError} />
       {editing && <UnsavedLeaveGuard dirty={dirty} />}
-      {/* FLOW-718: the page's one Edit also edits This record cards (FLOW-388),
+      {/* the page's one Edit also edits This record cards,
           which the ops page's Edit did before it went. */}
       <RecordEditing source="events" editor={editor}>
       <RecordPageLayout pageKey="events.detail">
@@ -791,7 +791,7 @@ export function EventDetail() {
         pageKey="events.detail"
         columns={{ columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] }}
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-        // The hub's sections, as block ids (FLOW-277 key manifest).
+        // The hub's sections, as block ids (key manifest).
         blockIds={["at-a-glance", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
         hiddenHere={hiddenHere}
         onVisibleIds={setVisibleIds}
@@ -801,11 +801,11 @@ export function EventDetail() {
           {e.venue ? <RecordBubble kind="venue" id={e.venue.id}>{e.venue.name}</RecordBubble> : <T id="events.event-detail.no-venue">No venue</T>}
           <p>{e.address || notSet}</p>
         </Section></FoldableSections></Block>}
-        {/* FLOW-790: the poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
+        {/* the poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
         {<Block id="poster" name="Poster" h={4}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>}
         {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={4}><CanvaDesignsCard eventId={e.id} /></Block>}
-        {/* FLOW-784: who was tagged on this event; Marketing readers see it, writers tag.
-            FLOW-848: shown on marketing events and events with someone tagged
+        {/* who was tagged on this event; Marketing readers see it, writers tag.
+            Shown on marketing events and events with someone tagged
             unless the event's Cards say otherwise (hiddenCardsOf). */}
         {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
         {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section)).flatMap((section) => section === "details"
@@ -816,7 +816,7 @@ export function EventDetail() {
               </div>
             </Block>
           ))
-          // FLOW-489: the pull list is three cards, one per list.
+          // The pull list is three cards, one per list.
           : section === "pull_list"
           ? pullListKeys.filter((key) => pulls.error || pulls.data?.lists.some((each) => each.list === key)).map((key) => (
             <Block key={pullListCards[key]} id={pullListCards[key]} name={pullListLabels[key]} h={2}>
@@ -833,7 +833,7 @@ export function EventDetail() {
                 <FoldableSections defaultOpen={openByDefault.has(section)}>{render[section]!()}</FoldableSections>
               </div>
             </Block>,
-            // FLOW-487: Drinks sits with the Kitchen menu (Food & drinks).
+            // Drinks sits with the Kitchen menu (Food & drinks).
             ...(section === "kitchen_menu" ? [
               <Block key="drinks" id="drinks" name="Drinks" h={2}>
                 <div className="event-hub-section" data-hub-section="drinks">

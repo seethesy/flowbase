@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 import { leadStatusSchema, type Lead } from "../../../shared/leads";
 
-// FLOW-636: the Leads and Sales tables hold every matching lead (loadEveryPage),
+// The Leads and Sales tables hold every matching lead (loadEveryPage),
 // so a header click sorts them in the browser with no request, and the rows
 // never leave the screen. The columns sort as the API's `sort` did
 // (worker/records/leads/leads.ts): text ignoring case, a missing value lowest,
@@ -22,7 +22,7 @@ const sortValues: Record<string, (lead: Lead) => SortValue> = {
   receivedAt: (lead) => time(lead.receivedAt),
   updatedAt: (lead) => time(lead.updatedAt),
   createdAt: (lead) => time(lead.createdAt),
-  // FLOW-706: the Client column shows the client, else the contact.
+  // The Client column shows the client, else the contact.
   name: (lead) => text(lead.clientName || lead.name),
   eventName: (lead) => text(lead.latestEvent?.title ?? lead.eventName),
   latestEvent: (lead) => text(lead.latestEvent?.title ?? lead.eventName),

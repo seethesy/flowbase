@@ -1,13 +1,13 @@
-// The live-edit key manifest (FLOW-277): every wording key the code renders
+// The live-edit key manifest: every wording key the code renders
 // (with its default's {placeholders}), the key prefixes the code builds at run
 // time, every page layout's built-in block and field-card ids and
-// layout-aware table keys, and every sidebar heading and tab key (FLOW-284). Committed as shared/generated/live-edit-keys.json;
+// layout-aware table keys, and every sidebar heading and tab key. Committed as shared/generated/live-edit-keys.json;
 // the Worker reads it to find saved edits that no longer match a screen, and
 // tests/settings/live-edit-keys.test.ts fails CI when a key disappears without an entry
 // in shared/live-edit-renames.ts.
 //
 // Regenerate: node scripts/live-edit-keys.mjs   (npm run live-edit:keys)
-// Check only (FLOW-553, npm run verify): node scripts/live-edit-keys.mjs --check
+// Check only (npm run verify): node scripts/live-edit-keys.mjs --check
 // fails when the committed manifest differs from a fresh one, and writes nothing.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -112,7 +112,7 @@ export function scanSource(file, text) {
     }
     if (ts.isPropertyAssignment(node) && node.name.getText() === "copyId") {
       const id = literal(node.initializer);
-      // Nav names are nav.<copyId> (FLOW-277); a field's option labels are <copyId>.<value>.
+      // Nav names are nav.<copyId>; a field's option labels are <copyId>.<value>.
       if (id !== null && nav) copy.push({ key: `nav.${id}`, text: navLabel(node), where: where(node) });
       else if (id !== null) prefixes.push(`${id}.`);
     }
@@ -162,7 +162,7 @@ export function scanLayoutConfig(text) {
   return { tables: tables.sort(), fieldCards };
 }
 
-// Every sidebar heading and tab key (FLOW-284): "<heading copyId>" and
+// Every sidebar heading and tab key: "<heading copyId>" and
 // "<heading copyId>.<tab copyId>", from navigationGroups in src/app/navigation.ts.
 // A heading's tabs are an array literal, or withOverview(id, to, [...]), which
 // puts an Overview tab first.
@@ -262,7 +262,7 @@ const knownCopy = (manifest, key) =>
 const pageIds = (page) => [...(page?.blocks ?? []), ...(page?.fieldCards ?? [])];
 
 // Keys and block ids the base branch had that the head lost without a rename to
-// a key the head has, or a `removed` entry (FLOW-277 AC2).
+// a key the head has, or a `removed` entry.
 export function lostKeys(base, head, renames) {
   const lost = [];
   for (const key of Object.keys(base.copy)) {

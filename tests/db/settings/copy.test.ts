@@ -8,7 +8,7 @@ import * as schema from "../../../worker/db/schema";
 import type { Actor } from "../../../shared/access";
 import { listCopy, resetCopy, saveCopy } from "../../../worker/records/settings/copy";
 
-// Admin live text editing (FLOW-240): the ui_copy migration, upsert and reset.
+// Admin live text editing: the ui_copy migration, upsert and reset.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -61,7 +61,7 @@ it("resets a key by deleting its row", async () => {
   expect(await listCopy(db)).toEqual({});
 });
 
-// FLOW-277: renamed keys and trimmed line breaks.
+// Renamed keys and trimmed line breaks.
 const renames = {
   copy: { "staff.staff-form.save-profile": "staff.staff-form.save" },
   blocks: {},
@@ -80,7 +80,7 @@ it("resets a renamed key's old row too, or the alias would bring it back", async
   expect(await listCopy(db)).toEqual({});
 });
 
-it("cleans line breaks saved before the trim (AC6 migration)", async () => {
+it("cleans line breaks saved before the trim (migration)", async () => {
   await db.insert(schema.uiCopy).values([
     { key: "staff.positions.add", text: "Add Position\n" },
     { key: "staff.form.save", text: "Save Changes\n\n" },

@@ -7,9 +7,9 @@ import { appendOnOpen } from "../copy";
 import { Choice, TextStyleControls } from "./inspector-controls";
 import { NoteSettings } from "./note-settings";
 
-// The Content tab of a piece of content on a page or inside an organizer
-// (FLOW-529): its words (a Button's label, a List's lines), where a Button
-// goes, a List's markers, its text size (FLOW-525) and a Note's doc settings.
+// The Content tab of a piece of content on a page or inside an organizer:
+// its words (a Button's label, a List's lines), where a Button
+// goes, a List's markers, its text size and a Note's doc settings.
 // Edit chrome: not wrapped in <T>.
 
 export type ContentValues = {
@@ -88,18 +88,18 @@ export function ContentSettings({ name, values, onChange }: { name: string; valu
           onChange={(listStyle) => onChange({ listStyle: listStyle === "number" ? "number" : undefined })} />
       )}
       {textKind && <TextStyleControls kind={textKind} style={values.style} onChange={(style) => onChange({ style })} />}
-      {/* FLOW-355: a Note is a notes doc; its text is the doc's first text. */}
+      {/* a Note is a notes doc; its text is the doc's first text. */}
       {kind === "note" && <NoteSettings name={name} title={values.noteTitle} editRoles={values.editRoles} onChange={(change) => onChange(change)} />}
     </>
   );
 }
 
-// A text's words on the canvas while editing (FLOW-525): read-only until a
+// A text's words on the canvas while editing: read-only until a
 // double click, or a printable key typed while it has focus (added at the
-// end, never replacing the words, Q2 A). Blur or Esc ends editing. A single
+// end, never replacing the words). Blur or Esc ends editing. A single
 // click only selects its block or box.
-// typeToEdit false (a Note, FLOW-525): only a double click opens it, never a key.
-// placeholder (FLOW-762): the hint an empty text shows while editing (its kind), never saved.
+// typeToEdit false (a Note): only a double click opens it, never a key.
+// placeholder: the hint an empty text shows while editing (its kind), never saved.
 export function CanvasTextInput({ label, value, onChange, className, single = false, typeToEdit = true, placeholder }: { label: string; value: string; onChange: (text: string) => void; className?: string; single?: boolean; typeToEdit?: boolean; placeholder?: string }) {
   const [active, setActive] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -141,7 +141,7 @@ export function CanvasTextInput({ label, value, onChange, className, single = fa
       rows={single ? 1 : undefined}
       onDoubleClick={(event) => {
         const append = appendOnOpen.get(event.nativeEvent);
-        // A typed key on a selected Note doesn't open it (FLOW-525).
+        // A typed key on a selected Note doesn't open it.
         if (append !== undefined && !typeToEdit) return;
         start(append ?? "");
       }}

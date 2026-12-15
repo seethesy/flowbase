@@ -16,11 +16,11 @@ import {
 } from "../../shared/marketing-orders";
 import { at, query, request } from "./core";
 
-// Marketing's social links (FLOW-780) and Canva designs (FLOW-781).
+// Marketing's social links and Canva designs.
 export const marketingApi = {
   socials: () => request(socialLinksSchema, "/api/marketing/socials"),
   saveSocials: (input: SocialLinksInput) => request(socialLinksSchema, "/api/marketing/socials", "PUT", input),
-  // FLOW-853: `{ all: true }` lists every design (Marketing › Overview).
+  // `{ all: true }` lists every design (Marketing › Overview).
   designs: (filter: { tab: DesignTab } | { eventId: string } | { all: true }) =>
     request(
       canvaDesignListSchema,
@@ -33,7 +33,7 @@ export const marketingApi = {
     request(z.object({ id: z.string() }), `/api/marketing/designs/${encodeURIComponent(id)}/archive`, "POST"),
   restoreDesign: (id: string) =>
     request(z.object({ id: z.string() }), `/api/marketing/designs/${encodeURIComponent(id)}/restore`, "POST"),
-  // FLOW-790: the Events tab, every flagged event at once (no paging).
+  // The Events tab, every flagged event at once (no paging).
   events: (filter: MarketingEventsFilter = {}) =>
     request(
       marketingEventListSchema,
@@ -45,7 +45,7 @@ export const marketingApi = {
         internal: filter.internal,
       })}`,
     ),
-  // FLOW-792: Orders.
+  // Orders.
   orders: (filter: { archived?: boolean; statuses?: MarketingOrderStatus[]; pickupById?: string; eventId?: string } = {}) =>
     request(
       marketingOrderSchema.array(),

@@ -4,19 +4,19 @@ import { seedLeads } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-436: the Lead contact card has no Edit button of its own (the page's
-// Edit lead edits it, FLOW-718), and the record's warnings sit beside the status
-// (FLOW-778), where a click says why and Dismiss hides them for everyone.
+// The Lead contact card has no Edit button of its own (the page's
+// Edit lead edits it), and the record's warnings sit beside the status,
+// where a click says why and Dismiss hides them for everyone.
 const card = (page: import("@playwright/test").Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
 
-test("the page's Edit changes the lead's email and phone; the Lead contact card has no Edit lead (AC1)", async ({ page }) => {
+test("the page's Edit changes the lead's email and phone; the Lead contact card has no Edit lead", async ({ page }) => {
   const seeded = lead({ name: "Maya Ortiz", email: "maya@example.com", phone: "" });
   await seedLeads([seeded]);
   await page.goto(`/#/events/${seeded.id}/operations`);
   await expect(card(page, "Lead contact")).toBeVisible();
   await expect(card(page, "Lead contact").getByRole("button", { name: /Edit/ })).toHaveCount(0);
-  // FLOW-718: the ops page has no event Edit; its header's Edit (FLOW-825, was Edit lead) edits the lead cards.
+  // The ops page has no event Edit; its header's Edit (was Edit lead) edits the lead cards.
   await expect(page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
   await card(page, "Lead contact").getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
@@ -28,10 +28,10 @@ test("the page's Edit changes the lead's email and phone; the Lead contact card 
   await expect(card(page, "Lead contact")).toContainText("(202) 555-0199");
 });
 
-// FLOW-777/778: the warning is a triangle right of the status on both record
+// The warning is a triangle right of the status on both record
 // pages and at the far left of the Leads row (which is yellow); clicked on the
 // page it says why and Dismiss hides it for everyone.
-test("a lead with no date shows a warning triangle beside its status; Dismiss hides it for good (AC2, AC3)", async ({ page }) => {
+test("a lead with no date shows a warning triangle beside its status; Dismiss hides it for good", async ({ page }) => {
   const seeded = lead({ name: "Noah Kim", eventDate: null });
   await seedLeads([seeded]);
   await page.setViewportSize({ width: 1280, height: 800 });

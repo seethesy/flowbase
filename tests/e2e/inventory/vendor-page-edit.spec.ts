@@ -55,7 +55,7 @@ const vendorWrites = (page: Page) => {
   return writes;
 };
 
-test("AC2, AC4: Edit makes the header facts, Ordering instructions, Ordering facts and Contacts editable at once", async ({ page }) => {
+test("Edit makes the header facts, Ordering instructions, Ordering facts and Contacts editable at once", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedVendors();
   await page.goto(`/#/vendors/${vendorId}`);
@@ -89,7 +89,7 @@ test("AC2, AC4: Edit makes the header facts, Ordering instructions, Ordering fac
   await cancelRecord(page, pageKey);
 });
 
-test("AC2: changes on several cards save in one press", async ({ page }) => {
+test("changes on several cards save in one press", async ({ page }) => {
   await seedVendors();
   await page.goto(`/#/vendors/${vendorId}`);
   const writes = vendorWrites(page);
@@ -135,7 +135,7 @@ test("Save changes names the first field that stops it and keeps every typed val
 // Today's rule (vendors docs, Partners): marketing.write without inventory
 // write edits a partner-type vendor, never a distributor or rental vendor, and
 // keeps it a partner type.
-databaseTest("AC3: a Marketing writer edits a partner's handles and marketing status; a distributor has no Edit", async ({ page }) => {
+databaseTest("a Marketing writer edits a partner's handles and marketing status; a distributor has no Edit", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedVendors();
   await mockBrowserAuth(page, { userId: marketer().id });
@@ -171,7 +171,7 @@ databaseTest("AC3: a Marketing writer edits a partner's handles and marketing st
   await expectNoCardEdit(page, vendorCards);
 });
 
-test("AC5: with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
+test("with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
   await seedVendors();
   await page.goto(`/#/vendors/${vendorId}`);
   await editRecord(page, pageKey);

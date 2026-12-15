@@ -25,7 +25,7 @@ import { eventInfluencersApi, influencersApi } from "../../services/influencers"
 import { PlatformIcon } from "../home/influencers";
 import "../home/influencers.css";
 
-// The event page's Influencers card (FLOW-784): who was tagged on this event
+// The event page's Influencers card: who was tagged on this event
 // (posted, attended, hosted, partnered), a note, and the posts they made with
 // their numbers. marketing.read sees it; marketing.write tags, edits and
 // removes. Each influencer's page lists the event with these numbers.
@@ -50,7 +50,7 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
       setError((cause as Error).message);
     }
   };
-  // FLOW-848: one row per person (bubble, largest channel, posts) with
+  // One row per person (bubble, largest channel, posts) with
   // Add post, Edit and Remove in its ⋯ menu; the note and posts sit under it.
   const act = (tag: EventInfluencer, choice: string) => {
     if (choice === "add-post") setPosting(tag);
@@ -62,7 +62,7 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
       action={writer && <Button variant="outline" className="event-influencers-tag" onClick={() => setAdding(true)}><Plus aria-hidden size={16} /> <T id="event-influencers.tag">Tag influencer</T></Button>}>
       <ErrorText message={tags.error || error} />
       {!tags.data ? (!tags.error && <LoadingSkeleton compact />)
-        // FLOW-848: an empty card is one quiet line, so it stays short.
+        // An empty card is one quiet line, so it stays short.
         : !tags.data.length ? <p className="muted event-influencers__empty"><T id="event-influencers.empty">No influencers tagged</T></p>
         : (
           <ul className="event-influencers" aria-label="Influencers">

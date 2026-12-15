@@ -51,9 +51,9 @@ import { NewLeadForm } from "../leads/lead-entry";
 import { MarketingTabLinks } from "./marketing-tab-links";
 import "./influencers.css";
 
-// Marketing › Influencers (FLOW-782): the influencers Marketing works with,
+// Marketing › Influencers: the influencers Marketing works with,
 // favorites first, with their channels and followers. A quiet switch shows the
-// Social leads view instead (FLOW-783): leads whose source is a social channel,
+// Social leads view instead: leads whose source is a social channel,
 // still ordinary leads on Sales › Leads. marketing.read sees both; marketing.write
 // adds, edits and stars.
 
@@ -97,7 +97,7 @@ export function ChannelChips({ channels, largest }: { channels: InfluencerChanne
   );
 }
 
-// The favorite star (Art, Q20: a big target). Pressed = a favorite. Inside a
+// The favorite star (a big target). Pressed = a favorite. Inside a
 // table row the click stays off the row.
 export function FavoriteStar({ influencer, onChanged, large = false }: { influencer: Influencer; onChanged: (next: Influencer) => void; large?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -123,7 +123,7 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
 
 // The largest channel's follower count in its short form ("12.4k"), right
 // aligned in its column; hovering names the channel, "Instagram · 12,400
-// followers" (Art, Q21). FLOW-853: no icon or network name in the cell, which
+// followers". No icon or network name in the cell, which
 // Handles already shows, so it stays one line.
 export function FollowersText({ largest }: { largest: InfluencerChannel | null }) {
   const title = useCopy("marketing.influencers.followers.title", "{platform} · {count} followers", {
@@ -148,7 +148,7 @@ export function MarketingInfluencers() {
   return (
     <>
       <PageHeader pageKey="marketing.influencers" title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
-        {/* FLOW-853: the tab's note on Marketing › Notes, its designs on Overview. */}
+        {/* The tab's note on Marketing › Notes, its designs on Overview. */}
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="influencers" /></LayoutItem>
         {view === "influencers" ? (
           <Allowed action="marketing.write">
@@ -163,7 +163,7 @@ export function MarketingInfluencers() {
             </LayoutItem>
           </Allowed>
         )}
-        {/* FLOW-783: a quiet switch, so the Add button stays the one primary button. */}
+        {/* a quiet switch, so the Add button stays the one primary button. */}
         <LayoutItem id="marketing.influencers.view" name="Influencers or Social leads">
           <SegmentedControl quiet label="View" value={view} onChange={setView}
             options={[{ value: "influencers", label: influencersLabel }, { value: "social-leads", label: socialLeadsLabel }]} />
@@ -177,7 +177,7 @@ export function MarketingInfluencers() {
         </Block>
       </PageGrid>
       {adding && view === "influencers" && (
-        // FLOW-782 AC1: saving opens the new influencer's page.
+        // Saving opens the new influencer's page.
         <InfluencerForm onClose={() => setAdding(false)} onSaved={(saved) => navigate(`/marketing/influencers/${saved.id}`)} />
       )}
       {adding && view === "social-leads" && (
@@ -243,7 +243,7 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
       cell: ({ row }) => <ChannelChips channels={row.original.channels} largest={row.original.largest} />,
     },
     {
-      // FLOW-853: sorted by the number, largest first; no count sorts last.
+      // Sorted by the number, largest first; no count sorts last.
       id: "followers",
       header: "Followers",
       accessorFn: (row) => row.largest?.followers ?? undefined,
@@ -264,7 +264,7 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
       accessorFn: (row) => (row.lastEventAt ? formatBusinessDate(row.lastEventAt) : "—"),
       meta: { csv: (row) => row.lastEventAt ?? "" },
     },
-    // Columns left out until an Admin adds them (FLOW-404).
+    // Columns left out until an Admin adds them.
     {
       id: "email",
       header: "Email",
@@ -328,7 +328,7 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
   );
 }
 
-// ---- Social leads (FLOW-783) -----------------------------------------------------
+// ---- Social leads -----------------------------------------------------
 
 function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
   const [search, setSearch] = useState("");
@@ -373,7 +373,7 @@ function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
             {lead.url
               ? <a className="channel-chip" href={lead.url} target="_blank" rel="noopener noreferrer" title={lead.source} onClick={(event) => event.stopPropagation()}>{body}</a>
               : <span className="channel-chip" title={lead.source}>{body}</span>}
-            {/* FLOW-783: the saved influencer with this handle. */}
+            {/* the saved influencer with this handle. */}
             {lead.influencer && <small><RecordBubble kind="influencer" id={lead.influencer.id} onClick={(event) => event.stopPropagation()}>{lead.influencer.name}</RecordBubble></small>}
           </span>
         );
@@ -443,7 +443,7 @@ const needsLink = (platform: InfluencerPlatform) => platform === "other";
 
 // The channel rows: platform, handle, followers, the day they were read, a
 // profile link for Other, and Remove; Add channel below. Add influencer's form
-// and the influencer page's Edit (FLOW-834, `field` marks each handle's input
+// and the influencer page's Edit (`field` marks each handle's input
 // as `channels.<key>.handle` so Save changes can point at it).
 export function ChannelRows({ channels, onChange, field }: {
   channels: ChannelRow[];
@@ -494,7 +494,7 @@ export function ChannelRows({ channels, onChange, field }: {
 }
 
 // Add influencer. An influencer is changed on their page, with its Edit
-// (FLOW-834).
+//.
 export function InfluencerForm({ onClose, onSaved }: { onClose: () => void; onSaved: (saved: Influencer) => void }) {
   const [fields, setFields] = useState({ name: "", niche: "", area: "", email: "", phone: "", photoUrl: "", bio: "", notes: "" });
   const [favorite, setFavorite] = useState(false);

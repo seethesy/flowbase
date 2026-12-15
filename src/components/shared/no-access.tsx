@@ -6,7 +6,7 @@ import { useNavigationTrail } from "../../app/navigation-trail";
 import { Button } from "../ui/button";
 import { ErrorText } from "./error-text";
 
-// FLOW-717: a record the viewer's role can't open (the API answered 403). A
+// A record the viewer's role can't open (the API answered 403). A
 // short page with a Back button to where they came from (the navigation
 // trail, else `backTo`), and the request reference in a small grey line for
 // support, instead of a red error line.
@@ -29,7 +29,7 @@ export function NoAccess({ title, reference, backTo }: { title: ReactNode; refer
   );
 }
 
-// A record page's failed load (FLOW-717): the no-access page for a 403, and
+// A record page's failed load: the no-access page for a 403, and
 // the error line (ErrorText) for anything else. `trail` is the page's back
 // link row, kept above the error line.
 export function RecordLoadError({ load, title, backTo, trail }: {

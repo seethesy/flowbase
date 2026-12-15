@@ -1,4 +1,4 @@
-// A synthetic Menu tab of the recipe book for the Recipes importer (FLOW-99), in
+// A synthetic Menu tab of the recipe book for the Recipes importer, in
 // the real file's layout: Category, Subcategory, a dots-only column C, Item
 // Name, Ingredients, Allergens and an unheaded column G with a method for some
 // dishes. Invented dishes only (ADR-27); the real file stays in Flowbase-Data.
@@ -24,7 +24,7 @@ export const recipeBookRows = [
   ["Sides", "Pasta", ".", "Example Penne", "penne, pesto", "Tree Nuts (if walnuts), Dairy", ""],
   // 10: trailing spaces; no allergens.
   ["Salads", "Vegetarian  ", ".", "Invented Garden Salad ", "greens, vinaigrette", "None (top 9)", ""],
-  // 11: an allergen with no tag (AC3).
+  // 11: an allergen with no tag.
   ["Desserts", "Bars", ".", "Mock Lemon Bar", "lemon, butter, flour", "Dairy, Gluten, Mustard", ""],
 ];
 

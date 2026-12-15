@@ -12,7 +12,7 @@ import type { Db, DbLike } from "../../db/client";
 import { fieldAvailability } from "../../db/schema";
 import { ApiError } from "../../hono";
 
-// Settings › Fields (FLOW-387): one row per record type with the field keys the
+// Settings › Fields: one row per record type with the field keys the
 // Admin made unavailable. Only the browser applies it; the API keeps returning
 // every field's data.
 
@@ -28,7 +28,7 @@ export async function loadFieldAvailability(db: DbLike): Promise<FieldAvailabili
 }
 
 // Why a setting can't be saved, or null: every key must be a field of its record
-// type, and a required field can't be made unavailable (AC3).
+// type, and a required field can't be made unavailable.
 export function fieldAvailabilityProblem(value: FieldAvailability): string | null {
   for (const type of fieldRecordTypes) {
     const fields = recordTypeFields(type, fieldRegistry);

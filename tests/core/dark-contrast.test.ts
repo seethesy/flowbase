@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { contrastRatio, MIN_CONTRAST } from "../../shared/contrast";
 import { DARK_SURFACE, DARK_TEXT } from "../../shared/dark-colors";
 
-// FLOW-816 AC5: text and status colours in Dark meet WCAG AA (4.5:1) on the
+// Text and status colours in Dark meet WCAG AA (4.5:1) on the
 // page, on cards and on their own fills. Read from tokens.css, so a new or
 // changed Dark value is checked without a browser.
 const css = readFileSync("src/styles/tokens.css", "utf8");
@@ -43,12 +43,12 @@ describe("Dark palette", () => {
     expect(hex("--text")).toBe(DARK_TEXT);
   });
 
-  it("keeps text and status colours at 4.5:1 or more on the page and on cards (AC5)", () => {
+  it("keeps text and status colours at 4.5:1 or more on the page and on cards", () => {
     const low = pageTexts.flatMap((text) => pages.filter((on) => ratio(text, on) < MIN_CONTRAST).map((on) => `${text} on ${on}: ${ratio(text, on).toFixed(2)}`));
     expect(low).toEqual([]);
   });
 
-  it("keeps status text readable on its own tone (AC5)", () => {
+  it("keeps status text readable on its own tone", () => {
     const tones = [["--success", "--tone-success-bg"], ["--warning", "--tone-warning-bg"], ["--error", "--tone-error-bg"],
       ["--info", "--tone-info-bg"], ["--tone-neutral-fg", "--tone-neutral-bg"], ["--error", "--danger-bg"], ["--error", "--error-message-bg"],
       ["--warning", "--warning-bg"], ["--text", "--warning-panel-bg"]];
@@ -56,7 +56,7 @@ describe("Dark palette", () => {
     expect(low).toEqual([]);
   });
 
-  it("keeps every pill, chip and badge's words readable on its own fill (AC5)", () => {
+  it("keeps every pill, chip and badge's words readable on its own fill", () => {
     const pairs = [...dark.keys()].flatMap((name) => {
       const base = name.match(/^(--.+)-(fg|text)$/)?.[1];
       return base && dark.has(`${base}-bg`) ? [[name, `${base}-bg`]] : [];

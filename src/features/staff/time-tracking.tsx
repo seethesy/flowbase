@@ -38,7 +38,7 @@ import {
 import { useBusinessSettings } from "../../services/settings";
 import "./time-tracking.css";
 
-// Automatic activity time tracking (FLOW-119): the notice that it's on, the
+// Automatic activity time tracking: the notice that it's on, the
 // Settings entry and the reports.
 
 import { trackingNoticeText } from "../../components/TrackingNotice";
@@ -60,7 +60,7 @@ export function TimeTrackingSettings() {
   );
 }
 
-// The booking's booked total (FLOW-221); a dash when none is recorded or the viewer
+// The booking's booked total; a dash when none is recorded or the viewer
 // may not see it.
 const bookedTotal = (cents: number | null) =>
   cents === null
@@ -71,11 +71,11 @@ const duration = (seconds: number) => {
   if (minutes < 60) return `${minutes} min`;
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
 };
-// Calendar days back from today in New York, whatever the day lengths (FLOW-200).
+// Calendar days back from today in New York, whatever the day lengths.
 const daysAgo = (days: number) =>
   addLocalDays(utcToBusinessTime(new Date()).date, -days);
 
-// Hours with two decimals for the By date table (FLOW-444).
+// Hours with two decimals for the By date table.
 const hours = (seconds: number) => (seconds / 3600).toFixed(2);
 // The page a By date or By record row's record opens, when it has one the
 // viewer can see.
@@ -87,7 +87,7 @@ const recordPath = (row: Pick<RecordRow, "recordId" | "recordType" | "what" | "a
   if (row.recordType === "client") return `/clients/${row.recordId}`;
   return null;
 };
-// FLOW-771: the record bubble a By record row shows, for a record with a page.
+// The record bubble a By record row shows, for a record with a page.
 const recordKind = (type: RecordRow["recordType"]): Exclude<RecordKind, "beo"> | null =>
   type === "event" || type === "lead" ? "event" : type === "proposal" || type === "task" || type === "client" ? type : null;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -97,12 +97,12 @@ const ALL_USERS = "__all__";
 const isDate = (value: string | null): value is string => Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value));
 
 export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
-  // FLOW-444: dates, users and the view live in the URL so a link reproduces the view.
+  // Dates, users and the view live in the URL so a link reproduces the view.
   const [params, setParams] = useSearchParams();
   const from = isDate(params.get("from")) ? params.get("from")! : daysAgo(29);
   const to = isDate(params.get("to")) ? params.get("to")! : daysAgo(0);
   const userIds = (params.get("users") ?? "").split(",").filter(Boolean);
-  // FLOW-771: People is the default; an old ?view=summary link opens By event.
+  // People is the default; an old ?view=summary link opens By event.
   const view = timeReportView(params.get("view"));
   // The People rows open in place, several at once, each on one of its splits.
   const [openRows, setOpenRows] = useState<ReadonlyMap<string, SplitMode>>(new Map());
@@ -112,7 +112,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
     return next;
   });
   const setSplit = (userId: string, mode: SplitMode) => setOpenRows((current) => new Map(current).set(userId, mode));
-  // FLOW-586: Clear goes back to the last 30 days and everyone.
+  // Clear goes back to the last 30 days and everyone.
   const filters = paramFilters(["from", "to", "users"], params, setParams);
   const setParam = (key: string, value: string | null) => setParams((current) => {
     const next = new URLSearchParams(current);
@@ -181,7 +181,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       meta: { csv: (row) => duration(row.seconds) },
     },
   ];
-  // FLOW-167: a proposal's time also counts toward its event's row above.
+  // A proposal's time also counts toward its event's row above.
   const proposalColumns: ColumnDef<ProposalEffortRow, unknown>[] = [
     {
       accessorKey: "title",
@@ -201,7 +201,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       meta: { csv: (row) => duration(row.seconds) },
     },
   ];
-  // FLOW-771: one row per person with their total; Split is a bar coloured by
+  // One row per person with their total; Split is a bar coloured by
   // kind of work.
   const peopleColumns: ColumnDef<PersonRow, unknown>[] = [
     {
@@ -244,16 +244,16 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
     ["Person", "Kind of work", "Time"],
     peopleCsvRows(people).map(([name, kind, seconds]) => [name, kind, duration(seconds)]),
   ));
-  // FLOW-586: the report's filter row heads its first table, Time by date or
+  // The report's filter row heads its first table, Time by date or
   // Effort per booking.
   const filterRow = (
       <FilterBar state={filters} actionsOf={`time-tracking.${view === "people" ? "people" : view}`}>
-        {/* FLOW-735: date pills, as on every list page. */}
+        {/* date pills, as on every list page. */}
         <DateFilter label={<T id="time-tracking.time-reports.from">From</T>} value={from} max={to}
           onChange={(e) => e.target.value && setParam("from", e.target.value)} />
         <DateFilter label={<T id="time-tracking.time-reports.to">To</T>} value={to} min={from}
           onChange={(e) => e.target.value && setParam("to", e.target.value)} />
-        {/* FLOW-444: only people who may see others' time get the Users filter.
+        {/* only people who may see others' time get the Users filter.
             None chosen means everyone; Select all goes back to everyone. */}
         {everyone && (
           <Dropdown
@@ -300,7 +300,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
         }
         eyebrow={<T id="time-tracking.time-reports.reports">Reports</T>}
       />}
-      {/* FLOW-748: the page and its sub-tab already say Time tracking. */}
+      {/* the page and its sub-tab already say Time tracking. */}
       {embedded && <div><p className="settings-hint">{data?.scope === "own"
           ? <T id="time-tracking.time-reports.your-own-active-time-in">Your own active time in Flowbase.</T>
           : <T id="time-tracking.time-reports.active-time-in-flowbase-per">Active time in Flowbase per booking and per person.</T>}</p></div>}
@@ -316,7 +316,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
               <LoadingSkeleton />
             ) : people.length ? (
               <>
-                {/* FLOW-771: one CSV row per person and kind of work. */}
+                {/* one CSV row per person and kind of work. */}
                 <TableActions table="time-tracking.people">
                   <Button variant="outline" onClick={exportPeople}>
                     <Download size={16} /><T id="time-tracking.time-reports.export-csv">Export CSV</T>
@@ -414,7 +414,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
   );
 }
 
-// FLOW-771: an opened People row: the person's time by kind of work (the
+// An opened People row: the person's time by kind of work (the
 // default), by record or by New York day. Each split adds up to the row's total.
 type SplitMode = "kind" | "record" | "day";
 

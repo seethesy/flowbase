@@ -9,15 +9,15 @@ import { styleClass, styleVars } from "./layout-style-view";
 import { useLayoutBlockId } from "./layout-deletion";
 import { blockPartKind } from "../../../shared/layout-editability";
 
-// Buttons, toggles and filters in a row as layout items (FLOW-432): a page's
+// Buttons, toggles and filters in a row as layout items: a page's
 // action row, a card heading's actions, a filter bar, a calendar toolbar. In
-// live edit the Admin selects one (FLOW-480) and moves it left or right within
-// its row (Q1 A1: not out of it), recolors it (FLOW-460), hides it, limits it
+// live edit the Admin selects one and moves it left or right within
+// its row (not out of it), recolors it, hides it, limits it
 // to some roles, or deletes it to Deleted items. Hiding or deleting hides the
 // control only: permissions and the action itself are unchanged.
 //
 // An item's id is its <LayoutItem id>, else the first wording key (<T id> or a
-// copyId) inside it, so the ids follow the wording key rules (FLOW-277). A
+// copyId) inside it, so the ids follow the wording key rules. A
 // child with neither stays where the code puts it and can't be moved; the
 // guard test (tests/settings/layout-row-coverage.test.ts) keeps new ones out.
 
@@ -34,8 +34,8 @@ const textOf = (node: ReactNode): string =>
   : Array.isArray(node) ? node.map(textOf).join("")
   : isValidElement<{ children?: ReactNode }>(node) ? textOf(node.props.children) : "";
 
-// An item with no words of its own is named by its kind, never by its id
-// (FLOW-751): the id is a wording key the Admin doesn't read.
+// An item with no words of its own is named by its kind, never by its id:
+// the id is a wording key the Admin doesn't read.
 const UNNAMED_ITEM = "Button";
 // A component whose only id is its copyId (a SearchInput's placeholder key)
 // says what it is with a static `partName` ("Search box"); else "Text box".
@@ -93,8 +93,8 @@ export const rowItemsOf = (children: ReactNode): Item[] =>
     return item ? [item] : [];
   });
 
-// A filter bar of row items (FLOW-432): in live edit it is selected as a
-// whole (FLOW-480) and hidden, ordered and styled from its inspector; each
+// A filter bar of row items: in live edit it is selected as a
+// whole and hidden, ordered and styled from its inspector; each
 // filter in it is selected on its own as a row item.
 export function FilterRow({ rowKey, children }: { rowKey: string; children: ReactNode }) {
   const layout = usePageLayoutContext();
@@ -114,10 +114,10 @@ export function FilterRow({ rowKey, children }: { rowKey: string; children: Reac
   );
 }
 
-// ---- A built-in card's parts (FLOW-530 to 532) -------------------------------
+// ---- A built-in card's parts -------------------------------
 // What a built-in card does stays in code; each part of it (its hint, a
 // button row, a list, a table, a field row) is a row item of the card's parts
-// row, `<card heading key>.parts`, moved up or down within the card (Q2 A).
+// row, `<card heading key>.parts`, moved up or down within the card.
 // A Section in a block listed in partBlocks wraps its body in CardParts, and
 // so does the block itself for what the page puts straight in it (page-grid);
 // a card whose parts sit inside a component of its own wraps them itself. A lone wrapper (the card's <form>) is looked through, so its
@@ -142,7 +142,7 @@ const ownRow = (node: ReactNode): boolean => {
 };
 
 // Whether a part does something when pressed (a button, a link or a submit),
-// so deleting it warns that its function goes too (FLOW-530 Q1 A).
+// so deleting it warns that its function goes too.
 export function actsOnPress(node: ReactNode, depth = 0): boolean {
   if (depth > 8) return false;
   if (Array.isArray(node)) return node.some((each) => actsOnPress(each, depth + 1));
@@ -179,7 +179,7 @@ export function CardParts({ rowKey, lead, children }: { rowKey: string; lead?: R
 }
 
 // A card heading's buttons split into the ones that stay in the heading and
-// the ones the Admin moved into the card (FLOW-531), by the heading row's
+// the ones the Admin moved into the card, by the heading row's
 // saved items. Outside a card of parts every button stays.
 export function splitHeadingActions(action: ReactNode, items: SavedRow["items"] | undefined, inParts: boolean): [ReactNode, ReactNode] {
   if (!inParts || !action || !items || !Object.values(items).some((item) => item.inCard)) return [action, null];
@@ -192,13 +192,13 @@ export function splitHeadingActions(action: ReactNode, items: SavedRow["items"] 
   return [heading.length ? heading : null, card.length ? card : null];
 }
 
-// Gone from the row: deleted, removed, or hidden (FLOW-480; Hidden items brings it back).
+// Gone from the row: deleted, removed, or hidden (Hidden items brings it back).
 export const rowItemOut = (state: RowItemState | undefined) => Boolean(state && (layoutItemGone(state) || state.hidden));
 
 // `layout`: the page's, when the row sits outside its PageGrid (a PageHeader);
 // else the surrounding grid's. In live edit each item is selected like a
-// block (FLOW-480): its mini toolbar moves it left or right, hides or deletes
-// it, and the inspector sets its words, colors (FLOW-460) and who sees it.
+// block: its mini toolbar moves it left or right, hides or deletes
+// it, and the inspector sets its words, colors and who sees it.
 // `part`: a built-in card's parts row (CardParts): items are blocks, moved up
 // or down, with short names, and deleting one that acts warns.
 export function LayoutRow({ rowKey, layout: given, part = false, children }: { rowKey: string; layout?: PageLayout | null; part?: boolean; children: ReactNode }): ReactElement | null {

@@ -8,11 +8,11 @@ import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
 import { cancelRecord, editRecord, saveRecord } from "../record-page";
 
-// FLOW-415: the inventory item page, the staff page and the proposal page's
+// The inventory item page, the staff page and the proposal page's
 // facts edit in place and follow the page layout, as the client, venue and
-// vendor pages do (FLOW-413): a field moved into a "This record" card is
-// edited there (AC1), a field no box shows has no input (AC2), and edits in two
-// cards save in one request; Cancel discards them (AC4).
+// vendor pages do: a field moved into a "This record" card is
+// edited there, a field no box shows has no input, and edits in two
+// cards save in one request; Cancel discards them.
 const proposalId = "c4000000-0000-4000-8000-000000000415";
 
 // A page layout: the field card shows `facts`; a "This record" card shows `moved`.
@@ -46,12 +46,12 @@ async function checkEditMode(
   const card = scope.locator('[data-card-id="card-1"]');
   await expect(card).toBeVisible();
   await scope.getByRole("button", { name: "Edit", exact: true }).click();
-  // AC1: the moved field's input is in the card, not in the field card.
+  // The moved field's input is in the card, not in the field card.
   await expect(card.getByLabel(moved, { exact: true })).toBeVisible();
   await expect(factsLocator.getByLabel(moved, { exact: true })).toHaveCount(0);
-  // AC2: a field no box shows has no input.
+  // A field no box shows has no input.
   if (hidden) await expect(scope.getByLabel(hidden, { exact: true })).toHaveCount(0);
-  // AC4: edits in two cards, one request.
+  // Edits in two cards, one request.
   const writes: string[] = [];
   page.on("request", (request) => {
     if (api.test(request.url()) && ["PUT", "PATCH"].includes(request.method())) writes.push(request.url());
@@ -74,7 +74,7 @@ async function checkEditMode(
   expect(writes).toHaveLength(1);
 }
 
-// FLOW-830/831: page-wide Edit on the inventory item and staff pages (the
+// Page-wide Edit on the inventory item and staff pages (the
 // header's Edit, Cancel and Save changes) follows the layout the same way: a
 // moved field is edited in its "This record" card, a field no box shows has no
 // input, edits in two cards save in one request, and Cancel discards them.
@@ -112,7 +112,7 @@ async function checkPageEdit(
   expect(writes).toHaveLength(1);
 }
 
-test("the inventory item page's Edit edits in place and follows the layout (FLOW-415, FLOW-831)", async ({ page }) => {
+test("the inventory item page's Edit edits in place and follows the layout", async ({ page }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
   expect((await putLayout(page, "inventory.detail", layoutWith("item-facts", ["name", "code"], "description"))).status).toBe(200);
@@ -129,7 +129,7 @@ test("the inventory item page's Edit edits in place and follows the layout (FLOW
   });
 });
 
-test("the staff page's Edit edits in place and follows the layout (FLOW-415, FLOW-830)", async ({ page }) => {
+test("the staff page's Edit edits in place and follows the layout", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await page.goto(`/#/staff/${member.id}`);
   expect((await putLayout(page, "staff.detail", layoutWith("staff-facts", ["name", "notes"], "address"))).status).toBe(200);
@@ -151,7 +151,7 @@ test("the staff page's Edit edits in place and follows the layout (FLOW-415, FLO
   await cancelRecord(page, "staff.detail");
 });
 
-test("proposal page facts follow the layout (FLOW-415 AC3, AC4; FLOW-419 page)", async ({ page }) => {
+test("proposal page facts follow the layout (page)", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
@@ -159,7 +159,7 @@ test("proposal page facts follow the layout (FLOW-415 AC3, AC4; FLOW-419 page)",
   await page.goto(`/#/proposals/${proposalId}`);
   expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["title", "stage"], "notes"))).status).toBe(200);
   await page.reload();
-  // FLOW-419: the proposal's own page.
+  // The proposal's own page.
   const drawer = page.locator("#main-content");
   await checkEditMode(page, drawer, {
     api: /\/api\/proposals\/[^/]+$/,
@@ -170,7 +170,7 @@ test("proposal page facts follow the layout (FLOW-415 AC3, AC4; FLOW-419 page)",
     factsValue: "Gala proposal v2",
   });
 
-  // AC2: with Notes in no box, Edit mode has no Notes input.
+  // With Notes in no box, Edit mode has no Notes input.
   expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["title", "stage"]))).status).toBe(200);
   await page.reload();
   await expect(drawer).toBeVisible();

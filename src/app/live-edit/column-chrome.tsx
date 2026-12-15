@@ -7,7 +7,7 @@ import { Choice, SizePick } from "./inspector-controls";
 import { InspectorPortal } from "./inspector-tabs";
 import { MiniToolbar } from "./mini-toolbar";
 
-// A selected column's mini toolbar and inspector (FLOW-766): its Header (empty
+// A selected column's mini toolbar and inspector: its Header (empty
 // is the default header), Width (Auto, S, M, L or an exact px), Align, Long
 // text, and Move left / Move right / Hide. Every change applies at once (Undo
 // takes it back) and is saved with the table's settings, for every viewer.

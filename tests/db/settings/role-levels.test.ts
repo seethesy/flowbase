@@ -16,8 +16,8 @@ import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { Task, TaskSummary } from "../../../shared/tasks";
 import { invalidatePolicy, loadMatrix } from "../../../worker/records/settings/permissions";
 
-// FLOW-688 (Part Time Staff is an ordinary role; the Salesperson picker follows
-// the levels) and FLOW-689 (Marketing reads every event; any role at Events =
+// Part Time Staff is an ordinary role, the Salesperson picker follows
+// the levels, and Marketing's level (Marketing reads every event; any role at Events =
 // Read sees them all) against the real matrix, API and database.
 
 const url = process.env.DATABASE_URL;
@@ -129,15 +129,15 @@ async function newEvent(title = "Fall gala") {
     date: "2026-09-17",
     startTime: "17:00",
   });
-  // The calendar shows Negotiation and later (FLOW-265); stored directly.
+  // The calendar shows Negotiation and later; stored directly.
   await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, event.id));
   return event;
 }
 const calendarIds = async (who: ReturnType<typeof signedInAs>) =>
   (await who.send<Calendar>("GET", "/api/calendar?from=2026-09-01&to=2026-09-30")).events.map((event) => event.id);
 
-describe("FLOW-688: Part Time Staff is an ordinary role", () => {
-  it("AC3: with no level changed, every built-in role keeps today's access", async () => {
+describe("Part Time Staff is an ordinary role", () => {
+  it("with no level changed, every built-in role keeps today's access", async () => {
     const matrix = await loadMatrix(db);
     expect(matrix).toEqual(defaultMatrix);
     // Part Time Staff's seeded Tasks level is Own; Contact details and Costs
@@ -173,7 +173,7 @@ describe("FLOW-688: Part Time Staff is an ordinary role", () => {
     expect(await storedLevel("part_time_staff", "tasks")).toBe("read");
   });
 
-  it("AC2: Part Time Staff see tasks per their Tasks level, not a hard-wired own-only rule", async () => {
+  it("Part Time Staff see tasks per their Tasks level, not a hard-wired own-only rule", async () => {
     const theirs = await admin.send<Task>("POST", "/api/tasks", { title: "Pat's task", assigneeIds: [people.pat] });
     const other = await admin.send<Task>("POST", "/api/tasks", { title: "Casey's task", assigneeIds: [people.casey] });
     const seen = async () => (await pat.send<TaskSummary[]>("GET", "/api/tasks")).map((task) => task.id).sort();
@@ -188,7 +188,7 @@ describe("FLOW-688: Part Time Staff is an ordinary role", () => {
     expect(staff.find((person) => person.id === people.casey)?.mobile).toBe("202555962");
   });
 
-  it("AC1: the Salespeople picker lists people by role, not by their Leads or Events level (FLOW-793)", async () => {
+  it("the Salespeople picker lists people by role, not by their Leads or Events level", async () => {
     const owners = async () => (await admin.send<{ id: string }[]>("GET", "/api/leads/owners")).map((owner) => owner.id);
     // Part Time Staff are never offered, whatever their Events or Leads level says.
     expect(await owners()).not.toContain(people.pat);
@@ -217,8 +217,8 @@ describe("FLOW-688: Part Time Staff is an ordinary role", () => {
   });
 });
 
-describe("FLOW-689: Events = Read sees every event", () => {
-  it("AC1: Marketing, staffed on nothing, sees every event on the calendar and opens it read-only", async () => {
+describe("Events = Read sees every event", () => {
+  it("Marketing, staffed on nothing, sees every event on the calendar and opens it read-only", async () => {
     const event = await newEvent();
     expect(await storedLevel("marketing", "events")).toBe("read");
     expect(await calendarIds(dylan)).toEqual([event.id]);
@@ -227,19 +227,19 @@ describe("FLOW-689: Events = Read sees every event", () => {
     expect(
       (await dylan.call("PUT", `/api/events/${event.id}`, { title: "Renamed", date: "2026-09-17", startTime: "17:00", updatedAt: event.updatedAt })).status,
     ).toBe(403);
-    // AC2: still no Leads or Clients.
+    // Still no Leads or Clients.
     expect((await dylan.call("GET", "/api/leads")).status).toBe(403);
     expect((await dylan.call("GET", "/api/clients")).status).toBe(403);
   });
 
-  it("AC3: Kitchen Staff at Events = Read sees every event", async () => {
+  it("Kitchen Staff at Events = Read sees every event", async () => {
     const event = await newEvent();
     expect(await calendarIds(kit)).toEqual([]);
     await savePermissions(edited(defaultMatrix, "kitchen_staff", "events", "read"));
     expect(await calendarIds(kit)).toEqual([event.id]);
   });
 
-  it("AC4: migration 0160 moves only a Marketing cell still at the old seeded Own", async () => {
+  it("migration 0160 moves only a Marketing cell still at the old seeded Own", async () => {
     await loadMatrix(db);
     await setStored("marketing", "events", "own");
     await setStored("marketing", "beos", "own");

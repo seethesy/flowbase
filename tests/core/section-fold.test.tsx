@@ -6,14 +6,14 @@ import { TestAuth } from "../auth-provider";
 import { Section } from "../../src/components/shared";
 import { FoldAllButton, FoldAllProvider } from "../../src/components/shared/card-fold";
 
-// Folding cards (FLOW-347): the arrow at a card's top right, its states and
+// Folding cards: the arrow at a card's top right, its states and
 // what assistive technology hears.
 
 const mount = (node: ReactNode) => render(<TestAuth>{node}</TestAuth>);
 
 beforeEach(() => window.localStorage.clear());
 
-it("folds a card to its title bar and back (AC1)", async () => {
+it("folds a card to its title bar and back", async () => {
   const user = userEvent.setup();
   mount(<Section title="Company profile" collapsible><p>Company name</p></Section>);
   const arrow = screen.getByRole("button", { name: "Fold Company profile" });
@@ -28,7 +28,7 @@ it("folds a card to its title bar and back (AC1)", async () => {
   expect(screen.getByText("Company name")).toBeVisible();
 });
 
-it("toggles from the keyboard and names the body it controls (AC2)", async () => {
+it("toggles from the keyboard and names the body it controls", async () => {
   const user = userEvent.setup();
   mount(<Section title="Lists" collapsible><p>Event types</p></Section>);
   await user.tab();
@@ -41,13 +41,13 @@ it("toggles from the keyboard and names the body it controls (AC2)", async () =>
   expect(arrow).toHaveAttribute("aria-expanded", "true");
 });
 
-it("starts closed when the screen says so (AC3)", () => {
+it("starts closed when the screen says so", () => {
   mount(<Section title="Payments" collapsible defaultOpen={false}><p>Deposit</p></Section>);
   expect(screen.getByRole("button", { name: "Unfold Payments" })).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByText("Deposit")).not.toBeVisible();
 });
 
-it("remembers a fold on this device for the next visit (A1)", async () => {
+it("remembers a fold on this device for the next visit", async () => {
   const user = userEvent.setup();
   const view = mount(<Section title="Defaults" collapsible><p>Tax rate</p></Section>);
   await user.click(screen.getByRole("button", { name: "Fold Defaults" }));

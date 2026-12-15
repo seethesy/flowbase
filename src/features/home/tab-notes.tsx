@@ -13,8 +13,8 @@ import { areaNotesApi } from "../../services/area-notes";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import "./heading-overview.css";
 
-// The Marketing tabs' notes (FLOW-341 A2): one shared text per tab, which
-// anyone who sees Marketing may edit. FLOW-853: they show in one place, the
+// The Marketing tabs' notes: one shared text per tab, which
+// anyone who sees Marketing may edit. They show in one place, the
 // "Tab notes" section at the top of Marketing › Notes; each tab's header links
 // to its note there (MarketingTabLinks, ?note=<tab>). A tab with no text isn't
 // listed; "Add a note for a tab" starts one. The notes stay stored per tab.

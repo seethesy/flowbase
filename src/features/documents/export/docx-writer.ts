@@ -25,8 +25,8 @@ import {
 } from "docx";
 import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "./doc-model";
 
-// FLOW-402: the .docx writer (the `docx` library, in the browser). US Letter with
-// one-inch margins; content width 6.5 in = 9360 twips. FLOW-401 saves edits
+// The .docx writer (the `docx` library, in the browser). US Letter with
+// one-inch margins; content width 6.5 in = 9360 twips. The Word editor saves edits
 // through it.
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const CONTENT_TWIPS = 9360;
@@ -44,7 +44,7 @@ const alignments = {
   justify: AlignmentType.JUSTIFIED,
 } as const;
 
-// FLOW-516: the page's text width (twips and pixels) for a structured document.
+// The page's text width (twips and pixels) for a structured document.
 type Frame = { twips: number; px: number };
 const defaultFrame: Frame = { twips: CONTENT_TWIPS, px: CONTENT_PX };
 const frameOf = (page?: DocPage): Frame => {
@@ -91,7 +91,7 @@ function writeParagraph(block: DocParagraph, numbering: Numbering) {
     heading: block.heading ? headings[block.heading - 1] : undefined,
     alignment: block.align ? alignments[block.align] : undefined,
     spacing: block.spaceBefore ? { before: Math.round(block.spaceBefore * 20) } : undefined,
-    // FLOW-837/842: the same keep-together as the layout (keepsWithNext,
+    // The same keep-together as the layout (keepsWithNext,
     // keepsLines), as Word's "keep with next" and "keep lines together".
     keepNext: keepsWithNext(block) || undefined,
     keepLines: keepsLines(block) || undefined,
@@ -106,7 +106,7 @@ function writeParagraph(block: DocParagraph, numbering: Numbering) {
   });
 }
 
-// FLOW-837: characters the document's font draws poorly ("#" in Playfair
+// Characters the document's font draws poorly ("#" in Playfair
 // Display) print in the fallback font, as in the preview and the PDF.
 let poorGlyphs = "";
 function fallbackRuns(part: DocInline): (DocInline & { font?: string })[] {
@@ -117,7 +117,7 @@ function fallbackRuns(part: DocInline): (DocInline & { font?: string })[] {
 }
 
 const noBorder = { style: BorderStyle.NONE, size: 0, color: "auto" };
-// FLOW-516: black 1.5 pt borders (header and total rows) and light grey 1 pt ones.
+// Black 1.5 pt borders (header and total rows) and light grey 1 pt ones.
 const strongSide = { style: BorderStyle.SINGLE, size: 12, color: "000000" };
 const lightSide = { style: BorderStyle.SINGLE, size: 8, color: "BFBFBF" };
 const line = { style: BorderStyle.SINGLE, size: 4, color: "999999" };
@@ -177,7 +177,7 @@ function writeTable(block: DocTable, numbering: Numbering) {
     width: { size: frame.twips, type: WidthType.DXA },
     columnWidths: widths,
     borders: borders(block.borders),
-    // FLOW-837: a row never splits, and each row keeps with the next, so a
+    // A row never splits, and each row keeps with the next, so a
     // table that fits on a page moves to the next page whole (Word splits a
     // longer one, repeating the heading rows) and the last row keeps a row above.
     rows: block.rows.map((row, index) => {
@@ -214,7 +214,7 @@ const listLevels = (format: "bullet" | "number" | "arrow") =>
     style: { paragraph: { indent: { left: 720 * (level + 1), hanging: 360 } } },
   }));
 
-// FLOW-516: the watermark, behind the text and centered on every page (an
+// The watermark, behind the text and centered on every page (an
 // image in the header). Word has no picture transparency the writer can set,
 // so the caller passes a picture already faded to its opacity.
 function watermarkParagraph(page: DocPage) {
@@ -243,7 +243,7 @@ export function buildDocx(model: DocModel) {
   const margin = page
     ? { top: Math.round(page.margins.top * 20), bottom: Math.round(page.margins.bottom * 20), left: Math.round(page.margins.left * 20), right: Math.round(page.margins.right * 20) }
     : { top: 1440, bottom: 1440, left: 1440, right: 1440 };
-  // FLOW-683: a header for page 1 only goes in Word's first-page header
+  // A header for page 1 only goes in Word's first-page header
   // (titlePage); the other pages' header keeps only the watermark.
   const firstOnly = Boolean(model.headerFirstPageOnly && model.header.length);
   const headerOf = (withBlocks: boolean) => [...(page ? watermarkParagraph(page) : []), ...(withBlocks && model.header.length ? writeBlocks(model.header) as Paragraph[] : [])];

@@ -9,11 +9,11 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { findItem } from "./inventory-items";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 
-// ---- Costs (FLOW-83) ----
+// ---- Costs ----
 
 // Logs a unit-cost change and emits inventory_item.cost_changed in the caller's
-// transaction, after the new cost is stored. Recipe costing (FLOW-94) recalculates
-// every recipe using the item on that event. Receiving (FLOW-88) calls this with
+// transaction, after the new cost is stored. Recipe costing recalculates
+// every recipe using the item on that event. Receiving calls this with
 // source "receiving".
 export async function recordCostChange(
   tx: DbLike,

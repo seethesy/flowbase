@@ -1,4 +1,4 @@
-/* Event timeline (FLOW-126). Shared tokens and components stay in
+/* Event timeline. Shared tokens and components stay in
    src/styles/globals.css. */
 .timeline-day {
   border-top: 1px solid var(--border);

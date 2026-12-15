@@ -10,11 +10,11 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Staffing › Schedule on the real Worker and database: My shifts (FLOW-410),
-// the staffing sheet (FLOW-617) in View and Edit (FLOW-663), the week Grid
-// (FLOW-618), availability (FLOW-673; more in availability.spec.ts), wrapped cells (FLOW-661), record bubbles
-// (FLOW-662), the person filter's shift table (FLOW-664) and live assignments
-// with no Publish (FLOW-665).
+// Staffing › Schedule on the real Worker and database: My shifts,
+// the staffing sheet in View and Edit, the week Grid,
+// availability (more in availability.spec.ts), wrapped cells, record bubbles,
+// the person filter's shift table and live assignments
+// with no Publish.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const kitchenStaff = seedUsers.find((user) => user.role === "kitchen_staff")!;
 const gala = "c4100000-0000-4000-8000-0000000000f1";
@@ -53,7 +53,7 @@ async function seedShifts() {
       { eventId: gala, kind: "event_day", startsAt: on(3, "16:00"), endsAt: on(3, "23:00") },
       { eventId: brunch, kind: "event_day", startsAt: on(10, "08:30"), endsAt: on(10, "13:00") },
     ]).returning({ id: s.eventShifts.id });
-    // Already told (FLOW-665), so the notice sweep has nothing to send.
+    // Already told, so the notice sweep has nothing to send.
     const told = (days: number, eventTitle: string, time: string) => ({ notifiedAssigneeId: staffUser.id,
       notifiedDetail: { date: addLocalDays(today, days), position: "Server", time, eventTitle } });
     await db.insert(s.eventStaffSlots).values([
@@ -64,7 +64,7 @@ async function seedShifts() {
   });
 }
 
-test("a staff member sees their shifts and their availability, not the staffing sheet, and the API refuses it (FLOW-410 AC1, FLOW-617 AC9)", async ({ browser }) => {
+test("a staff member sees their shifts and their availability, not the staffing sheet, and the API refuses it", async ({ browser }) => {
   await seedShifts();
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -88,7 +88,7 @@ test("a staff member sees their shifts and their availability, not the staffing 
   await context.close();
 });
 
-test("the Admin plans the crew on the staffing sheet: phases, a role with its default time, a person and notes persist (FLOW-617 AC1-AC4, AC8)", async ({ page }) => {
+test("the Admin plans the crew on the staffing sheet: phases, a role with its default time, a person and notes persist", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
@@ -108,7 +108,7 @@ test("the Admin plans the crew on the staffing sheet: phases, a role with its de
   // A role takes the phases' first and last times.
   await choose(row.getByLabel("Add role", { exact: true }), "Server");
   await expect(row.getByLabel("Time", { exact: true })).toHaveValue("7AM–3PM");
-  // The person picker keeps free text and links a picked person (FLOW-774).
+  // The person picker keeps free text and links a picked person.
   await pickPerson(row.getByRole("combobox", { name: "Person", exact: true }), "Ian or John");
   await expect(row.getByRole("combobox", { name: "Person", exact: true })).toHaveText("Ian or John");
   await pickPerson(row.getByRole("combobox", { name: "Person", exact: true }), staffUser.name);
@@ -117,11 +117,11 @@ test("the Admin plans the crew on the staffing sheet: phases, a role with its de
   await row.getByLabel("Notes", { exact: true }).fill("Bring the long tables");
   await row.getByLabel("Notes", { exact: true }).blur();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-  // The same person on Fall gala at an overlapping time: no warning (AC8).
+  // The same person on Fall gala at an overlapping time: no warning.
   const galaRow = rowOf(page, gala);
   await pickPerson(galaRow.getByRole("combobox", { name: "Person", exact: true }).nth(1), staffUser.name);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  // The page opens in View again: Edit isn't remembered (FLOW-663 AC5).
+  // The page opens in View again: Edit isn't remembered.
   await page.reload();
   await expect(editButton(page)).toBeVisible();
   await expect(rowOf(page, lunch).locator("input, textarea")).toHaveCount(0);
@@ -140,7 +140,7 @@ test("the Admin plans the crew on the staffing sheet: phases, a role with its de
   await expectNoCrowding(rowOf(page, lunch).locator(".sheet-role").first());
 });
 
-test("the Person filter shows one person's shifts as Date, Event, Role and time, Notes; Edit keeps the full rows; All staff shows every event (FLOW-617 AC5, FLOW-664)", async ({ page }) => {
+test("the Person filter shows one person's shifts as Date, Event, Role and time, Notes; Edit keeps the full rows; All staff shows every event", async ({ page }) => {
   await seedShifts();
   await browserDb((db) => db.update(s.events).set({ staffingNotes: "Load in by the side door" }).where(eq(s.events.id, gala)));
   await page.goto("/#/staffing/schedule");
@@ -168,10 +168,10 @@ test("the Person filter shows one person's shifts as Date, Event, Role and time,
   await expect(page.getByRole("table", { name: "Staffing sheet" })).toBeVisible();
 });
 
-test("dragging over date cells selects rows; Delete rows asks, then moves the events to Deleted records (FLOW-617 AC6, AC7)", async ({ page }) => {
+test("dragging over date cells selects rows; Delete rows asks, then moves the events to Deleted records", async ({ page }) => {
   await seedShifts();
   await page.goto("/#/staffing/schedule");
-  // Add event and Delete rows live on the editing bar (FLOW-663).
+  // Add event and Delete rows live on the editing bar.
   await expect(page.getByRole("button", { name: "Add event", exact: true })).toHaveCount(0);
   await edit(page);
   // Add event makes a booked event, named in place.
@@ -201,12 +201,12 @@ test("dragging over date cells selects rows; Delete rows asks, then moves the ev
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(rowOf(page, gala)).toHaveCount(0);
   await expect(rowOf(page, brunch)).toHaveCount(0);
-  // FLOW-669: the rows leave the screen at once, before the server has moved them.
+  // The rows leave the screen at once, before the server has moved them.
   await expect.poll(async () => (await browserDb(async (db) =>
     db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), inArray(s.deletions.entityId, [gala, lunch, brunch]))))).length).toBe(3);
 });
 
-test("the Grid shows the week; a role is assigned by drag or by picking, and unassigned again (FLOW-618)", async ({ page }) => {
+test("the Grid shows the week; a role is assigned by drag or by picking, and unassigned again", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
@@ -231,7 +231,6 @@ test("the Grid shows the week; a role is assigned by drag or by picking, and una
   await dragRole(page, cell.locator(".grid-role", { hasText: "Bartender" }), page.locator(`tr[data-person="open"] td[data-day="${day}"]`));
   await expect(open).toBeVisible();
   // The event name is a link to the event; the role line opens the picker
-  // (FLOW-662, FLOW-663).
   await expect(open.locator('.record-bubble[data-record-kind="event"]')).toHaveAttribute("href", new RegExp(`/events/${gala}$`));
   await expect(page.locator(`tr[data-person="${kitchenStaff.id}"] th .record-bubble[data-record-kind="person"]`)).toHaveText(kitchenStaff.name);
   // Click and pick, from the keyboard.
@@ -248,7 +247,7 @@ test("the Grid shows the week; a role is assigned by drag or by picking, and una
   await expectNoCrowding(page.locator(".schedule-grid .sheet-toolbar"));
 });
 
-test("a staff member marks a day unavailable and the Grid greys it; an assignment is live at once, with no Publish (FLOW-673, FLOW-665)", async ({ page, browser }) => {
+test("a staff member marks a day unavailable and the Grid greys it; an assignment is live at once, with no Publish", async ({ page, browser }) => {
   await seedShifts();
   const day = addLocalDays(today, 3);
   const context = await browser.newContext();
@@ -269,23 +268,23 @@ test("a staff member marks a day unavailable and the Grid greys it; an assignmen
   await expect(page.getByTestId("grid-week")).toBeVisible();
   if (!(await cell.count())) await page.getByRole("button", { name: "Next week" }).click();
   await expect(cell).toHaveClass(/is-off/);
-  // Assigning someone who is off is allowed, with no warning (FLOW-675 AC4).
+  // Assigning someone who is off is allowed, with no warning.
   await dragRole(page, page.locator(".grid-role.is-open", { hasText: "Fall gala" }), cell);
   await expect(cell.locator(".grid-role", { hasText: "Bartender" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Publish/ })).toHaveCount(0);
   await expect(page.locator(".schedule-pending")).toHaveCount(0);
 
-  // My shifts shows the role straight away (FLOW-665 AC1).
+  // My shifts shows the role straight away.
   await staff.reload();
   await expect(sectionOf(staff, "My shifts").getByRole("row", { name: /Fall gala/ })).toContainText("Bartender");
-  // Nothing is told yet: the notice waits for 10 quiet minutes (AC2).
+  // Nothing is told yet: the notice waits for 10 quiet minutes.
   const slot = await browserDb(async (db) => db.select({ told: s.eventStaffSlots.notifiedAssigneeId }).from(s.eventStaffSlots)
     .where(and(eq(s.eventStaffSlots.position, "Bartender"), eq(s.eventStaffSlots.assigneeId, kitchenStaff.id))));
   expect(slot).toEqual([{ told: null }]);
   await context.close();
 });
 
-test("the sheet opens read-only in View; Edit shows the editing bar and inputs, Done goes back; bubbles open their record (FLOW-663, FLOW-662)", async ({ page }) => {
+test("the sheet opens read-only in View; Edit shows the editing bar and inputs, Done goes back; bubbles open their record", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
@@ -302,7 +301,7 @@ test("the sheet opens read-only in View; Edit shows the editing bar and inputs, 
   await edit(page);
   await expect(rowOf(page, gala).getByLabel("Event name")).toHaveValue("Fall gala");
   await expect(page.getByRole("button", { name: "Add event", exact: true })).toBeVisible();
-  // A change made in Edit shows in View without a reload (AC2).
+  // A change made in Edit shows in View without a reload.
   await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Coats go in the back room");
   await rowOf(page, gala).getByLabel("Notes", { exact: true }).blur();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
@@ -316,7 +315,7 @@ test("the sheet opens read-only in View; Edit shows the editing bar and inputs, 
   await expect(editButton(page)).toHaveCount(0);
   await page.getByRole("radio", { name: "List" }).click();
   await expect(editButton(page)).toBeVisible();
-  // A typed person is plain text; a linked person opens their staff page (AC4).
+  // A typed person is plain text; a linked person opens their staff page.
   await browserDb((db) => db.update(s.eventStaffSlots).set({ personName: "Dana or Leo" }).where(eq(s.eventStaffSlots.position, "Bartender")));
   await page.reload();
   const typed = rowOf(page, gala).locator(".sheet-view-role", { hasText: "Bartender" });
@@ -342,7 +341,7 @@ test("an event bubble on the sheet opens the event's page", async ({ page }) => 
   await expect(page).toHaveURL(new RegExp(`#/events/${gala}`));
 });
 
-test("long names and notes wrap: two-line event names, roles without ellipsis, Notes as tall as the row and growing (FLOW-661)", async ({ page }) => {
+test("long names and notes wrap: two-line event names, roles without ellipsis, Notes as tall as the row and growing", async ({ page }) => {
   await seedShifts();
   const longTitle = "Harborview autumn fundraiser dinner and silent auction night";
   await browserDb((db) => db.update(s.events).set({ title: longTitle }).where(eq(s.events.id, gala)));
@@ -406,7 +405,7 @@ test("long names and notes wrap: two-line event names, roles without ellipsis, N
   })).toBe(true);
 });
 
-test("on a phone the sheet stays readable in View and the Edit button is in reach (FLOW-663)", async ({ page }) => {
+test("on a phone the sheet stays readable in View and the Edit button is in reach", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/staffing/schedule");
@@ -419,7 +418,7 @@ test("on a phone the sheet stays readable in View and the Edit button is in reac
   await expect(rowOf(page, gala).getByLabel("Event name")).toBeVisible();
 });
 
-test("two events on one day both show their date, and the sheet's headings are Date, Event, Role, Person, Time, Notes in View and Edit (FLOW-726)", async ({ page }) => {
+test("two events on one day both show their date, and the sheet's headings are Date, Event, Role, Person, Time, Notes in View and Edit", async ({ page }) => {
   await seedShifts();
   const late = "c4100000-0000-4000-8000-0000000000f4";
   await browserDb(async (db) => {
@@ -429,10 +428,10 @@ test("two events on one day both show their date, and the sheet's headings are D
   await page.goto("/#/staffing/schedule");
   const sheet = page.getByRole("table", { name: "Staffing sheet" });
   const date = await rowOf(page, gala).locator(".sheet-date").innerText();
-  // AC1: the second event of the day repeats the date instead of "same day".
+  // The second event of the day repeats the date instead of "same day".
   await expect(rowOf(page, late).locator(".sheet-date")).toHaveText(date);
   await expect(sheet).not.toContainText("same day");
-  // AC2: the Staff column names its parts.
+  // The Staff column names its parts.
   const headings = ["Date", "Event", "Role", "Person", "Time", "Notes"];
   await expect(sheet.locator("thead")).toHaveText(new RegExp(headings.join(".*")));
   await edit(page);
@@ -445,7 +444,7 @@ test("two events on one day both show their date, and the sheet's headings are D
   await expectNoCrowding(editing.locator("thead"));
 });
 
-test("View keeps a role's Role, Person and Time on one line, cut off with \"…\" and whole on hover (FLOW-772)", async ({ page }) => {
+test("View keeps a role's Role, Person and Time on one line, cut off with \"…\" and whole on hover", async ({ page }) => {
   await seedShifts();
   const longTime = "3:30PM–10:30PM, may leave early for the next venue";
   const longName = "Maximiliana Montgomery-Fitzgerald or her cousin";
@@ -458,17 +457,17 @@ test("View keeps a role's Role, Person and Time on one line, cut off with \"…\
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
   const row = rowOf(page, gala);
-  // AC1: "No one yet" stays on one line; the long time ends in "…" and shows whole on hover.
+  // "No one yet" stays on one line; the long time ends in "…" and shows whole on hover.
   const open = row.locator(".sheet-view-role", { hasText: "Bartender" });
   expect((await open.locator(".sheet-no-one").boundingBox())!.height).toBeLessThan(24);
   const time = open.locator(".sheet-view-time");
   await expect(time).toHaveAttribute("title", longTime);
   expect(await time.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  // AC2: a long role and a long typed person truncate the same way.
+  // A long role and a long typed person truncate the same way.
   const coordinator = row.locator(".sheet-view-role", { hasText: "Event Production" });
   await expect(coordinator.locator(".sheet-view-position")).toHaveAttribute("title", "Event Production Coordinator");
   await expect(coordinator.locator(".sheet-view-typed")).toHaveAttribute("title", longName);
-  // AC3: no role line is taller than one line.
+  // No role line is taller than one line.
   for (const line of await row.locator(".sheet-view-role").all()) expect((await line.boundingBox())!.height).toBeLessThan(32);
   // The Role, Person and Time headings sit over their parts on every line.
   const lefts = await row.locator(".sheet-view-role .sheet-view-time").evaluateAll((elements) => elements.map((element) => Math.round(element.getBoundingClientRect().left)));
@@ -478,13 +477,13 @@ test("View keeps a role's Role, Person and Time on one line, cut off with \"…\
   await expectNoCrowding(row.locator(".sheet-staff"));
 });
 
-test("a note on a position: + Note in Edit, a line under the role in View and on the event page, and clearing it (FLOW-773)", async ({ page }) => {
+test("a note on a position: + Note in Edit, a line under the role in View and on the event page, and clearing it", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
   await edit(page);
   const bartender = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Bartender"]') });
-  // AC1: + Note opens a box under the role; Enter saves it.
+  // + Note opens a box under the role; Enter saves it.
   await bartender.getByRole("button", { name: "Note", exact: true }).click();
   const note = bartender.getByRole("textbox", { name: "Position note" });
   await expect(note).toBeFocused();
@@ -496,7 +495,7 @@ test("a note on a position: + Note in Edit, a line under the role in View and on
   expect(box!.y).toBeGreaterThan(person!.y + person!.height - 1);
   expect(Math.abs(box!.x - person!.x)).toBeLessThan(16);
   await doneButton(page).click();
-  // View: "↳ float" under the role, starting under the Person column (AC4).
+  // View: "↳ float" under the role, starting under the Person column.
   const line = rowOf(page, gala).locator(".sheet-view-role", { hasText: "Bartender" });
   await expect(line.locator(".sheet-view-note")).toHaveText("↳ float");
   const [personColumn, noteLine] = await Promise.all([line.locator(".sheet-view-person").boundingBox(), line.locator(".sheet-view-note").boundingBox()]);
@@ -507,7 +506,7 @@ test("a note on a position: + Note in Edit, a line under the role in View and on
   // The event page's Staffing card shows it too.
   await page.goto(`/#/events/${gala}`);
   await expect(page.locator('[data-block-id="staff"]').first().locator(".sheet-view-note")).toHaveText("↳ float");
-  // AC3: emptying the box removes the note and its line.
+  // Emptying the box removes the note and its line.
   await page.goto("/#/staffing/schedule");
   await edit(page);
   const again = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Bartender"]') });
@@ -522,7 +521,7 @@ test("a note on a position: + Note in Edit, a line under the role in View and on
   await expectNoCrowding(rowOf(page, gala).locator("li.sheet-role").first());
 });
 
-test("the person picker: search, Enter picks, use as typed, Clear, and it stays on screen near the bottom (FLOW-774 AC1, AC3, AC4)", async ({ page }) => {
+test("the person picker: search, Enter picks, use as typed, Clear, and it stays on screen near the bottom", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
@@ -530,7 +529,7 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   const bartender = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Bartender"]') });
   const box = bartender.getByRole("combobox", { name: "Person", exact: true });
   await expect(box).toHaveText("No one yet");
-  // AC1: the search has focus; typing narrows; Enter picks the first match.
+  // The search has focus; typing narrows; Enter picks the first match.
   await box.click();
   const picker = page.locator(".person-picker-popover");
   const search = picker.getByRole("combobox", { name: "Search people" });
@@ -547,7 +546,7 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   await expect(picker).toHaveCount(0);
   await expect(box).toHaveText(first);
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-  // AC3: a name nobody has is kept as typed.
+  // A name nobody has is kept as typed.
   await box.click();
   await search.fill("Ian from the farm");
   await picker.getByRole("option", { name: "Use “Ian from the farm” as typed" }).click();
@@ -560,7 +559,7 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
   await expect(box).toHaveText("No one yet");
-  // AC4: near the bottom of the screen it opens upward and stays on screen.
+  // Near the bottom of the screen it opens upward and stays on screen.
   await box.evaluate((element) => element.scrollIntoView({ block: "end" }));
   await box.click();
   const [trigger, popover] = await Promise.all([box.boundingBox(), picker.boundingBox()]);

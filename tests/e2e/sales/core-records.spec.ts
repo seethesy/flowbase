@@ -43,7 +43,7 @@ test("client create, edit, archive and restore", async ({ page }) => {
     page.getByRole("heading", { name: "Orchard Events Co.", level: 1 }),
   ).toBeVisible();
 
-  // FLOW-827: Archive is under More, last.
+  // Archive is under More, last.
   await choose(page.locator('[data-page-header="clients.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Archive" });
   await page.getByRole("button", { name: "Confirm" }).click();
   await expect(
@@ -90,40 +90,39 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(
     page.getByRole("heading", { name: "Fall gala", level: 1 }),
   ).toBeVisible();
-  // FLOW-694: the venue's address is in the line under the name; areas live on Operations.
+  // The venue's address is in the line under the name; areas live on Operations.
   const details = page.locator('[data-block-id="event-details"]');
   await expect(eventBasics(page)).toContainText("100 Garden Way, Arlington, VA");
 
-  // The page's one Edit edits the event in place (FLOW-335, FLOW-694), not in a drawer.
+  // The page's one Edit edits the event in place, not in a drawer.
   await editEvent(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await eventBasics(page).getByRole("spinbutton", { name: "Guests" }).fill("120");
-  // Status changes in the dropdown beside the name, not in Edit mode (FLOW-56,
-  // FLOW-350).
+  // Status changes in the dropdown beside the name, not in Edit mode.
   await expect(details.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
   await saveEvent(page);
   await expect(page.getByRole("spinbutton", { name: "Guests" })).toHaveCount(0);
   await expect(eventBasics(page)).toContainText("120 guests");
 
-  // The status is a pill picker (FLOW-251) under the title (FLOW-350).
+  // The status is a pill picker under the title.
   const status = page.locator("#main-content").getByRole("combobox", { name: "Event status" });
   await status.click();
-  // Lost asks to confirm, with an optional reason (FLOW-375, FLOW-667).
+  // Lost asks to confirm, with an optional reason.
   await page.getByRole("option", { name: "Lost" }).click();
   const lost = page.getByRole("alertdialog", { name: /as Lost\?$/ });
   await lost.getByRole("textbox", { name: "Reason (optional)" }).fill("Went with another caterer");
   await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "lost");
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
-  // The History card (FLOW-350 A1) is on Operations (FLOW-601).
-  // FLOW-718: the areas are in the event page's Event details.
+  // The History card is on Operations.
+  // The areas are in the event page's Event details.
   await expect(page.getByText("Inside Tent, Outside Tent", { exact: true })).toBeVisible();
   await page.goto(`${page.url().split("?")[0]}/operations`);
   const history = page.getByRole("list", { name: "Status history" });
   await expect(history.getByText("Closed → Lost")).toBeVisible();
 });
 
-// FLOW-186: a save made from a copy another page has since changed is refused,
+// A save made from a copy another page has since changed is refused,
 // and the form shows the current version.
 test("a stale client save from a second page shows the conflict and the current version", async ({
   page,
@@ -158,8 +157,8 @@ test("a stale client save from a second page shows the conflict and the current 
   ).toBeVisible();
 });
 
-// FLOW-352: a Person client is named for its Primary POC.
-test("a Person client takes its POC's name, and renaming the POC renames it (FLOW-352 AC1, AC2)", async ({ page }) => {
+// A Person client is named for its Primary POC.
+test("a Person client takes its POC's name, and renaming the POC renames it", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
   await page.getByRole("button", { name: "New client", exact: true }).click();
@@ -188,9 +187,9 @@ test("a Person client takes its POC's name, and renaming the POC renames it (FLO
   await expect(page.getByRole("heading", { name: "Hale Events", level: 1 })).toBeVisible();
 });
 
-// FLOW-372: one page of cards, no tabs or Proposal tracker; Client facts edits
+// One page of cards, no tabs or Proposal tracker; Client facts edits
 // in place with the page's Edit; the Salespeople picker lists people by their
-// role's levels (FLOW-688).
+// role's levels.
 test("client page: cards on one page, Client facts edits in place", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto(`/#/clients/${juniper().id}`);
@@ -203,9 +202,9 @@ test("client page: cards on one page, Client facts edits in place", async ({ pag
   await editClient(page);
   await page.locator(".account-info").getByRole("textbox", { name: "Tags" }).fill("vip, gala");
 
-  // FLOW-811: the client's Salespeople picker.
+  // The client's Salespeople picker.
   const options = await (await openSalespeople(page.locator(".account-info"))).getByRole("option").allTextContents();
-  // FLOW-793: the picker follows the role, not the Leads and Events levels:
+  // The picker follows the role, not the Leads and Events levels:
   // Sales Managers, Salespeople and Marketing are offered, the other roles not.
   const offered = ["sales_manager", "salesperson", "marketing"];
   for (const user of seedUsers.filter((user) => user.role !== "admin"))

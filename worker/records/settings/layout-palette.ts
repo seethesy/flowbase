@@ -5,7 +5,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { uiLayout } from "../../db/schema";
 
-// The Admin's saved colors (FLOW-456), stored with the page layouts under the
+// The Admin's saved colors, stored with the page layouts under the
 // reserved key app.palette (no table of its own, like app.navigation). No row:
 // no saved colors. Saves are audit-logged.
 

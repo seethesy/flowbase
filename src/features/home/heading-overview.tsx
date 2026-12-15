@@ -19,7 +19,7 @@ import { ContentToReviewCard, OpenOrdersCard, TaggedNotPostedCard, UpcomingEvent
 import "./heading-overview.css";
 
 // The Overview tab that opens the Marketing, Documents and Reports headings
-// (FLOW-295; Sales › Overview lists leads since FLOW-328, sales-overview.tsx). Each starts as an empty page layout (FLOW-273): an Admin
+// (Sales › Overview lists leads, sales-overview.tsx). Each starts as an empty page layout: an Admin
 // in live edit adds cards, tables and text boxes, which everyone then sees.
 // Until something is added, the page shows a short empty state.
 
@@ -37,9 +37,9 @@ export function NothingYet() {
   );
 }
 
-// FLOW-851: the social channel buttons on top, then what is coming up in four
+// The social channel buttons on top, then what is coming up in four
 // cards, two by two (one column on a phone, marketing-overview.css), then the
-// Canva designs: every tab's, with a chip per tab (FLOW-853). The Overview's
+// Canva designs: every tab's, with a chip per tab. The Overview's
 // notes text stays stored; it shows on Marketing › Notes, which the header's
 // Notes link opens.
 const overviewColumns: CodeColumns = {
@@ -57,20 +57,20 @@ export function MarketingOverview() {
         <LayoutItem id="marketing-tab.links" name="Notes link"><MarketingTabLinks tab="overview" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.overview" columns={overviewColumns}>
-        {/* FLOW-780: the social channel buttons as a small row. */}
+        {/* the social channel buttons as a small row. */}
         <Block id="social-buttons" name="Social channels" h={2}><SocialButtons compact /></Block>
         {marketing && <Block id="upcoming-events" name="Upcoming marketing events" h={12}><UpcomingEventsCard /></Block>}
         {marketing && <Block id="open-orders" name="Open orders" h={12}><OpenOrdersCard /></Block>}
         {marketing && <Block id="tagged-unposted" name="Tagged, not posted yet" h={12}><TaggedNotPostedCard /></Block>}
         {can("auth.read") && <Block id="content-review" name="Content to review" h={12}><ContentToReviewCard /></Block>}
-        {/* FLOW-781: Canva designs; FLOW-853: every tab's, with a chip per tab. */}
+        {/* Canva designs; Every tab's, with a chip per tab. */}
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard /></Block>
       </PageGrid>
     </>
   );
 }
 
-// FLOW-753: the ten documents changed last, newest first, each opening its own
+// The ten documents changed last, newest first, each opening its own
 // page (a proposal's file opens the proposal). A built-in card (builtinCards in
 // shared/layout.ts): the Admin edits it in the card builder or removes it.
 const RECENT_DOCUMENTS = 10;
@@ -101,9 +101,9 @@ export function DocumentsOverview() {
     <>
       <PageHeader pageKey="documents.overview" title={<T id="heading-overview.documents.title">Documents overview</T>} eyebrow={<T id="heading-overview.documents.eyebrow">Documents</T>} />
       <PageGrid pageKey="documents.overview">
-        {/* FLOW-753: default cards, recent documents beside the pinned note. */}
+        {/* default cards, recent documents beside the pinned note. */}
         <Block id="recent-documents" name="Recent documents" w={6} h={12}><RecentDocuments /></Block>
-        {/* FLOW-355: the pinned notes doc. */}
+        {/* the pinned notes doc. */}
         <Block id="pinned-note" name="Pinned note" w={6} h={12}><PinnedNoteBlock /></Block>
       </PageGrid>
     </>
@@ -119,14 +119,14 @@ export function ReportsOverview() {
   );
 }
 
-// Marketing's working areas (FLOW-341, FLOW-779): Socials, Influencers,
+// Marketing's working areas: Socials, Influencers,
 // Partners, Events, Orders, SEO, Website and Analytics (Content is the photo
 // gallery, photos.tsx). Each is its own page layout, so a card the Admin adds
-// shows on that tab only. The tabs need marketing.read. FLOW-853: a tab's
+// shows on that tab only. The tabs need marketing.read. A tab's
 // notes and Canva designs live on Marketing › Notes and Overview; its header
 // links to them (MarketingTabLinks).
 const marketingEyebrow = <T id="heading-overview.marketing.eyebrow">Marketing</T>;
-// The table's card alone, in the grid so its fold arrow stays (FLOW-852).
+// The table's card alone, in the grid so its fold arrow stays.
 const partnersColumns: CodeColumns = { columns: [["partners"]] };
 const eventsColumns: CodeColumns = { columns: [["events"]] };
 const ordersColumns: CodeColumns = { columns: [["orders"]] };
@@ -138,14 +138,14 @@ export function MarketingSocials() {
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="socials" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.socials">
-        {/* FLOW-780: one button per channel. */}
+        {/* one button per channel. */}
         <Block id="social-buttons" name="Social channels" h={6}><SocialButtons /></Block>
       </PageGrid>
     </>
   );
 }
 
-// Influencers (FLOW-782) lives in influencers.tsx.
+// Influencers lives in influencers.tsx.
 
 export function MarketingPartners() {
   return (
@@ -154,7 +154,7 @@ export function MarketingPartners() {
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="partners" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.partners" columns={partnersColumns}>
-        {/* FLOW-791: the partner vendors (photographers, videographers, event partners). */}
+        {/* the partner vendors (photographers, videographers, event partners). */}
         <Block id="partners" name="Partners" h={16}><MarketingPartnersTable /></Block>
       </PageGrid>
     </>
@@ -168,7 +168,7 @@ export function MarketingEvents() {
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="events" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.events" columns={eventsColumns}>
-        {/* FLOW-790: the events flagged for this tab, with poster, menu and schedule. */}
+        {/* the events flagged for this tab, with poster, menu and schedule. */}
         <Block id="events" name="Events" h={16}><MarketingEventsTable /></Block>
       </PageGrid>
     </>
@@ -182,7 +182,7 @@ export function MarketingOrders() {
         <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="orders" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.orders" columns={ordersColumns}>
-        {/* FLOW-792: UPS orders tracked by hand, with who picks each up. */}
+        {/* UPS orders tracked by hand, with who picks each up. */}
         <Block id="orders" name="Orders" h={16}><MarketingOrdersTable /></Block>
       </PageGrid>
     </>
@@ -212,12 +212,12 @@ export function MarketingWebsite() {
   );
 }
 
-// Marketing analytics (FLOW-341 A1): one page, shown on Marketing › Analytics
-// and as the Marketing analytics view of Sales › Analytics (FLOW-340 A1), so a
+// Marketing analytics: one page, shown on Marketing › Analytics
+// and as the Marketing analytics view of Sales › Analytics, so a
 // card the Admin adds shows in both places. It starts empty and is listed in
-// either place only once an Admin adds something (FLOW-851,
+// either place only once an Admin adds something (
 // marketing-analytics.ts); its notes text and Canva designs stay stored, on
-// Marketing › Notes and Overview (FLOW-853).
+// Marketing › Notes and Overview.
 export function MarketingAnalytics() {
   return (
     <>

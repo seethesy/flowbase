@@ -8,7 +8,7 @@ import { areaNotesApi } from "../../services/area-notes";
 import { useAllCanvaDesigns } from "./marketing-cards";
 import "./marketing-cards.css";
 
-// FLOW-853: a Marketing tab's notes and Canva designs each have one home (the
+// A Marketing tab's notes and Canva designs each have one home (the
 // note on Marketing › Notes, the designs on Overview), so the tab's header
 // links there: a quiet "Notes" link, with a dot while the tab's note has text,
 // and "Designs (3)" while the tab has designs, opening Overview with the tab's

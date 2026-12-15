@@ -12,8 +12,8 @@ import {
 } from "../../src/features/events/calendar-days";
 import { maxEntries, monthCellLook, monthCells } from "../../src/features/events/calendar-month";
 
-// The phone month grid's day selection and day panel rows (FLOW-820), the
-// Schedule view and the phone's names in month cells (FLOW-821).
+// The phone month grid's day selection and day panel rows, the
+// Schedule view and the phone's names in month cells.
 
 const event = (id: string, title: string, start: string, status: "closed" | "negotiation" | "finished" = "closed") => ({
   id,
@@ -85,7 +85,7 @@ describe("the selected day (?day=)", () => {
 });
 
 describe("a day's rows", () => {
-  it("lists that day's entries in time order with time, full name and status or layer (AC1)", () => {
+  it("lists that day's entries in time order with time, full name and status or layer", () => {
     const rows = dayRows(toCalendarEntries(calendar, new Set(["tasks"])), "2026-09-17");
     expect(rows.map((row) => row.title)).toEqual([
       "Breakfast meeting with the whole planning committee",
@@ -104,13 +104,13 @@ describe("a day's rows", () => {
     expect(rows[1].path).toBe("/tasks/t1");
   });
 
-  it("follows the layers: no Tasks layer, no task rows (AC5)", () => {
+  it("follows the layers: no Tasks layer, no task rows", () => {
     const rows = dayRows(toCalendarEntries(calendar, new Set()), "2026-09-17");
     expect(rows.map((row) => row.title)).not.toContain("Task: Order linens");
     expect(rows).toHaveLength(3);
   });
 
-  it("is empty for a day with nothing on it (AC3)", () => {
+  it("is empty for a day with nothing on it", () => {
     expect(dayRows(toCalendarEntries(calendar), "2026-09-19")).toEqual([]);
   });
 
@@ -131,7 +131,7 @@ describe("a day's rows", () => {
   });
 });
 
-describe("the Schedule view (FLOW-821)", () => {
+describe("the Schedule view", () => {
   it("reads view=schedule from the address and keeps the other views and older names", () => {
     expect(calendarViewOf("schedule")).toBe("schedule");
     expect(calendarViewOf("week")).toBe("week");
@@ -140,7 +140,7 @@ describe("the Schedule view (FLOW-821)", () => {
     expect(calendarViewOf(null)).toBe("month");
   });
 
-  it("shows and steps by month, like Month view (AC2)", () => {
+  it("shows and steps by month, like Month view", () => {
     const schedule = calendarRange("schedule", "2026-09-17");
     expect(schedule).toEqual(calendarRange("month", "2026-09-17"));
     expect(schedule.next).toBe("2026-10-01");
@@ -149,7 +149,7 @@ describe("the Schedule view (FLOW-821)", () => {
     expect(monthDays("2028-02-10")).toEqual({ from: "2028-02-01", to: "2028-02-29" });
   });
 
-  it("groups the month's entries by day, only days that have any, in time order (AC1)", () => {
+  it("groups the month's entries by day, only days that have any, in time order", () => {
     const entries = toCalendarEntries(calendar, new Set(["tasks"]));
     const days = scheduleDays(entries, "2026-09-01", "2026-09-30");
     expect(days.map((day) => day.day)).toEqual(["2026-09-17", "2026-09-18"]);
@@ -159,8 +159,8 @@ describe("the Schedule view (FLOW-821)", () => {
   });
 });
 
-describe("a phone's month cells (FLOW-821)", () => {
-  it("shows names in cells at least 48px wide on a phone, and dots below (AC3, AC4)", () => {
+describe("a phone's month cells", () => {
+  it("shows names in cells at least 48px wide on a phone, and dots below", () => {
     expect(monthCellLook(49, true)).toBe("names");
     expect(monthCellLook(48, true)).toBe("names");
     expect(monthCellLook(47.9, true)).toBe("dots");

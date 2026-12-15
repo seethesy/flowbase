@@ -1,4 +1,4 @@
-/* FLOW-615, FLOW-843: the document editors' shared look. The proposal editor
+/* The document editors' shared look. The proposal editor
    and the BEO editor both use these (through editor-chrome.tsx): the toolbar,
    the colour key as chips, the Sections rail, soft cards with a kind bar,
    state chips, compact rows and tables, tinted strips and summary cards. A
@@ -129,7 +129,7 @@ button.doc-chip:focus-visible { outline: 2px solid var(--primary); outline-offse
 .doc-summary--inline .doc-summary-line--total { border-top: 0; padding-top: 0; margin-top: 0; }
 @media (max-width: 720px) { .doc-summary--inline { grid-template-columns: 1fr; } }
 
-/* --- Phone (FLOW-846, FLOW-847): at 640 px and under, both editors are one
+/* --- Phone: at 640 px and under, both editors are one
    column (PhoneHeader, PhoneChips, PhoneRow, RowSheet, PhoneBar in
    editor-chrome.tsx). Wider screens keep everything above as it is. */
 .doc-phone-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

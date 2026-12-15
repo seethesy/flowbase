@@ -34,8 +34,8 @@ const byKey = <T, K>(rows: T[], key: (row: T) => K) => {
   return map;
 };
 
-// Production lists for many events with set-based queries keyed by event id
-// (FLOW-307): a fixed number of queries per call instead of about ten per event.
+// Production lists for many events with set-based queries keyed by event id:
+// a fixed number of queries per call instead of about ten per event.
 // Events the actor can't see, or that are archived or missing, are left out.
 export async function getProductionLists(db: DbLike, actor: Actor, eventIds: string[], now = new Date()): Promise<Map<string, ProductionList>> {
   const result = new Map<string, ProductionList>();
@@ -84,7 +84,7 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
     relevantLists.length ? db.select().from(vendorOrders).where(and(inArray(vendorOrders.orderListId, relevantLists.map((list) => list.id)), isNull(vendorOrders.archivedAt))) : [],
     pullIds.length ? db.select().from(pullListPullers).where(inArray(pullListPullers.pullListId, pullIds)) : [],
   ]);
-  // FLOW-489: pullers per list; the schedule goes to every puller of the event.
+  // Pullers per list; the schedule goes to every puller of the event.
   const pullersOf = (pullListId: string, list?: string) => [...new Set(pullerRows
     .filter((row) => row.pullListId === pullListId && (list === undefined || row.list === list)).map((row) => row.userId))];
   const tasksByEvent = byKey(taskRows, (row) => row.task.eventId);
@@ -158,7 +158,7 @@ export async function getProductionLists(db: DbLike, actor: Actor, eventIds: str
     for (const check of readiness.get(eventId) ?? [])
       if (check.state === "open") items.push({ ...base, id: `readiness:${check.key}`, type: "readiness",
         title: check.question, due, complete: false, team: "Production", assignedUserIds: [] });
-    // FLOW-492: pull entries only for the Admin and that list's pullers.
+    // Pull entries only for the Admin and that list's pullers.
     const visible = (all ? items : items.filter((item) => item.assignedUserIds.includes(actor.userId)))
       .filter((item) => item.type !== "pull" || managesPullList(actor) || item.assignedUserIds.includes(actor.userId));
     result.set(eventId, { eventId, eventTitle: event.title, eventDate, items: visible.sort((a, b) => a.due.localeCompare(b.due)), ...completion(visible) });
@@ -173,7 +173,7 @@ export async function getProductionOverview(db: DbLike, actor: Actor, days: Prod
   const startAt = businessTimeToUtc(first, "00:00");
   const endAt = businessTimeToUtc(end, "00:00");
   const [eventRows, taskRows, pullRows, truckWindows, shiftRows, shortageRows, orderRows] = await Promise.all([
-    // FLOW-399: only records the Events heading shows (Negotiation onward).
+    // Only records the Events heading shows (Negotiation onward).
     db.select({ id: events.id }).from(events).where(and(isNull(events.archivedAt), inArray(events.status, [...eventsHeadingStatuses]), gte(events.startsAt, startAt), lt(events.startsAt, endAt))),
     db.select({ id: tasks.eventId }).from(tasks).where(and(gte(tasks.dueAt, startAt), lt(tasks.dueAt, endAt), isNull(tasks.archivedAt))),
     db.select({ id: pullLists.eventId }).from(pullLists).where(and(gte(pullLists.scheduledAt, startAt), lt(pullLists.scheduledAt, endAt), isNull(pullLists.archivedAt))),

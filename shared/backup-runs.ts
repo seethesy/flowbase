@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// What the nightly backup job (scripts/backup.sh, FLOW-652) posts to
+// What the nightly backup job (scripts/backup.sh) posts to
 // POST /api/ingest/backup-runs after each run: timings, sizes, counts and the
-// restore check's result, never business data. FLOW-654 and FLOW-655 read the
+// restore check's result, never business data. and read the
 // stored runs. Strict: an unknown field is refused, so the job can't send more
 // than this by accident.
 export const backupRunStatuses = ["passed", "failed"] as const;
@@ -26,7 +26,7 @@ export const backupRunSchema = z
     expectedTables: count.nullable(),
     migrations: count.nullable(),
     expectedMigrations: count.nullable(),
-    // Uploaded files copied off-site by this run (FLOW-651), and copies that failed.
+    // Uploaded files copied off-site by this run, and copies that failed.
     filesCopied: count,
     filesFailed: count,
     // Step names and short reasons only; empty when the run passed.

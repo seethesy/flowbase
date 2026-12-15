@@ -30,14 +30,14 @@ const titles: Record<InventoryList, ReactNode> = {
   kitchen: <T id="inventory-order.reorder.kitchen-ingredients">Kitchen ingredients</T>,
 };
 
-// One list's reorder table (FLOW-292 AC3): its items at or below par (the shared rule,
-// FLOW-82), never services. Row and bulk "Add to order list" put items on the
+// One list's reorder table: its items at or below par (the shared rule),
+// never services. Row and bulk "Add to order list" put items on the
 // newest draft order list with what they need. An order list's Add items
-// (FLOW-725) shows these tables with `onPick` (FLOW-832): the lines go to that
+// shows these tables with `onPick`: the lines go to that
 // page's unsaved Edit instead, saved with its Save changes.
 export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (lines: OrderLine[]) => void }) {
   const { can } = usePermissions();
-  // FLOW-703: the Search box searches every item to reorder on the server.
+  // The Search box searches every item to reorder on the server.
   const { search, term } = usePagedSearch();
   const items = usePagedList(["inventory-items", "reorder", list, term], (cursor) =>
     inventoryApi.list({ list, kind: "consumable", belowPar: true, search: term }, cursor),
@@ -125,7 +125,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
       ) : items.loading && !items.data ? (
         <LoadingSkeleton />
       ) : !data.length && !term && !search.value && !items.refreshing ? (
-        // With a search the table stays, so its box can be cleared (FLOW-703).
+        // With a search the table stays, so its box can be cleared.
         <EmptyState
           title={<T id="inventory-order.reorder.nothing-needs-reordering">Nothing needs reordering</T>}
           description={<T id="inventory-order.reorder.everything-is-above-par">Everything on this list is above its par level.</T>}
@@ -156,9 +156,9 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
   );
 }
 
-// The Inventory screen's Order tab (FLOW-292) at /inventory/order: New order list
-// and Approvals at the top (FLOW-725: no button to this page itself), the Order
-// lists | Approvals tabs (FLOW-724), the order lists table, then what each list
+// The Inventory screen's Order tab at /inventory/order: New order list
+// and Approvals at the top (no button to this page itself), the Order
+// lists | Approvals tabs, the order lists table, then what each list
 // needs to reorder. Kitchen › Ingredients' Order button opens #kitchen.
 export function OrderTab() {
   const { hash } = useLocation();
@@ -195,7 +195,7 @@ export function OrderTab() {
             <ReorderTable list="bar" />
           </Block>
         )}
-        {/* Kitchen ingredients are the kitchen's list (FLOW-289). */}
+        {/* Kitchen ingredients are the kitchen's list. */}
         {can("recipes.read") && (
           <Block id="reorder-kitchen" name="Kitchen ingredients to reorder" h={16}>
             <ReorderTable list="kitchen" />

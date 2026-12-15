@@ -30,7 +30,7 @@ export const venueFields: SourceDef = {
     { key: "loadInNotes", label: "Load-in notes", type: "text" },
     { key: "parkingNotes", label: "Parking notes", type: "text" },
     { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
-    // FLOW-607: At a glance facts the venue page works out (no stored column).
+    // At a glance facts the venue page works out (no stored column).
     { key: "eventsHeld", label: "Events held", type: "number" },
     { key: "nextEvent", label: "Next event", type: "text" },
   ],

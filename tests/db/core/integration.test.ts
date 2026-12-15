@@ -11,7 +11,7 @@ if (!url)
 const client = postgres(url, { max: 1 });
 beforeAll(async () => {
   await migrate(drizzle(client), { migrationsFolder: "drizzle" });
-  // An isolated CI fixture exercises round trips before FLOW-24 adds real tables.
+  // An isolated CI fixture exercises round trips without the app's tables.
   await client`create schema ci_fixture`;
   await client`create table ci_fixture.records (id uuid primary key default gen_random_uuid(), name text not null)`;
   await client`alter table ci_fixture.records enable row level security`;

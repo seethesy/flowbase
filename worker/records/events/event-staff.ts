@@ -21,11 +21,11 @@ import { can } from "../../policy";
 import { findVisibleEvent, instants, visibleEvents } from "./events";
 import { assertListLabels } from "../settings/settings";
 
-// The event's staff roster (FLOW-140). Anyone who can open the event reads it;
+// The event's staff roster. Anyone who can open the event reads it;
 // events.write adds shifts and slots and assigns staff. Assigning someone to a slot
 // whose shift overlaps another of their shifts is allowed, and the roster warns
-// about it on both slots (AC1). An assignment is live once saved; the schedule
-// notice sweep (FLOW-665) tells each affected person once, 10 quiet minutes later.
+// about it on both slots. An assignment is live once saved; the schedule
+// notice sweep tells each affected person once, 10 quiet minutes later.
 
 type ShiftRow = typeof eventShifts.$inferSelect;
 type SlotRow = typeof eventStaffSlots.$inferSelect;
@@ -33,7 +33,7 @@ type ShiftInput = z.output<typeof shiftInputSchema>;
 type SlotInput = z.output<typeof slotInputSchema>;
 
 // The removal notice ("notify removed staff") goes at once, so the removal is
-// told for those slots and the schedule notice sweep doesn't repeat it (FLOW-665).
+// told for those slots and the schedule notice sweep doesn't repeat it.
 async function removalNotified(tx: DbLike, slotIds: string[]) {
   if (slotIds.length)
     await tx.update(eventStaffSlots).set({ notifiedAssigneeId: null, notifiedDetail: null })
@@ -159,7 +159,7 @@ async function rosterOf(
   const names = new Map(
     people.map((person) => [person.id, person.name || person.email]),
   );
-  // A lead from before FLOW-140 may not be a user; the id stands in for the name.
+  // An older lead may not be a user; the id stands in for the name.
   const person = (id: string) => ({ id, name: names.get(id) ?? id });
   const conflicts = await findConflicts(db, actor, shifts, slots);
   return {
@@ -383,7 +383,7 @@ export async function archiveShift(
 }
 
 // Adds open slots of one position to a shift. Positions come from the
-// staff_position list in business settings (FLOW-45), so roles are configurable.
+// staff_position list in business settings, so roles are configurable.
 export async function addSlots(
   db: Db,
   actor: Actor,
@@ -480,7 +480,7 @@ export async function updateSlot(
         previousUserId: before.assigneeId,
         notifyRemovedStaff: notifyRemovedStaff === true,
       };
-      // The schedule notice sweep (FLOW-665) tells the person later; only the
+      // The schedule notice sweep tells the person later; only the
       // explicit removal notice goes at once.
       if (before.assigneeId && notifyRemovedStaff) {
         await emitDomainEvent(tx, {

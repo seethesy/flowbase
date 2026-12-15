@@ -23,7 +23,7 @@ import {
   fromBoxGridDoc,
 } from "../../../shared/page-grid-edit";
 
-// Adding and removing boxes on a card's inner grid (FLOW-255/256): field boxes
+// Adding and removing boxes on a card's inner grid: field boxes
 // from the source's registry and free-text boxes (Heading, Text, Note). Edit
 // chrome: its wording isn't wrapped in <T>.
 
@@ -38,16 +38,16 @@ export function newBoxId(prefix: string, taken: Iterable<string>): string {
   }
 }
 
-// A card with no boxes yet (FLOW-390): one column, one row.
+// A card with no boxes yet: one column, one row.
 export { emptyBoxGrid };
 
-// FLOW-762: a row new content goes into (a new row, or one that held nothing)
+// A row new content goes into (a new row, or one that held nothing)
 // starts at the least height, so it fits its content: a row still grows to
-// fit what it holds (FLOW-368), like Fit content.
+// fit what it holds, like Fit content.
 export const FIT_BOX_ROW = MIN_ROW;
 
 // Adds an element to a card's grid (addBlock); the row it lands in, when it
-// held nothing before, fits its content (FLOW-762).
+// held nothing before, fits its content.
 export function addContentBlock<D extends GridDoc>(doc: D, block: D["blocks"][number], target: Target, names?: Names): GridResult<D> {
   const result = addBlock(doc, block, target, names);
   if (!result.ok) return result;
@@ -60,8 +60,8 @@ export function addContentBlock<D extends GridDoc>(doc: D, block: D["blocks"][nu
   return { ...result, doc: { ...result.doc, grid: { ...result.doc.grid, rows } } };
 }
 
-// Puts a box on the card's grid (FLOW-390): into the cell the Admin picked, or
-// the first empty cell (FLOW-762: "+ Add" always looks there first), or a new
+// Puts a box on the card's grid: into the cell the Admin picked, or
+// the first empty cell ("+ Add" always looks there first), or a new
 // one-column row at the bottom. Unchanged when the grid is full (40 rows).
 export function addBox(container: BoxGrid, box: LayoutBox, target?: Target): BoxGrid {
   const doc = boxGridDoc(container);
@@ -69,9 +69,9 @@ export function addBox(container: BoxGrid, box: LayoutBox, target?: Target): Box
   const result = addContentBlock(doc, box, target ?? empty ?? "bottom");
   return result.ok ? fromBoxGridDoc(result.doc) : container;
 }
-// FLOW-581: content dropped on an organizer at its insertion line: a new
+// Content dropped on an organizer at its insertion line: a new
 // one-column row before row `at` (the rows below move down one), fitting its
-// content (FLOW-762).
+// content.
 export function insertBoxRow(container: BoxGrid, box: LayoutBox, at: number): BoxGrid {
   const rows = [...container.grid.rows];
   if (rows.length >= MAX_GRID_ROWS) return addBox(container, box, "bottom");
@@ -83,17 +83,17 @@ export function insertBoxRow(container: BoxGrid, box: LayoutBox, at: number): Bo
 export const fieldBox = (boxes: LayoutBox[], field: string): LayoutBox => ({
   id: newBoxId("field", boxes.map((box) => box.id)), kind: "field", field, x: 0, y: 0, w: 1, h: 1,
 });
-// New content's words (FLOW-529): a Button its kind's name, a List two items.
-// FLOW-762: a Heading, Text or Note starts empty; its kind's name is only a
+// New content's words: a Button its kind's name, a List two items.
+// A Heading, Text or Note starts empty; its kind's name is only a
 // hint while editing (contentPlaceholder), never saved, and an empty one
 // shows nothing on the page.
 export const defaultContentText = (kind: (typeof contentBoxKinds)[number]) =>
   kind === "list" ? "First item\nSecond item" : kind === "button" ? variantNames[kind] : "";
-// FLOW-763: an empty Note says how to write in it, so "Note" shows once, in its header.
+// An empty Note says how to write in it, so "Note" shows once, in its header.
 export const contentPlaceholder = (kind: string) =>
   kind === "note" ? "Double-click to write" : kind === "heading" || kind === "text" ? variantNames[kind] : undefined;
-// A note box's id is unique on the page too (FLOW-355: it names its notes doc),
-// so it carries a time stamp; every role may edit a new Note. FLOW-763: its
+// A note box's id is unique on the page too (it names its notes doc),
+// so it carries a time stamp; every role may edit a new Note. its
 // doc has no title of its own ("Note" is only the Title field's hint), so the
 // organizer's header is its one name.
 export const textBox = (boxes: LayoutBox[], kind: (typeof contentBoxKinds)[number]): LayoutBox => ({
@@ -170,7 +170,7 @@ export function BoxEditorList({
   source: SourceKey;
   container: BoxGrid;
   onChange: (container: BoxGrid) => void;
-  // The card builder picks field boxes in its Fields picker (FLOW-327): here
+  // The card builder picks field boxes in its Fields picker: here
   // only text boxes are listed and added.
   textOnly?: boolean;
 }) {

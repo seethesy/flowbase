@@ -8,7 +8,7 @@ import { LETTER, type Layout, type LayoutItem } from "./layout";
 import { prepare } from "./pdf";
 import "./document-preview.css";
 
-// FLOW-516: the client preview: the document's pages exactly as the PDF draws
+// The client preview: the document's pages exactly as the PDF draws
 // them (the same layout, measured with the same font files).
 
 const family = (font: Layout["fonts"]["body"]) =>

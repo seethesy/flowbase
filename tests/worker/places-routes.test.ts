@@ -5,7 +5,7 @@ import { resetPlacesState } from "../../worker/routes/events/places";
 import type { Actor } from "../../shared/access";
 import { PLACES_RATE_LIMIT } from "../../shared/places";
 
-// FLOW-696: the Google Places proxy behind the address boxes. Google is mocked;
+// The Google Places proxy behind the address boxes. Google is mocked;
 // no request leaves the test.
 const actor: Actor = { userId: "69600000-0000-4000-8000-000000000001", role: "admin" };
 const signedIn = createApp({ resolveActor: async () => actor });
@@ -30,7 +30,7 @@ const prediction = (placeId: string, main: string, secondary: string) => ({
   placePrediction: { placeId, text: { text: `${main}, ${secondary}` }, structuredFormat: { mainText: { text: main }, secondaryText: { text: secondary } } },
 });
 
-it("lists up to 5 suggestions, passing the session token and key to Google (AC1)", async () => {
+it("lists up to 5 suggestions, passing the session token and key to Google", async () => {
   google.mockResolvedValue(Response.json({
     suggestions: Array.from({ length: 7 }, (_, i) => prediction(`p${i}`, `${120 + i} Oak St`, "Springfield, IL, USA")),
   }));
@@ -59,7 +59,7 @@ it("asks nothing for fewer than 3 characters", async () => {
   expect(google).not.toHaveBeenCalled();
 });
 
-it("returns the place's formatted address with the session token (AC1)", async () => {
+it("returns the place's formatted address with the session token", async () => {
   google.mockResolvedValue(Response.json({ formattedAddress: "120 Oak St, Springfield, IL 62701, USA", location: { latitude: 39.8, longitude: -89.6 } }));
   const response = await signedIn.request(`/api/places/details/p1?session=${session}`, {}, env);
   expect(await response.json()).toEqual({ address: "120 Oak St, Springfield, IL 62701, USA", location: { latitude: 39.8, longitude: -89.6 } });
@@ -68,7 +68,7 @@ it("returns the place's formatted address with the session token (AC1)", async (
   expect((init?.headers as Record<string, string>)["X-Goog-FieldMask"]).toBe("formattedAddress,location");
 });
 
-it("with no key, answers empty and no request leaves the Worker (AC3)", async () => {
+it("with no key, answers empty and no request leaves the Worker", async () => {
   const list = await signedIn.request("/api/places/autocomplete?q=120%20Oak", {}, noKey);
   expect(await list.json()).toEqual({ suggestions: [] });
   const details = await signedIn.request("/api/places/details/p1", {}, noKey);
@@ -85,14 +85,14 @@ it("when Google fails, answers empty with no error", async () => {
   expect(await response.json()).toEqual({ suggestions: [] });
 });
 
-it("refuses a signed-out request with 401 (AC4)", async () => {
+it("refuses a signed-out request with 401", async () => {
   const response = await signedOut.request("/api/places/autocomplete?q=120%20Oak", {}, env);
   expect(response.status).toBe(401);
   expect((await signedOut.request("/api/places/details/p1", {}, env)).status).toBe(401);
   expect(google).not.toHaveBeenCalled();
 });
 
-it("answers 429 to the 61st request in a minute (AC4)", async () => {
+it("answers 429 to the 61st request in a minute", async () => {
   for (let i = 0; i < PLACES_RATE_LIMIT; i++)
     expect((await signedIn.request("/api/places/autocomplete?q=12", {}, noKey)).status).toBe(200);
   const over = await signedIn.request("/api/places/autocomplete?q=12", {}, noKey);

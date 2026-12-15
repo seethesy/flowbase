@@ -24,7 +24,7 @@ import { emailTemplatesApi } from "../../../services/email-templates";
 import { useSaveState } from "./common";
 import "../../common/email-draft.css";
 
-// FLOW-807: Settings › Templates › Email templates. Company templates are kept
+// Settings › Templates › Email templates. Company templates are kept
 // by the Admin and Sales Managers (Clients, email_templates.manage) and by
 // anyone who may change Marketing (Influencers, marketing.write); everyone who
 // drafts an audience's emails keeps personal templates beside them (My

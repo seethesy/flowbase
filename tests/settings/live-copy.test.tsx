@@ -9,7 +9,7 @@ import { EditorControls, saveAndExit, saveButton, startEditing } from "./editor-
 import { queryClient } from "../../src/app/queryClient";
 import { comparePlaceholders, copySlug, placeholderError, placeholderLabel, placeholderNames } from "../../shared/copy";
 
-// Admin live text editing (FLOW-240): <T>, plurals, edit mode, save and reset.
+// Admin live text editing: <T>, plurals, edit mode, save and reset.
 
 function Screen({ onAction }: { onAction: () => void }) {
   const searchPlaceholder = useCopy("test.screen.search.placeholder", "Search leads…");
@@ -86,7 +86,7 @@ function mount({
   return { onAction, writes, router };
 }
 const editor = () => screen.getByRole("dialog", { name: "Edit text" });
-// The wording box (FLOW-457) is contentEditable; data-text holds its text with
+// The wording box is contentEditable; data-text holds its text with
 // live values as {name}.
 const textBox = () => within(editor()).getByRole("textbox", { name: "Text" });
 const typeText = (value: string) => {
@@ -110,11 +110,11 @@ describe("<T> outside the providers", () => {
 });
 
 describe("placeholder helpers", () => {
-  it("compares the placeholders of an edit with its default (AC5)", () => {
+  it("compares the placeholders of an edit with its default", () => {
     expect(placeholderNames("{count} of {total}, {count}")).toEqual(["count", "total"]);
     expect(comparePlaceholders(["count"], "rows")).toEqual({ missing: ["count"], unknown: [] });
     expect(comparePlaceholders(["count"], "{cuont} rows")).toEqual({ missing: ["count"], unknown: ["cuont"] });
-    // FLOW-457: leaving a value out is fine; one the text can't show is refused.
+    // Leaving a value out is fine; one the text can't show is refused.
     expect(placeholderError(["count"], "rows")).toBeNull();
     expect(placeholderError(["count"], "{count} rows, {count} shown")).toBeNull();
     expect(placeholderError(["count"], "{foo} rows")).toBe("{foo} isn't a value this text can show");
@@ -142,15 +142,15 @@ describe("live edit mode", () => {
     loaded = true;
   });
 
-  it("shows the saved wording as plain text to everyone (AC2, AC7)", async () => {
+  it("shows the saved wording as plain text to everyone", async () => {
     mount({ canEdit: false, overrides: { "test.screen.title": "<b>Leads</b><script>alert(1)</script>" } });
     expect(await screen.findByRole("heading", { name: "<b>Leads</b><script>alert(1)</script>" })).toBeInTheDocument();
     expect(document.querySelector("h1 b, h1 script")).toBeNull();
-    // Only copy.edit sees the pencil (AC1).
+    // Only copy.edit sees the pencil.
     expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
   });
 
-  it("edits text inside a button or link without firing it (AC8)", async () => {
+  it("edits text inside a button or link without firing it", async () => {
     const { onAction, router } = mount();
     startEditing();
     expect(screen.getByText("Inbox").closest(".live-copy")).not.toBeNull();
@@ -163,7 +163,7 @@ describe("live edit mode", () => {
     expect(textBox()).toHaveAttribute("data-text", "Open lead");
   });
 
-  it("previews an edit, marks it changed and saves the batch (AC2)", async () => {
+  it("previews an edit, marks it changed and saves the batch", async () => {
     const { writes } = mount();
     startEditing();
     expect(saveButton()).toBeDisabled();
@@ -184,8 +184,8 @@ describe("live edit mode", () => {
     expect(await screen.findByRole("heading", { name: "Lead inbox" })).toBeInTheDocument();
   });
 
-  // FLOW-457: live values show as chips that can be removed and put back.
-  it("shows live values as chips, removes one and saves without it (FLOW-457 AC1)", async () => {
+  // Live values show as chips that can be removed and put back.
+  it("shows live values as chips, removes one and saves without it", async () => {
     const { writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("3 leads"));
@@ -202,7 +202,7 @@ describe("live edit mode", () => {
     expect(writes[0].body).toEqual([{ key: "test.screen.leads", text: " leads", placeholders: ["count"] }]);
   });
 
-  it("puts a value back with Insert value (FLOW-457 AC2)", () => {
+  it("puts a value back with Insert value", () => {
     mount();
     startEditing();
     fireEvent.click(screen.getByText("3 leads"));
@@ -219,7 +219,7 @@ describe("live edit mode", () => {
     expect(saveButton()).toBeEnabled();
   });
 
-  it("refuses a value the text can't show (FLOW-457 AC3)", () => {
+  it("refuses a value the text can't show", () => {
     mount();
     startEditing();
     fireEvent.click(screen.getByText("3 leads"));
@@ -248,7 +248,7 @@ describe("live edit mode", () => {
     expect(writes[0].body).toEqual([{ key: "test.screen.rows.other", text: "Several rows", placeholders: ["count"] }]);
   });
 
-  it("discards every pending edit on Cancel (AC3)", () => {
+  it("discards every pending edit on Cancel", () => {
     const { writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("Inbox"));
@@ -260,7 +260,7 @@ describe("live edit mode", () => {
     expect(writes).toEqual([]);
   });
 
-  it("resets a saved override to the default on Save (AC6)", async () => {
+  it("resets a saved override to the default on Save", async () => {
     const { writes } = mount({ overrides: { "test.screen.title": "Lead inbox" } });
     expect(await screen.findByRole("heading", { name: "Lead inbox" })).toBeInTheDocument();
     startEditing();
@@ -280,9 +280,9 @@ describe("live edit mode", () => {
     expect(screen.getByRole("textbox", { name: "Search" })).toHaveAttribute("placeholder", "Find a lead…");
   });
 
-  // FLOW-538: no route change starts from the page while editing; the
+  // No route change starts from the page while editing; the
   // editor's Page menu moves (no prompt) and edits stay staged across pages.
-  it("stops a move the Page menu didn't make, with no prompt and the edits kept (FLOW-538)", async () => {
+  it("stops a move the Page menu didn't make, with no prompt and the edits kept", async () => {
     const { router, writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("Inbox"));
@@ -294,7 +294,7 @@ describe("live edit mode", () => {
     expect(writes).toEqual([]);
   });
 
-  it("moves when the Page menu asks, keeps the edits staged and saves them later (FLOW-538)", async () => {
+  it("moves when the Page menu asks, keeps the edits staged and saves them later", async () => {
     const { router, writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("Inbox"));
@@ -310,9 +310,9 @@ describe("live edit mode", () => {
   });
 });
 
-// FLOW-277: edits that outlive their screen or their default's placeholders.
+// Edits that outlive their screen or their default's placeholders.
 describe("live edits across releases", () => {
-  it("shows the default while an override's placeholders don't match it (AC4)", async () => {
+  it("shows the default while an override's placeholders don't match it", async () => {
     // Saved for an older default "{total} leads"; the default is now "{count} leads".
     mount({ overrides: { "test.screen.leads": "{total} open leads" } });
     await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("3 leads"));
@@ -331,14 +331,14 @@ describe("live edits across releases", () => {
     expect(saveButton()).toBeEnabled();
   });
 
-  it("keeps rendering an override that leaves a value out (FLOW-457 AC4)", async () => {
+  it("keeps rendering an override that leaves a value out", async () => {
     mount({ overrides: { "test.screen.leads": "Some leads" } });
     await waitFor(() => expect(screen.getByTestId("count")).toHaveTextContent("Some leads"));
     startEditing();
     expect(screen.getByTestId("count").querySelector(".live-copy-stale")).toBeNull();
   });
 
-  it("trims line breaks before saving (AC6)", async () => {
+  it("trims line breaks before saving", async () => {
     const { writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("Save lead"));
@@ -348,7 +348,7 @@ describe("live edits across releases", () => {
     expect(writes[0].body).toEqual([{ key: "test.screen.save-lead", text: "Save Changes", placeholders: [] }]);
   });
 
-  it("lists saved edits that no longer match a screen, to delete or move (AC3)", async () => {
+  it("lists saved edits that no longer match a screen, to delete or move", async () => {
     const { writes } = mount({
       orphans: {
         copy: [
@@ -359,7 +359,7 @@ describe("live edits across releases", () => {
       },
     });
     startEditing();
-    // FLOW-576: they are listed in the editor panel's Deleted tab.
+    // They are listed in the editor panel's Deleted tab.
     fireEvent.click(await screen.findByRole("tab", { name: "Deleted" }));
     const notice = await screen.findByRole("region", { name: "Saved edits that no longer match a screen" });
     expect(await within(notice).findByText("Saved edits that no longer match a screen (2)")).toBeInTheDocument();

@@ -16,7 +16,7 @@ import { events } from "./events";
 import { attachments } from "./platform";
 
 // Values of enum-like text columns that have no shared name elsewhere; each
-// column also gets a oneOf() CHECK constraint (FLOW-187).
+// column also gets a oneOf() CHECK constraint.
 const clientKinds = ["person", "organization"] as const;
 const clientContactRoles = [
   "primary_poc",
@@ -26,7 +26,7 @@ const clientContactRoles = [
 ] as const;
 const jurisdictions = ["DC", "MD", "VA"] as const;
 const venueContactRoles = ["manager", "coordinator"] as const;
-// Core records (FLOW-53/54/55). People columns (assigned salesperson, Production
+// Core records. People columns (assigned salesperson, Production
 // Leads) retain stable staff ids, including assignments made before sign-in shipped.
 export const clients = pgTable(
   "clients",
@@ -138,9 +138,9 @@ export const venueContacts = pgTable(
     oneOf("venue_contacts_role_check", table.role, venueContactRoles),
   ],
 ).enableRLS();
-// Proposals (FLOW-122): one or more per event, each tracked through its own stages
+// Proposals: one or more per event, each tracked through its own stages
 // while it is written in Google Docs. current_version_id points at the version
-// marked current (FLOW-123); null before the first upload.
+// marked current; null before the first upload.
 export const proposals = pgTable(
   "proposals",
   {
@@ -161,7 +161,7 @@ export const proposals = pgTable(
     ),
     sentAt: timestamptz("sent_at"),
     sentMethod: text("sent_method"),
-    // FLOW-443: the event's Active proposal; at most one live one per event.
+    // The event's Active proposal; at most one live one per event.
     active: boolean("active").notNull().default(false),
   },
   (table) => [
@@ -171,7 +171,7 @@ export const proposals = pgTable(
     oneOf("proposals_stage_check", table.stage, proposalStages),
   ],
 ).enableRLS();
-// Stage history (FLOW-122): one row per stage change: who (created_by; null for the
+// Stage history: one row per stage change: who (created_by; null for the
 // system), when (created_at), from and to, and why.
 export const proposalStageHistory = pgTable(
   "proposal_stage_history",
@@ -191,7 +191,7 @@ export const proposalStageHistory = pgTable(
     index("proposal_stage_history_proposal_idx").on(table.proposalId),
   ],
 ).enableRLS();
-// Structured document templates (FLOW-515): the Admin's proposal and BEO
+// Structured document templates: the Admin's proposal and BEO
 // templates. `draft` is what the builder edits; Publish copies it into a new
 // document_template_versions row, which never changes again. One template per
 // document type is the default (a partial unique index keeps it to one).
@@ -229,7 +229,7 @@ export const documentTemplateVersions = pgTable(
   },
   (table) => [uniqueIndex("document_template_versions_number_idx").on(table.templateId, table.number)],
 ).enableRLS();
-// Proposal versions (FLOW-123, ADR-16): each finalized upload, immutable once ready.
+// Proposal versions (ADR-16): each finalized upload, immutable once ready.
 // A version gets its number when its upload completes, so an abandoned upload
 // leaves no gap; created_by and completed_at are the uploader and upload time.
 export type ProposalFile = {
@@ -238,7 +238,7 @@ export type ProposalFile = {
   contentType: string;
   size: number;
 };
-// FLOW-377 (FLOW-376's generator): a version Flowbase filled in from the Admin's
+// A version Flowbase filled in from the Admin's
 // proposal template, with the values it used and the [placeholders] left blank.
 import type { ProposalPricing } from "../../../shared/proposal-pricing";
 export type ProposalDraft = { values: Record<string, string>; unfilled: string[] };
@@ -254,7 +254,7 @@ export const proposalVersions = pgTable(
     status: text("status", { enum: proposalVersionStatuses })
       .notNull()
       .default("pending"),
-    // FLOW-443: null for a PDF-only version (pdf is then set).
+    // Null for a PDF-only version (pdf is then set).
     docx: jsonb("docx").$type<ProposalFile>(),
     pdf: jsonb("pdf").$type<ProposalFile>(),
     completedAt: timestamptz("completed_at"),
@@ -262,10 +262,10 @@ export const proposalVersions = pgTable(
     sentMethod: text("sent_method"),
     // Null for an uploaded version.
     draft: jsonb("draft").$type<ProposalDraft>(),
-    // FLOW-420: the priced line items and totals a generated version was made
+    // The priced line items and totals a generated version was made
     // with. Null for a version uploaded or saved from the document editor.
     pricing: jsonb("pricing").$type<ProposalPricing>(),
-    // FLOW-517: a version made in the structured editor: its document and the
+    // A version made in the structured editor: its document and the
     // template version it was made from. Null for uploaded or Word-edited ones.
     document: jsonb("document").$type<StructuredDocument>(),
     templateVersionId: uuid("template_version_id").references((): AnyPgColumn => documentTemplateVersions.id),
@@ -280,7 +280,7 @@ export const proposalVersions = pgTable(
     ),
   ],
 ).enableRLS();
-// FLOW-401: who is editing a proposal's document in Flowbase. One row per
+// Who is editing a proposal's document in Flowbase. One row per
 // proposal; the editor renews heartbeat_at while open, and a lock not renewed
 // for two minutes is free. started_at is when this person began. No foreign
 // key, so clearing proposals in tests and imports never trips on a lock.
@@ -295,7 +295,7 @@ export const proposalEditLocks = pgTable(
   },
   (table) => [uniqueIndex("proposal_edit_locks_proposal_idx").on(table.proposalId)],
 ).enableRLS();
-// The confirmed mapping for a proposal's current Word version (FLOW-125).
+// The confirmed mapping for a proposal's current Word version.
 export const proposalMappings = pgTable(
   "proposal_mappings",
   {
@@ -341,7 +341,7 @@ export const addendums = pgTable("addendums", {
   signedAt: timestamptz("signed_at"),
   reminderSentAt: timestamptz("reminder_sent_at"),
 }, (table) => [index("addendums_event_idx").on(table.eventId)]).enableRLS();
-// The payment schedule (FLOW-131): what the client owes and when. due_date is a
+// The payment schedule: what the client owes and when. due_date is a
 // New York calendar date. proposal_id and source_key work like the timeline's.
 export const paymentScheduleItems = pgTable(
   "payment_schedule_items",
@@ -366,7 +366,7 @@ export const paymentScheduleItems = pgTable(
     check("payment_schedule_items_amount_positive", sql`${table.amountCents} > 0`),
   ],
 ).enableRLS();
-// A payment received and recorded by hand (FLOW-131). created_by is who recorded it.
+// A payment received and recorded by hand. created_by is who recorded it.
 // No card numbers: the reference is refused when it looks like one, and the table
 // has no column for card data.
 export const payments = pgTable(
@@ -388,7 +388,7 @@ export const payments = pgTable(
     check("payments_amount_positive", sql`${table.amountCents} > 0`),
   ],
 ).enableRLS();
-// Client communication log (FLOW-120): one row per call, email, text, meeting or
+// Client communication log: one row per call, email, text, meeting or
 // note, against exactly one lead, client or event. created_by is who logged it.
 // A follow-up date makes a task (follow_up_task_id) in the task engine.
 export const communications = pgTable(
@@ -416,7 +416,7 @@ export const communications = pgTable(
     ),
   ],
 ).enableRLS();
-// Email templates (FLOW-807): Settings › Templates › Email templates. `body`
+// Email templates: Settings › Templates › Email templates. `body`
 // is rich text with {{field}} tokens; `shared` false keeps one to its owner.
 // Seeded templates carry a seed_key, so a deleted one is never seeded again.
 export const emailTemplates = pgTable(
@@ -445,7 +445,7 @@ export const salesViews = pgTable("sales_views", {
   filter: jsonb("filter").$type<import("../../../shared/sales").SalesFilter>().notNull(),
 }, (table) => [index("sales_views_user_idx").on(table.userId, table.createdAt)]).enableRLS();
 
-// Sales › Pricing (FLOW-329): the Admin's price list of packages, per-guest
+// Sales › Pricing: the Admin's price list of packages, per-guest
 // rates, minimums and fees. `amount` is cents, or hundredths of a percent when
 // the basis is "percent".
 export const priceListItems = pgTable(
@@ -465,7 +465,7 @@ export const priceListItems = pgTable(
   ],
 ).enableRLS();
 
-// FLOW-540/541: one invoice per event, retained through re-finishing.
+// One invoice per event, retained through re-finishing.
 export const invoices = pgTable("invoices", {
   ...baseColumns(),
   eventId: uuid("event_id").notNull().references(() => events.id).unique(),

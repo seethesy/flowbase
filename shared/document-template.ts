@@ -2,7 +2,7 @@ import { z } from "zod";
 import { draftValueKeys, placeholderKey, type DraftValueKey } from "./proposal-drafts";
 import { id } from "./schema-primitives";
 
-// FLOW-515: structured document templates. Proposals and BEOs made in Flowbase
+// Structured document templates. Proposals and BEOs made in Flowbase
 // are built from an ordered list of typed blocks (locked client text, fields
 // bound to the event, priced sections, The Team, a custom-section slot, photos,
 // the estimated breakdown, page breaks) and style settings. The Admin keeps the
@@ -38,7 +38,7 @@ export const blockKindLabels: Record<BlockKind, string> = {
   page_break: "Page break",
 };
 
-// FLOW-845: a block's kind is named for the document it is in. A proposal's
+// A block's kind is named for the document it is in. A proposal's
 // priced block is a "Priced section"; a BEO or an invoice has no prices of its
 // own, so there the same block is a "Section from the event", named for the
 // part of the event it shows. Wording only: nothing stored changes.
@@ -60,7 +60,7 @@ export const pricedSectionLabelsFor = (documentType: DocumentType): Record<Price
 
 // The event values a template can show: the generator's keys (shared/proposal-drafts.ts),
 // so the old .docx generator and this model agree.
-// Plus the salesperson's profile details, for the page header (FLOW-516), and
+// Plus the salesperson's profile details, for the page header, and
 // the same details of the person who generates the version (Your fields).
 export const yourKeys = ["yourName", "yourTitle", "yourEmail", "yourPhone"] as const;
 export const profileKeys = ["salespersonTitle", "salespersonEmail", "salespersonPhone", ...yourKeys] as const;
@@ -110,7 +110,7 @@ export const fillTokens = (text: string, values: Partial<Record<FieldKey, string
 
 // --- Rich text -------------------------------------------------------------------
 
-// TipTap JSON (the FLOW-401 editor's schema): headings, paragraphs, bold, italic,
+// TipTap JSON (the editor's schema): headings, paragraphs, bold, italic,
 // underline, lists. Checked for shape only; the editor's schema is the rule.
 export type RichNode = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: { type: string; attrs?: Record<string, unknown> }[]; content?: RichNode[] };
 const richNode: z.ZodType<RichNode> = z.lazy(() =>
@@ -149,7 +149,7 @@ export const rich = {
 const blockId = z.string().trim().min(1).max(100);
 const heading = z.string().trim().max(120);
 
-// The unknown tokens in a rich document, for the field messages (AC6).
+// The unknown tokens in a rich document, for the field messages.
 export function unknownTokens(doc: RichDoc) {
   const found: string[] = [];
   const walk = (node: RichNode) => {
@@ -167,9 +167,9 @@ const lockedBlock = z.object({
   name: heading.default(""),
   content: richDocSchema,
   // Printed at the top of every page (right aligned, small) instead of in the
-  // body; on a BEO at the top of page 1 only (FLOW-683).
+  // body; on a BEO at the top of page 1 only.
   repeat: z.boolean().default(false),
-  // FLOW-836: ends with the client's and the company's signature and date
+  // Ends with the client's and the company's signature and date
   // lines (the contract), kept on one page with the last paragraph.
   signatureLines: z.boolean().optional(),
 }).superRefine((block, ctx) => {
@@ -241,7 +241,7 @@ export type BlockOf<K extends BlockKind> = Extract<TemplateBlock, { kind: K }>;
 
 export const templateFonts = ["Playfair Display", "Times New Roman", "Helvetica"] as const;
 export type TemplateFont = (typeof templateFonts)[number];
-// FLOW-835: how a proposal's Catering quote prints its menu: the house
+// How a proposal's Catering quote prints its menu: the house
 // format's centred dish list under one price line, or the dishes under their
 // course headings. A proposal template saved before there was a choice has
 // none and prints exactly as it did then; the builder saves "grouped" for it.
@@ -264,7 +264,7 @@ export const templateStyleSchema = z.object({
   logo: picture.nullable().default(null),
   watermark: picture.nullable().default(null),
   watermarkOpacity: z.number().min(0.02).max(1).default(0.28),
-  // Proposals only (FLOW-835); unset on templates saved before the choice.
+  // Proposals only; unset on templates saved before the choice.
   menuLayout: z.enum(menuLayouts).optional(),
   // Page margins in inches.
   margins: z.object({
@@ -394,7 +394,7 @@ export type PublishedTemplate = z.infer<typeof publishedTemplateSchema>;
 export const BASE_PROPOSAL_NAME = "Base default proposal";
 export const BASE_BEO_NAME = "Base default BEO";
 
-// FLOW-836: the house layout. A cover page (logo banner, title, event
+// The house layout. A cover page (logo banner, title, event
 // details, schedule); About Our Company and The Team; the Catering quote as a
 // Centred list, then Drinks; Staffing and Rentals from a new page, then Custom
 // sections and Photos; the Estimated breakdown and the Contract, each from a

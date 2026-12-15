@@ -7,11 +7,11 @@ import { builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock } from
 import { inspector, startEditing } from "../live-edit";
 
 // On the real Worker and database, at 1280×800 with the editor open:
-// FLOW-578: the first click selects the organizer, a second the element inside
-// it (FLOW-770: a record page's field card's boxes take the first click); a click on empty space or Esc clears the selection; Enter, Tab and Esc
+// The first click selects the organizer, a second the element inside
+// it (a record page's field card's boxes take the first click); a click on empty space or Esc clears the selection; Enter, Tab and Esc
 // step in and out from the keyboard.
-// FLOW-579: the row bar sits flush on the row's top edge and shares its hover
-// area, and the bar's text is 13 px (size labels 11 px). FLOW-760: the mini
+// The row bar sits flush on the row's top edge and shares its hover
+// area, and the bar's text is 13 px (size labels 11 px). The mini
 // toolbar sits above the element's top-left corner, raised over the bar where
 // they would meet.
 
@@ -42,7 +42,7 @@ async function seed(page: Page) {
   await expect(fields(page).nth(2)).toBeVisible();
 }
 
-// FLOW-579 on the Bar page: Filters and List side by side in row 1, an empty row 2.
+// On the Bar page: Filters and List side by side in row 1, an empty row 2.
 const BAR = "inventory.bar";
 const rowBar = (page: Page, y: number) => editGrid(page, BAR).getByRole("toolbar", { name: `Row ${y} actions` });
 async function seedBar(page: Page) {
@@ -54,10 +54,10 @@ async function seedBar(page: Page) {
   await startEditing(page);
 }
 
-// FLOW-770 changed FLOW-578 AC1 for a record page's field card: one click on
+// For a record page's field card, one click on
 // a field selects the field (an organizer's elements still take two clicks,
 // tests/settings/editor-selection-step.test.tsx).
-test("FLOW-578 AC2, FLOW-770 AC3: one click on a field of Event details selects the field; then another field in one click", async ({ page }) => {
+test("one click on a field of Event details selects the field; then another field in one click", async ({ page }) => {
   await seed(page);
   await clickField(page, 1);
   await isSelected(fields(page).nth(1));
@@ -71,7 +71,7 @@ test("FLOW-578 AC2, FLOW-770 AC3: one click on a field of Event details selects 
   await expectNoCrowding(tools);
 });
 
-test("FLOW-578 AC3: a click on empty space between rows, or Esc, clears the selection and closes the mini toolbar and row actions", async ({ page }) => {
+test("a click on empty space between rows, or Esc, clears the selection and closes the mini toolbar and row actions", async ({ page }) => {
   await seedBar(page);
   const list = editBlock(page, BAR, "list");
   await list.click({ position: { x: 30, y: 60 } });
@@ -99,14 +99,14 @@ test("FLOW-578 AC3: a click on empty space between rows, or Esc, clears the sele
   await expect(editGrid(page, BAR).locator(".layout-row-actions:visible")).toHaveCount(0);
 });
 
-test("FLOW-578 AC4: double-clicking a heading inside an unselected organizer still opens word editing", async ({ page }) => {
+test("double-clicking a heading inside an unselected organizer still opens word editing", async ({ page }) => {
   await seed(page);
   await notSelected(details(page));
   await details(page).getByRole("heading", { name: "Event details" }).dblclick();
   await expect(page.getByRole("dialog", { name: "Edit text" })).toBeVisible();
 });
 
-test("FLOW-578 AC5: Enter steps into the selected organizer, Tab moves to the next element, Esc steps out, a second Esc clears", async ({ page }) => {
+test("Enter steps into the selected organizer, Tab moves to the next element, Esc steps out, a second Esc clears", async ({ page }) => {
   await seed(page);
   await details(page).focus();
   await isSelected(details(page));
@@ -126,7 +126,7 @@ test("FLOW-578 AC5: Enter steps into the selected organizer, Tab moves to the ne
   await expect(page.locator(".page-zoom [data-selected='true']")).toHaveCount(0);
 });
 
-test("FLOW-579 AC1: with an element selected in the top row, the row's quick actions are fully visible and clickable", async ({ page }) => {
+test("with an element selected in the top row, the row's quick actions are fully visible and clickable", async ({ page }) => {
   await seedBar(page);
   const list = editBlock(page, BAR, "list");
   await list.click({ position: { x: 30, y: 60 } });
@@ -136,7 +136,7 @@ test("FLOW-579 AC1: with an element selected in the top row, the row's quick act
   await expect(tools).toBeVisible();
   await expect(bar).toBeVisible();
   const [t, b, l] = [(await tools.boundingBox())!, (await bar.boundingBox())!, (await list.boundingBox())!];
-  // FLOW-760: the toolbar is above List's top-left corner (inside its top-right
+  // The toolbar is above List's top-left corner (inside its top-right
   // corner only with no room above), never on the bar or List's words.
   if ((await tools.getAttribute("data-place")) === "above") {
     expect(t.y + t.height).toBeLessThanOrEqual(l.y + 1);
@@ -145,7 +145,7 @@ test("FLOW-579 AC1: with an element selected in the top row, the row's quick act
   const apart = t.x + t.width <= b.x + 1 || b.x + b.width <= t.x + 1 || t.y + t.height <= b.y + 1 || b.y + b.height <= t.y + 1;
   expect(apart).toBe(true);
   // Every quick action takes the click at its centre (Merge down is disabled
-  // while the cell below is taken, FLOW-590).
+  // while the cell below is taken).
   for (const button of await bar.locator("button:enabled").all()) await button.click({ trial: true });
   await expectNoCrowding(bar);
   await page.waitForTimeout(600);
@@ -154,7 +154,7 @@ test("FLOW-579 AC1: with an element selected in the top row, the row's quick act
   await expect(editGrid(page, BAR).locator(".grid-row[data-row='2']")).toBeAttached();
 });
 
-test("FLOW-579 AC2: moving the pointer from the middle of a row straight up to its bar keeps the bar open, and its buttons work", async ({ page }) => {
+test("moving the pointer from the middle of a row straight up to its bar keeps the bar open, and its buttons work", async ({ page }) => {
   await seedBar(page);
   const rowElement = editGrid(page, BAR).locator(".grid-row[data-row='0']");
   const area = (await rowElement.boundingBox())!;
@@ -179,7 +179,7 @@ test("FLOW-579 AC2: moving the pointer from the middle of a row straight up to i
   await expect(editGrid(page, BAR).locator(".grid-row[data-row='2']")).toBeAttached();
 });
 
-test("FLOW-579 AC3: the row bar's text is 13 px and its size labels 11 px", async ({ page }) => {
+test("the row bar's text is 13 px and its size labels 11 px", async ({ page }) => {
   await seedBar(page);
   const rowElement = editGrid(page, BAR).locator(".grid-row[data-row='0']");
   await rowElement.hover({ position: { x: 300, y: 60 } });

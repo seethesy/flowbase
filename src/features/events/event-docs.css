@@ -1,4 +1,4 @@
-/* FLOW-379, FLOW-447: four equal buttons in one row, 2×2 on a narrow screen.
+/* Four equal buttons in one row, 2×2 on a narrow screen.
    White when there is a document; grey and inert when there isn't. */
 .event-docs { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 10px 14px; }
 .event-docs h2 { margin: 0; font-size: 15px; }
@@ -7,7 +7,7 @@
 .event-doc-button[aria-disabled="true"],
 .event-doc-button[aria-disabled="true"]:hover { background: var(--event-doc-disabled-bg); color: var(--muted); border-color: var(--event-doc-disabled-border); cursor: not-allowed; }
 @media (max-width: 480px) { .event-docs-links { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-/* FLOW-695: each Documents menu row is one line, hovered or not: the name on
+/* Each Documents menu row is one line, hovered or not: the name on
    the left, its grey state on the right, then "+ Create" when one click makes
    it. A divider sits above the rows that can't be made here. */
 .fb-select-option:has(> span > .event-doc-row) { padding-top: 0; padding-bottom: 0; min-height: 40px; }

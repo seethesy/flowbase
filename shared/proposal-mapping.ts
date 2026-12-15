@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id } from "./schema-primitives";
 
-// FLOW-509: drink lines (non-alcoholic and alcoholic), no longer read as menu lines.
+// Drink lines (non-alcoholic and alcoholic), no longer read as menu lines.
 export const proposalLineKinds = ["menu", "rental", "decor", "service", "supply", "drink"] as const;
 export const proposalLineSchema = z.object({
   id: z.string().min(1),
@@ -22,7 +22,7 @@ export const proposalMappingSchema = z.object({
   totalCents: z.number().int().nonnegative().nullable().default(null),
   fields: z.record(z.string(), sourced).default({}),
   lines: z.array(proposalLineSchema).max(500).default([]),
-  // FLOW-509: hours and rate wait in notes until the structured editor stores them.
+  // Hours and rate wait in notes until the structured editor stores them.
   staffing: z.array(z.object({ position: z.string().min(1).max(100), count: z.number().int().min(1).max(30), notes: z.string().max(500).default(""), sourceBlockId: z.string().nullable() })).max(100).default([]),
   timeline: z.array(sourced).max(100).default([]),
   charges: z.array(sourced).max(100).default([]),

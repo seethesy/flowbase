@@ -1,4 +1,4 @@
-/* Help & resources and Page not found (FLOW-710). */
+/* Help & resources and Page not found. */
 .help-links {
   list-style: none;
   margin: 0;
@@ -61,7 +61,7 @@
   overflow-wrap: anywhere;
 }
 
-/* What's new (FLOW-798): the Help card, the changelog page and the
+/* What's new: the Help card, the changelog page and the
    after-update note. */
 .whats-new {
   display: grid;

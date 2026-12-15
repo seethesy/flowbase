@@ -20,7 +20,7 @@ import type {
 } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 
-// Event lifecycle (FLOW-56) against the real database.
+// Event lifecycle against the real database.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -131,12 +131,12 @@ describe("creating", () => {
     });
   });
 
-  it("allows any starting status (A4)", async () => {
+  it("allows any starting status", async () => {
     const event = await newEvent("closing");
     expect(event.status).toBe("closing");
   });
 
-  it("never sets booked_at, whatever the starting status (FLOW-208)", async () => {
+  it("never sets booked_at, whatever the starting status", async () => {
     for (const status of ["p_sent", "negotiation", "closing", "closed"] as const)
       expect((await newEvent(status)).bookedAt).toBeNull();
   });
@@ -174,7 +174,7 @@ describe("manual changes", () => {
     expect(audits[0].changes.status).toEqual({ before: "inquiry", after: "lost" });
   });
 
-  it("doesn't need a reason (A3)", async () => {
+  it("doesn't need a reason", async () => {
     const event = await newEvent();
     const changed = await sam.json<FlowEvent>(
       "POST",
@@ -184,7 +184,7 @@ describe("manual changes", () => {
     expect(changed.status).toBe("lost");
   });
 
-  it("can skip ahead and go back (A1)", async () => {
+  it("can skip ahead and go back", async () => {
     const event = await newEvent();
     await admin.json("POST", `/api/events/${event.id}/status`, { status: "finished" });
     const back = await admin.json<FlowEvent>(
@@ -195,7 +195,7 @@ describe("manual changes", () => {
     expect(back.status).toBe("pitching");
   });
 
-  it("is limited to Admin and the event's salesperson (A2)", async () => {
+  it("is limited to Admin and the event's salesperson", async () => {
     const event = await newEvent();
     for (const other of [manager, tech])
       expect(
@@ -247,13 +247,13 @@ describe("manual changes", () => {
     expect(response.status).toBe(400);
   });
 
-  it("refuses Preparation, which is no longer a status (FLOW-692 AC2)", async () => {
+  it("refuses Preparation, which is no longer a status", async () => {
     const event = await newEvent("closed");
     const response = await sam.call("POST", `/api/events/${event.id}/status`, { status: "preparation" });
     expect(response.status).toBe(400);
   });
 
-  it("leaves booked_at unset through Negotiation, Closing and Closed (FLOW-208)", async () => {
+  it("leaves booked_at unset through Negotiation, Closing and Closed", async () => {
     const event = await newEvent();
     for (const status of ["negotiation", "closing", "closed"] as const) {
       const changed = await sam.json<FlowEvent>(
@@ -335,7 +335,7 @@ describe("automatic changes", () => {
     expect((await historyOf(event.id)).at(-1)?.toStatus).toBe("lost");
   });
 
-  it("rejects an invalid move with a clear error and changes nothing (AC1)", async () => {
+  it("rejects an invalid move with a clear error and changes nothing", async () => {
     const event = await newEvent();
     const error = await db
       .transaction((tx) => advanceEventStatus(tx, event.id, "closed"))
@@ -361,8 +361,8 @@ describe("automatic changes", () => {
   });
 });
 
-describe("existing events (A5)", () => {
-  it("converts the FLOW-55 statuses and keeps booked_at", async () => {
+describe("existing events", () => {
+  it("converts the statuses and keeps booked_at", async () => {
     const owner = await sam.json<Client>(
       "POST",
       "/api/clients",
@@ -371,7 +371,7 @@ describe("existing events (A5)", () => {
     );
     const bookedAt = new Date("2026-10-01T15:00:00.000Z");
     const old = ["tentative", "booked", "completed", "cancelled", "inquiry"];
-    // events_status_check (FLOW-187) rejects the old statuses, so the old rows are
+    // events_status_check rejects the old statuses, so the old rows are
     // written with it lifted, in a transaction that is rolled back afterwards.
     const rollback = new Error("rollback");
     let rows: postgres.Row[] = [];
@@ -403,7 +403,7 @@ describe("existing events (A5)", () => {
     expect(new Date(kept).toISOString()).toBe(bookedAt.toISOString());
   });
 
-  it("clears booked_at stamped at Negotiation and keeps older booked dates (FLOW-208)", async () => {
+  it("clears booked_at stamped at Negotiation and keeps older booked dates", async () => {
     const owner = await sam.json<Client>(
       "POST",
       "/api/clients",
@@ -422,7 +422,7 @@ describe("existing events (A5)", () => {
     const a6 = await insert("a6", stamped);
     await client`insert into event_status_history (event_id, from_status, to_status, created_at)
       values (${a6}, 'p_sent', 'negotiation', ${new Date(stamped.getTime() + 20).toISOString()}::timestamptz)`;
-    // Converted from the FLOW-55 booked status; its history came later.
+    // Converted from the booked status; its history came later.
     const old = await insert("old", signed);
     await client`insert into event_status_history (event_id, from_status, to_status, created_at)
       values (${old}, 'closed', 'finished', ${stamped.toISOString()}::timestamptz)`;

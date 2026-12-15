@@ -11,7 +11,7 @@ export const sopsFields: SourceDef = {
     { key: "category", label: "Category", type: "text", sortable: true, filterable: true },
     { key: "version", label: "Version", type: "number", sortable: true, filterable: true },
     { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
-    // Who created it (FLOW-270); an At a glance fact (FLOW-607).
+    // Who created it; an At a glance fact.
     { key: "owner", label: "Owner", type: "text", sortable: true, filterable: true },
   ],
 };

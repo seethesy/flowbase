@@ -8,23 +8,23 @@ import * as s from "../../../worker/db/schema";
 import { edit, editBlock } from "../settings/page-grid-helpers";
 import { editEvent, eventHeader, saveEvent } from "../event-page";
 
-// FLOW-483: the event's Cards menu shows or hides each card on that event, for
+// The event's Cards menu shows or hides each card on that event, for
 // everyone; Settings › Records › Event cards sets the defaults.
 const KEY = "events.detail";
 const cardsMenu = (page: Page) => page.getByRole("combobox", { name: "Cards", exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const more = (page: Page) => page.getByRole("combobox", { name: "More", exact: true });
-// FLOW-694: the Cards menu is in More; its "Cards · N of M" item opens it.
+// The Cards menu is in More; its "Cards · N of M" item opens it.
 async function openCards(page: Page) {
   await choose(more(page), "cards");
   await expect(cardsMenu(page)).toHaveAttribute("aria-expanded", "true");
 }
 
-test("hides the Kitchen menu on this event from the Cards menu, for good (AC1)", async ({ page }) => {
+test("hides the Kitchen menu on this event from the Cards menu, for good", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Menu").first()).toBeVisible();
-  // FLOW-694: More lists the Cards menu with its count; the header has no Cards menu of its own.
+  // More lists the Cards menu with its count; the header has no Cards menu of its own.
   await expect(cardsMenu(page)).toHaveCount(0);
   expect(await optionTexts(more(page))).toContainEqual(expect.stringMatching(/^Cards · \d+ of \d+$/));
   await openCards(page);
@@ -39,12 +39,12 @@ test("hides the Kitchen menu on this event from the Cards menu, for good (AC1)",
   await page.reload();
   await expect(heading(page, "Event details")).toBeVisible();
   await expect(heading(page, "Menu")).toHaveCount(0);
-  // Not recorded in History (Q1).
+  // Not recorded in History.
   const audit = await browserDb((db) => db.select().from(s.auditLog));
   expect(audit.some((row) => JSON.stringify(row.changes).includes("kitchen-menu"))).toBe(false);
 });
 
-databaseTest("shows the event's choice to everyone; a user without Events write gets no Cards menu (AC2, AC3)", async ({ page }) => {
+databaseTest("shows the event's choice to everyone; a user without Events write gets no Cards menu", async ({ page }) => {
   const lead = seedUsers.find((user) => user.role === "kitchen_lead")!;
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), productionLeadId: lead.id }] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "kitchen-menu", shown: false }));
@@ -56,7 +56,7 @@ databaseTest("shows the event's choice to everyone; a user without Events write 
   // The API's 403 for a user without Events write: tests/db/events/drinks-and-cards.test.ts.
 });
 
-test("Settings › Records › Event cards sets which cards an event shows until the event says otherwise (AC4)", async ({ page }) => {
+test("Settings › Records › Event cards sets which cards an event shows until the event says otherwise", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/settings?view=events");
   const settings = page.locator("section.panel", { has: heading(page, "Event cards") });
@@ -79,7 +79,7 @@ test("Settings › Records › Event cards sets which cards an event shows until
   await expect(heading(page, "Menu").first()).toBeVisible();
 });
 
-test("live edit shows a hidden card with a Hidden on this event badge (AC6)", async ({ page }) => {
+test("live edit shows a hidden card with a Hidden on this event badge", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "kitchen-menu", shown: false }));
   await page.goto(`/#/events/${fallGala().id}`);
@@ -90,7 +90,7 @@ test("live edit shows a hidden card with a Hidden on this event badge (AC6)", as
   await expect(editBlock(page, KEY, "event-details").getByText("Hidden on this event")).toHaveCount(0);
 });
 
-// FLOW-848: Influencers and Canva designs show only on events that use them.
+// Influencers and Canva designs show only on events that use them.
 const salesManager = () => seedUsers.find((user) => user.role === "sales_manager")!;
 const influencersCard = (page: Page) => page.locator("section.panel", { has: heading(page, "Influencers") });
 
@@ -103,7 +103,7 @@ async function tagInfluencer(eventId: string, name: string, handle: string) {
   });
 }
 
-test("FLOW-848 AC1, AC2: no Influencers card on a non-marketing event until Marketing is switched on", async ({ page }) => {
+test("no Influencers card on a non-marketing event until Marketing is switched on", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Event details")).toBeVisible();
@@ -125,7 +125,7 @@ test("FLOW-848 AC1, AC2: no Influencers card on a non-marketing event until Mark
   expect(await browserDb((db) => db.select().from(s.eventCardChoices))).toEqual([]);
 });
 
-test("FLOW-848 AC8, AC4: a tagged non-marketing event shows the card; unticking it hides it for good", async ({ page }) => {
+test("a tagged non-marketing event shows the card; unticking it hides it for good", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await tagInfluencer(fallGala().id, "Sunny Eats", "sunny.eats");
   await page.goto(`/#/events/${fallGala().id}`);
@@ -142,7 +142,7 @@ test("FLOW-848 AC8, AC4: a tagged non-marketing event shows the card; unticking 
   await expect(heading(page, "Influencers")).toHaveCount(0);
 });
 
-test("FLOW-848 AC6: Cards lists Canva designs under Marketing, greyed until a design is tagged", async ({ page }) => {
+test("Cards lists Canva designs under Marketing, greyed until a design is tagged", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Event details")).toBeVisible();
@@ -171,7 +171,7 @@ test("FLOW-848 AC6: Cards lists Canva designs under Marketing, greyed until a de
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Canva designs", exact: true })).toHaveAttribute("aria-selected", "true");
 });
 
-databaseTest("FLOW-848 AC7: someone without Marketing read sees neither card, nor either in Cards", async ({ page }) => {
+databaseTest("someone without Marketing read sees neither card, nor either in Cards", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
   await tagInfluencer(fallGala().id, "Sunny Eats", "sunny.eats");
   await browserDb(async (db) => {

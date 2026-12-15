@@ -14,7 +14,7 @@ import { documentsApi } from "../services/documents";
 import { helpGuidesApi } from "../services/help-guides";
 import { formatBusinessDate } from "../../shared/time";
 
-// A record's name for its breadcrumb (FLOW-247), by kind: what its page shows
+// A record's name for its breadcrumb, by kind: what its page shows
 // as its title. The header loads this module only when a record page opens, so
 // these services stay out of the app's first load.
 const day = (date: string) => formatBusinessDate(date).replace(/, \d{4}$/, "");

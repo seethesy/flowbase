@@ -11,7 +11,7 @@ import { useBusinessSettings } from "../../services/settings";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 
-// A recipe's or bar item's Associated items (FLOW-730): the Master items an
+// A recipe's or bar item's Associated items: the Master items an
 // event needs with it. The page loads the saved rows; in the page's Edit they
 // are the draft's rows, with Add associated item and Remove, and the page's
 // Save changes saves them with the rest of the record.
@@ -117,7 +117,7 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
         </tr>;
       })}
     </tbody></table></div>
-    {/* FLOW-730: the button wraps inside the card instead of running off it. */}
+    {/* the button wraps inside the card instead of running off it. */}
     {editing && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={() => onDraft((current) => [...current, emptyRow()])}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add associated item</T></Button></div>}
   </Section>;
 }

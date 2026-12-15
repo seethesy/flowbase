@@ -15,7 +15,7 @@ it("adds the current access token to API calls without dropping other headers", 
     const headers = vi.mocked(fetch).mock.calls[0][1]?.headers as Headers;
     expect(headers.get("Authorization")).toBe("Bearer current-token");
     expect(headers.get("Content-Type")).toBe("application/json");
-    // FLOW-669: this tab's id, so its own write's ping doesn't refetch twice.
+    // This tab's id, so its own write's ping doesn't refetch twice.
     expect(isClientId(CLIENT_ID)).toBe(true);
     expect(headers.get(CLIENT_HEADER)).toBe(CLIENT_ID);
   } finally {

@@ -14,9 +14,9 @@ import { queryClient } from "./queryClient";
 import { affectedBy, markStale } from "./queryAreas";
 import { CLIENT_ID } from "../services/auth";
 
-// Shared freshness (ADR-11, FLOW-206): an open screen shows another user's
+// Shared freshness (ADR-11): an open screen shows another user's
 // committed change without navigating. A "changed" ping from Supabase Realtime
-// (no record data) names the areas the write changed (FLOW-304), and every
+// (no record data) names the areas the write changed, and every
 // screen on view that shows one of them refetches what it shows through the
 // API, so the reader's access rules apply to what comes back. A ping without
 // areas refetches every screen on view. While Realtime isn't connected, visible
@@ -36,7 +36,7 @@ export type ChangeTransport = (handlers: {
 }) => () => void;
 
 // The Supabase Realtime broadcast channel the Worker pings (worker/realtime.ts).
-// It is private (FLOW-644): the socket first takes the signed-in session's
+// It is private: the socket first takes the signed-in session's
 // access token (supabase-js keeps it current on refresh), so Realtime checks
 // the staff policies on join; a publishable key alone can't join.
 export const supabaseTransport =
@@ -68,7 +68,7 @@ export const supabaseTransport =
 
 type Options = {
   client?: QueryClient;
-  // This tab's id (FLOW-669); pings carrying it are this tab's own writes.
+  // This tab's id; pings carrying it are this tab's own writes.
   clientId?: string;
   pollMs?: number;
   // Pings within this window cause one refetch: a save that writes several
@@ -88,7 +88,7 @@ export function onDataChanged(listener: ChangeListener) {
   };
 }
 
-// What the signed-in user's own session must re-read after a change (FLOW-304):
+// What the signed-in user's own session must re-read after a change:
 // the roles and permissions matrix after a settings change, their profile (role
 // and status) after a users change, and both when the change names no areas.
 export function sessionRechecks(areas: readonly ChangeArea[] | null) {
@@ -108,7 +108,7 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
   // Changes not yet refetched: areas, or null for "anything". Kept while the
   // page is hidden and while pings settle.
   let missed: Set<ChangeArea> | null | undefined;
-  // FLOW-669: this tab's own writes not yet caught up on. The save already
+  // This tab's own writes not yet caught up on. The save already
   // marked their areas stale, and the screen showed its change (optimistic
   // update or its own reload), so only queries still marked stale refetch: no
   // second fetch of what the screen just loaded.
@@ -241,7 +241,7 @@ export function useLiveUpdates(client: SupabaseClient | null) {
   );
 }
 
-// ---- Messages (FLOW-802) ----------------------------------------------------
+// ---- Messages ----------------------------------------------------
 // Each person listens on a private topic of their own (shared/messages.ts);
 // the Worker pings it when a conversation they are in changes. The Messages
 // page and the sidebar badge listen here; while the topic isn't connected they

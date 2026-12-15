@@ -7,7 +7,7 @@ import { consumable, fallGala, juniper, lead } from "../fixtures";
 import { seedInventory, seedLeads, seedRecords } from "../database";
 import { editPage, saveAndExit, tableSettings, cardContent } from "../live-edit";
 
-// FLOW-279 against the real Worker and database: an Admin edits what a built-in
+// Against the real Worker and database: an Admin edits what a built-in
 // card shows (Dashboard My Leads, a client's Events), everyone sees it, Reset
 // card restores it; and the inventory tables take a column set and export it.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
@@ -24,7 +24,7 @@ async function asUser(browser: Browser, userId: string) {
 }
 const csvHeader = async (download: Download) => (await readFile((await download.path())!, "utf8")).split(/\r?\n/)[0];
 
-test("edits My Leads' columns, filter, sort and rows for everyone, then resets it (AC1)", async ({ page, browser }) => {
+test("edits My Leads' columns, filter, sort and rows for everyone, then resets it", async ({ page, browser }) => {
   await seedLeads([
     lead({ name: "Sam Wedding", eventName: "Spring wedding", guestCount: 120, status: "inquiry", assignedSalespersonId: salesperson.id }),
     lead({ name: "Sam Lost", eventName: "Fall party", guestCount: 40, status: "lost", assignedSalespersonId: salesperson.id }),
@@ -67,7 +67,7 @@ test("edits My Leads' columns, filter, sort and rows for everyone, then resets i
   await expect(page.getByRole("heading", { name: /My Leads/ })).toBeVisible();
 });
 
-test("edits a client's Events related list (AC2)", async ({ page }) => {
+test("edits a client's Events related list", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/clients/${juniper().id}`);
   await edit(page);
@@ -86,7 +86,7 @@ const inventoryTables = [
   { name: "Ingredients", path: "/#/kitchen/ingredients", item: consumable("Synthetic flour", { unit: "lb" }), hide: "Storage" },
 ];
 for (const table of inventoryTables)
-  test(`${table.name}: picks columns and exports what shows (AC3)`, async ({ page }) => {
+  test(`${table.name}: picks columns and exports what shows`, async ({ page }) => {
     await seedInventory({ items: [table.item] });
     await page.goto(table.path);
     await expect(page.getByText(table.item.name).first()).toBeVisible();
@@ -107,7 +107,7 @@ for (const table of inventoryTables)
 for (const entry of [
   { name: "Working Staff", id: "working-staff", path: "/#/", tab: "", field: "Position" },
 ]) {
-  test(`FLOW-281: ${entry.name} opens prefilled, shares and resets`, async ({ page, browser }) => {
+  test(`${entry.name} opens prefilled, shares and resets`, async ({ page, browser }) => {
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await page.goto(entry.path);
     if (entry.tab) await page.getByRole("tab", { name: entry.tab, exact: true }).click();
@@ -134,7 +134,7 @@ for (const entry of [
   });
 }
 
-test("FLOW-281: SOP columns save order and width and export only visible fields", async ({ page }) => {
+test("SOP columns save order and width and export only visible fields", async ({ page }) => {
   await page.goto("/#/sops/new");
   await page.getByLabel("SOP title", { exact: true }).fill("Sample loading procedure");
   await page.getByLabel("Category", { exact: true }).fill("Production");
@@ -145,7 +145,7 @@ test("FLOW-281: SOP columns save order and width and export only visible fields"
   await expect(page.getByRole("heading", { name: "SOP library", exact: true })).toBeVisible();
   await edit(page);
   const picker = await tableSettings(page);
-  // Owner is shown by default (FLOW-270); Last updated is an extra SOP field.
+  // Owner is shown by default; Last updated is an extra SOP field.
   await picker.getByRole("checkbox", { name: "Show Owner", exact: true }).click();
   await picker.getByRole("checkbox", { name: "Show Last updated", exact: true }).click();
   const resize = page.getByRole("separator", { name: /Title/ });

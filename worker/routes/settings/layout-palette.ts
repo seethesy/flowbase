@@ -4,7 +4,7 @@ import { requirePermission } from "../../auth";
 import { parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { loadPalette, savePalette } from "../../records/settings/layout-palette";
 
-// The Admin's saved colors for the live-edit color controls (FLOW-456).
+// The Admin's saved colors for the live-edit color controls.
 // Everyone signed in reads them (the palette shows in every Admin's Style
 // controls); layout.edit (Admin) saves them, as part of the live-edit Save.
 export function layoutPaletteRoutes(options: { withDb?: RunWithDb }) {

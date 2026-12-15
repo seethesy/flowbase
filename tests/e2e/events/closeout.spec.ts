@@ -4,10 +4,10 @@ import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// Post-event closeout and returns (FLOW-157) on a phone.
+// Post-event closeout and returns on a phone.
 test.use({ viewport: { width: 390, height: 844 } });
 
-// FLOW-692 AC1/AC3: a Closed event (the fixture's status) can be closed out at
+// A Closed event (the fixture's status) can be closed out at
 // any time; closing out sets Finished.
 test("returns 38 of 40 chairs with 2 damaged and finishes the event", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });

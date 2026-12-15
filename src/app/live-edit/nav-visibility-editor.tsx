@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eye } from "lucide-react";
 import { activeRoleKeys, actorFor } from "../../../shared/access";
 
-// A stored role key, custom roles too (FLOW-393).
+// A stored role key, custom roles too.
 type Role = string;
 import { Link } from "react-router-dom";
 import { navHidden, navTabKey, normalizeNavHidden, setNavHidden, type NavHidden } from "../../../shared/nav-visibility";
@@ -17,19 +17,19 @@ import { canSee, type NavGroup, type NavTab } from "../navigation";
 import { usePermissions } from "../permissions";
 import { useEditorFits } from "./editor-width";
 
-// Who sees each sidebar heading and tab (FLOW-284): the reach rules that the
+// Who sees each sidebar heading and tab: the reach rules that the
 // Settings grid and the live-edit "Who sees this" popover share. Admin
 // configuration chrome, so its wording isn't wrapped in <T> (like the live-edit
 // chrome in src/app).
 
 const roleActor = (role: Role) => actorFor("00000000-0000-4000-8000-000000000000", role);
 
-// A heading's Overview tab (FLOW-295) opens when another tab under it does.
+// A heading's Overview tab opens when another tab under it does.
 const isOverview = (group: NavGroup, tab: NavTab) =>
   tab.copyId === "overview" && typeof tab.visible === "function" && group.tabs[0] === tab;
 
 // Why a role can't open a tab whatever the setting says, or null if it can. The
-// setting only narrows, so such a cell has no effect (AC3).
+// setting only narrows, so such a cell has no effect.
 export function tabBlocked(group: NavGroup, tab: NavTab, role: Role): string | null {
   if (role === "admin") return null;
   const actor = roleActor(role);
@@ -45,7 +45,7 @@ export function tabBlocked(group: NavGroup, tab: NavTab, role: Role): string | n
 export const headingBlocked = (group: NavGroup, role: Role): string | null =>
   group.tabs.some((tab) => !tabBlocked(group, tab, role)) ? null : `No access to anything under ${group.name}`;
 
-// A tab moved under another heading (FLOW-539) keeps its own heading's key.
+// A tab moved under another heading keeps its own heading's key.
 export const keyOf = (group: NavGroup, tab?: NavTab) => (tab ? navTabKey(tab.home ?? group.copyId, tab.copyId) : group.copyId);
 
 // The setting with one cell changed: shown (true) takes the key off the role's
@@ -59,7 +59,7 @@ const sameHidden = (a: NavHidden, b: NavHidden) =>
   JSON.stringify(normalizeNavHidden(a)) === JSON.stringify(normalizeNavHidden(b));
 
 // The live-edit "Who sees this" button and popover beside a sidebar heading or
-// a tab (FLOW-284 req. 3). Changes stay pending until the live-edit Save.
+// a tab (req. 3). Changes stay pending until the live-edit Save.
 export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   const live = useLiveEdit();
   const { can } = usePermissions();
@@ -127,7 +127,7 @@ export async function saveNavHidden(next: NavHidden) {
   window.dispatchEvent(new Event("flowbase:policy-changed"));
 }
 
-// A page the Admin hid from this role (FLOW-284 req. 5), with a link to the
+// A page the Admin hid from this role (req. 5), with a link to the
 // role's first visible page. The API still answers by area permissions.
 export function HiddenPage({ first }: { first: string | null }) {
   const live = useLiveEdit();
@@ -145,7 +145,7 @@ export function HiddenPage({ first }: { first: string | null }) {
           </Link>
         </p>
       )}
-      {/* An Admin can always reach it in live edit, which shows everything (FLOW-406). */}
+      {/* An Admin can always reach it in live edit, which shows everything. */}
       {live.canEditLayout && fits && (
         <p className="hidden-page-link">
           <button type="button" className="link-button" onClick={() => live.setEditing(true)}>
@@ -157,8 +157,8 @@ export function HiddenPage({ first }: { first: string | null }) {
   );
 }
 
-// Each role's "sees it" check for a heading or tab (FLOW-284): in the sidebar's
-// "Who sees this" popover and the Menu panel (FLOW-466). Changes stay pending
+// Each role's "sees it" check for a heading or tab: in the sidebar's
+// "Who sees this" popover and the Menu panel. Changes stay pending
 // until the live-edit Save.
 export function WhoSeesChecks({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   const live = useLiveEdit();
@@ -183,7 +183,7 @@ export function WhoSeesChecks({ group, tab }: { group: NavGroup; tab?: NavTab })
                 onChange={(event) => set(role, event.target.checked)}
               />
               {roleLabel(role)}
-              {/* FLOW-406: hiding it from Admin hides it in Admin's normal view only. */}
+              {/* hiding it from Admin hides it in Admin's normal view only. */}
               {role === "admin" ? <small> normal view only</small> : blocked ? <small> {blocked}</small> : null}
             </label>
           </li>

@@ -27,8 +27,8 @@ const toList = (row: ListRow, orders: VendorOrder[] = [], extras?: Extras): Orde
   createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
 });
 
-// The Purchasing tab's Est. total and Created by (FLOW-300). Unit costs are
-// internal costs (F-01-04), so the total stays null for people who can't see them.
+// The Purchasing tab's Est. total and Created by. Unit costs are
+// internal costs, so the total stays null for people who can't see them.
 async function listExtras(db: DbLike, actor: Actor, rows: ListRow[]): Promise<Map<string, Extras>> {
   const canSeeCosts = canSeeField(actor, "internal_cost");
   const itemIds = [...new Set(rows.flatMap((row) => row.lines.map((line) => line.itemId)))];
@@ -63,7 +63,7 @@ registerApprovalSubject("order_list", {
 });
 
 // Lines for the events and low stock from `from` to `to`; with itemIds, only
-// those items' lines (the Order tab's Add to order list, FLOW-292).
+// those items' lines (the Order tab's Add to order list).
 export async function suggestOrderList(db: DbLike, from: string, to: string, itemIds?: string[], options: { atPar?: boolean } = {}): Promise<OrderLine[]> {
   const [items, stock, allocations] = await Promise.all([
     db.select({ item: allInventoryItemFields, detail: inventoryConsumableDetails, vendor: vendors })
@@ -109,12 +109,12 @@ export async function createOrderList(db: Db, actor: Actor, from: string, to: st
     createdBy: actor.userId, updatedBy: actor.userId }).returning();
   return toList(row, [], (await listExtras(db, actor, [row])).get(row.id));
 }
-// The Order tab's Add to order list (FLOW-292 AC4): puts each item on the newest
+// The Order tab's Add to order list: puts each item on the newest
 // draft order list, with what it needs to get back to par in purchase units
 // (one purchase unit for an item exactly at par),
 // replacing a line the item already has there. With no draft list, a new one
 // starts today. Items that need nothing are left off; the list is returned.
-// FLOW-725: a list's own Add items names it (`listId`), which must be a draft.
+// A list's own Add items names it (`listId`), which must be a draft.
 export async function addToDraftOrderList(db: Db, actor: Actor, itemIds: string[], listId?: string) {
   requireEditor(actor);
   const today = utcToBusinessTime(new Date()).date;
@@ -141,7 +141,7 @@ export async function addToDraftOrderList(db: Db, actor: Actor, itemIds: string[
   return getOrderList(db, actor, id);
 }
 
-// The order list page's Add items in Edit (FLOW-832): the lines the selected
+// The order list page's Add items in Edit: the lines the selected
 // items would add (what each needs to get back to par, as Add to order list
 // works it out), saved with the rest of the page's Save changes.
 export async function suggestedOrderLines(db: DbLike, actor: Actor, itemIds: string[]) {
@@ -170,7 +170,7 @@ export async function getOrderList(db: DbLike, actor: Actor, id: string) {
   return toList(row, orders.get(row.id), extras.get(row.id));
 }
 
-// The list's notes, edited inline on the Purchasing tab (FLOW-300), in any status.
+// The list's notes, edited inline on the Purchasing tab, in any status.
 export async function updateOrderListNotes(db: Db, actor: Actor, id: string, notes: string) {
   requireEditor(actor);
   const [row] = await db.update(orderLists).set({ notes, updatedBy: actor.userId, updatedAt: new Date() })
@@ -179,7 +179,7 @@ export async function updateOrderListNotes(db: Db, actor: Actor, id: string, not
   return getOrderList(db, actor, id);
 }
 
-// Bulk delete (FLOW-300): only Draft, Rejected and Cancelled lists; the others
+// Bulk delete: only Draft, Rejected and Cancelled lists; the others
 // wait for approval or have orders recorded against them.
 export async function orderListDeleteName(db: Db, actor: Actor, id: string) {
   const list = await getOrderList(db, actor, id);
@@ -243,7 +243,7 @@ export async function submitOrderList(db: Db, actor: Actor, id: string) {
   return getOrderList(db, actor, id);
 }
 
-// Ordering record (FLOW-87) and receiving (FLOW-88): worker/records/inventory/vendor-orders.ts.
+// Ordering record and receiving: worker/records/inventory/vendor-orders.ts.
 export async function recordOrder(db: Db, actor: Actor, id: string, input: RecordOrderInput) {
   await db.transaction((tx) => recordVendorOrder(tx, actor, id, input));
   return getOrderList(db, actor, id);

@@ -6,7 +6,7 @@ import { parseProposalPdf } from "../../src/features/sales/proposal-pdf";
 import { pdfLayoutBlocks } from "../../shared/pdf-layout";
 import { blobOf, syntheticDocx, syntheticPdf, syntheticScanPdf, type DocumentPart } from "../fixtures/documents/synthetic-documents";
 
-// FLOW-508: the PDF layout reader rebuilds lines, table rows and columns from
+// The PDF layout reader rebuilds lines, table rows and columns from
 // text positions. Synthetic documents only (ADR-27).
 const read = async (parts: DocumentPart[], options?: { furniture?: string }) =>
   parseProposalPdf(blobOf(await syntheticPdf(parts, options)), pdfjs);
@@ -20,15 +20,15 @@ const proposal: DocumentPart[] = [
   { kind: "paragraph", text: "Thank you for choosing a sample caterer." },
 ];
 
-describe("FLOW-508: reading a PDF in reading order", () => {
-  it("returns one table row per row of a bordered 3-column table, cells in order (AC1)", async () => {
+describe("reading a PDF in reading order", () => {
+  it("returns one table row per row of a bordered 3-column table, cells in order", async () => {
     const blocks = await read(proposal);
     const rows = blocks.filter((block) => block.kind === "table").map((block) => block.rows![0]);
     expect(rows).toEqual([["Item", "Qty", "Price"], ["Folding chairs", "80", "$240.00"], ["Round tables", "10", "$150.00"], ["Linen napkins", "80", "$64.00"]]);
     expect(blocks.every((block, index) => block.id === `block-${index}`)).toBe(true);
   });
 
-  it("reads a two-column page's left column before its right (AC2)", async () => {
+  it("reads a two-column page's left column before its right", async () => {
     const blocks = await read([
       { kind: "heading", text: "BEO SAMPLE GARDEN LUNCH" },
       { kind: "paragraph", text: "Client: Sampleton Group" },
@@ -40,14 +40,14 @@ describe("FLOW-508: reading a PDF in reading order", () => {
     expect(texts).toEqual(["BEO SAMPLE GARDEN LUNCH", "Client: Sampleton Group", "MENU", "Invented salad", "Mock flatbread", "Sample tart", "TIMELINE", "11am Guests arrive", "12pm Lunch served", "2pm Breakdown"]);
   });
 
-  it("keeps a cell that wraps onto a second line as one cell (AC3)", async () => {
+  it("keeps a cell that wraps onto a second line as one cell", async () => {
     const blocks = await read([{ kind: "table", rows: [["Item", "Qty", "Price"], ["Farm table with\nbench seating", "4", "$400.00"], ["Market umbrellas", "2", "$90.00"]], widths: [260, 120, 120] }]);
     expect(blocks.map((block) => block.rows![0])).toEqual([
       ["Item", "Qty", "Price"], ["Farm table with\nbench seating", "4", "$400.00"], ["Market umbrellas", "2", "$90.00"],
     ]);
   });
 
-  it("drops a line repeated at the same place on every page (AC4)", async () => {
+  it("drops a line repeated at the same place on every page", async () => {
     const blocks = await read([...proposal, { kind: "pageBreak" }, { kind: "heading", text: "TERMS" }, { kind: "paragraph", text: "A sample deposit holds the date." }],
       { furniture: "Envelope 7F3A-SAMPLE-0001" });
     expect(blocks.some((block) => block.text.includes("Envelope"))).toBe(false);
@@ -56,13 +56,13 @@ describe("FLOW-508: reading a PDF in reading order", () => {
     expect((await read([{ kind: "paragraph", text: "DocuSign Envelope ID: 0000-SAMPLE" }, { kind: "paragraph", text: "Body" }])).map((block) => block.text)).toEqual(["Body"]);
   });
 
-  it("gives the same block kinds and text as the same content in Word (AC5)", async () => {
+  it("gives the same block kinds and text as the same content in Word", async () => {
     const fromPdf = await read(proposal);
     const fromWord = await parseProposalDocx(blobOf(syntheticDocx(proposal)));
     expect(shape(fromPdf)).toEqual(shape(fromWord));
   });
 
-  it("returns nothing, without throwing, for a PDF with no text layer (AC6)", async () => {
+  it("returns nothing, without throwing, for a PDF with no text layer", async () => {
     await expect(parseProposalPdf(blobOf(await syntheticScanPdf()), pdfjs)).resolves.toEqual([]);
   });
 

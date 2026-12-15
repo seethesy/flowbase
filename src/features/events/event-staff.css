@@ -1,4 +1,4 @@
-/* The event page's Staffing card (FLOW-668), in the Schedule's look: Staff and
+/* The event page's Staffing card, in the Schedule's look: Staff and
    Notes side by side in the wide column, stacked in the 320px rail. The role
    rows' inputs come from src/features/staff/schedule.css. */
 .event-staffing-actions {
@@ -7,7 +7,7 @@
   align-items: center;
   gap: 8px 12px;
 }
-/* FLOW-694: the add row under the roles, like the pull list's. Each box wraps
+/* The add row under the roles, like the pull list's. Each box wraps
    to its own line in the 320px rail. */
 .event-staffing-add {
   display: flex;
@@ -98,7 +98,7 @@
   font-size: 0.8rem;
 }
 .event-staffing-time:not(:empty)::before { content: "· "; }
-/* FLOW-773: the position's note, a muted line under the role. */
+/* The position's note, a muted line under the role. */
 .event-staffing-role > .sheet-view-note { flex: 1 0 100%; }
 .event-staffing-notes-text {
   margin: 0;
@@ -113,7 +113,7 @@
 @container (min-width: 560px) {
   .event-staffing { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
   .event-staffing-part + .event-staffing-part { border-top: 0; border-left: 1px solid var(--table-divider); }
-  /* FLOW-772: Role and Time are at most 10rem and 9rem, Person keeps room for
+  /* Role and Time are at most 10rem and 9rem, Person keeps room for
      "No one yet"; each stays on one line and ends in "…" (whole on hover). */
   .event-staffing-roles { grid-template-columns: fit-content(10rem) minmax(7rem, 1fr) fit-content(9rem); column-gap: 12px; }
   .event-staffing-role {

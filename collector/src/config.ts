@@ -8,7 +8,7 @@ import type { SiteContext, SiteModule } from "./types.ts";
 // passes a secret that does not exist as an empty string, so blank means unset.
 export type Env = Record<string, string | undefined>;
 
-// The production address (FLOW-638). Not a secret; FLOWBASE_URL overrides it.
+// The production address. Not a secret; FLOWBASE_URL overrides it.
 export const DEFAULT_FLOWBASE_URL = "https://acecrm.cloud";
 
 // A COLLECTOR_<SITE>_BASE_URL with one of these values turns that site off.
@@ -22,13 +22,13 @@ export type ConfiguredSite = {
   hasCredentials: boolean;
 };
 
-// The lead mailbox (FLOW-427): read when all three COLLECTOR_GMAIL_* secrets are set.
+// The lead mailbox: read when all three COLLECTOR_GMAIL_* secrets are set.
 export type EmailConfig = {
   credentials: GmailCredentials;
   // COLLECTOR_GMAIL_QUERY; empty uses the built-in lead-site senders.
   query: string;
   lookbackDays: number;
-  // FLOW-625: set only for the one-time import of past lead emails
+  // Set only for the one-time import of past lead emails
   // (COLLECTOR_GMAIL_IMPORT=on): the first day to import, YYYY-MM-DD.
   importSince: string | null;
 };
@@ -176,7 +176,7 @@ function configureEmail(env: Env, problems: string[], now: Date): EmailConfig | 
   };
 }
 
-// FLOW-625 Q9 B: the past-email import starts two years back unless told otherwise.
+// The past-email import starts two years back unless told otherwise.
 export function defaultImportSince(now: Date) {
   const since = new Date(now);
   since.setUTCFullYear(since.getUTCFullYear() - 2);
@@ -208,7 +208,7 @@ export function readCollectorConfig(
   const ingestToken = required("INGEST_TOKEN_LEADS");
   const email = configureEmail(env, problems, now);
 
-  // The browser scrapers (FLOW-102) are blocked by every site (FLOW-427), so they
+  // The browser scrapers are blocked by every site, so they
   // run only when COLLECTOR_BROWSER_SITES=on; saved logins alone no longer start them.
   const browserOn = ON.has(read(env, "COLLECTOR_BROWSER_SITES").toLowerCase());
   const sites = browserOn

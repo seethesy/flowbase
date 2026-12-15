@@ -9,7 +9,7 @@ import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { eventAlbumId, type ContentAlbum, type ContentItem } from "../../../shared/content";
 
-// Marketing › Content, the content library (FLOW-789). Storage transport and
+// Marketing › Content, the content library. Storage transport and
 // the library API are mocked with synthetic items; the app's own screens and
 // upload code run as they are.
 const PNG = Buffer.from(
@@ -162,7 +162,7 @@ const statusFilter = (page: Page) => page.getByRole("group", { name: "Status", e
 // A tile's title is its image's alt text and its buttons' names, not text.
 const tileOf = (page: Page, title: string) => tiles(page).filter({ has: page.getByRole("button", { name: `Open ${title}`, exact: true }) });
 
-test("FLOW-789 AC1/AC5, FLOW-851: General first, then event albums newest first; All, New, Ready to post and Posted filters", async ({ page }) => {
+test("General first, then event albums newest first; All, New, Ready to post and Posted filters", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
@@ -174,13 +174,13 @@ test("FLOW-789 AC1/AC5, FLOW-851: General first, then event albums newest first;
   // The filter narrows the albums to those with such items.
   await statusFilter(page).getByRole("button", { name: "Ready to post" }).click();
   await expect(albums(page)).toHaveText([/Synthetic brunch/]);
-  // FLOW-851: New is where Marketing › Overview's Content to review card opens.
+  // New is where Marketing › Overview's Content to review card opens.
   await statusFilter(page).getByRole("button", { name: "New", exact: true }).click();
   await expect(page).toHaveURL(/status=new/);
   await expect(albums(page)).toHaveText([/General/, /Synthetic gala/]);
 });
 
-test("FLOW-789 AC2: select four items (shift-click for a range), Mark ready to post, then the filter lists them", async ({ page }) => {
+test("select four items (shift-click for a range), Mark ready to post, then the filter lists them", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
   await expect(page.getByRole("heading", { name: "Synthetic gala", level: 1 })).toBeVisible();
@@ -207,12 +207,12 @@ test("FLOW-789 AC2: select four items (shift-click for a range), Mark ready to p
 
 // databaseTest, not test: `test` signs in as the Admin first, and a second
 // mockBrowserAuth would be ignored.
-databaseTest("FLOW-789 AC3: a staff user opens Marketing › Content, uploads to General and downloads, with no status buttons", async ({ page, isMobile }) => {
+databaseTest("a staff user opens Marketing › Content, uploads to General and downloads, with no status buttons", async ({ page, isMobile }) => {
   const items = sample();
   await mockContent(page, items);
   await mockBrowserAuth(page, { userId: staffUser().id });
   await page.goto("/#/marketing");
-  // Staff reads Marketing by default (FLOW-271), so the tab strip shows it all
+  // Staff reads Marketing by default, so the tab strip shows it all
   // here; a role whose matrix denies Marketing keeps only Content, which
   // tests/settings/nav-visibility.test.ts covers.
   if (!isMobile) {
@@ -251,7 +251,7 @@ databaseTest("FLOW-789 AC3: a staff user opens Marketing › Content, uploads to
   await expect(lightbox.getByRole("button", { name: "Mark ready to post" })).toHaveCount(0);
 });
 
-test("FLOW-789 AC4: the lightbox plays a video and Download original saves the full-size file", async ({ page }) => {
+test("the lightbox plays a video and Download original saves the full-size file", async ({ page }) => {
   await mockContent(page, sample());
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
   await page.getByRole("button", { name: "Open Dance floor" }).click();
@@ -274,7 +274,7 @@ test("FLOW-789 AC4: the lightbox plays a video and Download original saves the f
   await expect(tileOf(page, "Entrance").locator(".content-status")).toHaveText("Posted");
 });
 
-test("FLOW-789: delete with Undo, and the event page links to the event's album", async ({ page }) => {
+test("delete with Undo, and the event page links to the event's album", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await mockContent(page, sample());
   await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`);
@@ -285,13 +285,13 @@ test("FLOW-789: delete with Undo, and the event page links to the event's album"
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(tiles(page)).toHaveCount(5);
 
-  // FLOW-825: the event header's More › Photos and videos opens its album.
+  // The event header's More › Photos and videos opens its album.
   await page.goto(`/#/events/${fallGala().id}`);
   await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Photos and videos" });
   await expect(page).toHaveURL(new RegExp(`marketing\\?album=event%3A${fallGala().id}`));
 });
 
-test("FLOW-789: Content at 1280×800 with the editor open", async ({ page }) => {
+test("Content at 1280×800 with the editor open", async ({ page }) => {
   await mockContent(page, sample());
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing");

@@ -48,7 +48,7 @@ export async function resetBrowserDatabase(sections: Section[]) {
       }
     }
     const db = drizzle(client, { schema: s });
-    // The truncate also clears the built-in roles migration 0101 seeds (FLOW-393).
+    // The truncate also clears the built-in roles migration 0101 seeds.
     await db.insert(s.roleRecords).values(
       builtinRoleInfos().map((role) => ({ key: role.key, label: role.label, builtIn: true, basedOn: role.basedOn, sortOrder: role.sortOrder })),
     );
@@ -69,7 +69,7 @@ export async function resetBrowserDatabase(sections: Section[]) {
       { kind: "supply", name: "Supply", sortOrder: 0 },
       { kind: "service", name: "Services", sortOrder: 0 },
     ]);
-    // The truncate also clears the lists migration 0021 seeds (FLOW-45).
+    // The truncate also clears the lists migration 0021 seeds.
     await db.insert(s.listValues).values(
       listKeys.flatMap((listKey) =>
         defaultListValues[listKey].map((label, sortOrder) => ({
@@ -79,10 +79,10 @@ export async function resetBrowserDatabase(sections: Section[]) {
         })),
       ),
     );
-    // The truncate also clears the starter help guides migration 0171 seeds
-    // (FLOW-800): run that migration's insert again.
+    // The truncate also clears the starter help guides migration 0171 seeds:
+    // run that migration's insert again.
     await client.unsafe(readFileSync("drizzle/0171_flow_800_starter_guides.sql", "utf8"));
-    // ...and the skills migration 0178 seeds (FLOW-805).
+    // ...and the skills migration 0178 seeds.
     for (const [sortOrder, group] of defaultSkills.entries()) {
       const [category] = await db.insert(s.skillCategories).values({ name: group.category, sortOrder }).returning();
       await db.insert(s.skills).values(group.skills.map((name, index) => ({ categoryId: category.id, name, sortOrder: index })));
@@ -144,7 +144,7 @@ export async function seedRecords(
           title: row.title,
           startsAt,
           endsAt,
-          // FLOW-775: an internal event has no client.
+          // An internal event has no client.
           clientId: row.client?.id ?? null,
           pocContactId: row.pocContactId,
           address: row.address,
@@ -160,7 +160,7 @@ export async function seedRecords(
           eventNotes: row.eventNotes ?? null,
           status: row.status,
           internal: row.internal ?? false,
-          // FLOW-790: listed on Marketing › Events.
+          // Listed on Marketing › Events.
           marketing: row.marketing ?? false,
         });
       for (const [sortOrder, area] of row.areas.entries())
@@ -247,7 +247,7 @@ export async function seedLeads(
   }[] = [],
 ) {
   await browserDb(async (db) => {
-    // A lead is an Events record (FLOW-375): its event date is the record's
+    // A lead is an Events record: its event date is the record's
     // start (noon New York on the received day when it gave none, date_tbd).
     for (const row of rows) {
       const day = row.eventDate ?? row.receivedAt.slice(0, 10);

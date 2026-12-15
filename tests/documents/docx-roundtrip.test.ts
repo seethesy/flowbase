@@ -4,7 +4,7 @@ import { writeDocxBytes } from "../../src/features/documents/export/docx-writer"
 import { plainText, type DocBlock, type DocModel, type DocParagraph, type DocTable } from "../../src/features/documents/export/doc-model";
 import { LOGO_PNG, syntheticProposalTemplate, TEMPLATE_MENU_LINE, TEMPLATE_PRICE } from "../fixtures/proposals/synthetic-proposal-template";
 
-// FLOW-401 (with FLOW-402's writer): a proposal in the template's shape reads
+// A proposal in the template's shape reads
 // into the document model and writes back to a .docx with the same structure:
 // header logo, tables with merged cells and borders, lists, run styles,
 // alignment, page break and footer.
@@ -24,7 +24,7 @@ const shape = (model: DocModel) => ({
         : { pageBreak: true }),
 });
 
-describe("FLOW-401 .docx round trip", () => {
+describe("docx round trip", () => {
   it("reads the template's structure", async () => {
     const { model, warnings } = await readDocx(syntheticProposalTemplate());
     expect(warnings).toEqual([]);
@@ -60,7 +60,7 @@ describe("FLOW-401 .docx round trip", () => {
     expect(model.body.some((block) => block.kind === "pageBreak")).toBe(true);
   });
 
-  it("writes an edited document back with its layout intact (AC1)", async () => {
+  it("writes an edited document back with its layout intact", async () => {
     const { model } = await readDocx(syntheticProposalTemplate());
     // Change a price and a menu line, as the editor would.
     const edited = JSON.parse(JSON.stringify(model, (_key, value) => (value instanceof Uint8Array ? Array.from(value) : value)), (_key, value) =>
@@ -84,7 +84,7 @@ describe("FLOW-401 .docx round trip", () => {
     expect(total.content[1]).toMatchObject({ bold: true, size: 14, color: "1F4E79" });
   });
 
-  it("opens a file with unsupported formatting and names what is simplified (Q1)", async () => {
+  it("opens a file with unsupported formatting and names what is simplified", async () => {
     const { model, warnings } = await readDocx(syntheticProposalTemplate({ withTextBox: true }));
     expect(warnings).toEqual(expect.arrayContaining(["Text boxes become ordinary paragraphs.", "Text in columns becomes a single column."]));
     // The text box's text is kept as a paragraph.

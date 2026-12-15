@@ -21,16 +21,16 @@ import { can } from "../../policy";
 import { visibleEvents } from "./events";
 import { involving, visibleTasks } from "../tasks/tasks";
 
-// Basic calendar (FLOW-63): the events the viewer may open (salespeople their
+// Basic calendar: the events the viewer may open (salespeople their
 // own, staff the events they work, FT+ roles all: visibleEvents) that overlap the
 // range. Times are New York wall-clock times, so the page draws them the same in
 // any browser time zone.
 //
-// Overview mode (FLOW-64) adds each event's guest count, salesperson and staff
-// count. Layers (FLOW-67, FLOW-408) add production tasks, staff shifts, kitchen
+// Overview mode adds each event's guest count, salesperson and staff
+// count. Layers add production tasks, staff shifts, kitchen
 // menus and the viewer's tasks; they come with every response so the page can
 // toggle them without a request. Each event carries its type, venue and staff
-// for the filters (FLOW-66).
+// for the filters.
 
 // Enough for any real month; a guard against an unbounded response.
 const MAX_ROWS = 1000;
@@ -59,7 +59,7 @@ async function calendarEvents(db: DbLike, actor: Actor, where: SQL | undefined):
       salespersonName: users.name,
       salespersonEmail: users.email,
       salespersonId: events.assignedSalespersonId,
-      // FLOW-793: every salesperson, in order, by name (email for a user with none).
+      // Every salesperson, in order, by name (email for a user with none).
       salespeople: sql<{ id: string; name: string }[]>`(select coalesce(json_agg(json_build_object('id', u.id, 'name', coalesce(nullif(trim(u.name), ''), u.email)) order by s.position, s.created_at, s.id), '[]'::json) from ${eventSalespeople} s join ${users} u on u.id = s.user_id where s.event_id = ${events.id})`,
       leadId: events.leadId,
       // People assigned to the event's staffing slots, each once.
@@ -75,7 +75,7 @@ async function calendarEvents(db: DbLike, actor: Actor, where: SQL | undefined):
   const eventIds = eventRows.map((row) => row.id);
   // The newest proposal and the BEO of each event, for the side panel.
   // Proposals only for those who may read them (Admin and sales by default),
-  // BEOs for those who may read BEOs (FLOW-409).
+  // BEOs for those who may read BEOs.
   const proposalRows = eventIds.length && can(actor, "proposals.read")
     ? await db
         .select({ id: proposals.id, title: proposals.title, eventId: proposals.eventId })
@@ -128,7 +128,7 @@ export async function getCalendar(
     db,
     actor,
     and(
-      // FLOW-265 AC1: Negotiation or later, never Lost.
+      // Negotiation or later, never Lost.
       inArray(events.status, [...calendarEventStatuses]),
       // Overlaps the range: starts before its end and ends (or, without an end
       // time, starts) on or after its start. Compared column by column, so each
@@ -140,7 +140,7 @@ export async function getCalendar(
       ),
     ),
   );
-  // The Staff filter's names (FLOW-66): the people working the events in view.
+  // The Staff filter's names: the people working the events in view.
   const staffIds = [...new Set(calendarRows.flatMap((event) => event.staffIds))];
   const staffRows = staffIds.length
     ? await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, staffIds))
@@ -154,7 +154,7 @@ export async function getCalendar(
   };
 }
 
-// One event as the calendar's side panel shows it (FLOW-409), for a row of the
+// One event as the calendar's side panel shows it, for a row of the
 // events table: any status, as long as the viewer may open it.
 export async function getCalendarEvent(db: DbLike, actor: Actor, id: string): Promise<CalendarEvent | null> {
   const [event] = await calendarEvents(db, actor, eq(events.id, id));
@@ -162,11 +162,11 @@ export async function getCalendarEvent(db: DbLike, actor: Actor, id: string): Pr
 }
 
 // Open tasks the viewer is assigned to, manages or created (involving), or that
-// belong to an event they are the salesperson of (FLOW-408).
+// belong to an event they are the salesperson of.
 const tasksForCalendar = (userId: string) =>
   or(
     involving(userId),
-    // FLOW-793: an event with the person among its salespeople.
+    // An event with the person among its salespeople.
     sql`exists (select 1 from ${events} where ${events.id} = ${tasks.eventId} and (${events.assignedSalespersonId} = ${userId} or exists (select 1 from ${eventSalespeople} where ${eventSalespeople.eventId} = ${events.id} and ${eventSalespeople.userId} = ${userId})) and ${events.archivedAt} is null)`,
   );
 
@@ -237,7 +237,7 @@ async function getLayers(
     )
     .orderBy(asc(eventShifts.startsAt), asc(eventShifts.id))
     .limit(MAX_ROWS);
-  // Kitchen menus (FLOW-408), for whoever may open Kitchen › Overview (events
+  // Kitchen menus, for whoever may open Kitchen › Overview (events
   // and recipes): at the time food leaves the kitchen, else the event's start.
   const ready = sql`coalesce(${kitchenMenus.leavesKitchenAt}, ${events.startsAt})`;
   const kitchenRows = can(actor, "events.read") && can(actor, "recipes.read")

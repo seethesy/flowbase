@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-// FLOW-682: Print checks. A PDF prints from a hidden frame loaded with a blob:
+// Print checks. A PDF prints from a hidden frame loaded with a blob:
 // URL; headless Chromium may not open a PDF in a frame, so the frame's window
 // is replaced by one that records the print, and the test fires the load.
 

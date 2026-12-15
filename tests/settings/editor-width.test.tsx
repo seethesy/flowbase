@@ -61,7 +61,7 @@ describe("the page editor's width rule", () => {
     expect(editorFitsWidth(1023)).toBe(false);
   });
 
-  it("AC1: the Edit page button is hidden at 1023px and shown at 1024px", async () => {
+  it("the Edit page button is hidden at 1023px and shown at 1024px", async () => {
     width = 1023;
     mount();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
@@ -70,7 +70,7 @@ describe("the page editor's width rule", () => {
     expect(editPage()).not.toBeNull();
   });
 
-  it("AC2: at 768px no other route opens edit mode", async () => {
+  it("at 768px no other route opens edit mode", async () => {
     width = 768;
     mount();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
@@ -81,7 +81,7 @@ describe("the page editor's width rule", () => {
     expect(await screen.findByRole("toolbar", { name: "Page editor" })).toBeTruthy();
   });
 
-  it("AC3: narrowing to 800px while editing keeps the editor open with a bar; widening removes it", async () => {
+  it("narrowing to 800px while editing keeps the editor open with a bar; widening removes it", async () => {
     mount();
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     fireEvent.click(editPage()!);

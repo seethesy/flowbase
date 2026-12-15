@@ -2,7 +2,7 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { ChangeArea } from "../../shared/realtime";
 import type { SourceKey } from "../../shared/fields";
 
-// Which areas each cached query shows (FLOW-304), so a "changed" ping or a save
+// Which areas each cached query shows, so a "changed" ping or a save
 // in this browser refetches only the queries its areas cover. A query key's
 // first segment names its data; this maps it to the areas a change to which
 // can alter what it shows. A screen that combines several parts of the app
@@ -12,7 +12,7 @@ import type { SourceKey } from "../../shared/fields";
 // change, as every query was before areas existed: adding a new kind of query
 // can never leave a screen stale, only refresh it more often than it needs.
 const eventPlanning: ChangeArea[] = ["events", "inventory", "tasks", "kitchen", "vendors", "production"];
-// FLOW-670: the BEO, the production screens, trucks and closeout show pull lines,
+// The BEO, the production screens, trucks and closeout show pull lines,
 // so a pull line's "pull-lists" ping refetches them (and only screens like them).
 const eventPaperwork: ChangeArea[] = ["events", "pull-lists", "kitchen", "inventory", "staff", "clients", "proposals"];
 const production: ChangeArea[] = ["production", "pull-lists", "events", "tasks", "inventory", "staff", "kitchen"];
@@ -37,9 +37,9 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   documents: ["documents"],
   "event-addendums": proposals,
   "event-drinks": eventPlanning,
-  // FLOW-483: the event's shown and hidden cards, and their Settings default.
+  // The event's shown and hidden cards, and their Settings default.
   "event-cards": ["events", "settings"],
-  // FLOW-484: drink packages (Settings › Records).
+  // Drink packages (Settings › Records).
   "drink-packages": ["settings", "inventory", "events"],
   "event-beo": eventPaperwork,
   "event-closeout": ["events", "pull-lists", "inventory"],
@@ -47,7 +47,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "event-contracts": proposals,
   "event-history": ["events"],
   "event-holds": eventPlanning,
-  // A lead is an Events record (FLOW-375): lead writes change these screens and
+  // A lead is an Events record: lead writes change these screens and
   // event writes change the lead lists.
   "event-hub": ["events", "pull-lists", "leads", "clients", "proposals", "approvals", "tasks", "inventory", "staff", "kitchen", "documents", "production"],
   "event-kitchen-menu": ["events", "kitchen", "inventory"],
@@ -99,7 +99,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   recipes: ["kitchen", "inventory"],
   sales: ["sales", "proposals", "events", "leads", "clients"],
   sections: ["inventory"],
-  // Staffing › Schedule (FLOW-410): event staff slots and the people on them.
+  // Staffing › Schedule: event staff slots and the people on them.
   schedule: ["events", "staff"],
   "settings-history": ["settings"],
   "sms-outbox": ["leads", "communications", "settings"],

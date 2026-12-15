@@ -35,7 +35,7 @@ const photo = (overrides: Partial<Photo>): Photo =>
     ...overrides,
   });
 
-describe("photo galleries (FLOW-271, FLOW-298)", () => {
+describe("photo galleries", () => {
   const food = photo({ id: "71000000-0000-4000-8000-000000000002", tags: ["Food"] });
   const team = photo({
     id: "71000000-0000-4000-8000-000000000003",
@@ -46,8 +46,8 @@ describe("photo galleries (FLOW-271, FLOW-298)", () => {
   });
   const all = [food, team];
 
-  // FLOW-788: the approval filter is gone; the content library's status took its place.
-  it("filters by event, tag and uploader (AC2)", () => {
+  // The approval filter is gone; the content library's status took its place.
+  it("filters by event, tag and uploader", () => {
     expect(filterPhotos(all, {})).toEqual(all);
     expect(filterPhotos(all, { eventId: food.eventId! })).toEqual([food]);
     expect(filterPhotos(all, { tag: "Team" })).toEqual([team]);
@@ -60,14 +60,14 @@ describe("photo galleries (FLOW-271, FLOW-298)", () => {
     expect(photoCaption(team)).toMatch(/^Team · Avery, Nov 20, 2026$/);
   });
 
-  it("wraps previous and next at either end of the lightbox (AC4)", () => {
+  it("wraps previous and next at either end of the lightbox", () => {
     expect(stepIndex(0, 3, 1)).toBe(1);
     expect(stepIndex(2, 3, 1)).toBe(0);
     expect(stepIndex(0, 3, -1)).toBe(2);
     expect(stepIndex(0, 0, 1)).toBe(0);
   });
 
-  it("names .zip entries uniquely and safely (AC3)", () => {
+  it("names .zip entries uniquely and safely", () => {
     expect(zipNames(["IMG_1.jpg", "img_1.jpg", "IMG_1.jpg", "a/b.jpg", ""])).toEqual([
       "IMG_1.jpg",
       "img_1 (2).jpg",

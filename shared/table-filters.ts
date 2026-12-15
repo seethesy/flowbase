@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Actor } from "./access";
 import { canReadField, fieldDef, type FieldType, type SourceKey } from "./fields";
 
-// A table's filters in live edit (FLOW-391). The Admin adds a filter on any
+// A table's filters in live edit. The Admin adds a filter on any
 // filterable registry field of the table's source, removes, hides or reorders
 // filters and renames an added one; the setup is part of the page layout
 // (LayoutDoc.tableFilters, keyed by the table's layout key) and the same for
@@ -10,9 +10,9 @@ import { canReadField, fieldDef, type FieldType, type SourceKey } from "./fields
 //
 // The matching below runs in the browser on a table that has all its rows, and
 // in the Worker (worker/fields.ts, `tableWhere=`) on each page of a table that
-// pages from the API, so a filter applies across every page (AC5). A field the
+// pages from the API, so a filter applies across every page. A field the
 // viewer can't read is never shown to them as a filter and never filters for
-// them (AC3).
+// them.
 
 // One entry of a table's filter bar, in order: a built-in filter (the code's,
 // by its id) or an added one (on `field`). Hidden built-ins stay listed so they
@@ -30,7 +30,7 @@ export const tableFilterItemSchema = z
 export type TableFilterItem = z.infer<typeof tableFilterItemSchema>;
 export const MAX_TABLE_FILTERS = 30;
 
-// The control a field's type gets (AC4).
+// The control a field's type gets.
 export type FilterControl = "choices" | "yes-no" | "dates" | "people" | "numbers" | "text";
 export function filterControl(type: FieldType): FilterControl {
   switch (type) {
@@ -114,14 +114,14 @@ export function rowMatches(actor: Actor | null, source: SourceKey, row: Record<s
   return (from === null || number >= from) && (to === null || number <= to);
 }
 
-// Every active filter, combined with AND (AC1).
+// Every active filter, combined with AND.
 export function filterRows<R>(actor: Actor | null, source: SourceKey, rows: R[], values: TableFilterValue[]): R[] {
   const active = values.filter(filterValueActive);
   if (!active.length) return rows;
   return rows.filter((row) => active.every((value) => rowMatches(actor, source, row as Record<string, unknown>, value)));
 }
 
-// The `tableWhere=` query parameter a paged table sends (AC5).
+// The `tableWhere=` query parameter a paged table sends.
 export const tableWhereParam = (values: TableFilterValue[]) => {
   const active = values.filter(filterValueActive);
   return active.length ? JSON.stringify(active) : undefined;

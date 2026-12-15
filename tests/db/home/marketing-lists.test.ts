@@ -17,7 +17,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import type { EmailProvider } from "../../../worker/notifications/email";
 
-// Marketing › Events (FLOW-790), Partners (FLOW-791) and Orders (FLOW-792)
+// Marketing › Events, Partners and Orders
 // through the real API and database. Synthetic people, events, vendors and
 // orders only.
 
@@ -87,8 +87,8 @@ afterAll(async () => {
 const newEvent = (body: Record<string, unknown> = {}) =>
   admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2027-01-15", startTime: "19:00", internal: true, marketing: true, ...body }, 201);
 
-describe("Marketing › Events (FLOW-790)", () => {
-  it("lists only flagged events, upcoming first, past on request (AC1, AC2, AC5)", async () => {
+describe("Marketing › Events", () => {
+  it("lists only flagged events, upcoming first, past on request", async () => {
     const night = await newEvent();
     expect(night).toMatchObject({ internal: true, marketing: true, status: "closed", posterAttachmentId: null });
     const later = await newEvent({ title: "Pop-up", date: "2027-02-01" });
@@ -118,7 +118,7 @@ describe("Marketing › Events (FLOW-790)", () => {
     expect((await marketer.call("GET", "/api/marketing/events?from=yesterday")).status).toBe(400);
   });
 
-  it("takes one of the event's files as its poster, counts the menu and schedule (AC3, AC4)", async () => {
+  it("takes one of the event's files as its poster, counts the menu and schedule", async () => {
     const night = await newEvent();
     const other = await newEvent({ title: "Other", marketing: false });
     const [poster] = await db.insert(schema.attachments).values({
@@ -159,13 +159,13 @@ describe("Marketing › Events (FLOW-790)", () => {
   });
 });
 
-describe("Marketing › Partners (FLOW-791)", () => {
+describe("Marketing › Partners", () => {
   const partner = {
     name: "Lens & Light", type: "photographer", marketingStatus: "worked_with",
     handles: [{ platform: "instagram", handle: "@lensandlight" }, { platform: "website", handle: "lensandlight.example" }],
   };
 
-  it("adds partner vendors with handles and a Marketing status, and lists them by type and status (AC1, AC2, AC3)", async () => {
+  it("adds partner vendors with handles and a Marketing status, and lists them by type and status", async () => {
     const created = await marketer.call("POST", "/api/vendors", partner);
     expect([200, 201], await created.clone().text()).toContain(created.status);
     const saved = (await created.json()) as Vendor;
@@ -189,7 +189,7 @@ describe("Marketing › Partners (FLOW-791)", () => {
     expect(tooMany.status).toBe(400);
   });
 
-  it("lets marketing.write add and edit only partner types (AC4)", async () => {
+  it("lets marketing.write add and edit only partner types", async () => {
     expect((await marketer.call("POST", "/api/vendors", { name: "Imperio Foods", type: "food_distributor" })).status).toBe(403);
     const lens = await marketer.call("POST", "/api/vendors", partner);
     expect([200, 201]).toContain(lens.status);
@@ -205,10 +205,10 @@ describe("Marketing › Partners (FLOW-791)", () => {
   });
 });
 
-describe("Marketing › Orders (FLOW-792)", () => {
+describe("Marketing › Orders", () => {
   const order = { title: "200 movie night flyers", orderedFrom: "UPS Store", trackingNumber: "1Z999AA10123456784", status: "placed", placedOn: "2026-12-01" };
 
-  it("tracks orders by hand, open ones first, with a UPS tracking link (AC1, AC2)", async () => {
+  it("tracks orders by hand, open ones first, with a UPS tracking link", async () => {
     const flyers = await marketer.send<MarketingOrder>("POST", "/api/marketing/orders", order, 201);
     expect(flyers).toMatchObject({
       placed: true, status: "placed", trackingUrl: "https://www.ups.com/track?tracknum=1Z999AA10123456784",
@@ -236,7 +236,7 @@ describe("Marketing › Orders (FLOW-792)", () => {
     expect((await marketer.send<MarketingOrder[]>("GET", "/api/marketing/orders?archived=true")).map((each) => each.id)).toEqual([done.id]);
   });
 
-  it("tells the pickup person when named and when ready, who may then mark it picked up (AC3, AC4)", async () => {
+  it("tells the pickup person when named and when ready, who may then mark it picked up", async () => {
     const flyers = await marketer.send<MarketingOrder>("POST", "/api/marketing/orders", { ...order, pickupById: people.casey, pickupDate: "2026-12-12" }, 201);
     expect(flyers.pickupBy).toEqual({ id: people.casey, name: "Casey Staff" });
     await drain();

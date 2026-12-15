@@ -11,9 +11,9 @@ import { LabelT, T } from "../../app/copy";
 import { useState, type ReactNode } from "react";
 import "./event-activity.css";
 
-// The event hub's history section (FLOW-166): the event's status history
-// (FLOW-56, here since FLOW-350) and change history, for anyone who can open
-// the event. (The tasks section is FLOW-59's, in task-lists.)
+// The event hub's history section: the event's status history
+// and change history, for anyone who can open
+// the event. (The tasks section is in task-lists.)
 
 const stamp = formatBusinessDateTime;
 
@@ -38,25 +38,25 @@ const fieldLabels: Record<string, string> = {
   assistantLeadIds: "Assistant Leads",
   dressCode: "Dress code",
   timeNote: "Time note",
-  // FLOW-678: no longer fields; kept so older entries keep their labels.
+  // No longer fields; kept so older entries keep their labels.
   guestRestrictions: "Guest allergies & dietary restrictions",
   arrivalTime: "Arrival at venue",
   transportationNotes: "Transportation notes",
   internalNotes: "Internal notes",
-  // FLOW-678: rich text, so History only says that it changed.
+  // Rich text, so History only says that it changed.
   eventNotes: "Notes",
-  // FLOW-813: the Notes card's Restore, with the time of the version.
+  // The Notes card's Restore, with the time of the version.
   notesRestoredFrom: "Notes restored from",
-  // FLOW-681: a document made from the Documents menu.
+  // A document made from the Documents menu.
   proposal: "Proposal",
   beo: "BEO",
   invoice: "Invoice",
   status: "Status",
   bookedAt: "Booked",
   archivedAt: "Archived",
-  // FLOW-436: a warning someone dismissed on the record.
+  // A warning someone dismissed on the record.
   warningDismissed: "Warning dismissed",
-  // FLOW-775: turning Internal on, and the sales records that archived.
+  // Turning Internal on, and the sales records that archived.
   internal: "Internal event",
   salesRecordsArchived: "Sales records archived",
 };
@@ -84,10 +84,10 @@ function shown(field: string, value: unknown): ReactNode {
   return String(value);
 }
 const byId = (field: string) => field.endsWith("Id") || field.endsWith("Ids");
-// Changes shown without their values: ids, and the rich-text notes (FLOW-678).
+// Changes shown without their values: ids, and the rich-text notes.
 const onlyChanged = (field: string) => byId(field) || field === "eventNotes";
 
-// FLOW-606: an event's preparation steps run on their own when it is booked. A
+// An event's preparation steps run on their own when it is booked. A
 // step that failed shows here, with Retry for the Admin.
 function FailedPreparationSteps({ eventId }: { eventId: string }) {
   const progress = useResource(["event-planning-progress", eventId], () => preparationApi.progress(eventId));
@@ -121,7 +121,7 @@ function FailedPreparationSteps({ eventId }: { eventId: string }) {
   );
 }
 
-// FLOW-775: an internal event's statuses read Scheduled, Done and Canceled.
+// An internal event's statuses read Scheduled, Done and Canceled.
 function StatusName({ status, internal }: { status: EventStatus; internal?: boolean }) {
   return internal && isInternalStatus(status)
     ? <LabelT id="labels.internal-status" value={status}>{internalStatusLabels[status]}</LabelT>
@@ -155,7 +155,7 @@ export function EventHistorySection({
     <Section title={<T id="event-activity.event-history-section.history">History</T>}>
       <FailedPreparationSteps eventId={eventId} />
       <PageGrid pageKey="events.activity">
-      {/* FLOW-350 A1: the status history, moved here from the removed Status card. */}
+      {/* the status history, moved here from the removed Status card. */}
       <Block id="status-history" name="Status history" h={8}>
       <h3><T id="events.event-status-panel.status-history">Status history</T></h3>
       {statuses.error ? (

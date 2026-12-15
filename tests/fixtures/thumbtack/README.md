@@ -1,4 +1,4 @@
-# Thumbtack webhook fixtures (FLOW-108, FLOW-660)
+# Thumbtack webhook fixtures
 
 Made-up values only (ADR-27). `lead-v4.json` follows Thumbtack's documented lead
 layout (customer first/last name; category, location, description and details under

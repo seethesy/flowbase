@@ -3,10 +3,10 @@ import { Printer } from "lucide-react";
 import { useBusinessSettings } from "../../services/settings";
 import { Button } from "../ui/button";
 
-// Shared branded layout for browser-printed documents (FLOW-49, ADR-17): the
+// Shared branded layout for browser-printed documents (ADR-17): the
 // recipe book, the kitchen menu and the BEO. The header sits in a table header
 // group, which Chrome and Safari repeat on every printed page, unless
-// headerOnce puts it above the table, on page 1 only (FLOW-683: the BEO); page
+// headerOnce puts it above the table, on page 1 only (the BEO); page
 // numbers come from the @page rules in globals.css where the browser supports
 // them. Users print or "Save as PDF" from the browser.
 export function PrintLayout({
@@ -21,14 +21,14 @@ export function PrintLayout({
   subtitle?: string;
   // The header on the first page only; pages 2+ start with the content.
   headerOnce?: boolean;
-  // More actions beside Print (FLOW-402: the BEO's Download menu).
+  // More actions beside Print (the BEO's Download menu).
   toolbar?: ReactNode;
   // Repeated at the bottom of every printed page (a table footer group), e.g. the
   // BEO's status and print time.
   footer?: ReactNode;
   children: ReactNode;
 }) {
-  // The company profile from business settings (FLOW-45).
+  // The company profile from business settings.
   const { company } = useBusinessSettings();
   const header = (
     <header className="print-header">

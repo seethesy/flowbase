@@ -6,7 +6,7 @@ import { builtin, editBlock, putLayout, row, rowsDoc, viewBlock } from "./page-g
 import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-584 on the real Worker and database: Soft, Outline, Stripe and Oreo
+// On the real Worker and database: Soft, Outline, Stripe and Oreo
 // drawn for each organizer kind (a Card, a Note, a Fields organizer and a
 // Table), and the Style tab showing only the selected kind's four previews.
 
@@ -33,7 +33,7 @@ const fields = (style?: BlockStyle) =>
       },
     },
   }) as unknown as LayoutBlock;
-// A Note organizer (FLOW-580): its title and its notes doc.
+// A Note organizer: its title and its notes doc.
 const note = (style?: BlockStyle) =>
   ({
     kind: "card", id: "kitchen-notes", x: 1, y: 1, w: 1, h: 1, ...(style && { style }),
@@ -66,7 +66,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto(PATH);
 });
 
-test("AC2: each preset looks different on a Card, a Note, a Fields organizer and a Table", async ({ page }) => {
+test("each preset looks different on a Card, a Note, a Fields organizer and a Table", async ({ page }) => {
   const shots: Record<string, Buffer[]> = {};
   for (const preset of presetNames) {
     await seed(page, preset);
@@ -80,7 +80,7 @@ test("AC2: each preset looks different on a Card, a Note, a Fields organizer and
     expect(new Set(images.map((image) => image.toString("base64"))).size, `${kind}: four different looks`).toBe(4);
 });
 
-test("AC1: a Table's Style tab shows four table previews; Oreo makes the header row the accent band", async ({ page }) => {
+test("a Table's Style tab shows four table previews; Oreo makes the header row the accent band", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await select(page, editBlock(page, KEY, "card-table"), "Upcoming events");
@@ -108,7 +108,7 @@ test("AC1: a Table's Style tab shows four table previews; Oreo makes the header 
   await expectNoCrowding(fieldStyle.getByRole("group", { name: "Presets" }));
 });
 
-test("AC3: a Card saved as Stripe before this change still renders as Stripe", async ({ page }) => {
+test("a Card saved as Stripe before this change still renders as Stripe", async ({ page }) => {
   await seed(page, "stripe", RED);
   const card = viewBlock(page, KEY, "event-notes");
   await expect(card).toHaveClass(/layout-preset-stripe/);

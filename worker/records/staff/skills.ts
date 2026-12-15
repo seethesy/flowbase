@@ -16,7 +16,7 @@ import { listValues, positionSkills, skillCategories, skills, staffSkills, users
 import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
-// Staff skills (FLOW-805, FLOW-806). Everyone who can see the directory reads
+// Staff skills. Everyone who can see the directory reads
 // the list and people's skills; Admins manage the list (settings.manage) and
 // add skills to anyone, one person or many (staff.skills.write, which an Admin
 // may give another role as Write on Staff directory). There is no self-service:
@@ -165,8 +165,8 @@ export async function orderSkillCategories(db: Db, actor: Actor, ids: string[]) 
   });
 }
 
-// Settings › Lists › Skills, and an Admin typing a new skill on a staff page
-// (AC5): either right is enough to add one.
+// Settings › Lists › Skills, and an Admin typing a new skill on a staff page:
+// either right is enough to add one.
 export async function addSkill(db: Db, actor: Actor, input: { name: string; categoryId: string }) {
   if (!can(actor, "settings.manage") && !can(actor, "staff.skills.write")) throw forbidden();
   return db.transaction(async (tx) => {
@@ -204,7 +204,7 @@ export async function updateSkill(db: Db, actor: Actor, id: string, input: { nam
 }
 
 // Archived skills stay on the people who have them (greyed) and can't be added
-// to anyone else (AC4); restoring one needs a free name and an active category.
+// to anyone else; restoring one needs a free name and an active category.
 export async function setSkillArchived(db: Db, actor: Actor, id: string, archived: boolean) {
   managesList(actor);
   const current = await skillSnapshot(db, id);
@@ -239,7 +239,7 @@ export async function orderSkills(db: Db, actor: Actor, categoryId: string, ids:
   });
 }
 
-// FLOW-806: a position's suggested skills (Settings › Lists › Staff positions).
+// A position's suggested skills (Settings › Lists › Staff positions).
 export async function setPositionSkills(db: Db, actor: Actor, positionId: string, skillIds: string[]) {
   managesList(actor);
   return db.transaction(async (tx) => {
@@ -338,7 +338,7 @@ export async function setStaffSkills(db: Db, actor: Actor, userId: string, input
 }
 
 // POST /api/skills/bulk: one skill added to or removed from every selected
-// person (AC2). People who already have it (or don't) are left as they are.
+// person. People who already have it (or don't) are left as they are.
 export async function bulkStaffSkill(db: Db, actor: Actor, input: BulkSkillInput) {
   writesSkills(actor);
   return db.transaction(async (tx) => {

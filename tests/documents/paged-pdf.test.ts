@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PDFDocument, PDFPage } from "pdf-lib";
 
-// FLOW-683: the older BEO's PDF download (pagedPdf, from the print view) puts
+// The older BEO's PDF download (pagedPdf, from the print view) puts
 // the company header on page 1 only, and pages 2+ use its room for the body.
 // jsdom has no layout, so element positions and sizes are given by hand.
 
@@ -33,7 +33,7 @@ describe("pageSlices with a shorter first page", () => {
   });
 });
 
-describe("pagedPdf headerOnce (FLOW-683)", () => {
+describe("pagedPdf headerOnce", () => {
   afterEach(() => vi.restoreAllMocks());
 
   const pages = async (headerOnce: boolean) => {

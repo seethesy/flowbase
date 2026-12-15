@@ -12,9 +12,9 @@ import type { ScheduleWeek, SheetEvent, ShiftRow, StaffingSheet } from "../../..
 import type { EventRoster } from "../../../shared/event-staff";
 import { addLocalDays, businessTimeToUtc, formatBusinessInstant, utcToBusinessTime } from "../../../shared/time";
 
-// Staffing › Schedule against Postgres, through the Worker's routes: My shifts
-// (FLOW-410), the staffing sheet (FLOW-617), the week Grid (FLOW-618) and the
-// schedule notices that replaced Publish (FLOW-665). Availability (FLOW-673..675)
+// Staffing › Schedule against Postgres, through the Worker's routes: My shifts,
+// the staffing sheet, the week Grid and the
+// schedule notices that replaced Publish. Availability
 // is in availability.test.ts.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -99,7 +99,7 @@ afterAll(async () => {
   await client.end();
 });
 
-it("My shifts lists the person's upcoming shifts with 12-hour times, and past ones on request (AC1)", async () => {
+it("My shifts lists the person's upcoming shifts with 12-hour times, and past ones on request", async () => {
   const mine = await as("pat")<ShiftRow[]>("/api/schedule/my-shifts");
   expect(mine.map((shift) => shift.eventName)).toEqual(["Fall gala", "Spring brunch"]);
   const gala = mine[0];
@@ -114,7 +114,7 @@ const sheetOf = async (who: keyof typeof people = "admin", past = false) =>
   as(who)<StaffingSheet>(`/api/schedule/sheet${past ? "?past=1" : ""}`);
 const rowOf = (sheet: StaffingSheet, id: string) => sheet.events.find((event) => event.id === id)!;
 
-it("the sheet lists booked events and events with roles, with their roles and names (FLOW-617 AC1)", async () => {
+it("the sheet lists booked events and events with roles, with their roles and names", async () => {
   for (const who of ["admin", "manager"] as const) {
     const sheet = await sheetOf(who);
     expect(sheet.events.map((event) => event.title)).toEqual(["Fall gala", "Winter lunch", "Spring brunch"]);
@@ -123,18 +123,18 @@ it("the sheet lists booked events and events with roles, with their roles and na
   expect((await sheetOf("admin", true)).events.map((event) => event.title)).toContain("Old party");
 });
 
-it("refuses the sheet and Grid to anyone but Admin and Sales Manager (FLOW-617 AC9, FLOW-663 AC3)", async () => {
+it("refuses the sheet and Grid to anyone but Admin and Sales Manager", async () => {
   for (const who of ["pat", "lee"] as const) {
     await as(who)("/api/schedule/sheet", 403);
     await as(who)("/api/schedule/week", 403);
     await as(who)(`/api/schedule/sheet/events/${ids.gala}`, 403, "PATCH", { notes: "x" });
   }
-  // Publish is gone (FLOW-665).
+  // Publish is gone.
   await as("admin")("/api/schedule/publish", 404, "POST");
   await as("admin")("/api/schedule/unpublished", 404);
 });
 
-it("saves phases, roles, people, times and notes, each on its own (FLOW-617 AC2-AC4)", async () => {
+it("saves phases, roles, people, times and notes, each on its own", async () => {
   const admin = as("admin");
   let row = await admin<SheetEvent>(`/api/schedule/sheet/events/${ids.booked}`, 200, "PATCH",
     { phases: ["7AM–10AM Early load-in", "2PM–3PM Breakdown"], notes: "Bring the long tables" });
@@ -147,7 +147,7 @@ it("saves phases, roles, people, times and notes, each on its own (FLOW-617 AC2-
   expect(row.roles[0]).toMatchObject({ assigneeId: null, personName: "Pat or Lee", name: "Pat or Lee" });
   row = await admin<SheetEvent>(`/api/schedule/sheet/roles/${roleId}`, 200, "PATCH", { person: "lee", time: "8AM–2PM" });
   expect(row.roles[0]).toMatchObject({ assigneeId: people.lee, personName: "", name: "Lee", time: "8AM–2PM" });
-  // No double-booking check (AC8): Lee on a second role at the same time.
+  // No double-booking check: Lee on a second role at the same time.
   const second = await admin<SheetEvent>(`/api/schedule/sheet/events/${ids.booked}/roles`, 201, "POST", { position: "Bartender" });
   await admin(`/api/schedule/sheet/roles/${second.roles[1].id}`, 200, "PATCH", { person: "Lee" });
   // A position outside the Staff positions list is refused.
@@ -162,7 +162,7 @@ it("saves phases, roles, people, times and notes, each on its own (FLOW-617 AC2-
   expect(rowOf(await sheetOf(), ids.booked).roles).toHaveLength(1);
 });
 
-it("the event's Staffing card edits the same roles and Notes as the sheet (FLOW-668 AC2, AC4, AC7)", async () => {
+it("the event's Staffing card edits the same roles and Notes as the sheet", async () => {
   const admin = as("admin");
   // A prep day: a setup shift the day before the gala.
   const [setup] = await db.insert(schema.eventShifts).values({ eventId: ids.gala, kind: "setup", startsAt: on(2, "10:00"), endsAt: on(2, "14:00") })
@@ -193,7 +193,7 @@ it("the event's Staffing card edits the same roles and Notes as the sheet (FLOW-
   expect(roster.shifts.map((shift) => [shift.kind, shift.slots.length])).toEqual([["event_day", 1]]);
   roster = await admin<EventRoster>(`/api/events/${ids.gala}/staffing/roles/${added}/archive`, 200, "POST");
   expect(roster.shifts[0].slots).toEqual([]);
-  // Without events.write the card can't change anything (AC7).
+  // Without events.write the card can't change anything.
   for (const who of ["pat", "lee"] as const) {
     expect((await as(who)<EventRoster>(`/api/events/${ids.gala}/roster`).catch(() => null))?.canEdit ?? false).toBe(false);
     await as(who)(`/api/events/${ids.gala}/staffing/notes`, 403, "PUT", { notes: "x" });
@@ -201,7 +201,7 @@ it("the event's Staffing card edits the same roles and Notes as the sheet (FLOW-
   }
 });
 
-it("the Staffing card's add row saves the role, its person and its note in one call (FLOW-694 AC3, FLOW-773)", async () => {
+it("the Staffing card's add row saves the role, its person and its note in one call", async () => {
   const admin = as("admin");
   const roster = await admin<EventRoster>(`/api/events/${ids.gala}/staffing/roles`, 201, "POST",
     { position: "Bartender", person: "Lee", note: "Bring the ice" });
@@ -216,7 +216,7 @@ it("the Staffing card's add row saves the role, its person and its note in one c
   expect(after.shifts.flatMap((shift) => shift.slots)).toHaveLength(open.shifts.flatMap((shift) => shift.slots).length);
 });
 
-it("a position's note saves, shows on the sheet and the event's card, and clears (FLOW-773 AC1, AC3)", async () => {
+it("a position's note saves, shows on the sheet and the event's card, and clears", async () => {
   const admin = as("admin");
   const bartender = rowOf(await sheetOf(), ids.gala).roles.find((role) => role.position === "Bartender")!;
   let row = await admin<SheetEvent>(`/api/schedule/sheet/roles/${bartender.id}`, 200, "PATCH", { note: "  float " });
@@ -234,7 +234,7 @@ it("a position's note saves, shows on the sheet and the event's card, and clears
   expect(row.roles.find((role) => role.id === bartender.id)?.note).toBe("");
 });
 
-it("adds a booked event, internal when asked, and moves its roles with a new date (FLOW-617 AC7)", async () => {
+it("adds a booked event, internal when asked, and moves its roles with a new date", async () => {
   const admin = as("admin");
   const created = await admin<SheetEvent>("/api/schedule/sheet/events", 201, "POST", { title: "Prep day", date: addLocalDays(today, 4), internal: true });
   expect(created).toMatchObject({ title: "Prep day", status: "closed", internal: true, phases: [], roles: [] });
@@ -247,7 +247,7 @@ it("adds a booked event, internal when asked, and moves its roles with a new dat
   expect(moved.roles[0].date).toBe(addLocalDays(today, 8));
 });
 
-it("the Grid shows a week's roles and assigns them the same as the sheet (FLOW-618 AC1, AC2, AC4, AC6)", async () => {
+it("the Grid shows a week's roles and assigns them the same as the sheet", async () => {
   const admin = as("admin");
   const week = await admin<ScheduleWeek>(`/api/schedule/week?from=${addLocalDays(today, 3)}`);
   expect(week.days).toHaveLength(7);
@@ -271,11 +271,11 @@ const sweep = (minutes: number) => sendScheduleNotices(db, new Date(Date.now() +
 const notices = async () => (await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:event.staff_assigned")))
   .map((job) => job.payload as { userId: string; lines: string[] });
 
-it("an assignment is live at once, and the person is told 10 quiet minutes later (FLOW-665 AC2, AC5)", async () => {
+it("an assignment is live at once, and the person is told 10 quiet minutes later", async () => {
   const admin = as("admin");
   const bartender = rowOf(await sheetOf(), ids.gala).roles[1];
   await admin(`/api/schedule/sheet/roles/${bartender.id}`, 200, "PATCH", { person: "Lee" });
-  // My shifts shows it at once (AC2).
+  // My shifts shows it at once.
   expect((await as("lee")<ShiftRow[]>("/api/schedule/my-shifts")).map((shift) => [shift.eventName, shift.position])).toEqual([["Fall gala", "Bartender"]]);
   // Nobody is told before 10 minutes without a change.
   expect(await sweep(0)).toBe(0);
@@ -289,7 +289,7 @@ it("an assignment is live at once, and the person is told 10 quiet minutes later
   await admin(`/api/schedule/sheet/roles/${bartender.id}`, 200, "PATCH", { time: "5PM–11PM" });
   expect(await sweep(11)).toBe(1);
   expect((await notices()).at(-1)).toMatchObject({ userId: people.lee, lines: [`Changed: Fall gala, ${addLocalDays(today, 3)}, Bartender, 5PM–11PM`] });
-  // A free-text person is never told (AC5); the person it replaced hears of the removal.
+  // A free-text person is never told; the person it replaced hears of the removal.
   const server = rowOf(await sheetOf(), ids.gala).roles[0];
   await admin(`/api/schedule/sheet/roles/${server.id}`, 200, "PATCH", { person: "Ian or John" });
   expect(await sweep(11)).toBe(1);
@@ -297,7 +297,7 @@ it("an assignment is live at once, and the person is told 10 quiet minutes later
   expect((await as("pat")<ShiftRow[]>("/api/schedule/my-shifts")).map((shift) => shift.eventName)).toEqual(["Spring brunch"]);
 });
 
-it("a burst of changes to one person sends one notice listing them all (FLOW-665 AC3)", async () => {
+it("a burst of changes to one person sends one notice listing them all", async () => {
   const admin = as("admin");
   const bartender = rowOf(await sheetOf(), ids.gala).roles[1];
   await admin(`/api/schedule/sheet/roles/${bartender.id}`, 200, "PATCH", { person: "Lee" });
@@ -314,7 +314,7 @@ it("a burst of changes to one person sends one notice listing them all (FLOW-665
   expect(notice.lines).toHaveLength(2);
 });
 
-it("assigning and then un-assigning before anyone is told sends nothing (FLOW-665 AC4)", async () => {
+it("assigning and then un-assigning before anyone is told sends nothing", async () => {
   const admin = as("admin");
   const bartender = rowOf(await sheetOf(), ids.gala).roles[1];
   await admin(`/api/schedule/sheet/roles/${bartender.id}`, 200, "PATCH", { person: "Lee" });
@@ -323,14 +323,14 @@ it("assigning and then un-assigning before anyone is told sends nothing (FLOW-66
   expect(await notices()).toEqual([]);
 });
 
-it("deleting events from the sheet moves them to Deleted records (FLOW-617 AC6)", async () => {
+it("deleting events from the sheet moves them to Deleted records", async () => {
   await as("admin")("/api/deletions/event", 200, "POST", { ids: [ids.booked] });
   expect((await sheetOf()).events.map((event) => event.id)).not.toContain(ids.booked);
   await as("admin")("/api/deletions/event/restore", 200, "POST", { ids: [ids.booked] });
   expect((await sheetOf()).events.map((event) => event.id)).toContain(ids.booked);
 });
 
-it("assigning someone who is unavailable that day is allowed, with no warning (FLOW-675 AC4)", async () => {
+it("assigning someone who is unavailable that day is allowed, with no warning", async () => {
   const day = addLocalDays(today, 3);
   await as("lee")("/api/schedule/unavailable", 201, "POST", { from: day, to: day });
   const week = await as("admin")<ScheduleWeek>(`/api/schedule/week?from=${day}`);

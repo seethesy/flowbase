@@ -2,7 +2,7 @@ import { z } from "zod";
 import { localDate } from "./schema-primitives";
 import { mySettingsLink } from "./settings-tabs";
 
-// Per-user Google Calendar sync (FLOW-268). Each person may connect their own
+// Per-user Google Calendar sync. Each person may connect their own
 // Google account: their own Google events show on the Flowbase calendar for
 // them alone (never stored, never shown to anyone else), and every Flowbase
 // event they may see is copied into a "Flowbase events" calendar the app creates
@@ -18,7 +18,7 @@ export const googleCalendarScopes = [
   "https://www.googleapis.com/auth/calendar.app.created",
 ] as const;
 
-// How often the sweep re-checks every connected user (AC2: within 15 minutes).
+// How often the sweep re-checks every connected user (within 15 minutes).
 export const GOOGLE_SYNC_MINUTES = 15;
 // Overlay responses are cached per user and range for this long.
 export const GOOGLE_OVERLAY_CACHE_MS = 5 * 60_000;

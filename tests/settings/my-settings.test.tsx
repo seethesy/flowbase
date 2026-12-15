@@ -6,7 +6,7 @@ import type { Action } from "../../shared/policy";
 import { MY_SETTINGS_VIEW, mySettingsLink, settingsView } from "../../shared/settings-tabs";
 import { googleConnectResultPath, googleConnectResults } from "../../shared/google-calendar";
 
-// FLOW-814: every person, the Admin included, has a My settings tab; the
+// Every person, the Admin included, has a My settings tab; the
 // Admin's former Company › Notifications sub-tab opens it.
 let allowed = new Set<Action>();
 vi.mock("../../src/app/permissions", () => ({
@@ -47,14 +47,14 @@ const open = (path: string, actions: Action[]) => {
 };
 const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
 
-describe("My settings tab (FLOW-814)", () => {
-  it("AC1: an Admin has My settings right after Company", () => {
+describe("My settings tab", () => {
+  it("an Admin has My settings right after Company", () => {
     open("/settings", ["settings.manage", "users.manage", "events.read"]);
     expect(tabs().slice(0, 3)).toEqual(["Company", "My settings", "Staff"]);
     expect(screen.getByRole("tab", { name: "Company" }).getAttribute("aria-selected")).toBe("true");
   });
 
-  it("AC1: an Admin opening My settings reads it as theirs", () => {
+  it("an Admin opening My settings reads it as theirs", () => {
     open(mySettingsLink, ["settings.manage", "events.read"]);
     expect(screen.getByRole("tab", { name: "My settings" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("heading", { name: "My settings" })).toBeTruthy();
@@ -62,13 +62,13 @@ describe("My settings tab (FLOW-814)", () => {
     expect(screen.getByText("My settings page")).toBeTruthy();
   });
 
-  it("AC1: the former Company › Notifications address opens My settings", () => {
+  it("the former Company › Notifications address opens My settings", () => {
     open("/settings?view=company&tab=notifications", ["settings.manage", "events.read"]);
     expect(screen.getByRole("tab", { name: "My settings" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("address").textContent).toBe(mySettingsLink);
   });
 
-  it("AC2: a salesperson's Settings has My settings as its first tab", () => {
+  it("a salesperson's Settings has My settings as its first tab", () => {
     open("/settings", ["events.read", "leads.read"]);
     expect(tabs()[0]).toBe("My settings");
     expect(tabs()).not.toContain("Company");
@@ -83,7 +83,7 @@ describe("My settings tab (FLOW-814)", () => {
     expect(settingsView("records")).toBe("lists");
   });
 
-  it("AC3: Google's callback returns to My settings with the outcome", () => {
+  it("Google's callback returns to My settings with the outcome", () => {
     expect(googleConnectResults.map(googleConnectResultPath)).toEqual([
       "/#/settings?view=notifications&google=connected",
       "/#/settings?view=notifications&google=cancelled",

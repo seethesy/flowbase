@@ -3,7 +3,7 @@ import { noteDocSchema, noteDocSummarySchema, type NoteSave } from "../../shared
 import { versionContentSchema, versionEntrySchema, type VersionRestore } from "../../shared/version-history";
 import { query, request, requestPage } from "./core";
 
-// Notes docs (FLOW-355/356).
+// Notes docs.
 export const notesApi = {
   list: () => request(z.array(noteDocSummarySchema), "/api/notes"),
   pinned: () => request(noteDocSchema.nullable(), "/api/notes/pinned"),
@@ -17,7 +17,7 @@ export const notesApi = {
   restore: (id: string) => request(noteDocSummarySchema, `/api/notes/${id}/restore`, "POST"),
   pin: (id: string) => request(noteDocSchema, `/api/notes/${id}/pin`, "POST"),
   unpin: (id: string) => request(noteDocSchema, `/api/notes/${id}/unpin`, "POST"),
-  // History (FLOW-812): sittings newest first, a version's text, Restore.
+  // History: sittings newest first, a version's text, Restore.
   history: (id: string, cursor?: string) => requestPage(versionEntrySchema, `/api/notes/${id}/history${query({ cursor })}`),
   version: (id: string, versionId: string) => request(versionContentSchema, `/api/notes/${id}/versions/${versionId}`),
   restoreVersion: (id: string, versionId: string, input: VersionRestore) =>

@@ -20,7 +20,7 @@ import { addInfluencerActivity, getInfluencer } from "../home/influencers";
 import { logCommunication } from "../sales/communications";
 import { getCachedSettings } from "./settings";
 
-// Settings › Templates › Email templates (FLOW-807). Company templates
+// Settings › Templates › Email templates. Company templates
 // (shared) are kept by their audience's managers: Clients by Admins and Sales
 // Managers (email_templates.manage), Influencers by marketing.write. Everyone
 // who drafts an audience's emails (canUseEmailTemplates) keeps personal
@@ -187,7 +187,7 @@ async function yourFill(db: DbLike, actor: Actor) {
 }
 
 // What an event or lead fills into a Clients template. The client's email is
-// filled only for those who may see contact details (FLOW-688).
+// filled only for those who may see contact details.
 export async function emailFillForEvent(db: Db, actor: Actor, eventId: string): Promise<EmailFill> {
   if (!canUseEmailTemplates(actor, "clients")) throw forbidden();
   const event = await getEvent(db, actor, eventId);
@@ -229,7 +229,7 @@ export async function emailFillForEvent(db: Db, actor: Actor, eventId: string): 
   };
 }
 
-// What an influencer fills into an Influencers template (FLOW-809). The
+// What an influencer fills into an Influencers template. The
 // handle is the largest channel's; the email is filled only for those who may
 // see contact details. Event fields stay highlighted for the sender to type in.
 export async function emailFillForInfluencer(db: Db, actor: Actor, influencerId: string): Promise<EmailFill> {
@@ -272,7 +272,7 @@ export async function noteEmailDrafted(db: Db, actor: Actor, id: string, eventId
   return logCommunication(db, actor, { eventId, kind: "email", summary: `Email drafted from ${row.name}` });
 }
 
-// The same note on an influencer's activity (FLOW-809), for anyone who may
+// The same note on an influencer's activity, for anyone who may
 // read Marketing: drafting an email changes nothing else about the influencer.
 export async function noteInfluencerEmailDrafted(db: Db, actor: Actor, id: string, influencerId: string) {
   if (!can(actor, "marketing.read")) throw forbidden();

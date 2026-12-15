@@ -26,9 +26,9 @@ import {
   type DocTable,
 } from "../export/doc-model";
 
-// FLOW-516: the client output of a structured proposal. One pure function turns
-// a template version and a filled document into the shared document model
-// (FLOW-402), and the preview, the PDF and the Word file are all made from that
+// The client output of a structured proposal. One pure function turns
+// a template version and a filled document into the shared document model,
+// and the preview, the PDF and the Word file are all made from that
 // model, so the three agree. Same input, same output: a sent version renders
 // again exactly as sent.
 
@@ -49,10 +49,10 @@ export type RenderInput = {
   // Whoever generates the version: the Your fields.
   you?: { name: string; title: string; email: string; phone: string } | null;
   images?: RenderImages;
-  // FLOW-521: a BEO's parts changed since its approval (structured.* change
+  // A BEO's parts changed since its approval (structured.* change
   // keys without the prefix), marked on their headings.
   changedParts?: ReadonlySet<string>;
-  // FLOW-835: the house format without its prices: no price line, formula or
+  // The house format without its prices: no price line, formula or
   // dollar amount in the menu or drinks (names and drink lists still print).
   // Nothing in the app sets it yet.
   hidePrices?: boolean;
@@ -69,18 +69,18 @@ export const breakdownLabels: Record<PricedSection, string> = {
 
 const PT_PER_IN = 72;
 const hex = (color: string) => color.replace(/^#/, "").toLowerCase();
-// FLOW-700: a custom menu item's notes print under its name, smaller and grey.
+// A custom menu item's notes print under its name, smaller and grey.
 export const CUSTOM_ITEM_NOTES_SIZE = 9;
 export const CUSTOM_ITEM_NOTES_COLOR = "6b7280";
 // Images are measured in CSS pixels; a point is 4/3 of a pixel.
 const PX_PER_PT = 4 / 3;
 
-// FLOW-835: the house format's money: whole dollars without cents ($2,025),
+// The house format's money: whole dollars without cents ($2,025),
 // anything else to the cent ($12.50); counts to two decimals (1.5 servings).
 export const money = (cents: number) => (Number.isInteger(cents / 100) ? formatCents(cents).replace(/\.00$/, "") : formatCents(cents));
 const count = (value: number) => String(Math.round(value * 100) / 100);
 
-// FLOW-841: a BEO line's note, in italics, its line breaks kept.
+// A BEO line's note, in italics, its line breaks kept.
 const noteRuns = (note: string): DocInline[] =>
   note.trim().split(/\r?\n/).flatMap((line, index): DocInline[] => [...(index ? [{ kind: "lineBreak" } as const] : []), text(line.trimEnd(), { italic: true })]);
 // A line with its note under it, in the same paragraph so the note lines up
@@ -122,7 +122,7 @@ class Builder {
   readonly header: DocParagraph[] = [];
   constructor(private readonly input: RenderInput, private readonly style: TemplateStyle, private readonly values: Partial<Record<string, string>>) {}
 
-  // Section headings: centered, bold capitals. FLOW-521: a BEO part changed
+  // Section headings: centered, bold capitals. A BEO part changed
   // since approval is marked, highlighted.
   section(title: string, ...parts: string[]) {
     if (!title.trim()) return;
@@ -135,7 +135,7 @@ class Builder {
   get beo() {
     return this.input.document.documentType === "beo" ? this.input.document.beo : null;
   }
-  // FLOW-835: a proposal template with a menu layout prints in the house
+  // A proposal template with a menu layout prints in the house
   // format (custom items, drinks, the team); one saved before the choice
   // prints exactly as it did then.
   get house() {
@@ -154,12 +154,12 @@ class Builder {
   para(content: DocInline[] | string, options: Omit<DocParagraph, "kind" | "content"> = {}) {
     this.body.push(paragraph(content, options));
   }
-  // FLOW-836: a page break only when something printed since the last one.
+  // A page break only when something printed since the last one.
   pageBreak() {
     const last = this.body.at(-1);
     if (last && last.kind !== "pageBreak") this.body.push({ kind: "pageBreak" });
   }
-  // FLOW-836/842: the last paragraph prints on the same page as the next one.
+  // The last paragraph prints on the same page as the next one.
   keepLast() {
     const last = this.body.at(-1);
     if (last?.kind === "paragraph") this.body[this.body.length - 1] = { ...last, keepWithNext: true };
@@ -167,7 +167,7 @@ class Builder {
 
   // Tables: header row with black borders, bold centered; body cells light grey
   // borders, centered; category rows light yellow; total rows darker yellow, bold.
-  // FLOW-841: a row's note prints in italics under its first cell's text.
+  // A row's note prints in italics under its first cell's text.
   table(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string })[], widths?: number[]) {
     const center = (value: string, style: Omit<DocRun, "kind" | "text"> = {}) => [paragraph([text(value, style)], { align: "center" })];
     const made: DocTable = {
@@ -213,7 +213,7 @@ class Builder {
     if (block.signatureLines && !this.beo) this.signatures();
   }
 
-  // FLOW-836: the contract's last lines: a signature and a date line for the
+  // The contract's last lines: a signature and a date line for the
   // client (their name beneath) and for the company (the salesperson's name
   // beneath). They stay on one page with the contract's last paragraph.
   signatures() {
@@ -251,8 +251,8 @@ class Builder {
     this.section(block.heading);
     for (const member of members) {
       const title = member.title.trim();
-      // FLOW-836: the house format underlines the name and title, the bio beneath.
-      // FLOW-837: the name stays on the page with the bio.
+      // The house format underlines the name and title, the bio beneath.
+      // The name stays on the page with the bio.
       const options = { spaceBefore: 6, ...(member.bio.trim() ? { keepWithNext: true } : {}) };
       if (this.house) this.para([text(title ? `${member.name.trim()} – ${title}` : member.name.trim(), { underline: true })], options);
       else this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], options);
@@ -260,7 +260,7 @@ class Builder {
     }
   }
 
-  // --- FLOW-521: a BEO's parts, never with a price --------------------------------
+  // --- a BEO's parts, never with a price --------------------------------
 
   beoFields(block: BlockOf<"fields">, beo: NonNullable<StructuredDocument["beo"]>) {
     const summary = block.fields.length > 0;
@@ -282,7 +282,7 @@ class Builder {
   beoPart(block: BlockOf<"priced">, beo: NonNullable<StructuredDocument["beo"]>) {
     const doc = this.input.document;
     const heading = block.heading || pricedSectionLabels[block.section];
-    // FLOW-841: each line's note, in italics under it; a line with none prints as before.
+    // Each line's note, in italics under it; a line with none prints as before.
     const noteOf = (key: string) => (beo.lineNotes[key] ?? "").trim();
     switch (block.section) {
       case "catering_quote": {
@@ -294,7 +294,7 @@ class Builder {
         for (const item of menuItems)
           if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), { name: item.name.trim(), note: noteOf(beoLineKey.menu(item)) }]);
         for (const [group, dishes] of groups) {
-          // FLOW-842: a group's heading stays with its first dish, and a
+          // A group's heading stays with its first dish, and a
           // line with its note.
           if (group) {
             this.sub(group);
@@ -318,7 +318,7 @@ class Builder {
         for (const pack of doc.drinks) {
           const keys = drinkLineKeys(pack);
           const drinks = pack.lines.flatMap((line, at) => (line.trim() ? [{ name: line.trim(), note: noteOf(keys[at]) }] : []));
-          // FLOW-842: a package's name and its drinks print as one run, each
+          // A package's name and its drinks print as one run, each
           // drink with its note.
           this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4, ...(drinks.length > 0 && { keepWithNext: true }) });
           drinks.forEach((drink, at) => this.para(withNote([text(drink.name)], drink.note), {
@@ -382,8 +382,8 @@ class Builder {
       for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
     }
     if (this.house) return this.customItems();
-    // Custom items: the name and its price (none when it has no price,
-    // FLOW-700), with the notes as a smaller grey subtitle on the item's own
+    // Custom items: the name and its price (none when it has no price),
+    // with the notes as a smaller grey subtitle on the item's own
     // line block.
     for (const item of customItems) {
       if (!item.name.trim()) continue;
@@ -397,11 +397,11 @@ class Builder {
   }
 
   drinks() {
-    // FLOW-519: grouped by each package's type.
+    // Grouped by each package's type.
     for (const group of drinkGroups(this.input.document.drinks)) {
       this.sub(group.label);
       for (const pack of group.packages) {
-        // FLOW-837: the package's name stays on the page with its first drink.
+        // The package's name stays on the page with its first drink.
         this.para([text(pack.name.trim(), { bold: true }), text(` ${formatCents(pack.priceCents)}`)],
           { spaceBefore: 4, ...(pack.lines.some((line) => line.trim()) ? { keepWithNext: true } : {}) });
         for (const line of pack.lines) if (line.trim()) this.para(line.trim(), { list: { type: "bullet", level: 0 } });
@@ -409,7 +409,7 @@ class Builder {
     }
   }
 
-  // --- FLOW-835: the house format ----------------------------------------------------
+  // --- The house format ------------------------------------------------------------
 
   // Centred list: the heading with the Food total, one highlighted price
   // line ("Menu $45 x 45 guests = $2,025"), then each dish on its own line in
@@ -435,7 +435,7 @@ class Builder {
     for (const item of this.input.document.catering.customItems) {
       if (!item.name.trim()) continue;
       const price = this.prices && item.priceCents !== null ? [text(` ${money(item.priceCents)}`, { bold: true, highlight: this.highlight })] : [];
-      // FLOW-837: the name stays on the page with its details.
+      // The name stays on the page with its details.
       this.para([text(item.name.trim(), { bold: true, underline: true, highlight: this.highlight }), ...price],
         { ...(align && { align }), spaceBefore: first ? 10 : 6, ...(item.details.trim() ? { keepWithNext: true } : {}) });
       if (item.details.trim()) this.para([text(item.details.trim(), { italic: true })], align ? { align } : {});
@@ -454,7 +454,7 @@ class Builder {
       this.section(this.prices ? `${group.label} ${money(drinksTotalCents(group.packages))}` : group.label);
       group.packages.forEach((pack, index) => {
         const drinks = pack.lines.map((line) => line.trim()).filter(Boolean);
-        // FLOW-837: the package's line stays on the page with its drinks.
+        // The package's line stays on the page with its drinks.
         this.para([
           ...(pack.alcoholic ? [text(`${index + 1}. `)] : []),
           text(pack.name.trim(), { underline: true }),
@@ -522,7 +522,7 @@ class Builder {
       this.body.push(...fillRuns(tiptapToModel(section.content), this.values));
       const lines = section.lines.filter((line) => line.name.trim() || line.amountCents !== null);
       if (!lines.length || this.beo) continue;
-      // FLOW-838: a line with no amount has an empty amount cell; with no
+      // A line with no amount has an empty amount cell; with no
       // amount on any line the section is a plain list, with no Amount column
       // or Total row.
       if (pricedCustomLines(section).length)
@@ -641,12 +641,12 @@ export function buildProposalModel(input: RenderInput): DocModel {
     }
   }
   open();
-  // FLOW-836: no page break at the end (nothing follows it).
+  // No page break at the end (nothing follows it).
   while (builder.body.at(-1)?.kind === "pageBreak") builder.body.pop();
   const inch = (value: number) => Math.round(value * PT_PER_IN * 10) / 10;
   return {
     header: builder.header,
-    // FLOW-683: a BEO's page header prints on page 1 only; a proposal's repeats.
+    // A BEO's page header prints on page 1 only; a proposal's repeats.
     ...(builder.beo && { headerFirstPageOnly: true }),
     footer: [],
     body: builder.body,

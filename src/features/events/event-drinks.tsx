@@ -12,7 +12,7 @@ import { planningApi } from "../../services/planning";
 import { Plural, T, useCopy } from "../../app/copy";
 import "./event-drinks.css";
 
-// FLOW-487: the event's Drinks card (Food & drinks). The event adds drink
+// The event's Drinks card (Food & drinks). The event adds drink
 // packages (Settings › Records › Drink packages); each is a foldable section with
 // the package's items for the guest count, and a primary's shortfall taken from
 // its backups in order. Quantities, removed items and items added just for this
@@ -31,7 +31,7 @@ export function EventDrinksSection({ event }: { event: FlowEvent }) {
     () => allPages((cursor) => inventoryApi.list({ list: "bar" }, cursor)),
     { reference: true, enabled: canEdit },
   );
-  // FLOW-514: drink menu items for custom packages.
+  // Drink menu items for custom packages.
   const menu = useResource(["recipes", "drinks"], () => recipesApi.list(), { reference: true, enabled: canEdit });
   const qtyPlaceholder = useCopy("event-drinks.qty.placeholder", "Qty");
   const [error, setError] = useState("");
@@ -51,7 +51,7 @@ export function EventDrinksSection({ event }: { event: FlowEvent }) {
   };
   const withPackage = (packageId: string, change: (saved: Saved["packages"][number]) => Saved["packages"][number]) =>
     save({ ...value, packages: value.packages.map((each) => (each.packageId === packageId ? change(each) : each)) });
-  // FLOW-514: this event's price, servings and bar hours for a catalog package.
+  // This event's price, servings and bar hours for a catalog package.
   const override = (packageId: string, key: "priceCents" | "servingsPerGuestPerHour" | "barHours", raw: string, current: number | null) => {
     const text = raw.trim();
     const next = text === "" ? undefined : key === "priceCents" ? Math.round(Number(text) * 100) : Number(text);
@@ -93,7 +93,7 @@ export function EventDrinksSection({ event }: { event: FlowEvent }) {
           <details key={each.packageId} className="drinks-package" open data-package={each.name}>
             <summary>
               <strong>{each.name}</strong>
-              {/* FLOW-514: the type tag and the package's price on this event. */}
+              {/* the type tag and the package's price on this event. */}
               <span className="badge" data-drink-type={each.type}>{drinkTypeLabels[each.type]}</span>
               {each.custom && <span className="badge"><T id="event-drinks.custom-tag">Custom</T></span>}
               <span className="muted"> · <Plural id="event-drinks.guests" count={data.guests} one="{count} guest" other="{count} guests" /></span>

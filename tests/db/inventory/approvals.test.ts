@@ -16,10 +16,10 @@ import {
 } from "../../../worker/records/inventory/approvals";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Approval workflow engine (FLOW-44) through the real API and database: applying
-// exactly the proposed change or failing with a conflict (AC1), rejecting without
-// changing anything (AC2), and approval limited to the approver role and Admin
-// (AC3), with the queues, withdrawal and notifications around them.
+// Approval workflow engine through the real API and database: applying
+// exactly the proposed change or failing with a conflict, rejecting without
+// changing anything, and approval limited to the approver role and Admin,
+// with the queues, withdrawal and notifications around them.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -249,7 +249,7 @@ describe("requesting", () => {
   });
 });
 
-describe("approving (AC1)", () => {
+describe("approving", () => {
   it("applies exactly the proposed change, records the decision and tells the requester", async () => {
     const item = await chairs();
     const id = await ask("sam", renameRequest(item.id));
@@ -353,7 +353,7 @@ describe("approving (AC1)", () => {
   });
 });
 
-describe("FLOW-73 Master inventory approvals", () => {
+describe("Master inventory approvals", () => {
   const createRental = () => admin.send<{ id: string; rental: { priceCents: number } }>(
     "POST", "/api/inventory/items", { kind: "rental", subtype: "decor", name: "Gold chairs",
       rental: { priceCents: 800 } }, 201);
@@ -429,7 +429,7 @@ describe("FLOW-73 Master inventory approvals", () => {
   });
 });
 
-describe("rejecting (AC2)", () => {
+describe("rejecting", () => {
   it("leaves the record unchanged, records the comment and tells the requester", async () => {
     const item = await chairs();
     const id = await ask("sam", renameRequest(item.id));
@@ -473,7 +473,7 @@ describe("rejecting (AC2)", () => {
   });
 });
 
-describe("who may approve (AC3)", () => {
+describe("who may approve", () => {
   it("refuses the requester and hides the request from people with no part in it", async () => {
     const item = await chairs();
     const id = await ask("sam", renameRequest(item.id));
@@ -536,7 +536,7 @@ describe("queues", () => {
     // No requests for these roles to approve.
     expect(await sue.send("GET", "/api/approvals?queue=true")).toEqual([]);
     expect(await tech.send("GET", "/api/approvals?queue=true")).toEqual([]);
-    // FLOW-724: the Dashboard's "Waiting for your approval" counts the same queue.
+    // The Dashboard's "Waiting for your approval" counts the same queue.
     const waiting = async (who: typeof admin) =>
       (await who.send<{ approvalsWaiting: number | null }>("GET", "/api/home/dashboard")).approvalsWaiting;
     expect(await waiting(manager)).toBe(2);

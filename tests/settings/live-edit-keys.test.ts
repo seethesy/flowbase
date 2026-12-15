@@ -12,7 +12,7 @@ import {
 } from "../../scripts/live-edit-keys.mjs";
 import { liveEditRenames, type LiveEditRenames } from "../../shared/live-edit-renames";
 
-// FLOW-277: the Admin's saved wording and layouts are matched to the code by
+// The Admin's saved wording and layouts are matched to the code by
 // key. The committed manifest lists every key; a key or block id that
 // disappears needs a rename or a removed entry in shared/live-edit-renames.ts.
 
@@ -50,16 +50,16 @@ describe("live-edit key manifest", () => {
     expect(manifest.layout["events.detail"].fieldCards).toEqual(["event-facts"]);
     expect(manifest.layout["dashboard.home"].blocks).toContain("my-leads");
     expect(manifest.tables).toContain("leads.inbox.table");
-    // Sidebar heading and tab keys (FLOW-284), with each heading's Overview tab.
+    // Sidebar heading and tab keys, with each heading's Overview tab.
     expect(manifest.nav).toContain("sales");
     expect(manifest.nav).toContain("sales.network");
     expect(manifest.nav).toContain("sales.time-tracking");
     expect(manifest.nav).toContain("events.overview");
     // Event hub blocks come from blockIds: one per hub section, plus the lead
-    // cards (FLOW-386). Documents is a field box in Event details (FLOW-396).
-    // FLOW-429: the Details section is three blocks, never one; FLOW-452: the
-    // Inventory section is three (FLOW-487 moved bar quantities to Drinks, beside
-    // the Kitchen menu); FLOW-489: the pull list is three cards.
+    // cards. Documents is a field box in Event details.
+    // The Details section is three blocks, never one; the
+    // Inventory section is three (bar quantities are on Drinks, beside
+    // the Kitchen menu); the pull list is three cards.
     expect(manifest.layout["events.detail"].blocks).toEqual([
       "at-a-glance", "bar-pull-list", "canva-designs", "client", "drinks", "event-details", "event-notes", "influencers", "kitchen-menu", "misc-pull-list", "payments", "poster", "production", "proposal", "rental-pull-list", "staff", "venue",
     ]);
@@ -85,7 +85,7 @@ describe("live-edit key manifest", () => {
   });
 });
 
-describe("the CI guard (AC2)", () => {
+describe("the CI guard", () => {
   const base: LiveEditManifest = {
     version: 1,
     copy: { "staff.staff-form.save-profile": [], "tasks.list.title": [], "events.event-detail.notes": [] },

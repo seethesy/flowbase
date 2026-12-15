@@ -18,9 +18,9 @@ import { T } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
 import "../inventory/inventory.css";
 
-// The recipe's parts as inputs (FLOW-93): the dish, ingredients, method, and
+// The recipe's parts as inputs: the dish, ingredients, method, and
 // allergens and dietary tags. The New recipe drawer shows them all; a recipe's
-// page shows each in its card in the page's Edit (FLOW-831).
+// page shows each in its card in the page's Edit.
 
 type LineDraft = {
   key: string;
@@ -93,7 +93,7 @@ function TagChoices({
   );
 }
 
-// A recipe as its form and its page's Edit hold it (FLOW-93; FLOW-831): every
+// A recipe as its form and its page's Edit hold it: every
 // part as typed, saved through one update.
 export type RecipeDraft = {
   name: string;
@@ -101,7 +101,7 @@ export type RecipeDraft = {
   subcategory: string;
   otherCategories: string[];
   description: string;
-  // FLOW-841: the dish's (or drink's) starting note on new BEO lines.
+  // The dish's (or drink's) starting note on new BEO lines.
   beoNote: string;
   servings: string;
   portionSize: string;
@@ -183,7 +183,8 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
       ...(showCost && { enteredCostCents: toCents(line.cost) }),
     })),
     steps: draft.steps
-      .split("\n")
+      .split("
+")
       .map((step) => step.replace(/^\s*\d+[.)]\s*/, "").trim())
       .filter(Boolean),
     finishingNote: draft.finishingNote,
@@ -300,7 +301,7 @@ export function RecipeDishFields({ edit, withName = false }: { edit: RecipeDraft
 // ingredient.
 export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: RecipeDraftEdit; recipe?: Recipe; showCost: boolean }) {
   const { draft, update, field } = edit;
-  // Every ingredient, whatever the page size (FLOW-179): the picker must be
+  // Every ingredient, whatever the page size: the picker must be
   // complete.
   const ingredients = useResource(
     ["inventory-items", "consumables", "all"],

@@ -1,4 +1,4 @@
-/* FLOW-797: the dev site's bar. A stripe along the top with a small label;
+/* The dev site's bar. A stripe along the top with a small label;
    it lets clicks through so it never blocks the header. */
 .dev-site-banner {
   position: fixed;

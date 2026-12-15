@@ -19,7 +19,7 @@ type Draft = Record<LimitKey, string>;
 const draftOf = (limits: Record<LimitKey, number>): Draft =>
   Object.fromEntries(limitFields.map((field) => [field.key, limitText(field, limits[field.key])])) as Draft;
 
-// Settings › Connections › Usage (FLOW-748; the /settings/usage page before):
+// Settings › Connections › Usage (the /settings/usage page before):
 // current usage against the free-tier limits, and the limits, storage in GB.
 export function UsagePage() {
   const manage = usePermissions().can("settings.manage");

@@ -1,4 +1,4 @@
-// FLOW-553: `npm run verify` runs what CI's `static` and `unit` jobs would run
+// `npm run verify` runs what CI's `static` and `unit` jobs would run
 // for this branch, so a push does not wait seven minutes to learn about a test
 // CI adds on its own (a source-scanning test, the live-edit key manifest, the
 // repository index).
@@ -68,6 +68,7 @@ export function verifyChecks(changed, { tests, map, specs, manifest, exists = ex
   }
   checks.push({ name: "docs links", phase: 1, command: "node", args: ["scripts/check-doc-links.mjs"] });
   checks.push({ name: "repo index", phase: 1, command: "node", args: ["scripts/repo-map.mjs", "--check"] });
+  checks.push({ name: "FLOW keys", phase: 1, command: "node", args: ["scripts/check-tracking-keys.mjs"] });
   if (relevant.length) checks.push({ name: "live-edit keys manifest", phase: 1, command: "node", args: ["scripts/live-edit-keys.mjs", "--check"] });
   if (result.unit === "skip") skipped.push("Vitest: docs only, as in CI");
   else if (result.unit === "full") {

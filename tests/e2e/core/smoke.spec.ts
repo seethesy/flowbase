@@ -12,7 +12,7 @@ test("sidebar, client search, detail tabs, and browser history", async ({
   ).toBeVisible();
   if (isMobile)
     await page.getByRole("button", { name: "Open navigation" }).click();
-  // Clients are under the Sales heading's Network tab (FLOW-246, FLOW-340).
+  // Clients are under the Sales heading's Network tab.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true }).click();
   await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Network", exact: true }).click();
   await page.getByPlaceholder("Search clients or contacts…").fill("Juniper");
@@ -38,12 +38,12 @@ test("Worker health and SPA share an origin", async ({ page, request }) => {
 });
 
 test("a client page and the Sales tracker's filters open from their own addresses", async ({ page }) => {
-  // The old /crm and /contracts addresses are gone (FLOW-616): tests/e2e/core/old-addresses.spec.ts.
+  // The old /crm and /contracts addresses are gone: tests/e2e/core/old-addresses.spec.ts.
   await page.goto("/#/clients/cli-1");
   // Prototype ids aren't real client ids, so the page explains it can't load one.
   await expect(page.getByRole("link", { name: "← All clients" })).toBeVisible();
   await page.goto("/#/sales/analytics?view=table&stage=Sent");
-  // The Sales tracker is under Sales › Analytics (FLOW-276, FLOW-340).
+  // The Sales tracker is under Sales › Analytics.
   await expect(page).toHaveURL(/#\/sales\/analytics\?view=table&stage=Sent$/);
   await expect(
     page.getByRole("heading", { name: "Sales tracker", exact: true }),

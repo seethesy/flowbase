@@ -12,9 +12,9 @@ import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { DeletedRecord } from "../../../shared/deletions";
 import { DOCX_TYPE, type Proposal, type ProposalDetail, type ProposalLibraryFile } from "../../../shared/proposals";
 
-// FLOW-400: deleting a proposal archives it with its versions (restorable from
+// Deleting a proposal archives it with its versions (restorable from
 // Settings › History); the Admin can delete it permanently, removing its files.
-// A1: only the Admin and the record's salesperson; A2: a signed or BEO'd
+// Only the Admin and the record's salesperson; a signed or BEO'd
 // proposal only by the Admin.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -94,8 +94,8 @@ const setup = async () => {
 };
 const listed = async (eventId: string) => (await sam<Proposal[]>("GET", `/api/proposals?eventId=${eventId}`)).map((row) => row.id);
 
-describe("FLOW-400 delete a proposal", () => {
-  it("archives it with its versions, and Settings › History restores both (AC1)", async () => {
+describe("delete a proposal", () => {
+  it("archives it with its versions, and Settings › History restores both", async () => {
     const { event, proposal, versionId } = await setup();
     // The record's salesperson may delete it and sees Delete.
     expect((await sam<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).canDelete).toBe(true);
@@ -123,7 +123,7 @@ describe("FLOW-400 delete a proposal", () => {
     expect((await db.select().from(auditLog).where(eq(auditLog.entityId, proposal.id))).map((row) => row.action)).toContain("restore");
   });
 
-  it("deletes it permanently from Settings › History, removing its files (AC2)", async () => {
+  it("deletes it permanently from Settings › History, removing its files", async () => {
     const { proposal } = await setup();
     await sam("DELETE", `/api/proposals/${proposal.id}`);
     // Only the Admin deletes permanently, and only a deleted proposal.
@@ -131,7 +131,7 @@ describe("FLOW-400 delete a proposal", () => {
     expect(bucket.size).toBe(2);
     expect(await admin("POST", "/api/deletions/proposal/purge", { ids: [proposal.id] })).toEqual({ purged: [proposal.id], skipped: [] });
     expect(bucket.size).toBe(0);
-    // FLOW-475: the rows are deleted, the proposal's versions with it.
+    // The rows are deleted, the proposal's versions with it.
     expect(await db.select().from(proposals).where(eq(proposals.id, proposal.id))).toEqual([]);
     expect(await db.select().from(proposalVersions).where(eq(proposalVersions.proposalId, proposal.id))).toEqual([]);
     expect(await db.select().from(attachments).where(eq(attachments.documentId, proposal.id))).toEqual([]);
@@ -142,7 +142,7 @@ describe("FLOW-400 delete a proposal", () => {
     expect(row.purgedBy).toBe(people.admin.userId);
   });
 
-  it("refuses a signed or BEO'd proposal for the salesperson (409); the Admin may delete it (AC3, A2)", async () => {
+  it("refuses a signed or BEO'd proposal for the salesperson (409); the Admin may delete it", async () => {
     const { event, proposal, versionId } = await setup();
     await db.insert(contracts).values({
       eventId: event.id, proposalId: proposal.id, versionId, signedAt: new Date(),
@@ -160,7 +160,7 @@ describe("FLOW-400 delete a proposal", () => {
     expect(await listed(event.id)).toEqual([]);
   });
 
-  it("refuses anyone but the Admin and the record's salesperson (AC4, A1)", async () => {
+  it("refuses anyone but the Admin and the record's salesperson", async () => {
     const { event, proposal } = await setup();
     const seen = await mia<ProposalDetail>("GET", `/api/proposals/${proposal.id}`);
     expect(seen.canDelete).toBe(false);

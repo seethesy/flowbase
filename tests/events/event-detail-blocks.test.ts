@@ -4,9 +4,9 @@ import { liveEditRenames, renameLayoutDoc } from "../../shared/live-edit-renames
 import { blockShown, newRow, withCodeBlocks } from "../../shared/page-grid";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// FLOW-429: the Event page's Details block is three blocks: Event details,
+// The Event page's Details block is three blocks: Event details,
 // Notes and the Communication log. A layout saved before keeps Event details
-// where Details was; the other two join like any new card (FLOW-849): a
+// where Details was; the other two join like any new card: a
 // one-column layout gets a row each at the bottom.
 const builtin = (id: string, y: number): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }) as LayoutBlock;
 const saved: LayoutDoc = {
@@ -17,12 +17,12 @@ const saved: LayoutDoc = {
 // The page's code blocks, in its order (event-detail.tsx).
 const code = ["lead-contact", "event-details", "event-notes", "communication-log", "client"].map((id) => ({ id, h: 12 }));
 
-describe("the Event page's Details cards (FLOW-429)", () => {
+describe("the Event page's Details cards", () => {
   it("renames the saved Details block to Event details", () => {
     expect(liveEditRenames.blocks["events.detail/details"]).toBe("event-details");
   });
 
-  it("shows all three cards on a layout saved before, Event details where Details was (AC2)", () => {
+  it("shows all three cards on a layout saved before, Event details where Details was", () => {
     const merged = withCodeBlocks(renameLayoutDoc("events.detail", saved), code);
     const at = (id: string) => merged.blocks.find((block) => block.id === id);
     expect(at("details")).toBeUndefined();
@@ -34,16 +34,16 @@ describe("the Event page's Details cards (FLOW-429)", () => {
     expect(at("client")).toMatchObject({ x: 0, y: 2 });
   });
 
-  it("lists each card as its own block and no block named details (AC4)", () => {
+  it("lists each card as its own block and no block named details", () => {
     const blocks = (manifest.layout as Record<string, { blocks: string[] }>)["events.detail"].blocks;
     expect(blocks).toEqual(expect.arrayContaining(["event-details", "event-notes"]));
     expect(blocks).not.toContain("details");
   });
 });
 
-// FLOW-452: the Inventory block is its own cards, Equipment holds where
-// Inventory was and the others below it (FLOW-487 retired the Bar plan card).
-describe("the Event page's Inventory cards (FLOW-452)", () => {
+// The Inventory block is its own cards, Equipment holds where
+// Inventory was and the others below it (there is no Bar plan card).
+describe("the Event page's Inventory cards", () => {
   const cards = ["equipment-holds", "rental-requests", "consumable-needs"];
   it("moves the inventory cards to Operations and retires their old layout ids", () => {
     expect(liveEditRenames.removed.blocks).toContain("events.detail/inventory");
@@ -57,9 +57,9 @@ describe("the Event page's Inventory cards (FLOW-452)", () => {
   });
 });
 
-// FLOW-489: the pull list is three cards; the Rental Pull List keeps the old
-// block's place. FLOW-487: the Bar plan block is retired for the Drinks card.
-describe("the Event page's pull list and drinks cards (FLOW-487, FLOW-489)", () => {
+// The pull list is three cards; the Rental Pull List keeps the old
+// block's place. The Bar plan block is retired for the Drinks card.
+describe("the Event page's pull list and drinks cards", () => {
   it("renames the saved Pull list block to the Rental Pull List and retires Bar plan", () => {
     expect(liveEditRenames.blocks["events.detail/pull-list"]).toBe("rental-pull-list");
     expect(liveEditRenames.removed.blocks).toContain("events.detail/bar-plan");

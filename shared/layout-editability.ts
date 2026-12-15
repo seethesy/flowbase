@@ -1,21 +1,21 @@
 // Which blocks' content the Admin can change in live edit, and why not for the
-// rest (FLOW-392). Every block on a page grid is one of:
+// rest. Every block on a page grid is one of:
 // - a built-in card that lists records (builtinCards in shared/layout.ts): its
 //   pencil opens the card builder;
 // - a field card's block (recordPages), or a block holding one (blockParts):
 //   its field boxes are edited on the card's grid;
 // - a block holding layout-aware tables (blockParts, layoutTables): their
 //   Columns editor;
-// - a built-in card of parts (partBlocks, FLOW-530 to 532): what it does stays
+// - a built-in card of parts (partBlocks): what it does stays
 //   in code, and each part of it (heading, hint, button, list, table, field
 //   row) is a layout item the Admin renames, restyles, hides, deletes and
 //   moves within the card (src/app/live-edit/layout-row.tsx, CardParts);
-// - fixed (fixedBlocks): none since FLOW-710 removed the placeholder page.
+// - fixed (fixedBlocks): none (the placeholder page is gone).
 // tests/settings/layout-editability.test.ts fails for a block on a page in
 // none of these, any block in fixedBlocks, or a
 // DataTable in neither layoutTables nor fixedTables.
 
-// What a built-in card of parts does, set by Flowbase (FLOW-530 to 532): its
+// What a built-in card of parts does, set by Flowbase: its
 // Content tab says so above the card's parts.
 export const partKinds = {
   notes: "It holds rich text, written on the record itself.",
@@ -33,8 +33,8 @@ export const partKinds = {
 } as const;
 export type PartKind = keyof typeof partKinds;
 
-// Why a block's content can't be changed (FLOW-532). None today: the only
-// fixed page, the placeholder, gave way to Help and Page not found (FLOW-710).
+// Why a block's content can't be changed. None today: the only
+// fixed page, the placeholder, gave way to Help and Page not found.
 export const fixedReasons = {} as const;
 export type FixedReason = keyof typeof fixedReasons;
 export const fixedReasonText = (reason: FixedReason): string => fixedReasons[reason];
@@ -44,7 +44,7 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "beos.library/files": { tables: ["beo-list.table"] },
   "beos.list/list": { tables: ["beo-list.table"] },
   "calendar.page/events": { tables: ["events.event-table"] },
-  // FLOW-782/783: the Influencers tab's one block holds either table.
+  // The Influencers tab's one block holds either table.
   "marketing.influencers/list": { tables: ["marketing.influencers", "marketing.social-leads"] },
   "marketing.influencer/events": { tables: ["marketing.influencer.events"] },
   "clients.list/list": { tables: ["clients.client-list"] },
@@ -59,11 +59,11 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "inventory.order/reorder-kitchen": { tables: ["inventory-order.reorder-kitchen"] },
   "inventory.order/reorder-master": { tables: ["inventory-order.reorder-master"] },
   "kitchen.overview/menu-items": { tables: ["kitchen-overview.table"] },
-  // FLOW-790/791/792: the Marketing tabs' tables.
+  // The Marketing tabs' tables.
   "marketing.events/events": { tables: ["marketing.events-table"] },
   "marketing.partners/partners": { tables: ["marketing.partners-table"] },
   "marketing.orders/orders": { tables: ["marketing.orders-table"] },
-  // FLOW-705: By channel and By status are blocks of their own.
+  // By channel and By status are blocks of their own.
   "leads.dashboard/by-channel": { tables: ["lead-dashboard.by-channel"] },
   "leads.dashboard/by-status": { tables: ["lead-dashboard.by-status"] },
   "leads.dashboard/by-salesperson": { tables: ["lead-dashboard.by-salesperson"] },
@@ -72,9 +72,9 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "recipes.list/list": { tables: ["recipes.recipe-list"] },
   "reports.time/effort": { tables: ["time-tracking.by-event"] },
   "reports.time/proposals": { tables: ["time-tracking.by-proposal"] },
-  // FLOW-771: the People view.
+  // The People view.
   "reports.time/people": { tables: ["time-tracking.people"] },
-  // FLOW-444: the By date view.
+  // The By date view.
   "reports.time/by-date": { tables: ["time-tracking.by-date"] },
   "sales.pipeline/lead-table": { tables: ["leads.inbox.table"] },
   "sales.past-events/table": { tables: ["events.event-table"] },
@@ -105,7 +105,7 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "venues.list/list": { tables: ["venues.venue-list"] },
 };
 
-// FLOW-765: the blocks of one page that hold the same layout table (the Tasks
+// The blocks of one page that hold the same layout table (the Tasks
 // dashboard's five cards all show tasks.dashboard.table). Each keeps its own
 // settings, under `<table key>.<block id>`; empty when only one block holds it.
 export function sharedTableBlocks(pageKey: string, tableKey: string): string[] {
@@ -120,22 +120,22 @@ const parts = (page: string, kind: PartKind, blocks: string[]) =>
   Object.fromEntries(blocks.map((block) => [`${page}/${block}`, kind])) as Record<string, PartKind>;
 
 // "<pageKey>/<blockId>": built-in cards whose parts are layout items, by what
-// they do (FLOW-530 Settings, lists, libraries and reports; FLOW-531 record
-// pages; FLOW-532 event planning, BEO, closeout and payments).
+// they do (Settings, lists, libraries and reports; record
+// pages; event planning, BEO, closeout and payments).
 export const partBlocks: Record<string, PartKind> = {
   ...parts("approvals.queue", "no-source", ["queue"]),
-  // FLOW-803: the Messages page's chat list and open conversation, with their own search and composer.
+  // The Messages page's chat list and open conversation, with their own search and composer.
   ...parts("messages.page", "mixed", ["conversations"]),
-  // FLOW-724: the Dashboard's Waiting for your approval count.
+  // The Dashboard's Waiting for your approval count.
   ...parts("dashboard.home", "report", ["approvals"]),
-  // FLOW-521: the structured BEO editor. (The BEOs tab on Events and Documents
-  // holds the BEO table, FLOW-744: blockParts.)
+  // The structured BEO editor. (The BEOs tab on Events and Documents
+  // holds the BEO table, blockParts.)
   ...parts("beo.structured", "beo", ["head", "notices", "sections"]),
   ...parts("calendar.page", "planning", ["calendar"]),
   ...parts("calendar.page", "controls", ["next-week", "this-week"]),
   ...parts("clients.detail", "no-source", ["communications", "contacts"]),
   ...parts("clients.detail", "files", ["files"]),
-  // FLOW-607 to 610: each record page's At a glance shows the record's own facts.
+  // Each record page's At a glance shows the record's own facts.
   ...parts("clients.detail", "record", ["at-a-glance"]),
   ...parts("venues.detail", "record", ["at-a-glance"]),
   ...parts("vendors.detail", "record", ["at-a-glance", "ordering-instructions", "vendor-marketing"]),
@@ -161,7 +161,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "canva-designs", "poster", "influencers"]),
   ...parts("events.operations", "beo", ["beo"]),
   ...parts("events.operations", "record", ["event-notes", "closeout", "lead-contact", "lead-source", "lead-payload"]),
-  // FLOW-718: the Staffing tile counts the event's slots; the folded Lead card
+  // The Staffing tile counts the event's slots; the folded Lead card
   // holds the lead cards once the event is booked.
   ...parts("events.operations", "planning", ["staffing"]),
   ...parts("events.operations", "mixed", ["lead"]),
@@ -197,7 +197,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("inventory.order-lists", "no-source", ["lists"]),
   ...parts("inventory.photos", "controls", ["filters"]),
   ...parts("inventory.photos", "photos", ["gallery"]),
-  // FLOW-621: an event's kitchen menu page.
+  // An event's kitchen menu page.
   ...parts("kitchen.event-menu", "record", ["allergies", "at-a-glance"]),
   ...parts("kitchen.event-menu", "no-source", ["menu", "drinks"]),
   ...parts("kitchen.menus", "no-source", ["menus"]),
@@ -205,63 +205,63 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("kitchen.photos", "photos", ["gallery"]),
   ...parts("leads.contracts", "no-source", ["list"]),
   ...parts("leads.dashboard", "report", ["totals"]),
-  // FLOW-708: Sales › Overview's tiles and Needs action.
+  // Sales › Overview's tiles and Needs action.
   ...parts("sales.overview", "report", ["sales-tiles", "needs-action"]),
   ...parts("leads.payment", "no-source", ["list"]),
-  // FLOW-780/781: the social channel buttons and the Canva designs (FLOW-853:
-  // every tab's, on Overview only).
+  // The social channel buttons and the Canva designs (every
+  // tab's, on Overview only).
   ...parts("marketing.overview", "no-source", ["social-buttons", "canva-designs"]),
-  // FLOW-851: Marketing › Overview's four cards of what is coming up.
+  // Marketing › Overview's four cards of what is coming up.
   ...parts("marketing.overview", "no-source", ["upcoming-events", "open-orders", "tagged-unposted"]),
   ...parts("marketing.overview", "photos", ["content-review"]),
   ...parts("marketing.socials", "no-source", ["social-buttons"]),
-  // FLOW-782/784/809: the influencer page's profile, facts, notes and activity.
-  // FLOW-834: Notes is a stored field the page's Edit changes, like the profile.
+  // The influencer page's profile, facts, notes and activity.
+  // Notes is a stored field the page's Edit changes, like the profile.
   ...parts("marketing.influencer", "record", ["at-a-glance", "profile", "facts", "notes"]),
   ...parts("marketing.influencer", "history", ["activity"]),
-  // Notes docs (FLOW-355/356): rich text, and the Notes tab's list and controls.
+  // Notes docs: rich text, and the Notes tab's list and controls.
   ...parts("documents.overview", "notes", ["pinned-note"]),
   ...parts("staffing.schedule", "notes", ["pinned-note"]),
-  // FLOW-617/618/675: the staffing sheet, week Grid and Availability view are
-  // the page's own editor; FLOW-673: the person's availability card.
+  // The staffing sheet, week Grid and Availability view are
+  // the page's own editor; the person's availability card.
   ...parts("staffing.schedule", "planning", ["staffing"]),
   ...parts("staffing.schedule", "form", ["time-off"]),
   ...parts("notes.doc", "notes", ["note"]),
   ...parts("notes.list", "mixed", ["notes-list"]),
-  // FLOW-853: Marketing › Notes' Tab notes, each Marketing tab's shared note.
+  // Marketing › Notes' Tab notes, each Marketing tab's shared note.
   ...parts("notes.list", "notes", ["tab-notes"]),
-  // Settings › Fields (FLOW-387): one Available toggle per field.
+  // Settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "controls", ["filters"]),
   ...parts("marketing.photos", "photos", ["gallery"]),
   ...parts("notifications.settings", "form", ["preferences"]),
-  // FLOW-710: Help & resources and Page not found.
+  // Help & resources and Page not found.
   ...parts("help.page", "no-source", ["how-to", "contact", "whats-new"]),
-  // FLOW-798: every released version, from the changelog file.
+  // Every released version, from the changelog file.
   ...parts("help-changelog.page", "no-source", ["versions"]),
   ...parts("help.page", "controls", ["shortcuts"]),
   ...parts("not-found.page", "controls", ["content"]),
-  // FLOW-801: a help guide's page, Manage guides and the guide editor.
+  // A help guide's page, Manage guides and the guide editor.
   ...parts("help.guide", "no-source", ["steps"]),
   ...parts("help.guides", "mixed", ["guides"]),
   ...parts("help.guide-editor", "form", ["guide"]),
   ...parts("production.overview", "planning", ["days", "readiness"]),
-  // FLOW-419: the proposal page (its facts card is a field card), laid out
-  // as Option A (FLOW-611).
+  // The proposal page (its facts card is a field card), laid out
+  // as Option A.
   ...parts("proposals.detail", "form", ["document"]),
   ...parts("proposals.detail", "files", ["versions"]),
   ...parts("proposals.detail", "history", ["change-log"]),
   ...parts("proposals.detail", "record", ["at-a-glance", "event", "client"]),
-  // FLOW-612: the BEO page, in the Proposal page's layout.
+  // The BEO page, in the Proposal page's layout.
   ...parts("beo.detail", "form", ["document"]),
   ...parts("beo.detail", "files", ["versions"]),
   ...parts("beo.detail", "history", ["change-log"]),
   ...parts("beo.detail", "record", ["at-a-glance", "event", "client", "beo-facts"]),
-  // FLOW-401: the proposal document editor.
+  // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
-  // FLOW-515: Settings › Templates, the template list and the builder.
-  // FLOW-807: and the email templates.
+  // Settings › Templates, the template list and the builder.
+  // And the email templates.
   ...parts("settings.templates", "form", ["templates", "builder", "my-proposal-templates", "my-template-builder", "email-templates"]),
-  // FLOW-448: one document's page: its file and its earlier versions.
+  // One document's page: its file and its earlier versions.
   ...parts("documents.detail", "files", ["preview"]),
   ...parts("documents.detail", "history", ["history"]),
   ...parts("proposals.library", "files", ["files"]),
@@ -283,24 +283,24 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.tracker", "controls", ["filters"]),
   ...parts("sales.tracker", "report", ["table"]),
   ...parts("settings.collector", "form", ["monitoring", "sites"]),
-  // FLOW-748: Settings › Connections' System status (with failed receipts) and SMS outbox.
+  // Settings › Connections' System status (with failed receipts) and SMS outbox.
   ...parts("settings.operations", "history", ["receipts"]),
   ...parts("settings.operations", "controls", ["system-status"]),
   ...parts("settings.sms-outbox", "history", ["sms"]),
-  // FLOW-745/746: the Company and Staff sub-tabs' and My settings' editors with their own controls.
+  // The Company and Staff sub-tabs' and My settings' editors with their own controls.
   ...parts("settings.notifications", "controls", ["email-settings", "google-calendar", "appearance"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
-  // FLOW-483 Event cards and FLOW-484 Drink packages: editors with their own
-  // controls, on the tabs that replaced Records (FLOW-626).
+  // Event cards and Drink packages: editors with their own
+  // controls, on the tabs that replaced Records.
   ...parts("settings.lists", "controls", ["lists"]),
   ...parts("settings.events", "controls", ["fields", "event-cards"]),
   ...parts("settings.inventory", "controls", ["drink-packages"]),
-  // FLOW-627: each outside service's status and setup steps.
+  // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
   ...parts("settings.history", "controls", ["roles"]),
-  // FLOW-539: Settings › Navigation, an editor with its own Save.
+  // Settings › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
   ...parts("sops.detail", "files", ["attachments"]),
@@ -310,11 +310,11 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staff.detail", "record", ["staff-details"]),
   ...parts("staff.detail", "notes", ["staff-notes"]),
   ...parts("staff.detail", "no-source", ["staff-positions"]),
-  // FLOW-513: the proposal title and bio card, edited in Edit mode or sent for approval.
+  // The proposal title and bio card, edited in Edit mode or sent for approval.
   ...parts("staff.detail", "form", ["staff-proposal"]),
-  // FLOW-674: the person's usual week and Unavailable entries.
+  // The person's usual week and Unavailable entries.
   ...parts("staff.detail", "form", ["staff-availability"]),
-  // FLOW-805: the person's skills, edited with the card's own Edit.
+  // The person's skills, edited with the card's own Edit.
   ...parts("staff.detail", "form", ["staff-skills"]),
   ...parts("tasks.detail", "record", ["assignments", "details"]),
   ...parts("tasks.detail", "files", ["attachments"]),
@@ -332,7 +332,7 @@ export const fixedBlocks: Record<string, FixedReason> = {
 
 // DataTables (copyKey or tableKey) that aren't layout-aware, with the reason.
 export const fixedTables: Record<string, string> = {
-  // FLOW-281: the legacy Proposals component is not routed.
+  // The legacy Proposals component is not routed.
   "proposals.proposals": "Not on a routed page.",
 };
 

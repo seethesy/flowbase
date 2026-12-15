@@ -3,7 +3,7 @@ import { eventStatusSchema, internalEventStatuses, type EventStatus } from "../.
 import { confirmCanceled, confirmLost } from "./record-confirm";
 import "./new-event.css";
 
-// FLOW-776: what makes an internal event (FLOW-775) look like one in the app.
+// What makes an internal event look like one in the app.
 
 // The small neutral tag beside an internal event's name or status.
 export function InternalTag() {
@@ -16,7 +16,7 @@ export const statusOptionsFor = (event: { internal?: boolean }): readonly EventS
   event.internal ? internalEventStatuses : eventStatusSchema.options;
 
 // What a status change asks first: Lost asks to confirm with an optional
-// reason (FLOW-667); an internal event's Canceled asks to confirm, with no
+// reason; an internal event's Canceled asks to confirm, with no
 // reason box. The reason, or null when the person backed out.
 export async function askStatusReason(event: { title: string; internal?: boolean }, status: EventStatus): Promise<string | null> {
   if (status !== "lost") return "";

@@ -16,7 +16,7 @@ const menuTypes = ["contract", "proposal", "payment", "beo", "invoice"] as const
 const isCreatable = (type: EventDocType): type is CreatableEventDocType =>
   (creatableEventDocTypes as readonly string[]).includes(type);
 
-// FLOW-681: what a menu row does. A document opens; a missing Proposal, BEO or
+// What a menu row does. A document opens; a missing Proposal, BEO or
 // Invoice the viewer may make is created on click; anything else is "None yet"
 // and disabled.
 export function docMenuState(type: EventDocType, link: EventDocLink | undefined): "hidden" | "open" | "create" | "none" {
@@ -25,7 +25,7 @@ export function docMenuState(type: EventDocType, link: EventDocLink | undefined)
   return isCreatable(type) && link.creatable ? "create" : "none";
 }
 
-// The Documents menu in the event (and lead) page header (FLOW-447, FLOW-681),
+// The Documents menu in the event (and lead) page header,
 // also on the event's proposal, BEO and invoice pages. `current`: the document
 // whose page this is, marked as chosen; choosing it does nothing.
 export function EventDocsMenu({ eventId, current }: { eventId: string; current?: EventDocType }) {
@@ -53,7 +53,7 @@ export function EventDocsMenu({ eventId, current }: { eventId: string; current?:
       setCreating(null);
     }
   };
-  // FLOW-695: one line per document: its name, its state in grey ("Not
+  // One line per document: its name, its state in grey ("Not
   // created yet", or the version and date), and "+ Create" when one click makes
   // it. Those that exist come first, then those that can be made, then, under a
   // divider, those that can't ("None yet").
@@ -95,7 +95,7 @@ export function EventDocsMenu({ eventId, current }: { eventId: string; current?:
 
 const failureNames: Record<CreatableEventDocType, string> = { proposal: "proposal", beo: "BEO", invoice: "invoice" };
 
-// The Event Details Documents row (FLOW-379, FLOW-447): Proposal, Contract,
+// The Event Details Documents row: Proposal, Contract,
 // Payment and BEO as four equal buttons. One with a document opens its page in
 // Flowbase (never a download); one with nothing attached yet is greyed out and
 // does nothing. A type the viewer may not see is hidden.
@@ -107,7 +107,7 @@ const labels: Record<EventDocType, ReactNode> = {
   invoice: <T id="events.docs.invoice">Invoice</T>,
 };
 
-// The row keeps its four buttons; the Invoice is in the menu (FLOW-681) and
+// The row keeps its four buttons; the Invoice is in the menu and
 // beside them as its status (EventInvoiceStatus).
 const rowTypes = ["proposal", "contract", "payment", "beo"] as const;
 type RowDocType = (typeof rowTypes)[number];
@@ -119,7 +119,7 @@ const missingIds: Record<RowDocType, string> = {
   beo: "events.docs.missing.beo",
 };
 
-// FLOW-447: hidden when the viewer may not see the type, disabled when there
+// Hidden when the viewer may not see the type, disabled when there
 // is nothing to open yet, enabled otherwise.
 export function docButtonState(link: EventDocLink | undefined): "hidden" | "disabled" | "enabled" {
   if (!link?.allowed) return "hidden";

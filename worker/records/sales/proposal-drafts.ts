@@ -26,10 +26,10 @@ import { addPricingTable, fillDocxTemplate, isPricingPlaceholder } from "./propo
 import { eventDrinksFor } from "../events/drinks";
 import { drinkPackageLines, pricingOf, syncDrinkLines, type PricedLine, type ProposalPricing } from "../../../shared/proposal-pricing";
 
-// Generated proposal drafts (FLOW-376's generator, FLOW-377). A proposal with no
+// Generated proposal drafts (generator). A proposal with no
 // uploaded file gets version 1 filled in from the Admin's proposal template
 // (Documents › Templates). While the draft is still the current version, a change
-// to the event's details makes a fresh draft version (FLOW-376 Q2, option A:
+// to the event's details makes a fresh draft version (option A:
 // "until someone edits the proposal", i.e. uploads a version of their own).
 
 // At most this many drafts are made per request, so a large backlog can't slow
@@ -57,7 +57,7 @@ export async function findProposalTemplate(db: DbLike) {
   return row && original ? { id: row.id, key: original.key } : null;
 }
 
-// What each record's draft is filled with (FLOW-398): its details, the point of
+// What each record's draft is filled with: its details, the point of
 // contact's name, phone and email (else the person who inquired), and no date
 // while the record has none yet.
 export async function draftValuesFor(db: DbLike, eventIds: string[]) {
@@ -110,7 +110,7 @@ export async function draftValuesFor(db: DbLike, eventIds: string[]) {
       endTime: timed && end ? twelveHour(end.time) : "",
       time: !timed ? "" : end ? `${twelveHour(start.time)} – ${twelveHour(end.time)}` : twelveHour(start.time),
       eventType: row.eventType,
-      // FLOW-435: the budget text as typed.
+      // The budget text as typed.
       budget: row.budget,
       salesperson: row.salesperson ?? "",
     });
@@ -144,7 +144,7 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
     && (row.currentVersionId === null || row.draft !== null));
   if (!open.length) return;
   const values = await draftValuesFor(db, [...new Set(open.map((row) => row.eventId))]);
-  // FLOW-491: the Active proposal's Drinks lines follow the event's Drinks card.
+  // The Active proposal's Drinks lines follow the event's Drinks card.
   const drinks = await drinkLinesFor(db, [...new Set(open.filter((row) => row.active).map((row) => row.eventId))]);
   const pricingFor = (row: (typeof open)[number]) =>
     row.active ? withDrinkLines(row.pricing, drinks.get(row.eventId) ?? []) : row.pricing;
@@ -162,7 +162,7 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
     const pricing = pricingFor(row);
     const filledWith = values.get(row.eventId) ?? {};
     const filled = fillDocxTemplate(templateBytes, filledWith);
-    // FLOW-420: a version saved from the proposal page keeps its priced lines.
+    // A version saved from the proposal page keeps its priced lines.
     const bytes = pricing ? addPricingTable(filled.bytes, pricing) : filled.bytes;
     const unfilled = pricing ? filled.unfilled.filter((label) => !isPricingPlaceholder(label)) : filled.unfilled;
     const versionId = crypto.randomUUID();
@@ -193,7 +193,7 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
         pricing,
       });
       await tx.update(proposals).set({ currentVersionId: versionId, sentAt: null, sentMethod: null }).where(eq(proposals.id, row.id));
-      // The event's files list it, as an uploaded version (FLOW-123).
+      // The event's files list it, as an uploaded version.
       const [lastDocument] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
         .where(eq(attachments.documentId, row.id)).orderBy(desc(attachments.versionNumber)).limit(1);
       await tx.insert(attachments).values({
@@ -206,8 +206,8 @@ export async function ensureProposalDrafts(db: Db, env: Partial<Bindings>, propo
   }
 }
 
-// FLOW-491: each event's Drinks lines: one per package on its Drinks card
-// (custom packages included, FLOW-514), priced as the card prices them.
+// Each event's Drinks lines: one per package on its Drinks card
+// (custom packages included), priced as the card prices them.
 export async function drinkLinesFor(db: DbLike, eventIds: string[]): Promise<Map<string, PricedLine[]>> {
   const result = new Map<string, PricedLine[]>();
   if (!eventIds.length) return result;

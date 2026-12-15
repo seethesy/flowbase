@@ -8,7 +8,7 @@ import {
 } from "../../scripts/e2e-timings.mjs";
 import TimingReporter from "../e2e/timing-reporter";
 
-// FLOW-494: per-spec durations from synthetic shard records (invented specs and numbers).
+// per-spec durations from synthetic shard records (invented specs and numbers).
 const test = (seconds: number, outcome: TestTiming["outcome"] = "passed", retries = 0): TestTiming => ({
   title: "a test", seconds, attemptSeconds: seconds * (retries + 1), retries, outcome,
 });
@@ -34,7 +34,7 @@ const tempDir = () => {
 };
 
 describe("summary", () => {
-  it("gives one row per spec with the median across runs (AC2)", () => {
+  it("gives one row per spec with the median across runs", () => {
     const summary = summarize([...fullRun("100", 1), ...fullRun("101", 2), ...fullRun("102", 3)]);
     expect(summary.rows.map((row) => [row.spec, row.runs, row.medianSeconds])).toEqual([
       ["tests/e2e/a.spec.ts", 3, 30],
@@ -44,12 +44,12 @@ describe("summary", () => {
     expect(summary.totalSeconds).toBe(130);
   });
 
-  it("keeps the spec total within 5% of the shards' Playwright time (AC2)", () => {
+  it("keeps the spec total within 5% of the shards' Playwright time", () => {
     const [run] = summarize(fullRun("100", 10)).runs;
     expect(Math.abs(run.specSeconds - run.playwrightSeconds) / run.playwrightSeconds).toBeLessThan(0.05);
   });
 
-  it("counts a retried test once, flagged as flaky, with its passing attempt (AC3)", () => {
+  it("counts a retried test once, flagged as flaky, with its passing attempt", () => {
     const records = [
       record("100", 1, { "tests/e2e/a.spec.ts": [test(10, "flaky", 1), test(10)] }),
       record("100", 2, { "tests/e2e/c.spec.ts": [test(10)] }),
@@ -58,7 +58,7 @@ describe("summary", () => {
     expect(a).toMatchObject({ spec: "tests/e2e/a.spec.ts", medianSeconds: 20, flaky: 1, retryRate: 0.5 });
   });
 
-  it("ignores selected and incomplete runs when asked for a full-suite summary (AC4)", () => {
+  it("ignores selected and incomplete runs when asked for a full-suite summary", () => {
     const records = [
       ...fullRun("100", 1),
       record("101", 1, { "tests/e2e/a.spec.ts": [test(99)] }, { mode: "selected", shards: 1 }),
@@ -102,7 +102,7 @@ describe("timing reporter", () => {
     outcome: () => outcome,
   });
 
-  it("writes one entry per test with its final attempt and retries (AC1, AC3)", () => {
+  it("writes one entry per test with its final attempt and retries", () => {
     const outputFile = join(tempDir(), "shard.json");
     const reporter = new TimingReporter({ outputFile });
     const tests = [
@@ -125,7 +125,7 @@ describe("timing reporter", () => {
     ]);
   });
 
-  // FLOW-551: a test that passed only on retry shows in the job summary.
+  // A test that passed only on retry shows in the job summary.
   it("lists tests that passed only on retry in the summary file, and nothing when none did", () => {
     const dir = tempDir();
     const summaryFile = join(dir, "summary.md");
@@ -150,7 +150,7 @@ describe("timing reporter", () => {
   });
 });
 
-// FLOW-497: the CI shard report and the refresh command (synthetic data).
+// The CI shard report and the refresh command (synthetic data).
 describe("shard report", () => {
   const shardRecord = (shard: number, secs: number, status = "passed"): TimingRecord => ({
     ...record("500", shard, { [`tests/e2e/s${shard}.spec.ts`]: [test(secs - 5)] }),
@@ -160,7 +160,7 @@ describe("shard report", () => {
     Array.from({ length: 8 }, (_, i) => shardRecord(i + 1, i === 7 ? slowest : 200, i === 7 ? status : "passed"));
   const options = { specs: ["tests/e2e/s1.spec.ts", "tests/e2e/new.spec.ts"], manifest: { runs: [], seconds: { "tests/e2e/s1.spec.ts": 30 } } };
 
-  it("lists all eight shards with predicted and actual minutes (AC2)", () => {
+  it("lists all eight shards with predicted and actual minutes", () => {
     const { markdown, ratio, warn } = shardReport(eight(240), options);
     for (let shard = 1; shard <= 8; shard++) expect(markdown).toContain(`| ${shard} | 3.0 |`);
     expect(markdown).toContain("| 8 | 3.0 | 4.0 | passed |");
@@ -168,13 +168,13 @@ describe("shard report", () => {
     expect(warn).toBe(false);
   });
 
-  it("warns above 1.25 on a passing run, never on a failing one (AC3)", () => {
+  it("warns above 1.25 on a passing run, never on a failing one", () => {
     expect(shardReport(eight(251), options).warn).toBe(true);
     expect(shardReport(eight(251, "failed"), options).warn).toBe(false);
     expect(shardReport(eight(251).slice(1), options).markdown).toContain("| 1 | – | – | no timing record |");
   });
 
-  it("names spec files with no manifest entry (AC4)", () => {
+  it("names spec files with no manifest entry", () => {
     const { markdown, untimed } = shardReport(eight(200), options);
     expect(untimed).toEqual(["tests/e2e/new.spec.ts"]);
     expect(markdown).toContain("- `tests/e2e/new.spec.ts`");
@@ -230,7 +230,7 @@ describe("refresh", () => {
     warn.mockRestore();
   });
 
-  it("makes no change and says so when the runs give the same manifest (AC5)", () => {
+  it("makes no change and says so when the runs give the same manifest", () => {
     const dir = root();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "warn").mockImplementation(() => {});

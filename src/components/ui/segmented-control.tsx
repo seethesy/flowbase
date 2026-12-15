@@ -1,6 +1,6 @@
 import type { KeyboardEvent, ReactNode } from "react";
 
-// A small two-or-more option switch (FLOW-327): one choice, shown as joined
+// A small two-or-more option switch: one choice, shown as joined
 // buttons with optional icons. A radio group to assistive tech, so arrow keys
 // move between options like native radios.
 export type SegmentedOption<V extends string> = { value: V; label: string; icon?: ReactNode };
@@ -18,7 +18,7 @@ export function SegmentedControl<V extends string>({
   options: readonly SegmentedOption<V>[];
   onChange: (value: V) => void;
   disabled?: boolean;
-  // FLOW-743: the chosen option is a soft fill, not the primary color, for a
+  // The chosen option is a soft fill, not the primary color, for a
   // view switch beside a page's primary button.
   quiet?: boolean;
 }) {

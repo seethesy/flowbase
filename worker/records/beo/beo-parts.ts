@@ -4,8 +4,8 @@ import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared
 import type { DbLike } from "../../db/client";
 import { beoAreas, beoChecklistItems, beoRunOfShow, settings, users } from "../../db/schema";
 
-// The pieces of a BEO that have rows of their own: the run of show (FLOW-145),
-// setup and layout areas (FLOW-146, 147) and the cleanup checklist (FLOW-146).
+// The pieces of a BEO that have rows of their own: the run of show,
+// setup and layout areas (147) and the cleanup checklist.
 // Reading only; the edits live in beo-edit.ts.
 
 type AreaRow = typeof beoAreas.$inferSelect;
@@ -77,7 +77,7 @@ export function partsContent(parts: BeoParts, mode: BeoContent["runOfShow"]["mod
 }
 
 // A new BEO starts with the event's areas as setup and layout areas, and the
-// settings' cleanup template as its checklist (FLOW-146 AC1, FLOW-147).
+// settings' cleanup template as its checklist.
 export async function seedParts(
   tx: DbLike,
   actor: { userId: string },

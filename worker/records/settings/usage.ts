@@ -4,7 +4,7 @@ import type { Db, DbLike } from "../../db/client";
 import { attachments, notifications, proposalVersions, settings, smsOutbox, usageCounters, users } from "../../db/schema";
 import { enqueueJob } from "../../jobs/queue";
 
-// FLOW-503: storage_bytes (Supabase Storage) replaced the old file store's
+// storage_bytes (Supabase Storage) replaced the old file store's
 // metric; migration 0123 renamed its saved figure and alerts.
 export const usageMetrics = ["worker_requests", "db_queries", "storage_bytes",
   "supabase_bytes", "github_minutes", "sms_messages"] as const;
@@ -25,7 +25,7 @@ export function crossedThresholds(value: number, limit: number): (70 | 90)[] {
   return ([70, 90] as const).filter((threshold) => value >= limit * threshold / 100);
 }
 
-// Isolate-local counts (FLOW-305). Without the Cloudflare Analytics token the
+// Isolate-local counts. Without the Cloudflare Analytics token the
 // Worker counts requests and queries in memory and writes them in one multi-row
 // upsert at most once a minute per isolate (USAGE_FLUSH_MS), and at the end of
 // every cron run. Counts held by an isolate that is evicted before it flushes
@@ -123,7 +123,7 @@ export async function readProviderMetrics(env: ProviderMetricsEnv, now = new Dat
   return { requests, queries };
 }
 
-// Hourly (FLOW-307): stores Cloudflare's totals for today. Returns false when the
+// Hourly: stores Cloudflare's totals for today. Returns false when the
 // token isn't configured, so the isolate estimate stands.
 export async function storeProviderMetrics(db: DbLike, env: ProviderMetricsEnv, now = new Date(),
   fetcher: typeof fetch = fetch): Promise<boolean> {
@@ -159,7 +159,7 @@ async function limitsOf(db: DbLike) {
 }
 
 // Requests and queries are read from Cloudflare when the Analytics token is set,
-// otherwise estimated from isolate counts (FLOW-305).
+// otherwise estimated from isolate counts.
 export type UsageSource = "cloudflare" | "estimate";
 export type UsageRow = { metric: UsageMetric; label: string; value: number;
   limit: number; period: string; percent: number | null; source?: UsageSource };
@@ -180,7 +180,7 @@ export async function readUsage(db: DbLike, now = new Date(), options: UsageOpti
   });
 }
 
-// FLOW-503: the size of the Supabase Storage bucket the files live in, from
+// The size of the Supabase Storage bucket the files live in, from
 // Supabase's own object table when the Worker's database role can read it (as
 // the dashboard counts it). Otherwise (CI, local databases without the storage
 // schema) an estimate: ready, unarchived attachment variants plus proposal

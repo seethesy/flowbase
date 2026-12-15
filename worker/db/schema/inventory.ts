@@ -21,7 +21,7 @@ const costSources = ["manual", "receiving"] as const;
 const linkTypes = ["event", "order", "import"] as const;
 const countStatuses = ["open", "completed"] as const;
 const priceBases = ["per_guest", "per_table", "per_event"] as const;
-// Vendor and distributor directory (FLOW-84). There is no password column:
+// Vendor and distributor directory. There is no password column:
 // Flowbase never stores portal passwords. Contacts and the account number are
 // FT+ only (shared/visibility.ts).
 export const vendors = pgTable(
@@ -38,7 +38,7 @@ export const vendors = pgTable(
     leadTimeDays: integer("lead_time_days"),
     orderingInstructions: text("ordering_instructions").notNull().default(""),
     notes: text("notes").notNull().default(""),
-    // FLOW-791: social handles (platform + handle or link) and where Marketing
+    // Social handles (platform + handle or link) and where Marketing
     // stands with a partner.
     handles: jsonb("handles").$type<VendorHandle[]>().notNull().default([]),
     marketingStatus: text("marketing_status", { enum: vendorMarketingStatuses }).notNull().default("potential"),
@@ -68,11 +68,11 @@ export const vendorContacts = pgTable(
   },
   (table) => [index("vendor_contacts_vendor_idx").on(table.vendorId)],
 ).enableRLS();
-// Where stock lives (FLOW-289; replaced the FLOW-70 sections). Locations hold
+// Where stock lives (replaced the sections). Locations hold
 // Master and Bar stock: an Admin-editable list seeded with Warehouse, Storage Box,
 // Jamie's three floors, Cozy Cafe and Vendor. Kitchen ingredients keep their own
 // storage list (Fridge, Freezer, Pantry), kind "storage". Code still calls a
-// location a section (sectionId) where the API shape predates FLOW-289.
+// location a section (sectionId) where the API shape predates locations.
 export const inventoryLocations = pgTable(
   "inventory_locations",
   {
@@ -83,7 +83,7 @@ export const inventoryLocations = pgTable(
   },
   (table) => [oneOf("inventory_locations_kind_check", table.kind, locationKinds)],
 ).enableRLS();
-// FLOW-262: configurable classification, separate from the legacy free-text
+// Configurable classification, separate from the legacy free-text
 // category used by imported Bar sheets and ratio defaults.
 export const inventoryCategories = pgTable("inventory_categories", {
   ...baseColumns(),
@@ -101,14 +101,14 @@ export const inventoryTypes = pgTable("inventory_types", {
 }, (table) => [
   uniqueIndex("inventory_types_category_name_idx").on(table.categoryId, sql`lower(${table.name})`).where(sql`${table.archivedAt} is null`),
 ]).enableRLS();
-// The three inventory lists (FLOW-289), one table each, sharing the item columns
-// of the FLOW-69 model so the all_inventory_items view can read them as one:
+// The three inventory lists, one table each, sharing the item columns
+// of the model so the all_inventory_items view can read them as one:
 // - Master Inventory: rentals, services and supplies (consumable/supply). Every
 //   one is shown as "Rental"; kind is its internal stock tracking (returned after
 //   events, used up at events, not stocked).
 // - Bar Inventory: drinks (consumable/bar).
 // - Kitchen Ingredients: consumable/ingredient, shown only under Kitchen.
-// A CHECK on each table keeps an item in its own list (FLOW-289 AC2).
+// A CHECK on each table keeps an item in its own list.
 // Kind-specific fields live in the *_details tables below.
 const itemColumns = () => ({
   ...baseColumns(),
@@ -127,7 +127,7 @@ const itemColumns = () => ({
   unit: text("unit").notNull().default("each"),
   group: text("group").notNull().default(""),
   // Source-sheet second level, who pulls it by default, and the follow-ups an
-  // import left on it (FLOW-165).
+  // import left on it.
   subcategory: text("subcategory").notNull().default(""),
   pullOwner: text("pull_owner", { enum: pullOwners }),
   flags: jsonb("flags").$type<string[]>().notNull().default([]),
@@ -177,7 +177,7 @@ export const kitchenIngredients = pgTable(
     sql`kind = 'consumable' and subtype = 'ingredient'`,
   ),
 ).enableRLS();
-// Every item of the three lists, read-only (FLOW-289). Reads that don't care
+// Every item of the three lists, read-only. Reads that don't care
 // which list an item is in (an item's page, the ledger, counts, search) use it;
 // writes go to the list's own table (worker/records/inventory-lists.ts).
 export const allInventoryItems = pgView("all_inventory_items", itemColumns())
@@ -201,12 +201,12 @@ export const inventoryRentalDetails = pgTable("inventory_rental_details", {
   assemblyNotes: text("assembly_notes").notNull().default(""),
   bufferDaysBefore: integer("buffer_days_before").notNull().default(1),
   bufferDaysAfter: integer("buffer_days_after").notNull().default(1),
-  // Sub-rental (FLOW-75): the vendor it's rented from, what they charge for one,
+  // Sub-rental: the vendor it's rented from, what they charge for one,
   // and the notice they need.
   vendorId: uuid("vendor_id").references(() => vendors.id),
   vendorCostCents: moneyCents("vendor_cost_cents"),
   leadTimeDays: integer("lead_time_days"),
-  // Where an owned item is bought from (FLOW-165); not a sub-rental.
+  // Where an owned item is bought from; not a sub-rental.
   supplierId: uuid("supplier_id").references(() => vendors.id),
   components: jsonb("components")
     .$type<{ itemId: string; quantity: number }[]>()
@@ -251,10 +251,10 @@ export const inventoryConsumableDetails = pgTable(
     eachSizeQuantity: quantity("each_size_quantity"),
     eachSizeUnit: text("each_size_unit"),
     recipeUnit: text("recipe_unit"),
-    // Cost of one purchase unit; FT+ only (F-01-04).
+    // Cost of one purchase unit; FT+ only.
     unitCostCents: moneyCents("unit_cost_cents"),
     preferredVendor: text("preferred_vendor").notNull().default(""),
-    // The directory vendor (FLOW-84); preferredVendor then holds its name.
+    // The directory vendor; preferredVendor then holds its name.
     preferredVendorId: uuid("preferred_vendor_id").references(() => vendors.id),
     parLevel: quantity("par_level"),
     allergens: jsonb("allergens").$type<string[]>().notNull().default([]),
@@ -262,11 +262,10 @@ export const inventoryConsumableDetails = pgTable(
       () => inventoryLocations.id,
     ),
     // Shelf position in the storage section; count mode lists items in this order
-    // (FLOW-82).
     storageOrder: integer("storage_order"),
   },
 ).enableRLS();
-// Bar stock fields (FLOW-90), one row per consumable of subtype bar. Category is
+// Bar stock fields, one row per consumable of subtype bar. Category is
 // the item's (Beer, Wine, Liquor); tier is the item's (rail, call, premium); size
 // is the consumable's each size and pack size its pack count.
 export const inventoryBarDetails = pgTable(
@@ -279,13 +278,13 @@ export const inventoryBarDetails = pgTable(
     // Wine and liquor only (barSubcategories in shared/inventory.ts).
     subcategory: text("subcategory").notNull().default(""),
     container: text("container", { enum: containers }),
-    // Reordered when its tier runs short (FLOW-170).
+    // Reordered when its tier runs short.
     housePick: boolean("house_pick").notNull().default(false),
   },
   (table) => [oneOf("inventory_bar_details_container_check", table.container, containers)],
 ).enableRLS();
-// Every unit-cost change of a consumable (FLOW-83): by hand from the item, or from
-// receiving (FLOW-88).
+// Every unit-cost change of a consumable: by hand from the item, or from
+// receiving.
 export const inventoryCostHistory = pgTable(
   "inventory_cost_history",
   {
@@ -301,7 +300,7 @@ export const inventoryCostHistory = pgTable(
   ],
 ).enableRLS();
 // Current quantity of an item in a section: a cache of the sum of its
-// stock_movements, written in the same transaction as each movement (FLOW-71).
+// stock_movements, written in the same transaction as each movement.
 export const inventoryStock = pgTable(
   "inventory_stock",
   {
@@ -320,7 +319,7 @@ export const inventoryStock = pgTable(
       table.color,
     ),
     index("inventory_stock_section_idx").on(table.sectionId),
-    // Stock never goes below zero (FLOW-187); the code checks first, this is the
+    // Stock never goes below zero; the code checks first, this is the
     // backstop.
     check("inventory_stock_quantity_check", sql`${table.quantity} >= 0`),
   ],
@@ -335,7 +334,7 @@ export const movementTypes = [
   "damage_loss",
   "consume",
 ] as const;
-// The stock ledger (FLOW-71): one row per change to one item in one section, with
+// The stock ledger: one row per change to one item in one section, with
 // a signed quantity. Append-only (a trigger rejects updates and deletes); a
 // correction is a new row pointing at the one it corrects. A transfer is two rows
 // sharing a transfer_id.
@@ -356,7 +355,7 @@ export const stockMovements = pgTable(
       (): AnyPgColumn => stockMovements.id,
     ),
     // What the movement belongs to: an event, an order or an import_logs row. No
-    // foreign key, since it points at a different table per type (orders: FLOW-86).
+    // foreign key, since it points at a different table per type.
     linkType: text("link_type", { enum: linkTypes }),
     linkId: uuid("link_id"),
   },
@@ -367,7 +366,7 @@ export const stockMovements = pgTable(
     oneOf("stock_movements_link_type_check", table.linkType, linkTypes),
   ],
 ).enableRLS();
-// Count mode (FLOW-82): one count of one storage section, saved line by line so it
+// Count mode: one count of one storage section, saved line by line so it
 // can be resumed. At most one open count per section.
 export const stockCounts = pgTable(
   "stock_counts",
@@ -408,7 +407,7 @@ export const stockCountLines = pgTable(
     uniqueIndex("stock_count_lines_item_idx").on(table.countId, table.itemId),
   ],
 ).enableRLS();
-// Approval requests (FLOW-44): one table for every module's approvals. The
+// Approval requests: one table for every module's approvals. The
 // subject type is the requesting module's own name, registered with the engine
 // in worker/records/inventory/approvals.ts, so it has no CHECK list here.
 export const approvalRequests = pgTable(
@@ -422,7 +421,7 @@ export const approvalRequests = pgTable(
     // Field -> { from, to }; null when the request approves the subject itself.
     proposedChange: jsonb("proposed_change").$type<ProposedChange>(),
     requesterId: uuid("requester_id"),
-    // A stored role (FLOW-393); the requests the code makes name built-in roles.
+    // A stored role; the requests the code makes name built-in roles.
     approverRole: text("approver_role").notNull().references(() => roleRecords.key, { onUpdate: "cascade" }),
     status: text("status", { enum: approvalStatuses })
       .notNull()
@@ -452,7 +451,7 @@ export const orderLists = pgTable(
       .notNull().default("draft"),
     lines: jsonb("lines").$type<OrderLine[]>().notNull().default([]),
     approvalId: uuid("approval_id").references(() => approvalRequests.id),
-    // List-level notes, edited inline on the Purchasing tab (FLOW-300).
+    // List-level notes, edited inline on the Purchasing tab.
     notes: text("notes").notNull().default(""),
   },
   (table) => [
@@ -460,9 +459,9 @@ export const orderLists = pgTable(
     oneOf("order_lists_status_check", table.status, orderListStatuses),
   ],
 ).enableRLS();
-// One vendor's order from an approved order list (FLOW-87): placed by hand on the
+// One vendor's order from an approved order list: placed by hand on the
 // vendor's portal, then recorded here so projected stock counts it from the
-// expected delivery date. Receiving (FLOW-88) adds to each line's received
+// expected delivery date. Receiving adds to each line's received
 // quantity and appends the delivery to receipts. At most one order per vendor
 // that isn't cancelled.
 export const vendorOrders = pgTable(
@@ -490,7 +489,7 @@ export const vendorOrders = pgTable(
     oneOf("vendor_orders_status_check", table.status, vendorOrderStatuses),
   ],
 ).enableRLS();
-// Reservations (FLOW-76): a hold on a rental item for an event over a window of
+// Reservations: a hold on a rental item for an event over a window of
 // New York calendar dates. Status follows the event (shared/reservations.ts).
 export const reservations = pgTable(
   "reservations",
@@ -507,7 +506,7 @@ export const reservations = pgTable(
     windowStart: date("window_start", { mode: "string" }).notNull(),
     windowEnd: date("window_end", { mode: "string" }).notNull(),
     // A kit's hold holds each of its rental parts in a hold of its own that points
-    // back to it (FLOW-212); the parts follow the kit's hold and aren't edited.
+    // back to it; the parts follow the kit's hold and aren't edited.
     kitReservationId: uuid("kit_reservation_id").references(
       (): AnyPgColumn => reservations.id,
     ),
@@ -531,7 +530,7 @@ export const reservations = pgTable(
     check("reservations_window_check", sql`${table.windowEnd} >= ${table.windowStart}`),
   ],
 ).enableRLS();
-// Conflict detection (FLOW-77): a hold that can't get its full quantity. One live
+// Conflict detection: a hold that can't get its full quantity. One live
 // row per hold; resolving or clearing it keeps the row as history. `signature`
 // describes the situation, so a notification repeats only when it changes.
 export const reservationConflicts = pgTable(
@@ -568,23 +567,23 @@ export const reservationConflicts = pgTable(
     oneOf("reservation_conflicts_state_check", table.state, conflictStates),
   ],
 ).enableRLS();
-// FLOW-484: a drink package ("Premium Open Bar"): its name and description for
+// A drink package ("Premium Open Bar"): its name and description for
 // the client, a price per guest, and its lines (shared/drinks.ts): a Bar
 // Inventory item, its backups in order and an amount rule.
 export const drinkPackages = pgTable("drink_packages", {
   ...baseColumns(),
   name: text("name").notNull(),
   clientDescription: text("client_description").notNull().default(""),
-  // FLOW-514: non-alcoholic or alcoholic, and how it is priced (replacing
+  // non-alcoholic or alcoholic, and how it is priced (replacing
   // price_per_guest_cents, migrated to per-guest pricing).
   type: text("type", { enum: drinkTypes }).notNull().default("non_alcoholic"),
   pricing: jsonb("pricing").$type<DrinkPricing>().notNull().default({ mode: "per_guest", priceCents: null }),
   lines: jsonb("lines").$type<DrinkPackageLines>().notNull().default([]),
-  // FLOW-514: menu items labeled as a drink (recipe ids); no amount or backups.
+  // Menu items labeled as a drink (recipe ids); no amount or backups.
   menuItems: jsonb("menu_items").$type<string[]>().notNull().default([]),
 }, (table) => [oneOf("drink_packages_type_check", table.type, drinkTypes)]).enableRLS();
-// What an event needs of a consumable (FLOW-85). Menu, bar and supply planning
-// (FLOW-135, FLOW-170, FLOW-214) write their own `source`; people enter `manual` ones.
+// What an event needs of a consumable. Menu, bar and supply planning
+// write their own `source`; people enter `manual` ones.
 export const eventRequirements = pgTable(
   "event_requirements",
   {
@@ -607,7 +606,7 @@ export const eventRequirements = pgTable(
     check("event_requirements_quantity_check", sql`${table.quantity} >= 0`),
   ],
 ).enableRLS();
-// Bar quantities an event plans by tier ("12 bottles of rail vodka", FLOW-170),
+// Bar quantities an event plans by tier ("12 bottles of rail vodka"),
 // with what the last recompute of the tier's pool decided. Bar quantities planned
 // by item are event_requirements with source "bar".
 const barTiers = ["rail", "mid", "high", "premium"] as const;
@@ -640,8 +639,8 @@ export const eventBarTiers = pgTable(
     check("event_bar_tiers_quantity_check", sql`${table.quantity} >= 0`),
   ],
 ).enableRLS();
-// The result of the last recompute for one event and consumable (FLOW-85), read by
-// the order list (FLOW-86) and planning screens. Rewritten by the allocation job.
+// The result of the last recompute for one event and consumable, read by
+// the order list and planning screens. Rewritten by the allocation job.
 export const consumableAllocations = pgTable(
   "consumable_allocations",
   {

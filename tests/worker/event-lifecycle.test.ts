@@ -8,7 +8,7 @@ import {
   mayOverrideStatus,
 } from "../../shared/event-lifecycle";
 
-// FLOW-56 AC3: every pair of statuses, written out rather than derived.
+// Every pair of statuses, written out rather than derived.
 const automatic: Record<EventStatus, EventStatus[]> = {
   inquiry: ["pitching", "lost"],
   pitching: ["p_creation", "lost"],
@@ -16,7 +16,7 @@ const automatic: Record<EventStatus, EventStatus[]> = {
   p_sent: ["negotiation", "lost"],
   negotiation: ["closing", "lost"],
   closing: ["closed", "lost"],
-  // FLOW-692: no Preparation; closeout moves a Closed event to Finished.
+  // No Preparation; closeout moves a Closed event to Finished.
   closed: ["finished", "lost"],
   finished: [],
   lost: [],
@@ -44,7 +44,7 @@ describe("manual overrides", () => {
     role,
     employmentType: "full_time",
   });
-  // Any status to any status (A1); who may do it (A2).
+  // Any status to any status; who may do it.
   const expected: Record<Role, { own: boolean; other: boolean }> = {
     admin: { own: true, other: true },
     salesperson: { own: true, other: false },

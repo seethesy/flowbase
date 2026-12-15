@@ -3,7 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { queryClient } from "../src/app/queryClient";
 afterEach(cleanup);
-// Each test starts with an empty data cache (FLOW-189).
+// Each test starts with an empty data cache.
 afterEach(() => queryClient.clear());
 class ResizeObserverMock {
   observe() {}

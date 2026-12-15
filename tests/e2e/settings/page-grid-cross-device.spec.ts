@@ -27,10 +27,10 @@ import {
 } from "./page-grid-helpers";
 import { cancelEditing, editorBar, inspector, inspectorTab, openPanel, resetPage, setCardHeading } from "../live-edit";
 
-// FLOW-322 on the version 5 grid (FLOW-454): end-to-end proof, on the real
+// On the version 5 grid: end-to-end proof, on the real
 // Worker and database, that a grid authored in the editor keeps its
 // proportions at two viewports (each row its own column shares of the width
-// and its height in px, FLOW-528), survives a reload, looks
+// and its height in px), survives a reload, looks
 // the same in edit and view, and that layouts saved before carry over.
 // Synthetic fixtures only (ADR-27).
 
@@ -60,7 +60,7 @@ async function author(page: Page) {
   // Pick List's cell and the empty one beside it, then Merge.
   await pressFrame(editBlock(page, KEY, "gallery"));
   await emptyCell(page, 1, 1).click({ modifiers: ["Shift"] });
-  // Selecting List showed the dock's Inspector tab; the Grid panel's comes back (FLOW-486).
+  // Selecting List showed the dock's Inspector tab; the Grid panel's comes back.
   await openGridPanel(page);
   await panel.getByRole("button", { name: "Merge", exact: true }).click();
   await expect(editorBar(page).getByRole("status")).toHaveText("Merge row 2, columns 1–2; Photo gallery fills it.");
@@ -69,7 +69,7 @@ async function author(page: Page) {
   await save(page);
 }
 
-test("an authored grid keeps its shares, merged area, empty cell and empty row at two viewports, in view and edit alike (AC1, AC2)", async ({ page }) => {
+test("an authored grid keeps its shares, merged area, empty cell and empty row at two viewports, in view and edit alike", async ({ page }) => {
   await page.setViewportSize(viewports[0]);
   await author(page);
   for (const viewport of viewports) {
@@ -96,18 +96,18 @@ test("an authored grid keeps its shares, merged area, empty cell and empty row a
   }
 });
 
-test("Inventory › Photos: a card added in a new row below Photo gallery starts at its boundary at both viewports after save and reload (AC3)", async ({ page }) => {
+test("Inventory › Photos: a card added in a new row below Photo gallery starts at its boundary at both viewports after save and reload", async ({ page }) => {
   await page.setViewportSize(viewports[0]);
   await page.goto(PATH);
   await edit(page);
   const panel = await openGridPanel(page);
   await panel.getByRole("button", { name: "+ Add row" }).click();
-  // FLOW-465: the Add panel's Table tile (FLOW-580), then a cell.
+  // The Add panel's Table tile, then a cell.
   await (await openPanel(page, "Add")).getByRole("button", { name: "Table", exact: true }).click();
   const cell = editGrid(page, KEY).getByRole("button", { name: "Place here: Empty cell, row 3, column 1" });
   const previewed = await boxOf(cell);
   await cell.click();
-  // FLOW-459: the card is placed at once and its Content tab opens.
+  // The card is placed at once and its Content tab opens.
   const builder = inspector(page).getByRole("group", { name: "Card content" });
   await setCardHeading(builder, "Below the list");
   await builder.getByRole("checkbox", { name: /^Show / }).first().check();
@@ -121,7 +121,7 @@ test("Inventory › Photos: a card added in a new row below Photo gallery starts
     await expect(card).toBeVisible();
     const m = await measure(grid);
     const label = `${viewport.width}×${viewport.height}`;
-    // The card's margin box (a new card starts at Fit spacing, FLOW-534) fills the cell.
+    // The card's margin box (a new card starts at Fit spacing) fills the cell.
     expectSameBox(await marginBoxOf(card), cellBox(m, { x: 0, y: 2, w: 1 }), `${label} card`);
     const list = await boxOf(viewBlock(page, KEY, "gallery"));
     expect(Math.abs((await marginBoxOf(card)).y - (list.y + list.height + GAP)), label).toBeLessThanOrEqual(1);
@@ -129,7 +129,7 @@ test("Inventory › Photos: a card added in a new row below Photo gallery starts
   }
 });
 
-test("layouts saved before the page grid convert, keep hidden and deleted items, save as version 7 and reset (AC4, FLOW-390, FLOW-454)", async ({ page }) => {
+test("layouts saved before the page grid convert, keep hidden and deleted items, save as version 7 and reset", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   const deleted = { at: "2026-11-24T10:00:00.000Z", by: seedUsers[0].id, name: "Working Staff" };
   await browserDb((db) =>
@@ -186,7 +186,7 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
     browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout);
   await page.setViewportSize(viewports[0]);
 
-  // Inventory › Photos: rows 11.11% and 88.89% of the screen height, read as 100 and 800 px (FLOW-528).
+  // Inventory › Photos: rows 11.11% and 88.89% of the screen height, read as 100 and 800 px.
   await page.goto(PATH);
   let m = await measure(viewGrid(page, KEY));
   expectRowsAtLeast(m.rows, [11.11, 88.89], await screenHeight(page));
@@ -207,7 +207,7 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   expect(m.cols).toHaveLength(2);
   expectSameBox(await boxOf(viewBlock(page, "dashboard.home", "upcoming-events")), cellBox(m, { x: 0, y: 1, w: 1 }), "upcoming events");
   await edit(page);
-  // FLOW-466: the Deleted panel's Hidden and Deleted lists.
+  // The Deleted panel's Hidden and Deleted lists.
   const trash = await openPanel(page, "Deleted");
   await expect(trash.getByRole("heading", { name: "Hidden (1)", exact: true })).toBeVisible();
   await trash.getByRole("list", { name: "Deleted on this page" }).getByRole("button", { name: /^Restore / }).click();
@@ -224,14 +224,14 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   await expect(dash).toHaveCount(0);
   expect(await stored("dashboard.home")).toBeUndefined();
 
-  // A client: one page of cards (FLOW-372); every block keeps its place.
+  // A client: one page of cards; every block keeps its place.
   await page.goto(`/#/clients/${juniper().id}`);
   const client = viewGrid(page, "clients.detail");
   await expect(viewBlock(page, "clients.detail", "client-facts")).toBeVisible();
   m = await measure(client);
   // The saved three rows. At a glance and Communications, which the old
   // layout didn't have, join its row of columns at the foot of the right
-  // column, under Events (FLOW-849).
+  // column, under Events.
   expect(m.rows).toHaveLength(3);
   expect(m.rowCols[0]).toHaveLength(2);
   const [facts, events, glance] = await Promise.all(["client-facts", "events", "at-a-glance"].map((id) => boxOf(viewBlock(page, "clients.detail", id))));

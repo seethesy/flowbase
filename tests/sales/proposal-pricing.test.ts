@@ -13,11 +13,11 @@ import {
 import { legacyProposalRedirect, proposalPath, proposalUploadRefusal } from "../../shared/proposals";
 import { draftTotals, lineDraftsOf, percentRowsOf, pricedLinesOf } from "../../src/features/sales/proposal-edit-fields";
 
-// FLOW-420: priced line items with automatic totals; Q2 B percentage rows.
-describe("proposal pricing (FLOW-420)", () => {
+// Priced line items with automatic totals; percentage rows.
+describe("proposal pricing", () => {
   const line = (id: string, quantity: number | null, unitPriceCents: number | null) => ({ id, quantity, unitPriceCents });
 
-  it("AC2: 3 × $25.00 and 1 × $100.00 total $175.00", () => {
+  it("3 × $25.00 and 1 × $100.00 total $175.00", () => {
     const totals = pricingTotals([line("a", 3, 2500), line("b", 1, 10000)]);
     expect(totals.lineTotals.get("a")).toBe(7500);
     expect(totals.lineTotals.get("b")).toBe(10000);
@@ -36,7 +36,7 @@ describe("proposal pricing (FLOW-420)", () => {
     expect(totals.subtotalCents).toBe(1750);
   });
 
-  it("Q2 B: percentage rows are worked out on the subtotal and added to the total", () => {
+  it("percentage rows are worked out on the subtotal and added to the total", () => {
     const totals = pricingTotals([line("a", 1, 17500)], [{ id: "tax", percent: 8.875 }, { id: "fee", percent: 20 }]);
     expect(totals.percentTotals.get("tax")).toBe(1553);
     expect(totals.percentTotals.get("fee")).toBe(3500);
@@ -81,8 +81,8 @@ describe("proposal pricing (FLOW-420)", () => {
   });
 });
 
-// FLOW-419: every proposal opens its own page; old drawer links land there.
-describe("proposal page links (FLOW-419)", () => {
+// Every proposal opens its own page; old drawer links land there.
+describe("proposal page links", () => {
   it("maps ?proposal= to the proposal's page", () => {
     expect(proposalPath("p1")).toBe("/proposals/p1");
     expect(legacyProposalRedirect("?proposal=abc&tab=files")).toBe("/proposals/abc");

@@ -56,7 +56,7 @@ it("commits exact percentage sizes on Enter or blur, ignoring invalid and unchan
   expect(apply).not.toHaveBeenCalled();
 });
 
-it("commits a row height in whole px (FLOW-528)", () => {
+it("commits a row height in whole px", () => {
   const apply = vi.fn();
   render(<SizePick percent px label="Row height" value={360} suffix="px" onApply={apply} />);
   const input = screen.getByRole("textbox", { name: "Row height" });
@@ -66,7 +66,7 @@ it("commits a row height in whole px (FLOW-528)", () => {
   expect(apply).toHaveBeenLastCalledWith(480);
 });
 
-it("starts custom spacing at the current look and restores quick actions without custom overrides (FLOW-534)", async () => {
+it("starts custom spacing at the current look and restores quick actions without custom overrides", async () => {
   function Harness() {
     const [style, setStyle] = useState<BlockStyle>({ padding: "roomy" });
     return <SpacingField style={style} set={(patch) => setStyle({ ...style, ...patch })} />;

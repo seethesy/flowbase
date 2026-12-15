@@ -1,7 +1,7 @@
 import { pdfLayoutBlocks, type PdfPageLayout, type PdfRule, type PdfTextRun } from "../../../shared/pdf-layout";
 import type { ProposalBlock } from "./proposal-docx";
 
-// FLOW-508: read a PDF in the browser into the blocks a .docx gives
+// Read a PDF in the browser into the blocks a .docx gives
 // (parseProposalDocx): paragraphs, headings and table rows, in reading order.
 // Shared by the proposal review screen and the BEO import (readBeoFile). Text
 // PDFs only: a scan has no text layer and gives no blocks.
@@ -79,7 +79,7 @@ export async function parseProposalPdf(file: Blob, pdfjs?: Pdfjs): Promise<Propo
 }
 
 // The blocks, and whether the PDF carries a DocuSign envelope id (a signed
-// file, FLOW-511: an imported proposal for a new lead then starts at Closed).
+// file, an imported proposal for a new lead then starts at Closed).
 export async function readProposalPdf(file: Blob, pdfjs?: Pdfjs): Promise<{ blocks: ProposalBlock[]; envelope: boolean }> {
   const pages = await pdfPageLayouts(new Uint8Array(await file.arrayBuffer()), pdfjs);
   return {

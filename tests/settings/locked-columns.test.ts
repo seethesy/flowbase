@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { withLocked } from "../../src/app/live-edit/table-layout";
 
-// Hotfix 2026-12-07: a task table's Done check, title and Pick up / Delete
+// A task table's Done check, title and Pick up / Delete
 // buttons always show, whatever column set was saved.
 const code = ["done", "title", "eventTitle", "dueAt", "status", "managers", "actions"].map((key) => ({ key, header: key }));
 const keys = (columns: { key: string }[]) => columns.map((column) => column.key);

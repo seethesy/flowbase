@@ -1,8 +1,8 @@
-// Google Calendar sync secrets (FLOW-268 AC4). Refresh tokens are stored
+// Google Calendar sync secrets. Refresh tokens are stored
 // encrypted with AES-GCM under GOOGLE_TOKEN_KEY, a Worker secret holding 32
 // random bytes in base64; they are never returned to the browser. The same key
 // signs the OAuth state, so the callback knows which user started the connect
-// and in which browser (FLOW-642).
+// and in which browser.
 
 const encoder = new TextEncoder();
 const encode = (text: string): Uint8Array<ArrayBuffer> => new Uint8Array(encoder.encode(text));
@@ -47,7 +47,7 @@ export async function decryptToken(secret: string, stored: string): Promise<stri
 
 export const STATE_TTL_MS = 10 * 60_000;
 
-// A random secret for the browser that starts a connect (FLOW-642). The Worker
+// A random secret for the browser that starts a connect. The Worker
 // sets it as an HttpOnly cookie and puts only its hash in the state, so a
 // consent link finished in another browser, or by another person, is refused.
 export const newBrowserBinding = () => toBase64Url(crypto.getRandomValues(new Uint8Array(32)));

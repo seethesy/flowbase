@@ -26,7 +26,7 @@ import type { SQL } from "drizzle-orm";
 import { codeDefault, readingOrder, withBuiltins } from "../../src/app/live-edit/layout-state";
 import { defaultBoxGrid, newRow } from "../../shared/page-grid";
 
-// Page layouts (FLOW-253 to 256): the field registry and its read rules, the
+// Page layouts: the field registry and its read rules, the
 // LayoutDoc schema and server checks, contrast, and card queries.
 
 const userId = "53000000-0000-4000-8000-000000000001";
@@ -50,7 +50,7 @@ const card = (overrides: Record<string, unknown> = {}) => ({
 });
 const doc = (input: Record<string, unknown>): LayoutDoc => layoutDocSchema.parse({ version: 1, ...input });
 
-describe("field registry (FLOW-253 AC1)", () => {
+describe("field registry", () => {
   it("covers every registered source, each with a required name field", () => {
     expect([...sourceKeys].sort()).toEqual(
       ["clients", "documents", "events", "inventory", "leads", "proposals", "recipes", "settings-categories", "settings-deleted", "settings-fields", "settings-history", "settings-imports", "settings-locations", "sops", "staff", "tasks", "vendors", "venues", "working-staff"],
@@ -110,7 +110,7 @@ describe("field registry (FLOW-253 AC1)", () => {
   });
 });
 
-describe("layout document (FLOW-253)", () => {
+describe("layout document", () => {
   it("accepts Settings form boxes only on their registered cards", () => {
     const fieldBoxes = { company: defaultBoxGrid(["logo"]) };
     expect(layoutProblems("settings.company", { ...emptyLayout(), fieldBoxes }).length).toBe(0);
@@ -119,7 +119,7 @@ describe("layout document (FLOW-253)", () => {
     expect(layoutProblems("settings.company", { ...emptyLayout(), fieldBoxes: unknown }).map((problem) => problem.path)).toContain("fieldBoxes.company.boxes.0.field");
   });
   it("accepts the empty layout and fills defaults", () => {
-    // A saved version 1 document reads as a page grid (FLOW-319).
+    // A saved version 1 document reads as a page grid.
     expect(layoutDocSchema.parse({ version: 1 })).toEqual(emptyLayout());
     expect(layoutDocSchema.parse({ version: 2, grid: { cols: [10000], rows: [10000] } })).toEqual(emptyLayout());
     expect(layoutDocSchema.parse({ version: 3, grid: { cols: [10000], rows: [10000] } })).toEqual(emptyLayout());
@@ -155,7 +155,7 @@ describe("layout document (FLOW-253)", () => {
     expect(layoutProblems("leads.detail", low)[0].message).toMatch(/too close/);
   });
 
-  it("rejects unknown sources, relations, fields, operators and sorts (FLOW-256 AC6)", () => {
+  it("rejects unknown sources, relations, fields, operators and sorts", () => {
     const problems = (overrides: Record<string, unknown>, page = "events.detail") =>
       layoutProblems(page, doc({ blocks: [card(overrides)] })).map((problem) => problem.message);
     expect(problems({})).toEqual([]);
@@ -168,7 +168,7 @@ describe("layout document (FLOW-253)", () => {
     expect(problems({ source: { type: "record" } }, "dashboard.home")[0]).toMatch(/no record/);
   });
 
-  it("keeps locked and required columns, and knows each table (FLOW-254)", () => {
+  it("keeps locked and required columns, and knows each table", () => {
     const tables = (columns: { key: string }[]) =>
       layoutProblems("leads.inbox", doc({ tables: { "leads.inbox.table": { columns } } })).map((problem) => problem.message);
     expect(tables([{ key: "name" }, { key: "guestCount" }, { key: "notes" }, { key: "latestBeo" }])).toEqual([]);
@@ -178,29 +178,29 @@ describe("layout document (FLOW-253)", () => {
     expect(layoutProblems("x.y", doc({ tables: { "nope.table": { columns: [] } } }))[0].message).toMatch(/Unknown table/);
   });
 
-  it("lets required field boxes go and checks box fields (FLOW-255, FLOW-431)", () => {
+  it("lets required field boxes go and checks box fields", () => {
     const boxes = (list: unknown[], page = "events.detail") =>
       layoutProblems(page, doc({ fieldBoxes: { "event-facts": { boxes: list } } })).map((problem) => problem.message);
     const name = { id: "field-1", kind: "field", field: "title", x: 0, y: 0, w: 6, h: 2 };
     expect(boxes([name, { id: "note-1", kind: "note", text: "Call first", x: 0, y: 2, w: 12, h: 2 }])).toEqual([]);
-    // FLOW-431: the Event (title) box can be hidden or deleted like any other.
+    // The Event (title) box can be hidden or deleted like any other.
     expect(boxes([{ ...name, field: "guestCount" }])).toEqual([]);
     expect(boxes([name, { ...name, id: "field-2", field: "nope" }])[0]).toMatch(/Unknown field/);
-    // FLOW-386: the lead page and its field card are retired.
+    // The lead page and its field card are retired.
     expect(boxes([name], "leads.detail")[0]).toMatch(/Unknown field card/);
   });
 });
 
-describe("block placement (FLOW-253)", () => {
+describe("block placement", () => {
   const builtins = [
     { id: "a", name: "A", w: 12, h: 4 },
     { id: "b", name: "B", w: 6, h: 3 },
   ];
 
-  it("stacks built-ins in code order by default: one column, a row each, heights from their code heights (FLOW-319 20, FLOW-357)", () => {
+  it("stacks built-ins in code order by default: one column, a row each, heights from their code heights", () => {
     expect(codeDefault(builtins)).toMatchObject({
       version: 8,
-      // 22.5 px per unit (FLOW-528): h 4 is 90 px, h 3 is 68 px.
+      // 22.5 px per unit: h 4 is 90 px, h 3 is 68 px.
       grid: { rows: [newRow([10000], 90), newRow([10000], 68)] },
       blocks: [
         { kind: "builtin", id: "a", x: 0, y: 0, w: 1, h: 1 },
@@ -209,14 +209,14 @@ describe("block placement (FLOW-253)", () => {
     });
   });
 
-  it("adds a built-in new in code as a full-width row at the bottom of a one-column layout (FLOW-319 21, FLOW-849 AC3)", () => {
+  it("adds a built-in new in code as a full-width row at the bottom of a one-column layout", () => {
     const saved = { ...emptyLayout(), grid: { rows: [newRow([10000], 450), newRow([10000], 450)] }, blocks: [
       { kind: "builtin" as const, id: "old", x: 0, y: 0, w: 1, h: 1 },
       { kind: "builtin" as const, id: "b", x: 0, y: 1, w: 1, h: 1 },
     ] };
     const merged = withBuiltins(saved, builtins);
     // A new row of A's code height (h 4: 90 px) at the bottom, even though A
-    // comes before B in code; the others keep their place and height (FLOW-357).
+    // comes before B in code; the others keep their place and height.
     expect(merged.grid.rows.map((row) => row.height)).toEqual([450, 450, 90]);
     expect(merged.blocks).toEqual([
       { kind: "builtin", id: "old", x: 0, y: 0, w: 1, h: 1 },
@@ -240,7 +240,7 @@ describe("block placement (FLOW-253)", () => {
     expect(merged.blocks[1]).toMatchObject({ x: 0, y: 1, w: 1, h: 1 });
   });
 
-  it("orders boxes row by row, left to right, a stack's rows where the stack sits (FLOW-454)", () => {
+  it("orders boxes row by row, left to right, a stack's rows where the stack sits", () => {
     const items = [
       { id: "r", x: 1, y: 0, w: 1 }, { id: "l", x: 0, y: 0, w: 1 }, { id: "d", x: 0, y: 2, w: 1 },
       { id: "s1", x: 0, y: 0, w: 1, at: 0, sub: 1 }, { id: "s0", x: 0, y: 0, w: 1, at: 0, sub: 0 },
@@ -249,7 +249,7 @@ describe("block placement (FLOW-253)", () => {
   });
 });
 
-describe("card queries (FLOW-256)", () => {
+describe("card queries", () => {
   const rows = [
     { id: "1", title: "Gala", status: "closed", guestCount: 120, date: "2026-11-25", assignedSalespersonId: userId },
     { id: "2", title: "Brunch", status: "inquiry", guestCount: null, date: "2026-12-30", assignedSalespersonId: other },
@@ -302,7 +302,7 @@ describe("card queries (FLOW-256)", () => {
   });
 });
 
-// FLOW-308: which parts of a card run in the list's own SQL query.
+// Which parts of a card run in the list's own SQL query.
 describe("card queries in SQL", () => {
   const dialect = new PgDialect();
   const card = (source: "leads" | "events" | "recipes", params: Record<string, string>, actor = admin) =>
@@ -316,7 +316,7 @@ describe("card queries in SQL", () => {
       take: "10",
     });
     expect(query.limit).toBe(10);
-    // FLOW-375: the leads source reads the Events table.
+    // The leads source reads the Events table.
     expect(text(query.where)).toContain('"events"."status"');
     expect(text(query.where)).toContain('"events"."guest_count"');
     expect(query.orderBy).toHaveLength(1);

@@ -26,7 +26,7 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
       .where(and(eq(taskAssignees.userId, actor.userId), isNull(taskAssignees.archivedAt),
         isNull(tasks.archivedAt), keepTask)).orderBy(asc(tasks.dueAt)),
     // Every role: FT+ see all tasks, the rest their own plus the open unassigned
-    // ones (visibleTasks, FLOW-272).
+    // ones (visibleTasks).
     db.select({ id: tasks.id }).from(tasks)
       .where(and(isNull(tasks.archivedAt), keepTask, visibleTasks(actor))).orderBy(asc(tasks.dueAt)),
   ]);
@@ -41,10 +41,10 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
     assigneeRoles: [...new Set(task.assignees.flatMap((person) => roleById.get(person.id) ?? []))],
   })) ?? null;
 
-  // FLOW-375: a lead is an Events record; its event name opens the record's page
-  // (FLOW-364), and its date is the record's date unless none was given yet.
-  // FLOW-777: the Client cell is the client, else the contact, else empty, and
-  // each row carries its warnings for the table's triangle. FLOW-775: internal
+  // A lead is an Events record; its event name opens the record's page,
+  // and its date is the record's date unless none was given yet.
+  // The Client cell is the client, else the contact, else empty, and
+  // each row carries its warnings for the table's triangle. internal
   // events are never leads.
   const myLeadRows = leadScope(actor) === "none" ? null : (await db.select({
     ...leadColumns, clientName: clients.name,
@@ -82,7 +82,7 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
       lte(eventShifts.startsAt, now), gte(eventShifts.endsAt, now)))
     .orderBy(asc(eventShifts.startsAt))).map((row) => ({ ...row, since: row.since.toISOString() }));
 
-  // FLOW-724: the "Waiting for your approval" card counts the pending requests
+  // The "Waiting for your approval" card counts the pending requests
   // this person decides: their role's, or every one for Admin (the queue's rule).
   const approvalsWaiting = can(actor, "approvals.read") ? (await db.select({ n: count() }).from(approvalRequests)
     .where(and(eq(approvalRequests.status, "pending"),

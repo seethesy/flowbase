@@ -16,7 +16,7 @@ import { analyticsFilled } from "../../src/features/home/marketing-analytics";
 import { emptyLayout, type LayoutBlock, type SavedLayout } from "../../shared/layout";
 import { copySlug } from "../../shared/copy";
 
-// FLOW-246 (sidebar headings and tabs) and FLOW-247 (breadcrumb mapping).
+// Sidebar headings and tabs, and the breadcrumb mapping.
 const actor = (role: Actor["role"], employmentType: Actor["employmentType"] = "full_time"): Actor => ({
   userId: "38000000-0000-4000-8000-000000000001",
   role,
@@ -34,42 +34,42 @@ const trail = (path: string, who: Actor | null = admin, from?: string) =>
   breadcrumbTrail(path, who, from).map((crumb) => (crumb.to ? `${crumb.label}>${crumb.to}` : crumb.label));
 
 describe("navigation groups", () => {
-  it("lists the headings and moved tabs in order (FLOW-339/342)", () => {
+  it("lists the headings and moved tabs in order", () => {
     expect(navigationGroups.map((group) => group.name)).toEqual([
       "Dashboard", "Leads", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents",
     ]);
     expect(headings(admin)).toHaveLength(10);
-    // FLOW-365: no Approvals tab.
+    // No Approvals tab.
     expect(tabs(admin, "Dashboard")).toEqual(["Overview", "Tasks"]);
-    // FLOW-328: Leads (early stages) and Sales (late stages); FLOW-329: Pricing.
+    // Leads (early stages) and Sales (late stages); Pricing.
     expect(tabs(admin, "Leads")).toEqual(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
-    // FLOW-340: Overview, Past Events, Network, Analytics, Pricing, then Time Tracking.
+    // Overview, Past Events, Network, Analytics, Pricing, then Time Tracking.
     expect(tabs(admin, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
-    // FLOW-521: BEOs on Events and on Documents too.
+    // BEOs on Events and on Documents too.
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
     expect(tabs(admin, "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
     expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Photos"]);
-    // FLOW-779: Influencers, Content (was Photos), Partners, Events (was Movies
-    // and Other Events) and Orders; Analytics is the same page as on Sales (A1),
-    // listed only once it holds something (FLOW-851, below).
+    // Influencers, Content (was Photos), Partners, Events (was Movies
+    // and Other Events) and Orders; Analytics is the same page as on Sales,
+    // listed only once it holds something (below).
     expect(tabs(admin, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
-    // FLOW-330: Templates after Documents.
+    // Templates after Documents.
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
   });
 
-  it("hides tabs a role can't open, and headings left with none (AC4)", () => {
+  it("hides tabs a role can't open, and headings left with none", () => {
     expect(tabs(salesperson, "Leads")).toEqual(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
     expect(tabs(salesperson, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
     expect(tabs(salesperson, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     // Staff can open BEO for events they can see; payment amounts stay restricted.
     expect(tabs(staff, "Leads")).toEqual(["BEOs"]);
-    // Network for the venues they may read (FLOW-340).
+    // Network for the venues they may read.
     expect(tabs(staff, "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
     expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-    // Payroll is Admin and Technical only (FLOW-270 AC2).
+    // Payroll is Admin and Technical only.
     expect(tabs(staff, "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Notes"]);
     expect(tabs(salesperson, "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Notes"]);
     expect(tabs(actor("technical"), "Staffing")).toEqual(["Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
@@ -78,7 +78,7 @@ describe("navigation groups", () => {
     expect(visibleGroups(null).map((group) => group.name)).toEqual(["Dashboard", "Documents"]);
   });
 
-  it("lists Marketing › Analytics once an Admin has added a card or text to it (FLOW-851)", () => {
+  it("lists Marketing › Analytics once an Admin has added a card or text to it", () => {
     const saved = (blocks: LayoutBlock[]): SavedLayout =>
       ({ pageKey: "marketing.analytics", layout: { ...emptyLayout(), blocks }, updatedAt: "2026-12-01T00:00:00.000Z", updatedBy: null });
     const text: LayoutBlock = { kind: "text", id: "t1", x: 0, y: 0, w: 1, h: 1, variant: "text", text: "Synthetic" };
@@ -107,11 +107,11 @@ describe("navigation groups", () => {
     };
     expect(at("/")).toBe("Dashboard › Overview");
     expect(at("/tasks/all")).toBe("Dashboard › Tasks");
-    // FLOW-328: the leads table is Leads › Overview; Proposals moved to Leads.
+    // The leads table is Leads › Overview; Proposals moved to Leads.
     expect(at("/leads")).toBe("Leads › Overview");
     expect(at("/leads/abc")).toBe("Leads › Overview");
     expect(at("/leads/dashboard")).toBe("Leads › Overview");
-    // FLOW-340: record pages sit under Sales › Network.
+    // Record pages sit under Sales › Network.
     expect(at("/clients/cli-1")).toBe("Sales › Network");
     expect(at("/venues/v-1")).toBe("Sales › Network");
     expect(at("/sales/past-events")).toBe("Sales › Past Events");
@@ -119,22 +119,22 @@ describe("navigation groups", () => {
     expect(at("/sales/analytics")).toBe("Sales › Analytics");
     for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website"])
       expect(at(`/marketing/${area}`)).toMatch(/^Marketing › /);
-    // FLOW-779: Movies and Other Events are one Events tab; Photos is Content.
+    // Movies and Other Events are one Events tab; Photos is Content.
     expect(at("/marketing/events")).toBe("Marketing › Events");
     expect(at("/marketing")).toBe("Marketing › Content");
     expect(at("/proposals")).toBe("Leads › Proposals");
     expect(at("/sales/pricing")).toBe("Sales › Pricing");
     expect(at("/documents/templates")).toBe("Documents › Templates");
     expect(at("/events/e-1/beo/b-1")).toBe("Events › Overview");
-    // FLOW-294: the calendar is Events › Overview; FLOW-293: Kitchen › Overview.
+    // The calendar is Events › Overview; Kitchen › Overview.
     expect(at("/events/overview")).toBe("Events › Overview");
     expect(at("/kitchen/overview")).toBe("Kitchen › Overview");
     expect(at("/beos")).toBe("Leads › BEOs");
-    // FLOW-521: the BEOs tab on Events and on Documents.
+    // The BEOs tab on Events and on Documents.
     expect(at("/events/beos")).toBe("Events › BEOs");
     expect(at("/documents/beos")).toBe("Documents › BEOs");
     expect(at("/inventory/counts/c-1")).toBe("Inventory › Inventory");
-    // FLOW-291/292: Bar Inventory is its own tab; order lists sit under Order;
+    // Bar Inventory is its own tab; order lists sit under Order;
     // Ingredients are only under Kitchen.
     expect(at("/inventory/bar")).toBe("Inventory › Bar Inventory");
     expect(at("/inventory/order")).toBe("Inventory › Order");
@@ -147,7 +147,7 @@ describe("navigation groups", () => {
     expect(at("/leads/contracts")).toBe("Leads › Contracts");
     expect(at("/leads/payment")).toBe("Leads › Payment");
     expect(at("/sales/time-tracking")).toBe("Sales › Time Tracking");
-    // FLOW-295: each heading's Overview, with the old tabs at their URLs.
+    // Each heading's Overview, with the old tabs at their URLs.
     expect(at("/sales/overview")).toBe("Sales › Overview");
     expect(at("/sales/pipeline")).toBe("Sales › Pipeline");
     expect(at("/marketing/overview")).toBe("Marketing › Overview");
@@ -157,7 +157,7 @@ describe("navigation groups", () => {
     expect(at("/settings")).toBeNull();
   });
 
-  // FLOW-616 AC3: the record pages under an `also` prefix keep their tab, but
+  // The record pages under an `also` prefix keep their tab, but
   // the removed list address itself (/clients, /venues, /events,
   // /inventory/orders) belongs to no tab.
   it("highlights Network and Overview for record pages, not for the removed list addresses", () => {
@@ -182,7 +182,7 @@ describe("navigation groups", () => {
 describe("breadcrumb trail", () => {
   it("builds Workspace / Heading / Tab with every segment but the last linked", () => {
     expect(trail("/tasks")).toEqual(["Workspace>/", "Dashboard>/", "Tasks"]);
-    // FLOW-724: the approval queue is a tab of Inventory › Order.
+    // The approval queue is a tab of Inventory › Order.
     expect(trail("/inventory/order/approvals")).toEqual(["Workspace>/", "Inventory>/inventory", "Order>/inventory/order", "Approvals"]);
     expect(trail("/")).toEqual(["Workspace>/", "Dashboard>/", "Overview"]);
     expect(trail("/leads")).toEqual(["Workspace>/", "Leads>/leads", "Overview"]);
@@ -224,31 +224,31 @@ describe("breadcrumb trail", () => {
   });
 
   it("names sub-pages without loading a record", () => {
-    // The Counts list is gone (FLOW-291); count mode sits under Inventory.
+    // The Counts list is gone; count mode sits under Inventory.
     expect(trail("/inventory/counts/c-1")).toEqual(["Workspace>/", "Inventory>/inventory", "Stock count"]);
     expect(trail("/sops/new").at(-1)).toBe("New SOP");
     expect(trail("/settings/operations")).toEqual(["Workspace>/", "Settings>/settings", "Operations"]);
-    // An importer, opened from Settings › Imports (FLOW-290, FLOW-472), links back there (FLOW-741).
+    // An importer, opened from Settings › Imports, links back there.
     expect(trail("/settings/imports/kitchen_inventory")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import"]);
-    // FLOW-614: one import's page.
+    // One import's page.
     expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import record"]);
-    // FLOW-741: the bulk file imports name themselves under Settings › Imports.
+    // The bulk file imports name themselves under Settings › Imports.
     expect(trail("/settings/imports/files/proposals")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import proposals"]);
     expect(trail("/settings/imports/files/beos")).toEqual(["Workspace>/", "Settings>/settings", "Imports>/settings?view=imports", "Import BEOs"]);
     expect(breadcrumbTrail("/inventory/bar", admin).some((crumb) => crumb.record)).toBe(false);
   });
 
   it("links a heading to the first tab the user can open", () => {
-    // The heading's Overview first (FLOW-295), for anyone who sees another tab.
+    // The heading's Overview first, for anyone who sees another tab.
     expect(trail("/sales/network", staff)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network"]);
     // Signed out (e.g. tests rendering the header alone), every tab counts.
     expect(trail("/sales/network", null)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network"]);
-    // A record page names Network as its tab (FLOW-340).
+    // A record page names Network as its tab.
     expect(trail("/venues/v-1", staff)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network>/sales/network", "Venue"]);
   });
 });
 
-// FLOW-854: an event's kitchen menu page sits under Kitchen › Overview.
+// An event's kitchen menu page sits under Kitchen › Overview.
 describe("kitchen event menu breadcrumb", () => {
   const menu = "/kitchen/events/e0000000-0000-4000-8000-000000000854";
   afterEach(() => {
@@ -256,7 +256,7 @@ describe("kitchen event menu breadcrumb", () => {
     setPolicyMatrix(null);
   });
 
-  it("reads Workspace / Kitchen / the event, with Kitchen linking to its Overview (AC1, AC2, AC5)", () => {
+  it("reads Workspace / Kitchen / the event, with Kitchen linking to its Overview", () => {
     expect(trail(menu)).toEqual(["Workspace>/", "Kitchen>/kitchen/overview", "Event menu"]);
     expect(breadcrumbTrail(menu, admin).at(-1)).toEqual({
       copyId: "event-menu",
@@ -268,7 +268,7 @@ describe("kitchen event menu breadcrumb", () => {
     for (const who of [admin, salesperson, staff, null]) expect(trail(menu, who)).not.toContain("Page not found");
   });
 
-  it("shows Not available to someone who may not see events or Kitchen › Overview (AC3)", () => {
+  it("shows Not available to someone who may not see events or Kitchen › Overview", () => {
     const marketing = actor("marketing");
     setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, events: "none" } });
     expect(trail(menu, marketing)).toEqual(["Workspace>/", "Not available"]);
@@ -277,13 +277,13 @@ describe("kitchen event menu breadcrumb", () => {
     expect(trail(menu, staff)).toEqual(["Workspace>/", "Not available"]);
   });
 
-  it("keeps Page not found for a wrong address under Kitchen, and no page at /kitchen/events (AC4)", () => {
+  it("keeps Page not found for a wrong address under Kitchen, and no page at /kitchen/events", () => {
     expect(trail("/kitchen/nothing-here")).toEqual(["Workspace>/", "Page not found"]);
     expect(trail("/kitchen/events")).toEqual(["Workspace>/", "Page not found"]);
   });
 });
 
-// FLOW-855: the breadcrumb says where a page lives (Workspace / heading / tab /
+// The breadcrumb says where a page lives (Workspace / heading / tab /
 // record), the same however the page was reached.
 describe("breadcrumbs name where a page lives", () => {
   const id = "0d0c3a4e-1111-4222-8333-944455556666";
@@ -346,16 +346,16 @@ describe("breadcrumbs name where a page lives", () => {
       for (const group of navigationGroups) expect(breadcrumbTrail(path, admin, group.name), `${path} from ${group.name}`).toEqual(breadcrumbTrail(path, admin));
   });
 
-  it("names Settings' tab: Workspace / Settings / Templates (AC1)", () => {
+  it("names Settings' tab: Workspace / Settings / Templates", () => {
     expect(trail("/settings?view=templates")).toEqual(["Workspace>/", "Settings>/settings", "Templates"]);
     expect(trail("/settings?view=staff")).toEqual(["Workspace>/", "Settings>/settings", "Staff"]);
-    // An old Records link opens the tab now holding its card (FLOW-626).
+    // An old Records link opens the tab now holding its card.
     expect(trail("/settings?view=records&card=categories")).toEqual(["Workspace>/", "Settings>/settings", "Inventory"]);
     expect(trail("/settings")).toEqual(["Workspace>/", "Settings"]);
     expect(trail("/settings?view=nothing-here")).toEqual(["Workspace>/", "Settings"]);
   });
 
-  it("never repeats a word twice in a row (AC5)", () => {
+  it("never repeats a word twice in a row", () => {
     const pages = [
       ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
       ...recordPages.map(([path]) => path),
@@ -387,14 +387,14 @@ describe("breadcrumbs name where a page lives", () => {
   });
 });
 
-// FLOW-277: nav wording is keyed by a fixed id, not the slug of the display name.
+// Nav wording is keyed by a fixed id, not the slug of the display name.
 describe("nav wording keys", () => {
   it("keeps the keys the Admin's saved nav wording already uses", () => {
     // Every copyId was the slug of its name when keys moved to fixed ids, so
     // saved nav.* rows still match.
     for (const group of navigationGroups) {
       expect(group.copyId).toBe(copySlug(group.name));
-      // Bar became Bar Inventory (FLOW-291) and kept its key.
+      // Bar became Bar Inventory and kept its key.
       for (const tab of group.tabs) expect(tab.copyId).toBe(tab.copyId === "bar" ? tab.copyId : copySlug(tab.name));
     }
     expect(navKey("legacy")).toBe("nav.legacy");

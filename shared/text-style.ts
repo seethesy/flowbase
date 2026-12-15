@@ -1,6 +1,6 @@
 import type { BlockStyle, FontStyle } from "./layout";
 
-// FLOW-525: every kind of text has quick S/M/L sizes, in px per kind. M is the
+// Every kind of text has quick S/M/L sizes, in px per kind. M is the
 // kind's usual size; an exact px (the Advanced section) wins over S/M/L.
 export const textKinds = ["heading", "subheading", "body", "label"] as const;
 export type TextKind = (typeof textKinds)[number];
@@ -13,7 +13,7 @@ export const TEXT_SIZES: Record<TextKind, { small: number; normal: number; large
 export const textKindNames: Record<TextKind, string> = { heading: "Heading", subheading: "Subheading", body: "Body", label: "Label" };
 
 // The size a text renders at, in px, or undefined for the element's own size.
-// A heading's S/M/L saved before FLOW-525 (titleSize) still counts.
+// A heading's S/M/L saved in the older form (titleSize) still counts.
 export function textSizePx(kind: TextKind, style: BlockStyle | undefined): number | undefined {
   const font = style?.font;
   if (font?.px) return font.px;

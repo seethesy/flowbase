@@ -6,7 +6,7 @@ import { writeDocxBytes } from "../../src/features/documents/export/docx-writer"
 import { plainText, type DocImage } from "../../src/features/documents/export/doc-model";
 import { LOGO_PNG } from "../fixtures/proposals/synthetic-proposal-template";
 
-// FLOW-402 AC2: the BEO as Word has every section of the print view, in its
+// The BEO as Word has every section of the print view, in its
 // order, from the same data. Invented values only.
 const AREA = "a0000000-0000-4000-8000-000000000402";
 const photo: DocImage = { kind: "image", data: LOGO_PNG, type: "png", width: 2, height: 1, alt: "Patio plan" };
@@ -63,7 +63,7 @@ const view = {
   },
 } as unknown as BeoView;
 
-describe("FLOW-402 BEO as Word", () => {
+describe("BEO as Word", () => {
   const model = beoDocModel(view, {
     printedAt: "May 1, 2027 9:00 AM",
     company: { name: "Sample Catering Co.", website: "sample-catering.example", logo: null },
@@ -85,7 +85,7 @@ describe("FLOW-402 BEO as Word", () => {
     expect(all.indexOf("Mock lemonade")).toBeGreaterThan(drinksAt);
     expect(plainText(model.footer)).toBe("BEO status: Approved · Printed at May 1, 2027 9:00 AM");
     expect(plainText(model.header)).toContain("Sample Catering Co.");
-    // FLOW-683: the company header is page 1's only, as in the print view.
+    // The company header is page 1's only, as in the print view.
     expect(model.headerFirstPageOnly).toBe(true);
   });
 
@@ -107,9 +107,9 @@ describe("FLOW-402 BEO as Word", () => {
   });
 });
 
-// FLOW-491: the Drinks card in use replaces the drink courses; hidden on the
+// The Drinks card in use replaces the drink courses; hidden on the
 // event, the BEO leaves Drinks out.
-describe("FLOW-491 BEO Drinks section", () => {
+describe("BEO Drinks section", () => {
   const drinks = {
     shown: true,
     packages: [{ name: "Premium Open Bar", items: [
@@ -122,7 +122,7 @@ describe("FLOW-491 BEO Drinks section", () => {
     printedAt: "", company: { name: "Sample Catering Co." },
   });
 
-  it("lists each package with its items and quantities, naming a backup in use, then other drinks (AC5)", () => {
+  it("lists each package with its items and quantities, naming a backup in use, then other drinks", () => {
     const all = plainText(model(true).body);
     const at = all.indexOf("DRINKS");
     expect(all.indexOf("Premium Open Bar")).toBeGreaterThan(at);
@@ -132,7 +132,7 @@ describe("FLOW-491 BEO Drinks section", () => {
     expect(all).not.toContain("Mock lemonade");
   });
 
-  it("leaves Drinks out when it is hidden on the event (AC5)", () => {
+  it("leaves Drinks out when it is hidden on the event", () => {
     const hidden = model(false);
     const headings = hidden.body.filter((block) => block.kind === "paragraph" && block.heading === 2).map((block) => plainText([block]));
     expect(headings).not.toContain("DRINKS");

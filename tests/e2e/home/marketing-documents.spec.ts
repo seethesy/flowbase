@@ -9,12 +9,12 @@ import { seedUsers } from "../../../worker/db/seed";
 import { cancelEditing, startEditing } from "../live-edit";
 import { crowdingIn, expectNoCrowding } from "../no-crowding";
 
-// Batch marketing-documents (Dec 8 UI audit): FLOW-752 hides the Marketing
-// tabs that hold only notes, FLOW-753 counts proposals and BEOs on Documents,
+// Marketing and Documents: hides the Marketing
+// tabs that hold only notes, counts proposals and BEOs on Documents,
 // gives Documents › Overview default cards and links the two template places.
 const marketing = () => seedUsers.find((user) => user.role === "marketing")!;
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Marketing pages" });
-// FLOW-779: Movies and Other Events are the Events tab, which starts visible.
+// Movies and Other Events are the Events tab, which starts visible.
 const hiddenTabs = ["Socials", "SEO", "Website"];
 
 // The browser tests' reset empties role_nav_hidden, so each test runs the
@@ -29,28 +29,28 @@ async function applyMigration() {
   }
 }
 
-test("FLOW-752 AC1: a Marketing user sees only the Marketing tabs with content", async ({ page }) => {
+test("a Marketing user sees only the Marketing tabs with content", async ({ page }) => {
   await applyMigration();
   await mockBrowserAuth(page, { userId: marketing().id });
   await page.goto("/#/marketing/overview");
   for (const name of ["Influencers", "Content", "Partners", "Events", "Orders"])
     await expect(tabs(page).getByRole("link", { name, exact: true })).toBeVisible();
   for (const name of hiddenTabs) await expect(tabs(page).getByRole("link", { name, exact: true })).toHaveCount(0);
-  // A hidden page says so (FLOW-284); the Admin can show it again.
+  // A hidden page says so; the Admin can show it again.
   await page.goto("/#/marketing/socials");
   await expect(page.getByRole("heading", { name: "Not available for your role" })).toBeVisible();
 });
 
-test("FLOW-752: the Admin's Marketing tabs at 1280×800 with the editor open", async ({ page }) => {
+test("the Admin's Marketing tabs at 1280×800 with the editor open", async ({ page }) => {
   await applyMigration();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/overview");
   await expect(tabs(page).getByRole("link", { name: "Content" })).toBeVisible();
-  // The Admin's own list hides them from the normal view (FLOW-406).
+  // The Admin's own list hides them from the normal view.
   await expect(tabs(page).getByRole("link", { name: "SEO", exact: true })).toHaveCount(0);
   await expectNoCrowding(tabs(page));
-  // Live edit shows every tab, the hidden ones dimmed with a Hidden badge
-  // (FLOW-406), so the row is wider than the page and scrolls sideways
+  // Live edit shows every tab, the hidden ones dimmed with a Hidden badge,
+  // so the row is wider than the page and scrolls sideways
   // (.section-tabs overflow-x: auto): tabs past the edge are expected, but
   // none may overlap or touch.
   await startEditing(page);
@@ -71,7 +71,7 @@ async function seedProposalsAndBeo() {
   });
 }
 
-test("FLOW-753 AC1: with 6 proposals the Proposals chip shows 6, at 1280×800 with the editor open", async ({ page }) => {
+test("with 6 proposals the Proposals chip shows 6, at 1280×800 with the editor open", async ({ page }) => {
   await seedProposalsAndBeo();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/documents");
@@ -91,8 +91,8 @@ test("FLOW-753 AC1: with 6 proposals the Proposals chip shows 6, at 1280×800 wi
   await expect(page).toHaveURL(/#\/proposals$/);
 });
 
-test("FLOW-753: Documents › Overview shows recent documents beside the pinned note, at 1280×800 with the editor open", async ({ page }) => {
-  // Unlinked documents: each is its own record and document (FLOW-263).
+test("Documents › Overview shows recent documents beside the pinned note, at 1280×800 with the editor open", async ({ page }) => {
+  // Unlinked documents: each is its own record and document.
   await browserDb((db) => db.insert(s.attachments).values(Array.from({ length: 12 }, (_, n) => {
     const id = crypto.randomUUID();
     return { id, documentId: id, recordType: "document", recordId: id, fileName: `file-${n + 1}.pdf`, displayName: `File ${n + 1}`,
@@ -115,7 +115,7 @@ test("FLOW-753: Documents › Overview shows recent documents beside the pinned 
   await expect(page).toHaveURL(/#\/documents\/[0-9a-f-]+$/);
 });
 
-test("FLOW-753 AC2: Document templates and Settings › Templates link to each other, at 1280×800 with the editor open", async ({ page }) => {
+test("Document templates and Settings › Templates link to each other, at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/documents/templates");
   await startEditing(page);

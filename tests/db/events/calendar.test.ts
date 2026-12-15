@@ -14,9 +14,9 @@ import type { EventHub } from "../../../shared/event-hub";
 import type { EventRoster, ShiftInput } from "../../../shared/event-staff";
 import type { Task, TaskInput, TaskSummary } from "../../../shared/tasks";
 
-// Basic calendar (FLOW-63), its overview mode (FLOW-64), layers (FLOW-67,
-// FLOW-408), filters and default views (FLOW-66) and side panel (FLOW-409), and
-// the event hub's tasks and history sections (FLOW-166) against Postgres.
+// Basic calendar, its overview mode, layers,
+// filters and default views and side panel, and
+// the event hub's tasks and history sections against Postgres.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -120,7 +120,7 @@ async function seed() {
       },
       201,
     );
-  // AC1: created on 9/17 at 5–10 PM.
+  // Created on 9/17 at 5–10 PM.
   const gala = await event("Fall gala", { date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
   const brunch = await event("Board brunch", {
     date: "2026-09-20",
@@ -131,13 +131,13 @@ async function seed() {
   const october = await event("Harvest dinner", { date: "2026-10-20", startTime: "18:00" });
   const gone = await event("Cancelled tasting", { date: "2026-09-10", startTime: "12:00" });
   await admin.send("POST", `/api/events/${gone.id}/archive`, {});
-  // Stored directly: naming leads through the API is FLOW-140's.
+  // Stored directly: naming leads through the API is tested elsewhere.
   await db
     .update(schema.events)
     .set({ assistantLeadIds: [people.helper] })
     .where(eq(schema.events.id, gala.id));
-  // The calendar shows Negotiation and later (FLOW-265 AC1). Statuses are stored
-  // directly: walking each event through the lifecycle is FLOW-56's.
+  // The calendar shows Negotiation and later. Statuses are stored
+  // directly: walking each event through the lifecycle is tested elsewhere.
   await db
     .update(schema.events)
     .set({ status: "negotiation" })
@@ -147,8 +147,8 @@ async function seed() {
 const newTask = (input: TaskInput) => admin.send<Task>("POST", "/api/tasks", input, 201);
 const september = "/api/calendar?from=2026-09-01&to=2026-09-30";
 
-describe("calendar (FLOW-63)", () => {
-  it("shows an event made for 9/17 at 5–10 PM at those New York times (AC1)", async () => {
+describe("calendar", () => {
+  it("shows an event made for 9/17 at 5–10 PM at those New York times", async () => {
     const { gala, brunch, late } = await seed();
     const calendar = await admin.get<Calendar>(september);
     expect(calendar.events).toEqual([
@@ -164,7 +164,7 @@ describe("calendar (FLOW-63)", () => {
         salespersonName: "Sam",
         staffCount: 0,
         salespersonId: people.sam,
-        // FLOW-793: every salesperson, the lead one first.
+        // Every salesperson, the lead one first.
         salespeople: [{ id: people.sam, name: "Sam" }],
         leadId: null,
         proposal: null,
@@ -172,7 +172,7 @@ describe("calendar (FLOW-63)", () => {
         eventType: "",
         venueId: null,
         staffIds: [],
-        // FLOW-776: the calendar tags internal events.
+        // The calendar tags internal events.
         internal: false,
       },
       expect.objectContaining({ id: brunch.id, start: "2026-09-20T10:00", end: null }),
@@ -181,7 +181,7 @@ describe("calendar (FLOW-63)", () => {
     ]);
   });
 
-  it("shows only events at Negotiation or later, never Lost or earlier stages (FLOW-265 AC1)", async () => {
+  it("shows only events at Negotiation or later, never Lost or earlier stages", async () => {
     const { gala, brunch, late } = await seed();
     const shown = async () => (await admin.get<Calendar>(september)).events.map((event) => event.id);
     expect(await shown()).toEqual([gala.id, brunch.id, late.id]);
@@ -216,7 +216,7 @@ describe("calendar (FLOW-63)", () => {
     expect(before.events).toEqual([]);
   });
 
-  it("shows a salesperson only their own events (AC2)", async () => {
+  it("shows a salesperson only their own events", async () => {
     const { gala, brunch, late } = await seed();
     expect((await sam.get<Calendar>(september)).events.map((e) => e.id)).toEqual([
       gala.id,
@@ -290,7 +290,7 @@ describe("calendar (FLOW-63)", () => {
   });
 });
 
-// Staffing (FLOW-140): a shift through the API, its slots stored directly (adding
+// Staffing: a shift through the API, its slots stored directly (adding
 // them through the API checks the position list, which isn't this file's subject).
 const addShift = async (eventId: string, input: ShiftInput) => {
   const roster = await admin.send<EventRoster>(
@@ -315,8 +315,8 @@ const addSlots = (shiftId: string, assignees: (string | null)[], archived = fals
     })),
   );
 
-describe("calendar overview mode (FLOW-64)", () => {
-  it("gives every event its venue, guest count, salesperson and staff count (AC1)", async () => {
+describe("calendar overview mode", () => {
+  it("gives every event its venue, guest count, salesperson and staff count", async () => {
     const { gala, brunch } = await seed();
     await db
       .update(schema.events)
@@ -347,7 +347,7 @@ describe("calendar overview mode (FLOW-64)", () => {
       staffCount: 2,
       venueName: null,
     });
-    // The Staff filter (FLOW-66): who works it, and their names.
+    // The Staff filter: who works it, and their names.
     expect([...galaEvent.staffIds].sort()).toEqual([people.helper, people.casey].sort());
     expect((await admin.get<Calendar>(september)).staff).toEqual([
       { id: people.casey, name: "Casey" },
@@ -360,7 +360,7 @@ describe("calendar overview mode (FLOW-64)", () => {
     });
   });
 
-  it("shows part-time staff the same overview, with no contact or pricing fields (AC1)", async () => {
+  it("shows part-time staff the same overview, with no contact or pricing fields", async () => {
     const { gala } = await seed();
     const mine = await helper.get<Calendar>(september);
     const theirs = (await admin.get<Calendar>(september)).events.find((e) => e.id === gala.id);
@@ -391,7 +391,7 @@ describe("calendar overview mode (FLOW-64)", () => {
   });
 });
 
-describe("calendar layers (FLOW-67, FLOW-408)", () => {
+describe("calendar layers", () => {
 
   it("lists open production tasks the viewer may see", async () => {
     const { gala } = await seed();
@@ -437,7 +437,7 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
     ]);
   });
 
-  it("puts each kitchen menu on its event's day at the food-ready time (FLOW-408 AC2)", async () => {
+  it("puts each kitchen menu on its event's day at the food-ready time", async () => {
     const { gala, brunch, october } = await seed();
     const [galaMenu] = await db
       .insert(schema.kitchenMenus)
@@ -461,7 +461,7 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
     expect((await sue.get<Calendar>(september)).layers.kitchen.map((menu) => menu.id)).toEqual([brunchMenu.id]);
   });
 
-  it("shows a salesperson the tasks on their events, assigned to anyone (FLOW-408 AC3)", async () => {
+  it("shows a salesperson the tasks on their events, assigned to anyone", async () => {
     const { gala, brunch } = await seed();
     const onSams = await newTask({
       title: "Confirm the florist",
@@ -482,7 +482,7 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
     expect((await casey.get<Calendar>(september)).layers.tasks.map((task) => task.id)).toEqual([onSams.id, onSues.id]);
   });
 
-  it("puts a day-before setup shift on its own date (AC2) for everyone who may open the event", async () => {
+  it("puts a day-before setup shift on its own date for everyone who may open the event", async () => {
     const { gala } = await seed();
     const setup = await addShift(gala.id, {
       kind: "setup",
@@ -511,8 +511,8 @@ describe("calendar layers (FLOW-67, FLOW-408)", () => {
   });
 });
 
-describe("event hub tasks and history (FLOW-166)", () => {
-  it("lists the tasks and history sections for everyone who can open the event (AC1)", async () => {
+describe("event hub tasks and history", () => {
+  it("lists the tasks and history sections for everyone who can open the event", async () => {
     const { gala } = await seed();
     const hub = await admin.get<EventHub>(`/api/events/${gala.id}/hub`);
     expect(hub.sections).toEqual(
@@ -536,7 +536,7 @@ describe("event hub tasks and history (FLOW-166)", () => {
     ]);
   });
 
-  it("shows part-time staff only their own tasks on the event (AC2)", async () => {
+  it("shows part-time staff only their own tasks on the event", async () => {
     const { gala } = await seed();
     const prep = await newTask({
       title: "Polish the chafing dishes",
@@ -548,8 +548,8 @@ describe("event hub tasks and history (FLOW-166)", () => {
       assigneeIds: [people.casey],
       eventId: gala.id,
     });
-    // As the hub's tasks section asks (FLOW-59): part-time users ask for their
-    // own tasks; the team list gives them the same (no unassigned ones here, FLOW-272).
+    // As the hub's tasks section asks: part-time users ask for their
+    // own tasks; the team list gives them the same (no unassigned ones here).
     const tasksOf = async (who: ReturnType<typeof signedInAs>, mine = false) =>
       (
         await who.get<TaskSummary[]>(
@@ -561,7 +561,7 @@ describe("event hub tasks and history (FLOW-166)", () => {
     expect((await tasksOf(admin)).sort()).toEqual([prep.id, other.id].sort());
   });
 
-  it("shows the event's history to people who can open it, and no one else (AC2)", async () => {
+  it("shows the event's history to people who can open it, and no one else", async () => {
     const { gala, brunch } = await seed();
     await admin.send("PUT", `/api/events/${gala.id}`, {
       title: "Fall gala 2026",
@@ -580,11 +580,11 @@ describe("event hub tasks and history (FLOW-166)", () => {
   });
 });
 
-describe("calendar default views (FLOW-66)", () => {
+describe("calendar default views", () => {
   const views = (who: ReturnType<typeof signedInAs>) => who.get<CalendarViews>("/api/calendar/views");
   const view = (changes: Partial<ReturnType<typeof emptyCalendarFilter>>) => ({ ...emptyCalendarFilter(), ...changes });
 
-  it("opens a new Kitchen Staff user with the kitchen default (AC3)", async () => {
+  it("opens a new Kitchen Staff user with the kitchen default", async () => {
     expect(await views(kit)).toEqual({ view: view({ layers: ["kitchen", "tasks"] }), source: "built_in", roles: null });
     // The Admin's default for the role wins over the built-in one.
     const kitchenDefault = view({ status: ["confirmed", "done"], layers: ["kitchen"] });
@@ -599,7 +599,7 @@ describe("calendar default views (FLOW-66)", () => {
     expect((await views(kit)).source).toBe("built_in");
   });
 
-  it("reads a role default saved with the old Prep group as Confirmed (FLOW-692 AC5)", async () => {
+  it("reads a role default saved with the old Prep group as Confirmed", async () => {
     // Written as an older version stored it, before the Prep group went.
     await db.insert(schema.calendarViews).values({ role: "kitchen_staff",
       filter: { ...view({ layers: ["kitchen"] }), status: ["preparation", "confirmed"] } as unknown as ReturnType<typeof view>,
@@ -608,10 +608,10 @@ describe("calendar default views (FLOW-66)", () => {
     await admin.send("PUT", "/api/calendar/views/roles/kitchen_staff", { filter: null });
   });
 
-  it("has no personal saved views: an older one is ignored and the role default applies (FLOW-613 AC1)", async () => {
+  it("has no personal saved views: an older one is ignored and the role default applies", async () => {
     const roleDefault = view({ owner: ["me"], layers: ["tasks"] });
     await admin.send("PUT", "/api/calendar/views/roles/salesperson", { filter: roleDefault });
-    // A view Sam saved before FLOW-613.
+    // A personal view Sam saved in the older form.
     await db.insert(schema.calendarViews).values({ userId: people.sam, filter: view({ status: ["pending"] }), createdBy: people.sam, updatedBy: people.sam });
     expect(await views(sam)).toMatchObject({ view: roleDefault, source: "role" });
     expect((await sam.call("PUT", "/api/calendar/views/mine", { filter: view({ status: ["confirmed"] }) })).status).toBe(404);
@@ -623,7 +623,7 @@ describe("calendar default views (FLOW-66)", () => {
   });
 });
 
-describe("the side panel for a row of the events table (FLOW-409)", () => {
+describe("the side panel for a row of the events table", () => {
   it("answers any event the viewer may open, Lost ones too, and no other", async () => {
     const { gala, brunch } = await seed();
     await db.update(schema.events).set({ status: "lost" }).where(eq(schema.events.id, brunch.id));

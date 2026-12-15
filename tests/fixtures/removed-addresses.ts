@@ -1,4 +1,4 @@
-// FLOW-616: the 33 old addresses that only forwarded to a newer page, removed
+// The 33 old addresses that only forwarded to a newer page, removed
 // from src/app/router.tsx. A `:id` address is listed with a sample id.
 export const removedAddresses = [
   // Sales and clients

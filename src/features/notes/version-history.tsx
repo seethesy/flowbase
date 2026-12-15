@@ -14,7 +14,7 @@ import { isRichTextEmpty } from "../../../shared/rich-text-plain";
 import { ApiRequestError } from "../../services/core";
 import type { Page } from "../../services/core";
 
-// Version history of a note (FLOW-812) or an event's notes (FLOW-813): saved
+// Version history of a note or an event's notes: saved
 // versions grouped into sittings, newest first, 20 a page. View shows a
 // version read-only in a centered card; Restore (edit roles only) saves it as a
 // new save, so the text it replaces stays in the list.

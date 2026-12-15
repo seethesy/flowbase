@@ -20,9 +20,9 @@ import { MultiFilter, SavedViewsMenu, type FilterState } from "../../components/
 import { RoundCheck } from "../../components/ui/round-check";
 import "./tasks.css";
 
-// Task lists (FLOW-59/60/61): the communal list at /tasks/all with filters and
-// saved views (its rows are the shared task table, FLOW-345), and the event
-// hub's Tasks section (the same table, FLOW-719). The dashboard at /tasks is in
+// Task lists: the communal list at /tasks/all with filters and
+// saved views (its rows are the shared task table), and the event
+// hub's Tasks section (the same table). The dashboard at /tasks is in
 // task-dashboard.tsx and the new-task form in task-form.tsx. The API enforces
 // who sees what; these screens only hide what a person can't use.
 
@@ -51,8 +51,8 @@ function filterFrom(params: URLSearchParams): TaskFilter {
   return parsed.success ? parsed.data : {};
 }
 
-// /tasks/all: the communal list (FLOW-59). Roles limited to their own tasks see
-// those plus the open unassigned tasks (FLOW-272).
+// /tasks/all: the communal list. Roles limited to their own tasks see
+// those plus the open unassigned tasks.
 export function TaskList() {
   const managerFilterLabel = useCopy("task-lists.task-list.manager-filter", "Manager");
   const { actor } = usePermissions();
@@ -63,14 +63,14 @@ export function TaskList() {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
   // Everyone opens the list; roles limited to their own tasks also see the open
-  // unassigned ones, which they can pick up (FLOW-272).
+  // unassigned ones, which they can pick up.
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = filterFrom(params);
   const key = JSON.stringify(filter);
-  // FLOW-703: the table's Search box searches every task on the server; it is
+  // The table's Search box searches every task on the server; it is
   // not part of the URL or a saved view.
   const { search, term } = usePagedSearch();
-  // FLOW-750: soonest due first, so overdue tasks lead.
+  // Soonest due first, so overdue tasks lead.
   const list = usePagedList(["tasks", "list", key, term], (cursor) =>
     tasksApi.list(filter, cursor, term, "due"),
   );
@@ -89,9 +89,9 @@ export function TaskList() {
   const matchingView = views.data?.find((view) => sorted(view.filter) === sorted(filterFrom(params)));
   const changeList = (field: "type" | "status" | "overseerId" | "eventId", values: string[]) =>
     setFilter({ ...filter, [field]: values.join(",") || undefined });
-  // FLOW-586: what Clear resets; the saved views are the server's (FLOW-59).
+  // What Clear resets; the saved views are the server's.
   const filters: FilterState = { value: filter, empty: {}, apply: (value) => setFilter(filterFrom(new URLSearchParams(value as Record<string, string>))) };
-  // FLOW-735: the same Saved views menu as Leads, still kept on the server.
+  // The same Saved views menu as Leads, still kept on the server.
   const savedViews = (
     <SavedViewsMenu views={views.data ?? []} current={matchingView?.id}
       onPick={(id) => {
@@ -138,7 +138,7 @@ export function TaskList() {
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.all">
       <Block id="list" name="Task list" h={24}>
-      {/* FLOW-586: the filters sit in the task table; its server-kept saved
+      {/* the filters sit in the task table; its server-kept saved
           views are on the right of the filter row. */}
       <FilterBar table="tasks.all.table" state={filters} views={false} actions={savedViews}>
         <Dropdown
@@ -190,7 +190,7 @@ export function TaskList() {
       ) : !list.data ? (
         <LoadingSkeleton />
       ) : list.data.length || term || search.value || list.refreshing ? (
-        // The same task table as the Tasks subtab's cards (FLOW-345 Q1). With a
+        // The same task table as the Tasks subtab's cards. With a
         // search it stays, so its box can be cleared.
         <div role="region" aria-label="Tasks">
           <TaskTable tasks={list.data} staff={staff} copyKey="tasks.all.table" onChanged={list.reload} onError={setError} paging={list} search={search} />
@@ -208,7 +208,7 @@ export function TaskList() {
 }
 
 // The event hub's Tasks section: the event's tasks, adding one, and applying a
-// task template (FLOW-62) for people who delegate.
+// task template for people who delegate.
 export function EventTasksSection({ event }: { event: FlowEvent }) {
   const { actor, can } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
@@ -221,7 +221,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
     tasksApi.list(filter, cursor),
   );
   const pull = useResource(["event-pull-list", event.id], () => preparationApi.pullList(event.id));
-  // FLOW-275: task fields are edited in place here too, as on All tasks. Staff
+  // Task fields are edited in place here too, as on All tasks. Staff
   // (the assignee and manager choices) load only once the event has tasks, so an
   // event page without tasks makes no extra request.
   const staff = useActiveStaff(Boolean(list.data?.length));
@@ -292,7 +292,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
       ) : !list.data ? (
         <LoadingSkeleton />
       ) : list.data.length ? (
-        // FLOW-719: the shared task table (FLOW-345) with its column headers;
+        // The shared task table with its column headers;
         // the event's own column is left out.
         <div role="region" aria-label="Event tasks">
           <TaskTable tasks={list.data} staff={staff} copyKey="events.operations.tasks" onChanged={list.reload} onError={setError}

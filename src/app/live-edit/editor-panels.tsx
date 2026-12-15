@@ -10,7 +10,7 @@ import { OrphanList } from "./live-edit";
 import { addName } from "./text-variants";
 import { ADD_MIME, useEditor, type AddWhat, type GridHandle, type PageTools } from "./editor-context";
 
-// The editor panel's Add and Deleted tabs (FLOW-465, FLOW-466, FLOW-576),
+// The editor panel's Add and Deleted tabs,
 // working through the page grid editor's PageTools. Loaded with the editor
 // shell, only when an Admin edits. Edit chrome: its wording isn't wrapped in <T>.
 
@@ -22,14 +22,14 @@ function usePages(): PageTools[] {
   return [...pages.filter((page) => page.main), ...pages.filter((page) => !page.main)];
 }
 
-// ---- Add (FLOW-465, FLOW-529) ------------------------------------------------------
+// ---- Add ------------------------------------------------------
 
 // Organizers hold other things (content, a notes doc, a record's fields, a
-// list's rows); content goes into an organizer, never loose on the page
-// (FLOW-581), except a Divider.
+// list's rows); content goes into an organizer, never loose on the page,
+// except a Divider.
 type Tile = { what: AddWhat; group: "Organizers" | "Content"; hint: string };
 const tiles: Tile[] = [
-  // FLOW-580: exactly four organizers. FLOW-547's preset tiles are gone: a
+  // Exactly four organizers, with no preset tiles: a
   // new organizer starts as Soft and its Style tab picks another preset.
   { what: { kind: "card" }, group: "Organizers", hint: "Headings, text, buttons and lists" },
   { what: { kind: "note" }, group: "Organizers", hint: "A notes doc people can edit" },
@@ -44,7 +44,7 @@ const tiles: Tile[] = [
 const addTabs = ["All", "Organizers", "Content"] as const;
 export const isContent = (what: AddWhat) => what.kind === "text";
 
-// Where a clicked tile goes (FLOW-529): the selected organizer (an element in
+// Where a clicked tile goes: the selected organizer (an element in
 // its grid, or the organizer itself), else the selected nested page grid (an
 // Event tab's grid), else the page. Dragging places where dropped.
 export type AddDestination = {
@@ -88,7 +88,7 @@ export function addDestination(grids: readonly GridHandle[], selection: { key: s
 export const pageLabel = (pageName: string) => (/page$/i.test(pageName.trim()) ? pageName.trim() : `${pageName.trim()} page`);
 
 // Esc resets the Add destination to the page until something else is
-// selected (FLOW-529). Kept by the editor shell, so it lasts while the Add
+// selected. Kept by the editor shell, so it lasts while the Add
 // panel is behind the Inspector: the selection key Esc left, or null.
 export function useAddToPage() {
   const editor = useEditor();
@@ -191,7 +191,7 @@ export function AddPanel({ pageName = "This page", toPage = null }: { pageName?:
   );
 }
 
-// ---- Deleted (FLOW-466) -----------------------------------------------------------------
+// ---- Deleted -----------------------------------------------------------------
 
 export function DeletedPanel() {
   const pages = usePages();
@@ -243,7 +243,7 @@ export function DeletedPanel() {
             className="editor-reset"
             disabled={!page.canReset}
             onClick={async () => {
-              // FLOW-537: the app's one centered dialog.
+              // The app's one centered dialog.
               const ok = await confirmDialog({
                 title: "Reset page layout?",
                 body: "Reset this page to its default layout? Custom cards, text and colors go too. Permanently removed built-in items return.",
@@ -264,9 +264,8 @@ export function DeletedPanel() {
   );
 }
 
-// ---- Reset wording (FLOW-576) -----------------------------------------------------------
-// The Words panel is gone; wording is edited on the page (double-click,
-// FLOW-525). Reset wording stages every changed text on this page back to its
+// ---- Reset wording -----------------------------------------------------------
+// The Words panel is gone; wording is edited on the page (double-click). Reset wording stages every changed text on this page back to its
 // original after a confirm; Save makes it stick, Undo takes it back.
 
 type PageText = { id: string; text: string };

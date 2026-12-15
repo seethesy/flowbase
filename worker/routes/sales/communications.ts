@@ -17,7 +17,7 @@ import {
   logCommunication,
 } from "../../records/sales/communications";
 
-// Communication log API (FLOW-120), mounted at /api/communications. Roles that sell
+// Communication log API, mounted at /api/communications. Roles that sell
 // log and read; each call resolves the lead, client or event through its own
 // visibility rules, so records the user cannot open answer 404.
 export function communicationRoutes(options: {

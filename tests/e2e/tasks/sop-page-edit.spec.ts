@@ -27,7 +27,7 @@ const seedSop = () => browserDb((db) => createSop(db, admin, sopInputSchema.pars
 const sopRow = async (id: string) => (await browserDb((db) => db.select().from(s.sops).where(eq(s.sops.id, id))))[0];
 const versionRows = (id: string) => browserDb((db) => db.select().from(s.sopVersions).where(eq(s.sopVersions.sopId, id)));
 
-test("AC4, AC5: Edit turns title, category and procedure into inputs; Save changes adds an Edit history row", async ({ page }) => {
+test("Edit turns title, category and procedure into inputs; Save changes adds an Edit history row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const sop = await seedSop();
   await page.goto(`/#/sops/${sop.id}`);
@@ -90,7 +90,7 @@ databaseTest("a role without SOP write sees no Edit", async ({ page }) => {
   await expectNoCardEdit(page, cards);
 });
 
-test("AC6: with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
+test("with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
   const sop = await seedSop();
   await page.goto(`/#/sops/${sop.id}`);
   await editRecord(page, pageKey);

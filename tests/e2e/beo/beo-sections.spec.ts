@@ -6,11 +6,11 @@ import { browserDb, seedRecords } from "../database";
 import { mockAttachmentsApi } from "../mock-api";
 
 // Browser coverage for the BEO's schedule, setup photos, cleanup checklist, layout
-// images and the calendar's detail mode (FLOW-237, follow-up to FLOW-145, 146, 147
-// and 65). The data is seeded in the database; uploads go to the mocked storage.
+// images and the calendar's detail mode.
+// The data is seeded in the database; uploads go to the mocked storage.
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
 
-// FLOW-718: the ops page shows a BEO tile; the BEO itself is on its own page.
+// The ops page shows a BEO tile; the BEO itself is on its own page.
 async function seedBeo(): Promise<string> {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   return browserDb(async (db) => {
@@ -55,7 +55,7 @@ const png = (page: Page) =>
 
 test("the schedule and run-of-show tables list their rows in order", async ({ page }) => {
   const beoId = await seedBeo();
-  // FLOW-718: the BEO's sections are on its editor page.
+  // The BEO's sections are on its editor page.
   await page.goto(`/#/events/${gala().id}/beo/${beoId}/edit`);
   const schedule = page.getByRole("table", { name: "Schedule for Sep 17, 2026" });
   await expect(schedule.getByRole("row").nth(1)).toContainText("Guests arrive");
@@ -69,7 +69,7 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
   await page.setViewportSize({ width: 390, height: 844 });
   const beoId = await seedBeo();
   const bucket = await mockAttachmentsApi(page);
-  // FLOW-718: the BEO's sections are on its editor page.
+  // The BEO's sections are on its editor page.
   await page.goto(`/#/events/${gala().id}/beo/${beoId}/edit`);
   const area = page.getByTestId("beo-setup-area").filter({ hasText: "Cocktail hour" });
   await area.getByLabel("Add to Actual photos (taken on the day)").setInputFiles({
@@ -94,7 +94,7 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
 test("a layout image can be uploaded and is shown, and Annotate opens the drawing tool", async ({ page }) => {
   const beoId = await seedBeo();
   await mockAttachmentsApi(page);
-  // FLOW-718: the BEO's sections are on its editor page.
+  // The BEO's sections are on its editor page.
   await page.goto(`/#/events/${gala().id}/beo/${beoId}/edit`);
   const area = page.getByTestId("beo-layout-area").filter({ hasText: "Ballroom" });
   await area.getByLabel("Add to Floor plan, aerial photo or sketch").setInputFiles({

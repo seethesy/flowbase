@@ -10,7 +10,7 @@ import { choose } from "../dropdown";
 import { builtin, putLayout, row, rowsDoc, viewBlock, viewGrid } from "../settings/page-grid-helpers";
 
 // Batch marketing-tabs on the real Worker and database: Socials buttons
-// (FLOW-780) and Canva designs (FLOW-781); FLOW-853 gives tab notes one home on
+// and Canva designs; tab notes have one home on
 // Marketing › Notes and designs one on Overview. Synthetic links only.
 const staffUser = () => seedUsers.find((user) => user.role === "staff")!;
 const channels = (page: Page) => page.getByRole("list", { name: "Social channels" });
@@ -24,7 +24,7 @@ async function editLinks(page: Page) {
   return page.getByRole("dialog", { name: "Edit social links" });
 }
 
-test("FLOW-780 AC1/AC3/AC4: saved channels open in a new tab, an added one comes last, http is refused", async ({ page }) => {
+test("saved channels open in a new tab, an added one comes last, http is refused", async ({ page }) => {
   await page.goto("/#/marketing/socials");
   // No link yet: writers see each channel greyed with Add link.
   await expect(channels(page).getByRole("button", { name: "Instagram: Add link" })).toBeVisible();
@@ -57,7 +57,7 @@ test("FLOW-780 AC1/AC3/AC4: saved channels open in a new tab, an added one comes
   await expect(channels(page).getByRole("link")).toHaveText(["Instagram", "Fever"]);
 });
 
-test("FLOW-780 AC2: a marketing.read-only user sees the buttons but no Edit links", async ({ page, browser }) => {
+test("a marketing.read-only user sees the buttons but no Edit links", async ({ page, browser }) => {
   await page.goto("/#/marketing/socials");
   const dialog = await editLinks(page);
   await dialog.getByRole("textbox", { name: "TikTok link" }).fill("https://tiktok.com/@example");
@@ -74,7 +74,7 @@ test("FLOW-780 AC2: a marketing.read-only user sees the buttons but no Edit link
   await context.close();
 });
 
-test("FLOW-780: Socials at 1280×800 with the editor open", async ({ page }) => {
+test("Socials at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/socials");
   await expect(channels(page)).toBeVisible();
@@ -84,7 +84,7 @@ test("FLOW-780: Socials at 1280×800 with the editor open", async ({ page }) => 
   await cancelEditing(page);
 });
 
-test("FLOW-781 AC1/AC3/AC4: a design added on Overview shows as a tile that opens Canva", async ({ page }) => {
+test("a design added on Overview shows as a tile that opens Canva", async ({ page }) => {
   await page.goto("/#/marketing/overview");
   await page.getByRole("button", { name: "Add design" }).click();
   let dialog = page.getByRole("dialog", { name: "Add design" });
@@ -111,13 +111,13 @@ test("FLOW-781 AC1/AC3/AC4: a design added on Overview shows as a tile that open
   await dialog.getByRole("button", { name: "Save design" }).click();
   await expect(designs(page).getByRole("link", { name: "Movie night poster" }).locator("img")).toBeVisible();
   await expect(designs(page).getByRole("link")).toHaveText(["Movie night poster", "Spring menu"]);
-  // Both are Overview's (FLOW-853): All, then the Overview chip; no card on another tab.
+  // Both are Overview's: All, then the Overview chip; no card on another tab.
   await expect(designChips(page).getByRole("button")).toHaveText(["All", "Overview"]);
   await page.goto("/#/marketing/seo");
   await expect(page.getByRole("heading", { name: "Canva designs" })).toHaveCount(0);
 });
 
-test("FLOW-781: Canva designs on Overview at 1280×800 with the editor open", async ({ page }) => {
+test("Canva designs on Overview at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/overview");
   await page.getByRole("button", { name: "Add design" }).click();
@@ -132,7 +132,7 @@ test("FLOW-781: Canva designs on Overview at 1280×800 with the editor open", as
   await cancelEditing(page);
 });
 
-test("FLOW-781 AC2: a design tagged to an event shows on that event's page", async ({ page }) => {
+test("a design tagged to an event shows on that event's page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/marketing/overview?designs=events");
   await page.getByRole("button", { name: "Add design" }).click();
@@ -146,11 +146,11 @@ test("FLOW-781 AC2: a design tagged to an event shows on that event's page", asy
   await expect(designs(page).getByRole("link", { name: "Gala poster" })).toHaveAttribute("href", "https://www.canva.com/design/DAGala/view");
 });
 
-// FLOW-851 AC6: Analytics holds nothing on the seed data, so Marketing's tab
+// Analytics holds nothing on the seed data, so Marketing's tab
 // row and Sales › Analytics leave it out; its address still opens for an
 // Admin, who adds a card there, and then both list it and show the card.
 const marketingTabs = (page: Page) => page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link");
-test("FLOW-851 AC6: Marketing › Analytics is listed once an Admin adds a card to it", async ({ page }) => {
+test("Marketing › Analytics is listed once an Admin adds a card to it", async ({ page }) => {
   await page.goto("/#/marketing/overview");
   await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
   await page.goto("/#/sales/analytics");
@@ -169,14 +169,14 @@ test("FLOW-851 AC6: Marketing › Analytics is listed once an Admin adds a card 
   await expect(marketingTabs(page).filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
   await page.reload();
   await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);
-  // The same page on Sales › Analytics (FLOW-340/341 A1).
+  // The same page on Sales › Analytics.
   await page.goto("/#/sales/analytics");
   await page.getByRole("tab", { name: "Marketing analytics" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics\?view=marketing$/);
   await expect(page.getByRole("heading", { name: "Campaign results" })).toBeVisible();
 });
 
-// ---- FLOW-853: one home for tab notes (Marketing › Notes) and designs (Overview)
+// ---- One home for tab notes (Marketing › Notes) and designs (Overview)
 
 const headerLinks = (page: Page) => page.locator(".page-heading .marketing-tab-links");
 const tabPaths = ["/marketing/overview", "/marketing/socials", "/marketing/influencers", "/marketing", "/marketing/partners",
@@ -198,7 +198,7 @@ async function seedEventsNoteAndDesign() {
   });
 }
 
-test("FLOW-853 AC1: no Marketing tab but Notes shows a Notes card, and none but Overview a Canva designs card", async ({ page }) => {
+test("no Marketing tab but Notes shows a Notes card, and none but Overview a Canva designs card", async ({ page }) => {
   await seedEventsNoteAndDesign();
   for (const path of tabPaths) {
     await page.goto(`/#${path}`);
@@ -211,10 +211,10 @@ test("FLOW-853 AC1: no Marketing tab but Notes shows a Notes card, and none but 
   await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
 });
 
-test("FLOW-853 AC2/AC3: the Events note shows under Tab notes, is edited there, and the Events header's Notes link has its dot and opens it", async ({ page }) => {
+test("the Events note shows under Tab notes, is edited there, and the Events header's Notes link has its dot and opens it", async ({ page }) => {
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
-  // AC3: the dot on Events, whose note has text; none on Orders.
+  // The dot on Events, whose note has text; none on Orders.
   await page.goto("/#/marketing/orders");
   await expect(headerLinks(page).getByRole("link", { name: /^Notes/ })).toBeVisible();
   await expect(headerLinks(page).locator(".marketing-tab-link__dot")).toHaveCount(0);
@@ -226,7 +226,7 @@ test("FLOW-853 AC2/AC3: the Events note shows under Tab notes, is edited there, 
   const events = page.getByRole("region", { name: "Events" });
   await expect(events).toBeInViewport();
 
-  // AC2: the text saved before, under its tab's name, in the tabs' order.
+  // The text saved before, under its tab's name, in the tabs' order.
   await expect(page.locator(".tab-note h3")).toHaveText(["Overview", "Influencers", "Partners", "Events"]);
   await expect(events).toContainText("Synthetic: popcorn bar at every movie night.");
   await events.getByRole("button", { name: "Edit" }).click();
@@ -242,7 +242,7 @@ test("FLOW-853 AC2/AC3: the Events note shows under Tab notes, is edited there, 
   expect(documents.y).toBeGreaterThan(tabNotes.y);
 });
 
-test("FLOW-853 AC4: a design tagged with Events shows on Overview under All and Events, and Designs (1) opens it", async ({ page }) => {
+test("a design tagged with Events shows on Overview under All and Events, and Designs (1) opens it", async ({ page }) => {
   await seedEventsNoteAndDesign();
   await page.goto("/#/marketing/overview");
   await expect(designChips(page).getByRole("button")).toHaveText(["All", "Overview", "Events"]);
@@ -261,7 +261,7 @@ test("FLOW-853 AC4: a design tagged with Events shows on Overview under All and 
   await expect(headerLinks(page).getByRole("link", { name: /^Designs/ })).toHaveCount(0);
 });
 
-test("FLOW-853 AC5: Add design with the Orders chip selected tags the design with Orders", async ({ page }) => {
+test("Add design with the Orders chip selected tags the design with Orders", async ({ page }) => {
   await page.goto("/#/marketing/overview?designs=orders");
   await expect(designChips(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Add design" }).click();
@@ -279,7 +279,7 @@ test("FLOW-853 AC5: Add design with the Orders chip selected tags the design wit
   await expect(headerLinks(page).getByRole("link", { name: "Designs (1)" })).toBeVisible();
 });
 
-test("FLOW-853 Saved layouts: the removed Notes and Canva designs cards leave no gap, and the table keeps its place", async ({ page }) => {
+test("Saved layouts: the removed Notes and Canva designs cards leave no gap, and the table keeps its place", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/orders");
   await expect(page.getByRole("heading", { name: "Orders", level: 1 })).toBeVisible();
@@ -306,7 +306,7 @@ test("FLOW-853 Saved layouts: the removed Notes and Canva designs cards leave no
   await expect(viewGrid(page, "marketing.seo")).toHaveCount(0);
 });
 
-test("FLOW-853: Marketing › Notes and Overview at 1280×800 with the editor open", async ({ page }) => {
+test("Marketing › Notes and Overview at 1280×800 with the editor open", async ({ page }) => {
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/notes");

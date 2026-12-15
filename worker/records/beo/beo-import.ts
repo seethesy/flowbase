@@ -14,13 +14,13 @@ import { linkImportedClient } from "../leads/client-link";
 
 type Input = z.output<typeof beoImportInputSchema>;
 
-// Import BEO (FLOW-338): saves the reviewed values of a Word or PDF BEO to the
+// Import BEO: saves the reviewed values of a Word or PDF BEO to the
 // event's BEO, creating the event first when the file is for one that isn't in
-// Flowbase yet (Q4) and the BEO when the event has none. Q1: BEO-only. The
+// Flowbase yet and the BEO when the event has none. Only the BEO changes. The
 // schedule replaces the run of show (switched on), the setup list the setup
 // details and the rest the additional notes; event records are left as they
-// are. Q2: an approved BEO can be imported into; the changes are logged and
-// marked as any edit after approval is (FLOW-144). The file itself is stored in
+// are. An approved BEO can be imported into; the changes are logged and
+// marked as any edit after approval is. The file itself is stored in
 // Documents by the browser once this answers.
 export async function importBeo(db: Db, actor: Actor, input: Input): Promise<BeoImportResult> {
   if (!can(actor, "events.write")) throw forbidden();
@@ -60,9 +60,9 @@ export async function importBeo(db: Db, actor: Actor, input: Input): Promise<Beo
   });
 }
 
-// Q4: the event a BEO file is for, from its summary. A BEO means the event was
-// booked, so it starts at Closed (the bulk import too, FLOW-511/692).
-// With a client read from the file it is linked or made (FLOW-511); otherwise
+// The event a BEO file is for, from its summary. A BEO means the event was
+// booked, so it starts at Closed (the bulk import too).
+// With a client read from the file it is linked or made; otherwise
 // the client is linked on the event page afterwards (the client's name is in
 // the imported notes).
 async function createImportedEvent(tx: DbLike, actor: Actor, input: NonNullable<Input["newEvent"]>) {

@@ -51,7 +51,7 @@ const listWrites = (page: Page) => {
   return writes;
 };
 
-test("AC4: Edit makes the item rows editable, with Cancel and Save changes in the header and no Save edits", async ({ page }) => {
+test("Edit makes the item rows editable, with Cancel and Save changes in the header and no Save edits", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const { herb } = await seedList();
   await page.goto(`/#/inventory/orders/${listId}`);
@@ -141,7 +141,7 @@ test("Add items adds rows to the unsaved page; Cancel leaves the list as it was,
   await expect(vendors(page).getByRole("row", { name: /Synthetic limes/ })).toBeVisible();
 });
 
-test("AC5: Submit for approval with unsaved quantity changes asks to save first, and never submits the old quantities", async ({ page }) => {
+test("Submit for approval with unsaved quantity changes asks to save first, and never submits the old quantities", async ({ page }) => {
   const { herb } = await seedList();
   await page.goto(`/#/inventory/orders/${listId}`);
   await editRecord(page, pageKey);
@@ -166,7 +166,7 @@ test("AC5: Submit for approval with unsaved quantity changes asks to save first,
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
 });
 
-test("AC6: a submitted order list shows no Edit", async ({ page }) => {
+test("a submitted order list shows no Edit", async ({ page }) => {
   await seedList("submitted");
   await page.goto(`/#/inventory/orders/${listId}`);
   await expect(header(page).locator("h1")).toHaveText(/^Order list/);

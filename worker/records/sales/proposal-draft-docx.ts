@@ -2,8 +2,8 @@ import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { fillPlaceholders, type DraftValues } from "../../../shared/proposal-drafts";
 import { formatCents, pricingTotals, type ProposalPricing } from "../../../shared/proposal-pricing";
 
-// Fills a Word template's [placeholders] (FLOW-376's generator, FLOW-377). Runs
-// in the Worker, so drafts are made without a browser (FLOW-376 Q1, option A).
+// Fills a Word template's [placeholders] (generator). Runs
+// in the Worker, so drafts are made without a browser (option A).
 // Word splits text into runs, so a placeholder can span several <w:t> elements:
 // each paragraph's text is filled as a whole, written into its first text run,
 // and its other text runs are emptied. Everything else in the file is kept.
@@ -57,7 +57,7 @@ export function fillDocxTemplate(template: Uint8Array, values: DraftValues) {
   return { bytes: zipSync(out), unfilled: [...new Set(unfilled)] };
 }
 
-// FLOW-420: the proposal's priced line items as a Word table, with its subtotal
+// The proposal's priced line items as a Word table, with its subtotal
 // and total. A template paragraph that is only a pricing placeholder ([Pricing],
 // [Pricing table], [Line items], [Prices]) is replaced by it; otherwise the table
 // follows the rest of the document under a "Pricing" heading.

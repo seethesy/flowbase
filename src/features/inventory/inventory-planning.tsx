@@ -11,7 +11,7 @@ import { quantityLabel } from "./inventory-labels";
 import { T, LabelT } from "../../app/copy";
 import "../events/event-planning.css";
 
-// What an item is committed to (FLOW-76, FLOW-77, FLOW-85), on the item page: a
+// What an item is committed to, on the item page: a
 // rental's availability over a chosen range, its holds and open conflicts, and a
 // consumable's allocations in booking order. Event titles come back null for events
 // the viewer can't open; those rows show no title and no link.
@@ -30,7 +30,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(() => addLocalDays(today(), 13));
   const valid = Boolean(from) && Boolean(to) && from <= to;
-  // The range is part of the key, so changing it loads the new availability (AC1).
+  // The range is part of the key, so changing it loads the new availability.
   const availability = useResource(["inventory-availability", item.id, from, to], () =>
     valid ? planningApi.availability(item.id, from, to) : Promise.resolve(null),
   );

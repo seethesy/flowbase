@@ -3,9 +3,9 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 
-// FLOW-526 as the seeded Admin: an unstyled card has the hairline border, the
-// 10 px corners and the card shadow on Dashboard, an Event page and Settings
-// (AC1), and a card's main action is filled green (AC2). Screenshots are
+// As the seeded Admin: an unstyled card has the hairline border, the
+// 10 px corners and the card shadow on Dashboard, an Event page and Settings,
+// and a card's main action is filled green. Screenshots are
 // attached for review.
 
 const cardLook = (page: Page) =>
@@ -23,7 +23,7 @@ const expectCard = async (page: Page, name: string) => {
   await test.info().attach(`${name}.png`, { body: await page.screenshot({ fullPage: false }), contentType: "image/png" });
 };
 
-test("cards have the hairline, corners and shadow; a card's main action is filled green (AC1, AC2)", async ({ page }) => {
+test("cards have the hairline, corners and shadow; a card's main action is filled green", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();

@@ -6,12 +6,12 @@ import { choose } from "../dropdown";
 import { setTime, shownTime, timeGroup } from "../time-input";
 import { editEvent, eventBasics, eventHeader, saveEvent } from "../event-page";
 
-// FLOW-433: every date reads "Nov 14, 2026". A time is saved as a real time
+// Every date reads "Nov 14, 2026". A time is saved as a real time
 // and shown as "7:00 PM".
-test("the event page, the events table and its CSV show Nov 14, 2026 (FLOW-433 AC1, AC3)", async ({ page }) => {
+test("the event page, the events table and its CSV show Nov 14, 2026", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  // FLOW-694: the date and time are in the line under the name.
+  // The date and time are in the line under the name.
   const basics = page.locator(".record-heading").getByRole("list", { name: "Event basics" });
   await expect(basics).toContainText("Sat, Nov 14, 2026");
   await expect(basics).toContainText("6:00 PM");
@@ -28,19 +28,19 @@ test("the event page, the events table and its CSV show Nov 14, 2026 (FLOW-433 A
   expect(csv).not.toContain("2026-11-14");
 });
 
-// FLOW-691: a time is an hour box, a minute box and AM | PM (it replaced
-// FLOW-434's one typed box). AC5: an event at 18:00 opens showing 6 : 00 PM.
-test("the start time shows 6 : 00 PM, a missing part blocks Save, and 7 : 00 PM is saved and shown on the calendar (FLOW-691 AC3, AC5)", async ({ page }) => {
+// A time is an hour box, a minute box and AM | PM (not one typed
+// box). An event at 18:00 opens showing 6 : 00 PM.
+test("the start time shows 6 : 00 PM, a missing part blocks Save, and 7 : 00 PM is saved and shown on the calendar", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  // FLOW-718: the ops page has no editor; the time is edited in the event
-  // page's line under the name (FLOW-694).
+  // The ops page has no editor; the time is edited in the event
+  // page's line under the name.
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   const details = eventBasics(page);
   expect(await shownTime(details, "Start time")).toBe("6:00 PM");
   const minute = timeGroup(details, "Start time").getByRole("combobox", { name: "Start time minute", exact: true });
 
-  // AC3: minute 75 is refused with the field's message, and Save is blocked.
+  // Minute 75 is refused with the field's message, and Save is blocked.
   await minute.fill("75");
   await expect(details.getByRole("alert")).toHaveText("Use a minute from 00 to 59");
   await expect(minute).toHaveAttribute("aria-invalid", "true");
@@ -64,9 +64,9 @@ test("the start time shows 6 : 00 PM, a missing part blocks Save, and 7 : 00 PM 
   await expect(row.locator(".date-time-cell__time")).toHaveText("7:00 PM");
 });
 
-// FLOW-453/691: the minute box suggests the business's interval (quarter hours
+// The minute box suggests the business's interval (quarter hours
 // by default); Admin settings › Defaults changes it for every time.
-test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the interval (FLOW-453, FLOW-691)", async ({ page }) => {
+test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the interval", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const suggestions = (box: import("@playwright/test").Locator) =>
     box.evaluate((input) => [...(input as HTMLInputElement).list!.options].map((option) => option.value));

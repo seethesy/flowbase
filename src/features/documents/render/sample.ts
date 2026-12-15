@@ -1,7 +1,7 @@
 import { structuredDocumentSchema, type StructuredDocument } from "../../../../shared/structured-document";
 import type { PublishedTemplate } from "../../../../shared/document-template";
 
-// FLOW-515: Preview with a sample event in Settings › Templates. Invented
+// Preview with a sample event in Settings › Templates. Invented
 // values only (ADR-27).
 export const SAMPLE_EVENT_VALUES: Record<string, string> = {
   eventTitle: "Sample Winter Gala",
@@ -37,7 +37,7 @@ export function sampleDocument(template: Pick<PublishedTemplate, "id" | "templat
       menuItems: [{ id: "m1", name: "Mini crab cakes", group: "Appetizers" }, { id: "m2", name: "Herb chicken", group: "Entrées" }],
       customItems: [{ id: "c1", name: "Hot Cocoa Bar", priceCents: 25000, details: "Marshmallows and peppermint sticks" }],
     },
-    // Priced as packages are (FLOW-835 prints the formula): 45 guests, a 4 hour bar.
+    // Priced as packages are (the formula prints): 45 guests, a 4 hour bar.
     drinks: [
       { id: "d1", name: "Lemonade station", alcoholic: false, lines: ["Lemonade", "Iced tea"], priceCents: 18000, pricing: { mode: "per_guest", priceCents: 400 } },
       { id: "d2", name: "Beer and wine", alcoholic: true, lines: ["Two beers", "Red and white wine"], priceCents: 135000,

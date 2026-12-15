@@ -33,13 +33,13 @@ import {
 } from "./email";
 import { routeSms } from "./sms";
 
-// Notification fan-out (FLOW-43). Each notification type subscribes to its domain
+// Notification fan-out. Each notification type subscribes to its domain
 // event (shared/notifications.ts). The subscriber works out who is told and what
 // they read, and deliver() stores one notification per recipient. The event job's
 // idempotency key is stored with each row and (source_key, user_id) is unique, so
-// a retried job never notifies anyone twice (AC1). Email goes out through its own
+// a retried job never notifies anyone twice. Email goes out through its own
 // job per notification, so a failed send is retried and logged by the jobs system
-// without touching the in-app notification (AC3).
+// without touching the in-app notification.
 
 export const EMAIL_JOB = "notification.email";
 
@@ -62,7 +62,7 @@ const ids = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 const payloadOf = (job: JobRow) => (job.payload ?? {}) as Record<string, unknown>;
 
-// Email is opt-in except system health (FLOW-654), which defaults on.
+// Email is opt-in except system health, which defaults on.
 async function emailOn(db: DbLike, userIds: string[], type: NotificationType) {
   if (!userIds.length) return new Set<string>();
   const rows = await db
@@ -91,7 +91,7 @@ export async function deliver(
   if (!byUser.size) return 0;
   return db.transaction(async (tx) => {
     // Only active staff are notified, and never staff without a Flowbase
-    // account (FLOW-270 A3): no notification row, so no email or SMS either.
+    // account: no notification row, so no email or SMS either.
     const active = await tx
       .select({ id: users.id })
       .from(users)
@@ -155,8 +155,8 @@ async function openTask(db: DbLike, id: unknown) {
   return task;
 }
 
-// task.assigned (FLOW-58): the people just added, and on a reassignment
-// (FLOW-60 AC3) the people taken off, except whoever made the change.
+// task.assigned: the people just added, and on a reassignment
+// the people taken off, except whoever made the change.
 const taskAssigned: Subscriber = async (job, db) => {
   const payload = payloadOf(job);
   const task = await openTask(db, payload.entityId);
@@ -194,7 +194,7 @@ async function managersOf(db: DbLike, taskId: string) {
   return rows.map((row) => row.userId);
 }
 
-// task.claimed (FLOW-59 AC2): every active manager except the claimant.
+// task.claimed: every active manager except the claimant.
 const taskClaimed: Subscriber = async (job, db) => {
   const payload = payloadOf(job);
   const task = await openTask(db, payload.entityId);
@@ -214,7 +214,7 @@ const taskClaimed: Subscriber = async (job, db) => {
     }));
 };
 
-// task.due_soon (FLOW-60): the assignees of a task that is still open.
+// task.due_soon: the assignees of a task that is still open.
 const taskDueSoon: Subscriber = async (job, db) => {
   const task = await openTask(db, payloadOf(job).entityId);
   if (!task || task.status === "done" || !task.dueAt) return [];
@@ -226,8 +226,8 @@ const taskDueSoon: Subscriber = async (job, db) => {
   }));
 };
 
-// task.due (FLOW-58's due-time scan): the task is overdue. Its assignees and
-// managers are told once (FLOW-60 AC2) if it is still open.
+// task.due (due-time scan): the task is overdue. Its assignees and
+// managers are told once if it is still open.
 const taskDue: Subscriber = async (job, db) => {
   const task = await openTask(db, payloadOf(job).entityId);
   if (!task || task.status === "done" || !task.dueAt) return [];
@@ -243,7 +243,7 @@ const taskDue: Subscriber = async (job, db) => {
   }));
 };
 
-// task.completed (FLOW-60): every manager and the creator, except whoever
+// task.completed: every manager and the creator, except whoever
 // completed it.
 const taskCompleted: Subscriber = async (job, db) => {
   const payload = payloadOf(job);
@@ -282,16 +282,16 @@ const leadAssigned: Subscriber = async (job, db) => {
     userId: payload.assignedSalespersonId,
     title: `Lead assigned: ${lead.name || "New lead"}`,
     body: "A lead has been assigned to you.",
-    // FLOW-386: every record opens the Event page.
+    // Every record opens the Event page.
     link: `/events/${lead.id}`,
   }];
 };
 
-// event.staff_assigned: the schedule notice sweep (FLOW-665; FLOW-620's Publish
-// before it, `published`) emits one per affected person, listing their new,
+// event.staff_assigned: the schedule notice sweep (the older Publish
+// step, `published`) emits one per affected person, listing their new,
 // changed and removed shifts; by SMS where they consented (the urgent-types and
-// consent rules of routeSms), otherwise in-app. Jobs queued before FLOW-620 name
-// one roster slot (FLOW-140).
+// consent rules of routeSms), otherwise in-app. Older queued jobs name
+// one roster slot.
 const staffAssigned: Subscriber = async (job, db) => {
   const payload = payloadOf(job);
   if (typeof payload.userId !== "string" || typeof payload.entityId !== "string")
@@ -358,9 +358,9 @@ const staffUnassigned: Subscriber = async (job, db) => {
   }];
 };
 
-// beo.changed_after_approval (FLOW-144, 227): the people assigned to the event's
+// beo.changed_after_approval (227): the people assigned to the event's
 // roster and the active Admins, except whoever made the change. In-app and email always; SMS too when the event
-// is within 48 hours (AC3), through the urgent-types and consent rules of routeSms.
+// is within 48 hours, through the urgent-types and consent rules of routeSms.
 const beoChanged: Subscriber = async (job, db) => {
   const payload = payloadOf(job);
   const eventId = payload.entityId;
@@ -424,7 +424,7 @@ const log = (event: string, fields: Record<string, unknown>) =>
 
 // Sends one notification's email. Skips it when the person turned email off
 // since, is no longer active, or it was already sent. A failed send is logged and
-// thrown, so the jobs system retries it with backoff (AC3).
+// thrown, so the jobs system retries it with backoff.
 export async function sendNotificationEmail(
   job: JobRow,
   { db, env }: JobContext,

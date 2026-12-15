@@ -23,16 +23,16 @@ import { date } from "./event-format";
 import { T, useCopy, LabelT } from "../../app/copy";
 import "./event-planning.css";
 
-// What the event needs from the warehouse and the pantry (FLOW-76/77/85): the
+// What the event needs from the warehouse and the pantry: the
 // equipment it holds, the conflicts those holds are in, and the consumables it
 // requires with what is short and when to order. Bar quantities are the Drinks
-// card's (FLOW-487), which replaced the Bar plan (FLOW-170).
+// card's, which replaced the Bar plan.
 
 const number = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 4 });
 
-// FLOW-452: the Operations page's inventory cards are blocks of their own:
+// The Operations page's inventory cards are blocks of their own:
 // Equipment holds, Vendor rental requests and Consumable needs. They share one
-// copy of the event's planning data (the same resource keys). FLOW-719: each
+// copy of the event's planning data (the same resource keys). each
 // loads with the page and shows its rows, None yet or the error, never a
 // spinner once its requests end.
 export type InventoryCard = "holds" | "rentals" | "needs";
@@ -76,7 +76,7 @@ function PlanningCard({
 }) {
   const { holds, conflicts, needs, items, rentals } = usePlanningData(event);
   const [error, setError] = useState("");
-  // FLOW-719: each card waits only for its own data, so one slow or failed
+  // Each card waits only for its own data, so one slow or failed
   // request never leaves another card loading.
   const own = card === "holds" ? [holds, conflicts] : card === "rentals" ? [rentals] : [needs];
   const failed = own.map((resource) => resource.error).find(Boolean);
@@ -90,7 +90,7 @@ function PlanningCard({
     return <Section title={cardTitles[card]}><LoadingSkeleton /></Section>;
   const rentalItems = (items.data ?? []).filter((item) => item.kind === "rental");
   const consumables = (items.data ?? []).filter((item) => item.kind === "consumable");
-  // Bar lines are shown and edited on the Drinks card (FLOW-487).
+  // Bar lines are shown and edited on the Drinks card.
   const otherNeeds = (needs.data ?? []).filter((need) => need.source !== "bar");
   const reloadAll = () => {
     holds.reload();
@@ -423,7 +423,7 @@ function ConflictCard({
 }) {
   const notePlaceholder = useCopy("event-planning.conflict-card.note.placeholder", "Note");
   // A kit's part follows the kit's hold: the risk can be accepted here, and the
-  // quantity is changed on the kit (FLOW-212).
+  // quantity is changed on the kit.
   const methods: readonly ResolveInput["method"][] = conflict.kitName
     ? ["accept_risk"]
     : ["substitute", "sub_rent", "adjust", "accept_risk"];

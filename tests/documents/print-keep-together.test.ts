@@ -10,7 +10,7 @@ import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
 import { buildProposalModel, type RenderInput } from "../../src/features/documents/render/proposal-model";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 
-// FLOW-837: what stays together on a printed page (the preview and the PDF
+// What stays together on a printed page (the preview and the PDF
 // share this layout; the Word file says the same with keep-with-next), and
 // the "#" printed in the fallback face.
 
@@ -30,8 +30,8 @@ const house = (change: Partial<StructuredDocumentInput> = {}): RenderInput => ({
 const paragraphs = (blocks: DocBlock[]) => blocks.filter((block): block is DocParagraph => block.kind === "paragraph");
 const find = (blocks: DocBlock[], start: string) => paragraphs(blocks).find((one) => plainText([one]).startsWith(start))!;
 
-describe("FLOW-837 keep together", () => {
-  it("AC1: a custom item that would start on the last line of a page prints with its details on the next page", async () => {
+describe("Keep together", () => {
+  it("a custom item that would start on the last line of a page prints with its details on the next page", async () => {
     const built = buildProposalModel(house());
     const name = find(built.body, "Hot Cocoa Bar");
     const details = find(built.body, "Marshmallows");
@@ -64,7 +64,7 @@ describe("FLOW-837 keep together", () => {
     expect(find(legacy.body, "Avery Planner").keepWithNext).toBe(true);
   });
 
-  it("AC2: a six-row breakdown table that would straddle a page break prints whole, with its heading, on the next page", async () => {
+  it("a six-row breakdown table that would straddle a page break prints whole, with its heading, on the next page", async () => {
     const built = buildProposalModel(house());
     const at = built.body.findIndex((block) => block.kind === "paragraph" && plainText([block]) === "ESTIMATED BREAKDOWN");
     const heading = built.body[at] as DocParagraph;
@@ -82,7 +82,7 @@ describe("FLOW-837 keep together", () => {
     expect([...pagesUsed].sort()).toEqual([0, 1]);
   });
 
-  it("AC3: a rentals table of 60 rows splits, repeating its heading row, and keeps its total row with a row above it", async () => {
+  it("a rentals table of 60 rows splits, repeating its heading row, and keeps its total row with a row above it", async () => {
     const rentals = Array.from({ length: 60 }, (_, at) => ({ id: `r${at + 1}`, item: `Rental ${at + 1}`, details: "Invented", category: "", unitPriceCents: 100, quantity: 1 }));
     const built = buildProposalModel(house({ rentals }));
     const at = built.body.findIndex((block) => block.kind === "paragraph" && plainText([block]) === "RENTALS");
@@ -101,7 +101,7 @@ describe("FLOW-837 keep together", () => {
     }
   }, 20_000);
 
-  it("AC5: a heading is never the last line on a page", async () => {
+  it("a heading is never the last line on a page", async () => {
     const heading = paragraph([text("SECTION HEADING", { bold: true })], { heading: 2, align: "center", spaceBefore: 10 });
     const body = paragraph("A paragraph of three lines under the heading, long enough to wrap onto a second line and then onto a third line of the page so it has some length.");
     const table: DocTable = { kind: "table", borders: true, rows: [
@@ -129,8 +129,8 @@ describe("FLOW-837 keep together", () => {
   });
 });
 
-describe("FLOW-837 the \"#\" prints in the document's weight and colour", () => {
-  it("AC4: the layout draws \"#\" from the fallback face in the label's weight and colour", async () => {
+describe("The \"#\" prints in the document's weight and colour", () => {
+  it("the layout draws \"#\" from the fallback face in the label's weight and colour", async () => {
     const { layout: laid } = await prepare(buildProposalModel(house()), nodeFonts);
     const items = laid.pages[0].items.filter((item): item is TextItem => item.kind === "text");
     const at = items.findIndex((item) => item.text === "#");
@@ -141,7 +141,7 @@ describe("FLOW-837 the \"#\" prints in the document's weight and colour", () => 
     expect(laid.fonts.fallback).toBe("Times New Roman");
   });
 
-  it("AC4: the PDF embeds the fallback face and the Word file gives \"#\" the fallback font", async () => {
+  it("the PDF embeds the fallback face and the Word file gives \"#\" the fallback font", async () => {
     const model = buildProposalModel(house());
     const { bytes } = await renderPdf(model, nodeFonts);
     const loaded = await PDFDocument.load(bytes);

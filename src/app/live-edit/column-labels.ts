@@ -1,9 +1,9 @@
 import type { FieldDef } from "../../../shared/fields";
 import type { ColumnConfig } from "../../../shared/layout";
 
-// The rows of a table's Columns list (FLOW-254; FLOW-767): its shown columns in
+// The rows of a table's Columns list: its shown columns in
 // their order, then every column it can add ("Not shown"). Each row reads as
-// the table's header: the Admin's own header (FLOW-766), else the code
+// the table's header: the Admin's own header, else the code
 // column's header, else the field's label. A registry field that one of the
 // table's code columns already shows is offered once, as that column. Rows
 // that still read alike (one or two letters apart, "Manager" and "Managers")

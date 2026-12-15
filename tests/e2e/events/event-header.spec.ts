@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { cancelEvent, editEvent, eventHeader } from "../event-page";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-825: the record page header rule on the event pages. Beside the title
+// The record page header rule on the event pages. Beside the title
 // and the status: Edit, Documents and More, nothing else. More lists the rest
 // in a stable order, Archive last in red. Invented data only.
 const actions = (header: Locator) =>
@@ -23,7 +23,7 @@ const training = () => ({
   internal: true,
 });
 
-test("AC1, AC5: an event shows Edit, Documents and More; More lists Operations, Photos and videos, Email, Cards, then Archive in red", async ({ page }) => {
+test("an event shows Edit, Documents and More; More lists Operations, Photos and videos, Email, Cards, then Archive in red", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -36,7 +36,7 @@ test("AC1, AC5: an event shows Edit, Documents and More; More lists Operations, 
   expect(items.slice(0, 3)).toEqual(["Operations", "Photos and videos", "Email"]);
   expect(items[3]).toMatch(/^Cards · \d+ of \d+$/);
   expect(items[4]).toBe("Archive");
-  // AC5: Archive is last and red.
+  // Archive is last and red.
   await more(header).click();
   const archive = page.getByRole("listbox", { name: "More" }).getByRole("option").last();
   await expect(archive).toHaveText("Archive");
@@ -48,7 +48,7 @@ test("AC1, AC5: an event shows Edit, Documents and More; More lists Operations, 
   await expectNoCrowding(header);
 });
 
-test("AC4: each action that left the header does the same from More", async ({ page }) => {
+test("each action that left the header does the same from More", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const header = eventHeader(page);
@@ -76,7 +76,7 @@ test("AC4: each action that left the header does the same from More", async ({ p
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/operations$`));
 });
 
-test("AC6: in Edit, Cancel and Save changes replace Edit, and Documents and More stay", async ({ page }) => {
+test("in Edit, Cancel and Save changes replace Edit, and Documents and More stay", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -90,7 +90,7 @@ test("AC6: in Edit, Cancel and Save changes replace Edit, and Documents and More
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 
-test("AC2: an internal event shows Edit, Documents and More, and More has no Email", async ({ page }) => {
+test("an internal event shows Edit, Documents and More, and More has no Email", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [training()] });
   await page.goto(`/#/events/${training().id}`);
   const header = eventHeader(page);
@@ -102,7 +102,7 @@ test("AC2: an internal event shows Edit, Documents and More, and More has no Ema
   expect(items.at(-1)).toBe("Archive");
 });
 
-test("AC3: Event operations shows Edit, Documents and More; More › Open event opens the event", async ({ page }) => {
+test("Event operations shows Edit, Documents and More; More › Open event opens the event", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
@@ -120,7 +120,7 @@ test("AC3: Event operations shows Edit, Documents and More; More › Open event 
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
 });
 
-databaseTest("AC7: a role without Clients read gets no Email in More, and no Edit or Archive without Events write", async ({ page }) => {
+databaseTest("a role without Clients read gets no Email in More, and no Edit or Archive without Events write", async ({ page }) => {
   // The event's production lead opens the event but not its client.
   const lead = seedUsers.find((user) => user.role === "kitchen_lead")!;
   await mockBrowserAuth(page, { userId: lead.id });

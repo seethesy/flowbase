@@ -11,8 +11,8 @@ import {
   scheduleItemInputSchema,
 } from "../../shared/payments";
 
-// Payment schedule and log rules (FLOW-131) and the overdue and reminder rules
-// (FLOW-132), all in integer cents. Dates are New York calendar dates, so the
+// Payment schedule and log rules and the overdue and reminder rules,
+// all in integer cents. Dates are New York calendar dates, so the
 // "fake clock" is just the `today` argument.
 
 const item = (id: string, amountCents: number, dueDate: string) => ({
@@ -22,7 +22,7 @@ const item = (id: string, amountCents: number, dueDate: string) => ({
 });
 
 describe("payment totals", () => {
-  it("shows a $3,500 balance on a $5,000 total with a $1,500 deposit (AC1)", () => {
+  it("shows a $3,500 balance on a $5,000 total with a $1,500 deposit", () => {
     const totals = paymentTotals(
       [item("deposit", 150_000, "2026-10-01"), item("balance", 350_000, "2026-11-07")],
       150_000,
@@ -62,7 +62,7 @@ describe("allocatePayments", () => {
     expect(allocated.map((i) => i.remainingCents)).toEqual([0, 50, 300]);
   });
 
-  it("flags past-due items with money still owed as overdue (FLOW-132 AC2)", () => {
+  it("flags past-due items with money still owed as overdue", () => {
     const allocated = allocatePayments(
       [item("a", 100, "2026-10-01"), item("b", 200, "2026-10-10"), item("c", 300, "2026-10-15")],
       100,
@@ -94,7 +94,7 @@ describe("dueForReminder", () => {
     "2026-10-15",
   );
 
-  it("includes an item due exactly N days out (AC1: due in 3 days)", () => {
+  it("includes an item due exactly N days out (due in 3 days)", () => {
     // The $200 received covers "past" and "covered", the two earliest.
     const ids = dueForReminder(items, "2026-10-15", 3).map((i) => i.id);
     expect(ids).toEqual(["soon"]);
@@ -118,7 +118,7 @@ describe("dueForReminder", () => {
 describe("payment input", () => {
   const base = { method: "zelle", amountCents: 150_000, receivedOn: "2026-10-01" };
 
-  it("rejects a full card number in the reference (AC2)", () => {
+  it("rejects a full card number in the reference", () => {
     for (const reference of [
       "4242424242424242",
       "4242 4242 4242 4242",

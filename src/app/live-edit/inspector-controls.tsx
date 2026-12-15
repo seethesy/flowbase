@@ -38,7 +38,7 @@ export function Choice<V extends string>({
   options: readonly V[];
   names: Record<V, string>;
   onChange: (value: V | undefined) => void;
-  // False while a custom value overrides the choice (FLOW-430).
+  // False while a custom value overrides the choice.
   selected?: boolean;
 }) {
   return (
@@ -58,16 +58,16 @@ export function Choice<V extends string>({
   );
 }
 
-// Spacing (FLOW-430; FLOW-534 moves it to the Layout tab): quick actions
+// Spacing (in the Layout tab): quick actions
 // Compact / Fit / Spacious (margin and padding in px, saved as custom px so
-// FLOW-430's saved presets keep rendering as they did) and Custom, with − / +
+// older saved presets keep rendering as they did) and Custom, with − / +
 // steppers for Padding, Margin and Border width and a "Link sides" toggle that
 // opens top, right, bottom and left. While the pointer is over it, focus is in
 // it or a value changes, `onReveal` asks the canvas to outline the element's
 // margin, border and padding (SpacingOverlay).
 export type SpacingDefaults = { padding: Sides; radius: number };
 export const blockSpacing: SpacingDefaults = { padding: { top: 20, right: 20, bottom: 20, left: 20 }, radius: 10 };
-// A heading, button or filter (FLOW-432): no spacing of its own.
+// A heading, button or filter: no spacing of its own.
 export const inlineSpacing: SpacingDefaults = { padding: { top: 0, right: 0, bottom: 0, left: 0 }, radius: 0 };
 export const boxSpacing: SpacingDefaults = { padding: { top: 4, right: 6, bottom: 4, left: 6 }, radius: 6 };
 const all = (px: number): Sides => ({ top: px, right: px, bottom: px, left: px });
@@ -107,7 +107,7 @@ export function SpacingField({
   style: BlockStyle | undefined;
   set: (patch: Partial<BlockStyle>) => void;
   defaults?: SpacingDefaults;
-  // FLOW-534: show (true) or hide (false) the canvas's spacing overlay.
+  // Show (true) or hide (false) the canvas's spacing overlay.
   onReveal?: (shown: boolean) => void;
 }) {
   const preset = spacingPresetOf(style);
@@ -204,7 +204,7 @@ type PresetSizeProps<V extends string> = {
   onChange: (value: V | undefined) => void;
   exact?: { value: number; min?: number; max?: number; onChange: (value: number) => void };
 };
-// A % (basis points), or with `px` a row's height in whole px (FLOW-528).
+// A % (basis points), or with `px` a row's height in whole px.
 type PercentSizeProps = { percent: true; px?: boolean; label: string; value: number; onApply: (value: number) => void; suffix: string };
 export function SizePick<V extends string = NonNullable<BlockStyle["titleSize"]>>(props: PresetSizeProps<V> | PercentSizeProps) {
   if ("percent" in props) return <PercentSize {...props} />;
@@ -242,9 +242,9 @@ function PercentSize({ label, value, onApply, suffix, px = false }: Omit<Percent
   );
 }
 
-// ---- Text sizes (FLOW-525) ----------------------------------------------------------
+// ---- Text sizes ----------------------------------------------------------
 // S/M/L for any text, with the kind's px in each button's title, saved in the
-// text's style (`font`); Default clears it. FLOW-593: the Advanced controls
+// text's style (`font`); Default clears it. The Advanced controls
 // (exact size, bold, italic, underline, strikethrough, highlight, align, line
 // height, letter case) moved to the top bar's Page defaults, per kind of text;
 // a text saved with its own Advanced look still draws it, and Default clears it.
@@ -278,7 +278,7 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
   );
 }
 
-// The Advanced text controls (FLOW-525, in Page defaults since FLOW-593): an
+// The Advanced text controls (in Page defaults): an
 // exact size, bold, italic, underline, strikethrough, highlight, align, line
 // height and letter case for one kind of text. `name` prefixes each control's
 // accessible name ("Body text bold").
@@ -341,7 +341,7 @@ function HalfStepper({ label, value, min, max, onChange }: { label: string; valu
 }
 const lineHeights = [1, 1.2, 1.4, 1.6, 1.8, 2] as const;
 
-// S, M and L on a text's mini toolbar (FLOW-525): three actions whose ids
+// S, M and L on a text's mini toolbar: three actions whose ids
 // the registry lists (`small`, `normal`, `large`) for every kind of text.
 export function textSizeActions(kind: TextKind, name: string, style: BlockStyle | undefined, onChange: (style: BlockStyle | undefined) => void) {
   const font = style?.font ?? {};

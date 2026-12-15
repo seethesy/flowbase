@@ -7,7 +7,7 @@ import {
 import type { EventRoleCreate, SheetRoleUpdate } from "../../shared/schedule";
 import { at, request } from "./core";
 
-// Staff roster and Production Leads (FLOW-140). Every roster call answers with the
+// Staff roster and Production Leads. Every roster call answers with the
 // whole roster.
 const shift = (eventId: string, shiftId: string, action = "") =>
   `${at("events", eventId, "shifts")}/${encodeURIComponent(shiftId)}${action && `/${action}`}`;
@@ -22,7 +22,7 @@ export const eventStaffApi = {
     request(eventRosterSchema, shift(eventId, shiftId), "PUT", input),
   archiveShift: (eventId: string, shiftId: string, notifyRemovedStaff = false) =>
     request(eventRosterSchema, shift(eventId, shiftId, "archive"), "POST", { notifyRemovedStaff }),
-  // The Staffing card (FLOW-668): the Schedule's roles and Notes for the event.
+  // The Staffing card: the Schedule's roles and Notes for the event.
   addRole: (eventId: string, input: EventRoleCreate) =>
     request(eventRosterSchema, `${at("events", eventId, "staffing")}/roles`, "POST", input),
   updateRole: (eventId: string, roleId: string, input: SheetRoleUpdate) =>

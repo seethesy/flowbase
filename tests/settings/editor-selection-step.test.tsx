@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { organizerOf, pressChain, pressTarget, stepChildren } from "../../src/app/live-edit/selection-step";
 
-// FLOW-578: selection goes from the outside in. A page block (organizer)
+// Selection goes from the outside in. A page block (organizer)
 // holding two fields and a card whose box holds a heading, on plain DOM.
 
 function page() {
@@ -30,7 +30,7 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-describe("FLOW-578: a press selects the organizer first, then the element inside", () => {
+describe("a press selects the organizer first, then the element inside", () => {
   it("chains the organizers outermost first, then the innermost element", () => {
     const $ = page();
     expect(pressChain($("a-text"))).toEqual([$("fields"), $("a")]);
@@ -40,7 +40,7 @@ describe("FLOW-578: a press selects the organizer first, then the element inside
     expect(pressChain($("empty"))).toEqual([$("card")]);
   });
 
-  it("first press: the organizer; second: the element; then other elements directly (AC1, AC2)", () => {
+  it("first press: the organizer; second: the element; then other elements directly", () => {
     const $ = page();
     expect(pressTarget($("a-text"))).toBe($("fields"));
     select($("fields"));
@@ -66,8 +66,8 @@ describe("FLOW-578: a press selects the organizer first, then the element inside
     expect(pressTarget($("b"))).toBe($("fields"));
   });
 
-  // FLOW-770: a record page's field card (Event details): one press on a field box selects it.
-  it("selects a field card's box in one press; its frame or header selects the card (FLOW-770 AC3)", () => {
+  // A record page's field card (Event details): one press on a field box selects it.
+  it("selects a field card's box in one press; its frame or header selects the card", () => {
     document.body.innerHTML = `
       <div id="details" data-grid-key="page:p" data-slot-key="0.0">
         <h2 id="header">Event details</h2>
@@ -90,7 +90,7 @@ describe("FLOW-578: a press selects the organizer first, then the element inside
     expect(pressTarget($("a-text"))).toBe($("a"));
   });
 
-  it("lists an organizer's own elements for Enter and Tab, not those of an organizer inside it (AC5)", () => {
+  it("lists an organizer's own elements for Enter and Tab, not those of an organizer inside it", () => {
     const $ = page();
     expect(stepChildren($("fields"))).toEqual([$("a"), $("b")]);
     expect(stepChildren($("card"))).toEqual([$("box")]);

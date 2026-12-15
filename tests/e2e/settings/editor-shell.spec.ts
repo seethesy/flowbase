@@ -9,15 +9,15 @@ import type { LayoutDoc } from "../../../shared/layout";
 import { builtin, editBlock, namedBlock, openGridPanel, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { addCard, cancelEditing, editorBar, editorPanel, editPage, inspector, inspectorTab, saveAndExit, select, selectElement, startEditing } from "../live-edit";
 
-// FLOW-455 on the real Worker and database: the Workspace Builder's editor
+// On the real Worker and database: the Workspace Builder's editor
 // shell. A labelled Edit page button for Admins; the top bar (Undo and Redo,
 // the Page dropdown, Preview as, Cancel, Save changes ▾), the one editor panel
-// that docks and floats (FLOW-576), and the selection's mini toolbar with Lock.
+// that docks and floats, and the selection's mini toolbar with Lock.
 
 const KEY = "inventory.photos";
 const PATH = "/#/inventory/photos";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
-// FLOW-538: no sidebar while editing; these steps change the page's own words.
+// No sidebar while editing; these steps change the page's own words.
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });
 const editText = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
 const stored = async () =>
@@ -34,14 +34,14 @@ async function seed(page: Page) {
 async function moveFilters(page: Page, back = false) {
   const filters = namedBlock(page, KEY, "Photo filters");
   await filters.focus();
-  // Picked up (Space, FLOW-578), the frame's label changes; the keys go to the focused frame.
+  // Picked up (Space), the frame's label changes; the keys go to the focused frame.
   await page.keyboard.press("Space");
   await page.keyboard.press(back ? "ArrowLeft" : "ArrowRight");
   await page.keyboard.press("Enter");
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", back ? /row 1, column 1/ : /row 1, column 2/);
 }
 
-test("an Admin's Edit page opens the top bar and the editor panel; there is no device switcher; a non-Admin has no Edit page (AC1, AC6)", async ({ page, browser }) => {
+test("an Admin's Edit page opens the top bar and the editor panel; there is no device switcher; a non-Admin has no Edit page", async ({ page, browser }) => {
   await seed(page);
   await expect(page.getByRole("button", { name: "Edit screen text" })).toHaveCount(0);
   await startEditing(page);
@@ -49,13 +49,13 @@ test("an Admin's Edit page opens the top bar and the editor panel; there is no d
   for (const name of ["Undo", "Redo", "Cancel"]) await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(bar.getByRole("button", { name: "Save changes" })).toBeDisabled();
   await expect(bar.getByRole("combobox", { name: "Preview as" })).toBeVisible();
-  // FLOW-576: one panel with four tabs; FLOW-577: no breadcrumb.
+  // One panel with four tabs; no breadcrumb.
   for (const name of ["Inspector", "Add", "Grid", "Deleted"])
     await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Selection" })).toHaveCount(0);
-  // AC6: no Desktop / Tablet / Phone switcher.
+  // No Desktop / Tablet / Phone switcher.
   for (const name of [/^Desktop$/, /^Tablet$/, /^Phone$/]) await expect(bar.getByRole("button", { name })).toHaveCount(0);
-  // The Inspector follows the selection; Esc on an organizer clears it (FLOW-578).
+  // The Inspector follows the selection; Esc on an organizer clears it.
   await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
   await expect(inspector(page).locator(".editor-inspector-title")).toHaveText("Photo gallery");
   await page.keyboard.press("Escape");
@@ -71,7 +71,7 @@ test("an Admin's Edit page opens the top bar and the editor panel; there is no d
   await context.close();
 });
 
-test("Undo and Redo step through a move and a wording change, and Cancel restores the saved state (AC2)", async ({ page }) => {
+test("Undo and Redo step through a move and a wording change, and Cancel restores the saved state", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const bar = editorBar(page);
@@ -107,7 +107,7 @@ test("Undo and Redo step through a move and a wording change, and Cancel restore
   expect((await stored())?.blocks.find((block) => block.id === "filters")).toMatchObject({ x: 0 });
 });
 
-test("Save changes ▾ › Save and exit saves wording and layout together once and leaves edit mode (AC3)", async ({ page }) => {
+test("Save changes ▾ › Save and exit saves wording and layout together once and leaves edit mode", async ({ page }) => {
   await seed(page);
   const puts: string[] = [];
   page.on("request", (request) => {
@@ -134,7 +134,7 @@ test("Save changes ▾ › Save and exit saves wording and layout together once 
   await cancelEditing(page);
 });
 
-test("a locked card can't be moved or deleted; unlocking restores both (AC4)", async ({ page }) => {
+test("a locked card can't be moved or deleted; unlocking restores both", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const tools = await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
@@ -167,7 +167,7 @@ test("a locked card can't be moved or deleted; unlocking restores both (AC4)", a
   await cancelEditing(page);
 });
 
-test("the editor panel floats and docks back; after a reload the editor opens in its default view (FLOW-576 AC3, FLOW-536 AC1)", async ({ page }) => {
+test("the editor panel floats and docks back; after a reload the editor opens in its default view", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const panel = editorPanel(page);
@@ -183,7 +183,7 @@ test("the editor panel floats and docks back; after a reload the editor opens in
   await page.mouse.up();
   const moved = (await panel.boundingBox())!;
   expect(moved.x).toBeGreaterThan(start.x + 100);
-  // FLOW-536: nothing about the panel is kept; the editor reopens docked.
+  // Nothing about the panel is kept; the editor reopens docked.
   await page.reload();
   await startEditing(page);
   await expect(page.locator('[data-mode="floating"]')).toHaveCount(0);
@@ -194,7 +194,7 @@ test("the editor panel floats and docks back; after a reload the editor opens in
   await expect(inspector(page).getByRole("tab", { name: "Layout" })).toBeVisible();
 });
 
-test("Fill the whole space is on by default and can be turned off in the inspector's Layout tab (FLOW-461 toggle)", async ({ page }) => {
+test("Fill the whole space is on by default and can be turned off in the inspector's Layout tab (toggle)", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
@@ -223,15 +223,15 @@ test("Preview as a role shows the page as that role sees it, without edit chrome
   await cancelEditing(page);
 });
 
-// ---- FLOW-480: headings, text, buttons, filter bars and tables are selectable ----
-// ---- FLOW-460: their inspectors (button colors, a table's settings in one place) --
+// ---- headings, text, buttons, filter bars and tables are selectable ----
+// ---- their inspectors (button colors, a table's settings in one place) --
 
-// FLOW-577: no breadcrumb; the Inspector tab names the selection.
+// No breadcrumb; the Inspector tab names the selection.
 const selectedName = (page: Page) => inspector(page).locator(".editor-inspector-title");
 const storedOf = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
 
-test("FLOW-587: the page header has protected content, layout and visibility settings", async ({ page }) => {
+test("the page header has protected content, layout and visibility settings", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/proposals");
   await startEditing(page);
@@ -244,7 +244,7 @@ test("FLOW-587: the page header has protected content, layout and visibility set
   await cancelEditing(page);
 });
 
-test("FLOW-480 AC3: a filter bar and a table are selected, hidden, and Undo brings them back", async ({ page }) => {
+test("a filter bar and a table are selected, hidden, and Undo brings them back", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/staff");
   await startEditing(page);
@@ -265,7 +265,7 @@ test("FLOW-480 AC3: a filter bar and a table are selected, hidden, and Undo brin
   await cancelEditing(page);
 });
 
-test("FLOW-480 AC4, FLOW-578 AC5: Esc from a card's heading selects the card, then clears the selection", async ({ page }) => {
+test("Esc from a card's heading selects the card, then clears the selection", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -281,7 +281,7 @@ test("FLOW-480 AC4, FLOW-578 AC5: Esc from a card's heading selects the card, th
   await cancelEditing(page);
 });
 
-test("FLOW-460 AC3: a table's columns, filters and rows per page change from one inspector and Save keeps them", async ({ page }) => {
+test("a table's columns, filters and rows per page change from one inspector and Save keeps them", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/staff");
   await startEditing(page);
@@ -301,7 +301,7 @@ test("FLOW-460 AC3: a table's columns, filters and rows per page change from one
   await expect(page.getByLabel("Has a car", { exact: true })).toHaveCount(0);
 });
 
-test("FLOW-459 AC3: switching a custom card's source keeps the fields the new source has and names the dropped ones", async ({ page }) => {
+test("switching a custom card's source keeps the fields the new source has and names the dropped ones", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/sales/overview");
   await startEditing(page);

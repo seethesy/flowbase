@@ -7,7 +7,7 @@ import { CopyProvider, T } from "../../src/app/copy";
 import { PageLayoutProvider, type PageLayout } from "../../src/app/live-edit/layout-context";
 import { deletedTextName } from "../../src/app/live-edit/copy-editor";
 
-// FLOW-464: any static wording on a page can be deleted (LayoutDoc.texts), new
+// Any static wording on a page can be deleted (LayoutDoc.texts), new
 // cards start with no heading, and the old "Heading" placeholders retire.
 
 const deleted = { at: "2026-12-03T12:00:00.000Z", by: "admin", name: "“No tasks yet” in Tasks" };
@@ -20,7 +20,7 @@ const doc = (texts?: LayoutDoc["texts"]): LayoutDoc => ({
   ...(texts && { texts }),
 });
 
-describe("the texts schema (FLOW-464)", () => {
+describe("the texts schema", () => {
   it("keeps deleted wording by its wording key, and refuses a key that isn't one", () => {
     expect(layoutDocSaveSchema.safeParse(doc({ "tasks.list.empty": { deleted } })).success).toBe(true);
     expect(layoutDocSaveSchema.safeParse(doc({ "tasks.list.empty": { removed: true, style: { text: "#202c27" } } })).success).toBe(true);
@@ -42,7 +42,7 @@ describe("the texts schema (FLOW-464)", () => {
   });
 });
 
-describe("<T> on a page with deleted wording (FLOW-464)", () => {
+describe("<T> on a page with deleted wording", () => {
   beforeEach(() => {
     vi.mocked(fetch).mockImplementation(async () => Response.json({}));
   });
@@ -78,7 +78,7 @@ describe("<T> on a page with deleted wording (FLOW-464)", () => {
   });
 });
 
-describe("no default heading (FLOW-464)", () => {
+describe("no default heading", () => {
   it("drops the old placeholder title Heading from a custom card, but keeps a renamed one", () => {
     expect(cardTitle({ title: "Heading" })).toBe("");
     expect(cardTitle({ title: " Heading " })).toBe("");

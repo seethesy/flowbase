@@ -13,7 +13,7 @@ import {
 import { putToStorage } from "./attachments";
 import { query, request } from "./core";
 
-// The content library (FLOW-788, FLOW-789).
+// The content library.
 export const contentApi = {
   albums: () => request(contentAlbumSchema.array(), "/api/content/albums"),
   // Marketing › Overview's "Content to review": the New items.
@@ -46,7 +46,7 @@ function drawJpeg(source: CanvasImageSource, width: number, height: number, max:
 }
 
 // A photo: its original plus the 320 px and 1600 px copies the grid and the
-// lightbox show (FLOW-788: the original is kept for posting at full size).
+// lightbox show (the original is kept for posting at full size).
 async function preparePhoto(file: File): Promise<{ variants: Prepared[]; seconds?: number }> {
   const image = await createImageBitmap(file).catch(() => {
     throw new Error("This photo couldn't be read. Try a JPEG or PNG.");
@@ -107,7 +107,7 @@ async function prepareVideo(file: File): Promise<{ variants: Prepared[]; seconds
   }
 }
 
-// Checks the file (AC5), prepares its pictures, uploads every piece straight to
+// Checks the file, prepares its pictures, uploads every piece straight to
 // storage with its signed link, then marks the item ready. `onProgress` hears
 // each step for the per-file progress line.
 export async function uploadMedia(

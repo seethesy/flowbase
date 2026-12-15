@@ -1,14 +1,14 @@
 import { z } from "zod";
 import type { FieldDef, SourceDef, SourceKey } from "./fields/types";
 
-// Settings › Fields (FLOW-387): which registry fields each record type offers.
+// Settings › Fields: which registry fields each record type offers.
 // An unavailable field isn't offered in live edit's Add field, Columns, card
 // builder and pickers, doesn't show in that type's field boxes, tables and
 // cards, and has no Edit-mode input. Stored data is kept and the API still
 // returns it: only the browser applies the setting. Since leads and events are
-// one record (FLOW-375/386) the types are Event (the `events` and `leads`
+// one record the types are Event (the `events` and `leads`
 // registry sources both follow it) and Client. More types are a list entry
-// here (A1).
+// here.
 
 export const fieldRecordTypes = ["event", "client"] as const;
 export type FieldRecordType = (typeof fieldRecordTypes)[number];
@@ -67,7 +67,7 @@ export function setFieldAvailability(next: FieldAvailability | null) {
   current = next ? normalizeFieldAvailability(next) : allFieldsAvailable();
 }
 
-// Whether a source's field is offered and shown (FLOW-387). Sources outside
+// Whether a source's field is offered and shown. Sources outside
 // every record type always offer every field.
 export function fieldAvailable(source: SourceKey, key: string, setting: FieldAvailability = current): boolean {
   const type = recordTypeOfSource(source);

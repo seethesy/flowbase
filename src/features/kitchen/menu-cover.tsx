@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-// A menu PDF's cover (FLOW-301 AC1): page 1 drawn as an image, and the page
+// A menu PDF's cover: page 1 drawn as an image, and the page
 // count. pdf.js loads only when a Menus card first needs it, so it stays out of
 // the first load; the file is read from its signed download URL.
 export type MenuCover = { image: string; pages: number };

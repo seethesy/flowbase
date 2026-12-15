@@ -8,9 +8,9 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { T } from "../../app/copy";
 import { date as eventDay } from "./event-format";
 
-// Picks an event by searching the server as you type (FLOW-336), for the New
+// Picks an event by searching the server as you type, for the New
 // proposal and New BEO drawers. An event can be listed but not pickable, with the
-// reason after its name (e.g. it already has a BEO). FLOW-743: one searchable
+// reason after its name (e.g. it already has a BEO). One searchable
 // Event list; its search box asks the server, so any event can be found.
 export function EventPicker({
   value,
@@ -21,7 +21,7 @@ export function EventPicker({
   value: FlowEvent | null;
   onChange: (event: FlowEvent | null) => void;
   unavailable?: (event: FlowEvent) => string | null;
-  // FLOW-781: the event may be left empty ("No event"), e.g. a Canva design's.
+  // The event may be left empty ("No event"), e.g. a Canva design's.
   optional?: boolean;
 }) {
   const [search, setSearch] = useState("");

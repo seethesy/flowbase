@@ -22,7 +22,7 @@ import { guideTargetLabel, type Guide, type GuideSummary, type GuideTarget } fro
 import { clearRestored, peekDraft, peekPicked, startPick, startTour } from "./guide-state";
 import "./guides.css";
 
-// Help guides in the app (FLOW-801): a guide's page (option A) with Go to and
+// Help guides in the app: a guide's page (option A) with Go to and
 // Try it out (option B's walkthrough, guide-tour.tsx), and the Admins' Manage
 // guides list and guide editor.
 
@@ -59,7 +59,7 @@ export function GuidePage() {
             : guide.error ? <ErrorText message={guide.error} />
             : !data ? <LoadingSkeleton />
             : <Section title={<T id="help.guide.steps-title">Steps</T>}>
-              {/* Go to <page> and, to its right, Try it out (Art's A + B). */}
+              {/* Go to <page> and, to its right, Try it out. */}
               <div className="guide-actions">
                 <Button variant="outline" asChild>
                   <Link to={data.path}><T id="help.guide.go-to" values={{ page: data.area }}>{"Go to {page} →"}</T></Link>

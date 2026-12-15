@@ -6,14 +6,14 @@ import { eventCardGroups, eventCards } from "../../../shared/event-cards";
 import { settingsApi, useBusinessSettings } from "../../services/settings";
 import { SaveMessages, useSaveState } from "./tabs/common";
 
-// FLOW-848: the cards that follow the event when it has no choice of its own
+// The cards that follow the event when it has no choice of its own
 // (hiddenCardsOf, worker/records/events/event-cards.ts) say which events show them.
 const cardRules: Record<string, ReactNode> = {
   poster: <T id="settings.event-cards.rule.poster">Shown on marketing events</T>,
   influencers: <T id="settings.event-cards.rule.influencers">Shown on marketing events and events with someone tagged</T>,
 };
 
-// FLOW-483: Settings › Records › Event cards (Admin). Which cards a new event
+// Settings › Records › Event cards (Admin). Which cards a new event
 // shows, by section. An event's own choice (its Cards menu) wins over these.
 // Save merges onto the latest saved defaults so another card's save stays.
 export function EventCardsSettingsCard() {

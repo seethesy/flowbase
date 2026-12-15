@@ -14,7 +14,7 @@ import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/r
 import { buildBeoDocument } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 
-// FLOW-521 and FLOW-615 as the seeded Admin on a BEO built from a structured
+// As the seeded Admin on a BEO built from a structured
 // proposal: the editor in the proposal editor's style (toolbar, colour key,
 // Sections rail, canvas); a newer proposal version shows "Proposal changed"
 // and Review changes lists and applies it while keeping the timeline and
@@ -31,7 +31,7 @@ const ids = {
 const file = { key: "proposal/synthetic/proposal.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 };
 const dishes = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `m${index}`, recipeId: null as string | null, name: `Synthetic dish ${index + 1}`, group: index < 4 ? "Appetizers" : "Entrées" }));
 
-// FLOW-840: a custom item, a drink package, a staff line and a setup line
+// A custom item, a drink package, a staff line and a setup line
 // on the BEO besides the dishes.
 const otherLines: Pick<StructuredDocument, "drinks" | "staffing" | "rentals"> & { customItems: StructuredDocument["catering"]["customItems"] } = {
   customItems: [{ id: "cocoa", name: "Synthetic cocoa bar", priceCents: 0, details: "" }],
@@ -40,7 +40,7 @@ const otherLines: Pick<StructuredDocument, "drinks" | "staffing" | "rentals"> & 
   rentals: [{ id: "rental-synthetic", itemId: null, item: "Synthetic linen", details: "Ivory", category: "", unitPriceCents: 0, quantity: 10, source: "manual", generatedQuantity: null, associatedFrom: [] }],
 };
 
-// FLOW-841: a drink from the recipe book and a dish, each recipe with a BEO note.
+// A drink from the recipe book and a dish, each recipe with a BEO note.
 const recipes = {
   mule: { id: "f0000000-0000-4000-8000-0000000008a1", name: "Synthetic mule", category: "Drinks", beoNote: "Shake hard, double strain" },
   rib: { id: "f0000000-0000-4000-8000-0000000008a2", name: "Synthetic dish 1", category: "Mains", beoNote: "Synthetic: sear hard" },
@@ -75,7 +75,7 @@ async function seed({ approved = false, lines = false, withRecipes = false } = {
       template: beoTemplate,
       version: { proposalId: ids.proposal, versionId: ids.v1, versionNumber: 1, document: version("45", 8) },
       values: { guestCount: "45" }, drinks: withRecipes ? muleDrinks : [], rentals: [], transportation: "", components: "",
-      // FLOW-841 AC2: the drink starts with its recipe's note (the BEO was
+      // The drink starts with its recipe's note (the BEO was
       // built before the rib's recipe had one).
       ...(withRecipes && { recipeNotes: { [recipes.mule.id]: recipes.mule.beoNote } }),
     });
@@ -104,7 +104,7 @@ async function storage(page: Page) {
 const beoPage = () => `/#/events/${fallGala().id}/beo/${ids.beo}/edit`;
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
-test("a newer proposal version shows Proposal changed; Review changes lists it and keeps the timeline and custom sections (FLOW-521 AC3, FLOW-615 AC2)", async ({ page }) => {
+test("a newer proposal version shows Proposal changed; Review changes lists it and keeps the timeline and custom sections", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(beoPage());
@@ -133,7 +133,7 @@ test("a newer proposal version shows Proposal changed; Review changes lists it a
   expect(row.sourceVersionId).toBe(ids.v2);
 });
 
-test("the editor has the toolbar, colour key, Sections rail and canvas; Download offers Word and PDF (FLOW-615 AC1)", async ({ page }) => {
+test("the editor has the toolbar, colour key, Sections rail and canvas; Download offers Word and PDF", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -142,7 +142,7 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(toolbar.getByRole("button", { name: "Preview" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Request approval" })).toBeVisible();
   await expect(toolbar.getByRole("button", { name: "Save as new version" })).toBeVisible();
-  // FLOW-844: the proposal editor's order and words; FLOW-845: the event's
+  // The proposal editor's order and words; The event's
   // sections in the BEO template builder's words.
   await expect(page.getByRole("list", { name: "Colour key" }).getByRole("listitem"))
     .toHaveText(["Locked text", "Field", "Section from the event", "Overridden", "Custom section", "Photos"]);
@@ -156,13 +156,13 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(formats.getByRole("button", { name: "PDF" })).toBeVisible();
   await download.click();
 
-  // The Workspace Builder's editor open, the inspector docked (FLOW-546).
+  // The Workspace Builder's editor open, the inspector docked.
   await startEditing(page);
   await expectNoCrowding(toolbar);
   await expectNoCrowding(rail);
 });
 
-test("overriding Staff tags it Overridden; Use the proposal's takes the proposal's numbers at the next re-sync (FLOW-615 AC3)", async ({ page }) => {
+test("overriding Staff tags it Overridden; Use the proposal's takes the proposal's numbers at the next re-sync", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(beoPage());
@@ -181,7 +181,7 @@ test("overriding Staff tags it Overridden; Use the proposal's takes the proposal
   await expect(staff.getByRole("cell", { name: "Staff", exact: true })).toHaveCount(0);
 });
 
-test("a timeline row added in the BEO is on the event's timeline, the BEO's Schedule and the printed BEO (FLOW-615 AC4)", async ({ page }) => {
+test("a timeline row added in the BEO is on the event's timeline, the BEO's Schedule and the printed BEO", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(beoPage());
@@ -212,7 +212,7 @@ test("a timeline row added in the BEO is on the event's timeline, the BEO's Sche
   await expect(page.getByText("Synthetic sparkler send-off").first()).toBeVisible();
 });
 
-test("a second person opening the editor sees it read-only with Take over (FLOW-615 AC5)", async ({ page }) => {
+test("a second person opening the editor sees it read-only with Take over", async ({ page }) => {
   await seed();
   await storage(page);
   // Someone else has had it open for a minute.
@@ -232,7 +232,7 @@ test("a second person opening the editor sees it read-only with Take over (FLOW-
   await expect(page.getByLabel("Components")).toBeEnabled();
 });
 
-test("a Components edit after approval is listed under Changed since approval (FLOW-521 AC4)", async ({ page }) => {
+test("a Components edit after approval is listed under Changed since approval", async ({ page }) => {
   await seed({ approved: true });
   await storage(page);
   await page.goto(beoPage());
@@ -243,10 +243,10 @@ test("a Components edit after approval is listed under Changed since approval (F
   await expect(panel).toBeVisible({ timeout: 30_000 });
 });
 
-// FLOW-682 AC2: a structured BEO's Print fetches its saved PDF (a signed
+// A structured BEO's Print fetches its saved PDF (a signed
 // storage link, another origin) and prints it from a blob: URL in a hidden
 // frame over the BEO page; no new tab or window.
-test("Print on a structured BEO's page prints its saved PDF in place (FLOW-682 AC2)", async ({ page, isMobile }) => {
+test("Print on a structured BEO's page prints its saved PDF in place", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await browserDb((db) => db.insert(s.attachments).values({
@@ -269,7 +269,7 @@ test("Print on a structured BEO's page prints its saved PDF in place (FLOW-682 A
   expect(opened).toEqual([]);
 });
 
-// FLOW-840: an optional note under every line, the BEO's own; each menu
+// An optional note under every line, the BEO's own; each menu
 // group's kitchen note under its dishes.
 const storedBeo = async () => (await browserDb((db) => db.select({ document: s.beos.document }).from(s.beos).where(eq(s.beos.id, ids.beo))))[0].document!;
 async function addNote(page: Page, line: string, note: string) {
@@ -281,7 +281,7 @@ async function addNote(page: Page, line: string, note: string) {
   await expect(box).toBeHidden();
 }
 
-test("a note on a dish of a Menu that follows the proposal shows in italics under it after saving and reopening, and leaves Menu from the proposal (FLOW-840 AC1, AC3)", async ({ page }) => {
+test("a note on a dish of a Menu that follows the proposal shows in italics under it after saving and reopening, and leaves Menu from the proposal", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -297,7 +297,7 @@ test("a note on a dish of a Menu that follows the proposal shows in italics unde
   await box.blur();
   const note = dish.getByText("Synthetic plating: on slate");
   await expect(note).toHaveCSS("font-style", "italic");
-  // AC3: a note doesn't override Menu.
+  // A note doesn't override Menu.
   await expect(menu).toContainText("From the proposal");
   await expect(menu.getByRole("button", { name: "Override Menu" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("listitem").filter({ hasText: "Menu" })).not.toContainText("Overridden");
@@ -316,7 +316,7 @@ test("a note on a dish of a Menu that follows the proposal shows in italics unde
   await expect(section(page, "Menu").getByRole("button", { name: "Add note to Synthetic dish 2", exact: true })).toBeVisible();
 });
 
-test("a custom item, a drink in a package, a staff line and a setup line each take a note (FLOW-840 AC2)", async ({ page }) => {
+test("a custom item, a drink in a package, a staff line and a setup line each take a note", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });
   await storage(page);
@@ -340,7 +340,7 @@ test("a custom item, a drink in a package, a staff line and a setup line each ta
   });
 });
 
-test("each menu group's kitchen note is under its dishes, and there is no Kitchen notes section (FLOW-840 AC7)", async ({ page }) => {
+test("each menu group's kitchen note is under its dishes, and there is no Kitchen notes section", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -362,7 +362,7 @@ test("each menu group's kitchen note is under its dishes, and there is no Kitche
   expect((await storedBeo()).beo?.kitchenNotes).toMatchObject({ Appetizers: "Synthetic: pass on trays" });
 });
 
-test("a line with a note and a line without are not crowded at 1280×800 with the editor open (FLOW-840)", async ({ page }) => {
+test("a line with a note and a line without are not crowded at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });
   await storage(page);
@@ -381,12 +381,12 @@ test("a line with a note and a line without are not crowded at 1280×800 with th
   await expectNoCrowding(section(page, "Drinks"));
 });
 
-// FLOW-841: a line starts with its recipe's BEO note and prints it in
+// A line starts with its recipe's BEO note and prints it in
 // italics right under it.
 const previewText = (page: Page, text: string) => page.locator("svg.document-preview-page text").filter({ hasText: new RegExp(`^${text}$`) });
 const yOf = async (locator: ReturnType<typeof previewText>) => Number(await locator.first().getAttribute("y"));
 
-test("a new BEO's recipe drink has the recipe's note; the preview prints it in italics under the drink and nothing under a dish with none (FLOW-841 AC2, AC5)", async ({ page }) => {
+test("a new BEO's recipe drink has the recipe's note; the preview prints it in italics under the drink and nothing under a dish with none", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ withRecipes: true });
   await storage(page);
@@ -409,7 +409,7 @@ test("a new BEO's recipe drink has the recipe's note; the preview prints it in i
   expect(Math.abs((second - first) - (third - second))).toBeLessThan(0.5);
 });
 
-test("a dish with no note whose recipe has one offers Use recipe note, which copies it in (FLOW-841)", async ({ page }) => {
+test("a dish with no note whose recipe has one offers Use recipe note, which copies it in", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ withRecipes: true });
   await storage(page);
@@ -427,12 +427,12 @@ test("a dish with no note whose recipe has one offers Use recipe note, which cop
   await page.getByRole("button", { name: "Save as new version" }).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   expect((await storedBeo()).beo?.lineNotes).toMatchObject({ "menu:m0": "Synthetic: sear hard" });
-  // The recipe's own note is unchanged (AC3).
+  // The recipe's own note is unchanged.
   const [row] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote }).from(s.recipes).where(eq(s.recipes.id, recipes.rib.id)));
   expect(row.beoNote).toBe("Synthetic: sear hard");
 });
 
-// FLOW-842: an overridden section's rows are compact: the name, the note
+// An overridden section's rows are compact: the name, the note
 // control and the row's controls on one row, the note under it.
 type Box = { x: number; y: number; width: number; height: number };
 const boxOf = async (locator: { boundingBox: () => Promise<Box | null> }) => (await locator.boundingBox())!;
@@ -443,7 +443,7 @@ const sameRow = async (a: { boundingBox: () => Promise<Box | null> }, b: { bound
   return [first, second];
 };
 
-test("an overridden Menu has one compact row per dish with its controls at the end, in reading order (FLOW-842 AC1, AC3)", async ({ page }) => {
+test("an overridden Menu has one compact row per dish with its controls at the end, in reading order", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -452,7 +452,7 @@ test("an overridden Menu has one compact row per dish with its controls at the e
   await menu.getByRole("button", { name: "Override Menu" }).click();
   const rows = menu.locator(".structured-beo-line");
   await expect(rows).toHaveCount(8);
-  // AC1: the name box, Add note and the controls share the row.
+  // The name box, Add note and the controls share the row.
   const dish = rows.filter({ has: page.getByLabel("Menu item Synthetic dish 2") });
   const [name, remove] = await sameRow(dish.getByLabel("Menu item Synthetic dish 2"), dish.getByRole("button", { name: "Remove Synthetic dish 2" }));
   expect(remove.x).toBeGreaterThan(name.x + name.width);
@@ -460,7 +460,7 @@ test("an overridden Menu has one compact row per dish with its controls at the e
   // Five dishes take under half the 500 px they took with the controls on a line of their own.
   const heights = await Promise.all([0, 1, 2, 3, 4].map(async (at) => (await boxOf(rows.nth(at))).height));
   expect(heights.reduce((sum, height) => sum + height, 0)).toBeLessThan(250);
-  // AC3: Tab goes name, note, Move up, Move down, Remove.
+  // Tab goes name, note, Move up, Move down, Remove.
   await dish.getByLabel("Menu item Synthetic dish 2").focus();
   for (const name of ["Add note to Synthetic dish 2", "Move Synthetic dish 2 up", "Move Synthetic dish 2 down", "Remove Synthetic dish 2"]) {
     await page.keyboard.press("Tab");
@@ -475,7 +475,7 @@ test("an overridden Menu has one compact row per dish with its controls at the e
   await expectNoCrowding(rows.filter({ has: page.getByLabel("Menu item Synthetic dish 3") }));
 });
 
-test("moving and removing an overridden dish works as before and takes its note along (FLOW-842 AC6)", async ({ page }) => {
+test("moving and removing an overridden dish works as before and takes its note along", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -496,7 +496,7 @@ test("moving and removing an overridden dish works as before and takes its note 
   expect(stored.beo).toMatchObject({ overridden: ["menu"], lineNotes: { "menu:m1": "Synthetic: plate on slate" } });
 });
 
-test("overridden Drinks keep a package's controls on its name row and each drink on one row; Staff rows keep their columns (FLOW-842 AC2)", async ({ page }) => {
+test("overridden Drinks keep a package's controls on its name row and each drink on one row; Staff rows keep their columns", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });
   await storage(page);
@@ -532,10 +532,10 @@ test("overridden Drinks keep a package's controls on its name row and each drink
   await expectNoCrowding(row);
 });
 
-// FLOW-844: the BEO editor in the proposal editor's look: soft cards with a
+// The BEO editor in the proposal editor's look: soft cards with a
 // kind bar and a state chip, one header block, plain-text lines for the parts
 // that follow the proposal.
-test("each BEO card has a kind bar and a state chip at its top right, and no coloured outline (FLOW-844 AC1)", async ({ page }) => {
+test("each BEO card has a kind bar and a state chip at its top right, and no coloured outline", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });
   await storage(page);
@@ -568,7 +568,7 @@ test("each BEO card has a kind bar and a state chip at its top right, and no col
   await expect(section(page, "Staff").locator(".doc-card-aside .doc-chip").first()).toHaveText("Overridden");
 });
 
-test("the header is one block: title, Built from and status, then the actions and the save state; Approve is the one filled button (FLOW-844 AC2)", async ({ page }) => {
+test("the header is one block: title, Built from and status, then the actions and the save state; Approve is the one filled button", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -603,7 +603,7 @@ test("the header is one block: title, Built from and status, then the actions an
   expect(boxed).toEqual({ around: [], inside: [] });
 });
 
-test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal are plain-text lines with Override at the top right (FLOW-844 AC5)", async ({ page }) => {
+test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal are plain-text lines with Override at the top right", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });
   await storage(page);
@@ -629,7 +629,7 @@ test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal 
   expect(height).toBeLessThanOrEqual(2_400);
 });
 
-test("the header, Event summary and Menu are not crowded at 1280×800 with the editor open (FLOW-844)", async ({ page }) => {
+test("the header, Event summary and Menu are not crowded at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });
   await storage(page);
@@ -642,7 +642,7 @@ test("the header, Event summary and Menu are not crowded at 1280×800 with the e
   await expectNoCrowding(section(page, "Menu"));
 });
 
-test("New client beside the BEO's client picker is one line, as tall as the picker (FLOW-844 AC4)", async ({ page }) => {
+test("New client beside the BEO's client picker is one line, as tall as the picker", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -659,7 +659,7 @@ test("New client beside the BEO's client picker is one line, as tall as the pick
   expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(6);
 });
 
-// FLOW-847: the BEO editor on a phone (390×844), in the proposal editor's
+// The BEO editor on a phone (390×844), in the proposal editor's
 // phone layout: a header, a sticky row of section chips, each line a row whose
 // "⋯", note or "+ Add note" opens its sheet, and a bottom bar.
 const phoneBar = (page: Page) => page.getByRole("region", { name: "Bottom bar" });
@@ -682,7 +682,7 @@ async function openPhone(page: Page, options: Parameters<typeof seed>[0] = {}) {
 }
 const noteBox = "Note for the kitchen and bar (optional)";
 
-test("on a phone the BEO editor is one column under section chips; nothing scrolls sideways and every control is a finger tall (FLOW-847 AC1, AC2)", async ({ page }) => {
+test("on a phone the BEO editor is one column under section chips; nothing scrolls sideways and every control is a finger tall", async ({ page }) => {
   await openPhone(page, { lines: true });
   await expect(page.getByText("BEO · Editing")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Fall gala" })).toBeVisible();
@@ -710,7 +710,7 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   await expect(phoneBar(page)).toContainText("No unsaved changes");
   await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save version"]);
 
-  // AC1 and AC2.
+  // No sideways scroll, and every control at least 44 px.
   expect(await sideways(page)).toBe(0);
   expect(await shortControls(page)).toEqual([]);
   // Scrolled to the end, the bar sits under the last section.
@@ -726,7 +726,7 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   await expectNoCrowding(phoneBar(page));
 });
 
-test("on a phone a drink's note typed in its sheet shows in italics after Done and prints in the preview after Save version (FLOW-847 AC3)", async ({ page }) => {
+test("on a phone a drink's note typed in its sheet shows in italics after Done and prints in the preview after Save version", async ({ page }) => {
   await openPhone(page, { lines: true });
   const drinks = section(page, "Drinks");
   await drinks.getByRole("button", { name: "More for Synthetic lemonade" }).click();
@@ -754,7 +754,7 @@ test("on a phone a drink's note typed in its sheet shows in italics after Done a
   expect(await sideways(page)).toBe(0);
 });
 
-test("on a phone + Add note opens the line's sheet with its note box focused, labelled for who reads it (FLOW-847 AC4)", async ({ page }) => {
+test("on a phone + Add note opens the line's sheet with its note box focused, labelled for who reads it", async ({ page }) => {
   await openPhone(page, { lines: true });
   await section(page, "Staff").getByRole("button", { name: "Add note to Synthetic server", exact: true }).click();
   const staff = page.getByRole("dialog", { name: "Synthetic server" });
@@ -774,7 +774,7 @@ test("on a phone + Add note opens the line's sheet with its note box focused, la
   await expect(page.getByRole("dialog", { name: "Synthetic cocoa bar" }).getByLabel(noteBox)).toBeFocused();
 });
 
-test("on a phone a note that started from the recipe's says so in its sheet (FLOW-847)", async ({ page }) => {
+test("on a phone a note that started from the recipe's says so in its sheet", async ({ page }) => {
   await openPhone(page, { withRecipes: true });
   await section(page, "Drinks").getByRole("button", { name: /^Edit note for Synthetic mule/ }).click();
   const sheet = page.getByRole("dialog", { name: "Synthetic mule" });
@@ -788,7 +788,7 @@ test("on a phone a note that started from the recipe's says so in its sheet (FLO
   await expect(dish.getByLabel(noteBox)).toHaveValue("Synthetic: sear hard");
 });
 
-test("on a phone a dish's sheet has its note and Done; overridden it also has its name, Move up, Move down and Remove from this BEO (FLOW-847 AC5)", async ({ page }) => {
+test("on a phone a dish's sheet has its note and Done; overridden it also has its name, Move up, Move down and Remove from this BEO", async ({ page }) => {
   await openPhone(page);
   const menu = section(page, "Menu");
   await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
@@ -820,7 +820,7 @@ test("on a phone a dish's sheet has its note and Done; overridden it also has it
   await expectNoCrowding(menu);
 });
 
-test("at 1280×800 the BEO editor keeps its desktop layout, with no phone chips or bar, also with the page editor open (FLOW-847 AC7)", async ({ page, isMobile }) => {
+test("at 1280×800 the BEO editor keeps its desktop layout, with no phone chips or bar, also with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ lines: true });

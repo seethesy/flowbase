@@ -24,7 +24,7 @@ import {
 import type { MarketingEventRow } from "../../../shared/marketing-events";
 import "./marketing-lists.css";
 
-// Marketing › Events (FLOW-790, Art's Q2/Q10 A): the events flagged "Show on
+// Marketing › Events: the events flagged "Show on
 // Marketing › Events" (movie nights, pop-ups, open houses), upcoming first,
 // each with its poster, menu, schedule and Canva designs. New event opens the
 // shared form with Internal and the Marketing flag on; an event is a plain
@@ -74,7 +74,7 @@ export function MarketingEventsTable() {
     {
       accessorKey: "title",
       header: "Event",
-      // FLOW-852: the Event column takes the card's spare width; a long name
+      // The Event column takes the card's spare width; a long name
       // ends in "…" rather than widening the table.
       cell: ({ row }) => <RecordBubble kind="event" id={row.original.id} oneLine>{row.original.title}</RecordBubble>,
       meta: { grow: true },
@@ -116,13 +116,13 @@ export function MarketingEventsTable() {
         </Link>
       ),
     },
-    // FLOW-852: not shown by default; an Admin adds it in the table's Columns,
+    // Not shown by default; an Admin adds it in the table's Columns,
     // and a saved column set with it keeps it.
     { id: "designs", header: "Canva designs", accessorFn: (row) => row.designCount, cell: ({ row }) => row.original.designCount || "—", meta: { defaultHidden: true } },
   ];
   return (
     <>
-      {/* FLOW-852: filters on the first row, the actions on the second. */}
+      {/* Filters on the first row, the actions on the second. */}
       <FilterBar table="marketing.events-table" state={filters} twoRows
         actions={can("events.write") && (
           <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-events.new-event">New event</T></Button>
@@ -165,7 +165,7 @@ function VenueText({ row }: { row: MarketingEventRow }) {
   return row.address ? <span className="marketing-events__venue" title={row.address}>{row.address}</span> : <>—</>;
 }
 
-// FLOW-852: an event as a phone card: the poster on the left, the name, its
+// An event as a phone card: the poster on the left, the name, its
 // date and time, then the venue and guests, and the status at the top right.
 // A tap anywhere opens the event, as the row does.
 function EventCard({ row }: { row: MarketingEventRow }) {

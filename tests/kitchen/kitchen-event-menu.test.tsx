@@ -7,10 +7,10 @@ import { KitchenEventMenuPage, KitchenEventMenuPrint } from "../../src/features/
 import { queryClient } from "../../src/app/queryClient";
 import { kitchenDrinks, type KitchenDrinkLine, type KitchenEventMenu } from "../../shared/kitchen-overview";
 
-// The kitchen menu page of one event (FLOW-621). Invented data only.
+// The kitchen menu page of one event. Invented data only.
 const eventId = "62100000-0000-4000-8000-000000000011";
 const recipeId = "62100000-0000-4000-8000-000000000012";
-// FLOW-678: the event's notes block, with the allergies as a bold line and text.
+// The event's notes block, with the allergies as a bold line and text.
 const notes = {
   type: "doc",
   content: [
@@ -56,8 +56,8 @@ function mount(data: KitchenEventMenu, path = `/kitchen/events/${eventId}`) {
   );
 }
 
-describe("FLOW-621: the kitchen menu page", () => {
-  it("AC2, AC6: shows the tiles, the event notes read-only, the Menu with its Recipe link and the drinks", async () => {
+describe("the kitchen menu page", () => {
+  it("shows the tiles, the event notes read-only, the Menu with its Recipe link and the drinks", async () => {
     mount(menu(notes));
     await screen.findByRole("heading", { name: "Synthetic gala", level: 1 });
     const glance = screen.getByRole("region", { name: "At a glance" });
@@ -65,7 +65,7 @@ describe("FLOW-621: the kitchen menu page", () => {
     expect(glance.textContent).toContain("4:30 PM");
     expect(glance.textContent).toContain("75");
     expect(glance.textContent).toContain("Sam Sales");
-    // FLOW-678 AC4: the event's notes block, formatted, where the allergies box was.
+    // The event's notes block, formatted, where the allergies box was.
     const box = screen.getByRole("region", { name: "Event notes" });
     expect(box.querySelector("strong")?.textContent).toBe("Guest allergies & dietary restrictions");
     expect(box.textContent).toContain("Severe nut allergy: pack items separately");
@@ -78,7 +78,7 @@ describe("FLOW-621: the kitchen menu page", () => {
     for (const text of ["Mains", "Plated", "Milk", "Gluten-free", "Sauce on the side"]) expect(row.textContent).toContain(text);
     expect(within(row).getByRole("link", { name: "Recipe for Synthetic short rib" }).getAttribute("href")).toBe(`/recipes/${recipeId}`);
     expect(screen.getByRole("table", { name: "Drinks (non-alcoholic)" }).textContent).toContain("24 each");
-    // FLOW-827: Print is the main action; Print preview is under More and
+    // Print is the main action; Print preview is under More and
     // opens the print page.
     expect(screen.getByRole("button", { name: "Print" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Print preview" })).toBeNull();
@@ -90,34 +90,34 @@ describe("FLOW-621: the kitchen menu page", () => {
     expect(screen.queryByRole("button", { name: "Print" })).toBeNull();
   });
 
-  it("AC3: an event with no notes shows a grey No notes, not the red box (FLOW-723 AC1)", async () => {
+  it("an event with no notes shows a grey No notes, not the red box", async () => {
     mount(menu(null));
     const box = await screen.findByRole("region", { name: "Event notes" });
     expect(box.textContent).toContain("No notes");
     expect(box.classList.contains("kitchen-allergies--empty")).toBe(true);
   });
 
-  it("FLOW-723 AC1: notes keep the red box", async () => {
+  it("notes keep the red box", async () => {
     mount(menu(notes));
     const box = await screen.findByRole("region", { name: "Event notes" });
     expect(box.classList.contains("kitchen-allergies--empty")).toBe(false);
   });
 
-  it("FLOW-723 AC2: hides columns no dish fills, on the page and in print", async () => {
+  it("hides columns no dish fills, on the page and in print", async () => {
     const plain = { ...menu(notes), dishes: [{ ...menu(notes).dishes[0], display: "" as const, allergens: [], dietaryTags: [], notes: "" }] };
     mount(plain);
     const table = await screen.findByRole("table", { name: "Menu" });
     expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Recipe"]);
   });
 
-  it("FLOW-723 AC2: the printout leaves the empty columns out too", async () => {
+  it("the printout leaves the empty columns out too", async () => {
     mount({ ...menu(notes), dishes: [{ ...menu(notes).dishes[0], display: "" as const, allergens: ["Milk"], dietaryTags: [], notes: "" }] },
       `/print/kitchen/events/${eventId}`);
     const printed = await screen.findByRole("table", { name: "Menu" });
     expect(within(printed).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Dish", "Allergens"]);
   });
 
-  // FLOW-841 AC6: the BEO's notes on the kitchen sheet, on the page and in print.
+  // The BEO's notes on the kitchen sheet, on the page and in print.
   const withNotes = (): KitchenEventMenu => {
     const base = menu(notes);
     const dish = base.dishes[0];
@@ -136,7 +136,7 @@ describe("FLOW-621: the kitchen menu page", () => {
     };
   };
   for (const path of [`/kitchen/events/${eventId}`, `/print/kitchen/events/${eventId}`]) {
-    it(`FLOW-841 AC6: shows each dish's and drink's note in italics and each group's kitchen note under its group (${path.split("/")[1]})`, async () => {
+    it(`shows each dish's and drink's note in italics and each group's kitchen note under its group (${path.split("/")[1]})`, async () => {
       mount(withNotes(), path);
       const table = await screen.findByRole("table", { name: "Menu" });
       const rows = within(table).getAllByRole("row").slice(1);
@@ -155,14 +155,14 @@ describe("FLOW-621: the kitchen menu page", () => {
     });
   }
 
-  it("FLOW-841: no notes, no italics and no kitchen notes", async () => {
+  it("no notes, no italics and no kitchen notes", async () => {
     mount(menu(notes));
     const table = await screen.findByRole("table", { name: "Menu" });
     expect(table.querySelector("em")).toBeNull();
     expect(screen.queryByRole("list", { name: "Kitchen notes" })).toBeNull();
   });
 
-  it("AC5: the print preview has no links, the event notes first", async () => {
+  it("the print preview has no links, the event notes first", async () => {
     mount(menu(notes), `/print/kitchen/events/${eventId}`);
     const document = await screen.findByText("Food ready by").then((node) => node.closest(".kitchen-event-document")!);
     expect(document.firstElementChild?.classList.contains("kitchen-allergies")).toBe(true);
@@ -171,7 +171,7 @@ describe("FLOW-621: the kitchen menu page", () => {
   });
 });
 
-describe("FLOW-621: the kitchen's drinks", () => {
+describe("the kitchen's drinks", () => {
   const row = (itemName: string, quantity: number, unit = "each", shortfall = 0) => ({ itemName, quantity, unit, shortfall });
   it("keeps the non-alcoholic packages' drinks only", () => {
     expect(kitchenDrinks([
@@ -185,7 +185,7 @@ describe("FLOW-621: the kitchen's drinks", () => {
       { name: "House iced tea", amount: "", beoNote: "" },
     ]);
   });
-  it("FLOW-841: gives each drink its note, a backup in use none", () => {
+  it("gives each drink its note, a backup in use none", () => {
     const notes: Record<string, string> = { "bar:cola": "Over ice", "bar:tonic": "Backup note", "menu:lemonade": "Mint sprig", "custom:House iced tea": "Unsweetened" };
     const noteOf = (packageId: string, line: KitchenDrinkLine) =>
       packageId === "p1" ? notes[line.kind === "bar" ? `bar:${line.itemId}` : line.kind === "menu" ? `menu:${line.recipeId}` : `custom:${line.name}`] ?? "" : "";

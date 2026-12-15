@@ -4,7 +4,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { archiveRoutes, idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { createPrice, listPrices, setPriceArchived, updatePrice } from "../../records/sales/pricing";
 
-// Sales › Pricing (FLOW-329), mounted at /api/pricing. Roles that read proposals
+// Sales › Pricing, mounted at /api/pricing. Roles that read proposals
 // read the price list; the Admin (settings.manage) keeps it.
 export function pricingRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();

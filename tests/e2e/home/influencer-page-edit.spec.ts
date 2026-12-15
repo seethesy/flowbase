@@ -11,7 +11,7 @@ import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recor
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-834: the influencer page is a standard record page ("Influencer" above
+// The influencer page is a standard record page ("Influencer" above
 // the name, the star beside it, At a glance) with one page-wide Edit in the
 // header instead of the Edit influencer dialog. Invented people and handles.
 const pageKey = "marketing.influencer";
@@ -60,7 +60,7 @@ async function openInfluencer(page: Page, id = sunnyId, name = "Synthetic Sunny 
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 }
 
-test("AC1: the label Influencer above the name, the star beside it, and At a glance with niche, area, followers, events and last post", async ({ page }) => {
+test("the label Influencer above the name, the star beside it, and At a glance with niche, area, followers, events and last post", async ({ page }) => {
   await seedInfluencers();
   await openInfluencer(page);
   await expect(page.getByRole("link", { name: /All influencers/ }).first()).toHaveAttribute("href", "#/marketing/influencers");
@@ -85,7 +85,7 @@ test("AC1: the label Influencer above the name, the star beside it, and At a gla
   await expect(glance(page, "events").locator(".field-value")).toHaveText("0");
 });
 
-test("AC2, AC3: Edit turns the profile fields and channels into inputs on the page; a new channel and the bio save in one press", async ({ page }) => {
+test("Edit turns the profile fields and channels into inputs on the page; a new channel and the bio save in one press", async ({ page }) => {
   await seedInfluencers();
   await openInfluencer(page);
   const writes = influencerWrites(page);
@@ -111,7 +111,7 @@ test("AC2, AC3: Edit turns the profile fields and channels into inputs on the pa
   await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
   await expectNoCardEdit(page, cards);
 
-  // AC3: add a channel and change the bio, then one Save changes.
+  // Add a channel and change the bio, then one Save changes.
   await profile.getByRole("button", { name: "Add channel" }).click();
   await choose(channel(page, 3).getByRole("combobox", { name: "Channel 3 platform" }), "YouTube");
   await channel(page, 3).getByRole("textbox", { name: "Channel 3 handle" }).fill("@sunny.tv");
@@ -149,7 +149,7 @@ test("Save changes names the first field that stops it and keeps every typed val
   expect(await channelRows()).toHaveLength(2);
 });
 
-databaseTest("AC4: a role with Marketing read access only sees no Edit", async ({ page }) => {
+databaseTest("a role with Marketing read access only sees no Edit", async ({ page }) => {
   await seedInfluencers();
   await mockBrowserAuth(page, { userId: readOnly().id });
   await openInfluencer(page);
@@ -170,7 +170,7 @@ test("an archived influencer has no Edit until restored", async ({ page }) => {
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
 
-test("AC5: the star marks and unmarks a favorite without Edit, and Save changes leaves it as starred", async ({ page }) => {
+test("the star marks and unmarks a favorite without Edit, and Save changes leaves it as starred", async ({ page }) => {
   await seedInfluencers();
   await openInfluencer(page);
   const star = (name: "Star" | "Unstar") => header(page).getByRole("button", { name: `${name} Synthetic Sunny Eats` });
@@ -191,7 +191,7 @@ test("AC5: the star marks and unmarks a favorite without Edit, and Save changes 
   await expect(star("Unstar")).toBeVisible();
 });
 
-test("AC6: with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
+test("with unsaved changes, leaving the page or Cancel asks first", async ({ page }) => {
   await seedInfluencers();
   await openInfluencer(page);
   await editRecord(page, pageKey);

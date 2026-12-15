@@ -3,13 +3,13 @@ import { choose } from "../dropdown";
 import { consumable } from "../fixtures";
 import { seedInventory } from "../database";
 
-// FLOW-424 against the real Worker: the inventory tables show Rows per page,
+// Against the real Worker: the inventory tables show Rows per page,
 // remembered per person and table, and page through more rows than the API's
 // first page without a Load more button.
 const ingredients = (count: number) =>
   Array.from({ length: count }, (_, index) => consumable(`Ingredient ${String(index + 1).padStart(3, "0")}`, { unit: "lb" }));
 
-test("Kitchen › Ingredients takes 50 rows per page and keeps it for that table only (AC1, AC2)", async ({ page }) => {
+test("Kitchen › Ingredients takes 50 rows per page and keeps it for that table only", async ({ page }) => {
   await seedInventory({ items: ingredients(60) });
   await page.goto("/#/kitchen/ingredients");
   const pager = page.locator(".pagination");
@@ -29,7 +29,7 @@ test("Kitchen › Ingredients takes 50 rows per page and keeps it for that table
   await expect(page.getByRole("combobox", { name: "Rows per page" }).first()).toHaveAttribute("data-value", "25");
 });
 
-test("next and previous page through rows beyond the API's first page, with no Load more (AC3)", async ({ page }) => {
+test("next and previous page through rows beyond the API's first page, with no Load more", async ({ page }) => {
   await seedInventory({ items: ingredients(120) });
   await page.goto("/#/kitchen/ingredients");
   const pager = page.locator(".pagination");

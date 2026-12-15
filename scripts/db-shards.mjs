@@ -1,5 +1,5 @@
-// FLOW-507: splits the DB test files (tests/db/**/*.test.ts) across the CI
-// `db (k)` jobs by recorded duration, with FLOW-495's splitter. Whole files are
+// Splits the DB test files (tests/db/**/*.test.ts) across the CI
+// `db (k)` jobs by recorded duration, with the e2e shards' time-balanced splitter. Whole files are
 // assigned; every file lands in exactly one shard, and a new file (no timing
 // yet) is weighted at the median, so it needs no workflow edit.
 //

@@ -12,7 +12,7 @@ import { salesOverviewSchema } from "../../../shared/sales";
 import { salesOverview } from "../../../worker/records/sales/sales-overview";
 import { baseInvoiceContent } from "../../../shared/document-template";
 
-// Sales › Overview (FLOW-708): the four tiles and Needs action match the
+// Sales › Overview: the four tiles and Needs action match the
 // records of an invented data set.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -68,8 +68,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Sales overview (FLOW-708)", () => {
-  it("adds up the four tiles and lists what needs action, soonest first (AC1, AC2)", async () => {
+describe("Sales overview", () => {
+  it("adds up the four tiles and lists what needs action, soonest first", async () => {
     // Booked this month at $10,000; one booked last month doesn't count.
     await record({ status: "closed", startsAt: "2026-12-01", closedOn: "2026-10-05", proposal: { stage: "closed", totalCents: 1_000_000 }, contract: true });
     await record({ status: "closed", startsAt: "2026-12-02", closedOn: "2026-09-20", proposal: { stage: "closed", totalCents: 400_000 }, contract: true });
@@ -106,7 +106,7 @@ describe("Sales overview (FLOW-708)", () => {
     expect(overview.needsAction[2].eventId).toBe(sent.id);
   });
 
-  it("lists at most 8 and follows a salesperson's own records (AC2, AC3)", async () => {
+  it("lists at most 8 and follows a salesperson's own records", async () => {
     for (let index = 0; index < 10; index += 1)
       await record({ status: "closing", startsAt: `2026-11-${String(10 + index).padStart(2, "0")}`, owner: index < 2 ? sam.userId : undefined });
     expect((await salesOverview(db, admin, now)).needsAction).toHaveLength(8);
@@ -115,7 +115,7 @@ describe("Sales overview (FLOW-708)", () => {
     expect(own.conversion?.leads).toBe(2);
   });
 
-  it("answers 403 for a role without Leads read (AC3)", async () => {
+  it("answers 403 for a role without Leads read", async () => {
     expect((await call(actor("a7080000-0000-4000-8000-000000000003", "staff"))).status).toBe(403);
     expect((await call(admin)).status).toBe(200);
   });

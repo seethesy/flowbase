@@ -13,9 +13,9 @@ import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } f
 import { structuredDocumentSchema, type StructuredCatalog, type StructuredContext } from "../../../shared/structured-document";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-519 (the proposal editor's Drinks section reads and writes the event's
-// drinks) and FLOW-520 (The Team's titles and bios from staff profiles, kept
-// as sent), through the real API and Postgres. The ticket's invented event: 45
+// The proposal editor's Drinks section (reads and writes the event's
+// drinks) and The Team (its titles and bios from staff profiles, kept
+// as sent), through the real API and Postgres. The invented event: 45
 // guests, 4 hours (19:00–23:00); synthetic names only.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -45,7 +45,7 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
   return (await response.json()) as T;
 };
 
-// FLOW-550: the stock ledger goes with the stock cache; a ledger left behind
+// The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
 const tables = sql`truncate table marketing_orders, event_drinks, drink_packages, recipes, consumable_allocations, event_requirements, event_bar_tiers, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients, event_inventory_links, proposal_edit_locks, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, attachments, jobs cascade`;
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
@@ -54,10 +54,10 @@ beforeEach(async () => {
   await db.execute(tables);
   await db.delete(schema.users).where(inArray(schema.users.id, [adminId, chefId, plainId]));
   await db.insert(schema.users).values([
-    { id: adminId, email: "admin@flow-519.example", name: "Synthetic Admin", role: "admin", status: "active", mobile: "555-0190" },
-    { id: chefId, email: "chef@flow-519.example", name: "Synthetic Chef", role: "kitchen_staff", status: "active", mobile: "555-0191", positions: ["Chef"],
+    { id: adminId, email: "admin@drinks-team.example", name: "Synthetic Admin", role: "admin", status: "active", mobile: "555-0190" },
+    { id: chefId, email: "chef@drinks-team.example", name: "Synthetic Chef", role: "kitchen_staff", status: "active", mobile: "555-0191", positions: ["Chef"],
       proposalTitle: "Head Chef", proposalBio: "Cooks invented food for invented guests." },
-    { id: plainId, email: "plain@flow-519.example", name: "Synthetic Server", role: "kitchen_staff", status: "active", mobile: "555-0192", positions: ["Server"] },
+    { id: plainId, email: "plain@drinks-team.example", name: "Synthetic Server", role: "kitchen_staff", status: "active", mobile: "555-0192", positions: ["Server"] },
   ]);
 });
 afterAll(async () => {
@@ -94,8 +94,8 @@ const holiday = {
   lines: ["Synthetic Spiced Mule", "Synthetic Cranberry Fizz", "Synthetic Pine Sour"].map((name) => ({ kind: "custom" as const, name })),
 };
 
-describe("FLOW-519 structured proposal Drinks", () => {
-  it("prices the three packages $450, $2,160 and $300 for a $2,910 Drinks total (AC1, AC2)", async () => {
+describe("structured proposal Drinks", () => {
+  it("prices the three packages $450, $2,160 and $300 for a $2,910 Drinks total", async () => {
     const { proposal, mocktail, rail } = await setUp();
     const catalog = await send<StructuredCatalog>("GET", `/api/proposals/${proposal.id}/structured/catalog`);
     expect(catalog.drinkPackages.map((pack) => pack.name)).toEqual(["Mocktail Duo", "Synthetic Rail Bar"]);
@@ -118,7 +118,7 @@ describe("FLOW-519 structured proposal Drinks", () => {
     expect(version.pricing?.lines.filter((line) => line.kind === "drink").reduce((sum, line) => sum + (line.unitPriceCents ?? 0), 0)).toBe(291_000);
   });
 
-  it("writes the event's drinks on save, and the editor reads them back from the event (AC3)", async () => {
+  it("writes the event's drinks on save, and the editor reads them back from the event", async () => {
     const { event, proposal, mocktail, rail } = await setUp();
     const fresh = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
     expect(fresh.document.drinks).toEqual([]);
@@ -139,7 +139,7 @@ describe("FLOW-519 structured proposal Drinks", () => {
     expect(structuredDocumentSchema.parse(version.document).drinks).toHaveLength(3);
   });
 
-  it("takes a line off this event only, never off the package in Settings (AC5)", async () => {
+  it("takes a line off this event only, never off the package in Settings", async () => {
     const { event, proposal, vodka, lemonade, mocktail, rail } = await setUp();
     const eventDrinks = { packages: [
       { packageId: mocktail.id, quantities: {}, removed: [lemonade.id] },
@@ -166,7 +166,7 @@ describe("FLOW-519 structured proposal Drinks", () => {
   });
 });
 
-describe("FLOW-520 structured proposal The Team", () => {
+describe("structured proposal The Team", () => {
   const member = (userId: string, name: string, title = "", bio = "") => ({ id: `team-${userId}`, userId, name, title, bio });
 
   it("starts with the event's salesperson and production lead, and offers active staff with live titles and bios", async () => {
@@ -178,7 +178,7 @@ describe("FLOW-520 structured proposal The Team", () => {
     expect(catalog.staff.find((one) => one.id === chefId)).toMatchObject({ title: "Head Chef", bio: "Cooks invented food for invented guests.", positions: ["Chef"] });
   });
 
-  it("re-reads the approved bio for an unsent version, and keeps a sent version's wording (AC3, AC4)", async () => {
+  it("re-reads the approved bio for an unsent version, and keeps a sent version's wording", async () => {
     const { proposal } = await setUp();
     const fresh = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
     await saveVersion(proposal.id, { ...fresh.document, values: fresh.values,

@@ -3,7 +3,7 @@ import { describeElement, type ElementKind, type ElementContext } from "./elemen
 import type { MiniAction } from "./editor-context";
 
 // How long a new mini toolbar lets presses through to what is under it: the
-// second click of a double-click (FLOW-525 words) lands on the page, never on
+// second click of a double-click (words) lands on the page, never on
 // one of its buttons.
 export const MINI_TOOLBAR_ARMING_MS = 500;
 
@@ -16,8 +16,8 @@ export type MiniToolbarSpot = { place: "above"; lift: number } | { place: "insid
 // scroller around the element.
 export type Room = { top: number; bottom: number };
 
-// FLOW-760: where the toolbar goes, from screen rectangles: above the frame's
-// top-left corner, raised over any open row bar it would cover (FLOW-579).
+// Where the toolbar goes, from screen rectangles: above the frame's
+// top-left corner, raised over any open row bar it would cover.
 // With no room for that, a text (its words fill it: `words`) gets it just
 // under its frame, and anything else inside its top-right corner, clear of
 // its title. `lift` is how far it is raised, in screen px; `gap` is the space
@@ -50,7 +50,7 @@ function roomAround(element: HTMLElement): Room {
 // A text on the canvas: its words fill its frame.
 const WORDS = ":scope > .layout-box > [data-edit-input], :scope > .layout-block-body > [data-edit-input], :scope > [data-edit-input]";
 
-// Open row bars (FLOW-528) outside the frame that a toolbar above it could cover.
+// Open row bars outside the frame that a toolbar above it could cover.
 function rowBars(frame: HTMLElement): Rect[] {
   return [...document.querySelectorAll<HTMLElement>(".layout-row-actions")]
     .filter((bar) => !frame.contains(bar) && getComputedStyle(bar).display !== "none")
@@ -68,7 +68,7 @@ function useToolbarPlace(ref: RefObject<HTMLDivElement | null>) {
     const place = () => {
       queued = 0;
       const rect = frame.getBoundingClientRect();
-      // The page is drawn at the editor's zoom (FLOW-490): CSS px are scaled.
+      // The page is drawn at the editor's zoom: CSS px are scaled.
       const scale = frame.offsetHeight ? rect.height / frame.offsetHeight : 1;
       const words = Boolean(frame.querySelector(WORDS));
       const room = roomAround(frame);
@@ -105,9 +105,9 @@ function useToolbarPlace(ref: RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
-// The selection's mini toolbar (FLOW-455): just above the selected element's
-// top-left corner, so it never covers the element's title or words (FLOW-760),
-// raised over the row bar when they would meet (FLOW-579); with no room above
+// The selection's mini toolbar: just above the selected element's
+// top-left corner, so it never covers the element's title or words,
+// raised over the row bar when they would meet; with no room above
 // (under the editor top bar or a scroller's edge), under a text's frame or
 // inside anything else's top-right corner. Its buttons by kind (a card: Edit,
 // Move, Lock, Hide, Delete).

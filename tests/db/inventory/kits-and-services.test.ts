@@ -18,7 +18,7 @@ import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import type { Conflict, ItemAvailability, Reservation } from "../../../shared/reservations";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
 
-// Kits, services and supplies in event workflows (FLOW-212, FLOW-213, FLOW-214)
+// Kits, services and supplies in event workflows
 // against the real database: holds, conflicts, pull lists, closeout, task templates
 // and order suggestions.
 const url = process.env.DATABASE_URL;
@@ -71,7 +71,7 @@ const clean = async () => {
     sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, stock_count_lines, stock_counts, inventory_stock, stock_movements, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   await db.delete(schema.taskAssignees);
-  // Task managers (FLOW-323) reference tasks.
+  // Task managers reference tasks.
   await db.delete(schema.taskManagers);
   await db.delete(schema.tasks);
   await db.delete(schema.taskTemplateItems);
@@ -175,8 +175,8 @@ const runJobs = async () => {
   await runDueJobs(db, registry, { maxAttempts: 1 });
   await runDueJobs(db, registry, { maxAttempts: 1 });
 };
-// FLOW-606: booking the event (Closed) runs its preparation steps; a Closed
-// event can be closed out (FLOW-692).
+// Booking the event (Closed) runs its preparation steps; a Closed
+// event can be closed out.
 const startPlanning = async (eventId: string) => {
   await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, eventId));
   await sam.send("POST", `/api/events/${eventId}/status`, { status: "closed" });
@@ -191,8 +191,8 @@ const requirementsOf = (eventId: string, source: string) =>
     eq(schema.eventRequirements.eventId, eventId), eq(schema.eventRequirements.source, source), isNull(schema.eventRequirements.archivedAt),
   ));
 
-describe("decor kits (FLOW-212)", () => {
-  it("reserving 10 Centerpiece Candle Sets reserves 10 of each component (AC1)", async () => {
+describe("decor kits", () => {
+  it("reserving 10 Centerpiece Candle Sets reserves 10 of each component", async () => {
     const { hurricane, candle, kit } = await candleSet(20);
     const { event } = await eventWith([]);
     const placed = await admin.send<Reservation>("POST", `/api/events/${event.id}/reservations`, { itemId: kit.id, quantity: 10 }, 201);
@@ -224,7 +224,7 @@ describe("decor kits (FLOW-212)", () => {
     expect(await requirementsOf(event.id, "kit")).toHaveLength(0);
   });
 
-  it("makes the kit unavailable when a component is short and names it in the conflict (AC3)", async () => {
+  it("makes the kit unavailable when a component is short and names it in the conflict", async () => {
     const { hurricane, kit } = await candleSet(6);
     const before = await admin.send<ItemAvailability>("GET", `/api/inventory/items/${kit.id}/availability?from=2026-12-12&to=2026-12-12`);
     expect(before).toMatchObject({ owned: 6, available: 6 });
@@ -253,7 +253,7 @@ describe("decor kits (FLOW-212)", () => {
     expect((await admin.send<Reservation[]>("GET", `/api/events/${event.id}/reservations`))[0]).toMatchObject({ allocated: 6, shortfall: 0, issue: null });
   });
 
-  it("lists a kit's parts on its Misc Pull List and closes them out once: candles consumed, glassware returned (AC2)", async () => {
+  it("lists a kit's parts on its Misc Pull List and closes them out once: candles consumed, glassware returned", async () => {
     const { hurricane, candle, kit } = await candleSet(20);
     const { event } = await eventWith([line("L1", "decor", "Centerpiece Candle Set", { quantity: 10, catalogId: kit.id })]);
     await startPlanning(event.id);
@@ -264,7 +264,7 @@ describe("decor kits (FLOW-212)", () => {
     ]);
     // Kit candles aren't also counted as Supplies.
     expect(await requirementsOf(event.id, "supply")).toHaveLength(0);
-    // FLOW-489: the Misc Pull List is hidden by default; shown, the BEO lists
+    // The Misc Pull List is hidden by default; shown, the BEO lists
     // the kit's candles with it.
     await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { "misc-pull-list": true } });
     const beo = await admin.send<{ content: unknown }>("GET", `/api/events/${event.id}/beo`);
@@ -300,8 +300,8 @@ describe("decor kits (FLOW-212)", () => {
   });
 });
 
-describe("service offerings in event planning (FLOW-213)", () => {
-  it("holds a service's rentals and pulls its rentals and consumables once the event is booked (AC1)", async () => {
+describe("service offerings in event planning", () => {
+  it("holds a service's rentals and pulls its rentals and consumables once the event is booked", async () => {
     const chair = await rental("Chiavari chair", "furniture", 200);
     const napkin = await consumable("Linen napkin", 500);
     const lounge = await service("Lounge Package", [
@@ -320,7 +320,7 @@ describe("service offerings in event planning (FLOW-213)", () => {
     expect((await requirementsOf(event.id, "supply")).map((row) => [row.itemId, row.quantity])).toEqual([[napkin.id, 160]]);
   });
 
-  it("applies the service's linked task template once when its event starts planning (AC2)", async () => {
+  it("applies the service's linked task template once when its event starts planning", async () => {
     const arch = await service("Large Balloon Arch", []);
     const { event } = await eventWith([line("L1", "service", "Large Balloon Arch", { quantity: 1, catalogId: arch.id })]);
     await admin.send("POST", "/api/tasks/templates", {
@@ -335,8 +335,8 @@ describe("service offerings in event planning (FLOW-213)", () => {
   });
 });
 
-describe("disposables and supplies (FLOW-214)", () => {
-  it("suggests ordering a supply below par (AC2)", async () => {
+describe("disposables and supplies", () => {
+  it("suggests ordering a supply below par", async () => {
     await consumable("Sterno test can", 10, 48);
     await consumable("Plastic fork", 500, 100);
     const lines = await suggestOrderList(db, "2026-12-01", "2026-12-31");

@@ -12,8 +12,8 @@ import { can } from "../../policy";
 import { businessDefaults } from "../beo/beo-parts";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
 
-// FLOW-483: each event's own choice to show or hide its cards (the Cards
-// dropdown). Not in the event's History (Q1 = No), so no audit row.
+// Each event's own choice to show or hide its cards (the Cards
+// dropdown). Not in the event's History, so no audit row.
 
 export async function eventCardChoicesOf(db: DbLike, eventId: string): Promise<EventCardChoices> {
   const rows = await db.select().from(eventCardChoices).where(eq(eventCardChoices.eventId, eventId));
@@ -32,8 +32,8 @@ export async function hiddenCardsOf(db: DbLike, eventId: string): Promise<string
     const [drinks] = active ? await db.select({ value: eventDrinks.value }).from(eventDrinks).where(eq(eventDrinks.eventId, eventId)) : [];
     choices.drinks = Boolean(active && (active.document ? active.document.drinks.length : drinks?.value.packages.length || drinks?.value.custom?.length));
   }
-  // FLOW-790: with no choice, Poster shows on a marketing event only.
-  // FLOW-848: Influencers on a marketing event or one with someone tagged.
+  // With no choice, Poster shows on a marketing event only.
+  // Influencers on a marketing event or one with someone tagged.
   if (choices.poster === undefined || choices.influencers === undefined) {
     const [event] = await db.select({ marketing: events.marketing }).from(events).where(eq(events.id, eventId));
     const marketing = Boolean(event?.marketing);

@@ -14,7 +14,7 @@ for (const role of roles)
   for (const employmentType of employmentTypes) {
     const who: Actor = { userId, role, employmentType };
     const privileged = ["admin", "technical", "sales_manager"].includes(role);
-    // Role decides, not employment type (FLOW-249).
+    // Role decides, not employment type.
     const ft = role !== "part_time_staff";
     const cost = ft; // Every role but Part-time Staff, kitchen included.
     const expected = {
@@ -55,7 +55,7 @@ for (const role of roles)
       expect(serializeFields(who, "venue", client).contacts).toEqual(
         ft ? client.contacts : null,
       );
-      // FLOW-84 AC3: vendor contacts and account numbers are FT+ only.
+      // Vendor contacts and account numbers are FT+ only.
       const vendor = serializeFields(who, "vendor", {
         name: "Imperio",
         accountNumber: "ACCT-778",
@@ -100,7 +100,7 @@ for (const role of roles)
           .internal_cost,
       ).toBeNull();
       expect(canSeeField(who, "internal_cost", { view: "internal_recipe" })).toBe(ft);
-      // Staff directory (FLOW-40): a phone number shows to FT+ and its owner;
+      // Staff directory: a phone number shows to FT+ and its owner;
       // notes show to FT+ only, never because the notes are about you.
       const member = { id: "someone-else", mobile: "2025550123", notes: "Drives the box truck" };
       expect(
@@ -115,7 +115,7 @@ for (const role of roles)
         serializeFields(who, "staff_member", self, { subjectUserId: userId }),
       ).toEqual({ ...self, notes: ft ? self.notes : null });
       expect(canSeeField(who, "staff_contact", { subjectUserId: userId })).toBe(true);
-      // FLOW-333: address and staff ID follow the mobile number's rule.
+      // Address and staff ID follow the mobile number's rule.
       const details = { id: "someone-else", address: "12 Example Lane", employeeId: "0123", drives: true, hasCar: null };
       expect(serializeFields(who, "staff_member", details, { subjectUserId: details.id })).toEqual({
         ...details,

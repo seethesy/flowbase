@@ -13,15 +13,15 @@ import {
   viewGrid,
 } from "./page-grid-helpers";
 
-// FLOW-422: in view mode a folded card is only as tall as its header; a row
+// In view mode a folded card is only as tall as its header; a row
 // whose cards are all folded shrinks to them so the cards below move up.
 // Unfolding restores the set sizes; live edit keeps them whatever is folded.
 
-// Settings › Inventory (Company has one card per sub-tab since FLOW-745).
+// Settings › Inventory (Company has one card per sub-tab).
 const KEY = "settings.inventory";
 // Per-guest ratio defaults alone on row 1, Categories and types and Locations
 // side by side on row 2, then Pull list buffer and Drink packages a row each
-// (placed, so neither joins Locations' column, FLOW-849).
+// (placed, so neither joins Locations' column).
 const doc = gridDoc([5000, 5000], [4000, 4000, 2000, 2000], [
   builtin("ratio-defaults", 0, 0, 2, 1),
   builtin("categories", 0, 1),
@@ -55,12 +55,12 @@ async function boxes(page: Page) {
   }, KEY);
 }
 
-test("a folded card alone on its row leaves no gap; in a shared row only it shrinks; Expand restores every size (AC1–AC3)", async ({ page }) => {
+test("a folded card alone on its row leaves no gap; in a shared row only it shrinks; Expand restores every size", async ({ page }) => {
   await seed(page);
   const before = await boxes(page);
   const header = async (id: string) => boxOf(block(page, id).locator(".section-heading"));
 
-  // AC1: Ratio defaults alone on its row folds to its header; Categories starts
+  // Ratio defaults alone on its row folds to its header; Categories starts
   // one gap below it.
   await fold(page, "Per-guest ratio defaults");
   await expect(block(page, "ratio-defaults")).toHaveAttribute("data-folded", "true");
@@ -73,21 +73,21 @@ test("a folded card alone on its row leaves no gap; in a shared row only it shri
   const defaults = await boxOf(block(page, "categories"));
   expect(Math.abs(defaults.y - (company.y + company.height + GAP))).toBeLessThanOrEqual(1);
 
-  // AC2: Categories folds to its header; Locations beside it keeps its height.
+  // Categories folds to its header; Locations beside it keeps its height.
   await fold(page, "Categories and types");
   const folded = await boxes(page);
   expect(folded.defaults.height).toBeLessThan(before.defaults.height);
   expect(Math.abs(folded.defaults.y - folded.email.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(folded.email.height - before.email.height)).toBeLessThanOrEqual(1);
 
-  // AC3: Expand restores every card and row.
+  // Expand restores every card and row.
   await page.getByRole("button", { name: "Expand", exact: true }).click();
   await expect(block(page, "ratio-defaults")).not.toHaveAttribute("data-folded", "true");
   const after = await boxes(page);
   for (const id of ["company", "defaults", "email"] as const) expectSameBox(after[id], before[id], id);
 });
 
-test("in live edit folding changes no row or column size and saves nothing (AC4)", async ({ page }) => {
+test("in live edit folding changes no row or column size and saves nothing", async ({ page }) => {
   await seed(page);
   const puts: string[] = [];
   page.on("request", (request) => {

@@ -15,7 +15,7 @@ import {
   unmergeDown,
 } from "../../shared/page-grid-edit";
 
-// FLOW-590 (merge down across rows), FLOW-591 (drop rules) and FLOW-592
+// Merge down across rows, drop rules and
 // (Fit content and Equal columns for the whole page) on the layout model.
 
 const ok = <D>(result: GridResult<D>): D => {
@@ -36,16 +36,16 @@ const at = (d: LayoutDoc, id: string) => {
   return { y: b.y, x: b.x, w: b.w, ...(b.at !== undefined && { at: b.at, sub: b.sub }) };
 };
 
-describe("FLOW-591 drop rules", () => {
+describe("drop rules", () => {
   const base = doc([[5000, 5000], [SHARE_TOTAL]], [card("a", 0, 0), card("b", 0, 1)]);
 
-  it("AC1: onto an empty cell the organizer goes in it", () => {
+  it("onto an empty cell the organizer goes in it", () => {
     const next = ok(dropBlock(base, "a", { y: 1, x: 0 }));
     expect(at(next, "a")).toEqual({ y: 1, x: 0, w: 1 });
     expect(next.grid.rows).toHaveLength(2);
   });
 
-  it("AC2: onto a filled cell, the occupant moves into a new row directly below, same column", () => {
+  it("onto a filled cell, the occupant moves into a new row directly below, same column", () => {
     const next = ok(dropBlock(doc([[5000, 5000], [SHARE_TOTAL]], [card("a", 1, 0), card("b", 0, 1)]), "a", { y: 0, x: 1 }));
     expect(at(next, "a")).toEqual({ y: 0, x: 1, w: 1 });
     expect(at(next, "b")).toEqual({ y: 1, x: 1, w: 1 });
@@ -54,7 +54,7 @@ describe("FLOW-591 drop rules", () => {
     expect(gridProblems(next)).toEqual([]);
   });
 
-  it("AC2: a block in a row below the new one moves down with its row", () => {
+  it("a block in a row below the new one moves down with its row", () => {
     const d = doc([[5000, 5000], [SHARE_TOTAL], [SHARE_TOTAL]], [card("a", 2, 0), card("b", 0, 0), card("c", 1, 0)]);
     const next = ok(dropBlock(d, "a", { y: 0, x: 0 }));
     expect(at(next, "a")).toEqual({ y: 0, x: 0, w: 1 });
@@ -63,7 +63,7 @@ describe("FLOW-591 drop rules", () => {
     expect(gridProblems(next)).toEqual([]);
   });
 
-  it("AC2: inside a stack, the occupant moves to a new stack row below", () => {
+  it("inside a stack, the occupant moves to a new stack row below", () => {
     const stacked = ok(splitIntoStack(doc([[5000, 5000]], [card("b", 0, 0), card("a", 0, 1)]), { y: 0, x: 0, w: 1 }));
     const next = ok(dropBlock(stacked, "a", { y: 0, at: 0, sub: 0, x: 0 }));
     expect(at(next, "a")).toEqual({ y: 0, x: 0, w: 1, at: 0, sub: 0 });
@@ -72,7 +72,7 @@ describe("FLOW-591 drop rules", () => {
     expect(gridProblems(next)).toEqual([]);
   });
 
-  it("AC3: onto the space under the last row it adds a bottom row holding the organizer", () => {
+  it("onto the space under the last row it adds a bottom row holding the organizer", () => {
     const next = ok(dropBlock(base, "a", { between: 2 }));
     expect(next.grid.rows).toHaveLength(3);
     expect(at(next, "a")).toEqual({ y: 2, x: 0, w: 1 });
@@ -89,7 +89,7 @@ describe("FLOW-591 drop rules", () => {
     expect(dropBlock(doc([[5000, 5000]], [card("a", 0, 0, { locked: true })]), "a", { between: 1 }).ok).toBe(false);
   });
 
-  it("AC5: onto a merged-down occupant the new row goes below the span and the occupant moves into it", () => {
+  it("onto a merged-down occupant the new row goes below the span and the occupant moves into it", () => {
     let d = doc([[5000, 5000], [5000, 5000], [SHARE_TOTAL]], [card("b", 0, 0), card("a", 2, 0)]);
     d = ok(mergeDown(d, { y: 0, x: 0, w: 1 }));
     const next = ok(dropBlock(d, "a", { y: 0, x: 0 }));
@@ -100,10 +100,10 @@ describe("FLOW-591 drop rules", () => {
   });
 });
 
-describe("FLOW-590 merge down", () => {
+describe("merge down", () => {
   const base = doc([[3000, 7000], [3000, 7000], [SHARE_TOTAL]], [card("tall", 0, 0), card("short", 0, 1)]);
 
-  it("AC1: Merge down makes the cell span rows 1 and 2; its cell below is no longer a cell", () => {
+  it("Merge down makes the cell span rows 1 and 2; its cell below is no longer a cell", () => {
     const next = ok(mergeDown(base, { y: 0, x: 0, w: 1 }));
     expect(next.grid.rows[0].downs).toEqual([{ x: 0, w: 1, h: 2 }]);
     expect(slotAt(next.grid, { y: 1, x: 0 })).toBeUndefined();
@@ -113,7 +113,7 @@ describe("FLOW-590 merge down", () => {
     expect(mergeDown(next, { y: 0, x: 0, w: 1 }).ok).toBe(false);
   });
 
-  it("AC2: Unmerge restores two cells; the organizer stays in the top one", () => {
+  it("Unmerge restores two cells; the organizer stays in the top one", () => {
     const merged = ok(mergeDown(base, { y: 0, x: 0, w: 1 }));
     const next = ok(unmergeDown(merged, { y: 0, x: 0, w: 1 }));
     expect(next.grid.rows[0].downs).toBeUndefined();
@@ -121,7 +121,7 @@ describe("FLOW-590 merge down", () => {
     expect(slotAt(next.grid, { y: 1, x: 0 })).toEqual({ y: 1, x: 0, w: 1 });
   });
 
-  it("AC3: a version 7 layout opens identically, as version 8 with no merged cells", () => {
+  it("a version 7 layout opens identically, as version 8 with no merged cells", () => {
     const v7 = { ...base, version: 7 } as unknown as LayoutDoc;
     const read = layoutDocSchema.parse(v7);
     expect(read.version).toBe(8);
@@ -136,7 +136,7 @@ describe("FLOW-590 merge down", () => {
     expect(layoutDocSchema.parse(merged).grid.rows[0].downs).toEqual([{ x: 0, w: 1, h: 2 }]);
   });
 
-  it("AC5: Merge down is refused on a stacked cell and above one", () => {
+  it("Merge down is refused on a stacked cell and above one", () => {
     const stacked = ok(splitIntoStack(base, { y: 0, x: 1, w: 1 }));
     expect(mergeDownProblem(stacked, { y: 0, x: 1, w: 1 })).toMatch(/stack/);
     const below = ok(splitIntoStack(base, { y: 1, x: 0, w: 1 }));
@@ -161,8 +161,8 @@ describe("FLOW-590 merge down", () => {
   });
 });
 
-describe("FLOW-592 the whole page at once", () => {
-  it("AC2: Equal columns turns 30/70 into 50/50 and three cells into thirds", () => {
+describe("the whole page at once", () => {
+  it("Equal columns turns 30/70 into 50/50 and three cells into thirds", () => {
     const d = doc([[3000, 7000], [2000, 3000, 5000]], []);
     const next = ok(equalAllColumns(d));
     expect(next.grid.rows[0].cols).toEqual([5000, 5000]);
@@ -170,7 +170,7 @@ describe("FLOW-592 the whole page at once", () => {
     expect(next.grid.rows[1].cols.reduce((a, b) => a + b)).toBe(SHARE_TOTAL);
   });
 
-  it("AC1: Fit content makes every row as tall as its content", () => {
+  it("Fit content makes every row as tall as its content", () => {
     const d = doc([[SHARE_TOTAL], [SHARE_TOTAL]], []);
     d.grid.rows[0].height = 360;
     const next = ok(fitAllRows(d, (ref) => (ref.y === 0 ? 124 : 80), () => 0, 12));

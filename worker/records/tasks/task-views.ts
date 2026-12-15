@@ -10,7 +10,7 @@ import type { DbLike } from "../../db/client";
 import { taskViews } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 
-// Saved task views (FLOW-59 AC3): each person's own named filters for the task
+// Saved task views: each person's own named filters for the task
 // list. Nobody else sees or changes them, so they aren't audited, like
 // notification preferences.
 

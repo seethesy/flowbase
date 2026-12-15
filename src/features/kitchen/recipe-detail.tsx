@@ -32,8 +32,8 @@ import {
 } from "../inventory/associated-items-section";
 import { associatedItemsApi } from "../../services/associated-items";
 
-// A recipe's page in the recipe book (FLOW-93): one record per dish, with its cost
-// (FLOW-94), allergens and dietary tags (FLOW-95) and a scaling tool (FLOW-98). The
+// A recipe's page in the recipe book: one record per dish, with its cost,
+// allergens and dietary tags and a scaling tool. The
 // API works costs out from the ingredients on every read; allergens and tags are
 // set on the dish. The list is in recipe-list.tsx and the form in recipe-form.tsx.
 
@@ -55,7 +55,7 @@ function TagsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
       {form ?? <>
       <small><T id="recipes.tags-section.allergens">Allergens</T></small>
       <p>{markedList(recipe.allergens, markAllergen) || <T id="recipes.tags-section.none">None</T>}</p>
-      {/* FLOW-426: the note beside the allergen tags. */}
+      {/* the note beside the allergen tags. */}
       {recipe.allergenNote && <>
         <small><T id="recipes.tags-section.allergen-note">Allergen note</T></small>
         <p className="recipe-allergen-note">{recipe.allergenNote}</p>
@@ -68,7 +68,7 @@ function TagsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
 }
 
 function IngredientsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
-  // FLOW-730: no ingredient has a cost.
+  // No ingredient has a cost.
   const notCosted = recipeNotCosted(recipe);
   return (
     <Section title={<T id="recipes.ingredients-section.ingredients">Ingredients</T>}>
@@ -243,7 +243,7 @@ export function RecipeDetail() {
   const record: RecipeRecord | undefined = recipe.data && (associated.data || associated.error)
     ? { ...recipe.data, associated: associated.data ?? null }
     : undefined;
-  // One Edit for the page (FLOW-831, as on the client page): Dish,
+  // One Edit for the page (as on the client page): Dish,
   // Ingredients, Method, Allergens and dietary tags and Associated items at
   // once. The recipe saves first, then the associated items; calculated costs
   // and Scale stay as they are.
@@ -281,7 +281,7 @@ export function RecipeDetail() {
       <T id="recipes.recipe-detail.recipe-book">← Recipe book</T>
     </TrailBackLink>
   );
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (recipe.error)
     return <RecordLoadError load={recipe} backTo="/recipes" trail={back}
       title={<T id="recipes.recipe-detail.no-access">You can't open this recipe</T>} />;
@@ -343,7 +343,7 @@ export function RecipeDetail() {
           values={{
             category: <CategoryBadge category={r.category} />,
             yield: r.yield ? <T id="recipes.recipe-detail.servings" values={{ Number: Number(r.yield.servings) }}>{"{Number} servings"}</T> : <T id="recipes.recipe-detail.not-set">Not set</T>,
-            // Costs are full-time staff only (F-01-04): no tile without one.
+            // Costs are full-time staff only: no tile without one.
             costPerServing: r.costHidden || !r.cost ? null
               : recipeNotCosted(r) ? <T id="recipes.ingredients-section.not-costed">Not costed</T>
               : r.cost.perServingCents === null ? <T id="recipes.ingredients-section.needs-a-yield">Needs a yield</T> : centsLabel(r.cost.perServingCents),
@@ -356,14 +356,14 @@ export function RecipeDetail() {
       </Block>
       <Block id="dish" name="Dish" w={6} h={10}>
         <Section title={<T id="recipes.recipe-detail.dish">Dish</T>}>
-          {/* FLOW-841: the BEO note is one of the Dish card's inputs. */}
+          {/* The BEO note is one of the Dish card's inputs. */}
           {(parts && form(<RecipeDishFields edit={parts} />)) ?? <>
           <small><T id="recipes.recipe-detail.description">Description</T></small>
           <p>{r.description || "—"}</p>
-          {/* FLOW-841: the starting note of the dish's lines on new BEOs. */}
+          {/* The starting note of the dish's lines on new BEOs. */}
           <small><T id="recipes.recipe-detail.beo-note">BEO note</T></small>
           <p className="recipe-beo-note">{r.beoNote || "—"}</p>
-          {/* FLOW-426: the subcategory and every other menu category. */}
+          {/* The subcategory and every other menu category. */}
           <small><T id="recipes.recipe-detail.category">Category</T></small>
           <p>
             <CategoryBadge category={r.category} />

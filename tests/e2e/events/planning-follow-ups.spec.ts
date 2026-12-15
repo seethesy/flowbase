@@ -9,14 +9,14 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import * as s from "../../../worker/db/schema";
 
-// The Menu and pull list cards start folded (FLOW-601).
+// The Menu and pull list cards start folded.
 async function unfold(block: Locator) {
   await expect(block.locator("h2").first()).toBeVisible();
   const button = block.getByRole("button", { name: /^Unfold/ });
   if (await button.count()) await button.first().click();
 }
 
-// FLOW-606: there is no Planning. Booking the event (Closed) queues the steps that
+// There is no Planning. Booking the event (Closed) queues the steps that
 // Start planning ran: the BEO draft, the pull list, the kitchen menu and the calendar.
 test("booking the event runs the preparation steps and creates a BEO", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -27,7 +27,7 @@ test("booking the event runs the preparation steps and creates a BEO", async ({ 
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Closed", exact: true }).click();
-  // No proposal was sent on record, so the move asks first (FLOW-395).
+  // No proposal was sent on record, so the move asks first.
   await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
   await expect(status).toHaveAttribute("data-value", "closed");
   await browserDb(async (db) => {
@@ -52,19 +52,19 @@ test("pull lines can be checked off and given a section on a phone", async ({ pa
   });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.locator('[data-pull-list="rental"]').getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
-  // FLOW-478: the line's section and status are in its ⋯ menu.
+  // The line's section and status are in its ⋯ menu.
   await page.getByRole("button", { name: "More for Lantern" }).click();
   await choose(page.getByRole("combobox", { name: "Section of Lantern" }), defaultSections[0].id);
   await expect(page.getByRole("combobox", { name: "Section of Lantern" })).toHaveAttribute("data-value", defaultSections[0].id);
   await choose(page.getByRole("combobox", { name: "Status of Lantern" }), "pulled");
   await expect(page.getByRole("combobox", { name: "Status of Lantern" })).toHaveAttribute("data-value", "pulled");
   await expect(page.getByRole("button", { name: "Cross off Lantern" })).toHaveAttribute("aria-pressed", "true");
-  // FLOW-601: the event's Tasks card, which warns about TBD pull quantities, is on Operations.
+  // The event's Tasks card, which warns about TBD pull quantities, is on Operations.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByText("Production list: pull quantity TBD for Vase.")).toBeVisible();
 });
 
-// FLOW-605: the full kitchen view (method, prep tasks, kitchen sheet) is the
+// The full kitchen view (method, prep tasks, kitchen sheet) is the
 // kitchen's; everyone else sees the Menu card.
 databaseTest("kitchen dishes open their method and scaled ingredients and prep can be assigned", async ({ page }) => {
   const lead = seedUsers.find((user) => user.role === "kitchen_lead")!;

@@ -11,8 +11,8 @@ import type { EmploymentType, Role } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
 import type { InventoryItem, ItemInput } from "../../../shared/inventory";
 
-// FLOW-186 (stale saves), FLOW-198 (stock-unit edits) and FLOW-199 (atomic
-// authorization). The races use two independent connections: `db` runs the app
+// Stale saves, stock-unit edits and atomic
+// authorization. The races use two independent connections: `db` runs the app
 // and `other` holds a competing transaction open, so a mutation really waits on
 // the row lock instead of being serialized through one client.
 
@@ -74,7 +74,7 @@ const manager = as("manager");
 const sam = as("sam");
 
 const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, recipe_lines, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`;
-const SECTION = "FLOW-198 Dry Storage";
+const SECTION = "Dry Storage";
 let sectionId = "";
 
 beforeAll(async () => {
@@ -173,8 +173,8 @@ const clientInput = (c: Client) => ({
   })),
 });
 
-describe("FLOW-186: saves from a stale copy are refused", () => {
-  it("keeps the first client save's contacts when a second save comes from the same version (AC1)", async () => {
+describe("saves from a stale copy are refused", () => {
+  it("keeps the first client save's contacts when a second save comes from the same version", async () => {
     const created = await sam.send<Client>("POST", "/api/clients", newClient());
     // First save adds a contact.
     const first = await sam.send<Client>("PUT", `/api/clients/${created.id}`, {
@@ -208,7 +208,7 @@ describe("FLOW-186: saves from a stale copy are refused", () => {
     expect(await count("audit_log", sql`entity_type = 'client' and action = 'update'`)).toBe(2);
   });
 
-  it("refuses a stale venue save and keeps the first save's areas (AC1)", async () => {
+  it("refuses a stale venue save and keeps the first save's areas", async () => {
     const venue = await admin.send<Venue>("POST", "/api/venues", {
       name: "The Glasshouse",
       areas: [{ name: "Inside Tent" }],
@@ -228,7 +228,7 @@ describe("FLOW-186: saves from a stale copy are refused", () => {
     expect(now.areas.map((a) => a.name)).toEqual(["Inside Tent", "Bar Patio"]);
   });
 
-  it("refuses a stale event save and keeps the first save's areas (AC1)", async () => {
+  it("refuses a stale event save and keeps the first save's areas", async () => {
     const owner = await sam.send<Client>("POST", "/api/clients", newClient());
     const event = await sam.send<FlowEvent>("POST", "/api/events", {
       title: "Fall gala",
@@ -277,8 +277,8 @@ describe("FLOW-186: saves from a stale copy are refused", () => {
   });
 });
 
-describe("FLOW-199: authorization holds under concurrent reassignment", () => {
-  it("a reassignment that commits first stops the previous salesperson's client save (AC1)", async () => {
+describe("authorization holds under concurrent reassignment", () => {
+  it("a reassignment that commits first stops the previous salesperson's client save", async () => {
     const created = await sam.send<Client>("POST", "/api/clients", newClient());
     const reassign = await holding(
       (tx) =>
@@ -293,7 +293,7 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
     await reassign.commit();
     const response = await save;
     expect(response.status).toBe(404);
-    // A hidden record reveals nothing (AC3).
+    // A hidden record reveals nothing.
     expect(await response.text()).not.toContain("Juniper");
     const [row] = await db.select().from(schema.clients).where(eq(schema.clients.id, created.id));
     expect(row).toMatchObject({ name: "Juniper & Co.", assignedSalespersonId: people.sue });
@@ -301,7 +301,7 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
     expect(await count("jobs", sql`type = 'event:client.updated'`)).toBe(0);
   });
 
-  it("a save that locks first commits, and the reassignment then applies over it (AC1)", async () => {
+  it("a save that locks first commits, and the reassignment then applies over it", async () => {
     const created = await sam.send<Client>("POST", "/api/clients", newClient());
     // Sam's save holds the client; the manager's reassignment waits for it.
     const samSave = await holding(
@@ -319,7 +319,7 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
     expect(row.assignedSalespersonId).toBe(people.sue);
   });
 
-  it("a stale manager copy can't restore the previous salesperson (AC1)", async () => {
+  it("a stale manager copy can't restore the previous salesperson", async () => {
     const created = await sam.send<Client>("POST", "/api/clients", newClient());
     const loaded = await manager.send<Client>("GET", `/api/clients/${created.id}`);
     await manager.send("PUT", `/api/clients/${created.id}`, {
@@ -337,7 +337,7 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
     expect(row.assignedSalespersonId).toBe(people.sue);
   });
 
-  it("a reassignment that commits first stops the previous salesperson's archive (AC1)", async () => {
+  it("a reassignment that commits first stops the previous salesperson's archive", async () => {
     const created = await sam.send<Client>("POST", "/api/clients", newClient());
     const reassign = await holding(
       (tx) =>
@@ -352,7 +352,7 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
     expect(await count("jobs", sql`type = 'event:client.archived'`)).toBe(0);
   });
 
-  it("a reassignment that commits first stops the previous salesperson's event save and archive (AC1)", async () => {
+  it("a reassignment that commits first stops the previous salesperson's event save and archive", async () => {
     const owner = await admin.send<Client>("POST", "/api/clients", {
       ...newClient(),
       assignedSalespersonId: people.sam,
@@ -384,7 +384,7 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
     expect(await count("jobs", sql`type in ('event:event.updated', 'event:event.archived')`)).toBe(0);
   });
 
-  it("keeps the permitted operations working for each actor (AC4)", async () => {
+  it("keeps the permitted operations working for each actor", async () => {
     const created = await sam.send<Client>("POST", "/api/clients", newClient());
     const saved = await sam.send<Client>("PUT", `/api/clients/${created.id}`, {
       ...clientInput(created),
@@ -406,9 +406,9 @@ describe("FLOW-199: authorization holds under concurrent reassignment", () => {
   });
 });
 
-// A lead is an Events record (FLOW-375), so the locks are on that record; there
+// A lead is an Events record, so the locks are on that record; there
 // is no conversion step any more.
-describe("FLOW-199: lead transitions hold under concurrent reassignment", () => {
+describe("lead transitions hold under concurrent reassignment", () => {
   const qualifiedLead = async (owner = people.sam) => {
     const { id } = await createLead(
       db,
@@ -428,7 +428,7 @@ describe("FLOW-199: lead transitions hold under concurrent reassignment", () => 
     return id;
   };
 
-  it("a lead reassigned away first stops the previous salesperson's status change (AC2)", async () => {
+  it("a lead reassigned away first stops the previous salesperson's status change", async () => {
     const id = await qualifiedLead();
     const reassign = await holding(
       (tx) => tx`update events set assigned_salesperson_id = ${people.sue} where id = ${id}`,
@@ -442,7 +442,7 @@ describe("FLOW-199: lead transitions hold under concurrent reassignment", () => 
     expect(await count("jobs", sql`type = 'event:lead.status_changed'`)).toBe(0);
   });
 
-  it("a record closed first can't be followed by a bulk assignment as if the lead were open (AC2)", async () => {
+  it("a record closed first can't be followed by a bulk assignment as if the lead were open", async () => {
     const id = await qualifiedLead();
     const closed = await holding(
       (tx) => tx`update events set status = 'closed' where id = ${id}`,
@@ -459,7 +459,7 @@ describe("FLOW-199: lead transitions hold under concurrent reassignment", () => 
     expect(await count("jobs", sql`type = 'event:lead.assigned'`)).toBe(0);
   });
 
-  it("rolls back the status change when the P Creation proposal fails part way (AC3, FLOW-398)", async () => {
+  it("rolls back the status change when the P Creation proposal fails part way", async () => {
     const id = await qualifiedLead();
     await db.execute(sql`
       create or replace function flow199_fail() returns trigger language plpgsql as $$
@@ -474,13 +474,13 @@ describe("FLOW-199: lead transitions hold under concurrent reassignment", () => 
     expect(await count("proposals")).toBe(0);
     const [lead] = await db.select().from(schema.events).where(eq(schema.events.id, id));
     expect(lead.status).toBe("pitching");
-    // With the failure gone, the same change succeeds and starts one proposal (AC4).
+    // With the failure gone, the same change succeeds and starts one proposal.
     await sam.send("POST", `/api/leads/${id}/status`, { status: "p_creation" }, 200);
     expect(await count("proposals")).toBe(1);
   });
 });
 
-// FLOW-198: an item's stock unit can't change once it has stock history.
+// An item's stock unit can't change once it has stock history.
 const gloves = (overrides: Partial<ItemInput> = {}): ItemInput => ({
   kind: "consumable",
   subtype: "supply",
@@ -489,7 +489,7 @@ const gloves = (overrides: Partial<ItemInput> = {}): ItemInput => ({
   consumable: { purchaseUnit: "each", parLevel: 10 },
   ...overrides,
 });
-// A supply, so it's kept at the same location as the gloves (FLOW-289).
+// A supply, so it's kept at the same location as the gloves.
 const flour = (overrides: Partial<ItemInput> = {}): ItemInput => ({
   kind: "consumable",
   subtype: "supply",
@@ -499,7 +499,7 @@ const flour = (overrides: Partial<ItemInput> = {}): ItemInput => ({
   ...overrides,
 });
 
-describe("FLOW-198: stock units are fixed once stock has moved", () => {
+describe("stock units are fixed once stock has moved", () => {
   const create = (input: ItemInput) =>
     admin.send<InventoryItem>("POST", "/api/inventory/items", input);
   const current = (id: string) =>
@@ -512,14 +512,14 @@ describe("FLOW-198: stock units are fixed once stock has moved", () => {
   const move = (id: string, type: "receive" | "consume", quantity: number) =>
     admin.send("POST", `/api/inventory/items/${id}/movements`, { type, sectionId, quantity });
 
-  it("lets an item without movements change its unit (AC1)", async () => {
+  it("lets an item without movements change its unit", async () => {
     const item = await create(flour());
     const response = await update(item.id, flour({ unit: "kg" }));
     expect(response.status).toBe(200);
     expect((await current(item.id)).unit).toBe("kg");
   });
 
-  it("refuses compatible and incompatible unit changes once stock has moved, even at zero (AC1, AC2)", async () => {
+  it("refuses compatible and incompatible unit changes once stock has moved, even at zero", async () => {
     const item = await create(flour());
     await move(item.id, "receive", 10);
     await move(item.id, "consume", 10);
@@ -539,7 +539,7 @@ describe("FLOW-198: stock units are fixed once stock has moved", () => {
     ).toBe(0);
   });
 
-  it("still saves unrelated edits after stock has moved (AC3)", async () => {
+  it("still saves unrelated edits after stock has moved", async () => {
     const item = await create(flour());
     await move(item.id, "receive", 5);
     const response = await update(item.id, flour({ name: "Bread flour", category: "Baking" }));
@@ -547,7 +547,7 @@ describe("FLOW-198: stock units are fixed once stock has moved", () => {
     expect(await current(item.id)).toMatchObject({ name: "Bread flour", unit: "lb", totalQuantity: 5 });
   });
 
-  it("a first movement that commits first stops a concurrent unit change (AC4)", async () => {
+  it("a first movement that commits first stops a concurrent unit change", async () => {
     const item = await create(flour());
     // The movement holds the item lock, as recordMovement does, until it commits.
     const movement = await holding(async (tx) => {
@@ -571,7 +571,7 @@ describe("FLOW-198: stock units are fixed once stock has moved", () => {
     expect(row.unit).toBe("lb");
   });
 
-  it("a unit change that commits first means the first movement is recorded under the new unit (AC4)", async () => {
+  it("a unit change that commits first means the first movement is recorded under the new unit", async () => {
     const item = await create(flour());
     const edit = await holding(async (tx) => {
       await tx`select id from master_inventory_items where id = ${item.id} for update`;
@@ -591,7 +591,7 @@ describe("FLOW-198: stock units are fixed once stock has moved", () => {
   });
 });
 
-describe("FLOW-196: stock and archive ordering", () => {
+describe("stock and archive ordering", () => {
   const secondApp = createApp({ withDb: (_env, run) => run(secondDb),
     resolveActor: async () => ({ userId: people.admin, role: "admin" }) });
   const secondCall = (path: string, body: unknown) => secondApp.request(path,

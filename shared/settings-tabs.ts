@@ -1,4 +1,4 @@
-// Settings › Records split into four tabs (FLOW-626). Each tab is its own page
+// Settings › Records split into four tabs. Each tab is its own page
 // layout; migration 0136 copied a saved Records layout to each tab, keeping
 // only the cards, field cards and tables that tab holds (custom cards and
 // text went to Lists). The lists below are the migration's: keep them in step

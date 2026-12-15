@@ -13,7 +13,7 @@ import {
 } from "../../../shared/vendors";
 import "../home/marketing-lists.css";
 
-// FLOW-791: a partner's social handles. HandleChips shows them as chips that
+// A partner's social handles. HandleChips shows them as chips that
 // open the profile in a new tab (plain text when there is no page to open);
 // HandleRows edits them as rows of platform and handle, in the vendor form, the
 // vendor page's Marketing card and Marketing › Partners.

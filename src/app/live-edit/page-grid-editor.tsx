@@ -72,7 +72,7 @@ const CardContent = lazy(() => import("./card-builder").then((module) => ({ defa
 const FieldCardContent = lazy(() => import("./field-card-content"));
 import { FieldCardRegistry, type FieldCardInfo } from "./field-card-registry";
 
-// FLOW-770: the record-page field cards a block holds: Event details holds
+// The record-page field cards a block holds: Event details holds
 // event-facts (blockParts); a client page's client-facts block is its own card.
 function blockFieldCards(pageKey: string, blockId: string): string[] {
   const cards = recordPages[pageKey]?.fieldCards ?? [];
@@ -88,24 +88,24 @@ function selectTable(blockId: string, tableKey: string) {
   table.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 }
 
-// The page grid editor (FLOW-321; Workspace Builder FLOW-455/458). The page's
+// The page grid editor (Workspace Builder). The page's
 // grid is drawn exactly as view mode draws it (GridCanvas), with each row's
 // guides; clicking an element selects it: an outline, the breadcrumb in the
 // top bar, its mini toolbar (Edit, Move, Lock, Hide, Delete) and its
-// inspector tabs (FLOW-459: Content, Layout, Style, Visibility; they replace
+// inspector tabs (Content, Layout, Style, Visibility; they replace
 // the card builder drawer, the Style popover, the block bar's Style and No
 // phone buttons, and the Note settings). Every edit applies at once and Undo
-// takes it back. The rail's Add, Structure and Deleted panels (FLOW-465,
-// FLOW-466) work through this editor's PageTools: adding (by drag or by
+// takes it back. The rail's Add, Structure and Deleted panels
+// work through this editor's PageTools: adding (by drag or by
 // picking a cell), the page tree, Hidden and Deleted, and Reset page. The
 // bar at the bottom keeps the "pick a cell" prompt and the status line. Edit
 // chrome wording isn't wrapped in <T>.
 
-// FLOW-464: a new card starts with no heading (its Content tab has + Add heading). FLOW-459: a new card goes
+// A new card starts with no heading (its Content tab has + Add heading). A new card goes
 // on the page at once, showing its source's name field, selected with its
 // Content tab open.
 export const NEW_CARD_TITLE = "";
-// FLOW-465: a Card or Table tile shows its source's rows in a table; Fields
+// A Card or Table tile shows its source's rows in a table; Fields
 // shows one record's fields as boxes (this record on a record page).
 const newCard = (recordSource: SourceKey | null, display: "table" | "boxes" = "table"): CardConfig => {
   const field = fieldRegistry[recordSource ?? "events"].titleField;
@@ -125,7 +125,7 @@ const idName = (id: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-// FLOW-581: content other than a Divider never sits loose on the page; added
+// Content other than a Divider never sits loose on the page; added
 // there, it comes in a new Card.
 const wrapsContent = (what: AddWhat) => what.kind === "text" && what.variant !== "divider";
 // The Card, Note or Fields organizer a drop at this point lands on, and the
@@ -161,15 +161,15 @@ export default function PageGridEditor({
 }) {
   const nested = useContext(GridNesting);
   const frame = useGridFrame();
-  // FLOW-593: the page's own defaults over the app's, drawn live as they change.
+  // The page's own defaults over the app's, drawn live as they change.
   const pageDefaults = usePageDefaults(doc.defaults);
   const editor = useEditor();
   const deletion = useDeletion();
   const [placing, setPlacing] = useState<Placing | null>(null);
-  // FLOW-581: where dragged content would go in the organizer under the pointer.
+  // Where dragged content would go in the organizer under the pointer.
   const [insertLine, setInsertLine] = useState<{ id: string; top: number } | null>(null);
   const [message, setMessage] = useState({ text: "", refused: false });
-  // FLOW-770: the field cards drawn on this grid, with their default fields.
+  // The field cards drawn on this grid, with their default fields.
   const [fieldCards, setFieldCards] = useState<Record<string, FieldCardInfo>>({});
   const registerFieldCard = useCallback((cardKey: string, info: FieldCardInfo | null) =>
     setFieldCards((current) => {
@@ -185,7 +185,7 @@ export default function PageGridEditor({
   const fieldCardsOf = (block: LayoutBlock) => (block.kind === "builtin" ? blockFieldCards(layout.pageKey, block.id).filter((key) => fieldCards[key]) : []);
   const gridKey = `page:${layout.pageKey}`;
   const hidden = doc.blocks.filter((block) => !layoutItemGone(block) && block.kind === "builtin" && block.hidden);
-  // FLOW-480: hidden tables, filter bars and row items (buttons) on this page.
+  // Hidden tables, filter bars and row items (buttons) on this page.
   const hiddenElements = [
     ...Object.entries(doc.tables).flatMap(([key, table]) =>
       table.hidden && !layoutItemGone(table)
@@ -203,11 +203,11 @@ export default function PageGridEditor({
           : []),
     ]),
   ];
-  // FLOW-580: Card and Note organizers read no rows, so only Fields and Tables count toward MAX_CARDS.
+  // Card and Note organizers read no rows, so only Fields and Tables count toward MAX_CARDS.
   const cards = doc.blocks.filter((block) => !layoutItemGone(block) && block.kind === "card" && !block.card.organizer).length;
   const full = doc.blocks.filter((block) => !layoutItemGone(block)).length >= MAX_BLOCKS;
   const recordSource = recordPages[layout.pageKey]?.source ?? layout.record?.source ?? null;
-  // FLOW-469: conditions read the record of a record page (the server checks the same).
+  // Conditions read the record of a record page (the server checks the same).
   const conditionSource = recordPages[layout.pageKey]?.source ?? null;
   const hiddenHere = useContext(HiddenHere);
   const names = (id: string) => {
@@ -218,7 +218,7 @@ export default function PageGridEditor({
     setMessage({ text, refused });
     editor?.announce(text, refused);
   };
-  // FLOW-762: what an edit did shows for about 3 s; a refusal stays until the next message.
+  // What an edit did shows for about 3 s; a refusal stays until the next message.
   useEffect(() => {
     if (!message.text || message.refused) return;
     const timer = window.setTimeout(() => setMessage((current) => (current === message ? { text: "", refused: false } : current)), MESSAGE_MS);
@@ -241,17 +241,17 @@ export default function PageGridEditor({
     return true;
   };
 
-  // ---- Placement: the Add panel (FLOW-465), Show and Restore ------------------
+  // ---- Placement: the Add panel, Show and Restore ------------------
   const refusal = (what: AddWhat) =>
     full ? `A page holds at most ${MAX_BLOCKS} blocks.` : (what.kind === "fields" || what.kind === "table") && cards >= MAX_CARDS ? `A page holds at most ${MAX_CARDS} Fields and Table organizers.` : undefined;
   const startPlacing = (next: Placing) => {
     if (next.kind === "add") {
       const why = refusal(next.what);
       if (why) return say(why, true);
-      // FLOW-581: content added with no organizer selected gets a new Card in a new bottom row.
+      // Content added with no organizer selected gets a new Card in a new bottom row.
       if (wrapsContent(next.what)) return add(next.what, "bottom");
     }
-    // No empty cell: straight into a new row at the bottom (FLOW-319 17).
+    // No empty cell: straight into a new row at the bottom .
     if (!emptySlots(doc).length) {
       place(next, "bottom");
       return;
@@ -259,11 +259,11 @@ export default function PageGridEditor({
     setPlacing(next);
     say("Pick an empty cell, or a new row at the bottom. Esc cancels.");
   };
-  // The new block for a tile (FLOW-465). FLOW-580/593: an organizer starts
-  // with no look of its own, so it follows the page defaults; FLOW-763: its
+  // The new block for a tile. An organizer starts
+  // with no look of its own, so it follows the page defaults; its
   // spacing is Fit, none of its own, so it lines up with the page's built-in
-  // cards (unless the page sets the space inside organizers), titled with the next free name of its kind
-  // (FLOW-582); content other than a Divider comes in a new Card (FLOW-581).
+  // cards (unless the page sets the space inside organizers), titled with the next free name of its kind;
+  // content other than a Divider comes in a new Card.
   // The page's own cards' names count as taken too, so names stay apart in the editor.
   const folds = useBlockFolds();
   const builtinNames = doc.blocks.flatMap((block) => (block.kind === "builtin" && !layoutItemGone(block) ? [blockName(block, builtins)] : []));
@@ -302,12 +302,12 @@ export default function PageGridEditor({
     const label = (id: string) => (id === block.id ? addName(what) : names(id));
     let result: GridResult<LayoutDoc>;
     if (target === "bottom") result = addBlock(doc, block, "bottom", label);
-    // FLOW-591: dropped on the space between rows (or under the last): a new row there holds it.
+    // Dropped on the space between rows (or under the last): a new row there holds it.
     else if ("between" in target) result = addBlockInNewRow(doc, block, target.between, label);
     else {
       const cell = slotAt(doc.grid, target);
       const others = cell ? occupants(doc, cell) : [];
-      // A cell of free elements (FLOW-462): placed freely where it was dropped.
+      // A cell of free elements: placed freely where it was dropped.
       if (others.length && others.every((other) => other.free)) {
         const box = cell && document.querySelector<HTMLElement>(`[data-grid-key="${CSS.escape(gridKey)}"][data-free-area="${CSS.escape(slotKey(cell))}"]`)?.getBoundingClientRect();
         const w = FREE_TOTAL / 2;
@@ -316,7 +316,7 @@ export default function PageGridEditor({
         const cy = box && point && box.height ? ((point.y - box.top) / box.height) * FREE_TOTAL : FREE_TOTAL / 2;
         result = addFreeBlock(doc, block, target, { x: cx - w / 2, y: cy - h / 2, w, h }, label);
       } else if (cell && others.length) {
-        // FLOW-591: onto a filled cell it takes the cell and the occupant moves down into a new row below.
+        // Onto a filled cell it takes the cell and the occupant moves down into a new row below.
         const added = addBlock(doc, block, "bottom", label);
         const dropped = added.ok ? dropBlock(added.doc, block.id, target, label) : added;
         const tidy = dropped.ok ? removeRow(dropped.doc, {}, dropped.doc.grid.rows.length - 1, label) : dropped;
@@ -324,14 +324,14 @@ export default function PageGridEditor({
       } else result = addBlock(doc, block, target, label);
     }
     if (run(result) && result.ok) {
-      // FLOW-459: the new element is selected with its Content tab open.
+      // The new element is selected with its Content tab open.
       const added = result.doc.blocks.find((b) => b.id === block.id);
       if (added) {
         editor?.select(selectionFor(added, slotOf(added), slotCrumbs(result.doc, slotOf(added)), result.doc));
         editor?.showInspector("content");
-        // FLOW-762: scrolled into view (a new row at the bottom of a long page is off screen).
+        // Scrolled into view (a new row at the bottom of a long page is off screen).
         revealBlock(gridKey, added.id);
-        // FLOW-582: a title another organizer already had is numbered; the editor asks for a name.
+        // A title another organizer already had is numbered; the editor asks for a name.
         if (added.kind === "card") {
           const base = organizerTitleBase[cardOrganizerKind(added.card)];
           if (added.card.title !== base && titles.some((title) => title.toLowerCase() === base.toLowerCase())) {
@@ -361,7 +361,7 @@ export default function PageGridEditor({
   };
 
   // ---- Selection, mini toolbar and inspector ----------------------------------
-  // A block's row: Esc from a block selects it (FLOW-480 AC4).
+  // A block's row: Esc from a block selects it.
   const rowSelection = (slot: Slot, on: LayoutDoc): Selection | null => {
     const line = getLine(on.grid, { y: slot.y });
     if (!line) return null;
@@ -404,15 +404,15 @@ export default function PageGridEditor({
     },
     onRestack: (direction) => run(restack(doc, block.id, direction, names)),
   }),
-  // FLOW-525: S, M and L on a text's toolbar.
+  // S, M and L on a text's toolbar.
   ...(blockTextKind(block) ? textSizeActions(blockTextKind(block)!, name, block.style, (style) => patch(block.id, { style })) : [])];
 
-  // ---- Several selected (FLOW-467) ---------------------------------------------
+  // ---- Several selected ---------------------------------------------
   // Blocks of this grid picked with Shift-click or Ctrl/Cmd+A, in the order
   // picked (the first is the anchor for Same width / Same height). Each action
   // is one change, so one Undo takes it back; locked blocks are skipped by
   // align and delete, and the message counts them.
-  // FLOW-584: the organizer a block is, for its presets and its look here.
+  // The organizer a block is, for its presets and its look here.
   const organizerKindOf = (block: LayoutBlock) => blockOrganizerKind(layout.pageKey, block);
   const organizerClass = (block: LayoutBlock) => {
     const kind = organizerKindOf(block);
@@ -551,10 +551,10 @@ export default function PageGridEditor({
               style={shared.style}
               mixed={shared.mixed as ReadonlySet<string>}
               organizer={groupBlocks.every((block) => block.kind !== "text")}
-              // FLOW-584: one kind's previews when every selected organizer is that kind.
+              // One kind's previews when every selected organizer is that kind.
               organizerKind={new Set(groupBlocks.map(organizerKindOf)).size === 1 ? organizerKindOf(groupBlocks[0]) : null}
               onChange={(next, reset) => {
-                // A preset keeps each element's own spacing and accent (FLOW-547).
+                // A preset keeps each element's own spacing and accent.
                 patchMany(groupIds, (block) => ({
                   ...block,
                   style: reset?.preset
@@ -589,18 +589,18 @@ export default function PageGridEditor({
     );
   };
 
-  // FLOW-534 Q2: Settings pages' cards don't fill their cell unless set to.
-  // FLOW-850: nor does a card in a column of a record page's own grid (a grid
+  // Settings pages' cards don't fill their cell unless set to.
+  // Nor does a card in a column of a record page's own grid (a grid
   // inside a card keeps the usual fill).
   const recordColumns = useRecordColumns() && !nested;
   const fillDefaultOf = (line: LineRef, grid = doc.grid) => blockFillDefault(layout.pageKey, recordColumns, grid, line);
-  // FLOW-849: built-ins the saved layout never placed joined it on this read
+  // Built-ins the saved layout never placed joined it on this read
   // (withCodeBlocks); each shows a "New" chip until the layout is saved.
   const savedBuiltins = layout.saved?.blocks.length
     ? new Set(layout.saved.blocks.filter((block) => block.kind === "builtin").map((block) => block.id))
     : null;
   const joinedHere = (block: LayoutBlock) => block.kind === "builtin" && savedBuiltins !== null && !savedBuiltins.has(block.id);
-  // FLOW-533: a block's organizer (its boxes and their source), and saving them.
+  // A block's organizer (its boxes and their source), and saving them.
   const organizerFor = (block: LayoutBlock) => {
     const card = block.kind === "card" ? block.card : block.kind === "builtin" ? builtinCard(layout.pageKey, block.id, block.data) : null;
     if (!card || card.display.type !== "boxes") return null;
@@ -621,7 +621,7 @@ export default function PageGridEditor({
     const inner = `card:${layout.pageKey}:${organizerGridLabel(name)}`;
     return selectedNow || editor?.selection?.gridKey === inner ? organizer : null;
   };
-  // FLOW-534: the selected block's frame, for the spacing overlay.
+  // The selected block's frame, for the spacing overlay.
   const spacingTarget = (id: string) => () =>
     document.querySelector<HTMLElement>(`[data-grid-key="${CSS.escape(gridKey)}"] .layout-block-frame[data-block-id="${CSS.escape(id)}"]`) ??
     document.querySelector<HTMLElement>(`.layout-block-frame[data-block-id="${CSS.escape(id)}"]`);
@@ -630,8 +630,8 @@ export default function PageGridEditor({
     ? doc.blocks.find((block) => editor.selection!.key === `block:${layout.pageKey}:${block.id}`)
     : undefined;
 
-  // A block's tabs (FLOW-459): Content (the card's settings, a text's words and
-  // a Note's doc settings, a built-in card's parts (FLOW-530 to 532), or why
+  // A block's tabs: Content (the card's settings, a text's words and
+  // a Note's doc settings, a built-in card's parts, or why
   // a fixed block has nothing to change), Layout,
   // Style and Visibility.
   const inspectorFor = (block: LayoutBlock) => {
@@ -642,7 +642,7 @@ export default function PageGridEditor({
     const fixed = block.kind === "builtin" && !builtinConfig ? blockFixedReason(layout.pageKey, block.id) : null;
     const partKind = block.kind === "builtin" && !builtinConfig ? blockPartKind(layout.pageKey, block.id) : null;
     const record = layout.record ? { source: layout.record.source, id: layout.record.id } : null;
-    // FLOW-589: a Card, Note or Fields organizer, or a built-in card showing boxes, edits its own grid in its Grid tab.
+    // A Card, Note or Fields organizer, or a built-in card showing boxes, edits its own grid in its Grid tab.
     const organizer = organizerFor(block);
     const content =
       block.kind === "builtin" && block.id === "at-a-glance" ? <GlanceContent layout={layout} /> : block.kind === "card" ? (
@@ -673,15 +673,15 @@ export default function PageGridEditor({
           />
         </Suspense>
       ) : block.kind === "text" ? (
-        // FLOW-529/525: words, a Button's link, a List's markers, the text's size.
+        // Words, a Button's link, a List's markers, the text's size.
         <ContentSettings name={name} values={{ ...block, kind: block.variant }} onChange={(change) => patch(block.id, change)} />
       ) : fieldCardsOf(block).length ? (
-        // FLOW-770: a record page's field card lists and adds its fields here, as a Fields organizer does.
+        // A record page's field card lists and adds its fields here, as a Fields organizer does.
         <Suspense fallback={null}>
           {fieldCardsOf(block).map((cardKey) => <FieldCardContent key={cardKey} cardKey={cardKey} info={fieldCards[cardKey]} />)}
         </Suspense>
       ) : partKind ? (
-        // FLOW-530 to 532: what the card does stays in code; its parts are listed.
+        // What the card does stays in code; its parts are listed.
         <Suspense fallback={null}><CardPartsList key={block.id} blockId={block.id} name={name} kind={partKind} /></Suspense>
       ) : (
         <>
@@ -694,7 +694,7 @@ export default function PageGridEditor({
           ))}
         </>
       );
-    // FLOW-764: a built-in card's Content tab starts with its Title and Show
+    // A built-in card's Content tab starts with its Title and Show
     // header, as an organizer's does; what the card does stays below.
     const builtinTitle = block.kind === "builtin" ? (
       <BuiltinTitle gridKey={gridKey} blockId={block.id} shown={!block.style?.titleHidden}
@@ -727,11 +727,11 @@ export default function PageGridEditor({
                 phone={!block.hidePhone}
                 onPhone={(shown) => patch(block.id, { hidePhone: shown ? undefined : true })}
               />
-              {/* FLOW-463: can people collapse the card, and how it starts (not text; a Note can, FLOW-535). */}
+              {/* can people collapse the card, and how it starts (not text; a Note can). */}
               {(block.kind !== "text" || block.variant === "note") && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
             </>
           ),
-          // FLOW-589: the organizer's inner grid has its own Grid tab.
+          // The organizer's inner grid has its own Grid tab.
           grid: organizer ? (
             <OrganizerGridTab
               key={block.id}
@@ -773,7 +773,7 @@ export default function PageGridEditor({
               onDelete={() => remove(block)}
               deleteDisabled={lockedReason}
               extra={
-                // FLOW-469: only on a record's page.
+                // Only on a record's page.
                 conditionSource && (
                   <ShowWhenEditor source={conditionSource} conditions={block.showWhen} onChange={(showWhen) => patch(block.id, { showWhen })} />
                 )
@@ -785,7 +785,7 @@ export default function PageGridEditor({
     );
   };
 
-  // An empty cell's "+": the four organizers and a Divider (FLOW-580).
+  // An empty cell's "+": the four organizers and a Divider.
   const cellAdds: AddWhat[] = [{ kind: "card" }, { kind: "note" }, { kind: "fields" }, { kind: "table" }, { kind: "text", variant: "divider" }];
   const renderAdd = (slot: Slot, close: () => void) => (
     <>
@@ -797,7 +797,7 @@ export default function PageGridEditor({
     </>
   );
 
-  // ---- The page's tools for the rail's panels (FLOW-465, FLOW-466) -----------
+  // ---- The page's tools for the rail's panels -----------
   const kindOf = (block: LayoutBlock) =>
     elementName(blockElementKind(block));
   const blockSelection = (block: LayoutBlock) => selectionFor(block, slotOf(block), slotCrumbs(doc, slotOf(block)));
@@ -854,8 +854,8 @@ export default function PageGridEditor({
         restore: () => (item.key.startsWith("block/") ? restore(item.key.slice("block/".length), true) : commit(changeDeletedItem(doc, item.key, "restore"))),
         forever: () => commit(changeDeletedItem(doc, item.key, "permanent")),
       })),
-    // FLOW-764: a built-in card's heading hidden with "Hide title bar"
-    // (FLOW-464) is its Show header off, as an organizer's (FLOW-582): it
+    // A built-in card's heading hidden with "Hide title bar"
+    // is its Show header off, as an organizer's: it
     // comes back from the card's Content tab, not this panel.
   ];
   const pageTools: PageTools = {
@@ -872,7 +872,7 @@ export default function PageGridEditor({
           const block = doc.blocks.find((b) => b.id === id);
           if (!block) return;
           editor?.select(blockSelection(block));
-          // Its Content tab, without taking the dock from the Structure panel (FLOW-486).
+          // Its Content tab, without taking the dock from the Structure panel.
           editor?.setInspectorTab("content");
           document.querySelector<HTMLElement>(`[data-grid-key="${CSS.escape(gridKey)}"][data-block-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
         },
@@ -914,7 +914,7 @@ export default function PageGridEditor({
         },
       };
 
-  // FLOW-465: an Add panel tile dropped on the canvas: into an empty cell, a
+  // An Add panel tile dropped on the canvas: into an empty cell, a
   // cell of free elements, or between two rows (a new row there).
   const dropAdd = (event: DragEvent<HTMLDivElement>, drop: boolean) => {
     if (!event.dataTransfer.types.includes(ADD_MIME)) return;
@@ -922,7 +922,7 @@ export default function PageGridEditor({
     const root = frame.ref.current;
     if (!root) return;
     const at = { x: event.clientX, y: event.clientY };
-    // FLOW-581: onto a Card, Note or Fields organizer: into its grid at the insertion line.
+    // Onto a Card, Note or Fields organizer: into its grid at the insertion line.
     const target = organizerDropAt(at, gridKey);
     const into = target ? doc.blocks.find((block) => block.id === target.id) : undefined;
     if (target && into?.kind === "card" && into.card.display.type === "boxes") {
@@ -962,7 +962,7 @@ export default function PageGridEditor({
     } catch {
       return;
     }
-    // FLOW-591: content comes in a new Card (FLOW-581), placed by the drop rules like an organizer.
+    // Content comes in a new Card, placed by the drop rules like an organizer.
     if (slot) add(what, slot, at);
     else add(what, { between: between ?? doc.grid.rows.length });
   };
@@ -986,7 +986,7 @@ export default function PageGridEditor({
     </div>
   );
   // The page's own toolbar is fixed under the page: it is drawn beside the
-  // page rather than in it, so the live-edit zoom (FLOW-490) neither scales it
+  // page rather than in it, so the live-edit zoom neither scales it
   // nor pins it to the zoomed page. A nested grid's toolbar stays in its cell.
   const toolbarHost = nested || typeof document === "undefined" ? null : document.querySelector<HTMLElement>(".app-shell");
   return (
@@ -1018,7 +1018,7 @@ export default function PageGridEditor({
         multiSelect
         renderItem={(block, item) => {
           const name = blockName(block, builtins);
-          // FLOW-406: a block hidden from any role, Admin included, shows dimmed
+          // A block hidden from any role, Admin included, shows dimmed
           // with who it's hidden from; normal mode leaves it out for them.
           const hiddenFrom = block.kind !== "text" && block.visibleTo ? roles.filter((role) => !block.visibleTo!.includes(role)) : [];
           return (
@@ -1033,7 +1033,7 @@ export default function PageGridEditor({
               data-block-id={block.id}
             >
               {insertLine?.id === block.id && <div className="layout-insert-line" style={{ top: insertLine.top }} aria-hidden="true" />}
-              {/* FLOW-534: the empty space a row stretched this card by. */}
+              {/* the empty space a row stretched this card by. */}
               {!block.free && <StretchNote filling={block.fill ?? fillDefaultOf(item.slot)} />}
               <span className="layout-block-tag" aria-hidden="true">
                 {name}
@@ -1088,10 +1088,10 @@ export default function PageGridEditor({
                   ) : block.kind === "builtin" && !content.has(block.id) && !block.data ? (
                     <p className="muted layout-absent-note">Not shown on this view.</p>
                   ) : organizerShown(block, item.selected, name) ? (
-                    // FLOW-533: the selected organizer's inner grid, with the page grid's guides.
+                    // The selected organizer's inner grid, with the page grid's guides.
                     <OrganizerCanvas
                       name={name}
-                      // FLOW-698: Show header off hides the title here too.
+                      // Show header off hides the title here too.
                       title={block.style?.titleHidden ? "" : organizerShown(block, item.selected, name)!.card.title}
                       container={organizerShown(block, item.selected, name)!.container}
                       source={organizerShown(block, item.selected, name)!.source!}
@@ -1103,8 +1103,8 @@ export default function PageGridEditor({
                     />
                   ) : (
                     <BlockFoldConfigContext.Provider value={block.fold ?? null}>
-                      {/* FLOW-583: a folded Note is as short here as on the page.
-                          FLOW-595: every other organizer folds here too, keeping
+                      {/* a folded Note is as short here as on the page.
+                          Every other organizer folds here too, keeping
                           its space, so it reports to no one. */}
                       <BlockFoldContext.Provider value={isNoteOrganizer(block) ? folds.reporter(block.id) : ignoreFold}>
                         <BlockContent pageKey={layout.pageKey} block={block} content={content} record={layout.record} builtinName={name} />
@@ -1119,7 +1119,7 @@ export default function PageGridEditor({
         }}
       />
       </FieldCardRegistry.Provider>
-      {/* The selected card's inspector tabs, drawn in the shell's inspector frame (FLOW-455, FLOW-459). */}
+      {/* The selected card's inspector tabs, drawn in the shell's inspector frame. */}
       {grouped ? groupInspector() : selected && inspectorFor(selected)}
       {/* Room to scroll the last row out from under the fixed toolbar; below the frame, so it never moves it. */}
       {!nested && <div className="layout-toolbar-spacer" aria-hidden="true" />}
@@ -1127,10 +1127,10 @@ export default function PageGridEditor({
   );
 }
 
-// How long the page toolbar shows what an edit did (FLOW-762).
+// How long the page toolbar shows what an edit did.
 export const MESSAGE_MS = 3000;
 
-// FLOW-762: once drawn, a block just added is scrolled into view when it is
+// Once drawn, a block just added is scrolled into view when it is
 // off screen (nearest edge, clear of the top bar by the scroll padding).
 export function revealBlock(gridKey: string, id: string) {
   window.requestAnimationFrame(() =>
@@ -1144,8 +1144,8 @@ export function revealBlock(gridKey: string, id: string) {
   );
 }
 
-// FLOW-583: a Note organizer folds to its header in the editor as on the page.
-// FLOW-595: a fold reporter that keeps nothing, so a card in the editor still
+// A Note organizer folds to its header in the editor as on the page.
+// A fold reporter that keeps nothing, so a card in the editor still
 // knows it is a block's outermost card.
 const ignoreFold = () => {};
 const isNoteOrganizer = (block: LayoutBlock) => block.kind === "card" && block.card.organizer === "note";

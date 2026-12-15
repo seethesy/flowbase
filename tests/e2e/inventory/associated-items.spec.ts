@@ -15,7 +15,7 @@ test("edits a Master Subitem and keeps its generated name", async ({ page }) => 
   const table = master("Round Table – 5 foot", "Round Table", "5 foot");
   await seedInventory({ items: [table] });
   await page.goto(`/#/inventory/${table.id}`);
-  // FLOW-831: the page's Edit, in its header.
+  // The page's Edit, in its header.
   await editRecord(page, "inventory.detail");
   await page.getByRole("textbox", { name: "Subitem", exact: true }).fill("6 foot");
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Round Table – 6 foot");
@@ -34,7 +34,7 @@ test("saves recipe associations and warns for an archived Master Item", async ({
   const admin = seedUsers[0];
   const recipe = await browserDb((db) => createRecipe(db, { userId: admin.id, role: admin.role }, recipeInputSchema.parse({ name: "Coconut Shrimp", category: "Mains" })));
   await page.goto(`/#/recipes/${recipe.id}`);
-  // FLOW-831: the rows are edited in the page's Edit and saved by its Save
+  // The rows are edited in the page's Edit and saved by its Save
   // changes; the card has no Save of its own.
   await expect(block(page, "associated-items").getByRole("button", { name: "Add associated item", exact: true })).toHaveCount(0);
   await editRecord(page, "recipes.detail");
@@ -106,7 +106,7 @@ test("a recipe viewer sees associated items without edit controls", async ({ bro
     await expect(page.getByRole("cell", { name: "Heat Lamp" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add associated item", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
-    // FLOW-831: no page Edit either.
+    // No page Edit either.
     await expect(recordHeader(page, "recipes.detail").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   } finally {
     await context.close();

@@ -5,7 +5,7 @@ import { boxOf, edit, editBlock, eventColumnsDoc, namedBlock, px, putLayout, sav
 import { cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-429: Event details, Notes and the Venue are three cards,
+// Event details, Notes and the Venue are three cards,
 // each its own block: placed, folded and saved on its own.
 const KEY = "events.detail";
 const card = (page: import("@playwright/test").Page, name: string) =>
@@ -14,14 +14,14 @@ const card = (page: import("@playwright/test").Page, name: string) =>
 // the other blocks down a row; wait for them before moving or measuring.
 const settled = (page: import("@playwright/test").Page) => expect(card(page, "Client")).toBeVisible();
 
-test("each card is its own block: Notes moves below the Venue and stays after reload (AC1)", async ({ page }) => {
+test("each card is its own block: Notes moves below the Venue and stays after reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(card(page, "Event details")).toBeVisible();
   await settled(page);
   await edit(page);
   for (const name of ["Event details", "Notes", "Venue"]) await expect(namedBlock(page, KEY, name)).toHaveCount(1);
-  // FLOW-591: the log dropped onto Notes' cell takes it, and Notes moves down
+  // The log dropped onto Notes' cell takes it, and Notes moves down
   // into a new row directly below.
   const logFrame = namedBlock(page, KEY, "Venue");
   await logFrame.focus();
@@ -41,7 +41,7 @@ test("each card is its own block: Notes moves below the Venue and stays after re
   expect(moved.y).toBeGreaterThan(log.y);
 });
 
-test("folding one of the three cards leaves the others open (AC3)", async ({ page }) => {
+test("folding one of the three cards leaves the others open", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await card(page, "Notes").getByRole("button", { name: "Fold Notes" }).click();
@@ -50,14 +50,14 @@ test("folding one of the three cards leaves the others open (AC3)", async ({ pag
   await expect(page.locator('[data-block-id="venue"], [data-hub-section="communication_log"]').first()).toBeVisible();
 });
 
-// FLOW-452: the Inventory section's cards are blocks of their own (FLOW-487
-// retired the Bar plan card).
-test("each Inventory card is its own block: Consumable needs moves above Equipment holds and stays after reload (AC1)", async ({ page }) => {
+// The Inventory section's cards are blocks of their own (there is
+// no Bar plan card).
+test("each Inventory card is its own block: Consumable needs moves above Equipment holds and stays after reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
-  // FLOW-718: no Event details card on the ops page.
+  // No Event details card on the ops page.
   await expect(card(page, "Event details")).toHaveCount(0);
-  // FLOW-718: once booked the lead cards sit inside the one Lead card.
+  // Once booked the lead cards sit inside the one Lead card.
   await expect(card(page, "Lead contact").last()).toBeVisible();
   await edit(page);
   for (const name of ["Equipment holds", "Vendor rental requests", "Consumable needs"])
@@ -80,14 +80,14 @@ test("each Inventory card is its own block: Consumable needs moves above Equipme
   expect(placed.indexOf("consumable-needs")).toBeLessThan(placed.indexOf("equipment-holds"));
   await save(page);
   await page.reload();
-  // FLOW-718: once booked the lead cards sit inside the one Lead card.
+  // Once booked the lead cards sit inside the one Lead card.
   await expect(card(page, "Lead contact").last()).toBeVisible();
   await viewBlock(page, "events.operations", "consumable-needs").scrollIntoViewIfNeeded();
   // Kept after reload.
   expect(await order((id) => boxOf(viewBlock(page, "events.operations", id)))).toEqual(placed);
 });
 
-test("folding one Inventory card leaves the others as they were (AC3)", async ({ page }) => {
+test("folding one Inventory card leaves the others as they were", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
   // The lead's cards load last and re-mount the blocks around them; wait for
@@ -105,7 +105,7 @@ test("folding one Inventory card leaves the others as they were (AC3)", async ({
     await expect(card(page, name).getByRole("button", { name: `Fold ${name}` })).toHaveAttribute("aria-expanded", "true");
 });
 
-// FLOW-849: a card a saved layout never placed joins it at the foot of the
+// A card a saved layout never placed joins it at the foot of the
 // right column, and nothing above it moves. The event page saved in its two
 // columns without Influencers, opened on a marketing event (which shows it).
 // Every card of the page's grid, in page coordinates, at one moment.
@@ -117,7 +117,7 @@ const placedBoxes = (page: import("@playwright/test").Page) =>
     }),
   ));
 
-test("FLOW-849 AC1, AC2: a new card joins a saved two-column layout last in the right column; nothing above the fold moves", async ({ page }) => {
+test("a new card joins a saved two-column layout last in the right column; nothing above the fold moves", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -136,14 +136,14 @@ test("FLOW-849 AC1, AC2: a new card joins a saved two-column layout last in the 
   await expect(influencers).toBeVisible();
   await expect(influencers).toContainText("No influencers tagged");
   const after = await placedBoxes(page);
-  // AC1: in the right column (Client's), under every other card there.
+  // In the right column (Client's), under every other card there.
   const joined = after.influencers;
   expect(Math.abs(joined.x - after.client.x)).toBeLessThanOrEqual(1);
   for (const [id, box] of Object.entries(after))
     if (id !== "influencers" && Math.abs(box.x - joined.x) <= 1) expect(joined.y, `under ${id}`).toBeGreaterThanOrEqual(box.y + box.height - 1);
   // The right column's last sub-row holds it.
   await expect(viewGrid(page, KEY).locator(":scope > .grid-line > .grid-stack").last().locator(":scope > .grid-subrow").last().locator('[data-block-id="influencers"]')).toHaveCount(1);
-  // AC2: every card that started above the fold (800px) is where it was.
+  // Every card that started above the fold (800px) is where it was.
   const aboveFold = Object.entries(before).filter(([, box]) => box.y < 800);
   expect(aboveFold.length).toBeGreaterThan(2);
   for (const [id, box] of aboveFold) {
@@ -152,7 +152,7 @@ test("FLOW-849 AC1, AC2: a new card joins a saved two-column layout last in the 
   }
 });
 
-// FLOW-850 R6: on a record page a card in a column is as tall as its own
+// On a record page a card in a column is as tall as its own
 // content, its line's set height at least, and isn't stretched to match the
 // other column; the columns start level. With or without a saved layout.
 // The top of each column's first card, at one moment.
@@ -160,7 +160,7 @@ const columnTops = (page: import("@playwright/test").Page) =>
   viewGrid(page, KEY).evaluate((grid) =>
     [...grid.querySelectorAll(":scope > .grid-line > .grid-stack")].map((stack) => stack.querySelector("[data-block-id]")!.getBoundingClientRect().y));
 
-test("FLOW-850 AC3: with no saved layout Payments is as tall as its content, and the columns start level", async ({ page }) => {
+test("with no saved layout Payments is as tall as its content, and the columns start level", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -178,7 +178,7 @@ test("FLOW-850 AC3: with no saved layout Payments is as tall as its content, and
   expect((await boxOf(card(page, "Payments"))).height).toBeLessThanOrEqual(320);
 });
 
-test("FLOW-850 AC7: a height set by hand in a saved layout is kept; the editor at 1280×800 isn't crowded", async ({ page }) => {
+test("a height set by hand in a saved layout is kept; the editor at 1280×800 isn't crowded", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);

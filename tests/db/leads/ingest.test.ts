@@ -187,7 +187,7 @@ it("retries a failed job from the admin API", async () => {
 
 
 // Multiple physical connections exercise the race, rather than serializing it
-// accidentally through the file's ordinary max:1 fixture (FLOW-641 AC3).
+// accidentally through the file's ordinary max:1 fixture.
 it("atomically enforces sender and global caps under concurrent intake", async () => {
   const concurrent = postgres(url!, { max: 10 });
   const concurrentDb = drizzle(concurrent, { schema });

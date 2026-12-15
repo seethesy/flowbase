@@ -2,7 +2,7 @@ import { z } from "zod";
 import { navIconNames } from "./nav-icon-names";
 import { homeKey, NAV_LAYOUT_VERSION, type NavLayoutDoc, type NavTabChanges } from "./navigation-layout";
 
-// What GET/PUT /api/permissions/navigation-layout carry (FLOW-405) and the
+// What GET/PUT /api/permissions/navigation-layout carry and the
 // checks a save must pass. Kept apart from navigation-layout.ts so the
 // browser's first load doesn't build them.
 
@@ -14,7 +14,7 @@ const tab = z
     name: z.string().trim().min(1).max(60).optional(),
     custom: z.literal(true).optional(),
     removed: removal.optional(),
-    // FLOW-539: an icon from the library, and a moved built-in tab's own heading.
+    // An icon from the library, and a moved built-in tab's own heading.
     icon: z.enum(navIconNames).optional(),
     from: slugId.optional(),
   })
@@ -30,7 +30,7 @@ export const navLayoutSchema: z.ZodType<NavLayoutDoc> = z
 // and tab key ("sales", "sales.venues"). Built-ins must exist; custom ids must
 // not collide with them or each other; a custom entry has a name; a heading
 // keeps at least one tab that isn't removed, and at least one heading stays.
-// FLOW-539: a built-in tab may sit under another heading (`from` names its
+// A built-in tab may sit under another heading (`from` names its
 // own), once in the whole document.
 export function navLayoutProblem(doc: NavLayoutDoc, known: ReadonlySet<string>): string | null {
   const groupIds = new Set<string>();
@@ -64,7 +64,7 @@ export function navLayoutProblem(doc: NavLayoutDoc, known: ReadonlySet<string>):
   return null;
 }
 
-// FLOW-672: what POST /api/permissions/navigation-layout/tabs carries.
+// What POST /api/permissions/navigation-layout/tabs carries.
 const nameText = z.string().trim().min(1).max(60);
 export const navTabChangesSchema: z.ZodType<NavTabChanges> = z
   .object({

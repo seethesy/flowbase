@@ -6,8 +6,8 @@ import { useResource } from "../../app/useResource";
 import { ErrorText, LoadingSkeleton } from "../../components/shared";
 import { T } from "../../app/copy";
 
-// FLOW-386: every record opens the Event page. /leads/:id (old links, saved
-// bookmarks, notifications) finds the record, by its id or a pre-FLOW-375 lead
+// Every record opens the Event page. /leads/:id (old links, saved
+// bookmarks, notifications) finds the record, by its id or a pre-lead
 // id, and opens /events/:id in its place.
 export function LeadRedirect() {
   const { id = "" } = useParams();

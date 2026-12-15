@@ -8,7 +8,7 @@ import { AppShell, Breadcrumbs } from "../../src/components/layout/AppShell";
 import { juniper } from "../e2e/fixtures";
 import { TrailBackLink } from "../../src/app/navigation-trail";
 
-// FLOW-246 (sidebar headings, tabs, collapse edge) and FLOW-247 (header).
+// Sidebar headings, tabs and collapse edge, and the header.
 beforeEach(() => window.localStorage.clear());
 
 function mount(path = "/", role: Role = "admin") {
@@ -47,20 +47,20 @@ it("shows the headings, Settings and Help, and no demo note or bottom collapse b
 it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
   const user = userEvent.setup();
   mount();
-  // The heading opens on its Overview (FLOW-295).
+  // The heading opens on its Overview.
   await user.click(within(mainNav()).getByRole("link", { name: "Sales" }));
   expect(screen.getByText("Sales overview screen")).toBeInTheDocument();
   const tabs = screen.getByRole("navigation", { name: "Sales pages" });
   expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
   expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-  // FLOW-340: Clients and Venues are Sales › Network.
+  // Clients and Venues are Sales › Network.
   await user.click(within(tabs).getByRole("link", { name: "Network" }));
   expect(screen.getByText("Network screen")).toBeInTheDocument();
   // The heading stays highlighted on every tab.
   expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveClass("active");
 });
 
-it("opens Events on its Overview and BEO under Leads (FLOW-339)", async () => {
+it("opens Events on its Overview and BEO under Leads", async () => {
   const user = userEvent.setup();
   mount();
   await user.click(within(mainNav()).getByRole("link", { name: "Events" }));
@@ -126,7 +126,7 @@ it("closes the profile menu on an outside click, Escape and navigation", async (
   await waitFor(() => expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument());
 });
 
-// FLOW-855: the breadcrumb says where the page lives, however it was reached;
+// The breadcrumb says where the page lives, however it was reached;
 // the back link, not the breadcrumb, names the page someone came from.
 function Open({ to, children }: { to: string; children: string }) {
   const navigate = useNavigate();
@@ -186,7 +186,7 @@ it("links every breadcrumb segment but the last", () => {
   expect(within(crumbs).getByText("Network")).toHaveAttribute("aria-current", "page");
 });
 
-// FLOW-411: the logo, then the app name; no CoreOps workspace box.
+// The logo, then the app name; no CoreOps workspace box.
 it("shows the business logo beside the app name and no workspace box", () => {
   const view = mount();
   const home = view.container.querySelector("a.logo")!;

@@ -21,7 +21,7 @@ import type {
   VenueInput,
 } from "../../../shared/core-records";
 
-// Audit log and record history (FLOW-41).
+// Audit log and record history.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -66,7 +66,7 @@ const as = (
     get: async <T>(path: string) => expectJson<T>(await call("GET", path), 200),
     post: async <T>(path: string, body: unknown, status = 201) =>
       expectJson<T>(await call("POST", path, body), status),
-    // Version-checked saves (FLOW-186): the PUT carries the record's current
+    // Version-checked saves: the PUT carries the record's current
     // version unless the body names one.
     put: async <T>(path: string, body: unknown) => {
       const { updatedAt } = await expectJson<{ updatedAt: string }>(
@@ -263,7 +263,7 @@ describe("history endpoint", () => {
       "update",
       "create",
     ]);
-    // Part-time Staff (FLOW-249) can't open client records or their history;
+    // Part-time Staff can't open client records or their history;
     // contact redaction in history is covered in tests/worker/visibility.test.ts.
     expect(
       (await partTimeSam.call("GET", `/api/clients/${created.id}/history`)).status,
@@ -305,7 +305,7 @@ describe("history endpoint", () => {
   });
 });
 
-// FLOW-161: events go through the same audit log.
+// Events go through the same audit log.
 describe("event changes", () => {
   const eventInput = (event: FlowEvent): EventInput => ({
     title: event.title,
@@ -338,7 +338,7 @@ describe("event changes", () => {
       areas: ["Ballroom"],
     } satisfies EventInput);
     // The kitchen lead leads the event, so they can open it. Production Leads are
-    // named through their own route (FLOW-140), which needs real users.
+    // named through their own route, which needs real users.
     await db
       .update(events)
       .set({ productionLeadId: lead.actor.userId })

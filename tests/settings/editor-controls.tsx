@@ -5,14 +5,14 @@ import { EditorProvider } from "../../src/app/live-edit/editor-context";
 import EditorShell from "../../src/app/live-edit/editor-shell";
 import { LiveEditControls } from "../../src/app/live-edit/live-edit";
 
-// The Workspace Builder's Edit page button and, while editing, its top bar
-// (FLOW-455), for unit tests that mount a screen without the app shell.
+// The Workspace Builder's Edit page button and, while editing, its top bar,
+// for unit tests that mount a screen without the app shell.
 function Shell() {
   const live = useLiveEdit();
   return live.editing ? <EditorShell pageName="Test page" /> : null;
 }
 // The page goes inside (`children`) when a test selects an element on it, so
-// its inspector tabs reach the shell (FLOW-459/460/480).
+// its inspector tabs reach the shell.
 export function EditorControls({ children }: { children?: ReactNode }) {
   return (
     <EditorProvider>
@@ -22,7 +22,7 @@ export function EditorControls({ children }: { children?: ReactNode }) {
     </EditorProvider>
   );
 }
-// The editor panel's Inspector tab (FLOW-576), and one of the element's tabs.
+// The editor panel's Inspector tab, and one of the element's tabs.
 export const inspector = () => screen.getByRole("tabpanel", { name: "Inspector" });
 // (Its chrome loads lazily, so the tab is awaited.)
 export async function inspectorTab(name: "Content" | "Layout" | "Style" | "Visibility") {
@@ -30,7 +30,7 @@ export async function inspectorTab(name: "Content" | "Layout" | "Style" | "Visib
   return within(inspector()).getByRole("tabpanel");
 }
 // Selects an element on the page by its name (a heading, a button, a table),
-// from the keyboard: a press would select the organizer around it first (FLOW-578).
+// from the keyboard: a press would select the organizer around it first.
 export async function selectElement(name: string | RegExp) {
   const element = await screen.findByRole("group", { name });
   element.focus();

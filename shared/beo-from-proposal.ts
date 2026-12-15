@@ -1,7 +1,7 @@
 import type { ProposalMapping } from "./proposal-mapping";
 import type { ProposalStage } from "./proposals";
 
-// Generate BEO from a proposal (FLOW-337): offered once the proposal is at
+// Generate BEO from a proposal: offered once the proposal is at
 // Closing or Closed.
 export const beoFromProposalStages: readonly ProposalStage[] = ["closing", "closed"];
 export const mayGenerateBeoFrom = (stage: ProposalStage) => beoFromProposalStages.includes(stage);
@@ -20,7 +20,7 @@ export function proposalDate(value: string): string | null {
   const text = value.trim();
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   const slash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
-  // Long or short month names: "December 5, 2026", "Dec 5, 2026", "Dec. 5th, 2026" (FLOW-509).
+  // Long or short month names: "December 5, 2026", "Dec 5, 2026", "Dec. 5th, 2026".
   const words = /^([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})$/i.exec(text);
   const [year, month, day] = iso
     ? [Number(iso[1]), Number(iso[2]), Number(iso[3])]

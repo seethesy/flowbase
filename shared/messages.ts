@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// Messages (FLOW-802..804): direct messages between two people, group chats and
+// Messages: direct messages between two people, group chats and
 // the one Announcements channel everyone is in. The Worker keeps the rules
 // (worker/records/home/messages.ts); the page is src/features/home/messages.
 
@@ -12,10 +12,10 @@ export type ConversationKind = z.infer<typeof conversationKindSchema>;
 // A message's text, emoji included (they are plain text).
 export const MAX_MESSAGE_LENGTH = 4000;
 export const MAX_GROUP_NAME = 80;
-// Your own chat message can be edited or deleted for this long after sending
-// (FLOW-802). Admins edit and delete announcements at any time (FLOW-804).
+// Your own chat message can be edited or deleted for this long after sending.
+// Admins edit and delete announcements at any time.
 export const EDIT_WINDOW_MS = 15 * 60_000;
-// Pinned announcements stay at the top of the channel (FLOW-804).
+// Pinned announcements stay at the top of the channel.
 export const MAX_PINNED = 3;
 // One page of a conversation's messages.
 export const MESSAGE_PAGE_SIZE = 50;
@@ -25,7 +25,7 @@ export const MAX_GROUP_MEMBERS = 300;
 export const withinEditWindow = (sentAt: Date | string, now = new Date()) =>
   now.getTime() - new Date(sentAt).getTime() <= EDIT_WINDOW_MS;
 
-// Live delivery (FLOW-802): each person listens on a private Realtime topic of
+// Live delivery: each person listens on a private Realtime topic of
 // their own, and the Worker pings only a conversation's members there. The ping
 // names the conversation, never a message's text; the page then reads it
 // through the API, which applies the member rules. The policy on
@@ -49,7 +49,7 @@ const body = z
 
 export const sendMessageInputSchema = z.object({
   body,
-  // Announcements only (FLOW-804).
+  // Announcements only.
   pinned: z.boolean().default(false),
 });
 export type SendMessageInput = z.input<typeof sendMessageInputSchema>;
@@ -57,7 +57,7 @@ export const editMessageInputSchema = z.object({ body });
 export type EditMessageInput = z.input<typeof editMessageInputSchema>;
 export const pinMessageInputSchema = z.object({ pinned: z.boolean() });
 
-// Quick picks (FLOW-802 Q17 A): whole roles, positions, or everyone scheduled on
+// Quick picks: whole roles, positions, or everyone scheduled on
 // a day. The server turns them into people when the group is made; the group
 // doesn't follow later role changes.
 export const quickPickKinds = ["role", "position", "working"] as const;
@@ -145,7 +145,7 @@ export const messageSchema = z.object({
   pinned: z.boolean(),
   // Whether the viewer may still edit or delete it.
   canChange: z.boolean(),
-  // Announcements, for Admins (FLOW-804): Read by N of M.
+  // Announcements, for Admins: Read by N of M.
   readBy: readCountSchema.nullable(),
 });
 export type ChatMessage = z.infer<typeof messageSchema>;
@@ -153,7 +153,7 @@ export type ChatMessage = z.infer<typeof messageSchema>;
 export const messagePageSchema = z.object({
   // Oldest first, so the newest is at the bottom.
   messages: z.array(messageSchema),
-  // Pinned announcements, newest pin first, shown above the rest (FLOW-804).
+  // Pinned announcements, newest pin first, shown above the rest.
   pinned: z.array(messageSchema),
   hasMore: z.boolean(),
 });

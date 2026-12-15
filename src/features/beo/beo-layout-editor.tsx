@@ -7,9 +7,9 @@ import { attachmentsApi, uploadAttachment } from "../../services/attachments";
 import { beoApi } from "../../services/beo";
 import { T } from "../../app/copy";
 
-// The layout annotation screen (FLOW-147, ADR-20). Excalidraw (MIT) loads only
-// here, through React.lazy in beo-areas.tsx, so it stays out of the main bundle
-// (AC3). The area's uploaded plan is the background; the annotations are saved as
+// The layout annotation screen (ADR-20). Excalidraw (MIT) loads only
+// here, through React.lazy in beo-areas.tsx, so it stays out of the main bundle.
+// The area's uploaded plan is the background; the annotations are saved as
 // a JSON scene (elements only: the plan itself is re-read from its attachment),
 // and a rendered PNG is uploaded to the area, which is what the BEO and print show.
 

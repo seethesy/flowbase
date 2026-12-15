@@ -1,6 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
-// FLOW-527: fails when a visible control inside `root` overlaps a sibling,
+// Fails when a visible control inside `root` overlaps a sibling,
 // sits less than 4 px from a sibling on the same line, or extends past the
 // root's box. Siblings are elements with the same parent; controls are
 // buttons, inputs, links, labels (a check with its name) and the like. A

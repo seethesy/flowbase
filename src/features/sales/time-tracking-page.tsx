@@ -6,8 +6,8 @@ import { TimeReports } from "../staff/time-tracking";
 import { OperationalReports } from "../home/operational-reports";
 import { SubTabs } from "../settings/tabs/sub-tabs";
 
-// Sales › Time Tracking (FLOW-342): time and the operational reports, one
-// sub-tab each (FLOW-748, ?tab=operations). The collector, SMS outbox and usage
+// Sales › Time Tracking: time and the operational reports, one
+// sub-tab each (?tab=operations). The collector, SMS outbox and usage
 // cards moved to Settings › Connections. Both blocks stay in the page's one
 // layout; the one whose sub-tab is closed is left out, as a block the code
 // didn't render.

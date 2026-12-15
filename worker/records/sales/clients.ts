@@ -44,8 +44,8 @@ type ClientCreate = z.output<typeof clientCreateSchema>;
 type ClientUpdate = z.output<typeof clientInputSchema> & Partial<Version>;
 type ContactInput = ClientUpdate["contacts"][number];
 
-// Clients the actor may see (FLOW-53): all for Admin, Technical and Sales Manager,
-// their own for a salesperson (FLOW-811: every client they are listed on),
+// Clients the actor may see: all for Admin, Technical and Sales Manager,
+// their own for a salesperson (every client they are listed on),
 // none for other roles.
 export function visibleClients(actor: Actor): SQL | undefined {
   const scope = clientScope(actor);
@@ -134,7 +134,7 @@ export async function listClients(
     ],
     page,
   );
-  // Search matches the client's name or any live contact's name (FLOW-179), as
+  // Search matches the client's name or any live contact's name, as
   // the Clients screen did on what it had loaded.
   const term = filter.search ? `%${filter.search}%` : undefined;
   const rows = await db
@@ -164,7 +164,7 @@ export async function listClients(
 }
 
 // A client the actor may see, archived or not; otherwise 404, never 403.
-// With `lock`, the row is locked first (FLOW-199): the visibility check then runs
+// With `lock`, the row is locked first: the visibility check then runs
 // on the current row, after any concurrent reassignment has committed, and the
 // row can't be reassigned until the caller's transaction ends.
 export async function findVisibleClient(
@@ -195,7 +195,7 @@ export async function getClient(db: Db, actor: Actor, id: string) {
   return client;
 }
 
-// The client as an audit snapshot (FLOW-41): every field, whoever is writing.
+// The client as an audit snapshot: every field, whoever is writing.
 export async function clientSnapshot(db: DbLike, id: string) {
   const [row] = await db.select().from(clients).where(eq(clients.id, id));
   const [client] = await toClients(db, fullView, [row]);
@@ -327,7 +327,7 @@ export const duplicateClientError = (duplicates: ClientDuplicates["visible"]) =>
 
 // Inserts the client, its contacts and the client events inside the caller's
 // transaction; returns the new id.
-// actor null: the system (a record reaching Finished, FLOW-417), with scope "all".
+// actor null: the system (a record reaching Finished), with scope "all".
 export async function insertClient(
   tx: DbLike,
   actor: Actor | null,
@@ -338,7 +338,7 @@ export async function insertClient(
   > & { salespeopleIds?: string[] },
   hidden: ClientDuplicates["hidden"],
 ): Promise<string> {
-  // FLOW-811: someone who sees only their own clients is the new client's only
+  // Someone who sees only their own clients is the new client's only
   // salesperson; anyone else picks the list (checked like an event's), and the
   // system copies the salesperson it is given.
   const salespeople =
@@ -348,7 +348,7 @@ export async function insertClient(
   const [row] = await tx
     .insert(clients)
     .values({
-      // A Person client is named for its Primary POC (FLOW-352).
+      // A Person client is named for its Primary POC.
       name: clientNameFor(input),
       kind: input.kind,
       notes: input.notes,
@@ -411,11 +411,11 @@ export async function updateClient(
   const scope = requireClientAccess(actor);
   await db.transaction(async (tx) => {
     // Authorized and version-checked against the current row, locked until this
-    // save commits (FLOW-199, FLOW-186).
+    // save commits.
     const current = await findVisibleClient(tx, actor, id, "update");
     requireVersion(current.updatedAt, input.updatedAt, "client");
     const before = await clientSnapshot(tx, id);
-    // FLOW-811: only managers change the salespeople; a salesperson keeps the
+    // Only managers change the salespeople; a salesperson keeps the
     // client as it is. `salespeopleIds` replaces the list; an older caller's
     // `assignedSalespersonId` keeps it when unchanged, else makes a list of one.
     const previous = await clientSalespersonIdsOf(tx, id);
@@ -425,14 +425,14 @@ export async function updateClient(
       : input.assignedSalespersonId !== undefined && input.assignedSalespersonId !== current.assignedSalespersonId
         ? (input.assignedSalespersonId ? [input.assignedSalespersonId] : [])
         : undefined;
-    // Someone new must be someone the Salespeople picker offers (FLOW-372,
-    // FLOW-688, FLOW-793); keeping someone already listed is always allowed.
+    // Someone new must be someone the Salespeople picker offers;
+    // keeping someone already listed is always allowed.
     if (next) await requireSalespeople(tx, next.filter((person) => !previous.includes(person)));
     await tx
       .update(clients)
       .set({
-        // A Person client is named for its Primary POC whatever name was sent
-        // (FLOW-352); switching to Organization keeps that name, now editable.
+        // A Person client is named for its Primary POC whatever name was sent;
+        // switching to Organization keeps that name, now editable.
         name: clientNameFor(input),
         kind: input.kind,
         notes: input.notes,

@@ -8,13 +8,13 @@ import { ApiRequestError } from "../services/core";
 
 export type ResourceOptions<T = unknown> = {
   // A list several forms on one page use (clients, venues, sections): reused
-  // for a few minutes instead of fetched again by each form (FLOW-189 AC3).
+  // for a few minutes instead of fetched again by each form.
   reference?: boolean;
   // Keep showing the last result while a new key loads (a search as you type).
   // Off by default, so a page never shows one record while loading another.
   keepPrevious?: boolean;
   enabled?: boolean;
-  // Data that goes bad at a known time, e.g. signed download links (FLOW-201):
+  // Data that goes bad at a known time, e.g. signed download links:
   // returns when the loaded data expires. The data is renewed shortly before
   // then while the page is visible, and at once when a page that was hidden
   // past it is shown again. Nothing runs while the page is hidden or after the
@@ -26,7 +26,7 @@ export type ResourceOptions<T = unknown> = {
 // out in its last seconds.
 export const RENEW_BEFORE_MS = 30_000;
 
-// Data the reader may no longer see (FLOW-206): after an access change or
+// Data the reader may no longer see: after an access change or
 // another user's archive, a refetch answers 403 or 404, and the copy loaded
 // before must not stay on screen.
 export const isRefused = (error: unknown) =>
@@ -37,7 +37,7 @@ export const isRefused = (error: unknown) =>
 // fetch return undefined, stored as this marker.
 const nothing = Symbol("nothing");
 
-// Loads data from the API for a screen (ADR-01, FLOW-189). `key` names the data
+// Loads data from the API for a screen (ADR-01). `key` names the data
 // — the same key anywhere on the page shares one request and one cached copy —
 // so it must include every input `load` uses.
 export function useResource<T>(
@@ -87,11 +87,11 @@ export function useResource<T>(
   const unwrap = (stored: unknown) =>
     stored === nothing ? undefined : (stored as T | undefined);
   const data = isRefused(query.error) ? undefined : unwrap(query.data);
-  // FLOW-636: `loading` is only the first load (nothing to show yet); loading
+  // `loading` is only the first load (nothing to show yet); loading
   // again with data on screen (a reload, a kept previous result) is
   // `refreshing`, so a screen keeps what it shows instead of a spinner.
   const shown = query.data !== undefined;
-  // FLOW-717: the failed load's HTTP status and request reference, so a record
+  // The failed load's HTTP status and request reference, so a record
   // page can tell "you can't open this" (403) from other errors.
   const failure = query.error instanceof ApiRequestError ? query.error : null;
   return {

@@ -23,7 +23,6 @@ import {
 } from "../../../worker/ingest/receipts";
 
 // Domain events nobody subscribes to, and retention for jobs and ingest bodies
-// (FLOW-184).
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(

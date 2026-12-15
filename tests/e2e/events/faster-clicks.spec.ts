@@ -6,7 +6,7 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
 
-// FLOW-669: a pull line's check shows at once, before the save answers; a
+// A pull line's check shows at once, before the save answers; a
 // failed save puts it back; one click fetches the pull list at most once.
 
 const card = (page: Page) => page.locator('[data-pull-list="rental"]');
@@ -28,8 +28,8 @@ async function openPullList(page: Page) {
   await expect(check(page)).toHaveAttribute("aria-pressed", "false");
 }
 
-// AC1: with the API 1.5 s slow, the check shows within 100 ms and stays after the save.
-test("checks a pull line at once while the save is slow, and keeps it after the save (FLOW-669 AC1)", async ({ page }) => {
+// With the API 1.5 s slow, the check shows within 100 ms and stays after the save.
+test("checks a pull line at once while the save is slow, and keeps it after the save", async ({ page }) => {
   await seedLine();
   await page.route((url) => statusPath.test(url.pathname), async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -57,8 +57,8 @@ test("checks a pull line at once while the save is slow, and keeps it after the 
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.pullListLines))[0].status)).toBe("pulled");
 });
 
-// AC2: a failed save puts the line back to unchecked and says so.
-test("returns the line to unchecked and shows an error when the save fails (FLOW-669 AC2)", async ({ page }) => {
+// A failed save puts the line back to unchecked and says so.
+test("returns the line to unchecked and shows an error when the save fails", async ({ page }) => {
   await seedLine();
   await page.route((url) => statusPath.test(url.pathname), async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 300));
@@ -72,8 +72,8 @@ test("returns the line to unchecked and shows an error when the save fails (FLOW
   expect((await browserDb((db) => db.select().from(s.pullListLines)))[0].status).toBe("to_pull");
 });
 
-// AC5: after one click the pull list is fetched at most once, not twice.
-test("fetches the pull list at most once after a check (FLOW-669 AC5)", async ({ page }) => {
+// After one click the pull list is fetched at most once, not twice.
+test("fetches the pull list at most once after a check", async ({ page }) => {
   await seedLine();
   await openPullList(page);
   const listPath = `/api/events/${fallGala().id}/pull-list`;
@@ -90,8 +90,8 @@ test("fetches the pull list at most once after a check (FLOW-669 AC5)", async ({
   expect(fetches).toBeLessThanOrEqual(1);
 });
 
-// FLOW-669 verification: the pull list card is uncrowded at 1280×800 with the editor open.
-test("the pull list card is uncrowded at 1280×800 with the editor open (FLOW-669)", async ({ page, isMobile }) => {
+// verification: the pull list card is uncrowded at 1280×800 with the editor open.
+test("the pull list card is uncrowded at 1280×800 with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is a desktop tool.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedLine();

@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Actor } from "./access";
 import { canReadField, fieldDef, type FieldDef, type SourceKey } from "./fields";
 
-// Conditional visibility (FLOW-469). On a record page, a block or a box can
+// Conditional visibility. On a record page, a block or a box can
 // carry `showWhen`: conditions on the page record's own fields, combined with
 // AND. In view mode an element whose conditions fail is left out and its cell
 // stays empty, like a hidden block; a field the viewer can't read counts as

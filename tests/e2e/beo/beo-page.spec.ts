@@ -9,8 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 
-// The BEO's own page (FLOW-221), where time is credited to the BEO; FLOW-612
-// laid it out like the Proposal page, with the parts editor at /edit.
+// The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with the parts editor at /edit.
 test("the hub links to the BEO page, which refuses another BEO's id", async ({
   page,
 }) => {
@@ -18,7 +17,7 @@ test("the hub links to the BEO page, which refuses another BEO's id", async ({
   const [beo] = await browserDb((db) =>
     db.insert(s.beos).values({ eventId: fallGala().id }).returning(),
   );
-  // FLOW-601: the event's BEO card is on its Operations page.
+  // The event's BEO card is on its Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await page.getByRole("link", { name: "Open BEO", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}$`));
@@ -33,10 +32,10 @@ test("the hub links to the BEO page, which refuses another BEO's id", async ({
   await expect(page.getByRole("alert")).toHaveText("BEO not found.");
 });
 
-// FLOW-361: the BEO page shows the team's sample layout in order, saves the
+// The BEO page shows the team's sample layout in order, saves the
 // Event summary's Components and Set Up / Breakdown times, and lists the
 // event's trucks under Transportation.
-test("the BEO page follows the team's layout and saves components and times (FLOW-361)", async ({ page }) => {
+test("the BEO page follows the team's layout and saves components and times", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.beos).values({ eventId: fallGala().id });
@@ -44,7 +43,7 @@ test("the BEO page follows the team's layout and saves components and times (FLO
     await db.insert(s.truckAssignments).values({ truckId: truck.id, eventId: fallGala().id,
       departsAt: new Date("2026-11-14T18:00:00Z"), returnsAt: new Date("2026-11-15T05:00:00Z") });
   });
-  // FLOW-601: the event's BEO card is on its Operations page.
+  // The event's BEO card is on its Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await page.getByRole("link", { name: "Open BEO", exact: true }).click();
   await page.locator('[data-page-header="beo.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
@@ -74,8 +73,8 @@ const pdfVersion = (eventId: string) => ({
   variants: [{ name: "original" as const, key: `beo/${eventId}/v1/beo.pdf`, contentType: "application/pdf", size: 10 }],
 });
 
-// FLOW-612: the BEO page in the Proposal page's layout.
-test("FLOW-612: the BEO page's header, glance, document, details and rail; approval flips Status and marks the version", async ({ page }) => {
+// The BEO page in the Proposal page's layout.
+test("the BEO page's header, glance, document, details and rail; approval flips Status and marks the version", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const [beo] = await browserDb(async (db) => {
@@ -86,8 +85,8 @@ test("FLOW-612: the BEO page's header, glance, document, details and rail; appro
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   const main = page.locator("#main-content");
   await expect(main.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
-  // AC1: Status beside the title; the header's Edit, Documents and More
-  // (FLOW-826: Print, the downloads and Import BEO are under More).
+  // Status beside the title; the header's Edit, Documents and More
+  // (Print, the downloads and Import BEO are under More).
   const status = page.getByRole("combobox", { name: "BEO status" });
   await expect(status).toHaveAttribute("data-value", "working_on");
   const header = page.locator('[data-page-header="beo.detail"]');
@@ -100,9 +99,9 @@ test("FLOW-612: the BEO page's header, glance, document, details and rail; appro
   await more.click();
   await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Print", "Download PDF", "Download Word", "Import BEO"]);
   await page.keyboard.press("Escape");
-  // AC2: the glance tiles.
+  // The glance tiles.
   await expect(main.locator(".glance-tile small")).toHaveText(["Event", "Client", "Status", "Guests", "Version", "Proposal"]);
-  // AC3: the printout in the Document card and BEO details beside the rail.
+  // The printout in the Document card and BEO details beside the rail.
   await expect(main.locator('[data-block-id="document"] .document-beo-preview')).toBeVisible();
   await expect(main.locator('[data-block-id="beo-facts"]')).toContainText("Production lead");
   const box = async (id: string) => (await main.locator(`[data-block-id="${id}"]`).first().boundingBox())!;
@@ -119,13 +118,13 @@ test("FLOW-612: the BEO page's header, glance, document, details and rail; appro
   await expectNoCrowding(page.locator(".glance-tiles"));
   await cancelEditing(page);
 
-  // AC4: approving from the Status dropdown flips it and marks the version.
+  // Approving from the Status dropdown flips it and marks the version.
   await choose(status, { label: "Approved" });
   await expect(page.getByTestId("beo-status")).toHaveText("Approved");
   await expect(main.locator('[data-glance="status"] .status-pill--beo-approved')).toBeVisible();
   await expect(versionList.getByText("Approved")).toBeVisible();
 
-  // AC5: the header's Edit opens the BEO editor.
+  // The header's Edit opens the BEO editor.
   await header.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}/edit$`));
   // The back link names the page it came from (the navigation trail).
@@ -133,7 +132,7 @@ test("FLOW-612: the BEO page's header, glance, document, details and rail; appro
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${beo.id}$`));
 });
 
-test("FLOW-612: a guest count changed after approval shows on the Guests tile and in the Change log", async ({ page }) => {
+test("a guest count changed after approval shows on the Guests tile and in the Change log", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 150 }] });
   const [beo] = await browserDb(async (db) => {
     const rows = await db.insert(s.beos).values({ eventId: fallGala().id, status: "approved", approvedAt: new Date() }).returning();
@@ -151,7 +150,7 @@ test("FLOW-612: a guest count changed after approval shows on the Guests tile an
   await expect(log).toContainText("after approval");
 });
 
-// FLOW-634: the BEO page links to the proposal it was built from.
+// The BEO page links to the proposal it was built from.
 const source = "f0000000-0000-4000-8000-000000000634";
 const other = "f0000000-0000-4000-8000-000000000635";
 const sourceVersion = "a0000000-0000-4000-8000-000000000744";
@@ -162,7 +161,7 @@ async function seedLinked({ sourceActive = true, withSource = true } = {}) {
       { id: source, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "closing", active: sourceActive },
       { id: other, eventId: fallGala().id, clientId: juniper().id, title: "Buffet proposal", stage: "negotiation", active: !sourceActive },
     ]);
-    // FLOW-744: the version the BEO was built from, for "(v1, active)".
+    // The version the BEO was built from, for "(v1, active)".
     await db.insert(s.proposalVersions).values({ id: sourceVersion, proposalId: source, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: 1 } });
     await db.update(s.proposals).set({ currentVersionId: sourceVersion }).where(eq(s.proposals.id, source));
@@ -171,12 +170,12 @@ async function seedLinked({ sourceActive = true, withSource = true } = {}) {
   });
 }
 
-test("FLOW-634, FLOW-744, FLOW-826: Documents opens the proposal; the Proposal tile names the source plainly", async ({ page }) => {
+test("Documents opens the proposal; the Proposal tile names the source plainly", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const beo = await seedLinked();
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   const tile = page.locator('[data-glance="proposal"]');
-  // FLOW-744 AC2: "From proposal: <name> (v<n>, active)".
+  // "From proposal: <name> (v<n>, active)".
   await expect(tile).toContainText("From proposal: Gala proposal (v1, active)");
   await expect(tile).not.toContainText("★");
   await expect(tile.getByRole("link", { name: "Gala proposal" })).toHaveAttribute("href", `#/proposals/${source}`);
@@ -191,7 +190,7 @@ test("FLOW-634, FLOW-744, FLOW-826: Documents opens the proposal; the Proposal t
   await startEditing(page);
   await expectNoCrowding(page.locator(".glance-tiles"));
   await cancelEditing(page);
-  // FLOW-826: no Open proposal; the Documents menu marks this BEO and opens
+  // No Open proposal; the Documents menu marks this BEO and opens
   // the event's active proposal.
   await expect(page.getByRole("link", { name: "Open proposal" })).toHaveCount(0);
   const docs = page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "Documents", exact: true });
@@ -202,7 +201,7 @@ test("FLOW-634, FLOW-744, FLOW-826: Documents opens the proposal; the Proposal t
   await expect(page).toHaveURL(new RegExp(`#/proposals/${source}$`));
 });
 
-test("FLOW-634: a source that is no longer active says so and links to the active proposal", async ({ page }) => {
+test("a source that is no longer active says so and links to the active proposal", async ({ page }) => {
   const beo = await seedLinked({ sourceActive: false });
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   const tile = page.locator('[data-glance="proposal"]');
@@ -213,7 +212,7 @@ test("FLOW-634: a source that is no longer active says so and links to the activ
   await expect(page).toHaveURL(new RegExp(`#/proposals/${other}$`));
 });
 
-test("FLOW-634: with no source the tile shows the active proposal, and that the BEO wasn't built from it", async ({ page }) => {
+test("with no source the tile shows the active proposal, and that the BEO wasn't built from it", async ({ page }) => {
   const beo = await seedLinked({ withSource: false });
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   const tile = page.locator('[data-glance="proposal"]');

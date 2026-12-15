@@ -2,7 +2,7 @@ import { email } from "../../../shared/schema-primitives";
 import type { Influencer, InfluencerChannel, InfluencerPatch, InfluencerPlatform } from "../../../shared/influencers";
 
 // The influencer's channels as rows to edit: Add influencer's form and the
-// influencer page's Edit (FLOW-834) share them.
+// influencer page's Edit share them.
 export type ChannelRow = { key: string; platform: InfluencerPlatform; handle: string; link: string; followers: number | null; followersReadOn: string | null };
 let nextKey = 0;
 export const newChannel = (platform: InfluencerPlatform = "instagram"): ChannelRow =>
@@ -12,7 +12,7 @@ export const channelRowsOf = (channels: readonly InfluencerChannel[]): ChannelRo
 export const channelInputsOf = (rows: readonly ChannelRow[]) =>
   rows.map(({ platform, handle, link, followers, followersReadOn }) => ({ platform, handle: handle.trim(), link: link.trim(), followers, followersReadOn }));
 
-// The influencer page's Edit (FLOW-834): the name (the page title), the
+// The influencer page's Edit: the name (the page title), the
 // Profile card (niche, area, photo link, bio, channels), the Facts card's
 // email, phone and Worked with us, and Notes. Email and phone are null for a
 // viewer who may not see them, and are then left alone.
