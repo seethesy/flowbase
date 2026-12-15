@@ -59,8 +59,12 @@ test("a salesperson copies the default proposal template, publishes it and start
   await expect(mineRow).toHaveAttribute("aria-current", "true");
   expect((await mineRow.boundingBox())!.height).toBeLessThanOrEqual(36);
   await expect(mineRow).toContainText("Live v1");
+  // The list's title row spans the column, short of the corner the block's
+  // fold arrow keeps.
   const copy = (await mine.getByRole("button", { name: "Make my copy" }).boundingBox())!;
-  expect(listBox.x + listBox.width - (copy.x + copy.width)).toBeLessThanOrEqual(2);
+  const head = (await mine.locator(".template-list-head").boundingBox())!;
+  expect(head.width).toBeGreaterThan(listBox.width - 48);
+  expect(head.x + head.width - (copy.x + copy.width)).toBeLessThanOrEqual(2);
   expect(copy.y + copy.height).toBeLessThanOrEqual((await mineRow.boundingBox())!.y);
   await expect(page.getByRole("tab", { name: "Blocks" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("region", { name: "Blocks" }).getByRole("listitem").first()).toBeInViewport();

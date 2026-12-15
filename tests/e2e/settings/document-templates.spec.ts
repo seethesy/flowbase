@@ -124,8 +124,13 @@ test("a proposal template's Style offers the Menu layout, uncrowded with the edi
 
   await list.getByRole("button", { name: /Base default proposal/ }).click();
   await startEditing(page);
+  // With the editor docked the list turns into its dropdown and the builder
+  // is laid out again below it; the keys go to the builder from then on.
+  await expect(list.getByRole("combobox", { name: "Template" })).toContainText("Base default proposal");
   // The editor takes the page's clicks: the arrow key moves to the Style tab.
-  await page.getByRole("tab", { name: "Blocks" }).focus();
+  const blocksTab = page.getByRole("tab", { name: "Blocks" });
+  await blocksTab.focus();
+  await expect(blocksTab).toBeFocused();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Style" })).toHaveAttribute("aria-selected", "true");
   const setting = page.locator(".template-style label.template-setting").filter({ has: page.getByRole("combobox", { name: "Menu layout" }) });
@@ -229,9 +234,12 @@ test("the page opens on the default proposal template with the list beside its b
   const [name, tag] = [await boxOf(first.locator(".template-list-name")), await boxOf(first.getByText("Live v1", { exact: true }))];
   expect(Math.abs(middle(name) - middle(tag))).toBeLessThan(4);
   await expect(first.getByText("Default", { exact: true })).toBeVisible();
-  // New template at the top right of the list column.
+  // New template at the top right of the list column (its title row spans the
+  // column, short of the corner the block's fold arrow keeps).
   const add = await boxOf(list.getByRole("button", { name: "New template" }));
-  expect(listBox.x + listBox.width - (add.x + add.width)).toBeLessThanOrEqual(2);
+  const head = await boxOf(list.locator(".template-list-head"));
+  expect(head.width).toBeGreaterThan(listBox.width - 48);
+  expect(head.x + head.width - (add.x + add.width)).toBeLessThanOrEqual(2);
   expect(add.y + add.height).toBeLessThanOrEqual(row.y);
   await expectNoCrowding(list);
   await expectNoCrowding(page.locator(".template-builder-head"));
