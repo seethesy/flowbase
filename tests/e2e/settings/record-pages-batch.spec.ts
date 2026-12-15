@@ -110,6 +110,35 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
     input: (card) => card.getByRole("textbox", { name: "Notes", exact: true }),
     value: "Prefers email",
   },
+  {
+    name: "venue",
+    pageKey: "venues.detail",
+    seed: async () => {
+      await browserDb((db) => db.insert(s.venues).values({ id: venueId, name: "The Glasshouse", address: "100 Garden Way" }));
+      return `/#/venues/${venueId}`;
+    },
+    title: "The Glasshouse",
+    glance: ["jurisdiction", "eventsHeld", "nextEvent"],
+    card: "venue-facts",
+    input: (card) => card.getByRole("combobox", { name: "Address", exact: true }),
+    value: "200 Synthetic Way",
+  },
+  {
+    name: "vendor",
+    pageKey: "vendors.detail",
+    seed: async () => {
+      await browserDb((db) => db.insert(s.vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor" }));
+      return `/#/vendors/${vendorId}`;
+    },
+    title: "Imperio",
+    glance: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
+    card: "vendor-facts",
+    input: (card) => card.getByRole("textbox", { name: "Order cutoff", exact: true }),
+    value: "Tuesday 2 pm",
+    // FLOW-749: the cutoff is in At a glance, so the read card leaves it out
+    // (in Edit, Ordering facts has its input).
+    saved: (page) => glance(page),
+  },
 ];
 
 for (const record of pageEdit)
@@ -122,32 +151,6 @@ for (const record of pageEdit)
   });
 
 const fact607: RecordCase[] = [
-  {
-    name: "venue",
-    seed: async () => {
-      await browserDb((db) => db.insert(s.venues).values({ id: venueId, name: "The Glasshouse", address: "100 Garden Way" }));
-      return `/#/venues/${venueId}`;
-    },
-    title: "The Glasshouse",
-    glance: ["jurisdiction", "eventsHeld", "nextEvent"],
-    card: "venue-facts", other: "venue-contacts",
-    input: (card) => card.getByRole("combobox", { name: "Address", exact: true }),
-    value: "200 Synthetic Way",
-  },
-  {
-    name: "vendor",
-    seed: async () => {
-      await browserDb((db) => db.insert(s.vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor" }));
-      return `/#/vendors/${vendorId}`;
-    },
-    title: "Imperio",
-    glance: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
-    card: "vendor-facts", other: "ordering-instructions",
-    input: (card) => card.getByRole("textbox", { name: "Order cutoff", exact: true }),
-    value: "Tuesday 2 pm",
-    // FLOW-749: the cutoff is in At a glance, so the read card leaves it out.
-    saved: (page) => glance(page),
-  },
   {
     name: "inventory item",
     seed: async () => { await seedInventory({ items: [chairs()] }); return `/#/inventory/${chairs().id}`; },

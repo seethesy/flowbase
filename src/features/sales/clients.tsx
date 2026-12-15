@@ -806,7 +806,7 @@ export function ClientDetail() {
           <Block id="contacts" name="Contacts" w={6} h={12}>
             <Section title={<T id="clients.client-detail.contacts">Contacts</T>}>
               {draft ? (
-                <div {...edit.field("contacts")}>
+                <div className="record-contact-rows" {...edit.field("contacts")}>
                   <ContactRows contacts={draft.contacts} field={edit.field}
                     setContacts={(change) => edit.update("contacts", change)} />
                 </div>

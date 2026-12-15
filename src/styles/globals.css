@@ -2791,6 +2791,13 @@ input.round-check:disabled {
   padding: 12px 12px 4px;
   margin: 0 0 12px;
 }
+/* Page-wide Edit's contact rows (page-edit.tsx): in a narrow card, such as a
+   record page's right column, each contact's inputs take one per line instead
+   of two squeezed side by side. */
+.record-contact-rows { container: record-contact-rows / inline-size; }
+@container record-contact-rows (max-width: 400px) {
+  .record-contact-rows .form-grid { grid-template-columns: minmax(0, 1fr); }
+}
 .inline-row {
   display: flex;
   align-items: flex-end;

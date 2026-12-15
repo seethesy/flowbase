@@ -1,5 +1,6 @@
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId } from "../../../worker/db/seed";
+import { block, editRecord, saveRecord } from "../record-page";
 
 // FLOW-206 AC1/AC2: a venue page left open in one browser shows a change saved
 // in another, with no reload or navigation. Realtime can't connect in the test
@@ -24,12 +25,10 @@ test("an open venue page shows another session's saved change", async ({
     const editor = await other.newPage();
     await mockBrowserAuth(editor);
     await editor.goto(`/#/venues/${seedId(5, 1)}`);
-    // Card edit (FLOW-607): Venue facts' own Edit turns only that card into a form.
-    const venueFacts = editor.locator('[data-block-id="venue-facts"]');
-    await venueFacts.getByRole("button", { name: "Edit", exact: true }).first().click();
-    await venueFacts.getByLabel("Parking notes", { exact: true }).fill(note);
-    await venueFacts.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(venueFacts.getByRole("button", { name: "Edit", exact: true }).first()).toBeVisible();
+    // The page's Edit in the header, then Save changes.
+    await editRecord(editor, "venues.detail");
+    await block(editor, "venue-facts").getByLabel("Parking notes", { exact: true }).fill(note);
+    await saveRecord(editor, "venues.detail");
     await expect(editor.getByText(note, { exact: true })).toBeVisible();
   } finally {
     await other.close();

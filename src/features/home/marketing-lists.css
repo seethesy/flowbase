@@ -12,6 +12,13 @@
 .handle-rows { display: grid; gap: 8px; }
 .handle-row { display: grid; grid-template-columns: minmax(120px, 160px) 1fr auto; gap: 8px; align-items: center; }
 @media (max-width: 640px) { .handle-row { grid-template-columns: 1fr; } }
+/* In a narrow card (the vendor page's right column in Edit) the platform and
+   Remove share a line and the handle takes the whole next one. */
+.handle-rows { container: handle-rows / inline-size; }
+@container handle-rows (max-width: 400px) {
+  .handle-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .handle-row > input { grid-column: 1 / -1; grid-row: 2; }
+}
 
 /* Orders (FLOW-792). */
 .order-tracking { white-space: nowrap; }
