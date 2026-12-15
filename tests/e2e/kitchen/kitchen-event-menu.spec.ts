@@ -168,6 +168,43 @@ test("Print preview and print show only the page content, the event notes first 
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeHidden();
 });
 
+// FLOW-854: the page's breadcrumb says where it lives, not "Page not found".
+test("the kitchen menu page's breadcrumb is Workspace / Kitchen / the event, and Kitchen opens the Overview (FLOW-854 AC1, AC2)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Phones show a back arrow and the page name instead of the breadcrumb.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await page.goto("/#/kitchen/overview");
+  await page.getByRole("row", { name: /Fall gala/ }).getByRole("cell").first().click();
+  await expect(page).toHaveURL(new RegExp(`#/kitchen/events/${fallGala().id}$`));
+  const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
+  // AC1: three crumbs, the last the event's own name.
+  await expect(crumbs.locator(".crumb")).toHaveCount(3);
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText("Fall gala");
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Kitchen"]);
+  await expect(crumbs).not.toContainText("Page not found");
+  // A direct visit reads the same.
+  await page.reload();
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText("Fall gala");
+  await expect(crumbs).not.toContainText("Page not found");
+  // The page sits under Kitchen › Overview: Kitchen's tabs show, Overview current.
+  const tabs = page.getByRole("navigation", { name: "Kitchen pages" });
+  await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+  // AC2: Kitchen opens Kitchen › Overview.
+  await crumbs.getByRole("link", { name: "Kitchen" }).click();
+  await expect(page).toHaveURL(/#\/kitchen\/overview$/);
+  await expect(page.getByPlaceholder("Search events")).toBeVisible();
+  // A wrong address under Kitchen still says Page not found.
+  await page.goto("/#/kitchen/nothing-here");
+  await expect(crumbs).toContainText("Page not found");
+
+  // The 1280×800 editor-open check on the menu page's tabs.
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await startEditing(page);
+  await expect(tabs).toBeVisible();
+  await expectNoCrowding(tabs);
+});
+
 test("the kitchen menu page with the editor open at 1280×800 is uncrowded (FLOW-621)", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });

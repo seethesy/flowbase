@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Actor } from "../../shared/access";
+import { emptyNavHidden, setNavHidden } from "../../shared/nav-visibility";
+import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
 import {
   breadcrumbTrail,
   matchNavigation,
@@ -172,7 +174,8 @@ describe("breadcrumb trail", () => {
       label: "Lead",
       record: { kind: "leads", id: "lead-1" },
     });
-    expect(trail("/leads/lead-1")).toEqual(["Workspace>/", "Leads>/leads", "Overview>/leads", "Lead"]);
+    // Below a heading's Overview, the heading is named once and links to it.
+    expect(trail("/leads/lead-1")).toEqual(["Workspace>/", "Leads>/leads", "Lead"]);
     for (const [path, kind] of [
       ["/clients/c-1", "clients"],
       ["/venues/v-1", "venues"],
@@ -186,9 +189,9 @@ describe("breadcrumb trail", () => {
 
   it("shows an event's BEO below the event", () => {
     const crumbs = breadcrumbTrail("/events/e-1/beo/b-1", admin);
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Workspace", "Events", "Overview", "Event", "BEO"]);
-    expect(crumbs[3]).toEqual({ copyId: "event", label: "Event", to: "/events/e-1", record: { kind: "events", id: "e-1" } });
-    expect(crumbs[4].to).toBeUndefined();
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Workspace", "Events", "Event", "BEO"]);
+    expect(crumbs[2]).toEqual({ copyId: "event", label: "Event", to: "/events/e-1", record: { kind: "events", id: "e-1" } });
+    expect(crumbs[3].to).toBeUndefined();
   });
 
   it("names sub-pages without loading a record", () => {
@@ -215,6 +218,41 @@ describe("breadcrumb trail", () => {
     expect(trail("/sales/network", null)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network"]);
     // A record page names Network as its tab (FLOW-340).
     expect(trail("/venues/v-1", staff)).toEqual(["Workspace>/", "Sales>/sales/overview", "Network>/sales/network", "Venue"]);
+  });
+});
+
+// FLOW-854: an event's kitchen menu page sits under Kitchen › Overview.
+describe("kitchen event menu breadcrumb", () => {
+  const menu = "/kitchen/events/e0000000-0000-4000-8000-000000000854";
+  afterEach(() => {
+    setNavHidden(emptyNavHidden());
+    setPolicyMatrix(null);
+  });
+
+  it("reads Workspace / Kitchen / the event, with Kitchen linking to its Overview (AC1, AC2, AC5)", () => {
+    expect(trail(menu)).toEqual(["Workspace>/", "Kitchen>/kitchen/overview", "Event menu"]);
+    expect(breadcrumbTrail(menu, admin).at(-1)).toEqual({
+      copyId: "event-menu",
+      label: "Event menu",
+      record: { kind: "events", id: "e0000000-0000-4000-8000-000000000854" },
+    });
+    expect(trail(`${menu}/`)).toEqual(trail(menu));
+    expect(matchNavigation(menu)?.tab.to).toBe("/kitchen/overview");
+    for (const who of [admin, salesperson, staff, null]) expect(trail(menu, who)).not.toContain("Page not found");
+  });
+
+  it("shows Not available to someone who may not see events or Kitchen › Overview (AC3)", () => {
+    const marketing = actor("marketing");
+    setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, events: "none" } });
+    expect(trail(menu, marketing)).toEqual(["Workspace>/", "Not available"]);
+    setPolicyMatrix(null);
+    setNavHidden({ ...emptyNavHidden(), part_time_staff: ["kitchen.overview"] });
+    expect(trail(menu, staff)).toEqual(["Workspace>/", "Not available"]);
+  });
+
+  it("keeps Page not found for a wrong address under Kitchen, and no page at /kitchen/events (AC4)", () => {
+    expect(trail("/kitchen/nothing-here")).toEqual(["Workspace>/", "Page not found"]);
+    expect(trail("/kitchen/events")).toEqual(["Workspace>/", "Page not found"]);
   });
 });
 

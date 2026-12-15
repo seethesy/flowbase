@@ -1,0 +1,3 @@
+[
+  { "kind": "Fixed", "text": "An event's kitchen menu page shows where it is at the top, Workspace / Kitchen / the event's name, instead of \"Page not found\", and Kitchen takes you back to the Kitchen overview.", "area": "Kitchen", "link": "/kitchen/overview", "keys": ["FLOW-854"] }
+]

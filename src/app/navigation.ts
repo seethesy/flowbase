@@ -152,8 +152,9 @@ export const navigationGroups: NavGroup[] = [
     copyId: "kitchen",
     name: "Kitchen",
     // Kitchen opens on its Overview (FLOW-293): the next 14 days' menu items.
+    // An event's kitchen menu page (/kitchen/events/<id>) opens from it.
     tabs: [
-      { copyId: "overview", name: "Overview", to: "/kitchen/overview", visible: (actor) => can(actor, "events.read") && can(actor, "recipes.read") },
+      { copyId: "overview", name: "Overview", to: "/kitchen/overview", also: ["/kitchen/events"], visible: (actor) => can(actor, "events.read") && can(actor, "recipes.read") },
       { copyId: "recipes", name: "Recipes", to: "/recipes", visible: "recipes.read" },
       // Kitchen Ingredients (FLOW-289/291) are only under Kitchen.
       { copyId: "ingredients", name: "Ingredients", to: "/kitchen/ingredients", visible: "recipes.read" },
@@ -333,26 +334,31 @@ export const namedRecordKinds = [
   "staff",
 ] as const;
 export type RecordKind = (typeof namedRecordKinds)[number];
-// Shown until the record's name loads, or if it can't.
-const recordNouns: Record<RecordKind, NavLabel> = {
-  clients: { copyId: "client", label: "Client" },
-  leads: { copyId: "lead", label: "Lead" },
-  events: { copyId: "event", label: "Event" },
-  venues: { copyId: "venue", label: "Venue" },
-  vendors: { copyId: "vendor", label: "Vendor" },
-  inventory: { copyId: "item", label: "Item" },
-  recipes: { copyId: "recipe", label: "Recipe" },
-  staff: { copyId: "staff-member", label: "Staff member" },
+// What a person needs to read each named kind. A record they may not read gets
+// the "Not available" crumb, as a page hidden from their role does.
+const recordReads: Record<RecordKind, Action> = {
+  clients: "clients.read",
+  leads: "leads.read",
+  events: "events.read",
+  venues: "venues.read",
+  vendors: "vendors.read",
+  inventory: "inventory.read",
+  recipes: "recipes.read",
+  staff: "staff.read",
 };
-const recordBases: Record<string, RecordKind | NavLabel> = {
-  "/clients": "clients",
-  "/leads": "leads",
-  "/events": "events",
-  "/venues": "venues",
-  "/vendors": "vendors",
-  "/inventory": "inventory",
-  "/recipes": "recipes",
-  "/staff": "staff",
+// A named kind's label shows until the record's name loads, or if it can't.
+type RecordBase = NavLabel & { kind?: RecordKind };
+const recordBases: Record<string, RecordBase> = {
+  "/clients": { kind: "clients", copyId: "client", label: "Client" },
+  "/leads": { kind: "leads", copyId: "lead", label: "Lead" },
+  "/events": { kind: "events", copyId: "event", label: "Event" },
+  "/venues": { kind: "venues", copyId: "venue", label: "Venue" },
+  "/vendors": { kind: "vendors", copyId: "vendor", label: "Vendor" },
+  "/inventory": { kind: "inventory", copyId: "item", label: "Item" },
+  "/recipes": { kind: "recipes", copyId: "recipe", label: "Recipe" },
+  "/staff": { kind: "staff", copyId: "staff-member", label: "Staff member" },
+  // An event's kitchen menu, under Kitchen › Overview.
+  "/kitchen/events": { kind: "events", copyId: "event-menu", label: "Event menu" },
   "/tasks": { copyId: "task", label: "Task" },
   "/sops": { copyId: "sop", label: "SOP" },
   "/inventory/counts": { copyId: "stock-count", label: "Stock count" },
@@ -454,6 +460,18 @@ export type Crumb = {
   plain?: boolean;
 };
 
+// The heading and tab crumbs. A page below a heading's own Overview (a lead, an
+// event, an event's kitchen menu) names the heading once, and the heading links
+// to that Overview: "Workspace / Kitchen / <event>".
+function placeCrumbs({ group, tab }: NavMatch, actor: Actor | null, below: boolean): Crumb[] {
+  // Without a signed-in user (tests, sign-in) every tab is listed.
+  const tabs = actor ? visibleTabs(group, actor) : group.tabs;
+  const overview = below && tab.copyId === "overview" && (!tab.home || tab.home === group.copyId);
+  const heading: Crumb = { copyId: group.copyId, label: group.name, to: overview ? tab.to : (tabs[0] ?? tab).to, ...(group.custom ? { plain: true } : {}) };
+  if (group.tabs.length < 2 || overview) return [heading];
+  return [heading, { copyId: tab.copyId, label: tab.name, to: tab.to, ...(tab.custom ? { plain: true } : {}) }];
+}
+
 // Workspace / <Heading> / <Tab> / <Record> (FLOW-247). Every crumb but the last
 // links to its page.
 export function breadcrumbTrail(
@@ -463,17 +481,13 @@ export function breadcrumbTrail(
 ): Crumb[] {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const crumbs: Crumb[] = [{ copyId: "workspace", label: "Workspace", to: "/" }];
+  const notAvailable = () => finish([crumbs[0], { copyId: "not-available", label: "Not available" }]);
   const match = matchNavigation(path, preferredGroup);
   let covered: string;
   // A page hidden from the role names no heading or tab (FLOW-284).
-  if (match && pageHiddenFrom(match, actor))
-    return finish([...crumbs, { copyId: "not-available", label: "Not available" }]);
+  if (match && pageHiddenFrom(match, actor)) return notAvailable();
   if (match) {
-    // Without a signed-in user (tests, sign-in) every tab is listed.
-    const tabs = actor ? visibleTabs(match.group, actor) : match.group.tabs;
-    crumbs.push({ copyId: match.group.copyId, label: match.group.name, to: (tabs[0] ?? match.tab).to, ...(match.group.custom ? { plain: true } : {}) });
-    if (match.group.tabs.length > 1)
-      crumbs.push({ copyId: match.tab.copyId, label: match.tab.name, to: match.tab.to, ...(match.tab.custom ? { plain: true } : {}) });
+    crumbs.push(...placeCrumbs(match, actor, path !== match.tab.to));
     covered = match.prefix;
   } else {
     const other = Object.keys(otherPages).find((prefix) => owns(prefix, path));
@@ -492,14 +506,11 @@ export function breadcrumbTrail(
       base = next;
       continue;
     }
-    const kind = recordBases[base];
-    if (kind) {
-      const id = decodeURIComponent(segment);
-      crumbs.push(
-        typeof kind === "string"
-          ? { ...recordNouns[kind], to: next, record: { kind, id } }
-          : { ...kind, to: next },
-      );
+    const record = recordBases[base];
+    if (record) {
+      const { kind, ...noun } = record;
+      if (kind && actor && !can(actor, recordReads[kind])) return notAvailable();
+      crumbs.push({ ...noun, to: next, ...(kind ? { record: { kind, id: decodeURIComponent(segment) } } : {}) });
       // An event's BEO: /events/:id/beo/:beoId shows as "<event> / BEO".
       const child = rest[index + 1] && recordChildren[rest[index + 1]];
       if (child) crumbs.push({ ...child, to: `${next}/${rest[index + 1]}` });
