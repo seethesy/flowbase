@@ -237,8 +237,10 @@ class Builder {
     for (const member of members) {
       const title = member.title.trim();
       // FLOW-836: the house format underlines the name and title, the bio beneath.
-      if (this.house) this.para([text(title ? `${member.name.trim()} – ${title}` : member.name.trim(), { underline: true })], { spaceBefore: 6 });
-      else this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], { spaceBefore: 6 });
+      // FLOW-837: the name stays on the page with the bio.
+      const options = { spaceBefore: 6, ...(member.bio.trim() ? { keepWithNext: true } : {}) };
+      if (this.house) this.para([text(title ? `${member.name.trim()} – ${title}` : member.name.trim(), { underline: true })], options);
+      else this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], options);
       if (member.bio.trim()) this.para(member.bio.trim());
     }
   }
@@ -367,7 +369,9 @@ class Builder {
     for (const group of drinkGroups(this.input.document.drinks)) {
       this.sub(group.label);
       for (const pack of group.packages) {
-        this.para([text(pack.name.trim(), { bold: true }), text(` ${formatCents(pack.priceCents)}`)], { spaceBefore: 4 });
+        // FLOW-837: the package's name stays on the page with its first drink.
+        this.para([text(pack.name.trim(), { bold: true }), text(` ${formatCents(pack.priceCents)}`)],
+          { spaceBefore: 4, ...(pack.lines.some((line) => line.trim()) ? { keepWithNext: true } : {}) });
         for (const line of pack.lines) if (line.trim()) this.para(line.trim(), { list: { type: "bullet", level: 0 } });
       }
     }
@@ -399,7 +403,9 @@ class Builder {
     for (const item of this.input.document.catering.customItems) {
       if (!item.name.trim()) continue;
       const price = this.prices && item.priceCents !== null ? [text(` ${money(item.priceCents)}`, { bold: true, highlight: this.highlight })] : [];
-      this.para([text(item.name.trim(), { bold: true, underline: true, highlight: this.highlight }), ...price], { ...(align && { align }), spaceBefore: first ? 10 : 6 });
+      // FLOW-837: the name stays on the page with its details.
+      this.para([text(item.name.trim(), { bold: true, underline: true, highlight: this.highlight }), ...price],
+        { ...(align && { align }), spaceBefore: first ? 10 : 6, ...(item.details.trim() ? { keepWithNext: true } : {}) });
       if (item.details.trim()) this.para([text(item.details.trim(), { italic: true })], align ? { align } : {});
       first = false;
     }
@@ -415,12 +421,13 @@ class Builder {
     for (const group of groups) {
       this.section(this.prices ? `${group.label} ${money(drinksTotalCents(group.packages))}` : group.label);
       group.packages.forEach((pack, index) => {
+        const drinks = pack.lines.map((line) => line.trim()).filter(Boolean);
+        // FLOW-837: the package's line stays on the page with its drinks.
         this.para([
           ...(pack.alcoholic ? [text(`${index + 1}. `)] : []),
           text(pack.name.trim(), { underline: true }),
           ...this.drinkFormula(pack),
-        ], { align: "center", spaceBefore: 4 });
-        const drinks = pack.lines.map((line) => line.trim()).filter(Boolean);
+        ], { align: "center", spaceBefore: 4, ...(drinks.length > 0 && { keepWithNext: true }) });
         if (drinks.length) this.para(drinks.join(" · "), { align: "center" });
       });
     }

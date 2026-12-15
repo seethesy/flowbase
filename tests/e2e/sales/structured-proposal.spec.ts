@@ -240,3 +240,29 @@ test("the client preview prints a centred menu under one price line, the custom 
   // AC5: a package on offer but not chosen isn't printed.
   await expect(pages).not.toContainText("Synthetic Premium Bar");
 });
+
+// FLOW-837 AC4: the "#" of "# of Guests" prints in the label's weight and
+// colour, from the one fallback face (Times New Roman), not Playfair
+// Display's faint hairline "#".
+test("the client preview prints the \"#\" of \"# of Guests\" in the label's weight and colour (FLOW-837 AC4)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await seedHouseProposal();
+  await storage(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/proposals/${house.proposal}/edit`);
+  await page.getByRole("button", { name: "Client preview" }).click();
+  const cover = page.locator(".document-preview-pages svg.document-preview-page").first();
+  await expect(cover).toBeVisible();
+  const items = () => cover.locator("text").evaluateAll((nodes) => nodes.map((node) => ({
+    text: node.textContent, fill: node.getAttribute("fill"), weight: node.getAttribute("font-weight"), family: node.getAttribute("font-family") ?? "",
+  })));
+  await expect.poll(async () => (await items()).some((one) => one.text === "#")).toBe(true);
+  const all = await items();
+  const at = all.findIndex((one) => one.text === "#");
+  const [hash, label] = [all[at], all[at + 1]];
+  expect(label.text?.trim()).toBe("of Guests:");
+  expect(hash.fill).toBe(label.fill);
+  expect(hash.weight).toBe(label.weight);
+  expect(hash.family).toContain("Times New Roman");
+  expect(label.family).toContain("Playfair Display");
+});

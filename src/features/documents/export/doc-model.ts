@@ -68,6 +68,23 @@ export type DocPage = {
   pageNumbers?: boolean | "of";
 };
 
+// FLOW-837: the one font a character prints in when the document's font has
+// no glyph for it, or only a poor one ("#" in Playfair Display is a faint
+// hairline), in the same weight, style and colour.
+export const FALLBACK_FONT = "Times New Roman" as const;
+export const POOR_GLYPHS: Partial<Record<DocPage["font"], string>> = { "Playfair Display": "#" };
+// A text cut into runs of characters that do or don't print in the fallback font.
+export function fallbackPieces(text: string, fallback: (char: string) => boolean) {
+  const pieces: { text: string; fallback: boolean }[] = [];
+  for (const char of text) {
+    const one = fallback(char);
+    const last = pieces.at(-1);
+    if (last && last.fallback === one) last.text += char;
+    else pieces.push({ text: char, fallback: one });
+  }
+  return pieces;
+}
+
 export type DocModel = {
   header: DocParagraph[];
   // FLOW-683: the header on page 1 only (BEOs); otherwise on every page.

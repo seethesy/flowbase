@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pdf-lib";
-import type { DocImage, DocModel, DocPage } from "../export/doc-model";
-import { LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./layout";
+import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "../export/doc-model";
+import { fallbackFace, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./layout";
 
 // FLOW-516: the PDF of a structured document, drawn from its page layout with
 // real text (a text layer, AC6) in the template's font: Playfair Display is
@@ -34,7 +34,7 @@ export async function embedFonts(pdf: PDFDocument, families: Layout["fonts"], lo
     return cache.get(key)!;
   };
   const faces = {} as Record<Face, PDFFont>;
-  for (const family of ["body", "heading"] as FaceFamily[])
+  for (const family of ["body", "heading", "fallback"] as FaceFamily[])
     for (const style of styles) faces[`${family}-${style}`] = await embed(families[family], style);
   const supported = new Map<PDFFont, Set<number>>();
   const charset = (font: PDFFont) => {
@@ -45,11 +45,25 @@ export async function embedFonts(pdf: PDFDocument, families: Layout["fonts"], lo
     const set = charset(faces[face]);
     return Array.from(text, (char) => (set.has(char.codePointAt(0)!) ? char : (fallbacks[char] ?? (char.trim() ? "?" : " ")))).join("");
   };
+  // FLOW-837: a character the face lacks, or draws poorly, prints in the
+  // fallback face when that has it.
+  const fallback = (char: string, face: Face) => {
+    const family = face.split("-")[0] as FaceFamily;
+    if (family === "fallback") return false;
+    if (POOR_GLYPHS[families[family]]?.includes(char)) return true;
+    const code = char.codePointAt(0)!;
+    return !charset(faces[face]).has(code) && charset(faces[fallbackFace(face)]).has(code);
+  };
   const body = faces["body-regular"];
   const metrics: Metrics = {
-    width: (text, face, size) => faces[face].widthOfTextAtSize(clean(text, face), size),
+    width: (text, face, size) => fallbackPieces(text, (char) => fallback(char, face))
+      .reduce((sum, piece) => {
+        const used = piece.fallback ? fallbackFace(face) : face;
+        return sum + faces[used].widthOfTextAtSize(clean(piece.text, used), size);
+      }, 0),
     ascent: body.heightAtSize(1, { descender: false }),
     clean,
+    fallback,
   };
   return { faces, metrics };
 }
@@ -104,7 +118,7 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
 // The model laid out with these fonts (a new PDF document holds them).
 export async function prepare(model: DocModel, load: FontLoader) {
   const pdf = await PDFDocument.create();
-  const families = { body: model.page?.font ?? "Times New Roman", heading: model.page?.headingFont ?? model.page?.font ?? "Times New Roman" } as Layout["fonts"];
+  const families: Layout["fonts"] = { body: model.page?.font ?? "Times New Roman", heading: model.page?.headingFont ?? model.page?.font ?? "Times New Roman", fallback: FALLBACK_FONT };
   const fonts = await embedFonts(pdf, families, load);
   return { pdf, fonts, layout: layoutDocument(model, fonts.metrics) };
 }
