@@ -4755,8 +4755,17 @@
     "structured-beo.menu.for-guests": [
       "guests"
     ],
+    "structured-beo.menu.kitchen-note": [
+      "group"
+    ],
+    "structured-beo.menu.kitchen-note-menu": [],
     "structured-beo.menu.none": [],
     "structured-beo.menu.other": [],
+    "structured-beo.note.add": [],
+    "structured-beo.note.edit": [
+      "name"
+    ],
+    "structured-beo.note.use-recipe": [],
     "structured-beo.part.from-proposal": [],
     "structured-beo.part.overridden": [],
     "structured-beo.part.override": [],
@@ -4775,6 +4784,7 @@
     "structured-beo.rail.overridden": [],
     "structured-beo.review.apply": [],
     "structured-beo.review.cancel": [],
+    "structured-beo.review.dropped-notes": [],
     "structured-beo.review.keeps": [],
     "structured-beo.review.kept": [],
     "structured-beo.review.title": [
@@ -4782,7 +4792,6 @@
     ],
     "structured-beo.section.custom": [],
     "structured-beo.section.drinks": [],
-    "structured-beo.section.kitchen": [],
     "structured-beo.section.menu": [],
     "structured-beo.section.photos": [],
     "structured-beo.section.setup": [],

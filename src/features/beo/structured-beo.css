@@ -31,9 +31,33 @@
 .structured-beo-tag.structured-kind-overridden { --pill-bg: var(--doc-proposal); --pill-fg: var(--surface); border-color: var(--doc-proposal); }
 .structured-beo-part { display: flex; flex-direction: column; gap: 8px; }
 .structured-beo-group h4 { margin: 4px 0; }
-.structured-beo-kitchen-list { display: flex; flex-direction: column; gap: 6px; }
-.structured-beo-kitchen { display: flex; flex-direction: column; gap: 2px; font-size: 0.8125rem; }
-.structured-beo-kitchen textarea { min-height: 56px; border-color: var(--doc-field); }
+/* A group's kitchen note, under its dishes. */
+.structured-beo-kitchen { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; font-size: 0.8125rem; }
+.structured-beo-kitchen textarea { min-height: 40px; border-color: var(--doc-field); }
+
+/* Lines with their notes: the name, the note control and the row's controls
+   on one row, the note under it. The note comes before the controls in the
+   keyboard order. */
+.structured-beo-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.structured-beo-line { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "main note tools" "body body body"; align-items: center; column-gap: 6px; min-height: 28px; }
+.structured-beo-line-main { grid-area: main; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.structured-beo-line-main input { flex: 1 1 auto; min-width: 0; }
+.structured-beo-line-note { grid-area: note; }
+.structured-beo-line-body { grid-area: body; padding: 0 0 4px 14px; min-width: 0; }
+.structured-beo-line .priced-row-tools { grid-area: tools; }
+.structured-beo-add-note { padding: 2px 8px; font-size: 0.75rem; color: var(--muted); }
+.structured-beo-note-text { font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
+.structured-beo-note { display: block; margin: 0; padding: 2px 6px; font-size: 0.8125rem; color: var(--muted); text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; }
+button.structured-beo-note { width: 100%; cursor: text; }
+button.structured-beo-note:hover, button.structured-beo-note:focus-visible { border-color: var(--doc-field); }
+.structured-beo-note-box { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.structured-beo-note-box textarea { width: 100%; font-size: 0.8125rem; font-style: italic; border-color: var(--doc-field); }
+.structured-beo-note-action { padding: 2px 8px; font-size: 0.75rem; }
+.structured-beo .priced-row-tools { gap: 4px; }
+.structured-beo-row-end { white-space: nowrap; text-align: right; }
+.structured-beo-row-end > * + * { margin-left: 4px; }
+.structured-beo-row-end > * { vertical-align: middle; }
+.structured-beo-note-row td { padding-top: 0; }
 
 /* Timeline: the event's timeline (FLOW-126). */
 .structured-beo-timeline { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }

@@ -30,7 +30,16 @@ const ids = {
 const file = { key: "proposal/synthetic/proposal.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 };
 const menu = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `m${index}`, recipeId: null, name: `Synthetic dish ${index + 1}`, group: index < 4 ? "Appetizers" : "Entrées" }));
 
-async function seed({ approved = false } = {}) {
+// FLOW-840: a custom item, a drink package, a staff line and a setup line
+// on the BEO besides the dishes.
+const otherLines: Pick<StructuredDocument, "drinks" | "staffing" | "rentals"> & { customItems: StructuredDocument["catering"]["customItems"] } = {
+  customItems: [{ id: "cocoa", name: "Synthetic cocoa bar", priceCents: 0, details: "" }],
+  drinks: [{ id: "drinks-synthetic", name: "Synthetic soft drinks", alcoholic: false, lines: ["Synthetic lemonade", "Synthetic iced tea"], lineRefs: ["custom:0", "custom:1"], priceCents: 0, packageId: null, custom: false, pricing: null, barHours: 0 }],
+  staffing: [{ id: "s1", position: "Synthetic server", hourlyRateCents: 0, hours: 5, count: 3 }],
+  rentals: [{ id: "rental-synthetic", itemId: null, item: "Synthetic linen", details: "Ivory", category: "", unitPriceCents: 0, quantity: 10, source: "manual", generatedQuantity: null, associatedFrom: [] }],
+};
+
+async function seed({ approved = false, lines = false } = {}) {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 55, endTime: "22:00" }] });
   await browserDb(async (db) => {
     await ensureBaseTemplates(db);
@@ -55,6 +64,10 @@ async function seed({ approved = false } = {}) {
     });
     const document: StructuredDocument = {
       ...built,
+      ...(lines && {
+        catering: { ...built.catering, customItems: otherLines.customItems },
+        drinks: otherLines.drinks, staffing: otherLines.staffing, rentals: otherLines.rentals,
+      }),
       customSections: [{ id: "c1", title: "Synthetic parking note", content: { type: "doc", content: [] }, lines: [] }],
       beo: { ...built.beo!, timeline: [...built.beo!.timeline, { id: "row2", time: "7pm", what: "Dinner service", who: "Synthetic captain" }] },
     };
@@ -116,7 +129,7 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   for (const label of ["Field (saves to the event)", "From the proposal", "Overridden", "Custom section (this event only)", "Photos", "Locked text"])
     await expect(key).toContainText(label);
   const rail = page.getByRole("navigation", { name: "Sections" });
-  await expect(rail.getByRole("link")).toHaveText(["Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Kitchen notes", "Photos", "Custom sections", "Synthetic parking note"]);
+  await expect(rail.getByRole("link")).toHaveText(["Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Photos", "Custom sections", "Synthetic parking note"]);
   await expect(page.getByRole("region", { name: "BEO document" }).getByRole("region", { name: "Event summary" })).toContainText("Field");
   const download = toolbar.getByLabel("Download Fall gala BEO");
   await download.click();
@@ -235,4 +248,116 @@ test("Print on a structured BEO's page prints its saved PDF in place (FLOW-682 A
   await expectPdfPrinted(page);
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${ids.beo}$`));
   expect(opened).toEqual([]);
+});
+
+// FLOW-840: an optional note under every line, the BEO's own; each menu
+// group's kitchen note under its dishes.
+const storedBeo = async () => (await browserDb((db) => db.select({ document: s.beos.document }).from(s.beos).where(eq(s.beos.id, ids.beo))))[0].document!;
+async function addNote(page: Page, line: string, note: string) {
+  await page.getByRole("button", { name: `Add note to ${line}`, exact: true }).click();
+  const box = page.getByRole("textbox", { name: `Note for ${line}`, exact: true });
+  await expect(box).toBeFocused();
+  await box.fill(note);
+  await box.blur();
+  await expect(box).toBeHidden();
+}
+
+test("a note on a dish of a Menu that follows the proposal shows in italics under it after saving and reopening, and leaves Menu from the proposal (FLOW-840 AC1, AC3)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  await page.goto(beoPage());
+  const menu = section(page, "Menu");
+  await expect(menu).toContainText("From the proposal");
+  await menu.getByRole("button", { name: "Add note to Synthetic dish 2", exact: true }).click();
+  // The box opens directly under the dish.
+  const box = menu.getByRole("textbox", { name: "Note for Synthetic dish 2" });
+  const dish = menu.locator(".structured-beo-line").filter({ hasText: "Synthetic dish 2" });
+  await expect(dish.getByRole("textbox", { name: "Note for Synthetic dish 2" })).toBeVisible();
+  await box.fill("Synthetic plating: on slate\nmicrogreens last");
+  await box.blur();
+  const note = dish.getByText("Synthetic plating: on slate");
+  await expect(note).toHaveCSS("font-style", "italic");
+  // AC3: a note doesn't override Menu.
+  await expect(menu).toContainText("From the proposal");
+  await expect(menu.getByRole("button", { name: "Override Menu" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("listitem").filter({ hasText: "Menu" })).not.toContainText("Overridden");
+
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  expect((await storedBeo()).beo).toMatchObject({ overridden: [], lineNotes: { "menu:m1": "Synthetic plating: on slate\nmicrogreens last" } });
+  await page.reload();
+  const reopened = section(page, "Menu").locator(".structured-beo-line").filter({ hasText: "Synthetic dish 2" }).getByText("Synthetic plating: on slate");
+  await expect(reopened).toBeVisible();
+  await expect(reopened).toHaveCSS("font-style", "italic");
+  // Pressing the note edits it; clearing it brings Add note back.
+  await reopened.click();
+  await section(page, "Menu").getByRole("textbox", { name: "Note for Synthetic dish 2" }).fill("");
+  await section(page, "Menu").getByRole("textbox", { name: "Note for Synthetic dish 2" }).blur();
+  await expect(section(page, "Menu").getByRole("button", { name: "Add note to Synthetic dish 2", exact: true })).toBeVisible();
+});
+
+test("a custom item, a drink in a package, a staff line and a setup line each take a note (FLOW-840 AC2)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  await addNote(page, "Synthetic cocoa bar", "Synthetic: refill at 9pm");
+  await addNote(page, "Synthetic lemonade", "Synthetic: no ice");
+  await addNote(page, "Synthetic server", "Synthetic: black aprons");
+  await addNote(page, "Synthetic linen", "Synthetic: press the night before");
+  await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks drinks" })).toContainText("Synthetic: no ice");
+  await expect(section(page, "Staff")).toContainText("Synthetic: black aprons");
+  await expect(section(page, "Setup & decor")).toContainText("Synthetic: press the night before");
+  // A setup line keeps its Details beside the note.
+  await expect(section(page, "Setup & decor")).toContainText("Ivory");
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  expect((await storedBeo()).beo?.lineNotes).toEqual({
+    "custom:cocoa": "Synthetic: refill at 9pm",
+    "drink:drinks-synthetic:custom:0": "Synthetic: no ice",
+    "staff:s1": "Synthetic: black aprons",
+    "setup:rental-synthetic": "Synthetic: press the night before",
+  });
+});
+
+test("each menu group's kitchen note is under its dishes, and there is no Kitchen notes section (FLOW-840 AC7)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed();
+  await storage(page);
+  await page.goto(beoPage());
+  await expect(page.getByRole("region", { name: "Kitchen notes", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Kitchen notes" })).toHaveCount(0);
+  const menu = section(page, "Menu");
+  const appetizers = menu.locator(".structured-beo-group").filter({ has: page.getByRole("heading", { name: "Appetizers" }) });
+  const kitchenNote = appetizers.getByRole("textbox", { name: "Kitchen note for Appetizers" });
+  await expect(appetizers.getByText("Kitchen note for Appetizers")).toBeVisible();
+  // Under the group's last dish, above the next group.
+  const below = async (upper: { boundingBox: () => Promise<{ y: number } | null> }, lower: { boundingBox: () => Promise<{ y: number } | null> }) =>
+    expect((await upper.boundingBox())!.y).toBeLessThan((await lower.boundingBox())!.y);
+  await below(appetizers.getByText("Synthetic dish 4"), kitchenNote);
+  await below(kitchenNote, menu.getByRole("heading", { name: "Entrées" }));
+  await kitchenNote.fill("Synthetic: pass on trays");
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  expect((await storedBeo()).beo?.kitchenNotes).toMatchObject({ Appetizers: "Synthetic: pass on trays" });
+});
+
+test("a line with a note and a line without are not crowded at 1280×800 with the editor open (FLOW-840)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ lines: true });
+  await storage(page);
+  await page.goto(beoPage());
+  await addNote(page, "Synthetic dish 1", "Synthetic: plate on slate");
+  await addNote(page, "Synthetic server", "Synthetic: black aprons");
+  await startEditing(page);
+  const menu = section(page, "Menu");
+  const withNote = menu.locator(".structured-beo-line").filter({ hasText: "Synthetic dish 1" });
+  const without = menu.locator(".structured-beo-line").filter({ hasText: "Synthetic dish 2" });
+  await expect(withNote.getByText("Synthetic: plate on slate")).toBeVisible();
+  await expect(without.getByRole("button", { name: "Add note to Synthetic dish 2" })).toBeVisible();
+  await expectNoCrowding(withNote);
+  await expectNoCrowding(without);
+  await expectNoCrowding(section(page, "Staff"));
+  await expectNoCrowding(section(page, "Drinks"));
 });

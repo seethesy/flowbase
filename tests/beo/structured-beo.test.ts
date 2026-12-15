@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { baseBeoContent, baseProposalContent, templateContentSchema, type PublishedTemplate } from "../../shared/document-template";
-import { beoSectionChanges, beoTimelineRows, buildBeoDocument, changedBeoParts, proposalChanges, resyncBeoDocument, type BeoBuildInput } from "../../shared/structured-beo";
-import { structuredDocumentSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
+import {
+  beoLineKey,
+  beoLines,
+  beoSectionChanges,
+  beoTimelineRows,
+  buildBeoDocument,
+  changedBeoParts,
+  drinkLineKeys,
+  droppedLineNotes,
+  proposalChanges,
+  pruneLineNotes,
+  resyncBeoDocument,
+  type BeoBuildInput,
+} from "../../shared/structured-beo";
+import { structuredDocumentSchema, type BeoParts, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { plainText, type DocModel } from "../../src/features/documents/export/doc-model";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
@@ -136,6 +149,86 @@ describe("FLOW-521 re-sync from a newer proposal version", () => {
     // Not overridden: Staff follows the proposal.
     const notOverridden = resyncBeoDocument(built, { ...input(v2Doc, { id: ids.v2, number: 2 }), drinks: drinks.slice(0, 1) });
     expect(notOverridden.drinks.map((pack) => pack.name)).toEqual(["Mocktail Duo"]);
+  });
+});
+
+// FLOW-840: every Menu, Drinks, Staff and Setup line can carry a note, kept
+// by the line's key in the BEO's own parts.
+describe("FLOW-840 line notes", () => {
+  const withNotes = (doc: StructuredDocument, lineNotes: Record<string, string>, overridden: BeoParts["overridden"] = []): StructuredDocument =>
+    ({ ...doc, beo: { ...doc.beo!, lineNotes, overridden } });
+  const v2 = (menuItems: StructuredDocument["catering"]["menuItems"]) => input(proposalDoc({ catering: { ...proposalDoc().catering, menuItems } }), { id: ids.v2, number: 2 });
+
+  it("gives every line a key: dishes, custom items, drinks by package and ref, staff and setup lines", () => {
+    const keys = beoLines(buildBeoDocument(input())).map((line) => line.key);
+    expect(keys).toContain("menu:m0");
+    expect(keys).toContain("custom:cocoa");
+    expect(keys).toContain("drink:drinks-0:custom:0");
+    expect(keys).toContain("staff:s1");
+    expect(keys).toContain("setup:rental-0");
+    expect(new Set(keys).size).toBe(keys.length);
+    // A drink with no ref, or the same ref twice, is told apart by its place.
+    expect(drinkLineKeys({ id: "p", lines: ["a", "b", "c", "d"], lineRefs: ["bar:x", "bar:x", "", "menu:r"] }))
+      .toEqual(["drink:p:bar:x", "drink:p:bar:x~1", "drink:p:#2", "drink:p:menu:r"]);
+  });
+
+  it("opens a BEO saved before line notes with its group notes intact and no line notes (AC8)", () => {
+    const built = buildBeoDocument(input());
+    // Saved before line notes: the parts have no lineNotes at all.
+    const oldParts: Record<string, unknown> = { ...built.beo!, kitchenNotes: { Appetizers: "Pass on trays" } };
+    delete oldParts.lineNotes;
+    const parsed = structuredDocumentSchema.parse({ ...built, beo: oldParts });
+    expect(parsed.beo?.kitchenNotes).toEqual({ Appetizers: "Pass on trays" });
+    expect(parsed.beo?.lineNotes).toEqual({});
+  });
+
+  it("keeps the notes of lines still there after a re-sync that adds a dish (AC4), and a note on an overridden line", () => {
+    const built = withNotes(buildBeoDocument(input()), {
+      [beoLineKey.menu({ id: "m0" })]: "Plate on slate",
+      [beoLineKey.staff({ id: "s1" })]: "Black aprons",
+      "drink:drinks-0:custom:0": "Shake hard",
+    });
+    const next = resyncBeoDocument(built, v2([...proposalDoc().catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }]));
+    expect(next.catering.menuItems).toHaveLength(9);
+    expect(next.beo?.lineNotes).toEqual(built.beo!.lineNotes);
+    expect(droppedLineNotes(built, next)).toEqual([]);
+  });
+
+  it("drops the note of a dish the proposal no longer has, and names it for the review (AC5)", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m0": "Plate on slate", "menu:m1": "Garnish last" });
+    const next = resyncBeoDocument(built, v2(proposalDoc().catering.menuItems.filter((item) => item.id !== "m1")));
+    expect(next.beo?.lineNotes).toEqual({ "menu:m0": "Plate on slate" });
+    expect(droppedLineNotes(built, next)).toEqual([{ key: "menu:m1", name: "Synthetic dish 2", note: "Garnish last" }]);
+  });
+
+  it("keeps an overridden Menu's notes on a re-sync, whatever the proposal did", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m1": "Garnish last" }, ["menu"]);
+    const next = resyncBeoDocument(built, v2([]));
+    expect(next.catering.menuItems).toHaveLength(8);
+    expect(next.beo?.lineNotes).toEqual({ "menu:m1": "Garnish last" });
+  });
+
+  it("moves a note with its dish in an overridden Menu, and removes it with the dish (AC6)", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m1": "Garnish last" }, ["menu"]);
+    const items = built.catering.menuItems;
+    const moved: StructuredDocument = { ...built, catering: { ...built.catering, menuItems: [items[1], items[0], ...items.slice(2)] } };
+    const notesByName = (doc: StructuredDocument) => beoLines(doc).flatMap((line) => (doc.beo!.lineNotes[line.key] ? [[line.name, doc.beo!.lineNotes[line.key]]] : []));
+    expect(notesByName(pruneLineNotes(moved))).toEqual([["Synthetic dish 2", "Garnish last"]]);
+    expect(beoLines(moved).map((line) => line.name).slice(0, 2)).toEqual(["Synthetic dish 2", "Synthetic dish 1"]);
+    const removed = pruneLineNotes({ ...moved, catering: { ...moved.catering, menuItems: moved.catering.menuItems.slice(1) } });
+    expect(removed.beo?.lineNotes).toEqual({});
+  });
+
+  it("never prints a line note on the proposal (AC9)", () => {
+    const built = withNotes(buildBeoDocument(input()), { "menu:m0": "Synthetic plating note", "staff:s1": "Synthetic apron note" });
+    const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
+    const model = buildProposalModel({
+      template: proposal, document: { ...built, documentType: "proposal" }, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+    });
+    const text = JSON.stringify(model.body);
+    expect(text).toContain("Synthetic dish 1");
+    expect(text).not.toContain("Synthetic plating note");
+    expect(text).not.toContain("Synthetic apron note");
   });
 });
 
