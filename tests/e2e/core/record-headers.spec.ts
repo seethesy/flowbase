@@ -53,10 +53,11 @@ const open = async (page: Page, path: string) => {
   await page.goto(path);
 };
 
-test("AC1: a client page shows only More, which lists Archive", async ({ page }) => {
+// FLOW-828: the client page has the page-wide Edit before More.
+test("AC1: a client page shows Edit and More, which lists Archive", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await open(page, `/#/clients/${juniper().id}`);
-  await expectHeader(page, { title: juniper().name, ids: ["record-header.more"], items: ["Archive"] });
+  await expectHeader(page, { title: juniper().name, ids: ["clients.detail.edit", "record-header.more"], items: ["Archive"] });
 });
 
 test("AC1: a venue page shows only More, which lists Archive", async ({ page }) => {
