@@ -9,14 +9,14 @@ import { businessTimeToUtc } from "../../../shared/time";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Events › Overview (FLOW-294; FLOW-265, FLOW-63): the calendar, the events
-// table below it, layers (FLOW-67, FLOW-408), filters and role default views
-// (FLOW-66), the 4:3 month grid, legend and week cards (FLOW-613), and events
-// opening their page (FLOW-614). The browser runs in Los Angeles to show the
+// Events › Overview: the calendar, the events
+// table below it, layers, filters and role default views,
+// the 4:3 month grid, legend and week cards, and events
+// opening their page. The browser runs in Los Angeles to show the
 // calendar draws New York times.
 test.use({ timezoneId: "America/Los_Angeles" });
 
-// AC1: an event on 9/17 from 5 to 10 PM.
+// An event on 9/17 from 5 to 10 PM.
 const gala = () => ({
   ...fallGala(),
   date: "2026-09-17",
@@ -24,7 +24,7 @@ const gala = () => ({
   endTime: "22:00",
 });
 
-// FLOW-265, FLOW-294: the Events screen's Overview tab.
+// The Events screen's Overview tab.
 test("draws events at Negotiation or later as chips at their New York times, month by month", async ({ page }) => {
   const pitching = { ...gala(), id: "e0000000-0000-4000-8000-0000000000f1", title: "Early pitch", status: "pitching" as const };
   const lost = { ...gala(), id: "e0000000-0000-4000-8000-0000000000f2", title: "Lost dinner", status: "lost" as const };
@@ -35,12 +35,12 @@ test("draws events at Negotiation or later as chips at their New York times, mon
   const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
   await expect(day.locator(".calendar-event.calendar-status-closed")).toContainText("Fall gala");
   await expect(day).toContainText(/5:00/);
-  // AC1: earlier stages and Lost never show on the calendar; the table below
-  // also lists Lost events (FLOW-373).
+  // Earlier stages and Lost never show on the calendar; the table below
+  // also lists Lost events.
   await expect(page.getByText("Early pitch")).toHaveCount(0);
   await expect(page.locator(".calendar-panel").getByText("Lost dinner")).toHaveCount(0);
   await expect(page.locator(".calendar-events-table").getByRole("row", { name: /Lost dinner/ })).toContainText("Lost");
-  // The Status filter offers the calendar's statuses (FLOW-354, FLOW-373).
+  // The Status filter offers the calendar's statuses.
   await page.getByRole("combobox", { name: "Status", exact: true }).click();
   await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Closed", "Done", "Lost"]);
   await page.keyboard.press("Escape");
@@ -56,7 +56,7 @@ test("draws events at Negotiation or later as chips at their New York times, mon
 test("the sidebar opens the calendar", async ({ page, isMobile }) => {
   await page.goto("/");
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
-  // Events opens its first tab, Overview (FLOW-246, FLOW-294).
+  // Events opens its first tab, Overview.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Events", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Events calendar", level: 1 })).toBeVisible();
   await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
@@ -65,8 +65,8 @@ test("the sidebar opens the calendar", async ({ page, isMobile }) => {
   await expect(tabs.getByRole("link")).toHaveText(["Overview", "Production", "BEOs"]);
 });
 
-// FLOW-294 AC1, AC4: Month, Week, Day and Schedule (FLOW-821); no List, no
-// Day-of tab. The old Calendar and Day-of addresses are gone (FLOW-616).
+// Month, Week, Day and Schedule; no List, no
+// Day-of tab. The old Calendar and Day-of addresses are gone.
 test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -89,7 +89,7 @@ test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page })
   await expect(page.getByRole("navigation", { name: "Events pages" })).not.toContainText("Day-of");
 });
 
-// FLOW-294 AC2: confirmed events are filled chips; pending ones are a dot and text.
+// Confirmed events are filled chips; pending ones are a dot and text.
 test("draws confirmed events filled and pending events as a dot with no fill", async ({ page }) => {
   const pending = { ...gala(), id: "e0000000-0000-4000-8000-0000000002f4", title: "Pending lunch", status: "negotiation" as const };
   await seedRecords({ clients: [juniper()], events: [gala(), pending] });
@@ -142,8 +142,8 @@ async function seedSchedules() {
   });
 }
 
-// FLOW-614: an event opens its page; no panel slides in.
-test("clicking a calendar event opens its page, and Ctrl-click a new tab (FLOW-614 AC1, AC3)", async ({ page, isMobile }) => {
+// An event opens its page; no panel slides in.
+test("clicking a calendar event opens its page, and Ctrl-click a new tab", async ({ page, isMobile }) => {
   test.skip(isMobile, "On a phone a tap selects the day instead (calendar-phone.spec.ts).");
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -161,7 +161,7 @@ test("clicking a calendar event opens its page, and Ctrl-click a new tab (FLOW-6
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-// FLOW-294 AC3: the table lists exactly the events in the range the calendar
+// The table lists exactly the events in the range the calendar
 // shows and follows navigation, the view and the filters.
 test("the events table lists the events in view and follows navigation and filters", async ({ page }) => {
   await seedSchedules();
@@ -172,11 +172,11 @@ test("the events table lists the events in view and follows navigation and filte
   await page.goto("/#/events/overview?date=2026-09-17");
   const table = page.locator(".calendar-events-table");
   const row = table.getByRole("row", { name: /Fall gala/ });
-  // The date with the time beneath it (FLOW-296).
+  // The date with the time beneath it.
   await expect(row.locator(".date-time-cell__date")).toHaveText("Sep 17, 2026");
   await expect(row.locator(".date-time-cell__time")).toHaveText("5:00 PM");
   await expect(row).toContainText(salesperson.name);
-  // Month: the weeks the grid shows (FLOW-348, FLOW-438), Aug 30 to Oct 3, so Oct 2
+  // Month: the weeks the grid shows, Aug 30 to Oct 3, so Oct 2
   // is listed and Oct 12 is not.
   await expect(table.getByRole("row", { name: /Harvest brunch/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /^(?!.*Late).*October social/ })).toBeVisible();
@@ -199,7 +199,7 @@ test("the events table lists the events in view and follows navigation and filte
   // Kept on reload.
   await page.reload();
   await expect(row).toBeVisible();
-  // FLOW-614: a row opens the event's page; its name is a real link.
+  // A row opens the event's page; its name is a real link.
   await expect(row.getByRole("link", { name: /Closed/ })).toHaveAttribute("href", `#/events/${fallGala().id}`);
   await row.getByRole("cell").nth(2).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
@@ -214,18 +214,18 @@ test("a Lost event in the table opens its page too", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`#/events/${lostOne.id}$`));
 });
 
-test("toggles calendar layers through the layers dropdown without reloading the page (FLOW-67, FLOW-332, FLOW-408)", async ({ page }) => {
+test("toggles calendar layers through the layers dropdown without reloading the page", async ({ page }) => {
   await seedSchedules();
   // Layers named in the address: none on.
   await page.goto("/#/events/overview?date=2026-09-17&layers=none");
   const setupDay = page.locator('.fc-daygrid-day[data-date="2026-09-16"]');
   const eventDay = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
   await expect(eventDay).toContainText("Fall gala");
-  // FLOW-332 AC1: the layers are one dropdown, not a row of check toggles.
+  // The layers are one dropdown, not a row of check toggles.
   const layers = page.getByRole("combobox", { name: "Layers" });
   await expect(layers).toHaveText("Show: 0 layers");
   await expect(page.locator(".calendar-layer-toggle")).toHaveCount(0);
-  // FLOW-408 AC1: Production tasks, Staff shifts, Kitchen, Tasks; no Tentative holds.
+  // Production tasks, Staff shifts, Kitchen, Tasks; no Tentative holds.
   await layers.click();
   const list = page.getByRole("listbox");
   await expect(list).toHaveAttribute("aria-multiselectable", "true");
@@ -242,15 +242,15 @@ test("toggles calendar layers through the layers dropdown without reloading the 
     (window as unknown as { calendarLoad: string }).calendarLoad = "first";
   });
 
-  // AC2: the setup shift is on the day before, at its New York times.
+  // The setup shift is on the day before, at its New York times.
   await choose(layers, ["Staff shifts"]);
   const shift = setupDay.locator(".calendar-shift");
   await expect(shift).toContainText("Setup day: Fall gala · 1/2 staffed");
   await expect(shift).toContainText(/2:00/);
   await expect(eventDay.locator(".calendar-shift")).toHaveCount(0);
 
-  // FLOW-332 AC1: several layers can be on at once, and they show at once.
-  // FLOW-408 AC2: the kitchen menu on its event's day at the food-ready time.
+  // Several layers can be on at once, and they show at once.
+  // The kitchen menu on its event's day at the food-ready time.
   await choose(layers, ["Staff shifts", "Production tasks", "Kitchen"]);
   await expect(eventDay.locator(".calendar-production")).toContainText("Production: Prep crudités");
   const kitchen = eventDay.locator(".calendar-kitchen");
@@ -262,7 +262,7 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}\\?tab=kitchen-menu$`));
   await page.goBack();
 
-  // AC1: turning a layer off hides only its entries.
+  // Turning a layer off hides only its entries.
   await choose(layers, ["Production tasks", "Kitchen"]);
   await expect(page.locator(".calendar-shift")).toHaveCount(0);
   await expect(page.locator(".calendar-production")).toHaveCount(1);
@@ -283,7 +283,7 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   await expect(setupDay.locator(".calendar-shift")).toBeVisible();
 });
 
-// FLOW-408 AC4: the viewer's tasks are a layer; turning it off hides them all.
+// The viewer's tasks are a layer; turning it off hides them all.
 test("shows the viewer's tasks on the Tasks layer, on by default, and hides them all when it's off", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await browserDb(async (db) => {
@@ -305,8 +305,8 @@ test("shows the viewer's tasks on the Tasks layer, on by default, and hides them
   await expect(page).toHaveURL(/layers=none/);
 });
 
-// FLOW-332 AC2: a link with ?layers= opens with those layers checked.
-test("opens with the layers in the address checked in the layers dropdown (FLOW-332)", async ({ page }) => {
+// A link with ?layers= opens with those layers checked.
+test("opens with the layers in the address checked in the layers dropdown", async ({ page }) => {
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17&layers=kitchen");
   const layers = page.getByRole("combobox", { name: "Layers" });
@@ -319,9 +319,9 @@ test("opens with the layers in the address checked in the layers dropdown (FLOW-
   await expect(list.getByRole("option", { name: "Staff shifts" })).toHaveAttribute("aria-selected", "false");
 });
 
-// FLOW-66: every filter is a multi-select; OR within, AND across; the address
+// Every filter is a multi-select; OR within, AND across; the address
 // reproduces the view; role defaults and saved personal views.
-test("filters by several statuses and narrows to mine, and a link reproduces the view (FLOW-66 AC1, AC2)", async ({ page }) => {
+test("filters by several statuses and narrows to mine, and a link reproduces the view", async ({ page }) => {
   const at = (n: number, title: string, status: "negotiation" | "closing" | "closed", owner: string | null) =>
     ({ ...gala(), id: `e0000000-0000-4000-8000-0000000006f${n}`, title, status, assignedSalespersonId: owner });
   await seedRecords({
@@ -347,7 +347,7 @@ test("filters by several statuses and narrows to mine, and a link reproduces the
   await expect(table.getByRole("row", { name: /Closing lunch/ })).toHaveCount(0);
   await expect(page).toHaveURL(/status=pending/);
   await expect(page).toHaveURL(/owner=me/);
-  // AC2: the same address in a new page shows the same view.
+  // The same address in a new page shows the same view.
   const link = page.url();
   const other = await page.context().newPage();
   await other.goto(link);
@@ -357,7 +357,7 @@ test("filters by several statuses and narrows to mine, and a link reproduces the
   await other.close();
 });
 
-databaseTest("opens a Kitchen Staff user with the kitchen default, with no personal saved view (FLOW-66 AC3, FLOW-613 AC1)", async ({ page }) => {
+databaseTest("opens a Kitchen Staff user with the kitchen default, with no personal saved view", async ({ page }) => {
   await seedSchedules();
   const cook = seedUsers.find((u) => u.role === "kitchen_staff")!;
   // The cook works the gala, so they may open it.
@@ -373,11 +373,11 @@ databaseTest("opens a Kitchen Staff user with the kitchen default, with no perso
   await mockBrowserAuth(page, { userId: cook.id });
   await page.goto("/#/events/overview?date=2026-09-17");
   const layers = page.getByRole("combobox", { name: "Layers" });
-  // AC3: the kitchen default: Kitchen and Tasks.
+  // The kitchen default: Kitchen and Tasks.
   await expect(layers).toHaveText("Show: 2 layers");
   await expect(page.locator(".calendar-kitchen")).toContainText("Kitchen: Fall gala");
 
-  // FLOW-613 AC1: no saved-view controls; changing the layers lasts only in the
+  // No saved-view controls; changing the layers lasts only in the
   // address, so a fresh visit opens with the role's default again.
   await expect(page.getByRole("button", { name: /default view|Clear my view/ })).toHaveCount(0);
   await expect(page.getByTestId("calendar-views")).toHaveCount(0);
@@ -388,10 +388,10 @@ databaseTest("opens a Kitchen Staff user with the kitchen default, with no perso
   await expect(layers).toHaveText("Show: 2 layers");
 });
 
-test("the Admin saves a role's default view (FLOW-66)", async ({ page }) => {
+test("the Admin saves a role's default view", async ({ page }) => {
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17&layers=shifts");
-  // FLOW-722: role defaults sit in the Saved views menu.
+  // Role defaults sit in the Saved views menu.
   await choose(page.getByRole("combobox", { name: "Saved views" }), "salesperson");
   await expect(page.getByRole("status").filter({ hasText: "Saved as the default view for Salesperson." })).toBeVisible();
   const saved = await browserDb((db) => db.select().from(s.calendarViews).where(eq(s.calendarViews.role, "salesperson")));
@@ -399,7 +399,7 @@ test("the Admin saves a role's default view (FLOW-66)", async ({ page }) => {
 });
 
 // Signing in as someone else needs databaseTest, which signs in no one by itself.
-databaseTest("a salesperson opens with their role's default view (FLOW-66)", async ({ page }) => {
+databaseTest("a salesperson opens with their role's default view", async ({ page }) => {
   await seedSchedules();
   await browserDb((db) =>
     db.insert(s.calendarViews).values({
@@ -413,10 +413,10 @@ databaseTest("a salesperson opens with their role's default view (FLOW-66)", asy
   await expect(page.locator(".calendar-shift")).toBeVisible();
 });
 
-// FLOW-613: 4:3 month cells (square before, FLOW-412), what fits and "+N
+// 4:3 month cells (square before), what fits and "+N
 // more", seven columns on a phone; Week keeps its taller cells.
 const ratio = (box: { width: number; height: number }) => Math.abs(box.width * 3 / 4 - box.height);
-test("draws the month grid with 4:3 day cells and \"+N more\" on a busy day; Week keeps its tall cells (FLOW-613 AC3, AC4)", async ({ page }) => {
+test("draws the month grid with 4:3 day cells and \"+N more\" on a busy day; Week keeps its tall cells", async ({ page }) => {
   const busy = Array.from({ length: 12 }, (_, n) => ({
     ...gala(),
     id: `e0000000-0000-4000-8000-0000000007${String(n).padStart(2, "0")}`,
@@ -427,7 +427,7 @@ test("draws the month grid with 4:3 day cells and \"+N more\" on a busy day; Wee
     await page.setViewportSize({ width, height });
     await page.goto("/#/events/overview?date=2026-09-17");
     const cells = page.locator(".fc-daygrid-body .fc-daygrid-day");
-    // September 2026 spans five weeks (FLOW-438).
+    // September 2026 spans five weeks.
     await expect(cells).toHaveCount(35);
     for (const index of [0, 18, 34]) {
       const box = (await cells.nth(index).locator(".fc-daygrid-day-frame").boundingBox())!;
@@ -437,14 +437,14 @@ test("draws the month grid with 4:3 day cells and \"+N more\" on a busy day; Wee
     const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
     await expect(day.locator(".fc-daygrid-more-link")).toHaveText(/^\+\d+ more$/);
   }
-  // AC4: Week view keeps its time grid's tall day columns, every event shown.
+  // Week view keeps its time grid's tall day columns, every event shown.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Week" }).click();
   const column = (await page.locator('.fc-timegrid-col[data-date="2026-09-17"]').boundingBox())!;
   expect(column.height).toBeGreaterThan(column.width * 2);
   await expect(page.locator(".fc-timegrid-more-link")).toHaveCount(0);
   // A narrow phone keeps seven 4:3 columns of dots; a 390px one shows two
-  // names, then "+N" (FLOW-821, calendar-phone.spec.ts).
+  // names, then "+N" (calendar-phone.spec.ts).
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/#/events/overview?date=2026-09-17");
   const firstWeek = page.locator(".fc-daygrid-body tr").first().locator(".fc-daygrid-day");
@@ -456,8 +456,8 @@ test("draws the month grid with 4:3 day cells and \"+N more\" on a busy day; Wee
   await expect(page.locator('.fc-daygrid-day[data-date="2026-09-17"] .fc-daygrid-more-link')).toHaveText("+10");
 });
 
-// FLOW-348 AC1: an event in the month grid's trailing days is in the table too.
-// FLOW-438: the grid ends with the week holding the month's last day.
+// An event in the month grid's trailing days is in the table too.
+// The grid ends with the week holding the month's last day.
 test("lists an event in the month grid's trailing days in the events table", async ({ page }) => {
   const december = { ...gala(), id: "e0000000-0000-4000-8000-0000000003f1", title: "Birthday pickup", date: "2026-12-05" };
   await seedRecords({ clients: [juniper()], events: [december] });
@@ -467,31 +467,31 @@ test("lists an event in the month grid's trailing days in the events table", asy
   await expect(page.locator(".calendar-events-table").getByRole("row", { name: /Birthday pickup/ })).toBeVisible();
 });
 
-// FLOW-438: no extra week of the next month.
-test("ends December 2026 with the week of Jan 2, its event in the grid and the table (FLOW-438)", async ({ page }) => {
+// No extra week of the next month.
+test("ends December 2026 with the week of Jan 2, its event in the grid and the table", async ({ page }) => {
   const newYear = { ...gala(), id: "e0000000-0000-4000-8000-0000000004f1", title: "New Year brunch", date: "2027-01-02" };
   const later = { ...gala(), id: "e0000000-0000-4000-8000-0000000004f2", title: "Winter social", date: "2027-01-05" };
   await seedRecords({ clients: [juniper()], events: [newYear, later] });
   await page.goto("/#/events/overview?date=2026-12-02");
   await expect(page.getByRole("heading", { name: "December 2026" })).toBeVisible();
-  // AC1: five rows, Nov 29 to Jan 2.
+  // Five rows, Nov 29 to Jan 2.
   const days = page.locator(".fc-daygrid-body .fc-daygrid-day");
   await expect(days).toHaveCount(35);
   await expect(days.first()).toHaveAttribute("data-date", "2026-11-29");
   await expect(days.last()).toHaveAttribute("data-date", "2027-01-02");
-  // AC3: Jan 2 is in the grid and the table; Jan 5 in neither.
+  // Jan 2 is in the grid and the table; Jan 5 in neither.
   const table = page.locator(".calendar-events-table");
   await expect(page.locator('.fc-daygrid-day[data-date="2027-01-02"]')).toContainText("New Year brunch");
   await expect(table.getByRole("row", { name: /New Year brunch/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Winter social/ })).toHaveCount(0);
-  // AC2: February 2026 (starts on a Sunday, 28 days) shows four rows.
+  // February 2026 (starts on a Sunday, 28 days) shows four rows.
   await page.goto("/#/events/overview?date=2026-02-10");
   await expect(page.getByRole("heading", { name: "February 2026" })).toBeVisible();
   await expect(days).toHaveCount(28);
 });
 
-// FLOW-437: hovering or tabbing to an entry shows its full name.
-test("hovering or tabbing to a calendar entry shows its full name and time (FLOW-437)", async ({ page, isMobile }) => {
+// Hovering or tabbing to an entry shows its full name.
+test("hovering or tabbing to a calendar entry shows its full name and time", async ({ page, isMobile }) => {
   test.skip(isMobile, "On a phone a tap selects the day instead (calendar-phone.spec.ts).");
   const title = "Anniversary dinner for the whole extended family and friends";
   const long = { ...gala(), id: "e0000000-0000-4000-8000-0000000005f1", title };
@@ -499,7 +499,7 @@ test("hovering or tabbing to a calendar entry shows its full name and time (FLOW
   await page.goto("/#/events/overview?date=2026-09-17");
   const chip = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-event');
   const tooltip = page.getByRole("tooltip");
-  // AC1: hover shows the full name within about 300 ms.
+  // Hover shows the full name within about 300 ms.
   await chip.hover();
   await expect(tooltip).toBeVisible({ timeout: 1000 });
   await expect(tooltip).toContainText(title);
@@ -507,20 +507,20 @@ test("hovering or tabbing to a calendar entry shows its full name and time (FLOW
   await expect(chip).toHaveAttribute("aria-describedby", "calendar-entry-tooltip");
   await page.mouse.move(0, 0);
   await expect(tooltip).toHaveCount(0);
-  // AC2: focus by keyboard shows the same.
+  // Focus by keyboard shows the same.
   await chip.focus();
   await expect(tooltip).toContainText(title);
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
-  // AC3: clicking opens the event's page (FLOW-614), and hides the tooltip.
+  // Clicking opens the event's page, and hides the tooltip.
   await chip.click();
   await expect(page).toHaveURL(new RegExp(`#/events/${long.id}$`));
   await expect(tooltip).toHaveCount(0);
 });
 
-// FLOW-613: This week and Next week are two cards side by side (their ranges
-// from FLOW-439), each with its range, count and table; filters apply.
-test("This week and Next week are cards side by side with their own counts (FLOW-613 AC5)", async ({ page }) => {
+// This week and Next week are two cards side by side (with their
+// ranges), each with its range, count and table; filters apply.
+test("This week and Next week are cards side by side with their own counts", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.setFixedTime(new Date("2026-12-02T17:00:00Z"));
   const on = (id: string, title: string, date: string, status: "closed" | "negotiation" = "closed") => ({
@@ -546,7 +546,7 @@ test("This week and Next week are cards side by side with their own counts (FLOW
   const nextWeek = page.getByTestId("calendar-next-week");
   await expect(thisWeek.getByRole("heading", { name: "This week" })).toBeVisible();
   await expect(nextWeek.getByRole("heading", { name: "Next week" })).toBeVisible();
-  // AC5: one row, side by side, above the events table.
+  // One row, side by side, above the events table.
   const [a, b, table] = await Promise.all([thisWeek.boundingBox(), nextWeek.boundingBox(), page.locator(".calendar-events-table").boundingBox()]);
   expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(1);
   expect(b!.x).toBeGreaterThan(a!.x + a!.width - 1);
@@ -565,14 +565,14 @@ test("This week and Next week are cards side by side with their own counts (FLOW
   // The events table keeps the calendar's range.
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), []);
   await expect(page.locator(".calendar-events-table").getByRole("row", { name: /Day fifteen party/ })).toBeVisible();
-  // A row opens the event's page (FLOW-614).
+  // A row opens the event's page.
   await thisWeek.getByRole("row", { name: /Today lunch/ }).getByRole("cell").first().click();
   await expect(page).toHaveURL(/#\/events\/e0000000-0000-4000-8000-0000000006f1$/);
 });
 
-// FLOW-613 AC2, the 1280×800 editor check: the filters sit inside the Calendar
+// The 1280×800 editor check: the filters sit inside the Calendar
 // organizer above the month toolbar, and neither they nor the week cards crowd.
-test("the filters sit inside the calendar organizer above the toolbar, uncrowded with the editor open (FLOW-613 AC2)", async ({ page, isMobile }) => {
+test("the filters sit inside the calendar organizer above the toolbar, uncrowded with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is a desktop tool.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [gala()] });
@@ -595,8 +595,8 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   await expectNoCrowding(page.getByTestId("calendar-next-week"));
 });
 
-// FLOW-354: the calendar groups events as Pending, Closed (FLOW-737), Done (FLOW-692:
-// Prep went with the Preparation status); FLOW-373: the table shows those
+// The calendar groups events as Pending, Closed, Done (
+// Prep went with the Preparation status); the table shows those
 // statuses (and Lost) and no status line.
 test("groups events into Pending, Closed, Done and Lost", async ({ page }) => {
   const at = (n: number, title: string, status: "inquiry" | "p_sent" | "negotiation" | "closing" | "finished" | "lost") =>
@@ -605,12 +605,12 @@ test("groups events into Pending, Closed, Done and Lost", async ({ page }) => {
     clients: [juniper()],
     events: [
       gala(), at(1, "Negotiating dinner", "negotiation"), at(2, "Closing lunch", "closing"), at(3, "Finished brunch", "finished"), at(4, "Lost tasting", "lost"),
-      // FLOW-380: Inquiry to Proposal Sent never show in the Events tab.
+      // Inquiry to Proposal Sent never show in the Events tab.
       at(5, "Inquiry picnic", "inquiry"), at(6, "Proposal sent social", "p_sent"),
     ],
   });
   await page.goto("/#/events/overview?date=2026-09-17");
-  // FLOW-613: the status legend under the month grid.
+  // The status legend under the month grid.
   const legend = page.getByTestId("calendar-legend");
   await expect(legend.locator(".status-pill")).toHaveText(["Pending", "Closed", "Done"]);
   const grid = (await page.locator(".calendar-panel.calendar-month").boundingBox())!;
@@ -620,23 +620,23 @@ test("groups events into Pending, Closed, Done and Lost", async ({ page }) => {
   await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveText("Closed");
   await expect(statuses.getByRole("row", { name: /Finished brunch/ }).locator(".status-pill")).toHaveText("Done");
   await expect(statuses.getByRole("row", { name: /Lost tasting/ }).locator(".status-pill")).toHaveText("Lost");
-  // FLOW-380 AC2: no Inquiry to Proposal Sent event anywhere in the Events tab.
+  // No Inquiry to Proposal Sent event anywhere in the Events tab.
   for (const title of ["Inquiry picnic", "Proposal sent social"]) {
     await expect(statuses.getByRole("row", { name: new RegExp(title) })).toHaveCount(0);
     await expect(page.locator(".calendar-event", { hasText: title })).toHaveCount(0);
   }
   await expect(statuses.getByRole("row", { name: /Closing lunch/ }).locator(".status-pill")).toHaveCSS("background-color", "rgb(251, 228, 167)");
-  // AC2: Negotiation and Closing both draw as Pending, with Negotiation's dot.
+  // Negotiation and Closing both draw as Pending, with Negotiation's dot.
   for (const title of ["Negotiating dinner", "Closing lunch"]) {
     const chip = page.locator(".calendar-event", { hasText: title });
     await expect(chip).toHaveClass(/calendar-group-pending/);
     await expect(chip.locator(".calendar-dot")).toHaveCSS("background-color", "rgb(217, 165, 20)");
   }
-  // AC4: Finished draws as Done, in the darker color.
+  // Finished draws as Done, in the darker color.
   const done = page.locator(".calendar-event", { hasText: "Finished brunch" });
   await expect(done).toHaveClass(/calendar-group-done/);
   await expect(done).toHaveCSS("background-color", "rgb(75, 90, 83)");
-  // AC3: Pending filters the calendar and the table to Negotiation and Closing.
+  // Pending filters the calendar and the table to Negotiation and Closing.
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(page).toHaveURL(/status=pending/);
   const table = page.locator(".calendar-events-table");
@@ -644,17 +644,17 @@ test("groups events into Pending, Closed, Done and Lost", async ({ page }) => {
   await expect(table.getByRole("row", { name: /Closing lunch/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Finished brunch/ })).toHaveCount(0);
-  // FLOW-380 AC1: Pending is Negotiation and Closing only.
+  // Pending is Negotiation and Closing only.
   await expect(table.getByRole("row", { name: /Inquiry picnic/ })).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Proposal sent social/ })).toHaveCount(0);
   await expect(page.locator(".calendar-event", { hasText: "Fall gala" })).toHaveCount(0);
   await expect(page.locator(".calendar-event", { hasText: "Closing lunch" })).toBeVisible();
-  // FLOW-373: the table is read-only (its pager's Rows per page aside, FLOW-424).
+  // The table is read-only (its pager's Rows per page aside).
   await expect(table.locator("tbody").getByRole("combobox")).toHaveCount(0);
   await expect(table.locator(".table-edit-trigger")).toHaveCount(0);
 });
 
-// FLOW-373: Date & Time, then Event Type; read-only. FLOW-722: Venue only,
+// Date & Time, then Event Type; read-only. Venue only,
 // the address on hover.
 test("the upcoming events table shows Event Type and Venue and can't be edited", async ({ page }) => {
   await seedSchedules();
@@ -674,18 +674,18 @@ test("the upcoming events table shows Event Type and Venue and can't be edited",
   await expect(table.getByRole("checkbox")).toHaveCount(0);
 });
 
-// FLOW-722: Week and Day open at the earliest event in range (8 AM when
+// Week and Day open at the earliest event in range (8 AM when
 // empty); a cut chip shows its full title on hover.
-test("Week opens at the 6 PM event and Day at 8 AM when empty (FLOW-722 AC1)", async ({ page }) => {
+test("Week opens at the 6 PM event and Day at 8 AM when empty", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const title = "Holiday party for the whole downtown office team and their guests";
   await seedRecords({ clients: [juniper()], events: [{ ...gala(), title, startTime: "18:00", endTime: "22:00" }] });
   await page.goto("/#/events/overview?date=2026-09-17&view=week");
   const chip = page.locator(".fc-timegrid .calendar-event").first();
   await expect(chip).toBeVisible();
-  // AC1: shown without scrolling the page or the grid.
+  // Shown without scrolling the page or the grid.
   await expect(chip).toBeInViewport();
-  // AC2: hovering the cut chip shows its full title.
+  // Hovering the cut chip shows its full title.
   await chip.hover();
   await expect(page.getByRole("tooltip")).toContainText(title);
   // An empty day opens at 8 AM.

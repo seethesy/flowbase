@@ -10,7 +10,7 @@ import { builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock } from
 import { addCard, inspectorTab, saveAndExit, startEditing, tableSettings } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-698: every organizer and every built-in table shows a named header by
+// Every organizer and every built-in table shows a named header by
 // default; the editor renames it and shows or hides it (Style › Show header),
 // apart from a table's column header row. At 1280 × 800 with the editor open.
 
@@ -33,7 +33,7 @@ const organizerId = async (page: Page, prefix: "card" | "note") =>
   (await editGrid(page, KEY).locator(`[data-block-id^=${prefix}-]`).first().getAttribute("data-block-id"))!;
 const header = (page: Page, id: string, name: string) => editBlock(page, KEY, id).getByRole("heading", { name, exact: true });
 
-test("FLOW-698 AC1: a new Table organizer shows a Table header, and the name it is given after reload", async ({ page, isMobile }) => {
+test("a new Table organizer shows a Table header, and the name it is given after reload", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await seed(page);
   await startEditing(page);
@@ -50,7 +50,7 @@ test("FLOW-698 AC1: a new Table organizer shows a Table header, and the name it 
   await expect(viewBlock(page, KEY, id).getByRole("heading", { name: "Open orders", exact: true })).toBeVisible();
 });
 
-test("FLOW-698 AC3: Show header off hides a Note's bar; on brings it back with the same name", async ({ page, isMobile }) => {
+test("Show header off hides a Note's bar; on brings it back with the same name", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await seed(page);
   await startEditing(page);
@@ -71,7 +71,7 @@ test("FLOW-698 AC3: Show header off hides a Note's bar; on brings it back with t
   await expect(viewBlock(page, KEY, id).getByRole("heading", { name: "Note", exact: true })).toBeVisible();
 });
 
-test("FLOW-698 AC2: the task tables are named: the dashboard's cards and the All tasks list", async ({ page }) => {
+test("the task tables are named: the dashboard's cards and the All tasks list", async ({ page }) => {
   // Each list draws its table (and so its bar) once it has a task.
   await browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [], title: "Stack chairs", assigneeIds: [seedUsers[0].id] })));
   await page.goto("/#/tasks");
@@ -84,22 +84,22 @@ test("FLOW-698 AC2: the task tables are named: the dashboard's cards and the All
   await expect(page.getByRole("group", { name: "All tasks", exact: true }).locator(".layout-table-title")).toHaveText("All tasks");
 });
 
-test("FLOW-698 AC4: a built-in table is renamed, its column header row hides on its own, and Show header hides the bar", async ({ page, isMobile }) => {
+test("a built-in table is renamed, its column header row hides on its own, and Show header hides the bar", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staff");
   const bar = page.locator(".layout-table-title");
-  // FLOW-731: the default name "Staff" repeats the page title (Staff directory),
+  // The default name "Staff" repeats the page title (Staff directory),
   // so the bar starts hidden; a name of its own shows it.
   await expect(page.locator("table").first()).toBeVisible();
   await expect(bar).toHaveCount(0);
   await startEditing(page);
   const content = await tableSettings(page);
-  // FLOW-764: the table's Content tab starts with Title and Show header.
+  // The table's Content tab starts with Title and Show header.
   await content.getByLabel("Title", { exact: true }).fill("Our team");
   await content.getByRole("checkbox", { name: "Show the header row" }).uncheck();
   await expect(bar).toHaveText("Our team");
-  // FLOW-764: the name is the first line inside the table's own card.
+  // The name is the first line inside the table's own card.
   await expect(page.locator(".table-card").first().locator(".table-card-head .layout-table-title")).toHaveText("Our team");
   await expectNoCrowding(page.locator(".table-card-head").first());
   await expectNoCrowding(content.locator(".layout-card-heading"));

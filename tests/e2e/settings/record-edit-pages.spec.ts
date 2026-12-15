@@ -5,9 +5,9 @@ import * as s from "../../../worker/db/schema";
 import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
 import { answerDialog } from "../dialog";
 
-// FLOW-413, changed by FLOW-607: the client, venue and vendor pages follow the
+// The client, venue and vendor pages follow the
 // page layout, and each fact card has its own Edit (card edit, as on the Event
-// page, FLOW-601). Only that card turns into a form: a field moved into a "This
+// page). Only that card turns into a form: a field moved into a "This
 // record" card stays text there, a field no box shows has no input, Save is one
 // request, and Cancel discards the card's edits.
 const venueId = "d0000000-0000-4000-8000-000000000413";
@@ -39,7 +39,7 @@ async function checkCardEdit(
   const factsLocator = page.locator(`[data-field-card="${factsCard}"]`);
   const card = page.locator('[data-card-id="card-1"]');
   await expect(card).toBeVisible();
-  // FLOW-607: no page-wide Edit; the fact card's own Edit.
+  // No page-wide Edit; the fact card's own Edit.
   await expect(page.locator(".page-heading").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await block.getByRole("button", { name: "Edit", exact: true }).first().click();
   // Only this card is a form: the moved field stays text in its own card.
@@ -66,7 +66,7 @@ async function checkCardEdit(
   expect(writes).toHaveLength(1);
 }
 
-test("client fact card edits in place and follows the layout (FLOW-413, FLOW-607)", async ({ page }) => {
+test("client fact card edits in place and follows the layout", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto(`/#/clients/${juniper().id}`);
   expect((await putLayout(page, "clients.detail", layoutWith("client-facts", "client-facts", ["name", "kind"], "notes"))).status).toBe(200);
@@ -81,7 +81,7 @@ test("client fact card edits in place and follows the layout (FLOW-413, FLOW-607
   });
 });
 
-test("venue fact card edits in place and follows the layout (FLOW-413, FLOW-607)", async ({ page }) => {
+test("venue fact card edits in place and follows the layout", async ({ page }) => {
   await browserDb(async (db) => {
     await db.insert(s.venues).values({ id: venueId, name: "The Glasshouse", address: "100 Garden Way" });
   });
@@ -98,7 +98,7 @@ test("venue fact card edits in place and follows the layout (FLOW-413, FLOW-607)
   });
 });
 
-test("vendor fact card edits in place and follows the layout (FLOW-413, FLOW-607)", async ({ page }) => {
+test("vendor fact card edits in place and follows the layout", async ({ page }) => {
   await browserDb(async (db) => {
     await db.insert(s.vendors).values({ id: vendorId, name: "Imperio", type: "food_distributor" });
   });

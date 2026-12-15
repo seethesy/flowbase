@@ -7,7 +7,7 @@ import { KitchenOverviewPage } from "../../src/features/kitchen/kitchen-overview
 import { queryClient } from "../../src/app/queryClient";
 import { kitchenOverviewSchema, type KitchenOverview } from "../../shared/kitchen-overview";
 
-// Kitchen › Overview (FLOW-621): one row per upcoming event with Event, Date,
+// Kitchen › Overview: one row per upcoming event with Event, Date,
 // Food ready by and Sales manager; today's events are marked, and a row links to
 // the event's kitchen menu page.
 const gala = "62100000-0000-4000-8000-000000000001";
@@ -38,7 +38,7 @@ function mount() {
   );
 }
 
-it("FLOW-621 AC1: shows Event, Date, Food ready by and Sales manager, today's event marked", async () => {
+it("shows Event, Date, Food ready by and Sales manager, today's event marked", async () => {
   mount();
   const row = await screen.findByRole("row", { name: /Synthetic gala/ });
   expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
@@ -54,7 +54,7 @@ it("FLOW-621 AC1: shows Event, Date, Food ready by and Sales manager, today's ev
   expect(within(row).getAllByRole("link")[0].getAttribute("href")).toContain(`/kitchen/events/${gala}`);
 });
 
-it("FLOW-621: the search box narrows the events", async () => {
+it("the search box narrows the events", async () => {
   mount();
   await screen.findByRole("row", { name: /Synthetic gala/ });
   fireEvent.change(screen.getByPlaceholderText("Search events"), { target: { value: "lunch" } });
@@ -62,7 +62,7 @@ it("FLOW-621: the search box narrows the events", async () => {
   expect(screen.getByRole("row", { name: /Synthetic lunch/ })).toBeTruthy();
 });
 
-it("FLOW-621: the overview's row shape is the event row", () => {
+it("the overview's row shape is the event row", () => {
   expect(kitchenOverviewSchema.parse(overview)).toEqual(overview);
   expect(() => kitchenOverviewSchema.parse({ ...overview, rows: [{ ...overview.rows[0], eventTitle: undefined }] })).toThrow();
 });

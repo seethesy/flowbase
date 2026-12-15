@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { scaleQuantity } from "../../shared/recipes";
 
-// FLOW-267 AC3: the kitchen card's scaling.
+// The kitchen card's scaling.
 describe("scaling a recipe to N servings", () => {
   it("multiplies each quantity by N over the yield", () => {
     expect(scaleQuantity(6, 12, 12)).toBe(6);

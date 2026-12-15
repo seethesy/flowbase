@@ -9,12 +9,12 @@ import { fallGala, juniper } from "../fixtures";
 import { syntheticPdf } from "../../fixtures/documents/synthetic-documents";
 import { syntheticBulletedProposal } from "../../fixtures/documents/synthetic-proposals";
 
-// FLOW-509 AC8: a version uploaded as a PDF only (no Word file) opens the
+// A version uploaded as a PDF only (no Word file) opens the
 // review with its fields read from the PDF. Synthetic file only (ADR-27).
 const proposalId = "c3000000-0000-4000-8000-000000005091";
 const versionId = "c3000000-0000-4000-8000-000000005092";
 
-test("a PDF-only proposal version opens the review with its fields filled (FLOW-509 AC8)", async ({ page }) => {
+test("a PDF-only proposal version opens the review with its fields filled", async ({ page }) => {
   const pdf = Buffer.from(await syntheticPdf(syntheticBulletedProposal("•")));
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
@@ -25,7 +25,7 @@ test("a PDF-only proposal version opens the review with its fields filled (FLOW-
   });
   await page.route(/proposal\.pdf\?/, (route) => route.fulfill({ status: 200, body: pdf, contentType: PDF_TYPE, headers: { "access-control-allow-origin": "*" } }));
   await page.goto(`/#/proposals/${proposalId}`);
-  // FLOW-611: the review opens from More › Request approval.
+  // The review opens from More › Request approval.
   await choose(page.getByRole("combobox", { name: "More" }), { label: "Request approval" });
   const main = page.getByRole("dialog", { name: "Review the proposal for approval" });
   await expect(main.getByRole("heading", { name: "Review and map" })).toBeVisible();

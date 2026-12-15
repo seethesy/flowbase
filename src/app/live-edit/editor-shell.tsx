@@ -40,26 +40,26 @@ import { measureGrid } from "./grid-canvas";
 import { GRID_GAP } from "./page-grid";
 import { equalAllColumns, fitAllRows } from "../../../shared/page-grid-edit";
 
-// The Workspace Builder's editor shell (FLOW-455): while an Admin edits, the
-// app's header becomes the editor's top bar. FLOW-577: its left group reads
+// The Workspace Builder's editor shell: while an Admin edits, the
+// app's header becomes the editor's top bar. Its left group reads
 // Undo, Redo, the Page dropdown (showing the page being edited) and Preview
 // as; the center is left for the page's quick buttons; zoom, Hide panels,
 // Cancel and Save changes ▾ sit on the right. There is no breadcrumb and no
 // status line (the editor's announcements reach screen readers only).
 //
-// FLOW-576: one editor panel holds every tool, in four tabs (Inspector, Add,
+// One editor panel holds every tool, in four tabs (Inspector, Add,
 // Grid, Deleted), docked on the left (360 px, 320–480 px from its inner edge);
 // its Float button floats the whole panel and Dock puts it back. Selecting
 // something on the page opens the Inspector tab; the other tabs keep their
-// state while hidden. The Grid tab edits a grid's rows (FLOW-458); Add puts
-// elements on the page (FLOW-465); Deleted brings back hidden and deleted
-// elements and resets the page's wording (FLOW-466). Ctrl/Cmd+\ (or Hide
-// panels) hides the panel (FLOW-486). FLOW-490 lays the page out at the width
+// state while hidden. The Grid tab edits a grid's rows; Add puts
+// elements on the page; Deleted brings back hidden and deleted
+// elements and resets the page's wording. Ctrl/Cmd+\ (or Hide
+// panels) hides the panel. The page is laid out at the width
 // staff see and scales it to fit beside the panel (Fit width, 100%, − and +).
-// FLOW-536: each session opens in this default view. Edit chrome uses indigo;
+// Each session opens in this default view. Edit chrome uses indigo;
 // its wording isn't wrapped in <T>.
 
-// The record a record page's layout applies to (FLOW-455: "Applies to every event").
+// The record a record page's layout applies to ("Applies to every event").
 const recordNouns: Record<string, string> = {
   events: "event", clients: "client", venues: "venue", vendors: "vendor", staff: "staff member", inventory: "inventory item", proposals: "proposal",
 };
@@ -71,7 +71,7 @@ const selectedElement = () => document.querySelector<HTMLElement>(`${EDIT_PAGE_S
 // A key pressed on the page (or with nothing focused), not in the editor's panel or top bar.
 const onPage = (target: EventTarget | null) =>
   target === document.body || (target instanceof Element && Boolean(target.closest("#main-content")));
-// The words of the selected element (FLOW-525): its own wording, or its
+// The words of the selected element: its own wording, or its
 // canvas text (a text block or box), not those of an element inside it.
 function selectedWords(): HTMLElement | null {
   for (const element of document.querySelectorAll<HTMLElement>(".page-zoom [data-selected='true']")) {
@@ -95,7 +95,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
   const pageKey = main?.key.replace(/^page:/, "");
   const record = pageKey ? recordPages[pageKey] : undefined;
   const count = pendingCount(live);
-  // FLOW-538: changes stay staged while the Admin moves between pages.
+  // Changes stay staged while the Admin moves between pages.
   const pages = useChangedPages(live.staged, pageKey ?? pageName);
   const inRouter = useInRouterContext();
   const invalid = pendingProblems(live.pending).length > 0 || layoutStyleProblems(live.layoutPending).length > 0 || layoutTitleProblems(live.layoutPending).length > 0;
@@ -109,13 +109,13 @@ export default function EditorShell({ pageName }: { pageName: string }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey;
-      // FLOW-486: Ctrl/Cmd+\ hides or shows the dock and floating panels.
+      // Ctrl/Cmd+\ hides or shows the dock and floating panels.
       if (mod && (event.key === "\\" || event.code === "Backslash")) {
         event.preventDefault();
         editor?.setPanelsHidden(!editor.panelsHidden);
         return;
       }
-      // FLOW-490: Ctrl/Cmd+0 returns the page to Fit.
+      // Ctrl/Cmd+0 returns the page to Fit.
       if (mod && !event.shiftKey && !event.altKey && (event.key === "0" || event.code === "Digit0" || event.code === "Numpad0")) {
         event.preventDefault();
         editor?.setPrefs({ zoom: "fit" });
@@ -127,7 +127,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
         else stepInPlace(live.undo);
         return;
       }
-      // FLOW-467: Ctrl/Cmd+A selects every element of the selection's grid (the page's own with nothing selected).
+      // Ctrl/Cmd+A selects every element of the selection's grid (the page's own with nothing selected).
       if (mod && (event.key === "a" || event.key === "A") && !event.shiftKey && !editable(event.target) && editor) {
         const grid = editor.grids.find((each) => each.key === editor.selection?.gridKey) ?? (editor.selection ? undefined : editor.grids.find((each) => each.main));
         if (grid?.selectAll) {
@@ -136,8 +136,8 @@ export default function EditorShell({ pageName }: { pageName: string }) {
         }
         return;
       }
-      // FLOW-525: typing on a selected text opens its words with the key
-      // added at the end (Q2 A); a stray key never replaces them.
+      // Typing on a selected text opens its words with the key
+      // added at the end; a stray key never replaces them.
       // A key the page already used (Space picking an organizer up) isn't typing.
       if (printable(event) && !event.defaultPrevented && editor?.selection && !editable(event.target) && !document.querySelector("[role='dialog'][data-state='open'], .live-copy-editor")) {
         const words = selectedWords();
@@ -150,7 +150,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
         }
       }
       const busy = editable(event.target) || Boolean(document.querySelector("[role='dialog'][data-state='open'], .live-copy-editor"));
-      // FLOW-578: Tab and Shift+Tab move between the elements of the selected
+      // Tab and Shift+Tab move between the elements of the selected
       // element's organizer; past the first or last, focus moves on as usual.
       if (event.key === "Tab" && !mod && !event.altKey && editor?.selection && !busy && onPage(event.target)) {
         const current = selectedElement();
@@ -166,7 +166,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
         return;
       }
       if (event.key === "Escape" && editor?.selection && !busy) {
-        // Esc clears a multi-selection (FLOW-467). FLOW-578: on an element it
+        // Esc clears a multi-selection. On an element it
         // steps back out to its organizer; on an organizer (whose parent is
         // its row) it clears the selection.
         const parent = editor.group.length ? null : (editor.selection.parent ?? null);
@@ -180,7 +180,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [live, editor]);
-  // FLOW-578: a press on empty page space (between rows, beside the grid)
+  // A press on empty page space (between rows, beside the grid)
   // clears the selection, closing the mini toolbar and the row's quick actions.
   useEffect(() => {
     const onDown = (event: PointerEvent) => {
@@ -192,7 +192,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [editor]);
-  // FLOW-576: the one panel, docked on the left or floating; hidden while
+  // The one panel, docked on the left or floating; hidden while
   // previewing a role and by Hide panels.
   const previewing = Boolean(live.previewRole);
   const hidden = Boolean(editor?.panelsHidden);
@@ -238,7 +238,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
     },
     [zoom.percent, editor],
   );
-  // Ctrl/Cmd+scroll zooms the page (FLOW-490), a step per notch.
+  // Ctrl/Cmd+scroll zooms the page, a step per notch.
   const wheel = useRef({ zoomBy, sum: 0 });
   wheel.current.zoomBy = zoomBy;
   useEffect(() => {
@@ -307,7 +307,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
             )}
             {record && <span className="editor-scope">{`Applies to every ${recordNouns[record.source] ?? "record"}`}</span>}
           </div>
-          {/* FLOW-592, FLOW-593: the page's quick buttons. */}
+          {/* the page's quick buttons. */}
           <PageQuickButtons />
           <div className="editor-top-right">
             {count > 0 && <span className="editor-unsaved">{pages > 1 ? `${pages} pages changed` : changesText(count)}</span>}
@@ -377,7 +377,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
             </div>
           </div>
         </div>
-        {/* FLOW-577: no status line is drawn; refusals and other announcements reach screen readers. */}
+        {/* no status line is drawn; refusals and other announcements reach screen readers. */}
         <p className="sr-only" role="status" aria-live="polite">
           {editor?.message.text}
         </p>
@@ -440,14 +440,14 @@ export default function EditorShell({ pageName }: { pageName: string }) {
   );
 }
 
-// FLOW-538: how many pages the staged changes were made on.
+// How many pages the staged changes were made on.
 function useChangedPages(staged: Parameters<typeof trackChangedPages>[1], page: string) {
   const [pages, setPages] = useState<ChangedPages>({});
   useEffect(() => setPages((previous) => trackChangedPages(previous, staged, page)), [staged, page]);
   return changedPageCount(pages);
 }
 
-// The docked panel's inner (right) edge (FLOW-576): drag it, or focus it and
+// The docked panel's inner (right) edge: drag it, or focus it and
 // press the arrow keys, to resize the panel within DOCK_MIN–DOCK_MAX px.
 function DockResize({ width, onDraft, onDone }: { width: number; onDraft: (width: number | null) => void; onDone: (width: number) => void }) {
   const start = useRef<{ x: number; width: number } | null>(null);
@@ -493,11 +493,11 @@ function DockResize({ width, onDraft, onDone }: { width: number; onDraft: (width
   );
 }
 
-// FLOW-490: while editing, the page's content (`.page-zoom`, AppShell.tsx) is
+// While editing, the page's content (`.page-zoom`, AppShell.tsx) is
 // laid out at its reference width, the width it has outside live edit on this
 // screen (the viewport less the Admin's normal sidebar), and scaled to the
 // chosen zoom; Fit scales it to the space beside the rail and dock. Rows are
-// layout px (FLOW-528), scaled with the rest. The page's flow height and
+// layout px, scaled with the rest. The page's flow height and
 // the sideways scroll at a zoom wider than the space follow the scale.
 const SIDEBAR_OPEN = 240;
 const SIDEBAR_FOLDED = 68;
@@ -558,7 +558,7 @@ function usePageZoom(choice: "fit" | number, dock: number, layoutKey: string) {
   return { scale, percent: Math.round(scale * 100) };
 }
 
-// The editor panel (FLOW-576): its head holds the tabs and the one Float (or
+// The editor panel: its head holds the tabs and the one Float (or
 // Dock) button; floating, the head drags it. Every tab's body stays mounted, so
 // a tab keeps its state (a search, a scroll) while another is shown.
 function EditorPanel({
@@ -666,7 +666,7 @@ function EditorPanel({
   );
 }
 
-// FLOW-677: the top bar's middle group (Fit content, Equal columns, Page
+// The top bar's middle group (Fit content, Equal columns, Page
 // defaults) gets a line of its own, centred under the first, when the three
 // groups don't fit on one line; the left and right groups stay on the first.
 // Measured from each control's own width, so it never squeezes or overlaps.
@@ -713,7 +713,7 @@ function useTopRowSplit(ref: RefObject<HTMLDivElement | null>) {
   }, [ref]);
 }
 
-// FLOW-762: Undo and Redo leave the canvas where it is; they scroll only to
+// Undo and Redo leave the canvas where it is; they scroll only to
 // bring the selected element back on screen when it ends up off it.
 const HOLD_FRAMES = 3;
 export function stepInPlace(step: () => void) {
@@ -736,7 +736,7 @@ export function stepInPlace(step: () => void) {
   window.requestAnimationFrame(hold);
 }
 
-// ---- The top bar's center (FLOW-592, FLOW-593) -------------------------------------------
+// ---- The top bar's center -------------------------------------------
 
 // Fit content and Equal columns for the whole page being edited (its own grid,
 // not an organizer's or an Event tab's), each one edit, so one undo step; and
@@ -767,7 +767,7 @@ function PageQuickButtons() {
   );
 }
 
-// ---- The Grid tab (FLOW-458, FLOW-589) ---------------------------------------------------
+// ---- The Grid tab ---------------------------------------------------
 
 // The selection's grid (an Event tab's nested grid, or a card's grid while
 // one of its boxes is selected), else the page's own. An organizer's inner
@@ -784,7 +784,7 @@ function GridPanel() {
   );
 }
 
-// FLOW-468: keeps this session's unsaved changes in the device's storage
+// Keeps this session's unsaved changes in the device's storage
 // (1 s after the last change) and, when Edit page starts with a recovered
 // draft and nothing staged, offers it: Pick up applies it as pending edits
 // (pages another Admin saved since are marked "Check before saving"), Throw

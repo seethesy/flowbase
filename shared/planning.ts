@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, timestamp } from "./schema-primitives";
 
-// An event's preparation steps (FLOW-133). FLOW-606: they run once, on their
+// An event's preparation steps. They run once, on their
 // own, when the event first reaches Closed. Steps whose module isn't built yet are
 // recorded as skipped.
 export const planningSteps = [
@@ -59,18 +59,18 @@ export const planningProgressSchema = z.object({
   steps: z.array(planningStepProgressSchema),
   // Every step has finished (done or skipped).
   complete: z.boolean(),
-  // FLOW-606: the Admin may retry a step that failed.
+  // The Admin may retry a step that failed.
   canRetry: z.boolean(),
 });
 export type PlanningProgress = z.infer<typeof planningProgressSchema>;
 export const refreshableOutputSchema = z.enum(["requirements", "order_list", "beo", "truck_log"]);
 export const refreshOutputInputSchema = z.object({ expectedStaleAt: timestamp });
 
-// --- Regeneration (FLOW-133 AC3) ------------------------------------------------
+// --- Regeneration ------------------------------------------------
 // A generated list (pull list, kitchen menu) is rebuilt from the mapped proposal.
 // Lines are matched by their source key. Lines added by hand have none and are
 // never touched. A generated line someone edited or removed is kept as it is,
-// unless the user chooses to discard those edits. FLOW-605: the Event page's
+// unless the user chooses to discard those edits. The Event page's
 // Regenerate restores removed generated lines (restoreRemoved) and keeps edits.
 
 export type RegenRow<V> = {
@@ -137,7 +137,7 @@ export function planRegeneration<V>(
 export const regenerateInputSchema = z.object({
   // Throw away manual edits and removals of generated lines.
   discardEdits: z.boolean().default(false),
-  // FLOW-605: bring back generated lines someone removed, keeping hand edits.
+  // Bring back generated lines someone removed, keeping hand edits.
   restoreRemoved: z.boolean().default(false),
 });
 export type RegenerateInput = z.input<typeof regenerateInputSchema>;
@@ -158,7 +158,7 @@ export const regeneratePreviewSchema = z.object({
   changes: z.array(regenerateChangeSchema),
   // Nothing would change.
   upToDate: z.boolean(),
-  // FLOW-493: what generation left out, e.g. an archived associated Item.
+  // What generation left out, e.g. an archived associated Item.
   skipped: z.array(z.string()).default([]),
 });
 export type RegeneratePreview = z.infer<typeof regeneratePreviewSchema>;

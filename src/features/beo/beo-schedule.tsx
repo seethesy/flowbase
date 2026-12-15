@@ -13,7 +13,7 @@ import { Button, ErrorText } from "../../components/shared";
 import { beoApi } from "../../services/beo";
 import { T, useCopy } from "../../app/copy";
 
-// The BEO's schedule tables (FLOW-145), built from the event timeline (FLOW-126):
+// The BEO's schedule tables, built from the event timeline:
 // each day's setup shifts (team, hours, activities), the Start/End/Activity/Who/
 // Where table, and the optional minute-by-minute run of show. The timeline is
 // edited in the Timeline section; the run of show is edited here.

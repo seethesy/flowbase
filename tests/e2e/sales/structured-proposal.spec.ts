@@ -6,7 +6,7 @@ import { browserDb, seedRecords } from "../database";
 import { mockAttachmentsApi } from "../mock-api";
 import { events, proposalEditLocks, proposals, proposalVersions } from "../../../worker/db/schema";
 
-// FLOW-517 as the seeded Admin: New from template opens the structured editor
+// As the seeded Admin: New from template opens the structured editor
 // with the event's details, a custom section is added, the client preview
 // renders, and Save as new version uploads the Word and PDF files with the
 // document. E2E has no file storage: the signed links are answered here.
@@ -32,7 +32,7 @@ async function storage(page: Page) {
   return uploads;
 }
 
-test("New from template fills the event's details and saves a structured version (AC1, AC2, AC4, AC6)", async ({ page }) => {
+test("New from template fills the event's details and saves a structured version", async ({ page }) => {
   await seedProposal();
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -40,7 +40,7 @@ test("New from template fills the event's details and saves a structured version
   await expect(page.getByRole("spinbutton", { name: "# of Guests" })).toHaveValue("120");
   await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-11-14");
 
-  // AC2: the guest count saves to the event and the locked Contract shows it.
+  // The guest count saves to the event and the locked Contract shows it.
   const guests = page.getByRole("spinbutton", { name: "# of Guests" });
   await guests.fill("50");
   await guests.blur();
@@ -69,7 +69,7 @@ test("New from template fills the event's details and saves a structured version
 const rail = (page: Page) => page.getByRole("navigation", { name: "Sections" }).locator(".structured-rail-custom > li");
 const railOrder = async (page: Page) => (await rail(page).allTextContents()).map((text) => text.trim());
 
-test("custom sections are dragged and moved with Alt+Up in the Sections rail, and keep that order (FLOW-522 AC1, AC2)", async ({ page }) => {
+test("custom sections are dragged and moved with Alt+Up in the Sections rail, and keep that order", async ({ page }) => {
   await seedProposal();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
@@ -79,11 +79,11 @@ test("custom sections are dragged and moved with Alt+Up in the Sections rail, an
   }
   await expect.poll(() => railOrder(page)).toEqual(["Welcome", "String trio", "Late snack"]);
 
-  // AC1: drag the last section onto the first.
+  // Drag the last section onto the first.
   await rail(page).filter({ hasText: "Late snack" }).dragTo(rail(page).filter({ hasText: "Welcome" }));
   await expect.poll(() => railOrder(page)).toEqual(["Late snack", "Welcome", "String trio"]);
 
-  // AC2: Alt+Up moves the focused section and keeps focus on it.
+  // Alt+Up moves the focused section and keeps focus on it.
   const trio = rail(page).filter({ hasText: "String trio" });
   await trio.focus();
   await page.keyboard.press("Alt+ArrowUp");
@@ -113,7 +113,7 @@ const png = async (page: Page) => Buffer.from(await page.evaluate(() => {
   return canvas.toDataURL("image/png").split(",")[1];
 }), "base64");
 
-test("three photos are added with captions, reordered, saved and reopened in that order (FLOW-517 AC5)", async ({ page }) => {
+test("three photos are added with captions, reordered, saved and reopened in that order", async ({ page }) => {
   await seedProposal();
   const bucket = await mockAttachmentsApi(page);
   await storage(page);
@@ -141,7 +141,7 @@ test("three photos are added with captions, reordered, saved and reopened in tha
   await expect.poll(shown).toEqual(["Ceremony arch", "Dessert bar", "Head table"]);
 });
 
-test("a second person opening the editor sees who is editing and can't save (FLOW-517 AC7)", async ({ page }) => {
+test("a second person opening the editor sees who is editing and can't save", async ({ page }) => {
   await seedProposal();
   await storage(page);
   // Someone else has had it open for a minute.

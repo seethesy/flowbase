@@ -15,7 +15,7 @@ import {
   updateTimelineEntry,
 } from "../../records/events/event-timeline";
 
-// Event timeline and production schedule (FLOW-126), mounted at /api/events. Every
+// Event timeline and production schedule, mounted at /api/events. Every
 // call answers with the whole timeline. Events the user can't see answer 404.
 export function eventTimelineRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();

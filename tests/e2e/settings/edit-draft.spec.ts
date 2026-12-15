@@ -2,13 +2,13 @@ import { test, expect, type Page } from "../auth-fixture";
 import { builtin, editBlock, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { cancelEditing, editorBar, saveAndExit, startEditing } from "../live-edit";
 
-// FLOW-468 on the real Worker and database: unsaved live-edit changes survive
+// On the real Worker and database: unsaved live-edit changes survive
 // a reload on this device. The next Edit page offers them; Pick up shows them
 // as unsaved, Throw them away and Save leave no notice behind.
 
 const KEY = "inventory.photos";
 const PATH = "/#/inventory/photos";
-// FLOW-538: no sidebar while editing; the changes are the page's own words.
+// No sidebar while editing; the changes are the page's own words.
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });
 const editText = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
 const notice = (page: Page) => page.getByRole("region", { name: "Unsaved changes" });
@@ -35,14 +35,14 @@ async function threeChanges(page: Page) {
   await page.keyboard.press("Enter");
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /row 1, column 2/);
   await rename(page, "Upload photos", "Add photos");
-  // FLOW-587: the header hides its subheading by default; rename the page title.
+  // The header hides its subheading by default; rename the page title.
   await rename(page, "Inventory photos", "Stockroom");
   await expect(editorBar(page).getByText("3 unsaved changes")).toBeVisible();
   // Kept a second after the last change.
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("flowbase.live-edit-draft.")))).toBe(true);
 }
 
-test("3 changes survive a reload: the notice offers them and Pick up shows all 3 as unsaved (AC1)", async ({ page }) => {
+test("3 changes survive a reload: the notice offers them and Pick up shows all 3 as unsaved", async ({ page }) => {
   await seed(page);
   await threeChanges(page);
   await page.reload();
@@ -60,7 +60,7 @@ test("3 changes survive a reload: the notice offers them and Pick up shows all 3
   await cancelEditing(page);
 });
 
-test("Throw them away clears the draft: the next Edit page shows no notice (AC2)", async ({ page }) => {
+test("Throw them away clears the draft: the next Edit page shows no notice", async ({ page }) => {
   await seed(page);
   await threeChanges(page);
   await page.reload();
@@ -76,7 +76,7 @@ test("Throw them away clears the draft: the next Edit page shows no notice (AC2)
   await cancelEditing(page);
 });
 
-test("after Save, reloading and editing shows no notice (AC3)", async ({ page }) => {
+test("after Save, reloading and editing shows no notice", async ({ page }) => {
   await seed(page);
   await threeChanges(page);
   await saveAndExit(page);

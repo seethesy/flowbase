@@ -25,9 +25,9 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await page.route(/proposal\.docx\?/, (route) => route.fulfill({ status: 200, body: word, contentType: DOCX_TYPE, headers: { "access-control-allow-origin": "*" } }));
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("listitem", { name: "Gala proposal" }).getByRole("button", { name: "Gala proposal", exact: true }).click();
-  // FLOW-419 AC1: the event's Proposals card opens the proposal's page.
+  // The event's Proposals card opens the proposal's page.
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
-  // FLOW-611: the review opens from More › Request approval.
+  // The review opens from More › Request approval.
   await choose(page.getByRole("combobox", { name: "More" }), { label: "Request approval" });
   const dialog = page.getByRole("dialog", { name: "Review the proposal for approval" });
   await expect(dialog.getByRole("heading", { name: "Review and map" })).toBeVisible();
@@ -54,7 +54,7 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await dialog.getByRole("button", { name: "Submit for approval" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("proposal-approval")).toHaveText("Awaiting approval");
-  // FLOW-419: the proposal is its own page; the plan shows on the event.
+  // The proposal is its own page; the plan shows on the event.
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("Tuscan Chicken");
   await expect(page.getByRole("region", { name: "Gala proposal plan" })).toContainText("2 Server");
@@ -64,7 +64,7 @@ test("reviews a Word proposal, suggests a recipe and blocks an unmatched rental"
   await expect(page.getByRole("button", { name: "Approve", exact: true })).toHaveCount(0);
   await page.goto(`/#/proposals/${proposalId}`);
   await expect(page.getByTestId("proposal-approval")).toHaveText("Approved");
-  // FLOW-611 AC3: P Sent asks the date and method; Closed the signed contract.
+  // P Sent asks the date and method; Closed the signed contract.
   const status = page.getByRole("combobox", { name: "Proposal status" });
   await choose(status, "p_sent");
   const sent = page.getByRole("dialog", { name: "Record the proposal as sent" });

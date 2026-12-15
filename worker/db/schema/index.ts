@@ -1,4 +1,4 @@
-// The Drizzle schema, one file per area (FLOW-312). Import tables from here
+// The Drizzle schema, one file per area. Import tables from here
 // ("worker/db/schema"); drizzle.config.ts points at this file.
 export * from "./access";
 export * from "./platform";

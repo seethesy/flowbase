@@ -8,8 +8,8 @@ import type { Actor } from "../../shared/access";
 import { fieldProjection } from "../../worker/fields";
 import { getLayout, resetLayout, saveLayout } from "../../worker/records/settings/layout";
 
-// Page layouts (FLOW-253): routes, the layout.edit permission and server-side
-// validation; fields= projection and card queries (FLOW-256).
+// Page layouts: routes, the layout.edit permission and server-side
+// validation; fields= projection and card queries.
 vi.mock("../../worker/records/settings/layout", () => ({
   getLayout: vi.fn(),
   listLayouts: vi.fn(),
@@ -112,7 +112,7 @@ it("rejects low contrast, unknown fields and bad keys with nothing saved", async
   expect(saveLayout).not.toHaveBeenCalled();
 });
 
-// The page grid, version 6 (FLOW-528; FLOW-454, FLOW-319 AC1, FLOW-357): every
+// The page grid, version 6: every
 // broken invariant is a 400 naming its path; versions 1 to 4 are no longer
 // saved; version 5 is accepted and stored as version 6, its rows in px.
 it("refuses a page grid that breaks its invariants, naming the path, refuses versions 1 to 4 and stores version 5 as 6", async () => {
@@ -153,8 +153,8 @@ it("refuses a page grid that breaks its invariants, naming the path, refuses ver
   // A block in a stack's row beside a merged area saves.
   const stacked = { ...grid(row({ stacks: [stack] })), blocks: [block({}), block({ at: 1, sub: 1 }, "event-notes")] };
   expect((await send("/api/layout/leads.detail", "PUT", stacked)).status).toBe(200);
-  // Version 5 (an editor open from before FLOW-528): stored as version 6, a
-  // 40% row as 360 px and its stack's 20% rows as 180 px (FLOW-528 AC5).
+  // Version 5 (an editor still open on the older version): stored as version 6, a
+  // 40% row as 360 px and its stack's 20% rows as 180 px.
   const v5 = { ...layout, version: 5, grid: { rows: [{ height: 4000, cols: [5000, 5000], merges: [], stacks: [{ ...stack, rows: stack.rows.map((line) => ({ ...line, height: 2000 })) }] }] },
     blocks: [block({}), block({ at: 1, sub: 0 }, "event-notes")] };
   const converted = await send("/api/layout/leads.detail", "PUT", v5);
@@ -210,7 +210,7 @@ it("filters, sorts and limits a card's rows on readable fields only", async () =
   expect((await mini.request("/api/leads?fields=name&take=500")).status).toBe(400);
 });
 
-// Table filters (FLOW-391 AC5): tableWhere= filters each page of a list, as
+// Table filters: tableWhere= filters each page of a list, as
 // the viewer, keeps the paging headers, and hands the list query its SQL.
 it("filters a paged list by the viewer's picked table filters", async () => {
   let filterSet = false;

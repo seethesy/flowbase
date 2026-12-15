@@ -8,7 +8,7 @@ import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills
 import { SaveMessages, useSaveState } from "./tabs/common";
 import "../staff/skills.css";
 
-// Settings › Lists › Skills (FLOW-805): the skill list grouped by category.
+// Settings › Lists › Skills: the skill list grouped by category.
 // Admins add, rename, reorder and archive categories and skills, and move a
 // skill to another category. A category is archived once nothing active is
 // left in it; archived skills stay on the people who have them.
@@ -178,7 +178,7 @@ export function SkillsSettings() {
   );
 }
 
-// FLOW-806: a position's suggested skills, beside it on Settings › Lists ›
+// A position's suggested skills, beside it on Settings › Lists ›
 // Staff positions. The staffing person picker opens filtered to them.
 export function PositionSkillsPicker({ positionId, positionLabel }: { positionId: string; positionLabel: string }) {
   const catalog = useSkillCatalog();

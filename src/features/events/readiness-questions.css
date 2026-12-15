@@ -7,5 +7,5 @@
 .readiness-answer textarea { width: 100%; min-height: 80px; }
 .readiness-overdue { color: var(--error); }
 
-/* FLOW-721: open staff slots, one line per event. */
+/* Open staff slots, one line per event. */
 .readiness-slots { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }

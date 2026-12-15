@@ -2,7 +2,7 @@ import type { ImportField } from "./imports";
 import { parseImportDate } from "./import-events";
 import { isLocalDate } from "./schema-primitives";
 
-// Row parsing for the Event owners importer (FLOW-686). Pure, so the browser,
+// Row parsing for the Event owners importer. Pure, so the browser,
 // the Worker and the tests share it. The file is an events export (Status,
 // Date & Time, Event, an unlabelled column D with the owner's first name(s),
 // Guests, ...); only Date & Time, Event and column D are read. Flowbase is

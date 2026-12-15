@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-// FLOW-679: the browser tab says "Ace CRM" on every page (the app sets no
+// The browser tab says "Ace CRM" on every page (the app sets no
 // per-page title), and the public privacy and terms pages use the same name.
 const titleOf = (file: string) => /<title>([^<]*)<\/title>/.exec(readFileSync(file, "utf8"))?.[1];
 

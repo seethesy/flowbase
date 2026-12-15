@@ -14,9 +14,9 @@ import { eventFromSummary, extractBeo, pdfTextLines } from "../../shared/beo-imp
 import { importedProposalStage } from "../../shared/proposals";
 import { syntheticBeoPdf, syntheticBeoPdfLines } from "../fixtures/beo/synthetic-beo";
 
-// FLOW-403: matching bulk proposal and BEO files to their events from the file
+// Matching bulk proposal and BEO files to their events from the file
 // name or text, pairing a .docx with its PDF, the summary CSV, the imported
-// proposal's stage, and a text PDF BEO read into the FLOW-338 sections.
+// proposal's stage, and a text PDF BEO read into the sections.
 
 const events: MatchableEvent[] = [
   { id: "luana", title: "Luana: Holiday Party", date: "2026-12-05" },
@@ -39,7 +39,7 @@ describe("reading the team's file names", () => {
   });
 });
 
-describe("matching a file to its event (AC1)", () => {
+describe("matching a file to its event", () => {
   it("matches the title on the named day", () => {
     expect(matchByName(events, parseFileName("Luana_ Holiday Party 12.5.docx"))).toBe("luana");
     // Two events share the title: the day picks one.
@@ -78,7 +78,7 @@ describe("pairing and the summary", () => {
     ]);
   });
 
-  it("lists every file's outcome as CSV (AC4), quoting commas and defusing formulas", () => {
+  it("lists every file's outcome as CSV, quoting commas and defusing formulas", () => {
     expect(outcomesCsv([
       { file: "A.docx", event: "Acme Gala · Nov 14", outcome: "created", detail: "" },
       { file: "=B.pdf", event: "", outcome: "failed", detail: "Needs the .docx, not only the PDF" },
@@ -91,7 +91,7 @@ describe("pairing and the summary", () => {
     ].join("\r\n"));
   });
 
-  it("gives an imported proposal its event's status as its stage (A1)", () => {
+  it("gives an imported proposal its event's status as its stage", () => {
     expect(importedProposalStage("p_sent")).toBe("p_sent");
     expect(importedProposalStage("inquiry")).toBe("inquiry");
     expect(importedProposalStage("finished")).toBe("closed");
@@ -99,7 +99,7 @@ describe("pairing and the summary", () => {
   });
 });
 
-describe("a text PDF BEO (AC2)", () => {
+describe("a text PDF BEO", () => {
   it("is read line by line into the BEO sections and matched by its own title and date", async () => {
     const pdf = await getDocument({ data: await syntheticBeoPdf() }).promise;
     const page = await pdf.getPage(1);

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { localTime } from "./core-records";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// Staff assignment and Production Leads (FLOW-140): the event's staff roster, laid
+// Staff assignment and Production Leads: the event's staff roster, laid
 // out like the BEO's Staff Roster section. An event has shifts (the pull/load day,
 // the setup day before and the event day, each with its own times and activities)
 // and each shift has staffing slots, open or assigned to one staff member.
@@ -39,7 +39,7 @@ export const departmentLabels: Record<Department, string> = {
   transport: "Transport",
   other: "Other",
 };
-// The department a new slot starts with for the default positions (FLOW-45); any
+// The department a new slot starts with for the default positions; any
 // other position starts as Other. The slot's department can be changed.
 const positionDepartments: Record<string, Department> = {
   "event coordinator": "management",
@@ -90,8 +90,8 @@ export const removalOptionsSchema = z.object({
 export type SlotUpdate = z.infer<typeof slotUpdateSchema>;
 
 // PUT /api/events/<id>/production-leads: one full-time primary and optional
-// assistants (Q-40). The primary receives the event's production alerts and the
-// assistants are copied (FLOW-153).
+// assistants. The primary receives the event's production alerts and the
+// assistants are copied.
 export const productionLeadsInputSchema = z
   .object({
     productionLeadId: id.nullable(),
@@ -135,12 +135,12 @@ export const staffSlotSchema = z.object({
   number: z.number().int().nullable(),
   department: departmentSchema,
   assignee: person.nullable(),
-  // FLOW-617: a free-text person and time typed on the staffing sheet.
+  // A free-text person and time typed on the staffing sheet.
   personName: z.string().default(""),
   time: z.string().default(""),
-  // FLOW-773: the position's side note.
+  // The position's side note.
   note: z.string().default(""),
-  // Double-booking warnings (AC1).
+  // Double-booking warnings.
   conflicts: z.array(shiftConflictSchema),
 });
 export type StaffSlot = z.infer<typeof staffSlotSchema>;
@@ -169,10 +169,10 @@ export const eventRosterSchema = z.object({
   shifts: z.array(eventShiftSchema),
   breakdown: z.array(breakdownRowSchema),
   openSlots: z.number().int(),
-  // The Schedule's Notes for the event (events.staffing_notes, FLOW-668).
+  // The Schedule's Notes for the event (events.staffing_notes).
   notes: z.string().default(""),
   canEdit: z.boolean(),
-  // Admin and the Sales Manager name the Production Leads (Q-40).
+  // Admin and the Sales Manager name the Production Leads.
   canNameLeads: z.boolean(),
 });
 export type EventRoster = z.infer<typeof eventRosterSchema>;

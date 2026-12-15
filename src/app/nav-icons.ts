@@ -49,7 +49,7 @@ import {
 } from "lucide-react";
 import { navIconNames, type NavIconName } from "../../shared/nav-icon-names";
 
-// FLOW-539: the navigation's icon library. The sidebar, the section tabs, the
+// The navigation's icon library. The sidebar, the section tabs, the
 // editor's Page menu and the Settings › Navigation picker all read this map;
 // the saved document stores the name (shared/nav-icon-names.ts).
 export const navIcons: Record<NavIconName, { icon: LucideIcon; label: string }> = {
@@ -105,7 +105,7 @@ export const navIconList = navIconNames.map((name) => ({ name, ...navIcons[name]
 // The built-in headings' own icons ("Default" in the picker).
 const defaultGroupIcons: Record<string, NavIconName> = {
   dashboard: "dashboard",
-  // FLOW-699: Sales is Trending up; Leads took Sales' old inbox.
+  // Sales is Trending up; Leads took Sales' old inbox.
   leads: "inbox",
   sales: "trending-up",
   events: "calendar",

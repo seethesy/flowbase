@@ -2,7 +2,7 @@
 import { createServer } from "node:http";
 import { GMAIL_SCOPE } from "./gmail.ts";
 
-// One-time helper (FLOW-427): run it on your own computer to let the collector read
+// One-time helper: run it on your own computer to let the collector read
 // the lead mailbox. It prints a Google sign-in link; sign in as the mailbox that
 // receives the lead emails and allow read-only Gmail access. It then prints the
 // refresh token to store as the ops repo secret COLLECTOR_GMAIL_REFRESH_TOKEN.

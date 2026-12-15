@@ -6,7 +6,7 @@ import { browserDb, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 import { syntheticBeoDocx } from "../../fixtures/beo/synthetic-beo";
 
-// FLOW-338: Import BEO on the BEOs tab: pick the event and a Word BEO in the
+// Import BEO on the BEOs tab: pick the event and a Word BEO in the
 // template layout (synthetic), review what was read, then confirm. The BEO page
 // shows the values and the file is in Documents as the event's BEO. Cancelling
 // the review saves nothing.
@@ -43,13 +43,13 @@ test("import → review → confirm: the BEO page shows the values and the file 
     return route.continue();
   });
   const review = await openReview(page);
-  // AC1: each section recognized, with where it goes.
+  // Each section recognized, with where it goes.
   await expect(review.getByRole("textbox", { name: "Client", exact: true })).toHaveValue("Testwood Family");
   await expect(review.getByLabel("menu")).toHaveValue(/Invented roast/);
   await expect(review.getByLabel("drinks")).toHaveValue(/Sample spritz/);
   await expect(review.getByLabel("staff")).toHaveValue(/Captain- Pat Example/);
   await expect(review.getByLabel("Cue 3")).toHaveValue("Guests Arrive");
-  // AC3: a line with no time is kept, now as a schedule note (FLOW-510).
+  // A line with no time is kept, now as a schedule note.
   await expect(review.getByLabel("scheduleNotes")).toHaveValue("Post event: team unloads the truck");
   // Fix one value and skip one schedule line.
   await review.getByLabel("Cue 4").fill("Toasts and speeches");
@@ -62,14 +62,14 @@ test("import → review → confirm: the BEO page shows the values and the file 
   expect(started).toEqual([expect.objectContaining({ docType: "beo", recordType: "event", recordId: fallGala().id, fileName: "synthetic-beo.docx" })]);
 });
 
-test("cancelling the review saves nothing (AC4)", async ({ page }) => {
+test("cancelling the review saves nothing", async ({ page }) => {
   const review = await openReview(page);
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect(review).toHaveCount(0);
   expect(await browserDb((db) => db.select().from(s.beos))).toHaveLength(0);
 });
 
-test("a file that isn't Word or PDF gets a clear error (AC6)", async ({ page }) => {
+test("a file that isn't Word or PDF gets a clear error", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/beos");
   await page.getByRole("button", { name: "Import BEO" }).click();

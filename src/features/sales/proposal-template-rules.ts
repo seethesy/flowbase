@@ -6,16 +6,16 @@ import type { ProposalBlock } from "./proposal-docx";
 const money = /\$[\d,]+(?:\.\d{2})?/;
 const monthName = String.raw`(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?`;
 const date = new RegExp(String.raw`(?:\d{1,2}\/\d{1,2}\/\d{4}|${monthName}\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})`, "i");
-// FLOW-509: a date with no year ("Dec. 5th").
+// A date with no year ("Dec. 5th").
 const yearless = new RegExp(String.raw`^(?:\w+,?\s+)?(${monthName})\s+(\d{1,2})(?:st|nd|rd|th)?\b(?!,?\s*\d{4})`, "i");
 const timeRange = /(\d{1,2}(?::\d{2})?\s*(?:am|pm))\s*[-–]\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i;
 const hoursRange = /\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)\s*(?:[-–]|to)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm))/i;
 const startsWithTime = /^\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:[-–]|to)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)\b|^\d{1,2}(?::\d{2})?\s*(?:am|pm)\b/i;
 const trim = (value: string) => value.replace(/\s+/g, " ").trim();
-// "➢ Client: …", "• Phone: …": the bulleted header layout (FLOW-509).
+// "➢ Client: …", "• Phone: …": the bulleted header layout.
 const unbullet = (value: string) => value.replace(/^(?:[➢•▪►●◦·]\s*|[-–*]\s+)/, "");
 const isHeading = (text: string) => /^STAFFINGUniform/i.test(text) || /^(?:COCKTAIL HOUR|DINNER|DESSERT|DRINKS|MENU|STAFFING|RENTALS|DECOR|FLORALS|NEW BREAKDOWN|ESTIMATED BREAKDOWN|UPDATED BREAKDOWN|Previous Pricing Total|Contract|Optional Add-Ons|LARGE DECOR|SMALL DECOR)\b/i.test(text) ||
-  // FLOW-509: the bulleted layout's section headings, as whole lines.
+  // The bulleted layout's section headings, as whole lines.
   /^(?:CATERING QUOTE|FOOD|CAKE|NON[- ]?ALCOHOLIC DRINKS|NON[- ]?ALCOHOLIC|ALCOHOL PACKAGE|ALCOHOL|BAR|SET ?UP|RENTAL ITEMS|EQUIPMENT|STAFF)\s*:?\s*(?:\$[\d,.]+.*)?$/i.test(text);
 const menuHeading = /^(?:COCKTAIL HOUR|DINNER|DESSERT|MENU|Optional Add-Ons|CATERING QUOTE|FOOD|CAKE)\b/i;
 const drinkHeading = /^(?:DRINKS|NON[- ]?ALCOHOLIC|ALCOHOL|BAR)\b/i;
@@ -38,7 +38,7 @@ const cents = (value: string) => {
 };
 
 export type ProposalRuleOptions = {
-  // When the file was uploaded: a date with no year takes its next occurrence (FLOW-509).
+  // When the file was uploaded: a date with no year takes its next occurrence.
   uploadedAt?: string | null;
   // Flowbase's venues: a location that starts with one goes to venue, the rest to address.
   venues?: readonly string[];
@@ -54,7 +54,7 @@ function withYear(month: string, day: string, uploadedAt: string | null | undefi
 }
 
 /** Rules for the finalized proposal layouts: the "Prepared For" layout and the
- * bulleted header layout (FLOW-509), read from Word or PDF blocks. Unknown
+ * bulleted header layout, read from Word or PDF blocks. Unknown
  * blocks stay available for review. */
 export function extractProposalTemplate(blocks: ProposalBlock[], versionId: string, options: ProposalRuleOptions = {}): ProposalMapping {
   const mapping: ProposalMapping = { versionId, totalCents: null, fields: {}, lines: [], staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [] };
@@ -158,7 +158,7 @@ export function extractProposalTemplate(blocks: ProposalBlock[], versionId: stri
       if (/Bridal Bouquet|Wedding aisle/i.test(text)) field("eventType", "Wedding", block);
     }
 
-    // "SCHEDULE", with or without a colon (FLOW-509): time lines go to the timeline.
+    // "SCHEDULE", with or without a colon: time lines go to the timeline.
     if (/^Schedule:?$/i.test(text)) { inSchedule = true; menuActive = false; drinkActive = false; continue; }
     if (isHeading(text) && !block.rows) {
       section = text.replace(/\s*\$[\d,]+.*$/, "").replace(/:$/, "").trim();
@@ -189,7 +189,7 @@ export function extractProposalTemplate(blocks: ProposalBlock[], versionId: stri
         if (/^Total Staffing/i.test(label)) { sourced("charges", text, block); continue; }
         const countIndex = staffCountColumn > 0 ? staffCountColumn : cells.findIndex((cell, index) => index > 0 && /^\d+$/.test(cell) && Number(cell) <= 30);
         if (label && countIndex > 0 && /^\d+$/.test(cells[countIndex] ?? "")) {
-          // Hours and rate wait in the notes for the structured editor (FLOW-509).
+          // Hours and rate wait in the notes for the structured editor.
           const notes = [staffHoursColumn > 0 && cells[staffHoursColumn] ? `Hours: ${cells[staffHoursColumn]}` : "", staffRateColumn > 0 && cells[staffRateColumn] ? `Rate: ${cells[staffRateColumn]}` : ""].filter(Boolean).join(" · ");
           mapping.staffing.push({ position: label.slice(0, 100), count: Math.min(30, Math.max(1, Number(cells[countIndex]))), notes, sourceBlockId: block.id });
           seen.add(block.id);
@@ -205,7 +205,7 @@ export function extractProposalTemplate(blocks: ProposalBlock[], versionId: stri
         const counted = cells.length > column && /^\d+(?:\.\d+)?$/.test(cells[column]) ? Number(cells[column]) : null;
         const times = name?.match(/^(\d+)\s*x\b|\bx\s*(\d+)$/i);
         const quantity = counted ?? (times ? Number(times[1] ?? times[2]) : null);
-        // FLOW-509: a rentals catalog row with a price but no quantity isn't ordered.
+        // A rentals catalog row with a price but no quantity isn't ordered.
         if (name && (quantity !== null || (kind === "decor" && label && money.test(text)))) line(kind, name, block, label ? cells[1] : "", quantity);
         continue;
       }

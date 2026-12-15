@@ -2,7 +2,7 @@ import { test, expect, signedInUser } from "../auth-fixture";
 import { seedLeads } from "../database";
 import { lead } from "../fixtures";
 
-// FLOW-777: the Dashboard's My Leads follows the Leads table: a record with a
+// The Dashboard's My Leads follows the Leads table: a record with a
 // warning is a yellow row with a triangle at its far left, and the Client cell
 // is the client, else the person who inquired, else empty. Invented data only.
 test("My Leads marks a record with a warning with a triangle and a yellow row", async ({ page }) => {

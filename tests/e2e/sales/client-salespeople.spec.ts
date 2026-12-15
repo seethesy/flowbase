@@ -9,7 +9,7 @@ import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
 import { chosenSalespeople, pickSalespeople } from "../salespeople-picker";
 
-// FLOW-811 on the real Worker and database: a client has several salespeople
+// On the real Worker and database: a client has several salespeople
 // (the first is the lead); the client page and the Clients table show them
 // all; the Sales table shows each event's salespeople read-only, and a
 // proposal's own Salesperson cell still picks one person.
@@ -19,7 +19,7 @@ const clientSalespeople = async (id: string) =>
   (await browserDb((db) => db.select().from(s.clientSalespeople).where(eq(s.clientSalespeople.clientId, id)).orderBy(s.clientSalespeople.position)))
     .map((row) => row.userId);
 
-test("FLOW-811 AC1: the Admin sets two salespeople; both show on the client page and the Clients table", async ({ page }) => {
+test("the Admin sets two salespeople; both show on the client page and the Clients table", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [{ ...juniper(), assignedSalespersonId: jamie.id }] });
   await page.goto(`/#/clients/${juniper().id}`);
@@ -39,7 +39,7 @@ test("FLOW-811 AC1: the Admin sets two salespeople; both show on the client page
   await expect(row.locator('.record-bubble[data-record-kind="person"]')).toHaveText([jamie.name, jenna.name]);
 });
 
-test("FLOW-811 AC5: the Sales table shows the event's salespeople; the proposal's Salesperson still picks one", async ({ page }) => {
+test("the Sales table shows the event's salespeople; the proposal's Salesperson still picks one", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: jamie.id }] });
   const proposalId = "f0000000-0000-4000-8000-000000000811";

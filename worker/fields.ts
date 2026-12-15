@@ -18,7 +18,7 @@ import { ApiError, type AppEnv } from "./hono";
 import { CARD_MEMORY_ROWS, compileCardSql, tableWhereSql } from "./card-sql";
 import { filterRows, tableWhereSchema, type TableFilterValue } from "../shared/table-filters";
 
-// `fields=` on list and detail endpoints (FLOW-253) and card queries (FLOW-256).
+// `fields=` on list and detail endpoints and card queries.
 //
 // GET <list or detail>?fields=a,b returns only those registry fields the viewer
 // may read; every other field is dropped. The endpoint itself still applies its
@@ -26,7 +26,7 @@ import { filterRows, tableWhereSchema, type TableFilterValue } from "../shared/t
 //
 // A custom card adds where=<json filters>, orderBy=<field>:<asc|desc> and
 // take=<n> to a list request. The list endpoint runs it in its own query
-// (FLOW-308, worker/card-sql.ts), then the rows are filtered, sorted and cut to
+// (worker/card-sql.ts), then the rows are filtered, sorted and cut to
 // take again here, on fields the viewer may read only: a filter or sort on a
 // field the viewer can't read sees it as empty, so it can't reveal hidden
 // values.
@@ -177,7 +177,7 @@ export function applyCardQuery(actor: Actor, source: SourceKey, rows: Row[], que
 }
 
 // Proposals have no list across events; as a main list a card reads the sales
-// tracker's proposal rows (FLOW-157), which already apply the viewer's scope.
+// tracker's proposal rows, which already apply the viewer's scope.
 // The proposals list endpoint answers a card with these (worker/routes/sales/proposals.ts).
 export function salesProposals(body: unknown): Row[] {
   const rows = (body as { rows?: Row[] } | null)?.rows ?? [];
@@ -195,7 +195,7 @@ export function salesProposals(body: unknown): Row[] {
     }));
 }
 
-// A table's filters (FLOW-391 AC5): `tableWhere=<json>` on a source's list
+// A table's filters: `tableWhere=<json>` on a source's list
 // endpoint filters each page the endpoint answers, as the viewer, so a paged
 // table filters across all its pages (the paging headers are kept). A field the
 // viewer can't read doesn't filter for them.
@@ -246,7 +246,7 @@ export function fieldProjection(): MiddlewareHandler<AppEnv> {
     const card = route.detail ? null : parseCardQuery(route.source, new URL(c.req.url).searchParams);
     const project = (row: Row) => projectRecord(actor, route.source, row, parsed.keys);
     const now = new Date();
-    // A card query (FLOW-308): the list endpoint itself runs it, as the viewer,
+    // A card query: the list endpoint itself runs it, as the viewer,
     // in one query. On the source's main list its filters, sort and limit go
     // into that query's SQL where they can; on other lists (related records,
     // computed sources) the endpoint reads one page. Either way the card is

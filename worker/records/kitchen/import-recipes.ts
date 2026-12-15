@@ -26,17 +26,17 @@ import { addListValue } from "../settings/settings";
 import { defineImportModule } from "../settings/imports";
 import { createRecipe, getRecipe, updateRecipe } from "./recipes";
 
-// The Recipes importer (FLOW-99): the recipe book's Menu tab, one dish per row,
+// The Recipes importer: the recipe book's Menu tab, one dish per row,
 // on Settings › Imports (Admin) and from Kitchen › Recipes' Import recipes. Each
 // ingredient line is matched to the catalog: a line whose name is a catalog
 // consumable's is matched; any other must be matched to a suggestion or marked
-// to create a new kitchen ingredient in the dry-run review (AC2). Allergens map
-// per A2; repeated dish names per A3. The subcategory, the other menu
-// categories of a merged dish and the allergen note go in their own fields
-// (FLOW-426); the description holds only what the file says (it has no
+// to create a new kitchen ingredient in the dry-run review. Allergens map
+// by the import's rules; repeated dish names follow the repeated-name rule. The subcategory, the other menu
+// categories of a merged dish and the allergen note go in their own fields;
+// the description holds only what the file says (it has no
 // description column), and the stopgap lines earlier imports wrote there are
 // dropped. Dishes import with no yield ("needs yield"). Re-running the file
-// changes nothing (AC4): an updated dish keeps the yield, dietary tags, line
+// changes nothing: an updated dish keeps the yield, dietary tags, line
 // quantities and costs added since.
 
 type Candidate = { id: string; name: string; score: number };
@@ -110,7 +110,7 @@ const menuCategory = (row: RecipeImportRow) => (row.subcategory ? `${row.categor
 async function describeRecipe(row: RecipeImportRow, db: DbLike) {
   const lines = await resolveLines(db, row);
   const notes: string[] = ["Needs yield: the file has none."];
-  if (row.unmappedAllergens.length) notes.push(`Allergens with no tag (AC3): ${row.unmappedAllergens.join(", ")}.`);
+  if (row.unmappedAllergens.length) notes.push(`Allergens with no tag: ${row.unmappedAllergens.join(", ")}.`);
   for (const category of [row.category, ...importedOtherCategories(row).map((entry) => entry.category)])
     if (!(await categoryLabel(db, category))) notes.push(`Adds "${category}" to the recipe categories.`);
   const created = lines.filter((line) => line.status === "create").map((line) => line.line.name);
@@ -210,7 +210,7 @@ async function compose(db: DbLike, actor: Actor | null, row: RecipeImportRow, st
   });
 }
 
-// What the import owns, for "would this change anything" (AC4).
+// What the import owns, for "would this change anything".
 const owned = (recipe: Pick<RecipeInputParsed, "name" | "category" | "subcategory" | "otherCategories" | "description" | "steps" | "finishingNote" | "allergens" | "allergenNote"> & { lines: { itemId: string; prepNote: string }[] }) =>
   JSON.stringify([recipe.name, recipe.category, recipe.subcategory, recipe.otherCategories, recipe.description, recipe.steps,
     recipe.finishingNote, recipe.allergens, recipe.allergenNote, recipe.lines.map((line) => [line.itemId, line.prepNote])]);
@@ -218,7 +218,7 @@ const owned = (recipe: Pick<RecipeInputParsed, "name" | "category" | "subcategor
 export const recipesImporter = defineImportModule<RecipeImportRow>({
   key: "recipes",
   label: "Recipes",
-  // Settings › Imports is Admin only (FLOW-290).
+  // Settings › Imports is Admin only.
   permission: "imports.run",
   fields: recipeImportFields,
   transforms: [{ type: "recipe_rows" }],
@@ -227,7 +227,7 @@ export const recipesImporter = defineImportModule<RecipeImportRow>({
   describe: (row, db) => describeRecipe(row, db),
   check: async (db, _actor, row) => {
     // An ingredient line with no decision yet is not an error here: the dry run
-    // asks for it (a choice), and the import refuses the row without one (AC2).
+    // asks for it (a choice), and the import refuses the row without one.
     const errors: string[] = [];
     const inactive = await inactiveAllergens(db, row.allergens);
     if (inactive.length) errors.push(`${inactive.join(", ")} isn't an active allergen in Settings.`);

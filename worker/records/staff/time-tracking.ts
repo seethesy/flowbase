@@ -30,7 +30,7 @@ import { visibleLeads } from "../leads/leads";
 import { visibleTasks } from "../tasks/tasks";
 import { salespersonIdsSql } from "../sales/salespeople";
 
-// Automatic activity time tracking (FLOW-119). Sessions are always the caller's own:
+// Automatic activity time tracking. Sessions are always the caller's own:
 // the user comes from the sign-in, never from the request body.
 type SessionInput = z.output<typeof activitySessionInputSchema>;
 
@@ -113,7 +113,7 @@ const onRecord = (type: "proposal" | "task" | "beo", id: AnyPgColumn) =>
   and(eq(activitySessions.recordType, type), eq(activitySessions.recordId, id));
 
 // Effort per booking (time per event, counting its proposals, tasks and BEO), time per
-// proposal (FLOW-167) and workload (time per user and activity type) for sessions
+// proposal and workload (time per user and activity type) for sessions
 // that started between two New York dates, inclusive.
 export async function timeReport(
   db: Db,
@@ -121,7 +121,7 @@ export async function timeReport(
   filter: { from: string; to: string; userId?: string; userIds?: string[] },
 ): Promise<TimeReport> {
   const scope = timeReportScope(actor);
-  // FLOW-444: Admin and Sales Manager narrow to any set of people; everyone else
+  // Admin and Sales Manager narrow to any set of people; everyone else
   // always sees only their own time, whatever the filter says.
   const userIds = scope === "all"
     ? [...new Set([...(filter.userIds ?? []), ...(filter.userId ? [filter.userId] : [])])]
@@ -143,10 +143,10 @@ export async function timeReport(
         eventId: events.id,
         title: events.title,
         startsAt: events.startsAt,
-        // An event may have no client (FLOW-370).
+        // An event may have no client.
         clientName: sql<string>`coalesce(${clients.name}, '')`,
         assignedSalespersonId: events.assignedSalespersonId,
-        // FLOW-793: every salesperson sees the event's booked total.
+        // Every salesperson sees the event's booked total.
         salespersonIds: salespersonIdsSql,
         seconds,
         people,
@@ -169,7 +169,7 @@ export async function timeReport(
       .groupBy(events.id, events.title, events.startsAt, clients.name, events.assignedSalespersonId)
       .orderBy(desc(seconds), events.title)
       .limit(500),
-    // Proposals stay hidden from roles that can't read them (FLOW-122).
+    // Proposals stay hidden from roles that can't read them.
     can(actor, "proposals.read")
       ? db
           .select({
@@ -222,7 +222,7 @@ export async function timeReport(
         activitySessions.recordId, context)
       .orderBy(desc(day), desc(seconds))
       .limit(2000),
-    // FLOW-771: the People view's By record and By day splits, whole for the
+    // The People view's By record and By day splits, whole for the
     // range (no row limit), so they add up to the person's total.
     db
       .select({
@@ -243,7 +243,7 @@ export async function timeReport(
       .groupBy(activitySessions.userId, day)
       .orderBy(activitySessions.userId, desc(day)),
   ]);
-  // The booked total is the event's payment schedule total (FLOW-131), shown only
+  // The booked total is the event's payment schedule total, shown only
   // where the viewer may see the event's money (the payments visibility rule).
   const shown = effort.filter((row) =>
     canSeePayments(actor, { assignedSalespersonId: row.assignedSalespersonId, salespersonIds: row.salespersonIds }),

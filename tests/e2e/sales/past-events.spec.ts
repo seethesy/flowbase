@@ -4,7 +4,7 @@ import { seedRecords } from "../database";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import type { EventStatus } from "../../../shared/core-records";
 
-// Sales › Past Events (FLOW-340 A2) on the real Worker and database: events
+// Sales › Past Events on the real Worker and database: events
 // dated before today that reached Closed are Past, the rest are Lost, newest
 // first; today's and later events are in neither.
 
@@ -29,8 +29,8 @@ test("Past Events splits past events into Past and Lost, newest first", async ({
     ],
   });
   await page.goto("/#/sales/past-events");
-  // FLOW-662: each title is an event bubble (a link to the event).
-  // FLOW-732: one tab row (Sales'); Past or Lost is the Show filter.
+  // Each title is an event bubble (a link to the event).
+  // One tab row (Sales'); Past or Lost is the Show filter.
   await expect(page.getByRole("tab", { name: /^(Past|Lost)$/ })).toHaveCount(0);
   const show = page.getByRole("combobox", { name: "Show", exact: true });
   await expect(show).toHaveText(/Past/);
@@ -43,7 +43,7 @@ test("Past Events splits past events into Past and Lost, newest first", async ({
   await expect(titles).toHaveText(["Marked lost", "Never closed"]);
 });
 
-test("Network has Clients, Venues, Corporate and Industry (FLOW-340 A1)", async ({ page }) => {
+test("Network has Clients, Venues, Corporate and Industry", async ({ page }) => {
   await page.goto("/#/sales/network");
   await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Clients", "Venues", "Corporate", "Industry"]);
   await page.getByRole("tab", { name: "Corporate" }).click();

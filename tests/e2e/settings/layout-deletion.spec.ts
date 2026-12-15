@@ -12,10 +12,10 @@ const save = async (page: Page) => {
 };
 async function remove(page: Page, name: string, permanent = false) {
   // A block on the page is deleted from its mini toolbar; a deleted one for
-  // good from the Deleted panel (FLOW-466).
+  // good from the Deleted panel.
   if (permanent) await openPanel(page, "Deleted");
   const button = page.getByRole("button", { name: `${permanent ? "Delete forever" : "Delete"} ${name}`, exact: true });
-  // A table or the page subtitle is selected first (FLOW-480); its Delete is
+  // A table or the page subtitle is selected first; its Delete is
   // in its mini toolbar. Page blocks expose Delete through theirs too.
   if (name.endsWith(" table") || name === "Page subtitle") {
     const element = name.endsWith(" table")
@@ -36,16 +36,16 @@ async function saved(pageKey: string) {
 }
 for (const entry of [
   { key: "dashboard.home", path: "/#/", id: "my-tasks", name: "My Tasks" },
-  // A lead's cards are on the Event page (FLOW-386).
+  // A lead's cards are on the Event page.
   { key: "events.operations", path: "lead", id: "lead-notes", name: "Lead notes" },
   { key: "staff.list", path: "/#/staff", id: "list", name: "List" },
-]) test(`FLOW-282: delete, restore, permanently remove, reset and cancel on ${entry.key} (AC1-6)`, async ({ page, browser }) => {
+]) test(`delete, restore, permanently remove, reset and cancel on ${entry.key}`, async ({ page, browser }) => {
   const record = lead({ name: "Lifecycle record" }); await seedLeads([record]);
   const path = entry.path === "lead" ? `/#/events/${record.id}/operations` : entry.path;
-  // Saved before the page grid (version 1); it reads as a page grid (FLOW-321).
+  // Saved before the page grid (version 1); it reads as a page grid.
   const doc: LayoutDocV1 = { version: 1, tables: {}, fieldBoxes: {}, blocks: [
     { kind: "builtin", id: entry.id, x: 0, y: 0, w: 6, h: 12, style: { background: "#ffffff" }, visibleTo: ["admin", "sales_manager"] },
-    // FLOW-580: a Note element, read as a Note organizer titled "Note" (FLOW-763).
+    // A Note element, read as a Note organizer titled "Note".
     { kind: "text", id: "note-1", variant: "note", text: "Layout note", x: 0, y: 100, w: 6, h: 3 },
     { kind: "card", id: "card-1", x: 6, y: 100, w: 6, h: 8, card: { title: "Lifecycle custom", source: { type: "list", list: "events" }, limit: 5, filters: [], display: { type: "table", columns: [{ key: "title" }] } } },
   ] };
@@ -60,7 +60,7 @@ for (const entry of [
   expect((await saved(entry.key)).blocks.find((b) => b.id === entry.id)?.deleted).toBeUndefined();
   await edit(page);
   for (const name of [entry.name, "Note", "Lifecycle custom"]) await remove(page, name);
-  // FLOW-466: the Deleted panel lists them with who deleted them and when;
+  // The Deleted panel lists them with who deleted them and when;
   // this page first, then the Event page's sections with grids of their own.
   const panel = await openPanel(page, "Deleted");
   const tray = panel.getByRole("list", { name: "Deleted on this page" });
@@ -80,7 +80,7 @@ for (const entry of [
   expect((await saved(entry.key)).blocks.find((b) => b.id === entry.id)).toEqual(original);
   await edit(page);
   for (const name of [entry.name, "Note", "Lifecycle custom"]) await remove(page, name);
-  // The editor reopens in its default view (FLOW-536): open the Deleted panel again.
+  // The editor reopens in its default view: open the Deleted panel again.
   await openPanel(page, "Deleted");
   await expect(panel.getByRole("heading", { name: "Deleted (3)", exact: true }).first()).toBeVisible();
   for (const name of [entry.name, "Note", "Lifecycle custom"]) await remove(page, name, true);
@@ -94,7 +94,7 @@ for (const entry of [
   const thisPage = (await openPanel(page, "Deleted")).getByRole("region", { name: "This page" });
   await expect(thisPage.getByRole("heading", { name: "Deleted (0)", exact: true })).toBeVisible();
   await thisPage.getByRole("button", { name: "Reset this page to the original…", exact: true }).click();
-  // FLOW-537: the question is the app's centered dialog.
+  // The question is the app's centered dialog.
   const reset = page.getByRole("alertdialog", { name: "Reset page layout?" });
   await expect(reset.getByText(/Permanently removed built-in items return/)).toBeVisible();
   await reset.getByRole("button", { name: "Reset", exact: true }).click(); await save(page);
@@ -104,11 +104,11 @@ for (const entry of [
   for (const action of ["delete", "restore", "permanent-delete"]) expect(changes).toContain(action);
 });
 
-test("FLOW-282: independent table, section header and optional field deletion preserves lead data", async ({ page }) => {
+test("independent table, section header and optional field deletion preserves lead data", async ({ page }) => {
   const record = lead({ name: "Unchanged lead", phone: "555-0100" }); await seedLeads([record]);
   const before = await browserDb((db) => db.select().from(events));
   await page.goto(`/#/events/${record.id}`); await edit(page);
-  // FLOW-694: Guests is in the line under the name, so an Event details box.
+  // Guests is in the line under the name, so an Event details box.
   await remove(page, "Service type");
   await save(page);
   expect((await saved("events.detail")).fieldBoxes["event-facts"].boxes.find((b) => b.field === "serviceType")?.deleted).toBeTruthy();

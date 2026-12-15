@@ -3,15 +3,15 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { isRemovedAddress, removedAddresses } from "../fixtures/removed-addresses";
 
-// FLOW-616: the old addresses that only forwarded to a newer page are gone.
+// The old addresses that only forwarded to a newer page are gone.
 const router = readFileSync("src/app/router.tsx", "utf8");
 const routePaths = [...router.matchAll(/\bpath: "([^"]+)"/g)].map((match) => match[1]);
 
-describe("removed old addresses (FLOW-616)", () => {
+describe("removed old addresses", () => {
   it("has no forwarding route left in the router", () => {
     expect(router).not.toMatch(/\bLegacyRoute\b/);
-    // FLOW-779 asks for two: Marketing's Movies and Other Events open its
-    // Events tab. FLOW-748 asks for three: the former Collector health, Usage
+    // Two old Marketing addresses: Marketing's Movies and Other Events open its
+    // Events tab. Three old Settings addresses: the former Collector health, Usage
     // and Operations pages open their Settings › Connections sub-tab.
     expect([...router.matchAll(/<Navigate\b[^>]*to="([^"]+)"/g)].map((match) => match[1])).toEqual([
       "/marketing/events",
@@ -34,7 +34,7 @@ describe("removed old addresses (FLOW-616)", () => {
     expect(isRemovedAddress("/crm/cus-7")).toBe(true);
   });
 
-  // AC2, in the code: every in-app link the app writes (Link and TrailBackLink
+  // In the code: every in-app link the app writes (Link and TrailBackLink
   // `to`, navigate(), nav tabs, notification and approval links, Button pages
   // and hash URLs) points at a page that exists.
   it("leaves no in-app link to a removed address", () => {

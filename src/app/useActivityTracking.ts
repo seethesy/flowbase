@@ -9,10 +9,10 @@ import { useBusinessSettings } from "../services/settings";
 import { usePermissions } from "./permissions";
 
 // How often the tracker checks for idleness and sends what's due; it still sends at
-// most once a minute (FLOW-119).
+// most once a minute.
 const TICK_MS = 15_000;
 
-// Tracks active time in this tab against the screen on show (FLOW-119).
+// Tracks active time in this tab against the screen on show.
 export function useActivityTracking() {
   const { pathname, search } = useLocation();
   const role = usePermissions().actor?.role ?? null;

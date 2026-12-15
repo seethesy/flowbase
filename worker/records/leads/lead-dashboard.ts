@@ -9,7 +9,7 @@ import { ApiError, forbidden } from "../../hono";
 import { leadScope } from "../../policy";
 import { notInternal, visibleLeads } from "./leads";
 
-// Lead dashboard (FLOW-113): leads by source, channel, status and salesperson over a
+// Lead dashboard: leads by source, channel, status and salesperson over a
 // range of received dates, with conversion, closed value, median first
 // response and leads awaiting action. Admin, Technical and the Sales Manager see
 // everyone's numbers; a salesperson sees only their own leads (visibleLeads).
@@ -24,7 +24,7 @@ const count = (condition?: SQL) =>
     ? sql<number>`(count(*) filter (where ${condition}))::int`
     : sql<number>`count(*)::int`;
 
-// FLOW-435 Q1 B: a record's value is the total of its proposals' current
+// A record's value is the total of its proposals' current
 // versions (proposals not Lost or archived); a version with no pricing adds 0.
 export const proposalTotalCents = sql`(select coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)
   from ${proposals} join ${proposalVersions} on ${proposalVersions.id} = ${proposals.currentVersionId}
@@ -32,7 +32,7 @@ export const proposalTotalCents = sql`(select coalesce(sum((${proposalVersions.p
 
 const aggregates = () => ({
   leads: count(),
-  // FLOW-375: no conversion step; a lead counts as converted once it reached
+  // No conversion step; a lead counts as converted once it reached
   // Closing (where conversion used to put it) or later.
   converted: count(isConverted),
   closed: count(isClosed),
@@ -85,7 +85,7 @@ export async function leadDashboard(
   const where = and(
     visibleLeads(actor),
     isNull(events.archivedAt),
-    // FLOW-775: internal events aren't leads.
+    // Internal events aren't leads.
     notInternal,
     gte(events.receivedAt, businessTimeToUtc(from, "00:00")),
     lt(events.receivedAt, businessTimeToUtc(addLocalDays(to, 1), "00:00")),
@@ -96,7 +96,7 @@ export async function leadDashboard(
     db.select(columns).from(events);
 
   const [totals] = await base().where(where);
-  // FLOW-705: a blank source ("" or spaces) is one group; the page shows it
+  // A blank source ("" or spaces) is one group; the page shows it
   // as "Unknown".
   const source = sql<string>`trim(${events.source})`;
   const bySource = await db
@@ -115,14 +115,14 @@ export async function leadDashboard(
     .where(where)
     .groupBy(events.channel)
     .orderBy(desc(count()));
-  // FLOW-705: By status is a table with each status's closed value.
+  // By status is a table with each status's closed value.
   const byStatus = await db
     .select({ status: events.status, leads: count(), estimatedClosedCents: columns.estimatedClosedCents })
     .from(events)
     .where(where)
     .groupBy(events.status);
-  // FLOW-705: each salesperson's name, so the page never shows a user id.
-  // FLOW-793: a record with several salespeople counts in full for each of
+  // Each salesperson's name, so the page never shows a user id.
+  // A record with several salespeople counts in full for each of
   // them (one row per salesperson); the totals above count it once.
   const bySalesperson = await db
     .select({ ...columns, salespersonId: eventSalespeople.userId, salespersonName: users.name })

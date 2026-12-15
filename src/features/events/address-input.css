@@ -1,4 +1,4 @@
-/* FLOW-696: address suggestions in the app's dropdown list (fb-select-list). */
+/* Address suggestions in the app's dropdown list (fb-select-list). */
 .address-suggestions .fb-select-option { justify-content: flex-start; gap: 6px; white-space: normal; }
 .address-suggestions__main { font-weight: 600; }
 .address-suggestions__secondary { color: var(--muted); }

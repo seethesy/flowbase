@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-// State that belongs to one record (FLOW-197): an open form or dialog, a draft
+// State that belongs to one record: an open form or dialog, a draft
 // field, an error message. It holds its value only while the page still shows
 // that record; navigating to another id gives back `initial`, so a draft opened
 // for A can never be saved while the page shows B, and coming back to A starts

@@ -7,7 +7,7 @@ import { historyEntrySchema } from "./audit";
 import { defaultDietaryTags, defaultRecipeCategories } from "./recipes";
 import { defaultPhotoTags } from "./photos";
 
-// Business settings and configurable lists (FLOW-45). Admin changes them on the
+// Business settings and configurable lists. Admin changes them on the
 // Settings screen without a deploy; every change is audited. Records keep the
 // label they were saved with, so archiving a value never changes an old record.
 
@@ -27,7 +27,7 @@ export const listKeys = [
   "kitchen_equipment_category",
   "ingredient_category",
   "supply_category",
-  // Marketing photo tags (FLOW-271).
+  // Marketing photo tags.
   "photo_tag",
 ] as const;
 export const listKeySchema = z.enum(listKeys);
@@ -115,7 +115,7 @@ export const listValueInputSchema = z.object({ label });
 // Renames a value; records saved earlier keep the old label.
 export const listValueUpdateSchema = z.object({ label });
 
-// Printed documents' header (FLOW-49). The logo is a small image the browser
+// Printed documents' header. The logo is a small image the browser
 // resizes and re-encodes before saving, kept inline with the profile.
 export const MAX_LOGO_LENGTH = 200_000;
 export const logoSchema = z
@@ -131,7 +131,7 @@ export const companyProfileSchema = z.object({
   salesContact: text(500).default(""),
   logo: logoSchema.nullable().default(null),
   address: text(500).default(""),
-  // FLOW-704: printed in the invoice header under the address; blank prints nothing.
+  // Printed in the invoice header under the address; blank prints nothing.
   email: email.default(""),
   phone: text(50).default(""),
   invoicePaymentText: z.object({
@@ -144,7 +144,7 @@ export type CompanyProfile = z.infer<typeof companyProfileSchema>;
 
 const keyList = z.array(text(100).min(1)).max(100);
 
-// A section of the BEO's cleanup/breakdown checklist (FLOW-146): a heading and its
+// A section of the BEO's cleanup/breakdown checklist: a heading and its
 // items. The settings template is copied to each new BEO.
 export const cleanupSectionSchema = z.object({
   section: text(100).min(1, "Name the section."),
@@ -158,9 +158,9 @@ export const defaultCleanupTemplate: CleanupSection[] = [
   { section: "Load-out", items: ["Count and load rentals", "Walk the space for left-behind items", "Lock up and hand back the venue"] },
 ];
 const days = z.number().int().min(0).max(30);
-// Minutes between the times a time box suggests (FLOW-453).
+// Minutes between the times a time box suggests.
 export const timeIntervalChoices = [5, 10, 15, 30, 60] as const;
-// Included in the Supabase Pro plan (FLOW-503): Storage size, and the default
+// Included in the Supabase Pro plan: Storage size, and the default
 // gp3 database disk per project.
 export const SUPABASE_PRO_STORAGE_BYTES = 100 * 1024 ** 3;
 export const SUPABASE_PRO_DISK_BYTES = 8 * 1024 ** 3;
@@ -198,7 +198,6 @@ export const businessDefaultsSchema = z.object({
   paymentTerms: text(2000).default(""),
   addendumReminderDays: z.number().int().min(1).max(30).default(3),
   // Days before a payment's due date the assigned salesperson is reminded
-  // (FLOW-132).
   paymentReminderDays: days.default(3),
   readinessStartDays: z.object({
     responsibility: days.default(14), schedule: days.default(14), resource: days.default(14),
@@ -207,13 +206,13 @@ export const businessDefaultsSchema = z.object({
   productionEscalationHours: z.number().int().min(1).max(720).default(24),
   beoApprovalDays: days.default(3),
   balanceWarningDays: days.default(3),
-  // Notification types (shared/notifications.ts keys, FLOW-43) sent by SMS as
+  // Notification types (shared/notifications.ts keys) sent by SMS as
   // well as in the app and by email.
   urgentNotificationTypes: keyList.default(["staff_assigned", "collector_failure", "beo_changed", "production_urgent"]),
   // SMS messages the app may send in a calendar month; 0 sends none.
   monthlySmsCap: z.number().int().min(0).max(100_000).default(1000),
   hideCompletedTasksAfterDays: z.number().int().min(0).max(90).default(7),
-  // FLOW-503: Supabase Pro includes 100 GB of Storage and an 8 GB database disk
+  // Supabase Pro includes 100 GB of Storage and an 8 GB database disk
   // per project ("Manage Storage size usage", "Manage Disk size usage").
   freeTierLimits: z.object({
     workerRequests: z.number().int().positive().default(100_000),
@@ -224,21 +223,20 @@ export const businessDefaultsSchema = z.object({
   }).default({ workerRequests: 100_000, dbQueries: 100_000,
     storageBytes: SUPABASE_PRO_STORAGE_BYTES, supabaseBytes: SUPABASE_PRO_DISK_BYTES,
     githubMinutes: 2_000 }),
-  // Minutes without typing or clicking before time tracking stops (FLOW-119's
-  // answer: 5).
+  // Minutes without typing or clicking before time tracking stops (default 5).
   idleCutoffMinutes: z.number().int().min(1).max(60).default(5),
-  // Every time box suggests times this many minutes apart (FLOW-453).
+  // Every time box suggests times this many minutes apart.
   timeIntervalMinutes: z.number().int()
     .refine((value) => (timeIntervalChoices as readonly number[]).includes(value), "Pick 5, 10, 15, 30 or 60 minutes.")
     .default(15),
   // BEO fields whose change sends an approved BEO back for approval.
   beoKeyFields: keyList.default(["date_time", "location", "guest_count", "menu"]),
   // Events with at least this many guests get a run-of-show section on their BEO
-  // unless it is turned on or off by hand (FLOW-145).
+  // unless it is turned on or off by hand.
   runOfShowGuestThreshold: z.number().int().min(1).max(10_000).default(150),
-  // The cleanup checklist every new BEO starts from (FLOW-146).
+  // The cleanup checklist every new BEO starts from.
   cleanupTemplate: z.array(cleanupSectionSchema).max(20).default(defaultCleanupTemplate),
-  // FLOW-483: event cards an event hides until someone shows them there
+  // Event cards an event hides until someone shows them there
   // (Settings › Records › Event cards).
   hiddenEventCards: keyList.default([...defaultHiddenEventCards]),
 });
@@ -247,7 +245,7 @@ export type BusinessDefaults = z.infer<typeof businessDefaultsSchema>;
 export const settingKeys = ["company", "defaults"] as const;
 export type SettingKey = (typeof settingKeys)[number];
 // Every key the settings table stores: the groups above, which GET /api/settings
-// returns, and Marketing's social links (FLOW-780), which have their own route
+// returns, and Marketing's social links, which have their own route
 // (worker/records/home/marketing-socials.ts) because marketing.write saves them.
 export const storedSettingKeys = [...settingKeys, "socials"] as const;
 export const settingSchemas = {

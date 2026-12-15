@@ -8,7 +8,7 @@ import { MovementForm, StockForm } from "../../src/features/inventory/inventory-
 import type { InventoryItem, Section } from "../../shared/inventory";
 import { z } from "zod";
 
-// FLOW-189 AC3: data several forms on one page use is fetched once (TanStack
+// Data several forms on one page use is fetched once (TanStack
 // Query), and a save makes the next screen that opens it fetch it again.
 const now = "2026-10-22T09:00:00.000Z";
 const section: Section = {
@@ -111,7 +111,7 @@ it("shares one request per key and refetches after a save", async () => {
   expect(second.result.current[0].data).toEqual(["Warehouse"]);
 });
 
-// FLOW-304: data stays fresh for 30 s, so a load that read before a save
+// Data stays fresh for 30 s, so a load that read before a save
 // committed must not count as fresh once it lands.
 it("refetches after a save that landed while a load was under way", async () => {
   let loads = 0;

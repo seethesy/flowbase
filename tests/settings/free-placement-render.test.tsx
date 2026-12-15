@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { fillStyle, GridLayout } from "../../src/app/live-edit/grid-layout";
 import { newRow, type GridItem } from "../../shared/page-grid";
 
-// FLOW-462: a cell of free elements is drawn as one positioned area holding
+// A cell of free elements is drawn as one positioned area holding
 // them at their % places, back to front; fill doesn't apply to them.
 
 const items: GridItem[] = [
@@ -38,6 +38,6 @@ it("Fill the whole space doesn't apply to a free element", () => {
   const grid = { rows: [newRow([10000], 4000)] };
   expect(fillStyle(items[0], grid, { y: 0 }, false)).toEqual({});
   expect(fillStyle(items[2], grid, { y: 0 }, false)).toEqual({ alignSelf: "stretch" });
-  // FLOW-528: off, it keeps its row's set height in px at least.
+  // Off, it keeps its row's set height in px at least.
   expect(fillStyle({ ...items[2], fill: false }, { rows: [newRow([10000], 480)] }, { y: 0 }, false)).toEqual({ alignSelf: "start", minHeight: 480 });
 });

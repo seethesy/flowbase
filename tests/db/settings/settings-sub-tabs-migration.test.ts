@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 
-// FLOW-745/746/748: migration 0166 copies saved Company, Staff and Collector
+// Migration 0166 copies saved Company, Staff and Collector
 // health layouts to their new sub-tab pages and takes the moved cards off the
 // old page. Its statements run against a scratch schema holding a synthetic
 // ui_layout table, so the real, already-migrated table is untouched.
@@ -38,7 +38,7 @@ const staff = {
   tables: { "settings.staff-access": { columns: [] } },
 };
 
-describe("Settings sub-tabs migration (FLOW-745/746/748)", () => {
+describe("Settings sub-tabs migration", () => {
   it("moves each card with its saved style and field boxes to its sub-tab and keeps the rest", async () => {
     const result = await client.begin(async (tx) => {
       await tx.unsafe("create schema flow745_migration");

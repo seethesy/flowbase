@@ -26,7 +26,7 @@ import {
 
 const skillOrderInCategorySchema = skillOrderSchema.extend({ categoryId: id }).strict();
 
-// Staff skills (FLOW-805/806), mounted at /api/skills. Everyone who can see
+// Staff skills, mounted at /api/skills. Everyone who can see
 // the directory reads the list; the record functions check who may change it
 // (settings.manage for the list, staff.skills.write for people's skills).
 export function skillRoutes(options: { withDb?: RunWithDb }) {

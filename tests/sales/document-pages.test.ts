@@ -7,11 +7,11 @@ import { proposalStatusChoices, proposalStatusForm } from "../../src/features/sa
 
 const admin: Actor = { userId: "00000000-0000-4000-8000-000000000611", role: "admin" };
 
-describe("Proposal page (FLOW-611)", () => {
+describe("Proposal page", () => {
   it("offers every proposal status but Inquiry and Pitching", () => {
     expect(proposalStatusChoices).toEqual(["p_creation", "p_sent", "negotiation", "closing", "closed", "lost"]);
   });
-  it("asks for the existing form of each status that needs one (AC3)", () => {
+  it("asks for the existing form of each status that needs one", () => {
     expect(proposalStatusForm("p_creation")).toBeNull();
     expect(proposalStatusForm("negotiation")).toBeNull();
     expect(proposalStatusForm("p_sent")).toBe("p_sent");
@@ -24,7 +24,7 @@ describe("Proposal page (FLOW-611)", () => {
   });
 });
 
-describe("Proposal page's BEO tile (FLOW-634 AC5)", () => {
+describe("Proposal page's BEO tile", () => {
   afterEach(() => setPolicyHooks(null));
   it("is readable with BEO access", () => {
     expect(canReadField(admin, "proposals", "beo")).toBe(true);

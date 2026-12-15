@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ConfirmHost, confirmDialog, Dialog } from "../../src/components/shared/dialog";
 import { ConfirmationDialog } from "../../src/components/shared";
 
-// FLOW-537: one centered dialog for the whole app.
+// One centered dialog for the whole app.
 
 afterEach(cleanup);
 
@@ -22,7 +22,7 @@ function Opener() {
 }
 
 describe("Dialog", () => {
-  it("is centered in a portal over a scrim, sized md, and gives focus back to its opener (AC4)", async () => {
+  it("is centered in a portal over a scrim, sized md, and gives focus back to its opener", async () => {
     render(<Opener />);
     const opener = screen.getByRole("button", { name: "Open" });
     opener.focus();
@@ -45,7 +45,7 @@ describe("Dialog", () => {
   });
 });
 
-describe("confirmDialog (AC2)", () => {
+describe("confirmDialog", () => {
   it("resolves true for the confirm button and false for Cancel or Esc", async () => {
     render(<ConfirmHost />);
     let answer!: Promise<boolean>;
@@ -87,7 +87,7 @@ describe("confirmDialog (AC2)", () => {
   });
 });
 
-describe("no confirm() left in src (AC2)", () => {
+describe("no confirm() left in src", () => {
   it("has no window.confirm( or confirm( call", () => {
     const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
       entry.isDirectory() ? files(join(dir, entry.name)) : /\.(ts|tsx)$/.test(entry.name) ? [join(dir, entry.name)] : []);

@@ -6,7 +6,7 @@ import { DateTimeCell, dateTimeSortKey, instantParts } from "../../src/component
 import { fromRowControl, rowOpenProps } from "../../src/components/shared/row-open";
 import { clampColumnWidth } from "../../src/components/shared/table-widths";
 
-// FLOW-296: the shared row-open rule, the date/time cell, and the tables
+// The shared row-open rule, the date/time cell, and the tables
 // registered for column resize.
 
 function Row({ open }: { open: () => void }) {
@@ -26,7 +26,7 @@ function Row({ open }: { open: () => void }) {
   );
 }
 
-describe("row open (FLOW-296 AC3)", () => {
+describe("row open", () => {
   it("opens on a plain cell and never on a control or a portal menu", () => {
     const open = vi.fn();
     render(<Row open={open} />);
@@ -60,7 +60,7 @@ describe("row open (FLOW-296 AC3)", () => {
   });
 });
 
-describe("date and time cell (FLOW-296 AC2)", () => {
+describe("date and time cell", () => {
   it("shows the time beneath the date, and one part alone as text", () => {
     const { container, rerender } = render(<DateTimeCell date="2026-09-03" time="18:00" />);
     expect(container.querySelector(".date-time-cell__date")).toHaveTextContent("Sep 3, 2026");
@@ -80,7 +80,7 @@ describe("date and time cell (FLOW-296 AC2)", () => {
   });
 });
 
-describe("tables registered for resize (FLOW-296 AC1)", () => {
+describe("tables registered for resize", () => {
   it("keeps dragged widths within usable bounds", () => {
     expect(clampColumnWidth(12)).toBe(40);
     expect(clampColumnWidth(225.6)).toBe(226);

@@ -8,9 +8,9 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 
-// FLOW-396: Documents lives in Event details as a field box. FLOW-447: its
+// Documents lives in Event details as a field box. its
 // Proposal, Contract, Payment and BEO are buttons, white when there is a
-// document and greyed out when there isn't. FLOW-681: the menu also has the
+// document and greyed out when there isn't. The menu also has the
 // Invoice, and a missing Proposal, BEO or Invoice is made on click.
 const labels: Record<string, string> = { proposal: "Active proposal", contract: "Contract", payment: "Payment", beo: "BEO", invoice: "Invoice" };
 const button = (page: import("@playwright/test").Page, type: string) => page.getByRole("option", { name: new RegExp(`^${labels[type]}`) });
@@ -24,7 +24,7 @@ const ids = {
 
 async function seedDocuments({ contract = false } = {}) {
   return browserDb(async (db) => {
-    // Two proposals: the older one is not Active (FLOW-447 AC4).
+    // Two proposals: the older one is not Active.
     await db.insert(s.proposals).values({ id: ids.older, eventId: fallGala().id, clientId: juniper().id, title: "Older proposal",
       active: false, createdAt: new Date("2026-08-01T12:00:00Z") });
     await db.insert(s.proposals).values({ id: ids.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", active: true });
@@ -46,7 +46,7 @@ async function seedDocuments({ contract = false } = {}) {
   });
 }
 
-test("an event with no documents: Contract and Payment are None yet, Proposal, BEO and Invoice can be made (FLOW-681)", async ({ page }) => {
+test("an event with no documents: Contract and Payment are None yet, Proposal, BEO and Invoice can be made", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await openDocs(page);
@@ -61,7 +61,7 @@ test("an event with no documents: Contract and Payment are None yet, Proposal, B
   }
 });
 
-test("Proposal and BEO are white, Contract and Payment grey; a grey button does nothing (FLOW-447 AC1, AC3, AC4)", async ({ page }) => {
+test("Proposal and BEO are white, Contract and Payment grey; a grey button does nothing", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments();
   await page.goto(`/#/events/${fallGala().id}`);
@@ -71,17 +71,17 @@ test("Proposal and BEO are white, Contract and Payment grey; a grey button does 
   await expect(button(page, "contract")).toContainText("None yet");
   await expect(button(page, "payment")).toHaveAttribute("aria-disabled", "true");
 
-  // AC3: a grey button stays put (force: Playwright won't click an
+  // A grey button stays put (force: Playwright won't click an
   // aria-disabled element on its own).
   await button(page, "contract").click({ force: true });
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
 
-  // AC4: Proposal opens the Active proposal's page, not the older one.
+  // Proposal opens the Active proposal's page, not the older one.
   await button(page, "proposal").click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${ids.proposal}$`));
 });
 
-test("Contract opens the signed contract in the document view, with no download (FLOW-447 AC2)", async ({ page }) => {
+test("Contract opens the signed contract in the document view, with no download", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments({ contract: true });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -107,7 +107,7 @@ databaseTest("a viewer who can't see payments doesn't get a Payment button", asy
 });
 
 
-test("FLOW-601: Payment opens a folded Payments card even when Cards hid it", async ({ page }) => {
+test("Payment opens a folded Payments card even when Cards hid it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments({ contract: true });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "payments", shown: false }));
@@ -119,7 +119,7 @@ test("FLOW-601: Payment opens a folded Payments card even when Cards hid it", as
   await expect(page.getByRole("button", { name: "Fold Payments", exact: true })).toBeVisible();
 });
 
-// FLOW-681: a missing Proposal, BEO or Invoice is made from the menu.
+// A missing Proposal, BEO or Invoice is made from the menu.
 // The ensure route as the signed-in page calls it.
 const ensure = (page: import("@playwright/test").Page, id: string, type: string) => page.evaluate(async ({ id, type }) => {
   const token = JSON.parse(localStorage.getItem("sb-test-auth-token")!).access_token;
@@ -130,7 +130,7 @@ const ensure = (page: import("@playwright/test").Page, id: string, type: string)
 const count = (table: typeof s.proposals | typeof s.beos | typeof s.invoices, eventId: string) =>
   browserDb(async (db) => (await db.select({ id: table.id }).from(table).where(eq(table.eventId, eventId))).length);
 
-test("on a lead with no proposal, Not created yet makes one from the default template and opens it (FLOW-681 AC1)", async ({ page }) => {
+test("on a lead with no proposal, Not created yet makes one from the default template and opens it", async ({ page }) => {
   const fresh = lead({ name: "Lena Lead", guestCount: 60, status: "inquiry" });
   await seedLeads([fresh]);
   await page.goto(`/#/events/${fresh.id}`);
@@ -145,7 +145,7 @@ test("on a lead with no proposal, Not created yet makes one from the default tem
   expect(await count(s.proposals, fresh.id)).toBe(1);
 });
 
-test("BEO and Invoice are made from the menu and open their pages (FLOW-681 AC2)", async ({ page }) => {
+test("BEO and Invoice are made from the menu and open their pages", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await openDocs(page);
@@ -161,7 +161,7 @@ test("BEO and Invoice are made from the menu and open their pages (FLOW-681 AC2)
   expect(await count(s.invoices, fallGala().id)).toBe(1);
 });
 
-test("two clicks at once still leave one proposal, one BEO and one invoice (FLOW-681 AC3)", async ({ page }) => {
+test("two clicks at once still leave one proposal, one BEO and one invoice", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   // A double click on the row: both clicks land before the menu closes.
@@ -181,7 +181,7 @@ test("two clicks at once still leave one proposal, one BEO and one invoice (FLOW
   expect(await count(s.invoices, fallGala().id)).toBe(1);
 });
 
-databaseTest("a viewer who can't make a document sees None yet and makes nothing (FLOW-681 AC4)", async ({ page }) => {
+databaseTest("a viewer who can't make a document sees None yet and makes nothing", async ({ page }) => {
   // The production lead sees the BEO but may not make one (no events.write),
   // and sees no Proposal or Invoice rows at all.
   const kitchenLead = seedUsers.find((user) => user.role === "kitchen_lead")!;
@@ -199,7 +199,7 @@ databaseTest("a viewer who can't make a document sees None yet and makes nothing
   expect(await count(s.beos, fallGala().id)).toBe(0);
 });
 
-test("the event's History shows who made the document from the Documents menu (FLOW-681 AC5)", async ({ page }) => {
+test("the event's History shows who made the document from the Documents menu", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await openDocs(page);
@@ -209,7 +209,7 @@ test("the event's History shows who made the document from the Documents menu (F
   await expect(page.getByRole("list", { name: "Event history" })).toContainText("Invoice: — → Created from the Documents menu");
 });
 
-test("the Documents menu's one-line rows at 1280×800 are uncrowded, and so is the Documents control with the page editor open (FLOW-681, FLOW-695)", async ({ page, isMobile }) => {
+test("the Documents menu's one-line rows at 1280×800 are uncrowded, and so is the Documents control with the page editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -217,13 +217,13 @@ test("the Documents menu's one-line rows at 1280×800 are uncrowded, and so is t
   await openDocs(page);
   for (const type of ["proposal", "beo", "invoice", "contract", "payment"]) await expectNoCrowding(button(page, type).locator(".event-doc-row"));
   await page.keyboard.press("Escape");
-  // In the page editor a click on the header selects it (FLOW-587), so the
+  // In the page editor a click on the header selects it, so the
   // menu stays shut; the control itself must still fit beside the editor panel.
   await startEditing(page);
   await expectNoCrowding(page.getByRole("combobox", { name: "Documents", exact: true }));
 });
 
-// FLOW-695: each row is one line - name, state and, for a document the
+// Each row is one line - name, state and, for a document the
 // viewer can make, a small "+ Create" button. Rows that can open or be made
 // come first; Contract and Payment ("None yet") sit below a divider.
 const lineHeight = async (row: import("@playwright/test").Locator) => {
@@ -232,7 +232,7 @@ const lineHeight = async (row: import("@playwright/test").Locator) => {
   return { height: box!.height, line: size };
 };
 
-test("FLOW-695 AC1: Proposal, BEO and Invoice rows are one line with + Create, hovered or not", async ({ page, isMobile }) => {
+test("Proposal, BEO and Invoice rows are one line with + Create, hovered or not", async ({ page, isMobile }) => {
   test.skip(isMobile, "Hover is a desktop check.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -251,7 +251,7 @@ test("FLOW-695 AC1: Proposal, BEO and Invoice rows are one line with + Create, h
   }
 });
 
-test("FLOW-695 AC2: Contract and Payment show None yet with no button, below the divider", async ({ page }) => {
+test("Contract and Payment show None yet with no button, below the divider", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await openDocs(page);
@@ -265,7 +265,7 @@ test("FLOW-695 AC2: Contract and Payment show None yet with no button, below the
   await expect(page.locator(".event-doc-row--divider")).toHaveCount(1);
 });
 
-test("FLOW-695 AC3: + Create on BEO makes it, and the row then shows the date it last changed", async ({ page }) => {
+test("+ Create on BEO makes it, and the row then shows the date it last changed", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await openDocs(page);
@@ -280,7 +280,7 @@ test("FLOW-695 AC3: + Create on BEO makes it, and the row then shows the date it
   await expect(row.locator(".event-doc-state")).toHaveText(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
 });
 
-test("FLOW-695: an existing proposal's row shows its version and date", async ({ page }) => {
+test("an existing proposal's row shows its version and date", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedDocuments();
   await page.goto(`/#/events/${fallGala().id}`);

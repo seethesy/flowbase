@@ -1,7 +1,7 @@
 import type { NotificationEmail } from "./parse.ts";
 
 // Reads the lead mailbox through the Gmail API with a read-only OAuth grant
-// (FLOW-427, scope gmail.readonly). It lists and reads messages; it never labels,
+// (scope gmail.readonly). It lists and reads messages; it never labels,
 // marks or changes anything. The refresh token comes from the ops repo secret
 // COLLECTOR_GMAIL_REFRESH_TOKEN (collector/src/email/authorize.ts prints it once).
 

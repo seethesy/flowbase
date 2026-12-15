@@ -11,7 +11,7 @@ import { editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { editEvent, saveEvent } from "../event-page";
 
-// FLOW-621: Kitchen › Overview lists the upcoming events; a row opens the
+// Kitchen › Overview lists the upcoming events; a row opens the
 // event's kitchen menu page, which prints without the app around it. Invented
 // names and data only.
 const today = utcToBusinessTime(new Date()).date;
@@ -46,11 +46,11 @@ async function seed() {
   });
 }
 
-test("the overview lists upcoming events and opens one's kitchen menu page (FLOW-621 AC1-AC3, AC6)", async ({ page, isMobile }) => {
+test("the overview lists upcoming events and opens one's kitchen menu page", async ({ page, isMobile }) => {
   test.skip(isMobile, "The same pages on phones; one viewport is enough.");
   const rib = await seed();
   await page.goto("/#/kitchen/overview");
-  // AC1: four columns, upcoming events only, today's first and marked.
+  // Four columns, upcoming events only, today's first and marked.
   await expect(page.getByRole("columnheader")).toHaveText(["Event", "Date", "Food ready by", "Sales manager"]);
   const rows = page.getByRole("row").filter({ has: page.getByRole("cell") });
   await expect(rows).toHaveCount(2);
@@ -73,7 +73,7 @@ test("the overview lists upcoming events and opens one's kitchen menu page (FLOW
   await page.getByRole("row", { name: /Fall gala/ }).getByRole("cell").first().click();
   await expect(page).toHaveURL(new RegExp(`#/kitchen/events/${fallGala().id}$`));
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  // AC2: the tiles, the event notes (FLOW-678), the Menu and the non-alcoholic drinks only.
+  // The tiles, the event notes, the Menu and the non-alcoholic drinks only.
   const glance = page.locator(".at-a-glance");
   await expect(glance.locator('[data-glance="ready"]')).toContainText("4:30 PM");
   await expect(glance.locator('[data-glance="servings"]')).toContainText("75");
@@ -91,18 +91,18 @@ test("the overview lists upcoming events and opens one's kitchen menu page (FLOW
   await expect(drinks).toContainText("Synthetic cola");
   await expect(drinks).toContainText("24");
   await expect(page.getByText("Synthetic vodka")).toHaveCount(0);
-  // AC6: the Recipe link opens the recipe.
+  // The Recipe link opens the recipe.
   await dish.getByRole("link", { name: "Recipe for Synthetic short rib" }).click();
   await expect(page).toHaveURL(new RegExp(`#/recipes/${rib.id}$`));
 
-  // AC3: an event without notes shows a grey "No notes", no red box (FLOW-723 AC1).
+  // An event without notes shows a grey "No notes", no red box.
   await page.goto(`/#/kitchen/events/${later.id}`);
   await expect(page.locator(".kitchen-allergies-text").first()).toHaveText("No notes");
   await expect(page.locator(".kitchen-allergies").first()).toHaveClass(/kitchen-allergies--empty/);
 });
 
-// FLOW-723 AC2: a column no dish fills is left out, on the page and the printout.
-test("the Menu leaves out columns no dish fills (FLOW-723)", async ({ page, isMobile }) => {
+// A column no dish fills is left out, on the page and the printout.
+test("the Menu leaves out columns no dish fills", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), date: today }] });
@@ -119,12 +119,12 @@ test("the Menu leaves out columns no dish fills (FLOW-723)", async ({ page, isMo
   await expect(page.getByRole("table", { name: "Menu" }).getByRole("columnheader")).toHaveText(["Dish"]);
 });
 
-test("notes edited on the event show read-only on the kitchen page (FLOW-678 AC4)", async ({ page, isMobile }) => {
+test("notes edited on the event show read-only on the kitchen page", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   const notes = page.locator("section.panel", { has: page.getByRole("heading", { name: "Notes", exact: true }) });
-  // FLOW-694: the page's one Edit.
+  // The page's one Edit.
   await editEvent(page);
   const editor = notes.getByRole("textbox", { name: "Event notes" });
   await editor.click();
@@ -141,7 +141,7 @@ test("notes edited on the event show read-only on the kitchen page (FLOW-678 AC4
   expect(richTextPlain(stored.notes)).toBe("Two vegan guests");
 });
 
-test("Print preview and print show only the page content, the event notes first (FLOW-621 AC5)", async ({ page, isMobile }) => {
+test("Print preview and print show only the page content, the event notes first", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
@@ -168,7 +168,7 @@ test("Print preview and print show only the page content, the event notes first 
   await expect(page.getByRole("button", { name: "Print", exact: true })).toBeHidden();
 });
 
-test("the kitchen menu page with the editor open at 1280×800 is uncrowded (FLOW-621)", async ({ page, isMobile }) => {
+test("the kitchen menu page with the editor open at 1280×800 is uncrowded", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();

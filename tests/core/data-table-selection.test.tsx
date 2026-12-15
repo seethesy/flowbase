@@ -6,7 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { TestAuth } from "../auth-provider";
 import { DataTable, type DeleteResult } from "../../src/components/shared";
 
-// FLOW-260: selection, bulk bar, Delete + Undo on the shared DataTable.
+// Selection, bulk bar, Delete + Undo on the shared DataTable.
 type Row = { id: string; name: string };
 const all: Row[] = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"].map((name, i) => ({ id: `r${i}`, name }));
 const columns: ColumnDef<Row, unknown>[] = [{ accessorKey: "name", header: "Name" }];
@@ -50,7 +50,7 @@ function Harness({
 const row = (name: string) => screen.getByRole("cell", { name }).closest("tr")!;
 const names = () => screen.getAllByRole("row").filter((tr) => tr.getAttribute("aria-selected") === "true").map((tr) => tr.textContent);
 
-it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the row instead (AC1)", async () => {
+it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the row instead", async () => {
   const user = userEvent.setup();
   const onRow = vi.fn();
   render(<Harness onRow={onRow} />);
@@ -79,7 +79,7 @@ it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the 
   expect(names()).toEqual([]);
 });
 
-it("deletes the selection, skips blocked rows with their reason, and Undo or Ctrl+Z restores (AC2, AC3)", async () => {
+it("deletes the selection, skips blocked rows with their reason, and Undo or Ctrl+Z restores", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   const onDelete = vi.fn(async (ids: string[]) => ({
@@ -120,7 +120,7 @@ it("deletes the selection, skips blocked rows with their reason, and Undo or Ctr
   vi.useRealTimers();
 });
 
-it("shows no Delete to someone who can't edit (AC4)", async () => {
+it("shows no Delete to someone who can't edit", async () => {
   const user = userEvent.setup();
   render(<Harness />);
   await user.pointer([{ keys: "[MouseLeft>]", target: row("Alpha") }, { target: row("Bravo") }, { keys: "[/MouseLeft]" }]);

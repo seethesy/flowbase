@@ -1,4 +1,4 @@
-// FLOW-283: inspect routed components, following local components and re-exports.
+// Inspect routed components, following local components and re-exports.
 // A PageGrid elsewhere in the same file does not cover a route.
 import { existsSync, statSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -93,7 +93,7 @@ export function layoutCoverage(root, overrides = {}, component = "PageGrid") {
             ts.forEachChild(n, collect);
           };
           collect(element);
-          // Redirects render no page of their own (LeadRedirect, FLOW-386, opens
+          // Redirects render no page of their own (LeadRedirect, opens
           // the Event page).
           if (!tags.some((tag) => tag === "LegacyRoute" || tag === "Navigate" || tag.endsWith("Redirect"))) {
             routes.push(route);

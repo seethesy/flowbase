@@ -4,7 +4,7 @@ import * as s from "../../../worker/db/schema";
 import { defaultSections, fallGala, juniper } from "../fixtures";
 import { browserDb, resetBrowserDatabase, seedRecords } from "../database";
 
-// Offline BEO access (FLOW-150, ADR-18), in WebKit: Safari is the browser the crew
+// Offline BEO access (ADR-18), in WebKit: Safari is the browser the crew
 // uses. The service worker keeps the app available, and the BEO is read from the
 // copy saved in IndexedDB. This spec turns the service worker on (see the
 // webkit-offline project) and goes offline mid-test, so the shared "every API
@@ -67,7 +67,7 @@ test("an assigned BEO opens with the network off, shows when it was synced, and 
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await expect.poll(() => savedBeoCount(page), { timeout: 20_000 }).toBe(1);
 
-  // AC1: with the network off, the BEO still opens.
+  // With the network off, the BEO still opens.
   await context.setOffline(true);
   await page.goto("/");
   await expect(page).toHaveURL(/#\/offline$/);
@@ -77,10 +77,10 @@ test("an assigned BEO opens with the network off, shows when it was synced, and 
   await expect(page.getByText("Banquet event order").first()).toBeVisible();
   // It is read-only offline.
   await expect(page.getByRole("button", { name: "Edit summary times, setup details and notes" })).toHaveCount(0);
-  // AC2: the last-synced time.
+  // The last-synced time.
   await expect(page.getByTestId("offline-status")).toContainText("Available offline · last synced");
 
-  // AC3: signing out removes the saved BEOs.
+  // Signing out removes the saved BEOs.
   await context.setOffline(false);
   await page.goto("/#/");
   await page.getByRole("button", { name: "Open profile menu" }).click();

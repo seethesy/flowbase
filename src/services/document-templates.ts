@@ -8,7 +8,7 @@ import {
 } from "../../shared/document-template";
 import { at, request, requestOrNone } from "./core";
 
-// Settings › Templates (FLOW-515): the Admin's structured proposal and BEO
+// Settings › Templates: the Admin's structured proposal and BEO
 // templates, and everyone's personal proposal templates.
 export const documentTemplatesApi = {
   list: () => request(templateSummarySchema.array(), "/api/document-templates"),

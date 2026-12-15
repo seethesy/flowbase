@@ -24,7 +24,7 @@ export async function getReadiness(db: DbLike, actor: Actor, eventId: string, no
   return checks;
 }
 
-// Readiness for many events with one set of queries (FLOW-307). Events the actor
+// Readiness for many events with one set of queries. Events the actor
 // can't see, or that are archived or missing, are left out.
 export async function getReadinessForEvents(db: DbLike, actor: Actor, eventIds: string[], now = new Date()): Promise<Map<string, ReadinessCheck[]>> {
   const result = new Map<string, ReadinessCheck[]>();

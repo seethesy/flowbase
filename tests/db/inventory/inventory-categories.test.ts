@@ -9,7 +9,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 
-it("migrates existing rental, ingredient and Bar items to seeded categories without changing legacy Bar values, then starts the FLOW-289 lists empty", async () => {
+it("migrates existing rental, ingredient and Bar items to seeded categories without changing legacy Bar values, then starts the lists empty", async () => {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL must point to disposable CI Postgres.");
   const admin = postgres(url, { max: 1 });
@@ -34,7 +34,7 @@ it("migrates existing rental, ingredient and Bar items to seeded categories with
       ('rental', 'furniture', 'Sample chair', 'Guest tables'),
       ('consumable', 'ingredient', 'Sample herb', 'Herbs'),
       ('consumable', 'bar', 'Sample spirit', 'Liquor')`;
-    // Up to FLOW-289, which starts the three lists empty.
+    // Up to the migration that starts the three lists empty.
     const clear = journal.entries.findIndex((entry: { tag: string }) => entry.tag.endsWith("_flow_289_clear_inventory"));
     const legacy = journal.entries.slice(0, clear);
     await writeFile(join(folder, "meta/_journal.json"), JSON.stringify({ ...journal, entries: legacy }));
@@ -49,7 +49,7 @@ it("migrates existing rental, ingredient and Bar items to seeded categories with
       { name: "Sample spirit", legacy: "Liquor", kind: "bar", category: "Bar", type_id: null },
     ]);
     await migrate(db, { migrationsFolder: "drizzle" });
-    // FLOW-289 AC5: the lists start empty, with the default locations.
+    // The lists start empty, with the default locations.
     for (const table of ["master_inventory_items", "bar_inventory_items", "kitchen_ingredients", "inventory_stock", "stock_movements"])
       expect((await client.unsafe(`select count(*)::int as count from ${table}`))[0].count, table).toBe(0);
     expect(await client`select to_regclass('public.inventory_items') as legacy`).toEqual([{ legacy: null }]);
@@ -90,7 +90,7 @@ it("migrates existing rental, ingredient and Bar items to seeded categories with
       headers: { "Content-Type": "application/json" },
     }, { ASSETS: { fetch } });
     expect(linked.status).toBe(200);
-    // FLOW-728: outside Bar the old free-text category follows the Category,
+    // Outside Bar the old free-text category follows the Category,
     // on create without one and when the Category changes; a given one stays.
     const textOf = async (id: string) => (await client!`select category from master_inventory_items where id = ${id}`)[0].category;
     expect(await textOf(createdItem.id)).toBe("Furniture");
@@ -105,7 +105,7 @@ it("migrates existing rental, ingredient and Bar items to seeded categories with
     };
     expect(await textOf(await classified("Synthetic cart"))).toBe("Equipment");
     expect(await textOf(await classified("Synthetic imported cart", "Guest tables"))).toBe("Guest tables");
-    // FLOW-747: a drag puts the kind's categories in the order given; an order
+    // A drag puts the kind's categories in the order given; an order
     // that doesn't name each active one once is refused.
     const rentalOrder = async () => (await client!`select id from inventory_categories
       where kind = 'rental' and archived_at is null order by sort_order, name`).map((row) => row.id as string);

@@ -4,7 +4,7 @@ import { layoutTables } from "../../shared/layout";
 import { columnPickerRows } from "../../src/app/live-edit/column-labels";
 import { placePopover } from "../../src/app/live-edit/floating-popover";
 
-describe("Columns menu names (FLOW-423)", () => {
+describe("Columns menu names", () => {
   it("no source's registry has two fields with one label", () => {
     for (const source of Object.values(fieldRegistry)) {
       const labels = source.fields.map((field) => field.label.toLowerCase());
@@ -12,7 +12,7 @@ describe("Columns menu names (FLOW-423)", () => {
     }
   });
 
-  it("offers a field once when a code column shows it, and hints entries that read alike (FLOW-767)", () => {
+  it("offers a field once when a code column shows it, and hints entries that read alike", () => {
     const rows = columnPickerRows({
       fields: fieldRegistry.inventory.fields,
       columns: [{ key: "name" }, { key: "onHand" }],
@@ -32,7 +32,7 @@ describe("Columns menu names (FLOW-423)", () => {
     expect(labels).not.toContain("Legacy category");
   });
 
-  it("hides only fields of the table's own source (FLOW-728)", () => {
+  it("hides only fields of the table's own source", () => {
     for (const [key, table] of Object.entries(layoutTables))
       for (const field of table.hiddenFields ?? [])
         expect(Boolean(table.source && fieldRegistry[table.source].fields.some((each) => each.key === field)), `${key}: ${field}`).toBe(true);
@@ -46,7 +46,7 @@ describe("Columns menu names (FLOW-423)", () => {
   });
 });
 
-describe("floating popover placement (FLOW-423)", () => {
+describe("floating popover placement", () => {
   const viewport = { width: 1000, height: 600 };
   it("opens under its button when there is room", () => {
     const at = placePopover({ top: 100, bottom: 130, left: 50, right: 150 }, { width: 260, height: 300 }, viewport, "below");

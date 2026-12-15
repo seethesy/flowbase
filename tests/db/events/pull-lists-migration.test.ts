@@ -6,9 +6,9 @@ import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 
-// FLOW-489: pull list groups become lists (Kitchen equipment and custom groups
+// Pull list groups become lists (Kitchen equipment and custom groups
 // to Rental, Decor and Supplies to Misc) and the single puller becomes a Rental
-// puller. FLOW-487: Bar plan item lines become items just for the event on its
+// puller. Bar plan item lines become items just for the event on its
 // Drinks card; tier lines are dropped. Synthetic rows only.
 it("moves pull list groups to lists, the puller to Rental, and bar plan items to the Drinks card", async () => {
   const url = process.env.DATABASE_URL;

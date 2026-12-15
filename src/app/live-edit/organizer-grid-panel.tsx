@@ -13,9 +13,9 @@ import { EditingExample, useCardRows } from "../../components/custom-card";
 
 const CardGridEditor = lazy(() => import("./card-grid-editor"));
 
-// FLOW-533, FLOW-589: an organizer (a Card, Note or Fields organizer, or a
+// An organizer (a Card, Note or Fields organizer, or a
 // built-in card showing boxes) edits its own grid in its inspector's Grid tab
-// ("Inside this card", FLOW-763): Rows and Columns (steppers), then the same
+// ("Inside this card"): Rows and Columns (steppers), then the same
 // actions and layout map as the page's Grid tab (GridTab), with the gap
 // between boxes. Adding a row or column never removes a box; taking one away that
 // holds a box is refused and names it. While the organizer or one of its
@@ -80,7 +80,7 @@ export function OrganizerGridTab({ gridKey, container, source, onChange }: { gri
 export const organizerGridLabel = (name: string) => `Inside ${name}`;
 export function OrganizerCanvas({ name, title, container, source, onChange, card, cardId, pageKey, record }: {
   name: string; title: string; container: BoxGrid; source: SourceKey; onChange: (next: BoxGrid) => void;
-  // FLOW-769: the organizer's card, so its boxes show real values (the record
+  // The organizer's card, so its boxes show real values (the record
   // it shows, or an example one) instead of "—".
   card: CardConfig; cardId: string; pageKey: string; record: { source: SourceKey; id: string } | null;
 }) {

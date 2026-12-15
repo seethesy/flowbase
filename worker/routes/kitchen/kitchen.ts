@@ -4,8 +4,8 @@ import { requirePermission } from "../../auth";
 import { idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { getKitchenEventMenu, getKitchenEventMenus, getKitchenOverview, updateKitchenLine } from "../../records/kitchen/kitchen-overview";
 
-// Kitchen › Overview (FLOW-293, FLOW-404, FLOW-621), mounted at /api/kitchen:
-// the upcoming events, Kitchen › Menus' event menus (FLOW-729) and each
+// Kitchen › Overview, mounted at /api/kitchen:
+// the upcoming events, Kitchen › Menus' event menus and each
 // event's kitchen menu page. Reading follows event
 // visibility; changing a line's Who, Progress or Notes also needs kitchen menu
 // edit rights (checked in records).
@@ -15,7 +15,7 @@ export function kitchenRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/overview", requirePermission("events.read"), async (c) =>
     c.json(await record(c, (db, actor) => getKitchenOverview(db, actor))),
   );
-  // FLOW-729: Kitchen › Menus' Event menus.
+  // Kitchen › Menus' Event menus.
   routes.get("/menus", requirePermission("events.read"), async (c) =>
     c.json(await record(c, (db, actor) => getKitchenEventMenus(db, actor))),
   );

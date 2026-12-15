@@ -3,8 +3,8 @@ import { useLiveEdit } from "../copy";
 import { usePermissions } from "../permissions";
 
 // The role a page is shown as: the viewer's own, or the role an Admin
-// previews (FLOW-455). Headings and row items limited to some roles
-// (FLOW-460) hide from the others.
+// previews. Headings and row items limited to some roles
+// hide from the others.
 export function useViewerRole(): string | undefined {
   const { actor } = usePermissions();
   const preview = useLiveEdit().previewRole;

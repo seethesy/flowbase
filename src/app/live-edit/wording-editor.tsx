@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { placeholderLabel, splitPlaceholders } from "../../../shared/copy";
 
-// The wording editor's text box (FLOW-457): plain text in which each live value
+// The wording editor's text box: plain text in which each live value
 // ({count}, {clientName}) shows as a chip with a readable label and an ✕ that
 // removes it. "Insert value ▾" puts one of the values this text allows back at
 // the cursor, once or several times. A {name} typed by hand stays text, so a

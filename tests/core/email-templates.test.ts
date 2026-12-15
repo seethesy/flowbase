@@ -14,7 +14,7 @@ import {
   seededEmailTemplates,
 } from "../../shared/email-templates";
 
-// FLOW-807: email templates' field filling, highlighting and the Gmail link.
+// Email templates' field filling, highlighting and the Gmail link.
 
 const values = {
   client_first_name: "Olivia",
@@ -33,7 +33,7 @@ const values = {
 const seeded = (name: string) => seededEmailTemplates.find((one) => one.name === name)!;
 
 describe("filling", () => {
-  it("AC1: Proposal sent fills the client's first name, event date and salesperson name", () => {
+  it("Proposal sent fills the client's first name, event date and salesperson name", () => {
     const template = seeded("Proposal sent");
     const body = fillText(bodyText(template.body), values);
     expect(body).toContain("Hi Olivia,");
@@ -55,7 +55,7 @@ describe("filling", () => {
     expect(fillText("{{salesperson_name}} / {{your_name}}", values)).toBe("Jamie Cole / Mona Manager");
   });
 
-  it("AC2: both audiences offer Your name, email, phone and title", () => {
+  it("both audiences offer Your name, email, phone and title", () => {
     for (const audience of ["clients", "influencers"] as const) {
       const offered = emailFieldsFor(audience);
       expect(offered).toEqual(expect.arrayContaining(["your_name", "your_email", "your_phone", "your_title"]));
@@ -65,7 +65,7 @@ describe("filling", () => {
     expect(emailFieldsFor("influencers")).not.toContain("sender_name");
   });
 
-  it("AC4: a template saved with {{sender_name}} still fills it, as Your name", () => {
+  it("a template saved with {{sender_name}} still fills it, as Your name", () => {
     expect(fillText("Warmly, {{sender_name}}", { your_name: "Maria Market" })).toBe("Warmly, Maria Market");
     expect(fillText("Warmly, {{sender_name}}", { sender_name: "Maria Market" })).toBe("Warmly, Maria Market");
     const empty = fillText("Warmly, {{sender_name}}", {});
@@ -79,7 +79,7 @@ describe("filling", () => {
     expect(previewParts(filled)).toEqual([{ text: "Call ", missing: false }, { text: "[Your phone]", missing: true }]);
   });
 
-  it("AC4: a field with no value shows as its label and is highlighted", () => {
+  it("a field with no value shows as its label and is highlighted", () => {
     const filled = fillText("Call me at {{salesperson_phone}} about {{ venue }}.", values);
     expect(filled).toBe("Call me at [Salesperson phone] about [Venue].");
     expect(missingFields(filled)).toEqual(["Salesperson phone", "Venue"]);
@@ -144,7 +144,7 @@ describe("body text", () => {
 });
 
 describe("Gmail", () => {
-  it("AC2: builds a compose link with To, Subject and Body filled", () => {
+  it("builds a compose link with To, Subject and Body filled", () => {
     const url = gmailComposeUrl({ to: " olivia@example.com ", subject: "Your proposal & menu", body: "Hi Olivia,\n\nSee you soon." })!;
     const parsed = new URL(url);
     expect(parsed.origin + parsed.pathname).toBe("https://mail.google.com/mail/");

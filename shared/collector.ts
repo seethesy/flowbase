@@ -1,14 +1,14 @@
 import { z } from "zod";
 import { leadIntakeSchema } from "./leads.ts";
 
-// What the lead collector (FLOW-102, `collector/`) posts to the ingestion endpoint
-// (FLOW-28). Shared by the collector and the Worker so both validate the same shape.
+// What the lead collector (`collector/`) posts to the ingestion endpoint.
+// Shared by the collector and the Worker so both validate the same shape.
 // The collector runs this file directly under Node, so its imports name the .ts file.
 
 // One lead, as POST /api/ingest/leads. sourceRecordId names this version of the
 // lead (site, lead id and a hash of its details), so an updated lead is a new
 // receipt while a re-posted unchanged one is ignored; createLead then updates the
-// stored lead by source and source lead id (FLOW-110).
+// stored lead by source and source lead id.
 export const collectedLeadSchema = leadIntakeSchema
   .omit({ channel: true, rawPayload: true })
   .extend({
@@ -28,8 +28,8 @@ export const collectorRunStatusSchema = z.enum([
 ]);
 export type CollectorRunStatus = z.infer<typeof collectorRunStatusSchema>;
 
-// One site's result for one run, as POST /api/ingest/collector-runs. FLOW-107 reads
-// these for collector health and alerts.
+// One site's result for one run, as POST /api/ingest/collector-runs. Collector
+// health and alerts read these.
 export const collectorRunSchema = z.object({
   // `<runId>:<site>`: one record per site per run.
   sourceRecordId: z.string().min(1).max(200),
@@ -44,7 +44,7 @@ export const collectorRunSchema = z.object({
 });
 export type CollectorRun = z.input<typeof collectorRunSchema>;
 
-// The email run's counts (FLOW-627 shows them on Settings › Connections).
+// The email run's counts (Settings › Connections shows them).
 export type EmailRunCounts = { read: number; imported: number; unrecognized: number };
 // The lead collector's Gmail run (collector/src/email/run.ts) reports its
 // counts in its message: "12 emails read, 3 leads, 2 not recognized (bark: 2)."

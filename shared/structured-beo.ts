@@ -16,12 +16,12 @@ import { id } from "./schema-primitives";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 import { timelineWhoLabel, type TimelineWho } from "./event-timeline";
 
-// FLOW-521: a BEO on the structured model. It is built from the event and the
+// A BEO on the structured model. It is built from the event and the
 // proposal's current structured version with the default BEO template: Menu
 // from the Catering quote's menu items and custom items, Drinks from the
 // event's drinks, Staff from Staffing, Setup from the event's linked inventory
-// items, Photos and the timeline from the proposal. A BEO carries no price
-// (FLOW-143 AC2), so every price is dropped here. Each of those four parts
+// items, Photos and the timeline from the proposal. A BEO carries no price,
+// so every price is dropped here. Each of those four parts
 // stays "from the proposal" until it is overridden; a re-sync from a newer
 // version replaces only the parts not overridden and keeps the timeline,
 // kitchen notes, custom sections and photos.
@@ -56,7 +56,7 @@ function proposalParts(input: Pick<BeoBuildInput, "version" | "drinks" | "rental
   };
 }
 
-// AC1: a new structured BEO.
+// A new structured BEO.
 export function buildBeoDocument(input: BeoBuildInput): StructuredDocument {
   const doc = input.version.document;
   return structuredDocumentSchema.parse({
@@ -84,7 +84,7 @@ const partKeys: Record<BeoProposalPart, keyof Pick<StructuredDocument, "catering
   setup: "rentals",
 };
 
-// AC2, AC3: the BEO brought up to the proposal's newer version. Parts not
+// The BEO brought up to the proposal's newer version. Parts not
 // overridden take the new values; overridden parts, the timeline, kitchen
 // notes, custom sections, photos and components stay as they are.
 export function resyncBeoDocument(current: StructuredDocument, input: Omit<BeoBuildInput, "template" | "components">): StructuredDocument {
@@ -132,8 +132,8 @@ export function proposalChanges(built: StructuredDocument, latest: StructuredDoc
 export type BeoSectionChange = { key: string; label: string; section: BeoSection; from: string; to: string };
 const clip = (value: string) => (value.length > 1000 ? `${value.slice(0, 999)}…` : value);
 
-// AC4: the parts of a saved BEO that differ from what it was before, as the
-// change log's rows (FLOW-144's beo_changes): one row per part.
+// The parts of a saved BEO that differ from what it was before, as the
+// change log's rows (beo_changes): one row per part.
 export function beoSectionChanges(before: StructuredDocument, after: StructuredDocument): BeoSectionChange[] {
   const parts = (doc: StructuredDocument) => doc.beo ?? beoPartsSchema.parse({});
   const kitchen = (doc: StructuredDocument) => Object.entries(parts(doc).kitchenNotes).filter(([, note]) => note.trim()).map(([group, note]) => `${group}: ${note.trim()}`).join("; ");
@@ -168,14 +168,14 @@ export const structuredBeoSchema = z.object({
   status: z.enum(["working_on", "pending_approval", "approved"]),
   approvedAt: z.string().nullable(),
   // A newer structured version of the proposal than the one it was built from.
-  // FLOW-615: who saved that version and when, for the notice.
+  // Who saved that version and when, for the notice.
   proposalChanged: z.object({
     versionNumber: z.number().int(),
     changes: z.array(z.object({ key: z.string(), label: z.string(), from: z.string(), to: z.string() })),
     savedBy: z.string(),
     savedAt: z.string(),
   }).nullable(),
-  // Changes since the last approval, marked (FLOW-144).
+  // Changes since the last approval, marked.
   changedSinceApproval: z.array(z.object({ key: z.string(), label: z.string(), section: z.enum(beoSections), from: z.string(), to: z.string(), changedAt: z.string(), changedBy: z.string() })),
   // The last saved PDF (Documents), a short-lived link.
   savedPdf: z.object({ attachmentId: id, fileName: z.string(), url: z.string().nullable(), versionNumber: z.number().int() }).nullable(),
@@ -189,7 +189,7 @@ export const structuredBeoSaveStartSchema = z.object({ fileName: z.string().trim
 export const structuredBeoSaveTicketSchema = z.object({ attachmentId: id, url: z.string(), headers: z.record(z.string(), z.string()) });
 export const structuredBeoSaveCompleteSchema = z.object({ attachmentId: id, document: structuredDocumentSchema }).strict();
 
-// FLOW-615: the BEO's timeline is the event's timeline (FLOW-126), edited in
+// The BEO's timeline is the event's timeline, edited in
 // the BEO editor's Timeline section. Its rows, in date and start order: the
 // time (with the date for a day other than the event's), what happens, and who
 // with the notes.

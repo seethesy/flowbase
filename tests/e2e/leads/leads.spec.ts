@@ -14,8 +14,8 @@ const noah = () => lead({ name: "Noah Kim", source: "Thumbtack", channel: "colle
 const priya = () => lead({ name: "Priya Shah", source: "Referral", channel: "manual", status: "pitching", assignedSalespersonId: "a0000000-0000-4000-8000-000000000003" });
 const leadRow = (page: import("@playwright/test").Page, name: string) =>
   page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
-// FLOW-260/264: Ctrl/Cmd+click on a row (outside Status and links) selects it.
-// The cells: the warning triangle (FLOW-777), Status, then Created.
+// Ctrl/Cmd+click on a row (outside Status and links) selects it.
+// The cells: the warning triangle, Status, then Created.
 const ctrlSelect = (page: import("@playwright/test").Page, name: string) =>
   leadRow(page, name).getByRole("cell").nth(2).click({ modifiers: ["ControlOrMeta"] });
 
@@ -111,9 +111,9 @@ test("column drag keeps width after reload in Leads and Inventory", async ({ pag
   }
 });
 
-// FLOW-332 AC3: the owner filter is a filter dropdown like Statuses and Sources,
+// The owner filter is a filter dropdown like Statuses and Sources,
 // with no "Owners" label in front of it, and still filters.
-test("the owner filter has the same shape as Statuses and Sources and no label text (FLOW-332)", async ({ page }) => {
+test("the owner filter has the same shape as Statuses and Sources and no label text", async ({ page }) => {
   await seedLeads([maya(), priya()]);
   await page.goto("/#/leads");
   await expect(leadRow(page, "Maya Ortiz")).toBeVisible();
@@ -138,24 +138,24 @@ test("the owner filter has the same shape as Statuses and Sources and no label t
   await expect(leadRow(page, "Maya Ortiz")).toBeVisible();
 });
 
-// FLOW-334/386: a lead opens the Event page, whose lead cards hold what the
-// lead page showed. FLOW-436: the header Edit lead (FLOW-718; no event Edit on ops) turns their
+// A lead opens the Event page, whose lead cards hold what the
+// lead page showed. The header Edit lead (no event Edit on ops) turns their
 // stored fields into inputs in place, saved with the page's Save; calculated
 // values stay text.
 const card = (page: import("@playwright/test").Page, name: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
 
-test("edits a field in each lead card on the Event page and keeps it after a reload (FLOW-334/386)", async ({ page }) => {
+test("edits a field in each lead card on the Event page and keeps it after a reload", async ({ page }) => {
   const seeded = lead({ name: "Maya Ortiz", source: "Bark", budget: "$12,000", message: "Plated dinner." });
   await seedLeads([seeded]);
   await page.goto(`/#/events/${seeded.id}/operations`);
   await page.getByRole("button", { name: "Edit lead", exact: true }).click();
-  // AC2: First response is calculated: text, no input.
+  // First response is calculated: text, no input.
   await expect(card(page, "Lead source").locator("[data-readonly]", { hasText: "First response" })).toBeVisible();
   await expect(card(page, "Lead source").locator("[data-readonly]", { hasText: "First response" }).locator("input")).toHaveCount(0);
 
   await card(page, "Lead contact").getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
-  // FLOW-435: any text.
+  // Any text.
   await card(page, "Lead contact").getByRole("textbox", { name: "Budget" }).fill("$15–20k");
   await card(page, "Lead contact").getByRole("textbox", { name: "Message" }).fill("Buffet for 60.");
   await choose(card(page, "Lead source").getByRole("combobox", { name: "Source" }), { label: "Referral" });
@@ -177,8 +177,8 @@ test("edits a field in each lead card on the Event page and keeps it after a rel
   await expect(card(page, "Lead notes")).toContainText("Call back Friday.");
 });
 
-// FLOW-624: a lead from a site's email carries its link on the site.
-test("the Lead source card opens the lead on its site in a new tab, and shows nothing without a link (FLOW-624 AC3)", async ({ page, isMobile }) => {
+// A lead from a site's email carries its link on the site.
+test("the Lead source card opens the lead on its site in a new tab, and shows nothing without a link", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   const linked = lead({ name: "Sam Example", source: "Bark", sourceLeadId: "7f3a9c21", sourceLeadUrl: "https://www.bark.com/sellers/leads/7f3a9c21/" });
   const unlinked = lead({ name: "Casey Example", source: "Eventective", sourceLeadUrl: "" });
@@ -200,7 +200,7 @@ test("the Lead source card opens the lead on its site in a new tab, and shows no
   await expect(card(page, "Lead source").getByText(/Open on/)).toHaveCount(0);
 });
 
-test("Cancel on the lead cards discards the changes (FLOW-334 AC3)", async ({ page }) => {
+test("Cancel on the lead cards discards the changes", async ({ page }) => {
   const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
   await seedLeads([seeded]);
   await page.goto(`/#/events/${seeded.id}/operations`);
@@ -223,9 +223,9 @@ test("bulk assigns selected unassigned leads", async ({ page }) => {
   await ctrlSelect(page, "Noah Kim");
   await expect(page).toHaveURL(/#\/leads\?owners=unassigned$/);
   await expect(page.getByText("2 selected")).toBeVisible();
-  // Owners are active sales users (FLOW-250).
+  // Owners are active sales users.
   const owner = seedUsers.find((user) => user.role === "salesperson")!;
-  // FLOW-794: the Salespeople picker.
+  // The Salespeople picker.
   await pickSalespeople(page.locator("form", { has: page.getByRole("button", { name: "Assign selected" }) }), [owner.name]);
   await page.getByRole("button", { name: "Assign selected" }).click();
   await expect(leadRow(page, "Maya Ortiz")).toHaveCount(0);
@@ -247,14 +247,14 @@ test("edits lead details and keeps a lost reason on the Event page", async ({ pa
   await expect(page.getByRole("combobox", { name: "Event status" })).toContainText("Pitching");
   await page.getByRole("combobox", { name: "Event status" }).click();
   await page.getByRole("option", { name: "Lost" }).click();
-  // FLOW-667: a confirm dialog with an optional reason, not the browser's prompt.
+  // A confirm dialog with an optional reason, not the browser's prompt.
   const lost = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
   await lost.getByRole("textbox", { name: "Reason (optional)" }).fill("Booked another caterer");
   await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect(card(page, "Lead source")).toContainText("Booked another caterer");
 });
 
-test("an old lead link opens the Event page, with no Convert step (FLOW-386)", async ({ page }) => {
+test("an old lead link opens the Event page, with no Convert step", async ({ page }) => {
   const target = lead({ name: "Maya Ortiz", status: "p_creation", eventType: "Wedding" });
   await seedLeads([target]);
   await page.goto(`/#/leads/${target.id}`);
@@ -278,12 +278,12 @@ test("possible duplicates can be merged from the Event page", async ({ page }) =
   await expect(links.getByText("tt-88")).toBeVisible();
 });
 
-test("logging a call with a follow-up shows it in the lead's log and creates a task (FLOW-120)", async ({
+test("logging a call with a follow-up shows it in the lead's log and creates a task", async ({
   page,
 }) => {
   await seedLeads([maya()]);
   await page.goto("/#/leads");
-  // The client name links to the record's Event page (FLOW-264/386).
+  // The client name links to the record's Event page.
   await page.getByRole("link", { name: "Maya Ortiz", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Maya Ortiz", level: 1 }),
@@ -291,7 +291,7 @@ test("logging a call with a follow-up shows it in the lead's log and creates a t
   await page.getByRole("link", { name: "Operations", exact: true }).first().click();
   await expect(page.getByText("Nothing logged yet.")).toBeVisible();
 
-  // FLOW-749: the form opens from "Log a conversation".
+  // The form opens from "Log a conversation".
   await page.getByRole("button", { name: "Log a conversation" }).click();
   await page.getByRole("button", { name: "Log conversation" }).click();
   await expect(page.getByRole("alert")).toContainText("Enter a summary.");
@@ -310,20 +310,20 @@ test("logging a call with a follow-up shows it in the lead's log and creates a t
   ).toBeVisible();
 });
 
-test("FLOW-264: a row click opens the lead, only Status edits in the table, and selecting doesn't navigate", async ({ page }) => {
+test("a row click opens the lead, only Status edits in the table, and selecting doesn't navigate", async ({ page }) => {
   await seedLeads([maya(), noah(), priya()]);
   await page.goto("/#/leads");
   const table = page.locator("table.lead-pipeline-table");
-  // AC1: no Open column.
+  // No Open column.
   await expect(table.getByRole("columnheader", { name: "Open" })).toHaveCount(0);
   await expect(table.getByRole("columnheader", { name: "BEO" })).toBeVisible();
-  // AC2: Status is the only control in a row besides links.
+  // Status is the only control in a row besides links.
   await expect(leadRow(page, "Maya Ortiz").getByRole("textbox")).toHaveCount(0);
   await expect(leadRow(page, "Maya Ortiz").getByRole("combobox")).toHaveCount(1);
   // The BEO cell shows — when there's none.
   await expect(leadRow(page, "Maya Ortiz").getByRole("cell").last()).toHaveText("—");
 
-  // AC3: drag and Shift select instead of opening.
+  // Drag and Shift select instead of opening.
   const cell = (name: string) => leadRow(page, name).getByRole("cell").nth(2);
   await cell("Maya Ortiz").hover();
   await page.mouse.down();
@@ -340,13 +340,13 @@ test("FLOW-264: a row click opens the lead, only Status edits in the table, and 
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/#\/leads$/);
 
-  // AC1: a plain click anywhere else on the row opens the record's Event page.
+  // A plain click anywhere else on the row opens the record's Event page.
   await cell("Maya Ortiz").click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "Maya Ortiz", level: 1 })).toBeVisible();
 });
 
-// FLOW-706/777: the Client column shows the event's client as a bubble, else
+// The Client column shows the event's client as a bubble, else
 // the contact, else nothing; Event shows "Inquiry" or the event type instead of
 // repeating the person's name. Warnings are a yellow row and a triangle at the
 // far left, never words. Checked at 1280 with the editor open.

@@ -1,7 +1,7 @@
 import { waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 
-// FLOW-259: the screens' dropdowns are the shared Dropdown, not native selects, so
+// The screens' dropdowns are the shared Dropdown, not native selects, so
 // user.selectOptions doesn't apply. These open one and pick by value or label.
 function listOf(trigger: HTMLElement): HTMLElement {
   const id = trigger.getAttribute("aria-controls");

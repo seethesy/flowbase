@@ -1,4 +1,4 @@
-/* Basic calendar (FLOW-63). FullCalendar brings its own layout styles. */
+/* Basic calendar. FullCalendar brings its own layout styles. */
 .calendar-panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -11,18 +11,18 @@
 .calendar-panel .fc-event {
   cursor: pointer;
 }
-/* Event chips (FLOW-265): time and name in the status color (FLOW-251). */
+/* Event chips: time and name in the status color. */
 .calendar-panel .calendar-event {
   background: var(--status-bg, var(--surface-muted));
   border-color: transparent;
   color: var(--status-fg, var(--text));
 }
-/* Calendar statuses (FLOW-354): Pending in Negotiation's color, Confirmed in
+/* Calendar statuses: Pending in Negotiation's color, Confirmed in
    Closed's, Done a darker Finished (white text, 7:1). */
 .calendar-panel .calendar-group-pending { --status-bg: var(--status-negotiation-bg); --status-fg: var(--status-negotiation-fg); --status-dot: var(--calendar-pending-dot); }
 .calendar-panel .calendar-group-confirmed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .calendar-panel .calendar-group-done { --status-bg: var(--calendar-done-bg); --status-fg: var(--calendar-done-fg); }
-/* Pending events (FLOW-294): no fill, a dot in the status color before the
+/* Pending events: no fill, a dot in the status color before the
    time and name, as Google Calendar shows them. Confirmed ones keep the fill. */
 .calendar-panel .calendar-event.calendar-pending {
   background: transparent;
@@ -103,7 +103,7 @@
   color: var(--text);
   font-weight: 600;
 }
-/* FLOW-821: on a phone Month, Week, Day and Schedule fill one row of their
+/* On a phone Month, Week, Day and Schedule fill one row of their
    own under the date title. */
 @media (max-width: 640px) {
   .calendar-view-switch {
@@ -117,7 +117,7 @@
     white-space: nowrap;
   }
 }
-/* The legend's and filter's calendar status pills (FLOW-354). */
+/* The legend's and filter's calendar status pills. */
 .status-pill--calendar-pending { --status-bg: var(--status-negotiation-bg); --status-fg: var(--status-negotiation-fg); }
 .status-pill--calendar-confirmed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .status-pill--calendar-preparation { --status-bg: var(--soft); --status-fg: var(--status-preparation-fg); }
@@ -131,8 +131,8 @@
   font-size: 12px;
   color: var(--muted);
 }
-/* The events table under the calendar (FLOW-294); it grows to fit its rows
-   (FLOW-368). */
+/* The events table under the calendar; it grows to fit its rows
+ . */
 .calendar-events-table .table-scroll {
   overflow-x: auto;
 }
@@ -154,7 +154,7 @@
     gap: 8px;
   }
 }
-/* My Google Calendar (FLOW-268): the viewer's own Google events, outlined in
+/* My Google Calendar: the viewer's own Google events, outlined in
    blue so they never read as Flowbase events. */
 .calendar-panel .calendar-google {
   background: var(--surface);
@@ -174,7 +174,7 @@
   margin: 0 0 var(--space-2);
   color: var(--warning);
 }
-/* Layer colors (FLOW-408): each layer's entries and its swatch in the Layers
+/* Layer colors: each layer's entries and its swatch in the Layers
    filter share a color. Tasks keep their amber. */
 .calendar-panel .calendar-production { background: var(--calendar-production-bg); border-color: var(--calendar-production-border); color: var(--calendar-production-fg); }
 .calendar-panel .calendar-shift { background: var(--calendar-shift-bg); border-color: var(--calendar-shift-border); color: var(--calendar-shift-fg); }
@@ -200,7 +200,7 @@
 .calendar-swatch-shifts { background: var(--calendar-shift-bg); border-color: var(--calendar-shift-border); }
 .calendar-swatch-kitchen { background: var(--calendar-kitchen-bg); border-color: var(--calendar-kitchen-border); }
 .calendar-swatch-tasks { background: var(--calendar-task-bg); border-color: var(--calendar-task-border); }
-/* Default views (FLOW-66): save my view, clear it, and the Admin's role default. */
+/* Default views: save my view, clear it, and the Admin's role default. */
 .calendar-views {
   display: flex;
   flex-wrap: wrap;
@@ -208,7 +208,7 @@
   gap: 8px;
   margin-top: 8px;
 }
-/* The month grid (FLOW-613): full width, 4:3 day cells; entries beyond what
+/* The month grid: full width, 4:3 day cells; entries beyond what
    fits show as "+N more". Week view keeps its taller cells; Day is unchanged. */
 .calendar-panel.calendar-month .fc-daygrid-body,
 .calendar-panel.calendar-month .fc-scrollgrid-sync-table,
@@ -245,7 +245,7 @@
   padding: 2px;
   font-size: 11px;
 }
-/* A phone whose day columns are at least 48px wide (FLOW-821): up to two
+/* A phone whose day columns are at least 48px wide: up to two
    one-line names in small text, cut with "…", the status color as a left
    edge, then "+N", in cells tall enough for them. Narrower phones keep the
    dots above. */
@@ -297,7 +297,7 @@
   font-size: 10px;
   line-height: 13px;
 }
-/* Schedule (FLOW-821): the month's entries under a heading per day, each row
+/* Schedule: the month's entries under a heading per day, each row
    as in the day panel. */
 .calendar-schedule-day + .calendar-schedule-day {
   margin-top: 12px;
@@ -311,7 +311,7 @@
 .calendar-schedule .muted {
   margin: 0;
 }
-/* A phone's month grid (FLOW-820): a tap selects a day, outlined, and its
+/* A phone's month grid: a tap selects a day, outlined, and its
    entries list in the day panel under the grid. */
 .calendar-panel.calendar-month .fc-daygrid-day.calendar-day-selected {
   box-shadow: inset 0 0 0 2px var(--primary);
@@ -381,7 +381,7 @@
   color: var(--muted);
   white-space: nowrap;
 }
-/* An entry's full name and time on hover or focus (FLOW-437), above the page
+/* An entry's full name and time on hover or focus, above the page
    so a day cell never clips it. */
 .calendar-tooltip {
   position: fixed;
@@ -402,7 +402,7 @@
 .calendar-tooltip--below {
   transform: translate(-50%, 0);
 }
-/* This week and Next week (FLOW-613): two cards side by side, each with its
+/* This week and Next week: two cards side by side, each with its
    range and count and a compact table. */
 .calendar-week-card {
   height: 100%;
@@ -429,7 +429,7 @@
   color: var(--muted);
   font-weight: 600;
 }
-/* FLOW-715: on a phone the two week cards stack (a saved arrangement that puts
+/* On a phone the two week cards stack (a saved arrangement that puts
    them side by side too), each range wraps under its heading, and the Day and
    Time cells keep their text on one line. */
 @media (max-width: 640px) {
@@ -448,7 +448,7 @@
     white-space: nowrap;
   }
 }
-/* Dark mode (FLOW-816): FullCalendar's own colours follow the app's tokens. */
+/* Dark mode: FullCalendar's own colours follow the app's tokens. */
 :root[data-theme="dark"] .fc {
   --fc-border-color: var(--border);
   --fc-page-bg-color: var(--surface);

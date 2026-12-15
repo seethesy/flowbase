@@ -7,7 +7,7 @@ import type { Actor } from "../../shared/access";
 import { loadPalette, savePalette } from "../../worker/records/settings/layout-palette";
 import { getLayout } from "../../worker/records/settings/layout";
 
-// FLOW-456: the Admin's saved colors, read by everyone signed in and saved by
+// The Admin's saved colors, read by everyone signed in and saved by
 // layout.edit (Admin) under the reserved key app.palette.
 vi.mock("../../worker/records/settings/layout-palette", () => ({
   loadPalette: vi.fn(),
@@ -53,7 +53,7 @@ it("gives every signed-in role the saved colors", async () => {
   expect(await (await send("/api/layout-palette")).json()).toEqual({ palette: null });
 });
 
-it("lets only layout.edit save them, lowercased (AC3)", async () => {
+it("lets only layout.edit save them, lowercased", async () => {
   for (const role of ["technical", "sales_manager", "salesperson", "kitchen_lead", "staff"] as const) {
     actor = { userId, role };
     expect((await send("/api/layout-palette", "PUT", { version: 1, colors: ["#0f766e"] })).status).toBe(403);

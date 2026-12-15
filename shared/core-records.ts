@@ -4,9 +4,9 @@ import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
 
-// Core records (FLOW-53 clients, FLOW-54 venues, FLOW-55 events), shared by the API
-// and the app. Contact email and phone come back as null when the caller isn't FT+
-// (F-01-04); in an update, an omitted email or phone keeps the stored value.
+// Core records (clients, venues, events), shared by the API
+// and the app. Contact email and phone come back as null when the caller isn't FT+;
+// In an update, an omitted email or phone keeps the stored value.
 const name = z.string().trim().min(1, "Name is required.").max(200);
 const phone = text(40);
 
@@ -42,7 +42,7 @@ export const contactSchema = z.object({
 export type Contact = z.infer<typeof contactSchema>;
 export type ContactInput = z.input<typeof contactInputSchema>;
 
-// FLOW-793: one of an event's (FLOW-811: or a client's) salespeople, as the API names them.
+// One of an event's (or a client's) salespeople, as the API names them.
 export const salespersonRefSchema = z.object({ id, name: z.string() });
 export type SalespersonRef = z.infer<typeof salespersonRefSchema>;
 
@@ -50,7 +50,7 @@ export const clientKindSchema = z.enum(["person", "organization"]);
 export const clientInputSchema = z.object({
   name,
   kind: clientKindSchema,
-  // FLOW-811: the salespeople, in order (the first is the lead salesperson);
+  // The salespeople, in order (the first is the lead salesperson);
   // empty allowed. Omitted keeps the saved list. `assignedSalespersonId` alone
   // still sets a list of one for older callers.
   salespeopleIds: z.array(id).max(20).optional(),
@@ -59,7 +59,7 @@ export const clientInputSchema = z.object({
   tags: z.array(text(40).min(1)).max(20).default([]),
   contacts: z.array(contactInputSchema).max(20).default([]),
 });
-// FLOW-352: a Person client and its point of contact are one person, so its name
+// A Person client and its point of contact are one person, so its name
 // is always its first Primary POC contact's name. An Organization keeps its own
 // name, and so does a Person with no Primary POC yet.
 export const personPoc = <C extends { name: string; role: ContactRole }>(contacts: readonly C[]) =>
@@ -78,7 +78,7 @@ export const clientSchema = z.object({
   kind: clientKindSchema,
   // The lead salesperson (the first of `salespeople`), kept for one release.
   assignedSalespersonId: id.nullable(),
-  // FLOW-811: the client's salespeople, in order; the first is the lead one.
+  // The client's salespeople, in order; the first is the lead one.
   salespeople: salespersonRefSchema.array().optional(),
   notes: z.string(),
   tags: z.array(z.string()),
@@ -146,10 +146,10 @@ export const venueSchema = z.object({
 });
 export type Venue = z.infer<typeof venueSchema>;
 
-// The event lifecycle (FLOW-56), in order; moves are defined in
+// The event lifecycle, in order; moves are defined in
 // shared/event-lifecycle.ts. "P" is the proposal.
 export const eventStatuses = [
-  // Lead conversion (FLOW-112) creates events in Inquiry.
+  // Lead conversion creates events in Inquiry.
   "inquiry",
   "pitching",
   "p_creation",
@@ -162,7 +162,7 @@ export const eventStatuses = [
 ] as const;
 export const eventStatusSchema = z.enum(eventStatuses);
 export type EventStatus = z.infer<typeof eventStatusSchema>;
-// Pipeline labels are shared with leads and proposals (FLOW-251).
+// Pipeline labels are shared with leads and proposals.
 export const eventStatusLabels: Record<EventStatus, string> = {
   inquiry: "Inquiry",
   pitching: "Pitching",
@@ -176,7 +176,7 @@ export const eventStatusLabels: Record<EventStatus, string> = {
   lost: "Lost",
 };
 export const eventStatusDetailLabels = eventStatusLabels;
-// FLOW-775: an internal event (training, a staff meal, a pickup run) has no
+// An internal event (training, a staff meal, a pickup run) has no
 // client and no sales side. It uses three statuses, stored as Closed, Finished
 // and Lost so date and status filters keep working.
 export const internalEventStatuses = ["closed", "finished", "lost"] as const satisfies readonly EventStatus[];
@@ -195,7 +195,7 @@ export const internalStatusFor = (status: EventStatus): InternalEventStatus =>
 // The status as the record shows it: an internal event's own words.
 export const eventStatusLabelFor = (event: { status: EventStatus; internal?: boolean }) =>
   event.internal && isInternalStatus(event.status) ? internalStatusLabels[event.status] : eventStatusLabels[event.status];
-// FLOW-775: what turning Internal on archives (open proposals, the invoice,
+// What turning Internal on archives (open proposals, the invoice,
 // payment schedule items and recorded payments), counted for the confirm.
 export const internalArchiveSchema = z.object({
   proposals: z.number().int(),
@@ -216,7 +216,7 @@ export function internalArchiveText(counts: InternalArchive): string {
   ] as const).filter(([count]) => count > 0).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "";
 }
-// Sales › Past Events (FLOW-340 A2): an event dated before today (New York) is
+// Sales › Past Events: an event dated before today (New York) is
 // Past once it reached Closed (Closed or Finished), and Lost when it
 // never did or was marked Lost. The API applies the same rule
 // (`GET /api/events?period=past|lost`).
@@ -238,7 +238,7 @@ export const eventInputSchema = z.object({
   date: localDate,
   startTime: localTime,
   endTime: localTime.nullable().default(null),
-  // Optional (FLOW-370): an event can be saved before its client is known.
+  // Optional: an event can be saved before its client is known.
   clientId: id.nullable().default(null),
   pocContactId: id.nullable().default(null),
   venueId: id.nullable().default(null),
@@ -251,32 +251,32 @@ export const eventInputSchema = z.object({
   foodServiceStyle: text(100).default(""),
   guestCount: count,
   servingsCount: count,
-  // FLOW-793: the salespeople, in order (the first is the lead salesperson);
+  // The salespeople, in order (the first is the lead salesperson);
   // empty allowed. Omitted keeps the saved list (a new event takes its
   // client's salesperson). `assignedSalespersonId` alone still sets a list of
   // one for older callers.
   salespeopleIds: z.array(id).max(20).optional(),
   assignedSalespersonId: id.nullable().optional(),
-  // Production Leads are named through PUT /api/events/<id>/production-leads
-  // (FLOW-140), which checks who may name them and who may be named.
+  // Production Leads are named through PUT /api/events/<id>/production-leads,
+  // which checks who may name them and who may be named.
   dressCode: text(500).default(""),
-  // FLOW-434: a free-text note beside the times. Omitted keeps it.
+  // A free-text note beside the times. Omitted keeps it.
   timeNote: text(200).optional(),
-  // When staff arrive at the venue on the event date (FLOW-140).
+  // When staff arrive at the venue on the event date.
   arrivalTime: localTime.nullable().default(null),
-  // FLOW-678: the Notes card, one rich-text block (TipTap JSON). Omitted keeps
+  // The Notes card, one rich-text block (TipTap JSON). Omitted keeps
   // it. Transportation and Guest allergies are no longer fields: their text
   // lives in these notes, and the API ignores them.
   eventNotes: sopContentSchema.nullable().optional(),
-  // FLOW-418: how the client means to pay (optional). Omitted keeps it.
+  // How the client means to pay (optional). Omitted keeps it.
   paymentMethod: paymentMethodSchema.nullable().optional(),
-  // Any status on create (FLOW-56 A4). Ignored on update: status changes go
+  // Any status on create. Ignored on update: status changes go
   // through POST /api/events/<id>/status.
   status: eventStatusSchema.default("inquiry"),
-  // FLOW-775: an internal event (no client, proposal, invoice or warnings;
+  // An internal event (no client, proposal, invoice or warnings;
   // Scheduled, Done and Canceled only). Omitted keeps it (false on create).
   internal: z.boolean().optional(),
-  // FLOW-790: "Show on Marketing › Events". Omitted keeps it (false on create).
+  // "Show on Marketing › Events". Omitted keeps it (false on create).
   marketing: z.boolean().optional(),
 });
 export type EventInput = z.input<typeof eventInputSchema>;
@@ -300,34 +300,34 @@ export const eventSchema = z.object({
   foodServiceStyle: z.string(),
   guestCount: z.number().nullable(),
   servingsCount: z.number().nullable(),
-  // FLOW-793: the lead salesperson (the first of `salespeople`), kept for one
+  // The lead salesperson (the first of `salespeople`), kept for one
   // release; read `salespeople` instead.
   assignedSalespersonId: id.nullable(),
-  // FLOW-793: the event's salespeople, in order; the first is the lead
+  // The event's salespeople, in order; the first is the lead
   // salesperson. Empty when none.
   salespeople: salespersonRefSchema.array().optional(),
   productionLeadId: id.nullable(),
   assistantLeadIds: z.array(id),
   dressCode: z.string(),
-  // FLOW-434: a free-text note beside the start and end times.
+  // A free-text note beside the start and end times.
   timeNote: z.string().optional(),
   arrivalTime: z.string().nullable(),
-  // FLOW-678: the Notes card's rich text; null when none were written.
+  // The Notes card's rich text; null when none were written.
   eventNotes: sopContentSchema.nullable().optional(),
-  // FLOW-418: picked when the record moved to Closing, or in Edit mode.
+  // Picked when the record moved to Closing, or in Edit mode.
   paymentMethod: paymentMethodSchema.nullable().optional(),
   status: eventStatusSchema,
-  // FLOW-775: an internal event; its status shows as internalStatusLabels.
+  // An internal event; its status shows as internalStatusLabels.
   internal: z.boolean().optional(),
-  // FLOW-775: on the save that turned Internal on, what it archived.
+  // On the save that turned Internal on, what it archived.
   internalArchived: internalArchiveSchema.optional(),
-  // FLOW-790: listed on Marketing › Events; its current poster (an attachment
+  // Listed on Marketing › Events; its current poster (an attachment
   // of the event's files), if one was uploaded.
   marketing: z.boolean().optional(),
   posterAttachmentId: id.nullable().optional(),
   bookedAt: timestamp.nullable(),
   planningStaleAt: timestamp.nullable(),
-  // FLOW-375: every lead is an Events record. dateTbd: no event date was given
+  // Every lead is an Events record. dateTbd: no event date was given
   // yet (date and times are a stand-in); the rest are the record's lead details.
   dateTbd: z.boolean().optional(),
   source: z.string().optional(),
@@ -336,7 +336,7 @@ export const eventSchema = z.object({
   receivedAt: timestamp.optional(),
   firstRespondedAt: timestamp.nullable().optional(),
   lostReason: z.string().optional(),
-  // FLOW-512: the linked inventory items (hidden field), on the event's own page only.
+  // The linked inventory items (hidden field), on the event's own page only.
   linkedInventory: z.array(linkedInventoryLineSchema).optional(),
   archivedAt: timestamp.nullable(),
   createdAt: timestamp,
@@ -344,12 +344,12 @@ export const eventSchema = z.object({
 });
 export type FlowEvent = z.infer<typeof eventSchema>;
 
-// POST /api/events/<id>/status (FLOW-56): a manual status change. The reason is
+// POST /api/events/<id>/status: a manual status change. The reason is
 // optional.
 export const eventTransitionSchema = z.object({
   status: eventStatusSchema,
   reason: text(1000).default(""),
-  // FLOW-418: a move to Closing may name the payment method; saved on the
+  // A move to Closing may name the payment method; saved on the
   // event when given (ignored for other statuses).
   paymentMethod: paymentMethodSchema.nullable().optional(),
 });

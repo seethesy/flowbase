@@ -10,10 +10,10 @@ import { expectNoCrowding } from "../no-crowding";
 test("Admin Settings tabs keep their URL and show only their own cards", async ({ page }) => {
   await page.goto("/#/settings");
   await expect(page.getByRole("heading", { name: "Business settings", level: 1 })).toHaveCount(1);
-  // FLOW-626: Lists, Events, Inventory and Imports replace Records; FLOW-627: Connections.
+  // Lists, Events, Inventory and Imports replace Records; Connections.
   await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Company", "My settings", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation"]);
   const cards = page.locator("#record-panel section.panel h2");
-  // FLOW-745: Company's cards are sub-tabs, one card each.
+  // Company's cards are sub-tabs, one card each.
   const sections = page.getByRole("tablist", { name: "Sections" });
   await expect(sections.getByRole("tab")).toHaveText(["Company", "Defaults", "SMS"]);
   await expect(cards).toHaveText(["Company profile"]);
@@ -25,7 +25,7 @@ test("Admin Settings tabs keep their URL and show only their own cards", async (
 
   await page.getByRole("tablist").first().getByRole("tab", { name: "Staff" }).click();
   await expect(page).toHaveURL(/view=staff$/);
-  // FLOW-471: Users and Roles & permissions are cards here; FLOW-746: on three
+  // Users and Roles & permissions are cards here; on three
   // sub-tabs.
   await expect(sections.getByRole("tab")).toHaveText(["People", "Roles & access", "Navigation"]);
   await expect(cards).toHaveText(["Invite a user", "Staff access", "Time tracking"]);
@@ -38,7 +38,7 @@ test("Admin Settings tabs keep their URL and show only their own cards", async (
   await page.goBack();
   await expect(sections.getByRole("tab", { name: "Roles & access" })).toHaveAttribute("aria-selected", "true");
 
-  // FLOW-626 AC1: each of Records' former cards is on exactly one tab.
+  // Each of Records' former cards is on exactly one tab.
   await page.getByRole("tab", { name: "Lists" }).click();
   await expect(page).toHaveURL(/view=lists$/);
   await expect(cards).toHaveText(["Lists"]);
@@ -66,7 +66,7 @@ test("Admin Settings tabs keep their URL and show only their own cards", async (
   await expect(page.getByRole("tab", { name: "Imports" })).toHaveAttribute("aria-selected", "true");
 });
 
-test("FLOW-626 AC3: old Records links open Lists, or the tab holding the card they name", async ({ page }) => {
+test("old Records links open Lists, or the tab holding the card they name", async ({ page }) => {
   await page.goto("/#/settings?view=records");
   await expect(page).toHaveURL(/#\/settings\?view=lists$/);
   await expect(page.getByRole("tab", { name: "Lists" })).toHaveAttribute("aria-selected", "true");
@@ -79,7 +79,7 @@ test("FLOW-626 AC3: old Records links open Lists, or the tab holding the card th
   await expect(page).toHaveURL(/#\/settings\?view=inventory$/);
 });
 
-test("FLOW-626: each new tab fits at 1280×800 with the editor open", async ({ page }) => {
+test("each new tab fits at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const view of ["lists", "events", "inventory", "imports"]) {
     await page.goto(`/#/settings?view=${view}`);
@@ -92,7 +92,7 @@ test("FLOW-626: each new tab fits at 1280×800 with the editor open", async ({ p
   }
 });
 
-// FLOW-745/814: anyone but an Admin has "My settings" as their only tab.
+// Anyone but an Admin has "My settings" as their only tab.
 test("staff see only My settings and an inaccessible view falls back", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -131,7 +131,7 @@ test("moving a Company card saves only the Company layout", async ({ page }) => 
 
 const section = (page: Page, name: string) => page.getByRole("tablist", { name: "Sections" }).getByRole("tab", { name, exact: true });
 
-// FLOW-745 AC1: each Company sub-tab has its one Save.
+// Each Company sub-tab has its one Save.
 test("Company profile, Defaults, SMS and My notifications each save from their sub-tab", async ({ page }) => {
   await page.goto("/#/settings");
   await page.getByLabel("Company name *").fill("Example Catering");
@@ -142,7 +142,7 @@ test("Company profile, Defaults, SMS and My notifications each save from their s
   await expect(page.locator("#sub-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
   await page.getByRole("button", { name: "Save defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
-  // FLOW-473: SMS settings save on their own.
+  // SMS settings save on their own.
   await section(page, "SMS").click();
   await expect(page.locator("#sub-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
   await page.getByLabel("Monthly SMS cap").fill("321");
@@ -158,8 +158,8 @@ test("Company profile, Defaults, SMS and My notifications each save from their s
   await expect(page.getByLabel("Monthly SMS cap")).toHaveValue("321");
 });
 
-// FLOW-745: BEO key fields is a checklist of field names; it saves the same
-// keys as the old one-key-per-line box (AC3).
+// BEO key fields is a checklist of field names; it saves the same
+// keys as the old one-key-per-line box.
 test("BEO key fields is a checklist that saves the field keys", async ({ page }) => {
   await page.goto("/#/settings?view=company&tab=defaults");
   const fields = page.getByRole("group", { name: "BEO key fields" });
@@ -177,7 +177,7 @@ test("BEO key fields is a checklist that saves the field keys", async ({ page })
   await expect(fields.getByRole("checkbox", { name: "Menu", exact: true })).not.toBeChecked();
 });
 
-// FLOW-745: leaving a sub-tab with unsaved changes asks first; Keep editing
+// Leaving a sub-tab with unsaved changes asks first; Keep editing
 // stays with the draft, Discard opens the other sub-tab without saving.
 test("leaving a Company sub-tab with unsaved changes asks first", async ({ page }) => {
   await page.goto("/#/settings?view=company&tab=sms");
@@ -197,7 +197,7 @@ test("leaving a Company sub-tab with unsaved changes asks first", async ({ page 
   await expect(page.getByLabel("Monthly SMS cap")).toHaveValue(saved);
 });
 
-// FLOW-746 AC1: every Staff sub-tab is under 2,000px with seeded data; every
+// Every Staff sub-tab is under 2,000px with seeded data; every
 // Company and Staff sub-tab fits at 1280×800 with the editor open.
 test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fits with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

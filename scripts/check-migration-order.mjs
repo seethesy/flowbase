@@ -1,5 +1,5 @@
 // Fails when a migration added on this branch is not newer than the last migration
-// on main (FLOW-187). Drizzle's migrator skips any migration whose journal `when` is
+// on main. Drizzle's migrator skips any migration whose journal `when` is
 // not later than the last one applied, so two branches that each add a migration
 // could otherwise ship one that production silently never runs.
 //

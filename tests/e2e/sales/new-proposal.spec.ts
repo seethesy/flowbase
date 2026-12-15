@@ -6,7 +6,7 @@ import { browserDb, seedRecords } from "../database";
 import { proposals } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 
-// FLOW-336 AC2: New proposal on the Proposals library creates the proposal for
+// New proposal on the Proposals library creates the proposal for
 // the chosen event; it shows on the event. (With a first-version file it is also
 // listed in the library, as any uploaded version is.)
 test("New proposal for a chosen event creates it and it shows on the event", async ({ page }) => {
@@ -14,7 +14,7 @@ test("New proposal for a chosen event creates it and it shows on the event", asy
   await page.goto("/#/proposals");
   await page.getByRole("button", { name: "New proposal" }).click();
   const drawer = page.getByRole("dialog", { name: "New proposal" });
-  // FLOW-743: one Event list, searched from its own search box.
+  // One Event list, searched from its own search box.
   await drawer.getByRole("combobox", { name: "Event" }).click();
   await page.getByRole("searchbox", { name: "Search options" }).fill("Fall");
   await choose(drawer.getByRole("combobox", { name: "Event" }), fallGala().id);
@@ -30,7 +30,7 @@ test("New proposal for a chosen event creates it and it shows on the event", asy
   await expect(page.getByText("Gala menu proposal")).toBeVisible();
 });
 
-// FLOW-381: a first version whose file can't reach storage shows the storage
+// A first version whose file can't reach storage shows the storage
 // message, leaves no version, and a retry uploads to the proposal already made
 // instead of creating a second one. E2E has no file storage (its upload routes
 // answer 503), so the version routes and the storage PUT are mocked here.
@@ -64,12 +64,12 @@ test("a failed first-version upload shows the storage message and a retry makes 
     { name: "Synthetic proposal.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") },
   ]);
   await drawer.getByRole("button", { name: "Save proposal" }).click();
-  // AC1: the editable storage message, not the browser's "Failed to fetch".
+  // The editable storage message, not the browser's "Failed to fetch".
   await expect(drawer.getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");
-  // AC3: the pending version was cancelled.
+  // The pending version was cancelled.
   expect(calls).toEqual(["start", "cancel"]);
 
-  // AC2: retrying (storage still down, then up) never creates a second proposal.
+  // Retrying (storage still down, then up) never creates a second proposal.
   await drawer.getByRole("button", { name: "Save proposal" }).click();
   await expect(drawer.getByRole("alert")).toBeVisible();
   storageUp = true;

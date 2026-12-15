@@ -4,13 +4,13 @@ import { BookOpen, Building2, CalendarDays, ChefHat, ClipboardList, FileText, In
 import { proposalPath } from "../../../shared/proposals";
 import "./record-bubble.css";
 
-// FLOW-662: a record's name in a bubble that opens its page, the one look for
+// A record's name in a bubble that opens its page, the one look for
 // every clickable record (option A: pale green, thin green edge, a small icon
 // for the record type). It never looks like a Status bubble, which is solid and
 // never a link. Buttons, tabs, plain values and links that leave Flowbase stay
 // as they are.
 
-// FLOW-676: recipes, vendors and SOPs bubble too. FLOW-782: influencers.
+// Recipes, vendors and SOPs bubble too. influencers.
 export const recordKinds = ["event", "client", "venue", "person", "proposal", "beo", "invoice", "document", "task", "lead", "item", "recipe", "vendor", "sop", "influencer"] as const;
 export type RecordKind = (typeof recordKinds)[number];
 
@@ -40,7 +40,7 @@ export function recordHref(kind: Exclude<RecordKind, "beo">, id: string): string
     case "event": return `/events/${key}`;
     case "client": return `/clients/${key}`;
     case "venue": return `/venues/${key}`;
-    // A person's staff page (FLOW-608).
+    // A person's staff page.
     case "person": return `/staff/${key}`;
     case "proposal": return proposalPath(id);
     case "invoice": return `/sales/invoices/${key}`;
@@ -78,7 +78,7 @@ export function InsideRecordLink({ children }: { children: ReactNode }) {
 
 type Target = { kind: Exclude<RecordKind, "beo">; id: string; to?: string } | { kind: RecordKind; to: string; id?: string };
 
-// `oneLine` (FLOW-772): the name stays on one line and ends in "…" when it
+// `oneLine`: the name stays on one line and ends in "…" when it
 // doesn't fit, with the full name on hover.
 // `draggable={false}` keeps a bubble inside a draggable row from dragging as a
 // link; `onClick` runs before it opens the page (closing a form, or keeping a

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-// FLOW-713/714: the phone layout's width. At this width and under, lists show
+// The phone layout's width. At this width and under, lists show
 // as cards and the top bar shows a back arrow and the page name; the
 // stylesheets use the same 640px (`@media (max-width: 640px)`).
 export const PHONE_QUERY = "(max-width: 640px)";

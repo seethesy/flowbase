@@ -19,8 +19,8 @@ import {
 } from "../../shared/drinks";
 import { at, query, request } from "./core";
 
-// Equipment holds (FLOW-76), conflicts (FLOW-77) and consumable requirements and
-// allocations (FLOW-85).
+// Equipment holds, conflicts and consumable requirements and
+// allocations.
 export const planningApi = {
   holds: (eventId: string) =>
     request(reservationSchema.array(), at("events", eventId, "reservations")),
@@ -48,7 +48,7 @@ export const planningApi = {
     request(requirementSchema.array(), at("events", eventId, "requirements")),
   setRequirements: (eventId: string, input: RequirementsInput) =>
     request(requirementSchema.array(), at("events", eventId, "requirements"), "PUT", input),
-  // The Drinks card (FLOW-487) and the drink packages it picks from (FLOW-484).
+  // The Drinks card and the drink packages it picks from.
   drinks: (eventId: string) => request(eventDrinksSchema, at("events", eventId, "drinks")),
   setDrinks: (eventId: string, input: EventDrinksInput) =>
     request(eventDrinksSchema, at("events", eventId, "drinks"), "PUT", input),

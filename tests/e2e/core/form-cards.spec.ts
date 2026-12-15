@@ -5,7 +5,7 @@ import { fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-808: every Add, New and Edit form opens as a centered card over the
+// Every Add, New and Edit form opens as a centered card over the
 // dimmed page; record previews and panels stay on the side.
 
 async function expectCentered(page: Page, card: Locator) {
@@ -18,7 +18,7 @@ async function expectCentered(page: Page, card: Locator) {
   expect(box.height).toBeLessThanOrEqual(view.height * 0.9 + 1);
 }
 
-test("AC1: New lead, New event and New vendor open centered over a dimmed page", async ({ page }) => {
+test("New lead, New event and New vendor open centered over a dimmed page", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const { path, open, title } of [
     { path: "/leads", open: "New lead", title: "New lead" },
@@ -35,7 +35,7 @@ test("AC1: New lead, New event and New vendor open centered over a dimmed page",
   }
 });
 
-test("AC2: New lead asks before Esc closes it once something was typed, and focus goes back", async ({ page }) => {
+test("New lead asks before Esc closes it once something was typed, and focus goes back", async ({ page }) => {
   await page.goto("/#/leads");
   const opener = page.getByRole("button", { name: "New lead", exact: true }).first();
   await opener.click();
@@ -62,7 +62,7 @@ test("AC2: New lead asks before Esc closes it once something was typed, and focu
   await expect(card).toHaveCount(0);
 });
 
-test("AC3: the event's payment forms open centered", async ({ page }) => {
+test("the event's payment forms open centered", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
@@ -70,7 +70,7 @@ test("AC3: the event's payment forms open centered", async ({ page }) => {
   await expectCentered(page, page.getByRole("dialog", { name: "Add scheduled payment" }));
 });
 
-test("AC4: the notifications panel still opens from the side", async ({ page }) => {
+test("the notifications panel still opens from the side", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/");
   await page.getByRole("button", { name: /Notifications/ }).first().click();
@@ -82,7 +82,7 @@ test("AC4: the notifications panel still opens from the side", async ({ page }) 
   expect(box.height).toBeGreaterThanOrEqual(799);
 });
 
-test("AC5: at 390px wide the card fills the screen with Save visible", async ({ page }) => {
+test("at 390px wide the card fills the screen with Save visible", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/leads");
   await page.getByRole("button", { name: "New lead", exact: true }).first().click();

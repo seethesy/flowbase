@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// FLOW-552: the e2e shards run in the official Playwright image, which carries
+// The e2e shards run in the official Playwright image, which carries
 // the browsers for exactly one Playwright version. Keep the image, the
 // package.json pin and the lockfile on the same version.
 describe("Playwright CI image", () => {

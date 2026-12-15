@@ -4,7 +4,7 @@ import type { DbLike } from "../../db/client";
 import { allInventoryItems, inventoryRentalDetails, inventoryServiceDetails } from "../../db/schema";
 
 // Catalog rows for expanding kits and services (shared/inventory-requirements.ts):
-// the pull list (FLOW-134) and holds (FLOW-212, FLOW-213) read them the same way.
+// the pull list and holds read them the same way.
 
 export type CatalogItem = RequirementItem & { kind: string; subtype: string | null;
   ratioQuantity: number | null; ratioBasis: string | null };

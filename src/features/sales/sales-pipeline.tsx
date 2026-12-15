@@ -5,8 +5,8 @@ import { PageHeader } from "../../components/shared";
 import { salesHeadingDefaultStatuses, salesHeadingStatuses } from "../../../shared/leads";
 import { useLeadTable } from "../leads/lead-inbox";
 
-// Sales › Pipeline (FLOW-708, Art's call): the leads table limited to the Sales
-// heading's statuses (every status after Pitching, FLOW-399), with Lost behind
+// Sales › Pipeline: the leads table limited to the Sales
+// heading's statuses (every status after Pitching), with Lost behind
 // the status filter. It sat under Sales › Overview's tiles until then, and is the
 // only list of records at P creation, P sent and Lost.
 export function SalesPipeline() {

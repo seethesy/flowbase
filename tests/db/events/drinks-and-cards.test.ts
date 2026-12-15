@@ -14,8 +14,8 @@ import type { DrinkPackage, EventDrinks } from "../../../shared/drinks";
 import type { EventCardState } from "../../../shared/event-cards";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// FLOW-483 (an event's Cards), FLOW-484 (drink packages) and FLOW-487 (the
-// Drinks card) against Postgres. Synthetic names only.
+// An event's Cards, drink packages and the
+// Drinks card against Postgres. Synthetic names only.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -50,8 +50,8 @@ const as = (who: keyof typeof people) => {
 const admin = as("admin");
 const sue = as("sue");
 const cook = as("cook");
-const sectionName = "FLOW-487 synthetic bar shelf";
-// FLOW-550: the stock ledger goes with the stock cache; a ledger left behind
+const sectionName = "synthetic bar shelf";
+// The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
 const tables = sql`truncate table marketing_orders, event_card_choices, event_drinks, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
@@ -96,11 +96,11 @@ const barNeeds = async (eventId: string) =>
     eq(schema.eventRequirements.eventId, eventId), eq(schema.eventRequirements.source, "bar"), isNull(schema.eventRequirements.archivedAt),
   ))).map((row) => [row.itemId, row.quantity]).sort();
 
-describe("event cards (FLOW-483)", () => {
+describe("event cards", () => {
   it("saves an event's choice for everyone, follows the Settings default otherwise, and isn't audited", async () => {
     const event = await newEvent(40);
     const path = `/api/events/${event.id}/cards`;
-    // Poster is hidden by default on an event that isn't on Marketing (FLOW-790).
+    // Poster is hidden by default on an event that isn't on Marketing.
     expect((await admin.send<EventCardState>("GET", path)).hidden).toEqual(["poster", "drinks"]);
     const saved = await admin.send<EventCardState>("PUT", path, { cards: { "kitchen-menu": false, drinks: true } });
     expect(saved.hidden).toEqual(["poster", "kitchen-menu"]);
@@ -118,7 +118,7 @@ describe("event cards (FLOW-483)", () => {
   });
 });
 
-describe("drink packages (FLOW-484)", () => {
+describe("drink packages", () => {
   it("lets the Admin create, change and archive a package, audited; planners read; others get 403", async () => {
     const prosecco = await barItem("Synthetic prosecco", 0);
     const cava = await barItem("Synthetic cava", 0);
@@ -138,7 +138,7 @@ describe("drink packages (FLOW-484)", () => {
     expect((await cook.call("GET", "/api/drink-packages")).status).toBe(403);
   });
 
-  it("takes live Bar Inventory items only, and flags a line whose item was archived since (AC5)", async () => {
+  it("takes live Bar Inventory items only, and flags a line whose item was archived since", async () => {
     const prosecco = await barItem("Synthetic prosecco", 0);
     const [chair] = await insertItems(db, { kind: "rental", subtype: "furniture", name: "Synthetic chair" });
     const line = (itemId: string) => ({ name: "Synthetic", lines: [{ itemId, amount: { type: "fixed", value: 1 } }] });
@@ -155,7 +155,7 @@ describe("drink packages (FLOW-484)", () => {
   });
 });
 
-describe("the Drinks card (FLOW-487)", () => {
+describe("the Drinks card", () => {
   async function bubbles(onHand: { prosecco: number; cava: number }) {
     const prosecco = await barItem("Synthetic prosecco", onHand.prosecco);
     const cava = await barItem("Synthetic cava", onHand.cava);
@@ -164,7 +164,7 @@ describe("the Drinks card (FLOW-487)", () => {
     return { prosecco, cava, pkg };
   }
 
-  it("works out quantities from the guests, takes the shortfall from the backup and writes the bar requirements (AC1–AC3, AC5)", async () => {
+  it("works out quantities from the guests, takes the shortfall from the backup and writes the bar requirements", async () => {
     const { prosecco, cava, pkg } = await bubbles({ prosecco: 3, cava: 1 });
     const event = await newEvent(30);
     const drinks = await admin.send<EventDrinks>("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: pkg.id }] });
@@ -176,7 +176,7 @@ describe("the Drinks card (FLOW-487)", () => {
     expect(await barNeeds(event.id)).toEqual([[cava.id, 1], [prosecco.id, 3]].sort());
   });
 
-  it("recalculates when the guest count changes, except a quantity changed by hand (AC2, AC4)", async () => {
+  it("recalculates when the guest count changes, except a quantity changed by hand", async () => {
     const { prosecco, pkg } = await bubbles({ prosecco: 100, cava: 100 });
     const event = await newEvent(30);
     const path = `/api/events/${event.id}/drinks`;
@@ -208,16 +208,16 @@ describe("the Drinks card (FLOW-487)", () => {
   });
 });
 
-// FLOW-514: package types and pricing on the event, this event's price changes,
+// Package types and pricing on the event, this event's price changes,
 // custom packages, and drink menu items that are not stock.
-describe("drink package pricing and custom packages (FLOW-514)", () => {
+describe("drink package pricing and custom packages", () => {
   const recipeIds: string[] = [];
   afterAll(async () => {
     if (recipeIds.length) await db.delete(schema.recipes).where(inArray(schema.recipes.id, recipeIds));
   });
   const price = (drinks: EventDrinks, name: string) => drinks.packages.find((each) => each.name === name)?.priceCents;
 
-  it("prices each package for the guest count, reprices when it changes, and keeps this event's price apart (AC1, AC2, AC5, AC6)", async () => {
+  it("prices each package for the guest count, reprices when it changes, and keeps this event's price apart", async () => {
     const lager = await barItem("Synthetic lager", 500);
     const duo = await admin.send<DrinkPackage>("POST", "/api/drink-packages", {
       name: "Mocktail Duo", type: "non_alcoholic", pricing: { mode: "per_guest", priceCents: 1000 } }, 201);
@@ -240,7 +240,7 @@ describe("drink package pricing and custom packages (FLOW-514)", () => {
     expect(stored.pricing).toEqual({ mode: "per_serving_hourly", priceCents: 800, servingsPerGuestPerHour: 1.5 });
   });
 
-  it("prices a custom package with custom drink names and adds nothing to the bar quantities (AC3)", async () => {
+  it("prices a custom package with custom drink names and adds nothing to the bar quantities", async () => {
     const event = await newEvent(45);
     const custom = { id: "c5140000-0000-4000-8000-000000000001", name: "Holiday Signature Cocktails", type: "alcoholic",
       pricing: { mode: "single", priceCents: 30000 },
@@ -251,7 +251,7 @@ describe("drink package pricing and custom packages (FLOW-514)", () => {
     expect(await barNeeds(event.id)).toEqual([]);
   });
 
-  it("takes a drink menu item as a package line, shown on the Drinks card and not in the bar quantities (AC8)", async () => {
+  it("takes a drink menu item as a package line, shown on the Drinks card and not in the bar quantities", async () => {
     const [lemonade, cake] = await db.insert(schema.recipes).values([
       { name: "Synthetic lavender lemonade", category: "Drinks" },
       { name: "Synthetic cake", category: "Desserts" },
@@ -268,7 +268,7 @@ describe("drink package pricing and custom packages (FLOW-514)", () => {
 });
 
 
-it("FLOW-601: Drinks follows the active proposal package and explicit event choices win", async () => {
+it("Drinks follows the active proposal package and explicit event choices win", async () => {
   const event = await newEvent(40);
   const path = `/api/events/${event.id}/cards`;
   const [proposal] = await db.insert(schema.proposals).values({ eventId: event.id, title: "Synthetic bar proposal", active: true }).returning();
@@ -287,7 +287,7 @@ it("FLOW-601: Drinks follows the active proposal package and explicit event choi
   expect((await admin.send<EventCardState>("PUT", path, { cards: { drinks: true } })).hidden).not.toContain("drinks");
 });
 
-it("FLOW-601: deployment replaces only Event layouts, and subsequent saves survive", async () => {
+it("deployment replaces only Event layouts, and subsequent saves survive", async () => {
   const layout = { version: 1 as const, blocks: [], tables: {}, fieldBoxes: {} };
   const keys = ["events.detail", "events.operations"];
   await db.delete(schema.uiLayout).where(inArray(schema.uiLayout.pageKey, keys));

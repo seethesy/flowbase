@@ -6,7 +6,7 @@ import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Staff profile details (FLOW-333): address, notes, staff ID, drives and has a
+// Staff profile details: address, notes, staff ID, drives and has a
 // car, on the real Worker and database, as Admin (the default sign-in) and as
 // Part Time Staff.
 
@@ -26,12 +26,12 @@ async function addRobin() {
   return row.id;
 }
 
-test("an Admin sets address, notes, drives and has a car; they show after reload, with the staff ID from the phone (AC1, AC3, AC4)", async ({ page }) => {
+test("an Admin sets address, notes, drives and has a car; they show after reload, with the staff ID from the phone", async ({ page }) => {
   const id = await addRobin();
   await page.goto(`/#/staff/${id}`);
   await expect(page.getByRole("heading", { name: "Robin Driver" })).toBeVisible();
   await expect(page.getByText("(202) 555-7714", { exact: true }).first()).toBeVisible();
-  // FLOW-608: address, drives and has a car in the Details card; notes in Notes.
+  // Address, drives and has a car in the Details card; notes in Notes.
   const details = page.locator('[data-block-id="staff-details"]');
   await details.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Address").fill("12 Example Lane\nSpringfield");
@@ -54,7 +54,7 @@ test("an Admin sets address, notes, drives and has a car; they show after reload
 
   // Filter the directory by Drives and Has a car.
   await page.goto("/#/staff");
-  // FLOW-586: each picks any of Yes, No and Not set.
+  // Each picks any of Yes, No and Not set.
   await choose(page.getByLabel("Drives", { exact: true }), ["yes"]);
   await choose(page.getByLabel("Has a car", { exact: true }), ["no"]);
   await expect(page.getByText("1 staff", { exact: true })).toBeVisible();
@@ -70,7 +70,7 @@ test("an Admin sets address, notes, drives and has a car; they show after reload
   expect(lines[1]).toContain("Yes,No");
 });
 
-test("Part Time Staff can't read another person's address or staff ID, but sees drives (AC2)", async ({ browser }) => {
+test("Part Time Staff can't read another person's address or staff ID, but sees drives", async ({ browser }) => {
   const id = await addRobin();
   await browserDb((db) =>
     db.update(s.users).set({ address: "12 Example Lane", drives: true }).where(eq(s.users.id, id)),

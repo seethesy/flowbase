@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { fileURLToPath } from "node:url";
 
 // Runs scripts/check-health.mjs against a local server that plays the production
-// Worker (FLOW-173).
+// Worker.
 const root = fileURLToPath(new URL("../../", import.meta.url));
 let server: Server | undefined;
 afterEach(() => {
@@ -47,7 +47,7 @@ function runCheck(env: Record<string, string>) {
   );
 }
 
-describe("deploy health check (FLOW-173)", () => {
+describe("deploy health check", () => {
   it("passes when production reports a reachable database", async () => {
     const { url, seen } = await serve([{ body: { status: "ok", database: "reachable" } }]);
     const result = await runCheck({ HEALTH_URL: url });

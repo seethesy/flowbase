@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// Global search (FLOW-46): one search box over every record type the caller may
-// see. Vendors joined with the directory (FLOW-84), recipes with FLOW-217.
+// Global search: one search box over every record type the caller may
+// see. Vendors and recipes are included.
 export const searchResultTypes = [
   "client",
   "lead",

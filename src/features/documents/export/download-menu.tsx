@@ -4,7 +4,7 @@ import { T } from "../../../app/copy";
 import type { ExportFormat } from "./file-names";
 import "./download-menu.css";
 
-// FLOW-402: the Download menu on proposals, their versions and BEOs: Word (.docx)
+// The Download menu on proposals, their versions and BEOs: Word (.docx)
 // and PDF. `note` says when a PDF is made in the browser.
 export function DownloadMenu({
   label,
@@ -16,7 +16,7 @@ export function DownloadMenu({
   label: string;
   onDownload: (format: ExportFormat) => Promise<unknown>;
   note?: ReactNode;
-  // FLOW-443: a PDF-only proposal version offers PDF only.
+  // A PDF-only proposal version offers PDF only.
   formats?: ExportFormat[];
 }) {
   const menu = useRef<HTMLDetailsElement>(null);

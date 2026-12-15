@@ -2,7 +2,7 @@ import { guideSchema, guideSummarySchema, type GuideInput, type GuideUpdate } fr
 import { z } from "zod";
 import { request } from "./core";
 
-// Help guides (FLOW-800/801).
+// Help guides.
 const base = "/api/help-guides";
 const one = (id: string) => `${base}/${encodeURIComponent(id)}`;
 export const helpGuidesApi = {

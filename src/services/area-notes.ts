@@ -1,7 +1,7 @@
 import { areaNoteSchema, type AreaNoteKey } from "../../shared/area-notes";
 import { request } from "./core";
 
-// Shared area notes (FLOW-341 A2).
+// Shared area notes.
 export const areaNotesApi = {
   get: (key: AreaNoteKey) => request(areaNoteSchema, `/api/area-notes/${encodeURIComponent(key)}`),
   save: (key: AreaNoteKey, body: string) =>

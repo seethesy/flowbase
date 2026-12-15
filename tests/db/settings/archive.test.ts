@@ -12,7 +12,7 @@ import { setVenueArchived } from "../../../worker/records/sales/venues";
 import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
 
-// Shared archive and restore (FLOW-192): one audit row and one domain event per
+// Shared archive and restore: one audit row and one domain event per
 // change, in the change's transaction; venues now emit their lifecycle events.
 const url = process.env.DATABASE_URL;
 if (!url)

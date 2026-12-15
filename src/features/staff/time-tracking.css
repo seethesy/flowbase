@@ -1,6 +1,6 @@
-/* time-tracking styles, moved from globals.css (FLOW-193). Shared tokens and
+/* time-tracking styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
-/* FLOW-712: one line with More and Got it. The shell's copy sits above the
+/* One line with More and Got it. The shell's copy sits above the
    tabs; on a phone the page header's copy sits below the page title instead. */
 .tracking-notice {
   display: flex;
@@ -48,7 +48,7 @@
   }
 }
 
-/* FLOW-771: the People view. */
+/* The People view. */
 .time-person { display: inline-flex; align-items: center; gap: 8px; }
 .time-person-chevron { flex: none; color: var(--muted); transition: transform 0.15s; }
 .time-person-chevron.is-open { transform: rotate(90deg); }

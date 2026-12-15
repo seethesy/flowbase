@@ -49,20 +49,20 @@ Flowbase's database migrations are Drizzle files in `drizzle/` (`NNNN_<name>.sql
 
 ## 4. Check, push, open the PR
 1. `npm run verify` must pass on the combined tree (§4.5), plus `npm run db:check` when any PR adds a migration.
-2. Push once and open the PR ready for review (§4.5). Title: every ticket key, then `combine PRs #a, #b, …`, e.g. `FLOW-738..753, FLOW-760..768: combine PRs #281, #283, #285-#290`. Body (cloud sessions put their attribution lines first):
+2. Push once and open the PR ready for review (§4.5). Title: every ticket key, then `combine PRs #a, #b, …`, e.g. `FLOW-12..14, FLOW-20: combine PRs #101, #102, #104-#106`. Body (cloud sessions put their attribution lines first):
    ```markdown
-   Linear: [FLOW-738](https://linear.app/sybertechlabs/issue/FLOW-738), …
-   Closes FLOW-738
-   Closes FLOW-739
+   Linear: [FLOW-12](https://linear.app/sybertechlabs/issue/FLOW-12), …
+   Closes FLOW-12
+   Closes FLOW-13
 
    ## Summary
    One PR holding <PRs>, merged onto `main` (<short sha>) in this order. Each original PR keeps its own AC checklist and tests; nothing changed beyond the merge fixes below.
 
    | Order | PR | Tickets |
    |---|---|---|
-   | 1 | #283 <short title> | FLOW-738, FLOW-739 |
+   | 1 | #101 <short title> | FLOW-12, FLOW-13 |
 
-   **Not included:** #284 (<why it waits>).
+   **Not included:** #103 (<why it waits>).
 
    ## Merge fixes
    - **Migrations:** <old → new numbers, snapshot kept, files updated>

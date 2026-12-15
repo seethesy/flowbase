@@ -80,7 +80,7 @@ it("lists staff for everyone, showing phone numbers to FT+ and to the person onl
     "server@gmail.com",
   ]);
   const byId = new Map(seenByPartTime.map((m) => [m.id, m]));
-  // AC3: own number visible, everyone else's hidden; notes hidden.
+  // Own number visible, everyone else's hidden; notes hidden.
   expect(byId.get(partTime.userId)!.mobile).toMatch(/^202555/);
   expect(byId.get(fullTime.userId)).toMatchObject({ mobile: null, notes: null });
   expect(byId.get(pending.id)).toMatchObject({ active: false, status: "pending" });
@@ -210,7 +210,7 @@ it("keeps a name Admin set before the first Google sign-in", async () => {
   expect((await getStaffMember(db, admin, named.id)).name).toBe("Pat Named");
 });
 
-// FLOW-333: address, staff ID, drives and has a car, on every staff profile.
+// Address, staff ID, drives and has a car, on every staff profile.
 it("keeps address, staff ID, drives and has a car for staff without accounts, hiding address and ID below FT+", async () => {
   const noAccount = await createStaffMember(db, admin, { name: "Robin Runner", mobile: "2025550177" });
   const saved = await updateStaffMember(db, admin, noAccount.id, {
@@ -221,7 +221,7 @@ it("keeps address, staff ID, drives and has a car for staff without accounts, hi
   });
   expect(saved).toMatchObject({
     address: "12 Example Lane\nSpringfield",
-    // Staff ID: the phone number's last 4 digits (A1).
+    // Staff ID: the phone number's last 4 digits.
     employeeId: "0177",
     notes: "Prefers weekend shifts",
     drives: true,
@@ -257,7 +257,7 @@ it("keeps address, staff ID, drives and has a car for staff without accounts, hi
   expect(audit.map((entry) => entry.changes.drives?.after)).toContain(true);
 });
 
-// FLOW-727: the directory carries the positions each person is scheduled for,
+// The directory carries the positions each person is scheduled for,
 // which its Positions column shows when the profile has none.
 it("lists each person's scheduled positions, leaving out archived slots", async () => {
   const [event] = await db.insert(schema.events).values({ title: "Synthetic gala",

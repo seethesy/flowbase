@@ -3,7 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { EditorProvider, useEditor, useRegisterGrid, type GridHandle } from "../../src/app/live-edit/editor-context";
 
-// The editor's panels (Page defaults, FLOW-593) read a page's grid through its
+// The editor's panels (Page defaults) read a page's grid through its
 // registered handle and redraw when the grid says its contents changed. That
 // signal must land in the same update as the change: when it waited for a
 // later task, a controlled checkbox in the panel flipped back unticked right
@@ -24,7 +24,7 @@ function Panel() {
   return <input type="checkbox" aria-label="Body text bold" checked={doc.bold} onChange={(event) => grid.commit({ ...doc, bold: event.target.checked } as unknown as GridHandle["doc"])} />;
 }
 
-describe("grid change signal (FLOW-593)", () => {
+describe("grid change signal", () => {
   const actEnvironment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
   let previous: boolean | undefined;
   beforeEach(() => {

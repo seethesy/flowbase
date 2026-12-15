@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Nightly Flowbase backup (FLOW-30, ADR-28). Runs from the private ops repo
+# Nightly Flowbase backup (ADR-28). Runs from the private ops repo
 # (ops-templates/backup.yml); see docs/restore.md. Never run it with secrets in
 # this repo. In order:
 #   1. pg_dump the public and drizzle schemas.
-#   2. Restore check (FLOW-652): restore the plain dump into a throwaway Postgres
+#   2. Restore check: restore the plain dump into a throwaway Postgres
 #      and compare its tables and migrations with this checkout.
-#   3. Encrypt the dump with age to BACKUP_AGE_RECIPIENT (FLOW-650). Nothing
+#   3. Encrypt the dump with age to BACKUP_AGE_RECIPIENT. Nothing
 #      unencrypted leaves the runner.
-#   4. Upload it to the Supabase `backups` bucket and to the off-site R2 bucket
-#      (FLOW-650), then delete expired dumps from the Supabase bucket only.
-#   5. Copy new and changed uploaded files off-site (FLOW-651).
-#   6. Report the run to Flowbase (FLOW-652).
+#   4. Upload it to the Supabase `backups` bucket and to the off-site R2 bucket,
+# then delete expired dumps from the Supabase bucket only.
+#   5. Copy new and changed uploaded files off-site.
+#   6. Report the run to Flowbase.
 # A failed check, upload or file copy doesn't stop the later steps; the run then
 # exits 1 at the end. A failed dump or encryption stops it: nothing is uploaded.
 #
@@ -115,9 +115,9 @@ if [[ ! -s "$dump" ]]; then
 fi
 RUN_DUMP_BYTES="$(wc -c < "$dump" | tr -d ' ')"
 
-# 2. Restore check (FLOW-652), on the plain dump before it is encrypted. The
+# 2. Restore check, on the plain dump before it is encrypted. The
 # throwaway database gets what Supabase provides outside the dumped schemas: the
-# extensions schema with pg_trgm (FLOW-645) and the API roles.
+# extensions schema with pg_trgm and the API roles.
 restore_check() {
   local log="$work_dir/restore.log" expected
   RUN_RESTORE=failed
@@ -169,7 +169,7 @@ echo "Restoring $name into the throwaway database"
 restore_check
 [[ "$RUN_RESTORE" == passed ]] || echo "Restore check failed; the dump is still encrypted and uploaded." >&2
 
-# 3. Encrypt (FLOW-650), then remove the plain dump.
+# 3. Encrypt, then remove the plain dump.
 if ! "$age_bin" --encrypt --recipient "$BACKUP_AGE_RECIPIENT" --output "$encrypted" "$dump" || [[ ! -s "$encrypted" ]]; then
   echo "age encryption failed; nothing was uploaded." >&2
   errors+=("age encryption failed; nothing was uploaded")
@@ -213,7 +213,7 @@ if [[ "$uploaded" == true ]] && ! retention; then
   errors+=("deleting expired dumps failed")
 fi
 
-# 5. Uploaded files (FLOW-651), after the database so a file failure never
+# 5. Uploaded files, after the database so a file failure never
 # blocks the database backup.
 echo "Backing up uploaded files"
 summary="$work_dir/files.json"

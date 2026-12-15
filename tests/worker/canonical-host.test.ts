@@ -4,7 +4,7 @@ import { createApp } from "../../worker/app";
 import { RETIRED_SERVICE_WORKER } from "../../worker/canonical-host";
 import { checkHealth, DEFAULT_URL } from "../../scripts/check-health.mjs";
 
-// Custom domain (FLOW-638): pages on the old hosts 301 to APP_URL's host, /api/*
+// Custom domain: pages on the old hosts 301 to APP_URL's host, /api/*
 // never moves, and the old address's offline copy retires itself.
 const OLD = "https://flowbase.sybertechlabs.workers.dev";
 const WWW = "https://www.acecrm.cloud";
@@ -21,7 +21,7 @@ const env = (APP_URL?: string) => ({ ASSETS: { fetch: assets }, APP_URL });
 const get = (url: string, APP_URL: string | undefined, init?: RequestInit) =>
   app.request(url, init, env(APP_URL));
 
-describe("page requests on the old hosts (FLOW-638)", () => {
+describe("page requests on the old hosts", () => {
   it.each([
     [`${OLD}/`, `${NEW}/`],
     [`${WWW}/settings?x=1`, `${NEW}/settings?x=1`],
@@ -72,7 +72,7 @@ describe("page requests on the old hosts (FLOW-638)", () => {
   });
 });
 
-describe("/api/* on every host (FLOW-638)", () => {
+describe("/api/* on every host", () => {
   it.each([OLD, WWW, NEW])("GET %s/api/health is answered, not redirected", async (host) => {
     const response = await get(`${host}/api/health`, NEW);
     expect(response.status).toBe(200);
@@ -95,7 +95,7 @@ describe("/api/* on every host (FLOW-638)", () => {
   });
 });
 
-describe("page caching now that the Worker serves pages (FLOW-325, FLOW-638)", () => {
+describe("page caching now that the Worker serves pages", () => {
   it("revalidates /, /index.html, /sw.js and HTML, and leaves other files as served", async () => {
     for (const path of ["/", "/index.html", "/sw.js", "/inquiry.html"]) {
       expect((await get(`${NEW}${path}`, NEW)).headers.get("Cache-Control")).toBe("no-cache");
@@ -104,7 +104,7 @@ describe("page caching now that the Worker serves pages (FLOW-325, FLOW-638)", (
   });
 });
 
-describe("the old address's service worker (FLOW-638 AC4)", () => {
+describe("the old address's service worker", () => {
   it("is replaced on the old hosts by one that retires the offline copy", async () => {
     for (const host of [OLD, WWW]) {
       const response = await get(`${host}/sw.js`, NEW);
@@ -144,7 +144,7 @@ describe("the old address's service worker (FLOW-638 AC4)", () => {
   });
 });
 
-describe("deploy health check default (FLOW-638 AC5)", () => {
+describe("deploy health check default", () => {
   it("checks https://acecrm.cloud/api/health when HEALTH_URL is unset", async () => {
     expect(DEFAULT_URL).toBe(NEW);
     const seen: string[] = [];

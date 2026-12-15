@@ -1,5 +1,5 @@
-// A synthetic copy of the kitchen ingredient sheet's layout (FLOW-89): the
-// header, every row case the ticket names, and invented values only (ADR-27).
+// A synthetic copy of the kitchen ingredient sheet's layout: the
+// header, every row case the importer handles, and invented values only (ADR-27).
 // Row numbers are the sheet's (the header is row 1).
 export const kitchenInventoryCsv = [
   "Category,Subcategory,Item,Quantity,Cost/Unit,Distributor",

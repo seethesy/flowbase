@@ -4,7 +4,7 @@ import { unavailableSchema, usualWeekSchema, DAY, type Span } from "./availabili
 import { eventStatuses } from "./core-records";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// Staffing › Schedule (FLOW-410): shifts from event staff assignments
+// Staffing › Schedule: shifts from event staff assignments
 // (event_shifts and their event_staff_slots). My shifts are the signed-in
 // person's; All shifts are every slot in a date range, open ones included.
 export const shiftRowSchema = z.object({
@@ -18,7 +18,7 @@ export const shiftRowSchema = z.object({
   date: localDate,
   startsAt: timestamp,
   endsAt: timestamp,
-  // The event's venue arrival (call) time, if set (FLOW-140).
+  // The event's venue arrival (call) time, if set.
   arrivesAt: timestamp.nullable(),
   venue: z.string(),
   address: z.string(),
@@ -26,20 +26,20 @@ export const shiftRowSchema = z.object({
   // Null: the slot is open.
   assigneeId: id.nullable(),
   assigneeName: z.string().nullable(),
-  // FLOW-617: the role's free-text time ("7AM–3PM"); empty uses the shift's times.
+  // The role's free-text time ("7AM–3PM"); empty uses the shift's times.
   time: z.string().default(""),
 });
 export type ShiftRow = z.infer<typeof shiftRowSchema>;
 
 // Who edits the schedule (the staffing sheet and the Grid) and sets everyone's
-// availability: Admin and Sales Manager (FLOW-410 A1, FLOW-617 Q3 A, FLOW-673).
-// Everyone else keeps My shifts. A custom role acts as its based-on role (FLOW-393).
+// availability: Admin and Sales Manager.
+// Everyone else keeps My shifts. A custom role acts as its based-on role.
 export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
 export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
   actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 
 // ---------------------------------------------------------------------------
-// The staffing sheet (FLOW-617): one row per event with its phases, roles and
+// The staffing sheet: one row per event with its phases, roles and
 // notes. Roles are the event's roster slots (event_staff_slots), so the event's
 // Staff section, My shifts and the Grid show the same assignments.
 
@@ -53,7 +53,7 @@ export const sheetRoleSchema = z.object({
   // Shown in the person field: the user's name, else the typed name.
   name: z.string(),
   time: z.string(),
-  // FLOW-773: the position's side note, shown under the role; empty: none.
+  // The position's side note, shown under the role; empty: none.
   note: z.string(),
   // The role's day (New York), from its shift.
   date: localDate,
@@ -73,8 +73,8 @@ export const sheetEventSchema = z.object({
 export type SheetEvent = z.infer<typeof sheetEventSchema>;
 
 // positions: the staff_position labels they can work (the Availability view's
-// Role filter, FLOW-675).
-// skills: their skill ids, for the person picker's Skill filter (FLOW-806).
+// Role filter).
+// skills: their skill ids, for the person picker's Skill filter.
 export const schedulePersonSchema = z.object({ id, name: z.string(), positions: z.array(z.string()).optional(), skills: z.array(id).optional() });
 export type SchedulePerson = z.infer<typeof schedulePersonSchema>;
 
@@ -82,7 +82,7 @@ export const staffingSheetSchema = z.object({
   canEdit: z.boolean(),
   staff: z.array(schedulePersonSchema),
   events: z.array(sheetEventSchema),
-  // FLOW-673/675: everyone's Unavailable entries over the rows' dates and their
+  // everyone's Unavailable entries over the rows' dates and their
   // usual weeks, so the person field knows who can work.
   unavailable: z.array(unavailableSchema),
   usualWeeks: z.array(usualWeekSchema),
@@ -105,14 +105,14 @@ export const sheetEventUpdateSchema = z.object({
 }).strict();
 export type SheetEventUpdate = z.input<typeof sheetEventUpdateSchema>;
 export const sheetRoleCreateSchema = z.object({ position: text(100).min(1, "Choose a role.") });
-// The event page's Staffing card adds a role to one of the event's days (FLOW-668).
-// FLOW-694: its add row can name the person and the role's note (FLOW-773:
+// The event page's Staffing card adds a role to one of the event's days.
+// Its add row can name the person and the role's note (
 // its Notes box, shown under the role) in the same call.
 export const eventRoleCreateSchema = sheetRoleCreateSchema.extend({
   shiftId: id.optional(),
   person: text(200).optional(),
   time: text(100).optional(),
-  // FLOW-773: the add row's Notes box is the role's note.
+  // The add row's Notes box is the role's note.
   note: text(500).optional(),
 }).strict();
 export type EventRoleCreate = z.input<typeof eventRoleCreateSchema>;
@@ -125,12 +125,12 @@ export const sheetRoleUpdateSchema = z.object({
   // Assign a user directly (the Grid); null opens the role.
   assigneeId: id.nullable().optional(),
   time: text(100).optional(),
-  // FLOW-773: the position's note; empty removes it.
+  // The position's note; empty removes it.
   note: text(500).optional(),
 }).strict();
 export type SheetRoleUpdate = z.input<typeof sheetRoleUpdateSchema>;
 
-// The Grid (FLOW-618): a week of the same roles, by person and day.
+// The Grid: a week of the same roles, by person and day.
 export const scheduleWeekSchema = z.object({
   canEdit: z.boolean(),
   from: localDate,
@@ -144,8 +144,8 @@ export type ScheduleWeek = z.infer<typeof scheduleWeekSchema>;
 export type WeekRole = ScheduleWeek["roles"][number];
 
 // ---------------------------------------------------------------------------
-// The staff_time_off table (FLOW-619) holds the Unavailable entries
-// (shared/availability.ts). Time off requests are gone (FLOW-673): every entry
+// The staff_time_off table holds the Unavailable entries
+// (shared/availability.ts). Time off requests are gone: every entry
 // is kind "unavailable" and status "approved"; declined and withdrawn requests
 // from before stay as they were and count for nothing.
 export const timeOffKinds = ["unavailable", "request"] as const;
@@ -153,7 +153,7 @@ export const timeOffStatuses = ["pending", "approved", "declined", "withdrawn"] 
 export const TIME_OFF_SUBJECT = "staff_time_off";
 
 // ---------------------------------------------------------------------------
-// Schedule notices (FLOW-665, replacing FLOW-620's Publish). An assignment is
+// Schedule notices (there is no Publish step). An assignment is
 // live once saved; each person hears about their new, changed and removed
 // shifts in one notice, once their roles have been quiet for 10 minutes.
 
@@ -282,13 +282,13 @@ export function defaultRoleTime(phases: string[]): string {
   return `${formatReadTime(start)}–${formatReadTime(end)}`;
 }
 
-// FLOW-773: whether a role's Time text holds a clock time ("4PM–8PM", "3:30
+// Whether a role's Time text holds a clock time ("4PM–8PM", "3:30
 // pm", "10a–2p"), or is a side note ("float", "lead server") that belongs in
 // the role's note. Migration 0168 moves notes with the same rule in SQL.
 export const hasClockTime = (text: string) => readTimes(text).length > 0;
 
 // The stretch of the day a role's typed time covers ("3PM–12AM" → 15:00 to
-// midnight; "7AM" → 7AM to midnight), for who can work it (FLOW-675). Null when
+// midnight; "7AM" → 7AM to midnight), for who can work it. Null when
 // it has no time.
 export function roleWindow(time: string): Span | null {
   const times = readTimes(time);

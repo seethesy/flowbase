@@ -8,7 +8,7 @@ import {
 import { recipeRows } from "./import-recipes";
 import { id, text } from "./schema-primitives";
 
-// Data import framework (FLOW-47, ADR-09). The browser parses the CSV or XLSX file,
+// Data import framework (ADR-09). The browser parses the CSV or XLSX file,
 // maps its columns to the importer's fields and applies the importer's row
 // transforms; the API checks rows (dry run) and commits them in batches of at most
 // IMPORT_BATCH_SIZE rows, so each request stays within the Worker CPU budget.
@@ -30,7 +30,7 @@ export const importTransformSchema = z.discriminatedUnion("type", [
   // skipped, merged and renamed rows (master, kitchen) or category rows (bar). Dropped and
   // renamed rows come back as notes for the dry-run report.
   z.object({ type: z.literal("inventory_rows"), layout: z.enum(["master", "bar", "kitchen"]) }),
-  // The recipe book's Menu tab (FLOW-99, shared/import-recipes.ts): filled-down
+  // The recipe book's Menu tab (shared/import-recipes.ts): filled-down
   // categories, the method from column G, rows with no dish skipped and repeated
   // dish names marked.
   z.object({ type: z.literal("recipe_rows") }),
@@ -43,7 +43,7 @@ export const importFieldSchema = z.object({
   required: z.boolean(),
   // Other column headings that map to this field automatically.
   aliases: z.array(z.string()),
-  // FLOW-686: the column (from 0) this field takes when no heading matches and
+  // The column (from 0) this field takes when no heading matches and
   // that column's heading is blank, for an export with an unlabelled column.
   blankColumn: z.number().int().min(0).optional(),
 });
@@ -94,11 +94,11 @@ export const importRowPlanSchema = z.object({
   errors: z.array(z.string()),
   // Existing records this new row may duplicate (same name, not the same key).
   duplicates: z.array(z.object({ id, label: z.string() })),
-  // What the importer will make of the row, and anything to review (FLOW-78,
-  // FLOW-91); only importers that describe their rows set them.
+  // What the importer will make of the row, and anything to review;
+  // only importers that describe their rows set them.
   summary: z.string().optional(),
   notes: z.array(z.string()).optional(),
-  // FLOW-99: decisions the review asks for (which catalog ingredient a line is,
+  // Decisions the review asks for (which catalog ingredient a line is,
   // or to create it). A key shared by several rows is one decision. The chosen
   // value goes back with each such row as `choice:<key>`; null `value` means
   // nothing is chosen yet, and the rows can't import until something is.
@@ -254,7 +254,7 @@ export function autoMap(
   );
 }
 
-// Splits rows into request-sized batches (FLOW-47 AC3).
+// Splits rows into request-sized batches.
 export function batches<T>(items: T[], size = IMPORT_BATCH_SIZE): T[][] {
   const result: T[][] = [];
   for (let start = 0; start < items.length; start += size)

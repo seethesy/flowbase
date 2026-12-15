@@ -12,7 +12,7 @@ export const leadFields: SourceDef = {
   readAction: "leads.read",
   listPath: "/api/leads",
   detailPath: (id) => `/api/leads/${encodeURIComponent(id)}`,
-  // FLOW-375/386: a lead is an Events record and opens the Event page.
+  // A lead is an Events record and opens the Event page.
   recordRoute: (row) => (typeof row.id === "string" ? `/events/${row.id}` : null),
   titleField: "name",
   relations: [
@@ -54,7 +54,7 @@ export const leadFields: SourceDef = {
       filterable: true,
     },
     {
-      // FLOW-435: text as typed ("$3–5k", "around $40/person").
+      // Text as typed ("$3–5k", "around $40/person").
       key: "budget",
       label: "Budget",
       type: "text",
@@ -67,7 +67,7 @@ export const leadFields: SourceDef = {
       sortable: true,
     },
     { key: "source", label: "Source", type: "text", editable: true, sortable: true, filterable: true },
-    // FLOW-783: the person's handle on a social source.
+    // The person's handle on a social source.
     { key: "socialHandle", label: "Handle", type: "text", editable: true, sortable: true },
     {
       key: "channel",
@@ -78,7 +78,7 @@ export const leadFields: SourceDef = {
       sortable: true,
       filterable: true,
     },
-    // FLOW-793: every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
+    // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
     { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
     { key: "message", label: "Message", type: "text", editable: true },

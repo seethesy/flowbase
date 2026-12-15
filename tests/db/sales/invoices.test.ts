@@ -81,9 +81,9 @@ it("partial/full payments and reversals update invoice status; pending edits que
   await expect(listInvoices(db, actorFor(actor.userId, "part_time_staff"))).rejects.toMatchObject({ status: 403 });
 });
 
-// FLOW-707: one balance, from the server, for the list, the page and Mark paid,
+// One balance, from the server, for the list, the page and Mark paid,
 // even when the stored balance is out of date.
-it("the list and the invoice read the same balance: total minus payments recorded now (AC1, AC2)", async () => {
+it("the list and the invoice read the same balance: total minus payments recorded now", async () => {
   const row = await event();
   const invoice = await db.transaction((tx) => ensureEventInvoice(tx, actor, row.id));
   // A stale stored balance, as an out-of-band edit could leave it.
@@ -104,7 +104,7 @@ it("permanently deleting an event also removes its invoice", async () => {
   expect(await db.select().from(schema.invoices)).toEqual([]);
 });
 
-// FLOW-704: the statement PDF. Each fee is its own line, adjustments keep their
+// The statement PDF. Each fee is its own line, adjustments keep their
 // type, and the render reads the customer, event details, methods and payments.
 it("prints one row per section and per fee, the company email and phone, and the payments", async () => {
   const { company } = await getSettings(db);
@@ -130,7 +130,7 @@ it("prints one row per section and per fee, the company email and phone, and the
   ]);
   expect(invoice.content.adjustments).toEqual([{ label: "Service charge", amountCents: 20000, type: "fee" }, { label: "Sales tax", amountCents: 6000, type: "tax" }]);
   expect(invoice).toMatchObject({ amountTotal: 226000, company: { email: "office@example-catering.test", phone: "(555) 010-0100" } });
-  // AC1: six item rows (three sections, two fees, the service charge).
+  // Six item rows (three sections, two fees, the service charge).
   expect(statementRows(invoice.content).items.map((item) => item.label)).toEqual(["Food", "Beverages", "Staffing", "Delivery fee", "Setup fee", "Service charge"]);
 
   await recordPayment(db, actor, row.id, { amountCents: 226000, method: "zelle", receivedOn: "2026-12-30", reference: "", note: "" });

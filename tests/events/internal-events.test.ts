@@ -7,9 +7,9 @@ import {
   isInternalStatus,
 } from "../../shared/core-records";
 
-// FLOW-775: an internal event's statuses and the sales records that archive
+// An internal event's statuses and the sales records that archive
 // when Internal is turned on.
-describe("internal event statuses (FLOW-775)", () => {
+describe("internal event statuses", () => {
   it("shows Scheduled, Done and Canceled for an internal event only", () => {
     expect(eventStatusLabelFor({ internal: true, status: "closed" })).toBe("Scheduled");
     expect(eventStatusLabelFor({ internal: true, status: "finished" })).toBe("Done");
@@ -26,7 +26,7 @@ describe("internal event statuses (FLOW-775)", () => {
   });
 });
 
-describe("internal archive confirm text (FLOW-775)", () => {
+describe("internal archive confirm text", () => {
   it("names each kind with its count", () => {
     const none = { proposals: 0, invoices: 0, paymentScheduleItems: 0, payments: 0 };
     expect(internalArchiveTotal(none)).toBe(0);

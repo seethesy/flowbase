@@ -1,12 +1,12 @@
 // Fails the production deploy unless the new version reports a reachable
-// database (FLOW-173). Workers Builds keeps serving the previous version when a
+// database. Workers Builds keeps serving the previous version when a
 // deploy fails, and a Worker without its database still answers /api/health with
 // 200, so the status code alone proves nothing: the body must say
 // `"database":"reachable"`.
 //
 // Usage: node scripts/check-health.mjs
 // Environment (all optional):
-//   HEALTH_URL       base URL to check (default: the production address, FLOW-638)
+//   HEALTH_URL       base URL to check (default: the production address)
 //   HEALTH_ATTEMPTS  tries before giving up (default 8)
 //   HEALTH_RETRY_MS  wait between tries, while the new version activates (default 5000)
 import { pathToFileURL } from "node:url";

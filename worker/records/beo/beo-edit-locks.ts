@@ -8,8 +8,8 @@ import { can } from "../../policy";
 import { findVisibleEvent } from "../events/events";
 import { findBeo } from "./beo";
 
-// FLOW-615: one editor at a time per structured BEO, like the proposal
-// editor's lock (FLOW-401). Opening the BEO editor takes the lock (or renews it
+// One editor at a time per structured BEO, like the proposal
+// editor's lock. Opening the BEO editor takes the lock (or renews it
 // while the editor is open); someone else then sees who is editing, reads the
 // BEO read-only and can take over. A lock not renewed for EDIT_LOCK_SECONDS (a
 // closed tab, a crash) is free. Saving still goes through the normal save; the

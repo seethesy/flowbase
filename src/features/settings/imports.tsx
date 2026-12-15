@@ -37,16 +37,16 @@ import { T, LabelT } from "../../app/copy";
 import "../inventory/inventory.css";
 import "./imports.css";
 
-// What the dry run will do with each row (FLOW-257: editable under imports.dry-run-report.action).
+// What the dry run will do with each row (editable under imports.dry-run-report.action).
 const planActionLabels: Record<string, string> = { skip: "Unchanged", update: "Updates", create: "Creates" };
 
-// Data import (FLOW-47): choose a CSV or XLSX file, map its columns, check the
+// Data import: choose a CSV or XLSX file, map its columns, check the
 // rows (dry run), then import them in batches of 100. The browser parses the file
 // (ADR-09); the API checks and writes. Each module importer (inventory, recipes,
 // leads) appears here once its ticket registers it.
 
-// Settings › Imports (FLOW-266; out of the Inventory heading since FLOW-291), Admin
-// only (FLOW-290): a card per importer, with when it last ran and who ran it,
+// Settings › Imports (not under the Inventory heading), Admin
+// only: a card per importer, with when it last ran and who ran it,
 // then the recent imports. Import records are a history: they can be opened but
 // not edited or deleted.
 const importerDescriptions: Record<string, ReactNode> = {
@@ -56,10 +56,10 @@ const importerDescriptions: Record<string, ReactNode> = {
   events: <T id="imports.import-list.events-description">Events with their lead, client, date, guests and venue.</T>,
   recipes: <T id="imports.import-list.recipes-description">{"Dishes from the recipe book's Menu tab, with their ingredients, allergens and method."}</T>,
 };
-// Importers Settings › Imports offers that aren't built yet (FLOW-290): their
-// card says so until the Worker registers them. Leads is FLOW-239.
+// Importers Settings › Imports offers that aren't built yet: their
+// card says so until the Worker registers them.
 const plannedImporters = [{ key: "leads", label: "Leads" }];
-// Bulk file imports (FLOW-403): many Word or PDF files at once, each matched to
+// Bulk file imports: many Word or PDF files at once, each matched to
 // its event and reviewed before anything is saved.
 const fileImporters = [
   { path: "/settings/imports/files/proposals", label: <T id="imports.import-list.proposal-files">Proposal files</T>,
@@ -68,12 +68,12 @@ const fileImporters = [
     description: <T id="imports.import-list.beo-files-description">{"Many BEO .docx and PDF files, each read into its event's BEO."}</T> },
 ];
 const importPath = (key: string) => `/settings/imports/${encodeURIComponent(key)}`;
-// One import's own page (FLOW-614), under Settings.
+// One import's own page, under Settings.
 export const importLogPath = (id: string) => `/settings/imports/log/${encodeURIComponent(id)}`;
 
 const adminOnly = <p role="alert"><T id="imports.import-list.admin-only">Only an Admin can import spreadsheets.</T></p>;
 
-// Settings › Records › Imports (FLOW-472; a page before): the importers on top,
+// Settings › Records › Imports (a page before): the importers on top,
 // the import log below, in one card. Each importer still opens its own page.
 export function ImportsCard() {
   return usePermissions().can("imports.run") ? <Imports /> : adminOnly;
@@ -166,7 +166,7 @@ function ImportModulePage() {
 }
 
 // A chosen file and its sheets; a workbook with several waits for the user to
-// pick one (FLOW-290 AC3).
+// pick one.
 type Loaded = { name: string; sheets: NamedSheet[]; index: number | null };
 type Committed = { log: ImportLog; failures: ImportRowResult[] };
 const plural = (count: number, word: string) =>
@@ -180,7 +180,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [logVersion, setLogVersion] = useState(0);
-  // FLOW-99: the review's decisions by choice key, and which keys each row asks.
+  // The review's decisions by choice key, and which keys each row asks.
   const [decisions, setDecisions] = useState<Record<string, string>>({});
 
   const sheet = file && file.index !== null ? file.sheets[file.index] : null;
@@ -256,7 +256,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
     }));
   };
 
-  // The dry run, one request per 100 rows (FLOW-47 AC3).
+  // The dry run, one request per 100 rows.
   const check = async () => {
     setError("");
     setCommitted(null);
@@ -280,7 +280,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
     }
   };
 
-  // Commits in batches; a failed row is reported and the rest carry on (AC2).
+  // Commits in batches; a failed row is reported and the rest carry on.
   const commit = async () => {
     if (!sheet) return;
     setError("");
@@ -437,7 +437,7 @@ function DryRunReport({
   decisions: Record<string, string>;
   onDecide: (key: string, value: string) => void;
 }) {
-  // FLOW-99: one decision per key, however many rows ask it.
+  // One decision per key, however many rows ask it.
   const choices = new Map<string, { choice: ImportChoice; rows: number[] }>();
   for (const plan of plans)
     for (const choice of plan.choices ?? []) {
@@ -639,9 +639,9 @@ function RowTable({
   );
 }
 
-// The import log (FLOW-47): who imported which file, when, and the row counts.
-// FLOW-300: the preview's columns (Open, Date, Importer, File, New, Updated,
-// Errors, By). Records are a history: a row opens the import's page (FLOW-614),
+// The import log: who imported which file, when, and the row counts.
+// The preview's columns (Open, Date, Importer, File, New, Updated,
+// Errors, By). Records are a history: a row opens the import's page,
 // read-only; none is deleted.
 const importerLabel = (key: string, modules: ImportModuleInfo[] | undefined) =>
   modules?.find((module) => module.key === key)?.label
@@ -698,7 +698,7 @@ function ImportLogTable({
             </thead>
             <tbody>
               {logs.data.map((log) => (
-                // FLOW-614: the row (or its date, a link) opens the import's page.
+                // The row (or its date, a link) opens the import's page.
                 <tr key={log.id} className="table-row-openable" {...rowLinkProps(importLogPath(log.id), () => navigate(importLogPath(log.id)))}>
                   <td>
                     <Link className="table-link" to={importLogPath(log.id)}>{dateTimeLabel(log.createdAt)}</Link>
@@ -719,7 +719,7 @@ function ImportLogTable({
   );
 }
 
-// One import's page (FLOW-614; a side panel before, FLOW-300), Admin only:
+// One import's page (a side panel before), Admin only:
 // the record of the run, read-only.
 export function ImportLogPage() {
   return usePermissions().can("imports.run") ? <ImportLogRecord /> : adminOnly;

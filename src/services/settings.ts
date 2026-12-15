@@ -13,7 +13,7 @@ import {
 } from "../../shared/settings";
 import { request } from "./core";
 
-// Business settings and lists (FLOW-45). Loaded once per page and shared by every
+// Business settings and lists. Loaded once per page and shared by every
 // form; Admin's changes refresh the shared copy. Until they load, or when they
 // can't be loaded, screens use the built-in defaults.
 let current: BusinessSettings | null = null;

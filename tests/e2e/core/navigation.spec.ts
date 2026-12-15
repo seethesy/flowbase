@@ -2,8 +2,8 @@ import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import type { Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-246 (sidebar headings, tabs, collapse edge) and FLOW-247 (breadcrumb,
-// header cleanup, profile menu). seedUsers: each role full-time then part-time.
+// Sidebar headings, tabs and collapse edge, and the breadcrumb, header and
+// profile menu. seedUsers: each role full-time then part-time.
 const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
@@ -29,33 +29,33 @@ test("a heading opens its first tab", async ({ page, isMobile }) => {
   if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staffing", exact: true }).click();
   await expect(page).toHaveURL(/#\/staffing\/schedule$/);
-  // FLOW-355: Schedule holds the pinned Notes card until the schedule lands.
+  // Schedule holds the pinned Notes card until the schedule lands.
   await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
   await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   await expect(tabs(page, "Staffing")).toHaveText(["Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
-  // Marketing › Content is the photo gallery (FLOW-271; Photos until FLOW-779).
+  // Marketing › Content is the photo gallery.
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
-  // Documents is a live library since FLOW-263, no longer a placeholder.
+  // Documents is a live library, not a placeholder.
   await page.goto("/#/documents");
   await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
 });
 
 databaseTest("a salesperson sees Leads and Sales but not operational reports", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: salesperson.id });
-  // FLOW-328: the leads table is Leads › Overview; FLOW-329: Sales › Pricing.
+  // The leads table is Leads › Overview; Sales › Pricing.
   await page.goto("/#/leads");
   await expect(tabs(page, "Leads")).toHaveText(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Leads\s*\/\s*Overview/);
   await page.goto("/#/sales/overview");
-  // FLOW-340: Past Events, Network and Analytics.
+  // Past Events, Network and Analytics.
   await expect(tabs(page, "Sales")).toHaveText(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
   expect(await headings(page, isMobile)).toEqual(allHeadings);
 });
 
 databaseTest("part-time staff only see the tabs they can open", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: partTimeStaff.id });
-  // Venues are under Sales › Network (FLOW-340); they can't read clients.
+  // Venues are under Sales › Network; they can't read clients.
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("heading", { name: "Venues", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Clients" })).toHaveCount(0);
@@ -90,7 +90,7 @@ test("the right edge collapses and expands the sidebar, and it is remembered", a
 });
 
 test("breadcrumb segments link back up the path", async ({ page, isMobile }) => {
-  // FLOW-365: Approvals left the Dashboard tabs; Tasks is under Dashboard.
+  // Approvals left the Dashboard tabs; Tasks is under Dashboard.
   await page.goto("/#/tasks");
   const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
   // Phones hide the Workspace segment to save room.

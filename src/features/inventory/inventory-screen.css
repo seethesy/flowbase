@@ -1,4 +1,4 @@
-/* The Inventory screen's shortcut cards (FLOW-266). */
+/* The Inventory screen's shortcut cards. */
 .inventory-shortcuts {
   display: flex;
   flex-wrap: wrap;
@@ -46,7 +46,7 @@
 .bulk-inline-form { display: inline-flex; gap: 6px; align-items: center; }
 .bulk-inline-form input { min-width: 140px; }
 
-/* Inventory › Order's own tabs (FLOW-724): Order lists | Approvals. */
+/* Inventory › Order's own tabs: Order lists | Approvals. */
 .order-tabs {
   display: flex;
   gap: 24px;
@@ -71,7 +71,7 @@
   font-weight: 600;
 }
 
-/* Approvals (FLOW-724): Approve, Edit then approve and Reject on one line. */
+/* Approvals: Approve, Edit then approve and Reject on one line. */
 .approval-queue-actions {
   display: flex;
   flex-wrap: wrap;

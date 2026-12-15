@@ -10,8 +10,8 @@ import type { DbLike } from "../../db/client";
 import { calendarViews } from "../../db/schema";
 import { can } from "../../policy";
 
-// Calendar default views (FLOW-66). The Admin's default for a role wins over
-// the role's built-in default. Personal saved views went with FLOW-613: rows a
+// Calendar default views. The Admin's default for a role wins over
+// the role's built-in default. Personal saved views went with rows a
 // person saved before are left alone and no longer read.
 
 // A view saved by an older version keeps only what still parses.

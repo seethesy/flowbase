@@ -29,17 +29,17 @@ import "./structured-beo.css";
 import { AreaPhotos } from "./beo-photos";
 import "./beo-print.css";
 
-// The printable BEO (FLOW-149, ADR-17): generated in the browser from the viewer's
-// own role-filtered projection (FLOW-148), so a part-time user's printout never
+// The printable BEO (ADR-17): generated in the browser from the viewer's
+// own role-filtered projection, so a part-time user's printout never
 // holds client or venue contact details. The parts print in the order of
-// beoParts (FLOW-361); the footer shows the BEO status and when it was printed,
+// beoParts; the footer shows the BEO status and when it was printed,
 // so an outdated printout can be recognised.
 
 function Contact({ contact, hidden }: { contact: BeoContact; hidden: boolean }) {
   return <li>{contactLine(contact, hidden)}</li>;
 }
 
-// The printable BEO in the team's sample layout (FLOW-361): Event summary, Menu,
+// The printable BEO in the team's sample layout: Event summary, Menu,
 // Drinks, Staff, Schedule (the short list, then the Time / Event / Details
 // table), Layout, Setup/Decor list, the pull lists by location (Left / Arrived /
 // Qty / Item / Unload) and Photos of space.
@@ -50,7 +50,7 @@ export function BeoPrint() {
   const [printedAt] = useState(() => formatBusinessDateTime(new Date()));
   if (beo.error) return <ErrorText message={beo.error} />;
   if (!beo.data) return <LoadingSkeleton />;
-  // FLOW-521: a structured BEO prints from its saved PDF.
+  // A structured BEO prints from its saved PDF.
   if (beo.data.structured)
     return (
       <main className="offline-page">
@@ -62,11 +62,11 @@ export function BeoPrint() {
         ) : <p><T id="beo-print.structured.no-pdf">This BEO hasn't been saved as a PDF yet. Open the BEO editor and save it.</T></p>}
       </main>
     );
-  // FLOW-402: Download (PDF of this layout, or Word) beside Print.
+  // Download (PDF of this layout, or Word) beside Print.
   return <BeoPrintDocument view={beo.data} printedAt={printedAt} toolbar={<BeoDownloadMenu view={beo.data} />} />;
 }
 
-// The printout itself, also drawn off-screen for the PDF download (FLOW-402).
+// The printout itself, also drawn off-screen for the PDF download.
 export function BeoPrintDocument({ view, printedAt, toolbar }: { view: BeoView; printedAt: string; toolbar?: ReactNode }) {
   const { content, status } = view;
   const hidden = content.event.contactHidden;
@@ -138,7 +138,7 @@ export function BeoPrintDocument({ view, printedAt, toolbar }: { view: BeoView; 
         {courseList(courses, "No dishes yet.")}
       </>
     ),
-    // FLOW-491: the Drinks card's packages and their items, once it is in use.
+    // The Drinks card's packages and their items, once it is in use.
     drinks: content.drinks ? (
       <>
         {content.drinks.packages.map((pack) => (
@@ -305,7 +305,7 @@ export function BeoPrintDocument({ view, printedAt, toolbar }: { view: BeoView; 
     notes: <p>{content.notes.additionalNotes || "None."}</p>,
   };
   return (
-    // FLOW-683: the company header prints on page 1 only; the footer repeats.
+    // The company header prints on page 1 only; the footer repeats.
     <PrintLayout
       headerOnce
       title={`BEO ${content.event.title}`}
@@ -327,7 +327,7 @@ export function BeoPrintDocument({ view, printedAt, toolbar }: { view: BeoView; 
   );
 }
 
-// Print on the BEO page (FLOW-682): the print dialog opens over the page. A
+// Print on the BEO page: the print dialog opens over the page. A
 // structured BEO prints its saved PDF; an older one draws the print view
 // beside the app and prints that. Render `printout` anywhere on the page and
 // `error` where the page shows its errors.

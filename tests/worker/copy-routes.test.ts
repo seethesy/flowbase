@@ -6,7 +6,7 @@ import type { RunWithDb } from "../../worker/hono";
 import type { Actor } from "../../shared/access";
 import { listCopy, resetCopy, saveCopy } from "../../worker/records/settings/copy";
 
-// Admin live text editing (FLOW-240): routes, permission and placeholder checks.
+// Admin live text editing: routes, permission and placeholder checks.
 vi.mock("../../worker/records/settings/copy", () => ({
   listCopy: vi.fn(),
   saveCopy: vi.fn(),
@@ -52,7 +52,7 @@ it("gives every signed-in role the saved wording", async () => {
   }
 });
 
-it("lets only the admin save or reset wording (AC1)", async () => {
+it("lets only the admin save or reset wording", async () => {
   for (const role of ["technical", "sales_manager", "salesperson", "kitchen_lead", "kitchen_staff", "staff"] as const) {
     actor = { userId, role, employmentType: "full_time" };
     expect((await send("/api/copy", "PUT", [{ key: "nav.sales", text: "Selling" }])).status).toBe(403);
@@ -74,7 +74,7 @@ it("saves a batch in one call", async () => {
   expect(await response.json()).toEqual({ "nav.sales": "Selling", "shared.empty-state.title": "Nothing here yet" });
 });
 
-it("rejects text that misspells or adds a placeholder (AC5)", async () => {
+it("rejects text that misspells or adds a placeholder", async () => {
   for (const text of ["Showing {cuont} rows", "Showing {count} rows of {total}"]) {
     const response = await send("/api/copy", "PUT", [
       { key: "shared.data-table.showing", text, placeholders: ["count"] },
@@ -88,8 +88,8 @@ it("rejects text that misspells or adds a placeholder (AC5)", async () => {
   ])).status).toBe(200);
 });
 
-// FLOW-457: a live value may be left out, but never one the text can't show.
-it("saves text that leaves a placeholder out and refuses an unknown one (FLOW-457 AC1, AC3)", async () => {
+// A live value may be left out, but never one the text can't show.
+it("saves text that leaves a placeholder out and refuses an unknown one", async () => {
   const dropped = await send("/api/copy", "PUT", [
     { key: "proposals.list.showing", text: "Showing proposals for {clientName}", placeholders: ["clientName", "count"] },
   ]);
@@ -120,20 +120,20 @@ it("rejects bad keys, empty or overlong text and empty batches", async () => {
   expect((await send("/api/copy/Not%20a%20key", "DELETE")).status).toBe(400);
 });
 
-it("stores <script> text as plain text (AC7)", async () => {
+it("stores <script> text as plain text", async () => {
   const text = "<script>alert(1)</script><b>Bold</b>";
   const response = await send("/api/copy", "PUT", [{ key: "nav.sales", text }]);
   expect(response.status).toBe(200);
   expect(vi.mocked(saveCopy).mock.calls[0][2][0].text).toBe(text);
 });
 
-it("resets a key to its default (AC6)", async () => {
+it("resets a key to its default", async () => {
   const response = await send("/api/copy/nav.sales", "DELETE");
   expect(response.status).toBe(204);
   expect(resetCopy).toHaveBeenCalledWith(expect.anything(), "nav.sales");
 });
 
-it("saves wording without its leading and trailing line breaks (FLOW-277 AC6)", async () => {
+it("saves wording without its leading and trailing line breaks", async () => {
   const response = await send("/api/copy", "PUT", [
     { key: "staff.form.save", text: "Save Changes\n\n" },
     { key: "planning.auto", text: " · automatic" },

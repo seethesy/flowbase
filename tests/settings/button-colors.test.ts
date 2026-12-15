@@ -3,11 +3,11 @@ import { buttonContrastOk, contrastRatio, darker, DEFAULT_BUTTON_FILL, MIN_CONTR
 import { emptyLayout, layoutDocSchema, layoutProblems, styleSchema, TABLE_PAGE_SIZES, type LayoutDoc } from "../../shared/layout";
 import { styleClass, styleVars } from "../../src/app/live-edit/layout-style-view";
 
-// FLOW-460: a button's own colors (fill, text, border), the contrast guard,
-// hover a little darker, and a table's settings. FLOW-547 replaced the color
-// presets with the color picker and picks readable words automatically.
+// A button's own colors (fill, text, border), the contrast guard,
+// hover a little darker, and a table's settings. The color picker replaced the color
+// presets and picks readable words automatically.
 
-describe("button colors (FLOW-460)", () => {
+describe("button colors", () => {
   it("keeps saved colors valid, the brand red included", () => {
     const style = { buttonFill: "#a91e34", buttonText: "#ffffff", buttonBorder: "#a91e34" };
     expect(styleSchema.safeParse(style).success).toBe(true);
@@ -17,7 +17,7 @@ describe("button colors (FLOW-460)", () => {
 
   it("refuses button text too close to its fill, with white text on the default green as the baseline", () => {
     expect(buttonContrastOk(undefined)).toBe(true);
-    // FLOW-547: a light fill with no words color gets dark words automatically.
+    // A light fill with no words color gets dark words automatically.
     expect(buttonContrastOk({ buttonFill: "#fef3c7" })).toBe(true);
     expect(buttonContrastOk({ buttonFill: "#fef3c7", buttonText: "#ffffff" })).toBe(false);
     expect(buttonContrastOk({ buttonFill: "#fef3c7", buttonText: "#92400e" })).toBe(true);

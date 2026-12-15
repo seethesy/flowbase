@@ -4,13 +4,13 @@ import { seedInventory } from "../database";
 import { saveAndExit, startEditing, tableSettings } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-728: Ingredients and Inventory no longer show "Legacy category" in a
+// Ingredients and Inventory no longer show "Legacy category" in a
 // table or drawer, and the optional Type, Pack count, Each size and Each unit
 // columns start hidden; Columns shows them. Invented data only.
 const header = (page: Page, name: string) => page.getByRole("columnheader", { name, exact: true });
 const optional = ["Type", "Pack count", "Each size", "Each unit"];
 
-test("Ingredients: no Legacy category, optional columns hidden until Columns shows one (AC1)", async ({ page }) => {
+test("Ingredients: no Legacy category, optional columns hidden until Columns shows one", async ({ page }) => {
   await seedInventory({ items: [consumable("Synthetic flour", { unit: "lb", category: "Baking" })] });
   await page.goto("/#/kitchen/ingredients");
   await expect(page.getByText("Synthetic flour").first()).toBeVisible();
@@ -32,7 +32,7 @@ test("Ingredients: no Legacy category, optional columns hidden until Columns sho
   await expect(header(page, "Pack count")).toBeVisible();
 });
 
-test("Inventory: no Legacy category and no Type column by default (AC1)", async ({ page }) => {
+test("Inventory: no Legacy category and no Type column by default", async ({ page }) => {
   await seedInventory({ items: [{ ...chairs(), category: "Seating" }] });
   await page.goto("/#/inventory");
   await expect(page.getByText(chairs().name).first()).toBeVisible();
@@ -41,7 +41,7 @@ test("Inventory: no Legacy category and no Type column by default (AC1)", async 
   for (const name of optional) await expect(header(page, name)).toHaveCount(0);
 });
 
-test("Ingredients and Inventory with the editor open at 1280×800 are uncrowded (FLOW-728)", async ({ page, isMobile }) => {
+test("Ingredients and Inventory with the editor open at 1280×800 are uncrowded", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedInventory({ items: [consumable("Synthetic flour", { unit: "lb" }), chairs()] });

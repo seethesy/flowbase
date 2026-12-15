@@ -11,7 +11,7 @@ import { time } from "../events/event-format";
 import { KitchenHeading } from "./kitchen-screen";
 import { SalespeopleNames } from "../events/event-salesperson";
 
-// Kitchen › Overview (FLOW-293, FLOW-621): the kitchen's list of upcoming events,
+// Kitchen › Overview: the kitchen's list of upcoming events,
 // one row per event in the next 14 days with Event, Date (today's marked
 // "Today"), Food ready by and Sales manager. Sortable, with a search box. A row
 // (click or Enter) opens the event's kitchen menu page.
@@ -48,7 +48,7 @@ export function KitchenOverviewPage() {
       cell: ({ row }) => time(row.original.foodReadyTime),
       meta: { csv: (row) => row.foodReadyTime },
     },
-    // FLOW-794: every salesperson as bubbles (the text sorts, searches and exports).
+    // Every salesperson as bubbles (the text sorts, searches and exports).
     { id: "sales", header: "Sales manager", accessorFn: (row) => row.salesManager ?? "—",
       cell: ({ row }) => row.original.salespeople
         ? <SalespeopleNames people={row.original.salespeople} oneLine empty="—" />
@@ -70,7 +70,7 @@ export function KitchenOverviewPage() {
             <p className="muted"><T id="kitchen-overview.table.no-events">No events in the next 14 days.</T></p>
           )}
           {data && data.rows.length > 0 && (
-            // FLOW-800: help guides point at the events list by data-guide.
+            // Help guides point at the events list by data-guide.
             <div data-guide="kitchen.events">
               <div className="kitchen-overview-search">
                 <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="kitchen-overview.search.placeholder" />

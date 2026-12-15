@@ -57,9 +57,9 @@ import {
 import { createTaskView, deleteTaskView, listTaskViews } from "../../records/tasks/task-views";
 import { productionScanJob } from "../../jobs/production-scan";
 
-// Tasks (FLOW-58), mounted at /api/tasks. Every write answers with the whole
-// task. Tasks the user can't see answer 404. The dashboard (FLOW-61), saved views
-// (FLOW-59) and templates (FLOW-62) are registered before /:id.
+// Tasks, mounted at /api/tasks. Every write answers with the whole
+// task. Tasks the user can't see answer 404. The dashboard, saved views
+// and templates are registered before /:id.
 export function taskRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -140,7 +140,7 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
     },
   );
 
-  // FLOW-670: many tasks archived (or restored) in one request and one
+  // Many tasks archived (or restored) in one request and one
   // transaction. Their events' production scans are queued after the response.
   for (const [action, archived] of [["archive", true], ["restore", false]] as const)
     routes.post(`/${action}`, requirePermission("tasks.write"), async (c) => {
@@ -162,8 +162,8 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
     return sendPage(
       c,
       await record(c, (db, actor) =>
-        // FLOW-703: the table's Search box; never part of a saved view.
-        // FLOW-750: sort=due lists the soonest due first (Team tasks).
+        // The table's Search box; never part of a saved view.
+        // sort=due lists the soonest due first (Team tasks).
         listTasksPage(db, actor, { ...filter.data, search: queryParam(c, "search") }, pageRequest(c), new Date(),
           queryParam(c, "sort") === "due" ? "due" : "newest"),
       ),
@@ -188,7 +188,7 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
       201,
     );
   });
-  // FLOW-670: ?view=summary answers with the row a task list shows (no
+  // ?view=summary answers with the row a task list shows (no
   // comments, checklist or history), or 204 when the caller can no longer see it.
   routes.patch("/:id", requirePermission("tasks.write"), async (c) => {
     const id = taskId(c);
@@ -211,7 +211,7 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
     );
   });
   // The task after the drop, or 204 when the caller can no longer see it (a
-  // role limited to its own and unassigned tasks, FLOW-272/346).
+  // role limited to its own and unassigned tasks).
   routes.post("/:id/drop", requirePermission("tasks.write"), async (c) => {
     const id = taskId(c);
     const task = await record(c, async (db, actor) => {

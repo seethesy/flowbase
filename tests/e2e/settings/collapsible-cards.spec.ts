@@ -1,22 +1,22 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { startEditing, phoneToggle } from "../live-edit";
 
-// FLOW-347: every Settings card has a fold arrow at its top right. Settings
-// cards start open (A2); a fold is remembered on this device (A1).
+// Every Settings card has a fold arrow at its top right. Settings
+// cards start open; a fold is remembered on this device.
 
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
 
-test("every Settings card folds to its title bar and back, by mouse and keyboard (AC1, AC2)", async ({ page }) => {
+test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page }) => {
   for (const [path, titles] of [
-    // FLOW-745/746: Company and Staff cards are on sub-tabs.
+    // Company and Staff cards are on sub-tabs.
     ["/settings", ["Company profile"]],
     ["/settings?view=notifications", ["My notifications"]],
     ["/settings?view=company&tab=defaults", ["Defaults"]],
     ["/settings?view=company&tab=sms", ["SMS settings"]],
     ["/settings?view=staff", ["Invite a user", "Staff access", "Time tracking"]],
     ["/settings?view=staff&tab=roles", ["Roles", "Areas"]],
-    // FLOW-626: Records' cards on their new tabs.
+    // Records' cards on their new tabs.
     ["/settings?view=lists", ["Lists"]],
     ["/settings?view=events", ["Fields"]],
     ["/settings?view=inventory", ["Per-guest ratio defaults", "Categories and types", "Locations"]],
@@ -36,7 +36,7 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
   const unfold = company.getByRole("button", { name: "Unfold Company profile" });
   await expect(unfold).toHaveAttribute("aria-expanded", "false");
 
-  // Remembered on this device after a reload (A1).
+  // Remembered on this device after a reload.
   await page.reload();
   await expect(unfold).toHaveAttribute("aria-expanded", "false");
 
@@ -49,7 +49,7 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
   await expect(unfold).toHaveAttribute("aria-expanded", "false");
 });
 
-test("a folded card keeps its live-edit chrome (AC4)", async ({ page }) => {
+test("a folded card keeps its live-edit chrome", async ({ page }) => {
   await page.goto("/#/settings");
   await card(page, "Company profile").getByRole("button", { name: "Fold Company profile" }).click();
   await startEditing(page);

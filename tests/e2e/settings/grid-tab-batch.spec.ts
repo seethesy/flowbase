@@ -7,10 +7,9 @@ import { boxOf, builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock
 import { addCard, editorBar, inspector, inspectorTab, openPanel, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// batch-grid-tab: FLOW-589 (the Grid tab: actions on top, a layout map below;
-// an organizer's Grid tab), FLOW-590 (merge down), FLOW-591 (drop rules),
-// FLOW-592 (Fit content and Equal columns) and FLOW-593 (Page defaults) on the
-// real Worker and database, at 1280 × 800 with the editor open (FLOW-546).
+// The Grid tab (actions on top, a layout map below; an organizer's Grid tab),
+// merge down, drop rules, Fit content and Equal columns, and Page defaults on the
+// real Worker and database, at 1280 × 800 with the editor open.
 
 const KEY = "inventory.photos";
 const PATH = "/#/inventory/photos";
@@ -27,7 +26,7 @@ async function seed(page: Page, first = row([5000, 5000], 3000), second = row([5
 }
 const layoutMap = async (page: Page) => (await openPanel(page, "Grid")).getByRole("region", { name: "Layout map" });
 
-test("FLOW-589 AC1–AC3, FLOW-590 AC1: the Grid tab has actions on top and a map below; a map click selects; Merge down spans two rows", async ({ page }) => {
+test("the Grid tab has actions on top and a map below; a map click selects; Merge down spans two rows", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const panel = await openPanel(page, "Grid");
@@ -47,7 +46,7 @@ test("FLOW-589 AC1–AC3, FLOW-590 AC1: the Grid tab has actions on top and a ma
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("data-selected", "true");
   await expectNoCrowding(actions);
 
-  // FLOW-590: Photo filters reaches down over the empty cell below it.
+  // Photo filters reaches down over the empty cell below it.
   await actions.getByRole("button", { name: "Merge down" }).click();
   await expect(actions.getByRole("button", { name: "Unmerge down" })).toBeVisible();
   await saveAndExit(page);
@@ -59,7 +58,7 @@ test("FLOW-589 AC1–AC3, FLOW-590 AC1: the Grid tab has actions on top and a ma
   expect(spanning.height).toBeGreaterThan(beside.height * 1.5);
 });
 
-test("FLOW-591 AC1: content dropped on an empty cell becomes a Card in that cell, not a new bottom row", async ({ page }) => {
+test("content dropped on an empty cell becomes a Card in that cell, not a new bottom row", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const empty = editGrid(page, KEY).locator("[data-empty-cell]").and(page.getByLabel(/Empty cell, row 2, column 2$/));
@@ -71,7 +70,7 @@ test("FLOW-591 AC1: content dropped on an empty cell becomes a Card in that cell
   expect(doc.blocks.find((block) => block.kind === "card")).toMatchObject({ x: 1, y: 1 });
 });
 
-test("FLOW-592 AC1, AC2: Equal columns evens every row and Fit content sizes rows to their content, from the top bar", async ({ page }) => {
+test("Equal columns evens every row and Fit content sizes rows to their content, from the top bar", async ({ page }) => {
   await seed(page, row([3000, 7000], 6000), row([2000, 8000], 3000));
   await startEditing(page);
   const whole = page.getByRole("group", { name: "Whole page" });
@@ -85,7 +84,7 @@ test("FLOW-592 AC1, AC2: Equal columns evens every row and Fit content sizes row
   expect(doc.grid.rows[0].height).toBeLessThan(6000);
 });
 
-test("FLOW-593 AC1, AC2, AC5: Page defaults sets the organizer look live, keeps the Page title size for all pages, and saves with the page", async ({ page }) => {
+test("Page defaults sets the organizer look live, keeps the Page title size for all pages, and saves with the page", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await addCard(page, "Card");
@@ -94,11 +93,11 @@ test("FLOW-593 AC1, AC2, AC5: Page defaults sets the organizer look live, keeps 
   await editorBar(page).getByRole("button", { name: "Page defaults ⌄" }).click();
   const panel = page.getByRole("region", { name: "Page defaults" });
   await expect(panel).toBeVisible();
-  // AC5: the Page title's size is set for all pages, not here.
+  // The Page title's size is set for all pages, not here.
   const title = panel.getByRole("group", { name: "Page title size" });
   await expect(title.getByRole("button", { name: "Set for all pages" })).toBeVisible();
   await expect(title.getByRole("button", { name: /^Page title [SML] / })).toHaveCount(0);
-  // AC1: the new Card follows the page look, live.
+  // The new Card follows the page look, live.
   await panel.getByRole("group", { name: "Organizer look" }).getByRole("button", { name: "Outline" }).click();
   await expect(card.locator(".layout-preset-outline").or(card.and(page.locator(".layout-preset-outline")))).toHaveCount(1);
   await panel.getByRole("button", { name: "Advanced ›" }).click();
@@ -117,7 +116,7 @@ test("FLOW-593 AC1, AC2, AC5: Page defaults sets the organizer look live, keeps 
   expect(doc.blocks.find((block) => block.kind === "card")?.style?.preset).toBeUndefined();
 });
 
-test("FLOW-589 AC4: an organizer's inspector has a Grid tab with its rows, columns and map", async ({ page }) => {
+test("an organizer's inspector has a Grid tab with its rows, columns and map", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await addCard(page, "Card");

@@ -7,8 +7,8 @@ import { approvalRequests, proposals, proposalVersions } from "../../../worker/d
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate, TEMPLATE_MENU_LINE } from "../../fixtures/proposals/synthetic-proposal-template";
 
-// FLOW-523 (FLOW-515 A1) as the seeded Admin: a Word version opens read-only in
-// the FLOW-401 document view, with no Save and a note offering New from template
+// As the seeded Admin: a Word version opens read-only in
+// the document view, with no Save and a note offering New from template
 // to whoever may upload a version. E2E has no file storage: the signed storage
 // link is answered here with a synthetic .docx.
 
@@ -41,7 +41,7 @@ async function storage(page: Page) {
 }
 const documentBox = (page: Page) => page.getByRole("textbox", { name: "Proposal document" });
 
-test("Edit document on a Word version shows it read-only, with no Save as new version (AC1)", async ({ page }) => {
+test("Edit document on a Word version shows it read-only, with no Save as new version", async ({ page }) => {
   await seedProposal();
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}`);
@@ -69,7 +69,7 @@ test("Edit document on a Word version shows it read-only, with no Save as new ve
   expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("flowbase.proposal-edit.")))).toBe(false);
 });
 
-test("the read-only note offers New from template to whoever may upload a version (AC2)", async ({ page }) => {
+test("the read-only note offers New from template to whoever may upload a version", async ({ page }) => {
   await seedProposal();
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit`);
@@ -80,7 +80,7 @@ test("the read-only note offers New from template to whoever may upload a versio
   await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
 });
 
-test("at a stage that takes no versions, the note doesn't offer New from template (AC2)", async ({ page }) => {
+test("at a stage that takes no versions, the note doesn't offer New from template", async ({ page }) => {
   await seedProposal();
   await browserDb((db) => db.update(proposals).set({ stage: "lost" }).where(eq(proposals.id, gala.proposal)));
   await storage(page);

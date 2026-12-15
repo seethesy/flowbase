@@ -6,7 +6,7 @@ import { expectNoCrowding } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// batch-help-guides (FLOW-800/801): Help's How do I… opens a guide page with
+// Help's How do I… opens a guide page with
 // Go to and Try it out; Try it out rings the step's button on the real page;
 // Admins pick a step's button with Pick on page.
 const leadGuide = "Add a lead and send a proposal";
@@ -15,7 +15,7 @@ const guideId = (title: string) => browserDb(async (db) =>
 const card = (page: Page) => page.getByTestId("guide-card");
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 
-test("FLOW-801 AC1/AC2: a guide page has Go to Leads with Try it out to its right, which rings New lead", async ({ page }) => {
+test("a guide page has Go to Leads with Try it out to its right, which rings New lead", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help");
   await page.getByRole("link", { name: new RegExp(leadGuide) }).click();
@@ -49,7 +49,7 @@ test("FLOW-801 AC1/AC2: a guide page has Go to Leads with Try it out to its righ
   await expect(card(page)).toHaveCount(0);
 });
 
-test("FLOW-801 AC3: a step whose button is missing shows the centered card and Next continues across pages", async ({ page }) => {
+test("a step whose button is missing shows the centered card and Next continues across pages", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const id = await browserDb(async (db) => (await db.insert(s.helpGuides).values({
     title: "Plan a tasting", area: "Events", path: "/events/overview", published: true, sortOrder: 9,
@@ -78,7 +78,7 @@ test("FLOW-801 AC3: a step whose button is missing shows the centered card and N
   await expect(card(page)).toContainText("Step 2 of 2");
 });
 
-databaseTest("FLOW-801 AC4: a non-Admin sees the guides they may read and no Manage guides", async ({ page }) => {
+databaseTest("a non-Admin sees the guides they may read and no Manage guides", async ({ page }) => {
   await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "kitchen_staff")!.id });
   await page.goto("/#/help");
   await expect(page.getByRole("link", { name: /Set my availability/ })).toBeVisible();
@@ -89,7 +89,7 @@ databaseTest("FLOW-801 AC4: a non-Admin sees the guides they may read and no Man
   await expect(page.getByText("Only Admins manage guides.")).toBeVisible();
 });
 
-test("FLOW-801 AC5: Pick on page saves the clicked button as the step's target", async ({ page }) => {
+test("Pick on page saves the clicked button as the step's target", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help");
   await page.getByRole("link", { name: "Manage guides" }).click();
@@ -124,7 +124,7 @@ test("FLOW-801 AC5: Pick on page saves the clicked button as the step's target",
   expect(row.version).toBe(2);
 });
 
-test("FLOW-801: the walkthrough card sits at the bottom of a phone screen", async ({ page }) => {
+test("the walkthrough card sits at the bottom of a phone screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto(`/#/help/guides/${await guideId(leadGuide)}`);
   await page.getByRole("button", { name: "Try it out" }).click();

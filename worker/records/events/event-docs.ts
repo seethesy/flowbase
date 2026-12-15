@@ -22,13 +22,13 @@ import { ensureEventInvoice } from "../sales/invoices";
 import { ensureEventProposal } from "../sales/proposals";
 import { getEvent, lockVisibleEvent } from "./events";
 
-// The Event Details Documents buttons (FLOW-379, FLOW-447): this event's Active
+// The Event Details Documents buttons: this event's Active
 // proposal page, its latest signed contract in the document view, its payments
-// (the event page's Payments card, A1: A) and its BEO. Every link is an app
+// (the event page's Payments card) and its BEO. Every link is an app
 // page, so opening never downloads. A type the viewer may not see is hidden.
 const none = (allowed: boolean, creatable = false): EventDocLink => ({ allowed, url: null, external: false, ...(creatable && { creatable }) });
 
-// FLOW-681: who may make each document from the Documents menu: whoever could
+// Who may make each document from the Documents menu: whoever could
 // make it today (a new proposal, Generate BEO, an invoice).
 type EventForDocs = { assignedSalespersonId: string | null; salespersonIds?: readonly string[] | null };
 const mayCreate: Record<CreatableEventDocType, (actor: Actor, event: EventForDocs) => boolean> = {
@@ -42,20 +42,20 @@ const invoiceAllowed = (actor: Actor, event: EventForDocs) =>
 const beoUrl = (eventId: string, id: string) => `/events/${eventId}/beo/${id}`;
 const invoiceUrl = (id: string) => `/sales/invoices/${id}`;
 // A proposal with no version yet opens in the structured editor, filled from
-// the default template and the record's current fields (FLOW-517's New from
+// the default template and the record's current fields (New from
 // template); one with a version opens its page.
 const proposalUrl = (id: string, hasVersion: boolean) => (hasVersion ? proposalPath(id) : `${proposalPath(id)}/edit?new=template`);
 
 export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promise<EventDocs> {
   const event = await getEvent(db, actor, eventId);
-  // FLOW-775: an internal event's Documents menu has its BEO only.
+  // An internal event's Documents menu has its BEO only.
   if (event.internal)
     return { proposal: none(false), contract: none(false), payment: none(false), beo: await beoLink(db, actor, event), invoice: none(false) };
   const proposalAllowed = can(actor, "proposals.read");
   let proposal = none(proposalAllowed, mayCreate.proposal(actor, event));
   let contract = none(proposalAllowed);
   if (proposalAllowed) {
-    // FLOW-447 AC4: the Active proposal's page (FLOW-443; the newest proposal
+    // The Active proposal's page (the newest proposal
     // for an event that has none marked).
     const [active] = await db
       .select({ id: proposals.id, updatedAt: proposals.updatedAt })
@@ -66,7 +66,7 @@ export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promi
     const [proposalCount] = await db.select({ total: count() }).from(proposals)
       .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)));
     if (active) {
-      // FLOW-695: its newest version and when it was made.
+      // Its newest version and when it was made.
       const [latest] = await db.select({ number: proposalVersions.number, createdAt: proposalVersions.createdAt }).from(proposalVersions)
         .where(and(eq(proposalVersions.proposalId, active.id), isNull(proposalVersions.archivedAt), isNotNull(proposalVersions.number)))
         .orderBy(desc(proposalVersions.number)).limit(1);
@@ -75,8 +75,8 @@ export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promi
         version: latest ? `v${latest.number}` : null, at: (latest?.createdAt ?? active.updatedAt).toISOString(),
       };
     }
-    // FLOW-447 AC2: the latest signed contract's file in the full-page
-    // document view (FLOW-448), which shows it inline and never downloads.
+    // The latest signed contract's file in the full-page
+    // document view, which shows it inline and never downloads.
     const [signedContract] = await db
       .select({ id: attachments.id, documentId: attachments.documentId })
       .from(contracts)
@@ -105,7 +105,7 @@ export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promi
 
   const beo = await beoLink(db, actor, event);
 
-  // FLOW-681: the event's invoice (one per event), for those who see invoices.
+  // The event's invoice (one per event), for those who see invoices.
   const invoiceVisible = invoiceAllowed(actor, event);
   let invoice = none(invoiceVisible, invoiceVisible);
   if (invoiceVisible) {
@@ -124,12 +124,12 @@ async function beoLink(db: Db, actor: Actor, event: EventForDocs & { id: string 
   const [row] = await db.select({ id: beos.id, updatedAt: beos.updatedAt }).from(beos)
     .where(and(eq(beos.eventId, event.id), isNull(beos.archivedAt)))
     .orderBy(desc(beos.createdAt)).limit(1);
-  // A BEO has no versions: its state is when it last changed (FLOW-695).
+  // A BEO has no versions: its state is when it last changed.
   return row ? { allowed: true, url: beoUrl(event.id, row.id), external: false, version: null, at: row.updatedAt.toISOString() }
     : none(true, mayCreate.beo(actor, event));
 }
 
-// FLOW-681: the Documents menu's "Not created yet" row. Makes the event's
+// The Documents menu's "Not created yet" row. Makes the event's
 // Proposal, BEO or Invoice from its default template and the record's current
 // fields, unless one is there already, and answers the link to open. The event
 // row is locked first, so a double click, two menus or two people never make a
@@ -138,7 +138,7 @@ async function beoLink(db: Db, actor: Actor, event: EventForDocs & { id: string 
 export async function ensureEventDoc(db: Db, actor: Actor, eventId: string, type: CreatableEventDocType): Promise<EventDocLink> {
   return db.transaction(async (tx) => {
     const event = await lockVisibleEvent(tx, actor, eventId);
-    // FLOW-775: an internal event has no proposal or invoice.
+    // An internal event has no proposal or invoice.
     if (event.internal && type !== "beo")
       throw new ApiError(400, "INTERNAL_EVENT", `An internal event has no ${type}.`);
     if (!mayCreate[type](actor, event)) throw forbidden();

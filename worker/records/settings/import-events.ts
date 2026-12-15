@@ -23,12 +23,12 @@ import { linkMatchingClient } from "../leads/client-link";
 import { phoneDigits } from "../core/sync";
 import { paragraphsDoc, sameRichText } from "../../../shared/rich-text-plain";
 
-// The Events importer (FLOW-299), in Settings › Imports (FLOW-290). Each row
-// becomes one Events record (FLOW-375: a lead and its event are one record) at
-// the row's status. FLOW-417: the record is linked to the client its contact
+// The Events importer, in Settings › Imports. Each row
+// becomes one Events record (a lead and its event are one record) at
+// the row's status. The record is linked to the client its contact
 // matches at any status; a Finished row with none gets a client from the row. The
 // import key points at the record, so re-running the file updates the same
-// record and, when nothing in the row changed, nothing at all (AC2).
+// record and, when nothing in the row changed, nothing at all.
 
 const source = "Events import";
 
@@ -42,7 +42,7 @@ const rowValues = (row: EventImportRow) => ({
   address: row.venue,
   eventType: row.eventType,
   message: row.notes,
-  // FLOW-678: the notes text as paragraphs in the event's notes block.
+  // The notes text as paragraphs in the event's notes block.
   eventNotes: paragraphsDoc(row.notes),
 });
 
@@ -54,7 +54,7 @@ async function eventOf(db: DbLike, id: string) {
 
 // The record moves straight to the row's status: the sheet is history, not a
 // walk through the pipeline. It is recorded like any status change, so a row at
-// P Creation starts its proposal (FLOW-398).
+// P Creation starts its proposal.
 async function setStatus(tx: DbLike, actor: Actor, eventId: string, row: EventImportRow) {
   const event = await eventOf(tx, eventId);
   if (event.status === row.status) return;
@@ -143,7 +143,7 @@ async function updateRecord(tx: DbLike, actor: Actor, eventId: string, row: Even
 export const eventsImporter = defineImportModule<EventImportRow>({
   key: "events",
   label: "Events",
-  // Settings › Imports is Admin only (FLOW-290).
+  // Settings › Imports is Admin only.
   permission: "imports.run",
   fields: eventImportFields,
   parse: parseEventRow,

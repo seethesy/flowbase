@@ -6,7 +6,7 @@ import type { Role } from "../../shared/access";
 import { TestAuth } from "../auth-provider";
 import { AppShell } from "../../src/components/layout/AppShell";
 
-// FLOW-246 (sidebar headings, tabs, collapse edge) and FLOW-247 (header).
+// Sidebar headings, tabs and collapse edge, and the header.
 beforeEach(() => window.localStorage.clear());
 
 function mount(path = "/", role: Role = "admin") {
@@ -45,20 +45,20 @@ it("shows the headings, Settings and Help, and no demo note or bottom collapse b
 it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
   const user = userEvent.setup();
   mount();
-  // The heading opens on its Overview (FLOW-295).
+  // The heading opens on its Overview.
   await user.click(within(mainNav()).getByRole("link", { name: "Sales" }));
   expect(screen.getByText("Sales overview screen")).toBeInTheDocument();
   const tabs = screen.getByRole("navigation", { name: "Sales pages" });
   expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]);
   expect(within(tabs).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
-  // FLOW-340: Clients and Venues are Sales › Network.
+  // Clients and Venues are Sales › Network.
   await user.click(within(tabs).getByRole("link", { name: "Network" }));
   expect(screen.getByText("Network screen")).toBeInTheDocument();
   // The heading stays highlighted on every tab.
   expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveClass("active");
 });
 
-it("opens Events on its Overview and BEO under Leads (FLOW-339)", async () => {
+it("opens Events on its Overview and BEO under Leads", async () => {
   const user = userEvent.setup();
   mount();
   await user.click(within(mainNav()).getByRole("link", { name: "Events" }));
@@ -134,7 +134,7 @@ it("links every breadcrumb segment but the last", () => {
   expect(within(crumbs).getByText("Network")).toHaveAttribute("aria-current", "page");
 });
 
-// FLOW-411: the logo, then the app name; no CoreOps workspace box.
+// The logo, then the app name; no CoreOps workspace box.
 it("shows the business logo beside the app name and no workspace box", () => {
   const view = mount();
   const home = view.container.querySelector("a.logo")!;

@@ -51,9 +51,9 @@ import { AreaNotesCard } from "./heading-overview";
 import { CanvaDesignsCard } from "./marketing-cards";
 import "./influencers.css";
 
-// Marketing › Influencers (FLOW-782): the influencers Marketing works with,
+// Marketing › Influencers: the influencers Marketing works with,
 // favorites first, with their channels and followers. A quiet switch shows the
-// Social leads view instead (FLOW-783): leads whose source is a social channel,
+// Social leads view instead: leads whose source is a social channel,
 // still ordinary leads on Sales › Leads. marketing.read sees both; marketing.write
 // adds, edits and stars.
 
@@ -97,7 +97,7 @@ export function ChannelChips({ channels, largest }: { channels: InfluencerChanne
   );
 }
 
-// The favorite star (Art, Q20: a big target). Pressed = a favorite. Inside a
+// The favorite star (a big target). Pressed = a favorite. Inside a
 // table row the click stays off the row.
 export function FavoriteStar({ influencer, onChanged, large = false }: { influencer: Influencer; onChanged: (next: Influencer) => void; large?: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -121,7 +121,7 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
   );
 }
 
-// The largest channel's count and which channel it is (Art, Q21).
+// The largest channel's count and which channel it is.
 export function FollowersText({ largest }: { largest: InfluencerChannel | null }) {
   if (!largest || largest.followers === null) return <span className="muted">—</span>;
   return <span className="followers-text"><PlatformIcon platform={largest.platform} /> {formatFollowers(largest.followers)} <small className="muted">· {influencerPlatformLabels[largest.platform]}</small></span>;
@@ -154,7 +154,7 @@ export function MarketingInfluencers() {
             </LayoutItem>
           </Allowed>
         )}
-        {/* FLOW-783: a quiet switch, so the Add button stays the one primary button. */}
+        {/* a quiet switch, so the Add button stays the one primary button. */}
         <LayoutItem id="marketing.influencers.view" name="Influencers or Social leads">
           <SegmentedControl quiet label="View" value={view} onChange={setView}
             options={[{ value: "influencers", label: influencersLabel }, { value: "social-leads", label: socialLeadsLabel }]} />
@@ -170,7 +170,7 @@ export function MarketingInfluencers() {
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="influencers" /></Block>
       </PageGrid>
       {adding && view === "influencers" && (
-        // FLOW-782 AC1: saving opens the new influencer's page.
+        // Saving opens the new influencer's page.
         <InfluencerForm onClose={() => setAdding(false)} onSaved={(saved) => navigate(`/marketing/influencers/${saved.id}`)} />
       )}
       {adding && view === "social-leads" && (
@@ -254,7 +254,7 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
       accessorFn: (row) => (row.lastEventAt ? formatBusinessDate(row.lastEventAt) : "—"),
       meta: { csv: (row) => row.lastEventAt ?? "" },
     },
-    // Columns left out until an Admin adds them (FLOW-404).
+    // Columns left out until an Admin adds them.
     {
       id: "email",
       header: "Email",
@@ -318,7 +318,7 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
   );
 }
 
-// ---- Social leads (FLOW-783) -----------------------------------------------------
+// ---- Social leads -----------------------------------------------------
 
 function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
   const [search, setSearch] = useState("");
@@ -363,7 +363,7 @@ function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
             {lead.url
               ? <a className="channel-chip" href={lead.url} target="_blank" rel="noopener noreferrer" title={lead.source} onClick={(event) => event.stopPropagation()}>{body}</a>
               : <span className="channel-chip" title={lead.source}>{body}</span>}
-            {/* FLOW-783: the saved influencer with this handle. */}
+            {/* the saved influencer with this handle. */}
             {lead.influencer && <small><RecordBubble kind="influencer" id={lead.influencer.id} onClick={(event) => event.stopPropagation()}>{lead.influencer.name}</RecordBubble></small>}
           </span>
         );

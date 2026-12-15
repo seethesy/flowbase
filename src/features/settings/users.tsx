@@ -34,15 +34,14 @@ const labels: Record<UserAction, string> = {
   reactivate: "Reactivate",
 };
 
-// Settings › Staff (FLOW-471): the Users page's two cards. Both read the same
-// "admin-users" list, so an invite shows in Staff access at once (FLOW-189).
+// Settings › Staff: the Users page's two cards. Both read the same
+// "admin-users" list, so an invite shows in Staff access at once.
 const adminUsers = () => request(userSchema.array(), "/api/admin/users");
 const signInLinkSent = "They already have a sign-in. We sent them a sign-in link.";
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 // Sends the invite in an Email, Role and Mobile number form and says what went
 // out. Shared by Settings › Staff's card and the Staff directory's Invite staff
-// (FLOW-727).
 async function sendInvite(form: HTMLFormElement): Promise<string> {
   const parsed = inviteInputSchema.safeParse(Object.fromEntries(new FormData(form)));
   if (!parsed.success) throw new Error(parsed.error.issues[0].message);
@@ -66,7 +65,7 @@ function RoleChoice() {
   );
 }
 
-// Staffing › Staff directory's Invite staff (FLOW-727): the same invite as
+// Staffing › Staff directory's Invite staff: the same invite as
 // Settings › Staff, in a drawer.
 export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
   const [error, setError] = useState("");
@@ -152,7 +151,7 @@ export function InviteUserCard() {
 export function StaffAccessCard() {
   const { actor } = usePermissions();
   const roles = useResource(["roles"], rolesApi.list);
-  // One key: after a change the list reloads in place (FLOW-189), keeping the
+  // One key: after a change the list reloads in place, keeping the
   // current rows on screen until the new ones arrive.
   const resource = useResource(["admin-users"], adminUsers);
   const [error, setError] = useState("");
@@ -185,7 +184,7 @@ export function StaffAccessCard() {
   const columns: ColumnDef<User, unknown>[] = [
     { accessorKey: "name", header: "Name", cell: ({ row }) => row.original.status === "revoked" ? row.original.name : <RecordBubble kind="person" id={row.original.id}>{row.original.name}</RecordBubble> },
     { accessorKey: "email", header: "Email" },
-    // FLOW-746: the role is picked in its own column (not your own, not a revoked invite).
+    // The role is picked in its own column (not your own, not a revoked invite).
     { accessorKey: "role", header: "Role", meta: { csv: (user: User) => roleLabel(user.role) }, cell: ({ row }) => {
       const user = row.original;
       if (user.status === "revoked") return <RoleText role={user.role} />;
@@ -225,7 +224,7 @@ export function StaffAccessCard() {
         {!resource.data && !resource.error && (
           <LoadingIndicator compact label={<T id="users.user-list.loading-users">Loading users…</T>} />
         )}
-        {/* FLOW-746: one searchable table (Search above eight people), each
+        {/* one searchable table (Search above eight people), each
             row with its role and actions. */}
         {resource.data && resource.data.length > 0 && <><FilterBar table="settings.staff-access">{null}</FilterBar>
           <DataTable copyKey="settings.staff-access" data={resource.data} columns={columns} stickyFirstColumn

@@ -10,7 +10,7 @@ import { arrangedRow, LayoutItem, LayoutRow, rowItemOf } from "../../src/app/liv
 import { Section } from "../../src/components/shared";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-432: buttons, toggles and filters in a row are layout items.
+// Buttons, toggles and filters in a row are layout items.
 const Field = (props: { copyId?: string; label?: ReactNode }) => <span>{props.copyId}</span>;
 const deleted = { at: "2026-12-02T15:00:00.000Z", by: "Admin", name: "New event" };
 const layoutOf = (doc: LayoutDoc | null, editing = false, update = vi.fn()): PageLayout =>
@@ -24,11 +24,11 @@ const header = (
 );
 const mount = (layout: PageLayout, node = header) =>
   render(<TestAuth><EditorProvider><PageLayoutProvider value={layout}>{node}</PageLayoutProvider></EditorProvider></TestAuth>);
-// FLOW-480: a heading or a button is selected first; its mini toolbar follows.
+// A heading or a button is selected first; its mini toolbar follows.
 const select = async (name: string) => fireEvent.pointerDown(await screen.findByRole("group", { name }));
 const buttons = () => within(document.querySelector(".page-actions") as HTMLElement).getAllByRole("button").map((b) => b.textContent);
 
-describe("row items (FLOW-432)", () => {
+describe("row items", () => {
   it("finds an item's id in a LayoutItem, a wording key, a copyId or a JSX label", () => {
     expect(rowItemOf(<button><T id="a.b">Go</T></button>)).toEqual({ id: "a.b", name: "Go" });
     expect(rowItemOf(<LayoutItem id="x.y" name="Why"><span /></LayoutItem>)).toEqual({ id: "x.y", name: "Why" });
@@ -38,7 +38,7 @@ describe("row items (FLOW-432)", () => {
     expect(arrangedRow(["c", "gone", "a"], ["a", "b", "c"])).toEqual(["c", "a", "b"]);
   });
 
-  it("shows the code's row with nothing saved, and the saved order, deletions and looks after (AC1)", () => {
+  it("shows the code's row with nothing saved, and the saved order, deletions and looks after", () => {
     const { unmount } = mount(layoutOf(null));
     expect(buttons()).toEqual(["New event", "Import", "Export"]);
     unmount();
@@ -72,7 +72,7 @@ describe("row items (FLOW-432)", () => {
     expect(changeDeletedItem(doc, "row-item/page-actions/b.one", "permanent").rows!["page-actions"].items!["b.one"].removed).toBe(true);
   });
 
-  it("restyles and deletes a card heading, and its buttons are row items (AC2)", async () => {
+  it("restyles and deletes a card heading, and its buttons are row items", async () => {
     const doc: LayoutDoc = { ...emptyLayout(), headers: { "test.notes": { style: { text: "#1d4ed8" } } } };
     const notes = <Section title={<T id="test.notes">Notes</T>} action={<><button type="button"><T id="test.notes.add">Add</T></button></>}><p>Body</p></Section>;
     const { unmount } = mount(layoutOf(doc), notes);

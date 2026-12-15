@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { useOpenFor, useStateFor } from "../../src/app/useOpenFor";
 
-// FLOW-197: per-record state resets when the page moves to another record.
+// per-record state resets when the page moves to another record.
 it("keeps a value only for the record it was set on", () => {
   const { result, rerender } = renderHook(({ id }) => useStateFor(id, ""), {
     initialProps: { id: "a" },

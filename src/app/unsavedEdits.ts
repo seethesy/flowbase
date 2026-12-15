@@ -1,6 +1,6 @@
 import { useEffect, useId } from "react";
 
-// Screens with unsaved work (FLOW-325): an update to a new version of the app
+// Screens with unsaved work: an update to a new version of the app
 // never reloads the page by itself while any of these are open.
 const dirtyScreens = new Set<string>();
 

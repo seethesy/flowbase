@@ -15,12 +15,12 @@ import { eventScope } from "../../../shared/policy";
 import { SalespeoplePicker } from "./event-salesperson";
 import "./new-event.css";
 
-// The draft the event page's Edit (FLOW-335, FLOW-694), the proposal page and
+// The draft the event page's Edit, the proposal page and
 // the structured editor edit.
 export type EventDraft = Omit<EventInput, "guestCount" | "servingsCount" | "clientId"> & {
   guestCount: string;
   servingsCount: string;
-  // "" is no client (FLOW-370).
+  // "" is no client.
   clientId: string;
 };
 
@@ -43,25 +43,25 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
   dressCode: event?.dressCode ?? "",
   timeNote: event?.timeNote ?? "",
   arrivalTime: event?.arrivalTime ?? null,
-  // FLOW-678: edited in the Notes card, as rich text.
+  // Edited in the Notes card, as rich text.
   eventNotes: event?.eventNotes ?? null,
   paymentMethod: event?.paymentMethod ?? null,
-  // FLOW-666/793: the salespeople, edited in the event page's Edit (the first
+  // The salespeople, edited in the event page's Edit (the first
   // is the lead salesperson). A new event leaves them out unless chosen, so
   // the API takes the client's salesperson.
   ...(event ? { salespeopleIds: event.salespeople?.map((person) => person.id) ?? (event.assignedSalespersonId ? [event.assignedSalespersonId] : []) } : {}),
   status: event?.status ?? "inquiry",
-  // FLOW-776: the Internal event switch (New event and the page's Edit).
+  // The Internal event switch (New event and the page's Edit).
   internal: event?.internal ?? false,
-  // FLOW-790: listed on Marketing › Events.
+  // Listed on Marketing › Events.
   marketing: event?.marketing ?? false,
 });
 
 export const countOf = (value: string) =>
   value.trim() === "" ? null : Math.max(0, Math.round(Number(value)));
 
-// FLOW-795: the client picker's first choice, "Internal (no client)": picking
-// it turns the Internal switch on (FLOW-776) and clears the client and point
+// The client picker's first choice, "Internal (no client)": picking
+// it turns the Internal switch on and clears the client and point
 // of contact; while Internal is on the box reads "Internal". Picking a real
 // client turns Internal off again.
 export const INTERNAL_CLIENT = "__internal__";
@@ -77,7 +77,7 @@ export function internalClientOption() {
 }
 export const InternalClientText = () => <T id="events.client.internal">Internal</T>;
 
-// The New event form (FLOW-25, FLOW-693): a Required box (Title, Date, Start
+// The New event form: a Required box (Title, Date, Start
 // time) and an Optional group (Client, Salespeople, End time, Venue, Address). Everything
 // else (point of contact, arrival, event details, areas) is set on the event
 // page. A new event starts Closed.
@@ -87,14 +87,14 @@ const requiredFields: Required[] = ["title", "date", "startTime"];
 export function EventForm({ onClose, onSaved, initial }: {
   onClose: () => void;
   onSaved: (event: FlowEvent) => void;
-  // FLOW-790: how the form starts, e.g. Marketing › Events' New event turns
+  // How the form starts, e.g. Marketing › Events' New event turns
   // Internal and "Show on Marketing › Events" on.
   initial?: Partial<Pick<Draft, "internal" | "marketing">>;
 }) {
   const searchClients = useCopy("events.new-event.client.placeholder", "Search clients or contacts");
   const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
   const { actor } = usePermissions();
-  // Only managers whose scope is every event pick the salespeople (FLOW-666).
+  // Only managers whose scope is every event pick the salespeople.
   const picksSalespeople = Boolean(actor && eventScope(actor) === "all");
   const [draft, setDraft] = useState<Draft>(() => ({ ...draftOf(), status: "closed", ...initial }));
   const [tried, setTried] = useState(false);
@@ -102,7 +102,7 @@ export function EventForm({ onClose, onSaved, initial }: {
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLDivElement>(null);
   // The client box searches clients and their contacts on the server as you
-  // type (FLOW-179); the chosen client stays listed.
+  // type; the chosen client stays listed.
   const [clientSearch, setClientSearch] = useState("");
   const clientTerm = useDebounced(clientSearch.trim());
   const clients = useResource(["clients", "search", clientTerm],
@@ -128,7 +128,7 @@ export function EventForm({ onClose, onSaved, initial }: {
       pocContactId: draft.internal ? null : draft.pocContactId ?? null,
       guestCount: null,
       servingsCount: null,
-      // FLOW-794: left empty, the API takes the client's salesperson.
+      // Left empty, the API takes the client's salesperson.
       salespeopleIds: draft.salespeopleIds?.length ? draft.salespeopleIds : undefined,
     };
     setSaving(true);
@@ -169,7 +169,7 @@ export function EventForm({ onClose, onSaved, initial }: {
       onSubmit={save}
       error={error}
       saving={saving}
-      // FLOW-739 AC2: nothing red until the first Create event.
+      // Nothing red until the first Create event.
       footerNote={missing.length
         ? tried && <span className="new-event__left"><Plural id="events.new-event.fill-in" count={missing.length} one="Fill in {count} required field" other="Fill in {count} required fields" /></span>
         : <T id="events.new-event.all-filled">Required fields filled</T>}
@@ -178,7 +178,7 @@ export function EventForm({ onClose, onSaved, initial }: {
     >
       <div ref={form}>
         {(clients.error || venues.error) && <ErrorText message={clients.error ?? venues.error ?? ""} />}
-        {/* FLOW-776: an internal event (FLOW-775) has no client, so Client hides
+        {/* an internal event has no client, so Client hides
             while it's on; it starts Scheduled (stored Closed). */}
         <InternalSwitch checked={Boolean(draft.internal)}
           onChange={(internal) => setDraft((current) => ({ ...current, internal, ...(internal && { clientId: "", pocContactId: null }) }))} />
@@ -203,7 +203,7 @@ export function EventForm({ onClose, onSaved, initial }: {
         </div>}
         <section className="new-event__optional" aria-labelledby="new-event-optional">
           <h3 className="new-event__group" id="new-event-optional"><T id="events.new-event.optional-heading">Optional</T></h3>
-          {/* FLOW-795: "Internal (no client)" is the first choice; while Internal
+          {/* "Internal (no client)" is the first choice; while Internal
               is on (here or by the switch) the box reads "Internal". */}
           <div className="new-event__field">
             <span className="new-event__label"><T id="events.event-form-fields.client">Client</T></span>
@@ -268,7 +268,7 @@ export function EventForm({ onClose, onSaved, initial }: {
   );
 }
 
-// FLOW-776: the Internal event switch, on New event and in the event page's Edit.
+// The Internal event switch, on New event and in the event page's Edit.
 export function InternalSwitch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   return (
     <label className="internal-switch" data-checked={checked || undefined}>
@@ -282,7 +282,7 @@ export function InternalSwitch({ checked, onChange, disabled = false }: { checke
   );
 }
 
-// FLOW-790: the "Show on Marketing › Events" switch, on New event and in the
+// The "Show on Marketing › Events" switch, on New event and in the
 // event page's Edit. The flag lists the event on that tab and adds its Poster
 // card; nothing else about the event changes.
 export function MarketingSwitch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {

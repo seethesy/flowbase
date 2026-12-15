@@ -34,7 +34,6 @@ type ItemFormProps = {
 };
 
 // Edits reload the current version when the save was made from a stale copy
-// (FLOW-186).
 export function ItemForm(props: ItemFormProps) {
   return (
     <StaleReload
@@ -56,7 +55,7 @@ export function ItemForm(props: ItemFormProps) {
 }
 
 // The form's state and save. Each item kind's fields are a section component,
-// and the API input is built by buildItemInput (FLOW-317).
+// and the API input is built by buildItemInput.
 function ItemFormFields({
   item,
   preset,
@@ -76,9 +75,9 @@ function ItemFormFields({
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? "");
   const [typeId, setTypeId] = useState(item?.typeId ?? "");
   const [fields, setFields] = useState<ItemFields>(() => initialItemFields(item));
-  // The item reordered when its tier runs short (FLOW-170).
+  // The item reordered when its tier runs short.
   const [housePick, setHousePick] = useState(item?.bar?.housePick ?? false);
-  // Allergens are set on dishes, not ingredients (FLOW-95); an item keeps any it
+  // Allergens are set on dishes, not ingredients; an item keeps any it
   // already has.
   const allergens = item?.consumable?.allergens ?? [];
   const [active, setActive] = useState(item?.active ?? true);
@@ -103,7 +102,6 @@ function ItemFormFields({
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   // Ingredients are kept in kitchen storage, everything else at a location
-  // (FLOW-289).
   const storageKind = subtype === "ingredient" ? "storage" : "location";
   const storage = useResource(
     ["sections", kind === "consumable" ? { kind: storageKind } : "none"],
@@ -113,7 +111,7 @@ function ItemFormFields({
         : Promise.resolve([] as StockSection[]),
     { reference: true },
   );
-  // The vendor directory (FLOW-84), for sub-rentals and preferred vendors.
+  // The vendor directory, for sub-rentals and preferred vendors.
   const vendors = useResource(
     ["vendors", "options"],
     () => allPages((cursor) => vendorsApi.list({}, cursor)),
@@ -128,7 +126,7 @@ function ItemFormFields({
   const set = (key: FieldName) => (value: string) =>
     setFields((current) => ({ ...current, [key]: value }));
   const form: ItemFieldsProps = { fields, set, setFields };
-  // Per-category ratio defaults (FLOW-45).
+  // Per-category ratio defaults.
   const settings = useBusinessSettings();
   const defaultRatio = settings.defaults.ratioDefaults.find(
     (row) =>

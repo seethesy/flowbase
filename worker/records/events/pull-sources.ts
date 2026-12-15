@@ -20,11 +20,11 @@ import {
 } from "../../db/schema";
 import { eventDrinksFor } from "./drinks";
 
-// FLOW-493: what the menu and drinks bring to the pull lists when the Admin
+// What the menu and drinks bring to the pull lists when the Admin
 // generates or regenerates them, beside the proposal's lines (pull-list.ts):
-// - every item on the event's Drinks card (FLOW-487), backups in use and
+// - every item on the event's Drinks card, backups in use and
 //   event-only items included, on the Bar Pull List at the card's quantity;
-// - every associated item (FLOW-488) of each kitchen menu line's recipe and each
+// - every associated item of each kitchen menu line's recipe and each
 //   of those drinks, worked out from its formula, added up across sources (Count
 //   once rows take the largest), buffered and rounded up, on the Rental Pull List.
 // These are generated lines with source keys, so the Regenerate rules apply.

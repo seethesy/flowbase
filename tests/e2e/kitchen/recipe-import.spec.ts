@@ -1,7 +1,7 @@
 import { databaseTest, mockBrowserAuth, test, expect } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-99 AC5: an Admin sees Import recipes on Kitchen › Recipes and it opens the
+// An Admin sees Import recipes on Kitchen › Recipes and it opens the
 // Recipes importer, which Settings › Imports lists too; the kitchen lead sees
 // neither.
 test("an Admin opens the Recipes importer from Kitchen › Recipes", async ({ page }) => {

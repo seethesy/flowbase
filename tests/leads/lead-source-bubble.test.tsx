@@ -2,7 +2,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { LeadSourceBubble, originLabel, safeSourceUrl, sourceTone } from "../../src/features/leads/lead-source-bubble";
 
-// FLOW-701: the Source bubble links only to a web page, tinted by its site.
+// The Source bubble links only to a web page, tinted by its site.
 describe("lead source bubble", () => {
   it("links only to http and https pages", () => {
     expect(safeSourceUrl("https://www.thumbtack.com/pro-leads/example")).toBe("https://www.thumbtack.com/pro-leads/example");
@@ -19,7 +19,7 @@ describe("lead source bubble", () => {
     expect(sourceTone("Bark")).toBe("linked");
   });
 
-  // FLOW-810: an event with no source text shows where it came from.
+  // An event with no source text shows where it came from.
   it("reads Added in app or Imported for an event with no source, and nothing for a lead", () => {
     expect(originLabel("", "app")).toBe("Added in app");
     expect(originLabel("", "import")).toBe("Imported");
@@ -29,7 +29,7 @@ describe("lead source bubble", () => {
     expect(originLabel("", undefined)).toBeNull();
   });
 
-  it("draws the origin as a plain grey bubble with no link (AC5)", () => {
+  it("draws the origin as a plain grey bubble with no link", () => {
     const app = render(<LeadSourceBubble source="" channel="app" />).container;
     expect(app.textContent).toBe("Added in app");
     expect(app.querySelector(".lead-source--plain")).not.toBeNull();

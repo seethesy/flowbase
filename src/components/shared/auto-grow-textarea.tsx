@@ -1,11 +1,11 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, type TextareaHTMLAttributes } from "react";
 import "./auto-grow-textarea.css";
 
-// FLOW-661: a text box that grows with its text instead of scrolling, and
+// A text box that grows with its text instead of scrolling, and
 // shrinks back when text is removed. With `fillRow`, inside a table cell it is
 // also never shorter than the cell's row, so a Notes box fills its row. Used by
 // the staffing sheet's Notes and event name; the event's Staffing card uses it
-// too (FLOW-668).
+// too.
 
 // The height the box takes: its text's, or the row's room when that is taller.
 export function autoGrowHeight(content: number, room: number) {

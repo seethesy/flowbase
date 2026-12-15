@@ -32,14 +32,14 @@ import {
   viewGrid,
 } from "./page-grid-helpers";
 
-// The page grid in view mode against the real Worker and database, version 5
-// (FLOW-454): each row has its own columns, shares of the content width at
-// every viewport; each row is its height in px at least (FLOW-528: a saved
-// version 5 row converts at a 900 px reference screen, FLOW-368); a stack holds short cards beside a tall one; empty
+// The page grid in view mode against the real Worker and database, version 5:
+// each row has its own columns, shares of the content width at
+// every viewport; each row is its height in px at least (a saved
+// version 5 row converts at a 900 px reference screen); a stack holds short cards beside a tall one; empty
 // cells and rows keep their space; phones keep the arrangement; absent blocks
 // collapse their tracks; view mode has no editor chrome. Every card fills its
-// whole cell, so a row that grows stretches every card in it (FLOW-461).
-// Record pages' grids span the full content width (FLOW-358).
+// whole cell, so a row that grows stretches every card in it.
+// Record pages' grids span the full content width.
 
 const KEY = "inventory.photos";
 const PATH = "/#/inventory/photos";
@@ -64,7 +64,7 @@ for (const viewport of [
   { width: 1920, height: 1080 },
   { width: 1024, height: 700 },
 ])
-  test(`each row is its px height whatever the screen height and has its own column shares at ${viewport.width}×${viewport.height} (FLOW-454 AC1, FLOW-528 AC1)`, async ({ page }) => {
+  test(`each row is its px height whatever the screen height and has its own column shares at ${viewport.width}×${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await seed(page, twoRows);
     const screen = await screenHeight(page);
@@ -77,7 +77,7 @@ for (const viewport of [
       // Row 1 keeps 25/75; row 2 is one column.
       expect(Math.abs(share(m.rowCols[0], 0) - 0.25), pass).toBeLessThan(0.005);
       expect(m.rowCols[1], pass).toHaveLength(1);
-      // Each block fills its cell (FLOW-461).
+      // Each block fills its cell.
       expectFills(await boxOf(viewBlock(page, KEY, "filters")), cellBox(m, { x: 0, y: 0, w: 1 }), `${pass} filters`);
       expectFills(await boxOf(viewBlock(page, KEY, "gallery")), cellBox(m, { x: 0, y: 1, w: 1 }), `${pass} list`);
       // No guides, labels or controls in view mode.
@@ -86,7 +86,7 @@ for (const viewport of [
     }
   });
 
-test("rows with different columns save and render exactly: 40/30/30 above 45/55, on a phone too (FLOW-454 AC1)", async ({ page }) => {
+test("rows with different columns save and render exactly: 40/30/30 above 45/55, on a phone too", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const doc = rowsDoc([row([4000, 3000, 3000], 4000), row([4500, 5500], 3000)], [
     // Row 2's second cell stays empty (an empty cell keeps its column).
@@ -109,7 +109,7 @@ test("rows with different columns save and render exactly: 40/30/30 above 45/55,
   }
 });
 
-test("a v4 block merged across two rows renders beside a stack of the two others, every block in place (FLOW-454 AC4)", async ({ page }) => {
+test("a v4 block merged across two rows renders beside a stack of the two others, every block in place", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   // Version 4: Event details spans rows 1–2 on the left; Client and Notes sit
@@ -129,7 +129,7 @@ test("a v4 block merged across two rows renders beside a stack of the two others
   expect(Math.abs(details.y + details.height - (notes.y + notes.height))).toBeLessThanOrEqual(1);
 });
 
-test("rows adding up to more than the screen make the page scroll; nothing is squeezed (FLOW-357 AC4)", async ({ page }) => {
+test("rows adding up to more than the screen make the page scroll; nothing is squeezed", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seed(page, rowsDoc([row([10000], 8000), row([10000], 9000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   const screen = await screenHeight(page);
@@ -159,7 +159,7 @@ test("a block fills its merged area and a stack's cells; an empty cell and an em
   expect(filters.height).toBeGreaterThanOrEqual(screen * 0.15 - 1);
 });
 
-test("a track whose only blocks are absent collapses; the other rows keep their heights (FLOW-320 A3)", async ({ page, browser }) => {
+test("a track whose only blocks are absent collapses; the other rows keep their heights", async ({ page, browser }) => {
   await seedRecords({ clients: [juniper()] });
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`/#/clients/${juniper().id}`);
@@ -195,9 +195,9 @@ test("a track whose only blocks are absent collapses; the other rows keep their 
   await context.close();
 });
 
-// FLOW-358: the grid spans the content area's full width, in view and edit
+// The grid spans the content area's full width, in view and edit
 // mode (in edit mode the content area makes room for the editor's tool rail).
-test("a client page's grid spans the full content width, in view and edit mode (FLOW-358 AC1, AC3)", async ({ page }) => {
+test("a client page's grid spans the full content width, in view and edit mode", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.setViewportSize({ width: 1440, height: 900 });
   const doc = rowsDoc([row([10000], 3000), row([10000], 3000), row([10000], 3000)],
@@ -213,14 +213,14 @@ test("a client page's grid spans the full content width, in view and edit mode (
   await edit(page);
   const frame = await measure(editGrid(page, "clients.detail"));
   expect(Math.abs(frame.box.width - (await contentWidth(page)))).toBeLessThanOrEqual(1);
-  // At a glance (FLOW-607) in a row of its own above the authored rows, then
+  // At a glance in a row of its own above the authored rows, then
   // the page's other cards in rows of their own.
   expect(frame.rows).toHaveLength(6);
   expectRowsAtLeast(frame.rows.slice(1, 4), [30, 30, 30], await screenHeight(page), "edit");
 });
 
-test("lead and event pages' grids span the full content width (FLOW-358 AC2)", async ({ page }) => {
-  // A lead opens the Event page (FLOW-386), so a lead's grid is that page's.
+test("lead and event pages' grids span the full content width", async ({ page }) => {
+  // A lead opens the Event page, so a lead's grid is that page's.
   const picked = lead();
   await seedLeads([picked]);
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -235,9 +235,9 @@ test("lead and event pages' grids span the full content width (FLOW-358 AC2)", a
   }
 });
 
-// FLOW-368: a row's set height is a minimum in view mode. A card with more rows
+// A row's set height is a minimum in view mode. A card with more rows
 // than fit grows, with no inner scroll, and pushes the next row down.
-test("a card grows past its row height to fit its rows and pushes the next row down (FLOW-368)", async ({ page }) => {
+test("a card grows past its row height to fit its rows and pushes the next row down", async ({ page }) => {
   const admin = seedUsers[0];
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/tasks");
@@ -249,7 +249,7 @@ test("a card grows past its row height to fit its rows and pushes the next row d
   expect((await putLayout(page, "tasks.dashboard", doc)).status).toBe(200);
   await page.reload();
   const mine = viewBlock(page, "tasks.dashboard", "my-tasks");
-  // All 10 rows show in full (the first page holds 25, FLOW-424).
+  // All 10 rows show in full (the first page holds 25).
   await expect(mine.locator("tbody tr")).toHaveCount(10);
   const screen = await screenHeight(page);
   const first = await boxOf(mine);
@@ -259,9 +259,9 @@ test("a card grows past its row height to fit its rows and pushes the next row d
   expect(second.y).toBeGreaterThanOrEqual(first.y + first.height + GAP - 1);
 });
 
-// ---- FLOW-461: every card fills its whole cell ---------------------------------------
+// ---- every card fills its whole cell ---------------------------------------
 
-test.describe("cards fill their whole cell (FLOW-461)", () => {
+test.describe("cards fill their whole cell", () => {
   const PAGE = "events.detail";
   const card = (page: import("@playwright/test").Page, id: string) => viewBlock(page, PAGE, id).locator("section.panel").first();
   // Event details (many fields) beside Client (a couple of lines) in one 20% row.
@@ -272,7 +272,7 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  test("Client beside Event details is as tall as Event details, its card filling the cell (AC1)", async ({ page }) => {
+  test("Client beside Event details is as tall as Event details, its card filling the cell", async ({ page }) => {
     await seed(page, sideBySide(), `/#/events/${fallGala().id}`, PAGE);
     await expect(card(page, "client")).toBeVisible();
     await settled(viewBlock(page, PAGE, "event-details"));
@@ -295,7 +295,7 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
     expect(Math.abs(panel.height - client.height)).toBeLessThanOrEqual(2);
   });
 
-  test("a card with little content in a 40% row fills the whole 40% (AC2)", async ({ page }) => {
+  test("a card with little content in a 40% row fills the whole 40%", async ({ page }) => {
     await seed(page, rowsDoc([row([10000], 4000)], [builtin("client", 0, 0)]), `/#/events/${fallGala().id}`, PAGE);
     await expect(card(page, "client")).toBeVisible();
     const screen = await screenHeight(page);
@@ -303,7 +303,7 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
     expect(Math.abs(panel.height - screen * 0.4)).toBeLessThanOrEqual(2);
   });
 
-  test("field boxes fill their cells: no gaps under short values (AC3)", async ({ page }) => {
+  test("field boxes fill their cells: no gaps under short values", async ({ page }) => {
     // Field boxes show in view mode once the card's boxes are saved.
     const fields = ["title", "date", "client", "address", "guestCount", "dressCode"];
     await seed(page, { ...sideBySide(), fieldBoxes: { "event-facts": defaultBoxGrid(fields) } }, `/#/events/${fallGala().id}`, PAGE);
@@ -319,7 +319,7 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
       for (const height of line.boxes) expect(Math.abs(height - line.height), `card row ${index + 1}`).toBeLessThanOrEqual(1);
   });
 
-  test("with Fill the whole space off, Client keeps its own height (AC4)", async ({ page }) => {
+  test("with Fill the whole space off, Client keeps its own height", async ({ page }) => {
     await seed(page, sideBySide({ fill: false }), `/#/events/${fallGala().id}`, PAGE);
     await expect(card(page, "client")).toBeVisible();
     await settled(viewBlock(page, PAGE, "event-details"));
@@ -336,7 +336,7 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
     }).toPass({ timeout: 10_000 });
   });
 
-  test("folding one card leaves its neighbour full height and shows only the folded header (AC5)", async ({ page }) => {
+  test("folding one card leaves its neighbour full height and shows only the folded header", async ({ page }) => {
     await seed(page, sideBySide(), `/#/events/${fallGala().id}`, PAGE);
     await expect(card(page, "client")).toBeVisible();
     await settled(viewBlock(page, PAGE, "event-details"));

@@ -8,29 +8,29 @@ import {
   isDrinkRecipe,
 } from "../../shared/drinks";
 
-// FLOW-514: drink package types and pricing modes, priced by one pure function.
+// Drink package types and pricing modes, priced by one pure function.
 const packageId = "d0000000-0000-4000-8000-000000000514";
 
-describe("drink package prices (FLOW-514)", () => {
-  it("prices a non-alcoholic package per guest: $10 × 45 = $450.00, and $500.00 at 50 (AC1, AC5)", () => {
+describe("drink package prices", () => {
+  it("prices a non-alcoholic package per guest: $10 × 45 = $450.00, and $500.00 at 50", () => {
     const pricing = { mode: "per_guest" as const, priceCents: 1000 };
     expect(drinkPackagePriceCents(pricing, { guests: 45, barHours: 4 })).toBe(45000);
     expect(drinkPackagePriceCents(pricing, { guests: 50, barHours: 4 })).toBe(50000);
   });
 
-  it("prices per serving hourly: $8 × 1.5 × 45 × 4 = $2,160.00, and $2,400.00 at 50 (AC2, AC5)", () => {
+  it("prices per serving hourly: $8 × 1.5 × 45 × 4 = $2,160.00, and $2,400.00 at 50", () => {
     const pricing = { mode: "per_serving_hourly" as const, priceCents: 800, servingsPerGuestPerHour: 1.5 };
     expect(drinkPackagePriceCents(pricing, { guests: 45, barHours: 4 })).toBe(216000);
     expect(drinkPackagePriceCents(pricing, { guests: 50, barHours: 4 })).toBe(240000);
   });
 
-  it("prices a single package cost and a custom per-serving package, rounded to the cent (AC3)", () => {
+  it("prices a single package cost and a custom per-serving package, rounded to the cent", () => {
     expect(drinkPackagePriceCents({ mode: "single", priceCents: 30000 }, { guests: 45, barHours: 4 })).toBe(30000);
     expect(drinkPackagePriceCents({ mode: "per_serving", priceCents: 333, servingsPerGuest: 1.5 }, { guests: 45, barHours: 0 })).toBe(22478);
     expect(drinkPackagePriceCents({ mode: "per_guest", priceCents: null }, { guests: 45, barHours: 4 })).toBeNull();
   });
 
-  it("takes this event's price and servings without changing the package's (AC6)", () => {
+  it("takes this event's price and servings without changing the package's", () => {
     const pricing = { mode: "per_serving_hourly" as const, priceCents: 800, servingsPerGuestPerHour: 1.5 };
     const onEvent = eventPackagePricing(pricing, { priceCents: 900 });
     expect(drinkPackagePriceCents(onEvent, { guests: 45, barHours: 4 })).toBe(243000);
@@ -45,8 +45,8 @@ describe("drink package prices (FLOW-514)", () => {
   });
 });
 
-describe("drink package rules (FLOW-514)", () => {
-  it("refuses the hourly serving mode on a non-alcoholic package with a field message (AC4)", () => {
+describe("drink package rules", () => {
+  it("refuses the hourly serving mode on a non-alcoholic package with a field message", () => {
     const result = drinkPackageInputSchema.safeParse({
       name: "Mocktail Duo", type: "non_alcoholic", pricing: { mode: "per_serving_hourly", priceCents: 800, servingsPerGuestPerHour: 1.5 },
     });
@@ -57,7 +57,7 @@ describe("drink package rules (FLOW-514)", () => {
       pricing: { mode: "per_serving_hourly", priceCents: 800, servingsPerGuestPerHour: 1.5 } }).success).toBe(true);
   });
 
-  it("takes custom packages with custom drink names, and keeps non-alcoholic custom packages to one cost (AC3)", () => {
+  it("takes custom packages with custom drink names, and keeps non-alcoholic custom packages to one cost", () => {
     const custom = customDrinkPackageSchema.parse({
       id: packageId, name: "Holiday Signature Cocktails", type: "alcoholic", pricing: { mode: "single", priceCents: 30000 },
       lines: ["Cranberry Mule", "Peppermint Martini", "Spiced Cider Punch"].map((name) => ({ kind: "custom", name })),
@@ -67,7 +67,7 @@ describe("drink package rules (FLOW-514)", () => {
       .toBe(false);
   });
 
-  it("knows a drink menu item by its category or another category (AC8)", () => {
+  it("knows a drink menu item by its category or another category", () => {
     expect(isDrinkRecipe({ category: "Drinks" })).toBe(true);
     expect(isDrinkRecipe({ category: "Desserts", otherCategories: [{ category: "Drinks" }] })).toBe(true);
     expect(isDrinkRecipe({ category: "Desserts", otherCategories: [] })).toBe(false);

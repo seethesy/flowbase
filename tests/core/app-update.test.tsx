@@ -15,7 +15,7 @@ import {
 } from "../../src/app/appUpdate";
 import { hasUnsavedEdits, resetUnsavedEdits, useUnsavedEdits } from "../../src/app/unsavedEdits";
 
-// New deployments reach open tabs and fresh loads (FLOW-325).
+// New deployments reach open tabs and fresh loads.
 type Options = Parameters<RegisterSW>[0];
 const stops: (() => void)[] = [];
 

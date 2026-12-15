@@ -10,9 +10,9 @@ import { WhatsNewCard } from "./whats-new";
 import { appVersion } from "./changelog-data";
 import "./help.css";
 
-// Help & resources (FLOW-710): where to do the common jobs, who to ask, and
+// Help & resources: where to do the common jobs, who to ask, and
 // the keyboard shortcuts. It replaced the prototype's "Room to grow" page.
-// FLOW-800/801: How do I… lists the help guides the person may see, each
+// How do I… lists the help guides the person may see, each
 // opening its guide page; Admins write them under Manage guides.
 export function HelpPage() {
   const permissions = usePermissions();
@@ -27,7 +27,7 @@ export function HelpPage() {
         )}
       </PageHeader>
       <PageGrid pageKey="help.page">
-        {/* FLOW-798: what changed in this version, at the top. */}
+        {/* what changed in this version, at the top. */}
         <Block id="whats-new" name="What's new" h={8}>
           <WhatsNewCard />
         </Block>
@@ -68,7 +68,7 @@ export function HelpPage() {
           </Section>
         </Block>
       </PageGrid>
-      {/* FLOW-797: the version this site runs. */}
+      {/* the version this site runs. */}
       <p className="help-version muted">
         <T id="help.page.version" values={{ version: appVersion }}>{"Flowbase version {version}"}</T>
       </p>
@@ -76,7 +76,7 @@ export function HelpPage() {
   );
 }
 
-// Any address no page answers (FLOW-710), and an Admin's own tab that no
+// Any address no page answers, and an Admin's own tab that no
 // longer exists: it says which address was tried and goes back to the dashboard.
 export function NotFoundPage() {
   const location = useLocation();

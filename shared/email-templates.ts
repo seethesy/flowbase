@@ -3,11 +3,11 @@ import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 import { sopContentSchema } from "./sops";
 
-// Email templates (FLOW-807): emails people write again and again, with fill-in
+// Email templates: emails people write again and again, with fill-in
 // fields. Salespeople email clients from an event or lead (Clients templates);
 // Marketing emails influencers (Influencers templates). Drafting fills the
 // fields, then opens Gmail's compose window or copies the text: nothing is
-// sent from the app (that comes with FLOW-544).
+// sent from the app yet.
 
 export const emailAudiences = ["clients", "influencers"] as const;
 export const emailAudienceSchema = z.enum(emailAudiences);
@@ -87,7 +87,7 @@ export const emailTemplateSchema = z.object({
 export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 
 // What an event (GET /api/email-templates/fill?eventId=) or an influencer
-// (?influencerId=, FLOW-809) fills in: the recipient's email when the viewer
+// (?influencerId=) fills in: the recipient's email when the viewer
 // may see contact details, and each field's value, "" when there is none.
 export const emailFillSchema = z.object({
   to: z.string(),
@@ -96,7 +96,7 @@ export const emailFillSchema = z.object({
 export type EmailFill = z.infer<typeof emailFillSchema>;
 
 // POST /api/email-templates/<id>/used: the event's communication log, or the
-// influencer's activity (FLOW-809), notes the draft. One of the two.
+// influencer's activity, notes the draft. One of the two.
 export const emailUsedSchema = z.union([
   z.object({ eventId: id }),
   z.object({ influencerId: id }),

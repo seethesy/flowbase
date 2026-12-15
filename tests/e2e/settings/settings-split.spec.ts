@@ -2,9 +2,9 @@ import { test, expect } from "../auth-fixture";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// batch-settings-split (FLOW-746, FLOW-748) on the real Worker and database.
+// Settings sub-tabs on the real Worker and database.
 
-// FLOW-746 AC2: the Navigation matrix fits 1280px, Marketing column included.
+// The Navigation matrix fits 1280px, Marketing column included.
 test("the Navigation matrix shows the Marketing column at 1280px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=staff&tab=navigation");
@@ -19,7 +19,7 @@ test("the Navigation matrix shows the Marketing column at 1280px", async ({ page
   await cancelEditing(page);
 });
 
-// FLOW-748 AC1: Time Tracking keeps Time tracking and Operational reports, with
+// Time Tracking keeps Time tracking and Operational reports, with
 // one heading, and no collector, SMS or usage card.
 test("Time Tracking has two sub-tabs and no collector, SMS or usage card", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -42,7 +42,7 @@ test("Time Tracking has two sub-tabs and no collector, SMS or usage card", async
   }
 });
 
-// FLOW-748 AC2: an Admin finds Collector, SMS outbox and Usage under
+// An Admin finds Collector, SMS outbox and Usage under
 // Connections; the old addresses open the matching section.
 test("old Collector, Usage and Operations addresses open their Connections sub-tab", async ({ page }) => {
   for (const [path, tab, heading] of [

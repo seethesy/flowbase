@@ -10,7 +10,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import type { Attachment } from "../../../shared/attachments";
 import "./poster-card.css";
 
-// FLOW-790: the Poster card on an event page. The poster is one of the
+// The Poster card on an event page. The poster is one of the
 // event's files (a picture or a PDF): Upload poster adds a file and makes it
 // the poster in one go, Use a file picks one already on the event, and Remove
 // clears the choice (the file stays in the event's files). The card is shown

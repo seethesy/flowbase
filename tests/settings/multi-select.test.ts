@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { GridItem } from "../../shared/page-grid";
 import { alignFree, alignProblem, applyStyleChange, distributeFree, lockedText, matchSize, sharedStyle, sharedValue } from "../../shared/multi-select";
 
-// FLOW-467: several elements selected at once.
+// Several elements selected at once.
 
 const free = (id: string, x: number, y: number, w = 2000, h = 2000, extra: Partial<GridItem> = {}): GridItem => ({
   id, kind: "card", x: 0, y: 0, w: 1, h: 1, free: { x, y, w, h, z: 0 }, ...extra,
 });
 const rect = (blocks: GridItem[], id: string) => blocks.find((block) => block.id === id)!.free!;
 
-describe("align, distribute and size free elements (AC2)", () => {
+describe("align, distribute and size free elements", () => {
   const blocks = [free("a", 0, 1000), free("b", 3000, 2500, 2000, 1000), free("c", 6000, 4000, 3000, 3000)];
   it("lines three free cards up on their top edge exactly", () => {
     const result = alignFree(blocks, ["a", "b", "c"], "top");
@@ -37,7 +37,7 @@ describe("align, distribute and size free elements (AC2)", () => {
     if (!width.ok) throw new Error(width.reason);
     expect(["a", "b", "c"].map((id) => rect(width.blocks, id).w)).toEqual([3000, 3000, 3000]);
   });
-  it("skips locked elements and counts them (AC4)", () => {
+  it("skips locked elements and counts them", () => {
     const result = alignFree([...blocks.slice(0, 2), free("c", 6000, 4000, 3000, 3000, { locked: true })], ["a", "b", "c"], "top");
     if (!result.ok) throw new Error(result.reason);
     expect(rect(result.blocks, "c").y).toBe(4000);
@@ -54,7 +54,7 @@ describe("align, distribute and size free elements (AC2)", () => {
   });
 });
 
-describe("shared values: Mixed (AC1)", () => {
+describe("shared values: Mixed", () => {
   it("shows an option every element shares and lists the ones that differ", () => {
     const { style, mixed } = sharedStyle([{ text: "#111111", background: "#ffffff" }, { text: "#111111", background: "#eeeeee" }]);
     expect(style).toEqual({ text: "#111111" });

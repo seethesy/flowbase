@@ -12,7 +12,7 @@ import {
   utcToBusinessTime,
 } from "../../shared/time";
 
-// Shared Zod primitives (FLOW-191) and New York calendar arithmetic (FLOW-200).
+// Shared Zod primitives and New York calendar arithmetic.
 const message = (result: { success: boolean; error?: { issues: { message: string }[] } }) =>
   result.error?.issues[0]?.message;
 
@@ -80,7 +80,7 @@ describe("New York calendar arithmetic", () => {
   );
 
   it.each([
-    // Ordinary dates are unchanged (AC4).
+    // Ordinary dates are unchanged.
     ["2026-07-04", "18:00", "2026-07-04T22:00:00.000Z"],
     ["2026-12-31", "23:30", "2027-01-01T04:30:00.000Z"],
     // Midnight on both transition days, and the day after.

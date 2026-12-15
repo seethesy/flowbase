@@ -24,10 +24,10 @@ import { T, useCopy } from "../../app/copy";
 import { RecipeForm } from "./recipe-form";
 import "../inventory/inventory.css";
 
-// The recipe book list (FLOW-93), with its category, allergen and dietary filters.
+// The recipe book list, with its category, allergen and dietary filters.
 
 // Allergens, dietary tags and the category are saved as the labels of the settings
-// lists (FLOW-218); a value archived since is shown marked.
+// lists; a value archived since is shown marked.
 export const markedList = (values: string[], mark: (label: string) => string) =>
   values.map(mark).join(", ");
 
@@ -56,7 +56,7 @@ export function RecipeFlags({ recipe }: { recipe: Recipe }) {
 export function RecipeList() {
   const searchRecipesPlaceholder = useCopy("recipes.recipe-list.search-recipes.placeholder", "Search recipes…");
   const navigate = useNavigate();
-  // FLOW-614: Back from a recipe returns to the list as it was.
+  // Back from a recipe returns to the list as it was.
   const [search, setSearch] = useBackState("recipes.search", "");
   const [category, setCategory] = useBackState<string[]>("recipes.category", []);
   const [archived, setArchived] = useBackState("recipes.archived", false);
@@ -68,7 +68,7 @@ export function RecipeList() {
   const markDietaryTag = useArchivedMarks("dietary_tag");
   const [allergen, setAllergen] = useBackState<string[]>("recipes.allergen", []);
   const [dietaryTag, setDietaryTag] = useBackState<string[]>("recipes.dietary-tag", []);
-  // FLOW-426: the menu subcategory, from the dishes on screen.
+  // The menu subcategory, from the dishes on screen.
   const [subcategory, setSubcategory] = useBackState<string[]>("recipes.subcategory", []);
   const filters = useFilterSet({
     search: [search, setSearch, ""], category: [category, setCategory, []], subcategory: [subcategory, setSubcategory, []],
@@ -81,12 +81,12 @@ export function RecipeList() {
     { keepPrevious: true },
   );
   const deletable = useDeletable("recipe", () => recipes.reload());
-  // FLOW-586: each filter matches any of its choices; a dish listed under
-  // several menu categories matches each of them (FLOW-426).
+  // Each filter matches any of its choices; a dish listed under
+  // several menu categories matches each of them.
   const data = (recipes.data ?? []).filter((recipe) =>
     [recipe.name, ...recipe.lines.map((line) => line.ingredientName)].some((name) => name.toLowerCase().includes(search.toLowerCase())) &&
     (!category.length || category.includes(recipe.category) || recipe.otherCategories.some((entry) => category.includes(entry.category))) &&
-    // "Free of …" (FLOW-267): recipes without any of the chosen allergens.
+    // "Free of …": recipes without any of the chosen allergens.
     !allergen.some((tag) => recipe.allergens.includes(tag)) &&
     (!dietaryTag.length || recipe.dietaryTags.some((tag) => dietaryTag.includes(tag))) &&
     (!subcategory.length || subcategory.includes(recipe.subcategory) ||
@@ -122,14 +122,14 @@ export function RecipeList() {
         editOptions: categoryLabels.map((value) => ({ value, label: markCategory(value) })),
         onEdit: (row, value) => edit(row, { category: value }) },
     },
-    // FLOW-426: the menu subcategory, edited in place like the name.
+    // The menu subcategory, edited in place like the name.
     { accessorKey: "subcategory", header: "Subcategory",
       meta: { edit: "text", canEdit: () => can("recipes.write"), onEdit: (row, value) => edit(row, { subcategory: value.trim() }) } },
     { id: "yield", header: "Yield", accessorFn: yieldLabel,
       meta: { edit: "number", editValue: (row) => row.yield?.servings.toString() ?? "",
         canEdit: () => can("recipes.write"),
         onEdit: (row, value) => edit(row, { yield: value ? { servings: Number(value), portionSize: row.yield?.portionSize ?? "" } : null }) } },
-    // FLOW-267: allergens and dietary tags show as chips; they're edited on the
+    // Allergens and dietary tags show as chips; they're edited on the
     // recipe, with its ingredients.
     {
       id: "allergens",
@@ -145,7 +145,7 @@ export function RecipeList() {
           {
             id: "perServing",
             header: "Cost per serving",
-            // FLOW-730: no costed ingredient reads "Not costed", not $0.00.
+            // No costed ingredient reads "Not costed", not $0.00.
             accessorFn: (recipe: Recipe) =>
               recipeNotCosted(recipe) ? "Not costed" : centsLabel(recipe.cost?.perServingCents ?? null),
             cell: ({ row }: { row: { original: Recipe } }) => recipeNotCosted(row.original)
@@ -161,7 +161,7 @@ export function RecipeList() {
       cell: ({ row }) => <RecipeFlags recipe={row.original} />,
     },
   ];
-  // The preview's order (FLOW-267): Dish, Category, Subcategory (FLOW-426), Yield, Cost per serving,
+  // The preview's order: Dish, Category, Subcategory, Yield, Cost per serving,
   // Allergens, Dietary, Updated, then flags.
   const order = ["name", "category", "subcategory", "yield", "perServing", "allergens", "dietary", "updated", "flags"];
   const keyOf = (column: ColumnDef<Recipe, unknown>) => {
@@ -173,7 +173,7 @@ export function RecipeList() {
     <>
       <KitchenHeading tab="recipes">
         <Button asChild variant="outline"><Link to="/recipes/client"><T id="recipes.recipe-list.client-recipe-book">Client recipe book</T></Link></Button>
-        {/* FLOW-99 AC5: the Recipes importer, for whoever may run imports (Admin). */}
+        {/* the Recipes importer, for whoever may run imports (Admin). */}
         <Allowed action="imports.run">
           <Button asChild variant="outline"><Link to="/settings/imports/recipes"><T id="recipes.recipe-list.import-recipes">Import recipes</T></Link></Button>
         </Allowed>

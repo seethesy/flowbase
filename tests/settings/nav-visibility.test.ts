@@ -13,7 +13,7 @@ import { defaultMatrix, setPolicyMatrix, type Matrix } from "../../shared/role-p
 import { headingBlocked, tabBlocked, withCell } from "../../src/app/live-edit/nav-visibility-editor";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// Which roles see each sidebar heading and tab (FLOW-284).
+// Which roles see each sidebar heading and tab.
 const actor = (role: Actor["role"]): Actor => ({ userId: "38000000-0000-4000-8000-000000000001", role });
 const admin = actor("admin");
 const partTime = actor("part_time_staff");
@@ -27,7 +27,7 @@ const tab = (groupId: string, tabId: string) => group(groupId).tabs.find((each) 
 afterEach(() => setNavHidden(emptyNavHidden()));
 
 describe("navigation by role", () => {
-  it("hides Sales › Network for Part-time Staff only (AC1)", () => {
+  it("hides Sales › Network for Part-time Staff only", () => {
     expect(tabs(partTime, "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
     setNavHidden(hiding(["sales.network", "sales.time-tracking"]));
     expect(tabs(partTime, "Sales")).toEqual(["Overview", "Past Events"]);
@@ -42,7 +42,7 @@ describe("navigation by role", () => {
     expect(tabs(actor("staff"), "Sales")).toEqual(["Overview", "Past Events", "Network", "Time Tracking"]);
   });
 
-  it("only narrows: showing a tab a role can't open does nothing (AC3)", () => {
+  it("only narrows: showing a tab a role can't open does nothing", () => {
     setNavHidden(emptyNavHidden());
     expect(tabs(partTime, "Leads")).toEqual(["BEOs"]);
     expect(tabBlocked(group("leads"), tab("leads", "overview"), "part_time_staff")).toBe("No access to Leads");
@@ -51,7 +51,7 @@ describe("navigation by role", () => {
     expect(headingBlocked(group("sales"), "part_time_staff")).toBeNull();
   });
 
-  it("hides Network and Analytics by their own keys (FLOW-340 AC6)", () => {
+  it("hides Network and Analytics by their own keys", () => {
     const salesperson = actor("salesperson");
     setNavHidden({ ...emptyNavHidden(), salesperson: ["sales.network", "sales.analytics"] });
     expect(tabs(salesperson, "Sales")).toEqual(["Overview", "Pipeline", "Past Events", "Invoices", "Pricing", "Time Tracking"]);
@@ -59,7 +59,7 @@ describe("navigation by role", () => {
     expect(breadcrumbTrail("/clients/c-1", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
   });
 
-  it("hides the moved Leads tabs by their new keys (FLOW-328 AC4)", () => {
+  it("hides the moved Leads tabs by their new keys", () => {
     const salesperson = actor("salesperson");
     expect(tabs(salesperson, "Leads")).toEqual(["Overview", "Proposals", "Contracts", "Payment", "BEOs"]);
     setNavHidden({ ...emptyNavHidden(), salesperson: ["leads.proposals"] });
@@ -69,7 +69,7 @@ describe("navigation by role", () => {
     expect(headings(salesperson)).toContain("Sales");
   });
 
-  it("hides Documents › Templates from a role the Documents tab is hidden from (FLOW-330 AC3)", () => {
+  it("hides Documents › Templates from a role the Documents tab is hidden from", () => {
     expect(tabs(partTime, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     setNavHidden(hiding(["documents.documents"]));
     expect(headings(partTime)).not.toContain("Documents");
@@ -85,7 +85,7 @@ describe("navigation by role", () => {
     expect(firstVisiblePage(admin)).toBe("/");
   });
 
-  it("checks every key is a real heading or tab; Admin may hide one from their normal view (AC4, FLOW-406)", () => {
+  it("checks every key is a real heading or tab; Admin may hide one from their normal view", () => {
     const known = new Set(manifest.nav);
     expect(navHiddenProblem({ ...emptyNavHidden(), admin: ["sales"] }, known)).toBeNull();
     expect(navHiddenProblem(hiding(["sales.nowhere"]), known)).toMatch(/no heading or tab/);
@@ -106,9 +106,9 @@ describe("navigation by role", () => {
   });
 });
 
-// FLOW-789: Marketing › Content is for everyone signed in, while Overview and
+// Marketing › Content is for everyone signed in, while Overview and
 // the other Marketing tabs keep marketing.read.
-describe("Marketing › Content for every role (FLOW-789)", () => {
+describe("Marketing › Content for every role", () => {
   afterEach(() => setPolicyMatrix(null));
   it("shows every Marketing tab to Staff, who read Marketing by default", () => {
     expect(tabs(actor("staff"), "Marketing")).toEqual(expect.arrayContaining(["Overview", "Content", "Partners"]));

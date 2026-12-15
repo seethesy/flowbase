@@ -5,7 +5,7 @@ import {
 } from "../../shared/payments";
 import { at, request } from "./core";
 
-// Payment schedule and log (FLOW-131). Every call answers with the whole page.
+// Payment schedule and log. Every call answers with the whole page.
 const base = (eventId: string) => at("events", eventId, "payments");
 const item = (eventId: string, itemId: string, action = "") =>
   `${base(eventId)}/schedule/${encodeURIComponent(itemId)}${action && `/${action}`}`;

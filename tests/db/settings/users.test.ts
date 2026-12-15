@@ -180,7 +180,7 @@ it("the Auth hook refuses uninvited, revoked, deactivated and non-supported prov
   expect(await check(input.email)).toHaveProperty("error");
 });
 
-it("FLOW-712 AC2: Got it on the time tracking notice is saved for the person, not the browser", async () => {
+it("Got it on the time tracking notice is saved for the person, not the browser", async () => {
   const invited = await inviteUser(db, admin, input);
   const actor = (await resolveUser(db, identity))!;
   const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
@@ -201,15 +201,15 @@ it("FLOW-712 AC2: Got it on the time tracking notice is saved for the person, no
   expect(again.trackingNoticeSeenAt).toEqual(after.trackingNoticeSeenAt);
 });
 
-it("FLOW-816 AC1/AC6: Appearance starts Light and is saved per person, not per browser", async () => {
+it("Appearance starts Light and is saved per person, not per browser", async () => {
   const invited = await inviteUser(db, admin, input);
   const actor = (await resolveUser(db, identity))!;
   const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
   const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
-  // AC6: a new person defaults to Light.
+  // A new person defaults to Light.
   expect(before.appearance).toBe("light");
   expect(await userAppearance(db, actor)).toEqual({ appearance: "light" });
-  // AC1: saved on their user, so another browser reads Dark after sign-in.
+  // Saved on their user, so another browser reads Dark after sign-in.
   expect(await saveAppearance(db, actor, "dark")).toEqual({ appearance: "dark" });
   expect(await userAppearance(db, { ...actor })).toEqual({ appearance: "dark" });
   await saveAppearance(db, actor, "system");
@@ -223,7 +223,7 @@ it("FLOW-816 AC1/AC6: Appearance starts Light and is saved per person, not per b
   expect(after.updatedAt).toEqual(before.updatedAt);
 });
 
-it("FLOW-798 AC3: the after-update note is recorded per person and version, not per browser", async () => {
+it("the after-update note is recorded per person and version, not per browser", async () => {
   const invited = await inviteUser(db, admin, input);
   const actor = (await resolveUser(db, identity))!;
   const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });

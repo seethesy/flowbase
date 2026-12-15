@@ -16,7 +16,7 @@ export const documentVersionSchema = z.object({
   fileName: z.string(),
   size: z.number().int().nonnegative(),
   contentType: z.string(),
-  // FLOW-451: url opens the file in the browser (inline), downloadUrl saves it
+  // Url opens the file in the browser (inline), downloadUrl saves it
   // under its file name.
   url: z.string().url().nullable(),
   downloadUrl: z.string().url().nullable().default(null),
@@ -30,11 +30,11 @@ export const documentSchema = z.object({
   docType: documentTypeSchema,
   recordType: recordTypeSchema,
   recordId: id,
-  // The file's group: "recipe_book" for a stored client recipe book (FLOW-301).
+  // The file's group: "recipe_book" for a stored client recipe book.
   group: z.string().default(""),
   protected: z.boolean(),
   updatedAt: timestamp,
-  // FLOW-443: the proposal this file is, for a Proposal document; it opens on
+  // The proposal this file is, for a Proposal document; it opens on
   // the proposal's page and deleting it deletes the proposal.
   proposalId: id.nullable().default(null),
   invoiceStatus: z.enum(["pending", "sent", "paid"]).nullable().default(null),
@@ -57,7 +57,7 @@ export const documentUploadSchema = z.object({
   size: z.number().int().positive().max(25 * 1024 * 1024),
   documentId: id.optional(),
 });
-// POST /api/documents/<upload id>/cancel (FLOW-331).
+// POST /api/documents/<upload id>/cancel.
 export const documentUploadCancelSchema = z.object({ id, cancelled: z.literal(true) });
 
 export const documentUploadTicketSchema = z.object({
@@ -66,11 +66,11 @@ export const documentUploadTicketSchema = z.object({
   headers: z.record(z.string(), z.string()),
 });
 
-// FLOW-448: where a document opens: its own page, or a proposal's page (FLOW-443).
+// Where a document opens: its own page, or a proposal's page.
 export const documentPath = (document: { id: string; proposalId: string | null }) =>
   document.proposalId ? proposalPath(document.proposalId) : `/documents/${encodeURIComponent(document.id)}`;
 
-// FLOW-753: the type chips count what the viewer may open of each kind, so
+// The type chips count what the viewer may open of each kind, so
 // Proposals and BEOs include the ones made in Flowbase (Proposals, BEOs) and
 // not only uploaded files. A proposal's uploaded file is that proposal, and an
 // uploaded BEO file on an event with a BEO is that BEO, so neither counts

@@ -8,7 +8,7 @@ import {
 } from "../../worker/notifications/email";
 import { appPathSchema, notifyPayloadSchema } from "../../shared/notifications";
 
-// The notification email provider (FLOW-43): Resend behind the EmailProvider
+// The notification email provider: Resend behind the EmailProvider
 // interface, and the email built from a notification.
 
 const message = {

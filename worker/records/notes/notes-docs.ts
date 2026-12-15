@@ -23,7 +23,7 @@ import { notesDocs, uiLayout, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import type { Page } from "../core/paging";
 
-// Notes docs (FLOW-355/356). Everyone signed in who can see the page reads a
+// Notes docs. Everyone signed in who can see the page reads a
 // doc; its edit roles say who may change it, checked here on every write
 // (403 otherwise). Admin may always edit. Creates, saves, renames, pins and
 // deletes are audit-logged.
@@ -68,7 +68,7 @@ const requireEdit = (actor: Actor, row: Row) => {
   if (!canEditNote(actor, row)) throw forbidden();
 };
 
-// The Notes tab's list (FLOW-356): every live doc, the pinned one first.
+// The Notes tab's list: every live doc, the pinned one first.
 export async function listNotes(db: DbLike, actor: Actor): Promise<NoteDocSummary[]> {
   const rows = await db.select().from(notesDocs).where(isNull(notesDocs.archivedAt))
     .orderBy(desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)).limit(500);
@@ -102,7 +102,7 @@ export async function createNote(db: Db, actor: Actor, input: { title: string })
 }
 
 // A body save (autosave, Ctrl/Cmd+S). A save made from an older version is
-// refused with 409 STALE (AC5) unless the person chose to overwrite.
+// refused with 409 STALE unless the person chose to overwrite.
 const refuseStale = (current: Row, input: { updatedAt: string; force?: boolean }) => {
   if (!input.force && current.updatedAt.getTime() !== Date.parse(input.updatedAt))
     throw new ApiError(409, "STALE", "Someone else saved this note since you opened it. Reload it, or overwrite it with your version.");
@@ -122,7 +122,7 @@ export async function saveNote(db: Db, actor: Actor, id: string, input: NoteSave
   return toDoc(db, actor, row);
 }
 
-// History (FLOW-812): the doc's saved versions grouped into sittings, with its
+// History: the doc's saved versions grouped into sittings, with its
 // renames, pins and deletes, read from its audit rows. Anyone who can read the
 // doc sees it; only its edit roles restore.
 const versionSource = (id: string): VersionSource => ({ entityType: "notes_doc", entityId: id, field: "content", restoredKey: "restoredFrom" });
@@ -192,7 +192,7 @@ export async function setNoteArchived(db: Db, actor: Actor, id: string, archived
   return summary(actor, row, await editorNames(db, [row]));
 }
 
-// Pin (FLOW-356 AC3): pinning one unpins the current pinned doc; the database
+// Pin: pinning one unpins the current pinned doc; the database
 // keeps at most one pinned (notes_docs_one_pinned_idx).
 export async function setNotePinned(db: Db, actor: Actor, id: string, pinned: boolean): Promise<NoteDoc> {
   const row = await db.transaction(async (tx) => {
@@ -212,8 +212,8 @@ export async function setNotePinned(db: Db, actor: Actor, id: string, pinned: bo
   return toDoc(db, actor, row);
 }
 
-// A Note on a page (AC3): its doc, made on first read from the saved layout's
-// Note when it has none yet, so a static note made before FLOW-355 keeps its
+// A Note on a page: its doc, made on first read from the saved layout's
+// Note when it has none yet, so an older static note keeps its
 // text. Such a doc is editable by Admin only until the Admin changes that.
 export async function ensureSourceNote(db: Db, actor: Actor, input: NoteSource): Promise<NoteDoc> {
   const source = noteSourceKey(input.pageKey, input.itemId);
@@ -240,12 +240,12 @@ export async function ensureSourceNote(db: Db, actor: Actor, input: NoteSource):
   return toDoc(db, actor, raced);
 }
 
-// A Note added in live edit: Admin's choice of who can edit (a Note saved
-// before FLOW-355 has none: Admin only); anyone else's gets the default roles.
+// A Note added in live edit: Admin's choice of who can edit (an older
+// Note has none: Admin only); anyone else's gets the default roles.
 const newNoteEditRoles = (actor: Actor, chosen: string[] | null | undefined): string[] | null =>
   !mayChangeNoteAccess(actor) ? [...defaultNoteEditRoles] : chosen === undefined ? ["admin"] : chosen;
 
-// Saving a page layout (FLOW-355) keeps its Notes' docs in step, in the same
+// Saving a page layout keeps its Notes' docs in step, in the same
 // transaction: a new Note gets its doc, a Note's title and Who can edit are
 // copied to its doc, and deleting a Note archives its doc (restoring the Note
 // from Deleted items restores it).
@@ -273,7 +273,7 @@ export async function syncLayoutNotes(tx: DbLike, actor: Actor, pageKey: string,
       if (note.gone) changes.pinned = false;
     }
     if (note.title && note.title !== row.title) changes.title = note.title;
-    // Only an Admin changes who can edit (Ash, 2026-12-01).
+    // Only an Admin changes who can edit.
     if (mayChangeNoteAccess(actor) && note.editRoles !== undefined && JSON.stringify(note.editRoles) !== JSON.stringify(row.editRoles)) changes.editRoles = note.editRoles;
     if (!Object.keys(changes).length) continue;
     const [updated] = await tx.update(notesDocs).set({ ...changes, updatedBy: actor.userId }).where(eq(notesDocs.id, row.id)).returning();

@@ -24,7 +24,7 @@ it("matches the AWS Signature V4 presigned URL example", async () => {
   );
 });
 
-// Supabase Storage's S3 endpoint, path-style under /storage/v1/s3 (FLOW-500).
+// Supabase Storage's S3 endpoint, path-style under /storage/v1/s3.
 const settings = {
   STORAGE_BUCKET: "files",
   SUPABASE_S3_ENDPOINT: "https://project.storage.supabase.co/storage/v1/s3",
@@ -66,7 +66,7 @@ it("refuses to sign without every Supabase Storage setting", () => {
     expect(() => fileStorage({ ...settings, [name]: undefined })).toThrow("File storage is not configured.");
 });
 
-// FLOW-451: a signed link names the file itself, as a download or to open in the
+// A signed link names the file itself, as a download or to open in the
 // browser, and the name is covered by the signature.
 describe("download names", () => {
   const key = "documents/d1/v1/original.pdf";
@@ -107,7 +107,7 @@ describe("download names", () => {
 const PINNED_UPLOAD =
   "https://project.storage.supabase.co/storage/v1/s3/files/venue/v1/a1/display.jpg?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=sb-key%2F20261022%2Fus-east-2%2Fs3%2Faws4_request&X-Amz-Date=20261022T090000Z&X-Amz-Expires=300&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost&X-Amz-Signature=beda45f8be8b2d9c73756e0801079002b0aebf163277d66627c75b256efedfd1";
 
-// FLOW-500: links for Supabase Storage's S3 endpoint, path-style under /storage/v1/s3.
+// Links for Supabase Storage's S3 endpoint, path-style under /storage/v1/s3.
 describe("Supabase Storage links", () => {
   const supabase = {
     STORAGE_BUCKET: "files",
@@ -119,7 +119,7 @@ describe("Supabase Storage links", () => {
   const links = fileStorage(supabase);
   const key = "documents/d1/v1/original.pdf";
 
-  it("signs uploads for the Supabase host, path and region, pinned to one type and size (AC4)", async () => {
+  it("signs uploads for the Supabase host, path and region, pinned to one type and size", async () => {
     const url = new URL(await links.uploadUrl("venue/v1/a1/display.jpg", "image/jpeg", 1234, 300, now));
     expect(url.host).toBe("project.storage.supabase.co");
     expect(url.pathname).toBe("/storage/v1/s3/files/venue/v1/a1/display.jpg");
@@ -135,7 +135,7 @@ describe("Supabase Storage links", () => {
     expect(again.searchParams.get("X-Amz-Signature")).toBe(url.searchParams.get("X-Amz-Signature"));
   });
 
-  it("signs downloads that expire, with the two response overrides for a named file (AC4)", async () => {
+  it("signs downloads that expire, with the two response overrides for a named file", async () => {
     const plain = new URL(await links.downloadUrl(key, 300, now));
     expect(plain.pathname).toBe(`/storage/v1/s3/files/${key}`);
     expect(plain.searchParams.get("X-Amz-Expires")).toBe("300");
@@ -147,8 +147,8 @@ describe("Supabase Storage links", () => {
     expect(viewed.searchParams.get("response-content-disposition")!.startsWith("inline;")).toBe(true);
   });
 
-  it("signs the same upload link as before FLOW-505", async () => {
-    // Pinned from main before FLOW-505, so a change to signing can't slip through.
+  it("signs the same upload link as the pinned one", async () => {
+    // Pinned, so a change to signing can't slip through.
     expect(await links.uploadUrl("venue/v1/a1/display.jpg", "image/jpeg", 1234, 300, now)).toBe(PINNED_UPLOAD);
   });
 });

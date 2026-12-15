@@ -1,4 +1,4 @@
-/* The proposal page (FLOW-419) and its Edit fields (FLOW-420). */
+/* The proposal page and its Edit fields. */
 .proposal-page-event { margin: -8px 0 12px; color: var(--muted); }
 .proposal-toolbar {
   display: flex;

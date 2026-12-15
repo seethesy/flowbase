@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 // Vite's warning threshold is 500 kB (uncompressed). Keep it a CI gate.
 //
-// The one exception is the layout annotation editor (FLOW-147): Excalidraw is
+// The one exception is the layout annotation editor: Excalidraw is
 // large, loads only when someone opens that screen, and splits into several
 // chunks. A chunk is exempt only if the editor's chunk (the one holding the
 // "layout-plan" marker in src/features/beo/beo-layout-editor.tsx) pulls it in and it

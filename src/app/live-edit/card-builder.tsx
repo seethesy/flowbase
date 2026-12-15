@@ -30,19 +30,19 @@ import { queryClient } from "../queryClient";
 import { cardsApi } from "../../services/layout";
 
 
-// An organizer's settings (FLOW-256/327), shown in the inspector's Content tab
-// since FLOW-459 (the card builder drawer is gone): its Title and Show header
-// (FLOW-582), Shows (the source), Columns or Fields, Which rows (filters, sort,
-// rows) and a live preview. A Table's Columns list is a built-in table's
-// (FLOW-768), a Fields organizer's fields are its boxes; FLOW-580 retired
+// An organizer's settings, shown in the inspector's Content tab
+// (there is no card builder drawer): its Title and Show header,
+// Shows (the source), Columns or Fields, Which rows (filters, sort,
+// rows) and a live preview. A Table's Columns list is a built-in table's,
+// a Fields organizer's fields are its boxes; there is no
 // "Display as". A Card or Note organizer has only its
 // title and "+ Add" for content. Edit chrome: its wording isn't wrapped in <T>.
 
-// The content a Card or Note organizer holds (FLOW-581).
+// The content a Card or Note organizer holds.
 export const organizerContentKinds = ["heading", "text", "button", "list"] as const satisfies readonly (typeof contentBoxKinds)[number][];
 
 // "+ Add heading" on a card that has none.
-// "+ Add heading" starts from this (not the retired placeholder "Heading", FLOW-464).
+// "+ Add heading" starts from this (not the retired placeholder "Heading").
 export const NEW_HEADING = "New heading";
 
 // Rows the preview shows at most.
@@ -61,7 +61,7 @@ const operatorNames: Record<string, string> = {
 
 export { cardSourceKey };
 
-// Switching a card's source (FLOW-279): columns, boxes, filters and sort whose
+// Switching a card's source: columns, boxes, filters and sort whose
 // field the new source also has stay; the rest are dropped and named.
 export function switchCardSource(
   card: CardConfig,
@@ -93,7 +93,7 @@ export function switchCardSource(
   return { card: { ...card, source: next, filters, sort, display }, dropped };
 }
 
-// The fields a card shows, in order (FLOW-327): a table's columns, or a boxes
+// The fields a card shows, in order: a table's columns, or a boxes
 // card's field boxes (text boxes and deleted boxes aren't fields).
 export function pickedFields(card: CardConfig): string[] {
   if (card.display.type === "table") return card.display.columns.map((column) => column.key);
@@ -110,9 +110,9 @@ export function withPickedFields(card: CardConfig, keys: string[]): CardConfig {
   return { ...card, display: { type: "boxes", ...pickFieldBoxes(boxGridOf(card.display), keys) } };
 }
 
-// A boxes grid with exactly these fields (a Fields organizer, and FLOW-770 a
+// A boxes grid with exactly these fields (a Fields organizer, and a
 // record page's field card): an unpicked field's cell is left empty; a picked
-// one goes into the first empty cell, or a new row at the bottom (FLOW-390).
+// one goes into the first empty cell, or a new row at the bottom.
 export function pickFieldBoxes(current: BoxGrid, keys: string[]): BoxGrid {
   const wanted = new Set(keys);
   let container: BoxGrid = { ...current, boxes: current.boxes.filter((box) => box.kind !== "field" || layoutItemGone(box) || wanted.has(box.field!)) };
@@ -130,10 +130,10 @@ export function switchDisplay(card: CardConfig, type: CardConfig["display"]["typ
     : { ...card, display: { type: "boxes", ...keys.reduce<BoxGrid>((container, key) => addFieldBox(container, key), emptyBoxGrid()) } };
 }
 
-// Why a card's settings aren't applied yet (FLOW-327 AC4), or null when they
-// are complete. A card may have no heading (FLOW-459).
+// Why a card's settings aren't applied yet, or null when they
+// are complete. A card may have no heading.
 export function cardSaveProblem(card: CardConfig, source: SourceKey | null): string | null {
-  // FLOW-580: a Card or Note organizer holds content; it has no fields or source to pick.
+  // A Card or Note organizer holds content; it has no fields or source to pick.
   if (card.organizer) return cardConfigSchema.safeParse(card).success ? null : "Finish the organizer's settings.";
   if (!source) return "Choose a source for this card.";
   if (!pickedFields(card).length) return "Pick at least one field to show.";
@@ -141,9 +141,9 @@ export function cardSaveProblem(card: CardConfig, source: SourceKey | null): str
   return null;
 }
 
-// One field picker for both displays (FLOW-327; FLOW-459: one list with drag
+// One field picker for both displays (one list with drag
 // handles, checkboxes and, for boxes, "Show label ✓"): the picked fields in
-// their order with handles and arrows, then search and the rest (FLOW-770: not
+// their order with handles and arrows, then search and the rest (not
 // on a field card, whose "+ Add a field" adds).
 export function FieldPicker({
   fields,
@@ -158,7 +158,7 @@ export function FieldPicker({
   picked: string[];
   noun: "columns" | "fields";
   onChange: (keys: string[]) => void;
-  // A boxes card: each field's label shown or hidden (FLOW-459).
+  // A boxes card: each field's label shown or hidden.
   labels?: { shown: (key: string) => boolean; set: (key: string, shown: boolean) => void };
 }) {
   const [search, setSearch] = useState("");
@@ -166,7 +166,7 @@ export function FieldPicker({
   const term = search.trim().toLowerCase();
   const label = (key: string) => fields.find((field) => field.key === key)?.label ?? key;
   // A table's required column stays (the row's name); a box card's fields can
-  // all go (FLOW-431).
+  // all go.
   const required = (key: string) => noun === "columns" && Boolean(fields.find((field) => field.key === key)?.required);
   const move = (from: number, to: number) => {
     if (to < 0 || to >= picked.length) return;
@@ -207,7 +207,7 @@ export function FieldPicker({
                 {label(key)}
               </label>
               {labels && (
-                // FLOW-769: "Show label", not a bare "Label".
+                // "Show label", not a bare "Label".
                 <label className="layout-field-label-toggle" title="Show this field's label">
                   <RoundCheck checked={labels.shown(key)} aria-label={`Show the label of ${label(key)}`} onChange={(event) => labels.set(key, event.target.checked)} />
                   Show label
@@ -243,7 +243,7 @@ export function FieldPicker({
   );
 }
 
-// FLOW-769: a Fields organizer's Which record, off its source's record page:
+// A Fields organizer's Which record, off its source's record page:
 // People pick one (each viewer, with the record picker) or Always the same one
 // (the record the Admin picks here). Choosing Always the same one applies once
 // a record is picked.
@@ -278,7 +278,7 @@ function WhichRecord({ source, record, onChange }: { source: SourceKey; record: 
   );
 }
 
-// FLOW-533: the Content tab's one "+ Add": the source's fields not shown
+// The Content tab's one "+ Add": the source's fields not shown
 // yet and, on a boxes card, Heading, Text and Note. The card's grid itself is
 // edited in its Layout tab and on the canvas.
 export function AddMenu({
@@ -290,14 +290,14 @@ export function AddMenu({
   label = "+ Add",
   menuLabel = "Add to this card",
 }: {
-  // FLOW-770: a field card's "+ Add a field" and "+ Add text".
+  // A field card's "+ Add a field" and "+ Add text".
   label?: string;
   menuLabel?: string;
   fields: FieldDef[];
   texts: boolean;
   onField: (key: string) => void;
   onText: (variant: (typeof contentBoxKinds)[number]) => void;
-  // The content kinds offered (FLOW-581: a Card's Heading, Text, Button, List).
+  // The content kinds offered (a Card's Heading, Text, Button, List).
   kinds?: readonly (typeof contentBoxKinds)[number][];
 }) {
   const [open, setOpen] = useState(false);
@@ -332,8 +332,8 @@ export function AddMenu({
   );
 }
 
-// A card's Content tab in the inspector (FLOW-459; it replaces the card
-// builder drawer of FLOW-256/327): Heading, Shows (the source), Display as,
+// A card's Content tab in the inspector (it replaces the old card
+// builder drawer): Heading, Shows (the source), Display as,
 // Fields, Which rows and a live preview, and Reset card for a built-in card.
 // Every complete change applies at once (Undo takes it back); an unfinished
 // one (a filter without its value) waits, and says what is missing.
@@ -351,12 +351,12 @@ export function CardContent({
   recordSource: SourceKey | null;
   // The record on screen, for the preview's rows.
   record?: { source: SourceKey; id: string } | null;
-  // A built-in card (FLOW-279): its heading and source stay the card's own.
+  // A built-in card: its heading and source stay the card's own.
   lockSource?: boolean;
   // "Reset card": back to the built-in card's code default.
   onReset?: () => void;
   onChange: (card: CardConfig) => void;
-  // FLOW-582: an organizer's required title, shown or hidden on the page, and
+  // An organizer's required title, shown or hidden on the page, and
   // why a title can't be used (another organizer has it).
   titleOptions?: { shown: boolean; onShown: (shown: boolean) => void; taken: (title: string) => boolean };
 }) {
@@ -369,12 +369,12 @@ export function CardContent({
     setSeen(applied);
     setCard(applied);
   }
-  // What the last source switch dropped (FLOW-279).
+  // What the last source switch dropped.
   const [dropped, setDropped] = useState<string[]>([]);
   const source = cardSourceKey(card, recordSource);
   const fields = source && actor ? readableFields(actor, source) : [];
   const update = (changed: CardConfig) => {
-    // FLOW-769: FLOW-585's picker switch is retired; Always the same one's
+    // The old picker switch is retired; Always the same one's
     // record goes with a Fields organizer over a main list, off its record page.
     const next: CardConfig = { ...changed };
     delete next.picker;
@@ -414,7 +414,7 @@ export function CardContent({
     : undefined;
   const addable = fields.filter((field) => !picked.includes(field.key));
   const contentOnly = Boolean(card.organizer);
-  // FLOW-769: a Fields organizer over a main list of records shows one record
+  // A Fields organizer over a main list of records shows one record
   // (Which record, or its record page's own); its boxes on the canvas show it.
   const oneRecord = pickerSource(card) !== null;
   const titleError = !card.title.trim()
@@ -429,7 +429,7 @@ export function CardContent({
           A built-in card: what it shows stays as it is. Choose its fields, filters, sort and rows.
         </p>
       ) : (
-        // FLOW-582: every organizer has a title: required, and it can be hidden.
+        // Every organizer has a title: required, and it can be hidden.
         <div className="layout-card-heading">
           <label className="form-field">
             <span>Title</span>
@@ -453,7 +453,7 @@ export function CardContent({
       {contentOnly ? (
         <fieldset className="layout-card-fields">
           <legend>Content</legend>
-          {/* FLOW-581, FLOW-762: content goes into the organizer's first empty cell, else a new row at its bottom. */}
+          {/* content goes into the organizer's first empty cell, else a new row at its bottom. */}
           <AddMenu fields={[]} texts kinds={organizerContentKinds} onField={() => undefined} onText={(variant) => setBoxes(addTextBox(container, variant))} />
         </fieldset>
       ) : (
@@ -493,8 +493,8 @@ export function CardContent({
       )}
       {recordOwnPage(card, recordSource) && <p className="layout-scope-note">Shows this page's record.</p>}
       {source && card.display.type === "table" && (
-        // FLOW-768: a Table's columns, in the same Columns list as a built-in
-        // table's (FLOW-767): check a "Not shown" one to add it. A column's own
+        // A Table's columns, in the same Columns list as a built-in
+        // table's: check a "Not shown" one to add it. A column's own
         // settings are in its inspector: click its header on the page.
         <fieldset className="layout-card-fields">
           <legend>Columns</legend>
@@ -511,7 +511,7 @@ export function CardContent({
             onChange={(keys) => update(withPickedFields(card, keys))}
             labels={labels}
           />
-          {/* FLOW-533: one "+ Add" for a field, text or other content; it goes into the first empty cell, or a new row. */}
+          {/* one "+ Add" for a field, text or other content; it goes into the first empty cell, or a new row. */}
           <AddMenu
             fields={addable}
             texts
@@ -520,7 +520,7 @@ export function CardContent({
           />
         </fieldset>
       )}
-      {/* FLOW-769: a Fields organizer that shows one record has no Which rows. */}
+      {/* a Fields organizer that shows one record has no Which rows. */}
       {isList && source && !oneRecord && (
         <fieldset className="layout-card-rows">
           <legend>Which rows</legend>
@@ -588,7 +588,7 @@ export function CardContent({
                     )}
                     <button
                       type="button"
-                      // FLOW-449 AC2: takes the filter off the card only.
+                      // Takes the filter off the card only.
                       className="layout-delete layout-delete--neutral"
                       aria-label="Remove filter"
                       onClick={() => set({ filters: card.filters.filter((_, i) => i !== index) })}

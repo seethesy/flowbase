@@ -13,7 +13,7 @@ import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-353: these tables have no Open column; a click on a plain cell opens the row.
+// These tables have no Open column; a click on a plain cell opens the row.
 async function cellUnder(row: Locator, header: string) {
   await expect(row).toBeVisible();
   const headers = (await row.locator("xpath=ancestor::table[1]").locator("thead th").allTextContents()).map((text) => text.trim());
@@ -22,7 +22,7 @@ async function cellUnder(row: Locator, header: string) {
   return row.getByRole("cell").nth(headers.indexOf(header));
 }
 
-// The Kitchen screen's tabs (FLOW-267).
+// The Kitchen screen's tabs.
 async function seedDish() {
   const rib = consumable("Beef short rib", { details: { unitCostCents: 625 } });
   await seedInventory({ items: [rib] });
@@ -35,7 +35,7 @@ async function seedDish() {
   })));
 }
 
-test("the tabs read Overview | Recipes | Ingredients | Menus | Photos under the Kitchen heading (AC1; FLOW-293 AC1)", async ({ page }) => {
+test("the tabs read Overview | Recipes | Ingredients | Menus | Photos under the Kitchen heading", async ({ page }) => {
   for (const path of ["/kitchen/overview", "/recipes", "/kitchen/ingredients", "/kitchen/menus"]) {
     await page.goto(`/#${path}`);
     await expect(page.getByRole("heading", { name: /^(Kitchen overview|Recipes|Ingredients|Menus)$/, level: 1 })).toBeVisible();
@@ -44,7 +44,7 @@ test("the tabs read Overview | Recipes | Ingredients | Menus | Photos under the 
   }
 });
 
-test("the Menus tab lists every Menu document, and Open PDF and In Documents lead to it (AC2)", async ({ page }) => {
+test("the Menus tab lists every Menu document, and Open PDF and In Documents lead to it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.insert(s.attachments).values([
     { documentId: fallGala().id, recordType: "event", recordId: fallGala().id, fileName: "gala-menu.pdf",
@@ -53,7 +53,7 @@ test("the Menus tab lists every Menu document, and Open PDF and In Documents lea
       displayName: "Fall seasonal menu", docType: "menu", status: "ready", variants: [] },
   ]));
   await browserDb(async (db) => {
-    // Every stored document carries its document id (FLOW-263).
+    // Every stored document carries its document id.
     const rows = await db.select().from(s.attachments);
     for (const row of rows.filter((entry) => !entry.documentId))
       await db.update(s.attachments).set({ documentId: row.id }).where(eq(s.attachments.id, row.id));
@@ -63,17 +63,17 @@ test("the Menus tab lists every Menu document, and Open PDF and In Documents lea
   await expect(menus.getByRole("listitem").filter({ hasText: "Fall gala menu" })).toContainText(/Event menu/i);
   await expect(menus.getByRole("listitem").filter({ hasText: "Fall seasonal menu" })).toContainText(/Seasonal/i);
   await menus.getByRole("listitem").filter({ hasText: "Fall seasonal menu" }).getByRole("link", { name: "In Documents" }).click();
-  // The document's page (its preview panel went with FLOW-614).
+  // The document's page .
   await expect(page).toHaveURL(/#\/documents\/[0-9a-f-]+$/);
   await expect(page.getByRole("heading", { name: "fall-seasonal.pdf" })).toBeVisible();
 });
 
-// FLOW-293/404: Kitchen › Overview lists each menu item of the next 14 days'
+// Kitchen › Overview lists each menu item of the next 14 days'
 // events with Date, Event, Menu item, # Guests, Who, Progress and Notes; Who
 // (several kitchen staff) and Progress save inline without opening the row.
-// FLOW-301: a stored client recipe book is a Menu document in the recipe book
+// A stored client recipe book is a Menu document in the recipe book
 // group, listed under the Recipe books filter with In Documents.
-test("stored client recipe books appear on Menus under the Recipe books filter (FLOW-301 AC2)", async ({ page }) => {
+test("stored client recipe books appear on Menus under the Recipe books filter", async ({ page }) => {
   await browserDb(async (db) => {
     const book = "f3010000-0000-4000-8000-000000000001";
     await db.insert(s.attachments).values([
@@ -94,7 +94,7 @@ test("stored client recipe books appear on Menus under the Recipe books filter (
   await expect(menus.getByRole("listitem").filter({ hasText: "Spring seasonal menu" })).toHaveCount(0);
 });
 
-test("the Ingredients tab filters by storage (FLOW-301 AC3)", async ({ page }) => {
+test("the Ingredients tab filters by storage", async ({ page }) => {
   const pantry = defaultSections.find((section) => section.name === "Pantry")!;
   await seedInventory({ items: [
     consumable("Synthetic flour", { details: { storageSectionId: pantry.id } }),
@@ -107,9 +107,9 @@ test("the Ingredients tab filters by storage (FLOW-301 AC3)", async ({ page }) =
   await expect(page.getByRole("row", { name: /Synthetic cream/ })).toHaveCount(0);
 });
 
-// FLOW-301 AC1: each Menus card shows the PDF's first page as its cover, with the
+// Each Menus card shows the PDF's first page as its cover, with the
 // page count.
-test("a menu card shows the PDF's first page and its page count (FLOW-301 AC1)", async ({ page }) => {
+test("a menu card shows the PDF's first page and its page count", async ({ page }) => {
   const pdf = await PDFDocument.create();
   for (let index = 0; index < 3; index += 1) pdf.addPage([612, 792]).drawText(`Synthetic menu page ${index + 1}`, { x: 72, y: 700 });
   const body = Buffer.from(await pdf.save());
@@ -131,15 +131,15 @@ test("a menu card shows the PDF's first page and its page count (FLOW-301 AC1)",
   await expect(card.getByRole("link", { name: "Open PDF" })).toHaveAttribute("href", /storage-mock\/winter\.pdf$/);
 });
 
-// FLOW-614: a recipe row opens the Recipe page (no kitchen card panel);
+// A recipe row opens the Recipe page (no kitchen card panel);
 // Ctrl-click and a middle-click open it in a new tab and leave the list.
-test("a recipe row opens the Recipe page, Ctrl or middle-click in a new tab (FLOW-614 AC2, AC3)", async ({ page, isMobile }) => {
+test("a recipe row opens the Recipe page, Ctrl or middle-click in a new tab", async ({ page, isMobile }) => {
   test.skip(isMobile, "Modifier clicks and the editor are desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const dish = await seedDish();
   await page.goto("/#/recipes");
   const row = page.getByRole("row", { name: /Braised short rib/ });
-  // FLOW-733: the hint is the table's info tip, its text shown on hover.
+  // The hint is the table's info tip, its text shown on hover.
   await page.getByRole("button", { name: "About this table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
@@ -162,7 +162,7 @@ test("a recipe row opens the Recipe page, Ctrl or middle-click in a new tab (FLO
   await expectNoCrowding(page.locator(".info-tip").first().locator(".."));
 });
 
-// FLOW-729: Menus lists each upcoming event's kitchen menu (one with a dish)
+// Menus lists each upcoming event's kitchen menu (one with a dish)
 // under Event menus, opening its kitchen menu page; uploaded files list below.
 async function seedEventMenus() {
   const today = utcToBusinessTime(new Date()).date;
@@ -181,7 +181,7 @@ async function seedEventMenus() {
   return gala;
 }
 
-test("Menus lists upcoming event kitchen menus under Event menus beside the uploaded files (FLOW-729 AC1, AC2)", async ({ page }) => {
+test("Menus lists upcoming event kitchen menus under Event menus beside the uploaded files", async ({ page }) => {
   const gala = await seedEventMenus();
   await page.goto("/#/kitchen/menus");
   const row = page.getByRole("row", { name: new RegExp(gala.title) });
@@ -197,13 +197,13 @@ test("Menus lists upcoming event kitchen menus under Event menus beside the uplo
   await expect(page).toHaveURL(new RegExp(`#/kitchen/events/${gala.id}$`));
 });
 
-test("Menus shows the shared empty state when no event has a kitchen menu (FLOW-729)", async ({ page }) => {
+test("Menus shows the shared empty state when no event has a kitchen menu", async ({ page }) => {
   await page.goto("/#/kitchen/menus");
   await expect(page.getByText("No upcoming event menus")).toBeVisible();
   await expect(page.getByText("No menu files yet")).toBeVisible();
 });
 
-test("Menus with the editor open at 1280×800 is uncrowded (FLOW-729)", async ({ page, isMobile }) => {
+test("Menus with the editor open at 1280×800 is uncrowded", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const gala = await seedEventMenus();

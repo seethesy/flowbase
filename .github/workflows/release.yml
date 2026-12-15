@@ -1,5 +1,5 @@
 name: Release
-# FLOW-797: production updates only when someone runs this (GitHub › Actions ›
+# Production updates only when someone runs this (GitHub › Actions ›
 # Release › Run workflow, on `main`). It checks that main's latest commit passed
 # the full suite, bumps the version, moves changelog/unreleased/ under it
 # (scripts/release.mjs), and commits that as "Release vX.Y.Z" on a

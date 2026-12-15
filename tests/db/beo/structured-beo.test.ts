@@ -17,11 +17,11 @@ import type { EventTimeline } from "../../../shared/event-timeline";
 import type { ProposalEditLock } from "../../../shared/proposals";
 import { releaseBeoEditLock, takeBeoEditLock } from "../../../worker/records/beo/beo-edit-locks";
 
-// FLOW-521: a BEO built from a structured proposal version, through the real
-// API and Postgres: Generate BEO builds it (AC1), Save stores the document and
+// A BEO built from a structured proposal version, through the real
+// API and Postgres: Generate BEO builds it, Save stores the document and
 // its PDF in Documents, Review changes applies a newer version keeping
-// overrides and the timeline (AC2, AC3), edits after approval are listed
-// (AC4), and an imported BEO stays classic (AC6). Invented names only.
+// overrides and the timeline, edits after approval are listed,
+// and an imported BEO stays classic. Invented names only.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -49,14 +49,14 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
 };
 const keyOf = (uploadUrl: string) => decodeURIComponent(new URL(uploadUrl).pathname.replace("/storage/v1/s3/files/", ""));
 
-// FLOW-550: the stock ledger goes with the stock cache; a ledger left behind
+// The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
 const tables = sql`truncate table marketing_orders, beo_edit_locks, event_timeline_entries, beo_changes, beo_run_of_show, beo_areas, beo_checklist_items, beos, approval_requests, event_drinks, drink_packages, event_inventory_links, associated_items, recipes, consumable_allocations, event_requirements, event_bar_tiers, inventory_rental_details, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients, proposal_mappings, proposal_edit_locks, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, attachments, jobs cascade`;
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
   stored.clear();
   await db.execute(tables);
-  await db.insert(schema.users).values({ id: adminId, email: "admin@flow-521.example", name: "Synthetic Admin", role: "admin", status: "active", mobile: "555-0521" })
+  await db.insert(schema.users).values({ id: adminId, email: "admin@structured-beo.example", name: "Synthetic Admin", role: "admin", status: "active", mobile: "555-0521" })
     .onConflictDoNothing({ target: schema.users.id });
 });
 afterAll(async () => {
@@ -112,8 +112,8 @@ async function saveBeo(eventId: string, document: StructuredDocument) {
   return send<StructuredBeo>("POST", `/api/events/${eventId}/beo/structured/save/complete`, { attachmentId: ticket.attachmentId, document });
 }
 
-describe("FLOW-521 structured BEO", () => {
-  it("Generate BEO on a structured proposal fills Menu, Drinks, Staff and Setup, guests from the event (AC1)", async () => {
+describe("structured BEO", () => {
+  it("Generate BEO on a structured proposal fills Menu, Drinks, Staff and Setup, guests from the event", async () => {
     const { event, proposal } = await setUp();
     const view = await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     expect(view.structured).toBe(true);
@@ -127,7 +127,7 @@ describe("FLOW-521 structured BEO", () => {
     expect(doc.values.guestCount).toBe("45");
     expect(doc.beo?.builtFrom?.versionNumber).toBe(1);
     expect(beo.context.template.documentType).toBe("beo");
-    // No price anywhere on the BEO (FLOW-143 AC2).
+    // No price anywhere on the BEO.
     expect(doc.rentals.every((line) => line.unitPriceCents === 0) && doc.staffing.every((line) => line.hourlyRateCents === 0)).toBe(true);
     expect(beo.proposalChanged).toBeNull();
   });
@@ -145,7 +145,7 @@ describe("FLOW-521 structured BEO", () => {
     expect(file).toMatchObject({ status: "ready", recordType: "event" });
   });
 
-  it("a newer proposal version shows Proposal changed; Review changes keeps the overridden Drinks edit, the timeline and custom sections (AC2, AC3)", async () => {
+  it("a newer proposal version shows Proposal changed; Review changes keeps the overridden Drinks edit, the timeline and custom sections", async () => {
     const { event, proposal, document } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     const built = (await structured(event.id)).context.document;
@@ -167,7 +167,7 @@ describe("FLOW-521 structured BEO", () => {
     const beo = await structured(event.id);
     expect(beo.proposalChanged?.versionNumber).toBe(2);
     expect(beo.proposalChanged?.changes.map((one) => one.key)).toEqual(expect.arrayContaining(["guests", "menu"]));
-    // FLOW-615 AC2: who saved that version, for the notice.
+    // Who saved that version, for the notice.
     expect(beo.proposalChanged?.savedBy).toBe("Synthetic Admin");
     const { document: next } = await send<{ document: StructuredDocument }>("POST", `/api/events/${event.id}/beo/structured/resync`, { document: beo.context.document });
     expect(next.values.guestCount).toBe("55");
@@ -182,7 +182,7 @@ describe("FLOW-521 structured BEO", () => {
     expect(row.sourceVersionId).toBe(v2.id);
   });
 
-  it("lists a timeline edit after approval under Changed since approval (AC4)", async () => {
+  it("lists a timeline edit after approval under Changed since approval", async () => {
     const { event, proposal } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     await send<BeoView>("POST", `/api/events/${event.id}/beo/approve`, {});
@@ -196,7 +196,7 @@ describe("FLOW-521 structured BEO", () => {
     expect(view.changes.map((one) => one.fieldLabel)).toContain("Timeline");
   });
 
-  it("FLOW-615 AC4: the BEO's timeline is the event's timeline, with its notes, when the BEO is read and saved", async () => {
+  it("the BEO's timeline is the event's timeline, with its notes, when the BEO is read and saved", async () => {
     const { event, proposal } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     // No timeline on the event yet: the rows the BEO was built with.
@@ -214,13 +214,13 @@ describe("FLOW-521 structured BEO", () => {
     expect(saved.context.document.beo?.timeline).toHaveLength(1);
   });
 
-  it("FLOW-615 AC5: one editor at a time; someone else reads it until they take over", async () => {
+  it("one editor at a time; someone else reads it until they take over", async () => {
     const { event, proposal } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     const mine = await send<ProposalEditLock>("POST", `/api/events/${event.id}/beo/structured/edit-lock`, { takeOver: false });
     expect(mine).toMatchObject({ mine: true, holder: { id: adminId, name: "Synthetic Admin" } });
     const otherId = "f5210000-0000-4000-8000-000000000002";
-    await db.insert(schema.users).values({ id: otherId, email: "other@flow-615.example", name: "Synthetic Planner", role: "admin", status: "active", mobile: "555-0615" })
+    await db.insert(schema.users).values({ id: otherId, email: "other@beo-editor.example", name: "Synthetic Planner", role: "admin", status: "active", mobile: "555-0615" })
       .onConflictDoNothing({ target: schema.users.id });
     const other: Actor = { userId: otherId, role: "admin", employmentType: "full_time" };
     const held = await takeBeoEditLock(db, other, event.id, { takeOver: false });
@@ -232,7 +232,7 @@ describe("FLOW-521 structured BEO", () => {
     await db.delete(schema.users).where(eq(schema.users.id, otherId));
   });
 
-  it("keeps an imported BEO on today's screens (AC6)", async () => {
+  it("keeps an imported BEO on today's screens", async () => {
     const { event } = await setUp();
     await send("POST", "/api/beos/import", { eventId: event.id, runOfShow: [], setupDetails: "Synthetic setup", additionalNotes: "", fileName: "synthetic-beo.docx" }, 201);
     const view = await send<BeoView>("GET", `/api/events/${event.id}/beo`);
@@ -241,8 +241,8 @@ describe("FLOW-521 structured BEO", () => {
   });
 });
 
-// FLOW-643: a BEO's picture links only for files on records the viewer can open.
-describe("FLOW-643 BEO picture links", () => {
+// A BEO's picture links only for files on records the viewer can open.
+describe("BEO picture links", () => {
   const salesId = "f5210000-0000-4000-8000-000000000643";
   const sales: Actor = { userId: salesId, role: "salesperson", employmentType: "full_time" };
   const asSales = createApp({ withDb, resolveActor: async () => sales });
@@ -254,7 +254,7 @@ describe("FLOW-643 BEO picture links", () => {
     return row.id;
   };
 
-  it("leaves out a picture on an event the viewer can't open; the BEO still loads (AC1, AC2)", async () => {
+  it("leaves out a picture on an event the viewer can't open; the BEO still loads", async () => {
     const { event, proposal } = await setUp();
     await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
     // The salesperson owns this event only.

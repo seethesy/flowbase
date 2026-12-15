@@ -107,7 +107,7 @@ it("applies item-specific permissions to stock controls", () => {
     screen.queryByRole("button", { name: "Manage users" }),
   ).not.toBeInTheDocument();
   kitchen.unmount();
-  // Part-time Staff (FLOW-249) get none of these controls.
+  // Part-time Staff get none of these controls.
   controls("part_time_staff");
   for (const name of ["Count ingredients", "Count bar", "Manage users"])
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
@@ -120,7 +120,7 @@ it("hides protected controls without a signed-in profile", () => {
   );
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
-it("shows Settings › Imports only to the Admin (FLOW-290 AC1)", async () => {
+it("shows Settings › Imports only to the Admin", async () => {
   const { ImportsCard, ImportPage } = await import("../../src/features/settings/imports");
   vi.mocked(fetch).mockClear();
   vi.mocked(fetch).mockResolvedValue(Response.json([]));

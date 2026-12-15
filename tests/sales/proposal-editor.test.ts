@@ -7,7 +7,7 @@ import { documentExtensions, headerExtensions } from "../../src/features/sales/p
 import { modelToTiptap, tiptapToModel, tiptapToParagraphs } from "../../src/features/sales/proposal-editor/tiptap-doc";
 import { syntheticProposalTemplate, TEMPLATE_MENU_LINE } from "../fixtures/proposals/synthetic-proposal-template";
 
-// FLOW-401: the document opens in the editor and comes back out unchanged in
+// The document opens in the editor and comes back out unchanged in
 // structure; edits made in the editor reach the saved .docx (the structured
 // editor's rich text uses the same schema).
 
@@ -30,7 +30,7 @@ const shape = (blocks: DocBlock[]) => blocks.map((block) =>
       ? { borders: block.borders, cells: block.rows.map((row) => row.cells.map((cell) => [plainText(cell.blocks), cell.colSpan ?? 1, cell.rowSpan ?? 1])) }
       : "pageBreak");
 
-describe("FLOW-401 editor document", () => {
+describe("editor document", () => {
   it("opens the template and gives back the same structure", async () => {
     const { model } = await readDocx(syntheticProposalTemplate());
     const body = open(model.body);
@@ -52,7 +52,7 @@ describe("FLOW-401 editor document", () => {
     expect(shape(tiptapToModel(open(blocks).getJSON()))).toEqual(shape(blocks));
   });
 
-  it("saves an edit made in the editor: a price and a menu line (AC1)", async () => {
+  it("saves an edit made in the editor: a price and a menu line", async () => {
     const { model } = await readDocx(syntheticProposalTemplate());
     const editor = open(model.body);
     // Replace the menu line's text as a person would, by selecting and typing.

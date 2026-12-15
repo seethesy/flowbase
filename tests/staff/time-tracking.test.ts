@@ -11,7 +11,7 @@ import {
   type TrackingContext,
 } from "../../src/services/time-tracking";
 
-// Session logic for automatic time tracking (FLOW-119), driven by a fake clock.
+// Session logic for automatic time tracking, driven by a fake clock.
 const MIN = 60_000;
 const eventId = "e0000000-0000-4000-8000-000000000001";
 const proposal: TrackingContext = {
@@ -85,7 +85,6 @@ describe("ActivityTracker", () => {
     expect(t.send).not.toHaveBeenCalled();
   });
 
-  // AC1
   // The cutoff is 5 minutes.
   it("stops accruing after the idle cutoff, at the moment it passed", async () => {
     const t = setup();
@@ -103,7 +102,6 @@ describe("ActivityTracker", () => {
     expect(t.sessions().map((s) => s.minutes)).toEqual([5, 2]);
   });
 
-  // AC1
   it("accrues nothing while the tab is hidden", async () => {
     const t = setup();
     t.tracker.setContext(event);
@@ -131,7 +129,6 @@ describe("ActivityTracker", () => {
     expect(t.send).not.toHaveBeenCalled();
   });
 
-  // AC2
   it("closes one session and starts another when the screen changes", async () => {
     const t = setup();
     t.tracker.setContext(proposal);
@@ -161,7 +158,6 @@ describe("ActivityTracker", () => {
     expect(t.sessions().map((s) => s.minutes)).toEqual([2]);
   });
 
-  // AC3
   it("sends at most one request per minute", async () => {
     const t = setup();
     t.tracker.setContext(event);
@@ -225,7 +221,7 @@ describe("ActivityTracker", () => {
   });
 });
 
-// FLOW-202: a full queue plus the open session never makes an oversized request,
+// A full queue plus the open session never makes an oversized request,
 // and only the session versions a request carried leave the queue.
 describe("ActivityTracker batches", () => {
   // `count` finished one-minute sessions on alternating screens, then the open one.
@@ -248,7 +244,6 @@ describe("ActivityTracker batches", () => {
   const minutes = (t: ReturnType<typeof setup>) =>
     t.sessions().reduce((sum, s) => sum + s.minutes, 0);
 
-  // AC1, AC2
   it("sends 100 queued sessions and the open one in valid, rate-limited batches", async () => {
     const t = setup();
     await queued(t, 101);
@@ -283,7 +278,6 @@ describe("ActivityTracker batches", () => {
     expect(t.sent).toHaveLength(1);
   });
 
-  // AC3
   it("keeps everything queued after a retryable failure", async () => {
     for (const failure of [
       new TypeError("offline"),
@@ -307,7 +301,6 @@ describe("ActivityTracker batches", () => {
     }
   });
 
-  // AC3
   it("drops only the rejected batch, not sessions that weren't in it", async () => {
     const t = setup();
     await queued(t, 120);
@@ -325,7 +318,6 @@ describe("ActivityTracker batches", () => {
     expect(rejected.has(retried[0].id)).toBe(false);
   });
 
-  // AC3
   it("keeps progress made while a request is in flight", async () => {
     const t = setup();
     t.tracker.setContext(event);
@@ -352,7 +344,6 @@ describe("ActivityTracker batches", () => {
     ]);
   });
 
-  // AC4
   it("stops on 401 or 403 without sending again", async () => {
     for (const status of [401, 403]) {
       const t = setup();
@@ -388,7 +379,7 @@ describe("contextForPath", () => {
     expect(contextForPath(path)).toEqual({ activity, recordType, recordId });
   });
 
-  // FLOW-167: task time is prep for Sales Managers, assigning for everyone else.
+  // Task time is prep for Sales Managers, assigning for everyone else.
   it.each([
     ["sales_manager", "prep"],
     ["admin", "assigning"],
@@ -403,7 +394,7 @@ describe("contextForPath", () => {
     });
   });
 
-  // FLOW-167: an event's proposal drawer credits the proposal.
+  // An event's proposal drawer credits the proposal.
   const proposalId = "c0000000-0000-4000-8000-000000000001";
   it.each([
     [`?proposal=${proposalId.toUpperCase()}`, "proposal_work", "proposal", proposalId],
@@ -417,7 +408,7 @@ describe("contextForPath", () => {
     });
   });
 
-  // FLOW-419: the proposal's own page (and its document editor) credits it.
+  // The proposal's own page (and its document editor) credits it.
   it.each([`/proposals/${proposalId}`, `/proposals/${proposalId}/edit`])("%s", (path) => {
     expect(contextForPath(path)).toEqual({ activity: "proposal_work", recordType: "proposal", recordId: proposalId });
   });
@@ -425,7 +416,7 @@ describe("contextForPath", () => {
     expect(contextForPath("/proposals")).toEqual({ activity: "proposal_work", recordType: null, recordId: null });
   });
 
-  // AC1: switching from a proposal back to its event is two sessions, one each.
+  // Switching from a proposal back to its event is two sessions, one each.
   it("splits time between a proposal and its event", async () => {
     const t = setup();
     t.tracker.input();
@@ -441,7 +432,7 @@ describe("contextForPath", () => {
     ]);
   });
 
-  // FLOW-221: the BEO's own page credits the BEO.
+  // The BEO's own page credits the BEO.
   const beoId = "b0000000-0000-4000-8000-000000000001";
   it.each([
     [`/events/${eventId}/beo/${beoId}`, "beo_editing", "beo", beoId],
@@ -453,7 +444,7 @@ describe("contextForPath", () => {
     expect(contextForPath(path)).toEqual({ activity, recordType, recordId });
   });
 
-  // AC1: switching from a proposal to its BEO is two sessions, one each.
+  // Switching from a proposal to its BEO is two sessions, one each.
   it("splits time between a proposal and its BEO", async () => {
     const t = setup();
     t.tracker.input();

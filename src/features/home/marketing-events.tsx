@@ -24,7 +24,7 @@ import {
 import type { MarketingEventRow } from "../../../shared/marketing-events";
 import "./marketing-lists.css";
 
-// Marketing › Events (FLOW-790, Art's Q2/Q10 A): the events flagged "Show on
+// Marketing › Events: the events flagged "Show on
 // Marketing › Events" (movie nights, pop-ups, open houses), upcoming first,
 // each with its poster, menu, schedule and Canva designs. New event opens the
 // shared form with Internal and the Marketing flag on; an event is a plain

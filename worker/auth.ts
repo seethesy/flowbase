@@ -148,7 +148,7 @@ export function requirePermission(action: Action): MiddlewareHandler<AppEnv> {
   return guard;
 }
 // Any one of the actions lets the request through; the handler then checks the
-// exact one (e.g. an inventory list's own permission, FLOW-289).
+// exact one (e.g. an inventory list's own permission).
 export function requireAnyPermission(...actions: [Action, ...Action[]]): MiddlewareHandler<AppEnv> {
   const guard: MiddlewareHandler<AppEnv> = async (c, next) => {
     const actor = c.get("actor");

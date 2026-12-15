@@ -1,13 +1,13 @@
-// Custom domain (FLOW-638). Production answers on three hosts: the address the
+// Custom domain. Production answers on three hosts: the address the
 // app lives at, plus the others, whose pages 301 there with path and query kept
 // (the browser keeps the `#/…` part itself). `/api/*` is never redirected on any
 // host: webhooks POST there, and a 301 would turn the POST into a GET.
 //
 // The address the app lives at is APP_URL's host, so the switch from the old
-// workers.dev address to acecrm.cloud happens when the cutover (FLOW-639) sets
+// workers.dev address to acecrm.cloud happens when the cutover sets
 // APP_URL, together with every link and callback that APP_URL builds (email
 // links, the Google Calendar callback whose binding cookie belongs to the host
-// the app runs on, FLOW-642). Putting APP_URL back undoes it. Hosts outside this
+// the app runs on). Putting APP_URL back undoes it. Hosts outside this
 // list (dev, local, tests) and an unset APP_URL redirect nothing.
 export const PRODUCTION_HOSTS = [
   "acecrm.cloud",
@@ -44,16 +44,16 @@ export function canonicalRedirect(url: URL, appUrl: string | undefined): Respons
   });
 }
 
-// A browser that used the old address keeps its offline service worker
-// (FLOW-150), which answers page loads from its cache without asking the Worker.
+// A browser that used the old address keeps its offline service worker,
+// which answers page loads from its cache without asking the Worker.
 // The browser still fetches /sw.js to look for a new version (on each visit and
 // from src/app/appUpdate.ts), and a redirect there would fail that check, so
 // the old host answers it with this replacement instead. It waits like any new
-// version until the open app applies it (SKIP_WAITING, FLOW-325: never over
+// version until the open app applies it (SKIP_WAITING, never over
 // unsaved edits), or until every tab is closed; then it empties the old caches
 // and unregisters, and the reload the app does on the switch reaches the Worker,
 // which redirects to the new address.
-export const RETIRED_SERVICE_WORKER = `// Flowbase moved (FLOW-638): retire this address's offline copy.
+export const RETIRED_SERVICE_WORKER = `// Flowbase moved: retire this address's offline copy.
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
@@ -77,7 +77,7 @@ export function retiredServiceWorker(): Response {
 }
 
 // The page files that must be revalidated on every load, so a deploy is found
-// on the next check (public/_headers, FLOW-325). The Worker now sees these
+// on the next check (public/_headers). The Worker now sees these
 // requests first, and Cloudflare does not promise to apply _headers to what the
 // Worker returns, so it sets the header itself.
 const NO_CACHE_PATHS = new Set(["/", "/index.html", "/sw.js"]);

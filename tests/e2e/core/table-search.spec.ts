@@ -10,8 +10,8 @@ import { taskInputSchema } from "../../../shared/tasks";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import type { FlowEvent } from "../../../shared/core-records";
 
-// FLOW-702: tables with more than 8 rows get a Search box in their header bar
-// that filters their rows in the browser. FLOW-703: paged tables send it to
+// Tables with more than 8 rows get a Search box in their header bar
+// that filters their rows in the browser. Paged tables send it to
 // their list route, so the whole list is searched, within the viewer's scope.
 
 const today = () => utcToBusinessTime(new Date()).date;
@@ -35,7 +35,7 @@ const pastEvents = (titles: string[]): FlowEvent[] =>
     status: "closed" as const,
   }));
 
-test("FLOW-702 AC1/AC2: a table gets a Search box at 9 rows; typing narrows its rows and Esc restores them", async ({ page }) => {
+test("a table gets a Search box at 9 rows; typing narrows its rows and Esc restores them", async ({ page }) => {
   await addTasks(chores);
   await page.goto("/#/tasks");
   const all = page.getByRole("region", { name: "All Tasks", exact: true });
@@ -57,13 +57,13 @@ test("FLOW-702 AC1/AC2: a table gets a Search box at 9 rows; typing narrows its 
   await expect(all.locator("tbody tr")).toHaveCount(9);
 });
 
-test("FLOW-702 AC3: the Leads page keeps its own search box only", async ({ page }) => {
+test("the Leads page keeps its own search box only", async ({ page }) => {
   await page.goto("/#/leads");
   await expect(page.getByRole("textbox", { name: "Search leads" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: /^Search/ })).toHaveCount(1);
 });
 
-test("FLOW-703 AC1/AC2: Past events searches every event, not only the page shown, and clearing restores page 1", async ({ page }) => {
+test("Past events searches every event, not only the page shown, and clearing restores page 1", async ({ page }) => {
   const titles = [...Array.from({ length: 29 }, (_, index) => `Past party ${index + 1}`), "Quince anniversary"];
   await seedRecords({ clients: [juniper()], events: pastEvents(titles) });
   await page.addInitScript((key) => localStorage.setItem(key, "10"), pageSizeKey(signedInUser.id, "events.event-table"));
@@ -86,7 +86,7 @@ test("FLOW-703 AC1/AC2: Past events searches every event, not only the page show
   await expect(page.getByRole("link", { name: "Past party 1", exact: true })).toBeVisible();
 });
 
-databaseTest("FLOW-703 AC3: a Salesperson's All tasks search finds only what their role can see", async ({ page }) => {
+databaseTest("a Salesperson's All tasks search finds only what their role can see", async ({ page }) => {
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
   // An event nobody assigned to them: they can't open it, though its task is on their list.
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), title: "Marigold gala", date: addLocalDays(today(), 5), status: "negotiation" }] });
@@ -104,7 +104,7 @@ databaseTest("FLOW-703 AC3: a Salesperson's All tasks search finds only what the
   await expect(page.locator("tbody tr")).toHaveCount(2);
 });
 
-test("FLOW-702: a card's table Search box fits its own bar at 1280 × 800 with the editor open", async ({ page, isMobile }) => {
+test("a card's table Search box fits its own bar at 1280 × 800 with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   // The card heading names the table, so the box has a bar of its own.
@@ -116,13 +116,13 @@ test("FLOW-702: a card's table Search box fits its own bar at 1280 × 800 with t
   await expectNoCrowding(own);
 });
 
-test("FLOW-703: a page table's Search box fits at 1280 × 800 with the editor open (FLOW-731: own bar when the name repeats the title)", async ({ page, isMobile }) => {
+test("a page table's Search box fits at 1280 × 800 with the editor open (own bar when the name repeats the title)", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: pastEvents(Array.from({ length: 9 }, (_, index) => `Past party ${index + 1}`)) });
   await page.goto("/#/sales/past-events");
   await startEditing(page);
-  // FLOW-731: the table's name ("Events") repeats the page title (Past events),
+  // The table's name ("Events") repeats the page title (Past events),
   // so its header bar starts hidden and the Search box sits in a bar of its own.
   await expect(page.locator(".layout-table-bar").filter({ has: page.locator(".layout-table-title") })).toHaveCount(0);
   const own = page.locator(".layout-table-bar--search").first();

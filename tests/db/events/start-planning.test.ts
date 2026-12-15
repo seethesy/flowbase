@@ -19,8 +19,8 @@ import type { TruckLog } from "../../../shared/trucks";
 import type { BeoView } from "../../../shared/beo";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
 
-// An event's preparation steps (FLOW-133; FLOW-606: they run when it reaches
-// Closed), the pull list and the kitchen menu (FLOW-134/137, FLOW-605) against the
+// An event's preparation steps (they run when it reaches
+// Closed), the pull list and the kitchen menu against the
 // real database.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -66,7 +66,7 @@ const sam = as(people.sam, "salesperson");
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
-  // FLOW-492: pullers are active team members.
+  // Pullers are active team members.
   await db.insert(schema.users).values(Object.entries(people).map(([name, id]) => ({
     id, email: `${name}.${id}@example.test`, name: `Synthetic ${name}`, role: "staff" as const, mobile: "", status: "active" as const,
   }))).onConflictDoUpdate({ target: schema.users.id, set: { status: "active", archivedAt: null } });
@@ -79,7 +79,7 @@ const clean = async () => {
     sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   await db.delete(schema.taskAssignees);
-  // Task managers (FLOW-323) reference tasks.
+  // Task managers reference tasks.
   await db.delete(schema.taskManagers);
   await db.delete(schema.tasks);
   await db.delete(schema.taskTemplateItems);
@@ -183,7 +183,7 @@ const runJobs = async () => {
   await runDueJobs(db, registry, { maxAttempts: 1 });
   await runDueJobs(db, registry, { maxAttempts: 1 });
 };
-// FLOW-606: the salesperson moves the event to Closed (booked), which queues its
+// The salesperson moves the event to Closed (booked), which queues its
 // preparation steps.
 const close = async (eventId: string, who = sam) => {
   await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, eventId));
@@ -204,12 +204,12 @@ const staffOn = async (eventId: string, userId: string) => {
 };
 const pullList = (eventId: string) => admin.send<PullList>("GET", `/api/events/${eventId}/pull-list`);
 const kitchen = (eventId: string) => admin.send<KitchenMenu>("GET", `/api/events/${eventId}/kitchen-menu`);
-// FLOW-492: a non-Admin works only on the lists they pull.
+// A non-Admin works only on the lists they pull.
 const setPullers = (eventId: string, list: "rental" | "bar" | "misc", userIds: string[]) =>
   admin.send<PullList>("PUT", `/api/events/${eventId}/pull-list/pullers`, { list, userIds });
 const names = (list: PullList) => list.lists.flatMap((each) => each.lines.map((line) => `${each.list}:${line.name}:${line.quantity}`)).sort();
 
-describe("FLOW-142 truck scheduling", () => {
+describe("truck scheduling", () => {
   it("warns, records an acknowledged conflict, and audits pull-list moves", async () => {
     const first = await planned();
     const second = await seed();
@@ -235,7 +235,7 @@ describe("FLOW-142 truck scheduling", () => {
   });
 });
 
-describe("FLOW-141 change propagation", () => {
+describe("change propagation", () => {
   it("marks changed planning outputs stale and clears a regenerated pull list idempotently", async () => {
     const { event } = await planned();
     const current = await admin.send<FlowEvent>("GET", `/api/events/${event.id}`);
@@ -252,7 +252,7 @@ describe("FLOW-141 change propagation", () => {
     const outputs = await stale();
     expect(outputs.map((output) => output.kind)).toEqual(expect.arrayContaining(["pull_list", "requirements", "beo"]));
     expect(outputs.every((output) => output.cause.includes("Guest count changed"))).toBe(true);
-    // FLOW-606: nobody is notified to review them any more.
+    // Nobody is notified to review them any more.
     expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:event.details_changed"))).toHaveLength(0);
     await admin.send("POST", `/api/events/${event.id}/pull-list/regenerate`, {});
     await admin.send("POST", `/api/events/${event.id}/pull-list/regenerate`, {});
@@ -266,7 +266,7 @@ describe("FLOW-141 change propagation", () => {
   });
 });
 
-describe("FLOW-138 production schedules", () => {
+describe("production schedules", () => {
   it("applies service-offering tasks when the event is booked, with event-relative dates", async () => {
     const { event, proposal, data } = await seed();
     const [offering] = await insertItems(db, { kind: "service", name: "Large Balloon Arch" });
@@ -290,7 +290,7 @@ describe("FLOW-138 production schedules", () => {
   });
 });
 
-describe("preparation steps (FLOW-133, FLOW-606)", () => {
+describe("preparation steps", () => {
   it("queues one job per runnable step when the event reaches Closed, and leaves the status there", async () => {
     const { event } = await seed("negotiation");
     const before = await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`);
@@ -333,7 +333,7 @@ describe("preparation steps (FLOW-133, FLOW-606)", () => {
     expect((await admin.send<PlanningProgress>("GET", `/api/events/${other.event.id}/planning`)).started).toBe(false);
   });
 
-  it("runs the steps once for an event created Closed from New event (FLOW-693 AC2)", async () => {
+  it("runs the steps once for an event created Closed from New event", async () => {
     const created = await sam.send<FlowEvent>("POST", "/api/events", {
       title: "Sample garden lunch", date: "2027-04-16", startTime: "11:30", status: "closed",
     }, 201);
@@ -428,15 +428,15 @@ describe("preparation steps (FLOW-133, FLOW-606)", () => {
   });
 });
 
-// FLOW-605: salespeople add and remove dishes and pull list lines; Regenerate (the
+// Salespeople add and remove dishes and pull list lines; Regenerate (the
 // Event page's, restoreRemoved) brings removed generated ones back and keeps hand
 // edits and hand-added lines.
-describe("event menu and pull list edits (FLOW-605)", () => {
+describe("event menu and pull list edits", () => {
   const manager = as(people.manager, "sales_manager");
   const lineNamed = (list: PullList, name: string) => list.lists.flatMap((g) => g.lines).find((l) => l.name === name);
   const regenerate = { restoreRemoved: true };
 
-  it("lets a Salesperson remove a generated pull line that Regenerate brings back (AC3)", async () => {
+  it("lets a Salesperson remove a generated pull line that Regenerate brings back", async () => {
     const { event } = await planned();
     const path = `/api/events/${event.id}/pull-list`;
     const glass = lineNamed(await sam.send<PullList>("GET", path), "Coupe glass")!;
@@ -449,7 +449,7 @@ describe("event menu and pull list edits (FLOW-605)", () => {
     expect(lineNamed(list, "Coupe glass")).toMatchObject({ quantity: 6, generated: true });
   });
 
-  it("keeps a line a Salesperson added by hand, shows who added it, and updates automatic quantities (AC4)", async () => {
+  it("keeps a line a Salesperson added by hand, shows who added it, and updates automatic quantities", async () => {
     const { event, proposal, data } = await planned();
     const path = `/api/events/${event.id}/pull-list`;
     const games = await rental("Lawn games set", "decor");
@@ -462,7 +462,7 @@ describe("event menu and pull list edits (FLOW-605)", () => {
     expect(lineNamed(list, "Gold chair")?.quantity).toBe(14);
   });
 
-  it("adds a dish from the recipe book that shows Added and survives Regenerate, and restores a removed one (AC2)", async () => {
+  it("adds a dish from the recipe book that shows Added and survives Regenerate, and restores a removed one", async () => {
     const { event, dish } = await planned();
     const [sliders] = await db.insert(schema.recipes).values({ name: "Late-night sliders", category: "Late night", dietaryTags: ["Halal"] }).returning();
     made.recipes.push(sliders.id);
@@ -478,7 +478,7 @@ describe("event menu and pull list edits (FLOW-605)", () => {
     expect(all().map((line) => line.name).sort()).toEqual(["Late-night sliders", "Short rib"]);
   });
 
-  it("gives a Staff user on the event no add, remove or Regenerate, enforced by the API (AC5)", async () => {
+  it("gives a Staff user on the event no add, remove or Regenerate, enforced by the API", async () => {
     const { event } = await planned();
     await staffOn(event.id, people.crew);
     await setPullers(event.id, "rental", [people.crew]);
@@ -497,7 +497,7 @@ describe("event menu and pull list edits (FLOW-605)", () => {
     for (const [method, url, body] of refused)
       expect((await crew.call(method, url, body)).status, `${method} ${url}`).toBe(403);
     // Pullers keep checking lines off.
-    // FLOW-670: the check answers with that line.
+    // The check answers with that line.
     const checked = await crew.send<PullLine>("POST", `${path}/lines/${chair.id}/status`, { status: "pulled" });
     expect(checked).toMatchObject({ name: "Gold chair", status: "pulled" });
     const menu = await crew.send<KitchenMenu>("GET", `/api/events/${event.id}/kitchen-menu`);
@@ -506,12 +506,12 @@ describe("event menu and pull list edits (FLOW-605)", () => {
   });
 });
 
-describe("pull list (FLOW-134)", () => {
+describe("pull list", () => {
   it("records who moved a line along and when, for anyone on the event", async () => {
     const { event } = await planned();
     const line = (await pullList(event.id)).lists.flatMap((g) => g.lines)[0];
     await setPullers(event.id, line.list, [people.sam]);
-    // FLOW-670: the answer is the checked line, not the whole list.
+    // The answer is the checked line, not the whole list.
     const moved = await sam.send<PullLine>("POST", `/api/events/${event.id}/pull-list/lines/${line.id}/status`, { status: "pulled" });
     expect(moved).toMatchObject({ id: line.id, status: "pulled", statusBy: "Synthetic sam" });
     expect(moved.statusAt).not.toBeNull();
@@ -531,7 +531,7 @@ describe("pull list (FLOW-134)", () => {
     expect((await kitchenLead.call("PUT", `/api/events/${event.id}/pull-list/schedule`, { date: null, time: null })).status).toBe(403);
   });
 
-  // FLOW-489: one schedule for the event; pullers per list.
+  // One schedule for the event; pullers per list.
   it("stores the pull time in New York time and flags a list with no date, time or pullers", async () => {
     const { event } = await planned();
     const set = await admin.send<PullList>("PUT", `/api/events/${event.id}/pull-list/schedule`, { date: "2026-12-10", time: "09:30" });
@@ -539,7 +539,7 @@ describe("pull list (FLOW-134)", () => {
     expect(set.scheduledAt).toBe("2026-12-10T14:30:00.000Z");
     const [puller] = await db.insert(schema.users).values({ id: randomUUID(), email: `${randomUUID()}@example.test`,
       name: "Puller", role: "staff", mobile: "", status: "active" }).returning();
-    // FLOW-601: all three lists show by default, so each needs a puller.
+    // All three lists show by default, so each needs a puller.
     const rentalOnly = await admin.send<PullList>("PUT", `/api/events/${event.id}/pull-list/pullers`, { list: "rental", userIds: [puller.id] });
     expect(rentalOnly.missingSchedule).toBe(true);
     await admin.send<PullList>("PUT", `/api/events/${event.id}/pull-list/pullers`, { list: "bar", userIds: [puller.id] });
@@ -562,7 +562,7 @@ describe("pull list (FLOW-134)", () => {
     expect(names(await pullList(event.id))).toContain("misc:Candles:24");
   });
 
-  // FLOW-378: a line is a current Inventory List item or a free-text name.
+  // A line is a current Inventory List item or a free-text name.
   it("adds a free-text line, refuses a line with neither, and refuses an archived item", async () => {
     const { event } = await planned();
     const path = `/api/events/${event.id}/pull-list/lines`;
@@ -576,9 +576,9 @@ describe("pull list (FLOW-134)", () => {
   });
 });
 
-// FLOW-479: only the Admin builds the pull list (schedule, pullers, line details).
-// FLOW-605: the Sales Manager and Salesperson add, remove and regenerate too.
-describe("pull list access (FLOW-479, FLOW-605)", () => {
+// Only the Admin builds the pull list (schedule, pullers, line details).
+// The Sales Manager and Salesperson add, remove and regenerate too.
+describe("pull list access", () => {
   const manager = as(people.manager, "sales_manager");
   const lineNamed = (list: PullList, name: string) => list.lists.flatMap((g) => g.lines).find((l) => l.name === name)!;
 
@@ -621,9 +621,9 @@ describe("pull list access (FLOW-479, FLOW-605)", () => {
   });
 });
 
-// FLOW-492: anyone else sees and works on only the lists they pull; the Admin
-// (and, FLOW-605, the Sales Manager and Salesperson) on every list.
-describe("pull list pullers' access (FLOW-492)", () => {
+// Anyone else sees and works on only the lists they pull; the Admin
+// (and, the Sales Manager and Salesperson) on every list.
+describe("pull list pullers' access", () => {
   const manager = as(people.manager, "sales_manager");
   const lists = (list: PullList) => list.lists.map((each) => each.list);
 
@@ -676,9 +676,9 @@ describe("pull list pullers' access (FLOW-492)", () => {
   });
 });
 
-// FLOW-489: the Rental, Bar and Misc Pull Lists. Lines move between lists; a
+// The Rental, Bar and Misc Pull Lists. Lines move between lists; a
 // list hidden on the event is left off the BEO; Bar takes Bar Inventory items.
-describe("pull lists (FLOW-489)", () => {
+describe("pull lists", () => {
   const lineNamed = (list: PullList, name: string) => list.lists.flatMap((g) => g.lines).find((l) => l.name === name)!;
 
   it("moves a line to another list, keeps it there on regenerate, and leaves a hidden list off the BEO", async () => {
@@ -689,13 +689,13 @@ describe("pull lists (FLOW-489)", () => {
       ["rental", "Rental Pull List", false], ["bar", "Bar Pull List", false], ["misc", "Misc Pull List", false],
     ]);
     const glass = lineNamed(list, "Coupe glass");
-    // FLOW-670: the edit answers with that line.
+    // The edit answers with that line.
     expect((await admin.send<PullLine>("PATCH", `${path}/lines/${glass.id}`, { list: "bar" })).list).toBe("bar");
     expect(lineNamed(await pullList(event.id), "Coupe glass").list).toBe("bar");
     await admin.send("POST", `${path}/regenerate`, {});
     expect(lineNamed(await pullList(event.id), "Coupe glass").list).toBe("bar");
 
-    // FLOW-601: all three lists show by default; hidden on this event, Bar and Misc leave the BEO.
+    // All three lists show by default; hidden on this event, Bar and Misc leave the BEO.
     await admin.send("PUT", `/api/events/${event.id}/cards`, { cards: { "bar-pull-list": false, "misc-pull-list": false } });
     let beo = await admin.send<BeoView>("GET", `/api/events/${event.id}/beo`);
     expect(beo.content.equipment.groups.map((g) => g.label)).toEqual(["Rental Pull List"]);
@@ -720,7 +720,7 @@ describe("pull lists (FLOW-489)", () => {
   });
 });
 
-describe("kitchen menu (FLOW-137)", () => {
+describe("kitchen menu", () => {
   it("edits quantities, sets when food leaves the kitchen, and lists kitchen tasks", async () => {
     const { event } = await planned();
     const line = (await kitchen(event.id)).courses[0].lines[0];
@@ -736,7 +736,7 @@ describe("kitchen menu (FLOW-137)", () => {
     expect(menu.canAssign).toBe(true);
   });
 
-  it("names the dish in its Production row (FLOW-721 AC2)", async () => {
+  it("names the dish in its Production row", async () => {
     const { event } = await planned();
     const list = await admin.send<{ items: { id: string; title: string }[] }>("GET", `/api/production/events/${event.id}`);
     const dishes = list.items.filter((item) => item.id.startsWith("dish:"));
@@ -756,7 +756,7 @@ describe("kitchen menu (FLOW-137)", () => {
   });
 });
 
-describe("event ingredient requirements (FLOW-135/225)", () => {
+describe("event ingredient requirements", () => {
   it("scales 120 servings to 12 chicken breasts and recomputes after an edit", async () => {
     const { event, dish } = await seed();
     await db.update(schema.events).set({ guestCount: 120 }).where(eq(schema.events.id, event.id));
@@ -800,7 +800,7 @@ describe("event ingredient requirements (FLOW-135/225)", () => {
   });
 });
 
-describe("event supply requirements (FLOW-135/225)", () => {
+describe("event supply requirements", () => {
   it("turns a per-guest service include into 120 of each supply", async () => {
     const { event, proposal, data } = await seed();
     await db.update(schema.events).set({ guestCount: 120 }).where(eq(schema.events.id, event.id));
@@ -837,7 +837,7 @@ describe("event supply requirements (FLOW-135/225)", () => {
   });
 });
 
-describe("vendor rental requests (FLOW-136)", () => {
+describe("vendor rental requests", () => {
   it("groups vendor holds and stores status and delivery details without pricing", async () => {
     const { event, chair, glass } = await seed();
     const [vendor] = await db.insert(schema.vendors).values({ name: "Atlas Rentals", type: "rental_vendor" }).returning();

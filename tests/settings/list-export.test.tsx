@@ -106,7 +106,7 @@ const exportFile = async (
   return text.replace(/^\ufeff/, "").trimEnd().split("\r\n");
 };
 
-it("exports every filtered row in the current sort, not just the page on screen (AC1)", async () => {
+it("exports every filtered row in the current sort, not just the page on screen", async () => {
   // The screen filtered the list down to these rows; the table shows 8 per page.
   const filtered = rows.filter((row) => row.name !== "Cream");
   const lines = await exportFile(filtered, "admin", "full_time", "Item");
@@ -120,7 +120,7 @@ it("exports every filtered row in the current sort, not just the page on screen 
   expect(lines.at(-1)).toBe("Item 09,0.09,—");
 });
 
-it("leaves hidden field groups out of the file (AC2)", async () => {
+it("leaves hidden field groups out of the file", async () => {
   // Full-time Kitchen Staff see costs and client contacts; Part-time Staff see neither.
   expect((await exportFile(rows, "kitchen_staff", "full_time"))[0]).toBe(
     "Item,Unit cost,Phone",
@@ -140,7 +140,7 @@ it("disables export for an empty list", () => {
   expect(screen.getByRole("button", { name: "Export CSV" })).toBeDisabled();
 });
 
-// FLOW-216: a paged list exports every matching row, not just the pages loaded.
+// A paged list exports every matching row, not just the pages loaded.
 const pageOf = (start: number, count: number): Row[] =>
   Array.from({ length: count }, (_, i) => ({
     // Out of name order across pages, so the export's sort is visible.
@@ -196,7 +196,7 @@ const exportPaged = async (
   return text.replace(/^\ufeff/, "").trimEnd().split("\r\n");
 };
 
-it("walks every page and reports progress (FLOW-216)", async () => {
+it("walks every page and reports progress", async () => {
   const load = pagedLoad();
   const progress: number[] = [];
   const rows = await loadEveryPage(load, (count) => progress.push(count));
@@ -208,7 +208,7 @@ it("walks every page and reports progress (FLOW-216)", async () => {
   await expect(loadEveryPage(stuck)).rejects.toThrow("same page");
 });
 
-it("exports all 250 matching rows when only the first 100 are loaded (FLOW-216 AC1)", async () => {
+it("exports all 250 matching rows when only the first 100 are loaded", async () => {
   const load = pagedLoad();
   const lines = await exportPaged((onProgress) => loadEveryPage(load, onProgress));
   expect(lines).not.toBeNull();
@@ -217,7 +217,7 @@ it("exports all 250 matching rows when only the first 100 are loaded (FLOW-216 A
   expect(load).toHaveBeenCalledTimes(3);
 });
 
-it("writes the exported rows in the table's current sort (FLOW-216 AC2)", async () => {
+it("writes the exported rows in the table's current sort", async () => {
   const load = pagedLoad();
   const lines = await exportPaged((onProgress) => loadEveryPage(load, onProgress), "Item");
   const names = lines!.slice(1).map((line) => line.split(",")[0]);
@@ -226,7 +226,7 @@ it("writes the exported rows in the table's current sort (FLOW-216 AC2)", async 
   expect(names.at(-1)).toBe("Row 249");
 });
 
-it("downloads nothing and shows the error when a page fails (FLOW-216 AC3)", async () => {
+it("downloads nothing and shows the error when a page fails", async () => {
   const load = pagedLoad(1);
   const lines = await exportPaged((onProgress) => loadEveryPage(load, onProgress));
   expect(lines).toBeNull();
@@ -236,7 +236,7 @@ it("downloads nothing and shows the error when a page fails (FLOW-216 AC3)", asy
   );
 });
 
-it("shows progress and can't be pressed twice while exporting (FLOW-216)", async () => {
+it("shows progress and can't be pressed twice while exporting", async () => {
   let release: () => void = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;

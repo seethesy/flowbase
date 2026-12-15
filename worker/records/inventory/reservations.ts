@@ -43,7 +43,7 @@ import { findVisibleEvent, lockVisibleEvent, visibleEvents } from "../events/eve
 import { replaceRequirements } from "./allocations";
 import { loadCatalog, type CatalogItem } from "./catalog";
 
-// Reservations (FLOW-76) and conflict resolution (FLOW-77): the API behind the
+// Reservations and conflict resolution: the API behind the
 // event hub's holds and the item's availability. Holds follow their event's status
 // and dates (worker/records/events/holds.ts); people place, resize and remove them here.
 type HoldRow = typeof reservations.$inferSelect;
@@ -128,7 +128,7 @@ async function toReservations(
 
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
-// A kit's hold gets what its scarcest part allows (FLOW-212 AC3): the kit itself
+// A kit's hold gets what its scarcest part allows: the kit itself
 // has no stock, so its figures come from its parts' holds, and it carries the worst
 // issue among them. Holds that aren't a kit's are left out.
 async function kitShares(db: DbLike, rows: HoldRow[]) {
@@ -196,7 +196,7 @@ async function lockRentalItem(tx: DbLike, itemId: string) {
       active: masterInventoryItems.active,
       archivedAt: masterInventoryItems.archivedAt,
     })
-    // Rentals are Master items (FLOW-289).
+    // Rentals are Master items.
     .from(masterInventoryItems)
     .where(eq(masterInventoryItems.id, itemId))
     .for("update");
@@ -211,7 +211,7 @@ async function lockRentalItem(tx: DbLike, itemId: string) {
 // Holds the quantity of a rental for the event, replacing the quantity of its
 // existing hold on that item. Tentative until the event reaches Closed (the status
 // follows the event). Called by people here and by the proposal's "record as sent"
-// step (F-11-06) when it creates its holds.
+// step when it creates its holds.
 export async function placeHold(
   db: Db,
   actor: Actor,
@@ -303,7 +303,7 @@ async function upsertHold(
   return holdId;
 }
 
-// --- Kits (FLOW-212) -----------------------------------------------------------
+// --- Kits -----------------------------------------------------------
 
 // Brings a kit hold's part holds in line with the kit: each rental part is held at
 // the kit's quantity times what one kit takes (nested kits opened up), parts the
@@ -409,8 +409,8 @@ async function archivePart(tx: DbLike, actor: Actor, row: HoldRow) {
 }
 
 // The consumable parts of the event's kit holds (candles in a candle set) as
-// requirements with source "kit", so allocation and ordering count them (FLOW-85).
-// Pulling and closing out the kit's lines records their use once (FLOW-157).
+// requirements with source "kit", so allocation and ordering count them.
+// Pulling and closing out the kit's lines records their use once.
 export async function syncKitRequirements(tx: DbLike, actor: Actor | null, eventId: string) {
   const holds = await tx
     .select({ itemId: reservations.itemId, quantity: reservations.quantity })
@@ -497,7 +497,7 @@ async function archiveHold(
 
 // What a mapping puts on hold: its rental lines, decor lines that are catalog
 // rentals (a decor kit is one), and the rentals a service includes, with fixed and
-// per-guest quantities (FLOW-213). A kit is held as itself; its hold holds the parts.
+// per-guest quantities. A kit is held as itself; its hold holds the parts.
 async function proposalRentals(tx: DbLike, mapping: ProposalMapping | null, guests: number) {
   const quantities = new Map<string, number>();
   const lines = (mapping?.lines ?? []).filter(
@@ -590,7 +590,7 @@ export async function removeHold(db: Db, actor: Actor, holdId: string): Promise<
   });
 }
 
-// What is free of a rental over a span of days (AC1), and the holds in the way.
+// What is free of a rental over a span of days, and the holds in the way.
 export async function itemAvailability(
   db: Db,
   actor: Actor,
@@ -638,7 +638,7 @@ export async function itemAvailability(
   };
 }
 
-// A kit has no stock of its own (FLOW-212 AC3): it is free as many times as its
+// A kit has no stock of its own: it is free as many times as its
 // scarcest rental part allows over the span, and each part says how many kits it
 // would cover. Consumable parts are allocated with the event's requirements.
 async function kitAvailability(
@@ -717,7 +717,7 @@ async function toConflicts(
   rows: ConflictRow[],
 ): Promise<Conflict[]> {
   if (!rows.length) return [];
-  // A part of a kit names the kit too (FLOW-212 AC3).
+  // A part of a kit names the kit too.
   const kitOf = new Map<string, string>();
   const kitHold = alias(reservations, "kit_hold");
   const partRows = await db
@@ -794,7 +794,7 @@ export async function itemConflicts(
     .innerJoin(events, eq(events.id, reservationConflicts.eventId))
     .where(
       and(
-        // A kit's page also shows its parts' conflicts (FLOW-212).
+        // A kit's page also shows its parts' conflicts.
         or(
           eq(reservationConflicts.itemId, itemId),
           sql`${reservationConflicts.reservationId} in (select part.id from reservations part join reservations kit on kit.id = part.kit_reservation_id where kit.item_id = ${itemId})`,
@@ -823,9 +823,9 @@ async function getConflict(db: DbLike, actor: Actor, id: string): Promise<Confli
   return (await toConflicts(db, actor, [row]))[0];
 }
 
-// The four ways out (FLOW-77): move the short quantity to a substitute item or to a
+// The four ways out: move the short quantity to a substitute item or to a
 // vendor, lower the quantity, or accept the risk with a note. Who resolved it and
-// how stay on the conflict (AC2).
+// how stay on the conflict.
 export async function resolveConflict(
   db: Db,
   actor: Actor,

@@ -1,4 +1,4 @@
-// Editing operations on a version 5 page grid (FLOW-454, FLOW-458): move,
+// Editing operations on a version 5 page grid: move,
 // merge, add and remove columns and rows, resize, stack. Only the editors use
 // them, so they load with the editors and stay out of the app's first chunk;
 // viewing, converting and validating stay in ./page-grid.
@@ -119,7 +119,7 @@ export function allLines(grid: PageGridSpec): LineRef[] {
 export function allSlots(grid: PageGridSpec): Slot[] {
   return grid.rows.flatMap((row, y) => {
     const result: Slot[] = [];
-    // FLOW-590: cells a merged-down cell above covers aren't slots.
+    // Cells a merged-down cell above covers aren't slots.
     const covered = coveredSpans(grid, y);
     for (let x = 0; x < row.cols.length; ) {
       const hidden = covered.find((span) => covers(span, x));
@@ -173,10 +173,10 @@ export const itemsInRow = <I extends GridItem>(items: I[], y: number) => items.f
 export const itemsInStack = <I extends GridItem>(items: I[], y: number, at: number) =>
   items.filter((item) => blockShown(item) && item.y === y && inStack(item) && item.at === at);
 
-// FLOW-590: a merged-down cell is kept only as far as the rows below still line up with it.
+// A merged-down cell is kept only as far as the rows below still line up with it.
 export const withBlocks = <D extends GridDoc>(doc: D, blocks: D["blocks"][number][], grid = doc.grid): D => ({ ...doc, grid: fixDowns(grid), blocks });
 
-// A card's boxes as a grid document; the organizer's gap (FLOW-533) rides
+// A card's boxes as a grid document; the organizer's gap rides
 // along, and every operation keeps it (withBlocks spreads the document).
 export type BoxGridDoc = GridDoc<LayoutBox> & { gap?: BoxGrid["gap"] };
 export const boxGridDoc = (boxes: BoxGrid): BoxGridDoc => ({ grid: boxes.grid, blocks: boxes.boxes, ...(boxes.gap && { gap: boxes.gap }) });
@@ -209,8 +209,8 @@ const findShown = <D extends GridDoc>(doc: D, id: string): D["blocks"][number] |
 const lockedReason = (names: Names, block: GridItem) => `${names(block.id)} is locked. Unlock it first.`;
 
 // Place or move a block into a cell or merged area; an occupied one swaps.
-// A locked block neither moves nor is swapped away (FLOW-455). A free element
-// (FLOW-462), or one dropped with `free` (Snap to grid off), joins the cell's
+// A locked block neither moves nor is swapped away. A free element,
+// or one dropped with `free` (Snap to grid off), joins the cell's
 // free elements at the front; a cell holding a snapped element takes no free
 // one, and a cell of free elements takes no snapped one.
 export function moveBlock<D extends GridDoc>(
@@ -253,7 +253,7 @@ export function moveBlock<D extends GridDoc>(
   return { ok: true, doc: withBlocks(doc, blocks), outcome: { message, moves, highlight: [target, ...(other ? [from] : [])] } };
 }
 
-// ---- Free placement (FLOW-462) -------------------------------------------------------
+// ---- Free placement -------------------------------------------------------
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 // A free place kept inside its cell and at least 5% of it each way.
@@ -420,7 +420,7 @@ const shrinkSpan = <S extends Span>(span: S, index: number): S | null => {
 
 // Add a column to one line at position `at` (0 = first, n = after the last):
 // it gets 1/(n+1) and the line's other columns shrink proportionally. Other
-// rows keep their columns (FLOW-454).
+// rows keep their columns.
 export function addColumn<D extends GridDoc>(doc: D, ref: LineRef, at: number): GridResult<D> {
   const line = getLine(doc.grid, ref);
   if (!line) return refuse("That row isn't on the grid.");
@@ -497,7 +497,7 @@ export function removeColumn<D extends GridDoc>(doc: D, ref: LineRef, index: num
   return { ok: true, doc: withBlocks(doc, blocks, grid), outcome: { message, moves: [], highlight: [column] } };
 }
 
-// FLOW-590: rows about to get a new row at `at`: a merged-down cell that
+// Rows about to get a new row at `at`: a merged-down cell that
 // spans across `at` grows to include it (and ends there if the new row
 // doesn't line up with it, fixDowns).
 function growDowns(rows: GridRow[], at: number): GridRow[] {
@@ -505,7 +505,7 @@ function growDowns(rows: GridRow[], at: number): GridRow[] {
     y < at && row.downs?.some((d) => y + d.h > at) ? { ...row, downs: row.downs.map((d) => (y + d.h > at ? { ...d, h: d.h + 1 } : d)) } : row);
 }
 
-// ---- Merge down across rows (FLOW-590) ------------------------------------------------
+// ---- Merge down across rows ------------------------------------------------
 
 // Why a cell can't merge down now, or the cell below it that it would take in.
 function mergeDownTarget(doc: GridDoc, slot: Slot, names: Names): { ok: true; y: number; below: Span; h: number } | Refusal {
@@ -571,14 +571,14 @@ export function unmergeDown<D extends GridDoc>(doc: D, slot: Slot, names: Names 
   return { ok: true, doc: withBlocks(doc, doc.blocks, grid), outcome: { message, moves: [], highlight: [slot] } };
 }
 
-// ---- Drop rules (FLOW-591) ------------------------------------------------------------
+// ---- Drop rules ------------------------------------------------------------
 
 // Where a dragged element is dropped: a cell (or merged area), or the space
 // between rows (`between` is the new row's index; the row count is under the
 // last row).
 export type DropTarget = CellRef | { between: number };
 
-// Drop a block (FLOW-591), on the page and in the Grid tab's map:
+// Drop a block, on the page and in the Grid tab's map:
 // - onto an empty cell: it goes in;
 // - onto a filled cell: a new row is added below that cell's row (below the
 //   bottom of a merged-down cell's rows; a stack's cell: a new stack row
@@ -669,7 +669,7 @@ export function dropBlock<D extends GridDoc>(
   };
 }
 
-// ---- The whole grid at once (FLOW-592) ------------------------------------------------
+// ---- The whole grid at once ------------------------------------------------
 
 // Equal columns: every row (and stack row) splits its width evenly between
 // its cells; a merged area's columns share its part evenly.
@@ -697,7 +697,7 @@ export function equalAllColumns<D extends GridDoc>(doc: D): GridResult<D> {
 
 // Fit content: every row (and stack row) as tall as its tallest element,
 // measured on screen (`content` by line), within 40–2000 px. A cell merged
-// down (FLOW-590) counts its span: when its element is taller than its rows
+// down counts its span: when its element is taller than its rows
 // and the gaps between them, its last row grows by the difference.
 export function fitAllRows<D extends GridDoc>(
   doc: D,
@@ -732,7 +732,7 @@ const scopeLine = (scope: RowScope, index: number): LineRef => (scope.y === unde
 
 // Add a row at position `at`: 180 px tall (a stack's sub-row: its
 // neighbour's height), with its neighbour's columns, or row `like`'s (+ Row
-// above, FLOW-528). The other rows keep their heights and columns.
+// above). The other rows keep their heights and columns.
 export function addRow<D extends GridDoc>(doc: D, scope: RowScope, at: number, like?: number): GridResult<D> {
   if (scope.y === undefined) {
     const count = doc.grid.rows.length;
@@ -777,7 +777,7 @@ export function removeRow<D extends GridDoc>(doc: D, scope: RowScope, index: num
     const inside = itemsInRow(doc.blocks, index);
     if (inside.length)
       return refuse(`Move ${listNames(inside.map((block) => names(block.id)))} out of row ${index + 1} first.`, { highlight: inside.map(slotOf) });
-    // FLOW-590: a merged-down cell spanning the row spans one row less.
+    // A merged-down cell spanning the row spans one row less.
     const rows = doc.grid.rows
       .map((r, y) => (y < index && r.downs ? { ...r, downs: r.downs.map((d) => (y + d.h > index ? { ...d, h: d.h - 1 } : d)) } : r))
       .filter((_, y) => y !== index);
@@ -810,7 +810,7 @@ export function removeRow<D extends GridDoc>(doc: D, scope: RowScope, index: num
   return { ok: true, doc: withBlocks(doc, blocks, grid), outcome: { message: `Remove ${lineName(ref)}.`, moves: [], highlight: [whole] } };
 }
 
-// A line's height in px (FLOW-528), exactly (refused outside 40–2000 px), or
+// A line's height in px, exactly (refused outside 40–2000 px), or
 // clamped to the range (dragging an edge).
 export function setLineHeight<D extends GridDoc>(doc: D, ref: LineRef, value: number): GridResult<D> {
   const line = getLine(doc.grid, ref);
@@ -824,7 +824,7 @@ export function setLineHeight<D extends GridDoc>(doc: D, ref: LineRef, value: nu
     outcome: { message: `${capital(lineName(ref))} is ${target} px tall; the other rows keep theirs.`, moves: [], highlight: [] },
   };
 }
-// FLOW-528 quick actions on a row.
+// quick actions on a row.
 // Equal columns: each of the line's columns 100/n %.
 export function equalColumns<D extends GridDoc>(doc: D, ref: LineRef): GridResult<D> {
   const line = getLine(doc.grid, ref);
@@ -883,7 +883,7 @@ export function setColumnShare<D extends GridDoc>(doc: D, ref: LineRef, index: n
   };
 }
 // The divider after column `index` of one line, dragged: only it and the next
-// column of that line change (FLOW-454 AC2).
+// column of that line change.
 export const dragLineDivider = <D extends GridDoc>(doc: D, ref: LineRef, index: number, first: number): D =>
   withBlocks(doc, doc.blocks, withLine(doc.grid, ref, (l) => ({ ...l, cols: dragDivider(l.cols, index, first) })));
 
@@ -977,7 +977,7 @@ export function addBlock<D extends GridDoc>(doc: D, block: D["blocks"][number], 
   return putBlock(doc, block, target, names, "goes into");
 }
 
-// FLOW-465: a new block dropped between two rows (or above the first) goes
+// A new block dropped between two rows (or above the first) goes
 // into a new one-column row there, 20% of the screen high; the rows below move
 // down one.
 export function addBlockInNewRow<D extends GridDoc>(doc: D, block: D["blocks"][number], at: number, names: Names = plainName): GridResult<D> {
@@ -996,7 +996,7 @@ export function addBlockInNewRow<D extends GridDoc>(doc: D, block: D["blocks"][n
   };
 }
 
-// FLOW-465: a new block dropped into a cell of free elements (FLOW-462) is
+// A new block dropped into a cell of free elements is
 // placed freely there, in front of them, centred where it was dropped.
 export function addFreeBlock<D extends GridDoc>(doc: D, block: D["blocks"][number], to: CellRef, rect: Omit<FreeRect, "z">, names: Names = plainName): GridResult<D> {
   const target = slotAt(doc.grid, to);
@@ -1013,7 +1013,7 @@ export function addFreeBlock<D extends GridDoc>(doc: D, block: D["blocks"][numbe
 }
 
 // Show a hidden block or restore a deleted one: to its last place when that
-// is still one empty slot, else to the place the Admin picks (FLOW-319 A3).
+// is still one empty slot, else to the place the Admin picks.
 export function restoreBlock<D extends GridDoc>(doc: D, id: string, target?: Target, names: Names = plainName): GridResult<D> {
   const block = doc.blocks.find((b) => b.id === id);
   if (!block || block.removed) return refuse("That block can't be restored.");
@@ -1026,7 +1026,7 @@ export function restoreBlock<D extends GridDoc>(doc: D, id: string, target?: Tar
   return refuse(`${names(id)}'s last place is taken or gone. Pick an empty cell, or a new row at the bottom.`, { needsPlace: true });
 }
 
-// A restored box (FLOW-390): back to its last cell when that is still one free
+// A restored box: back to its last cell when that is still one free
 // cell or merged area, else the first empty cell, else a new row at the bottom.
 export function placeRestoredBox(container: BoxGrid, id: string): BoxGrid {
   const doc = boxGridDoc(container);

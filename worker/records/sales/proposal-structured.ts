@@ -27,13 +27,13 @@ import { checkEventDrinks, computeDrinks, savedValue } from "../events/drinks";
 import { livePackageRows } from "../inventory/drink-packages";
 import { findVisibleProposal, mayUpload, uploadRefusal } from "./proposals";
 
-// FLOW-517: the structured editor's data. A proposal whose current version was
+// The structured editor's data. A proposal whose current version was
 // made in the structured editor opens with that version's document and its
 // template version; New from template starts a fresh document from the chosen
 // proposal template (the default one unless the person picks another) (nothing is stored until Save as new version, which uploads
-// the document with the files the renderer made, FLOW-516).
+// the document with the files the renderer made).
 
-// A person's details as proposals print them (FLOW-513: the proposal title from
+// A person's details as proposals print them (the proposal title from
 // their staff profile).
 export const profileOf = (db: DbLike, userId: string) =>
   db.select({ name: users.name, title: users.proposalTitle, email: users.email, phone: users.mobile }).from(users).where(eq(users.id, userId));
@@ -78,7 +78,7 @@ export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<B
   if (!version?.document)
     throw new ApiError(409, "NOT_STRUCTURED", "This proposal's current version wasn't made from a template. Use New from template to start one.");
   const stored = structuredDocumentSchema.parse(version.document);
-  // FLOW-519: Drinks are the event's drinks now. FLOW-520: a version not sent
+  // Drinks are the event's drinks now. A version not sent
   // yet shows each team member's live (approved) title and bio; a sent one
   // keeps the wording it went out with.
   const document = {
@@ -99,7 +99,7 @@ export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<B
 // the person's own); the default proposal template when none is given.
 export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string, templateId?: string): Promise<StructuredContext> {
   const { proposal, base } = await context(db, actor, id);
-  // AC8: whoever may upload a version at this stage.
+  // Whoever may upload a version at this stage.
   if (!mayUpload(proposal.stage)) throw uploadRefusal(proposal.stage);
   const template = templateId ? await choosablePublishedTemplate(db, actor, templateId) : await defaultPublishedTemplate(db, "proposal");
   const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
@@ -110,11 +110,11 @@ export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<B
     templateVersion: template.number,
     values: base.values,
     adjustments: breakdown?.kind === "breakdown" ? breakdown.adjustments : null,
-    // FLOW-518: the price per guest from the proposal's last structured
+    // The price per guest from the proposal's last structured
     // version; Rentals from the event's linked inventory items.
     catering: { perGuestCents: await lastPerGuest(db, id), menuItems: [], customItems: [] },
     rentals: await rentalsFromLinked(db, actor, proposal.eventId),
-    // FLOW-519: the event's drinks; FLOW-520: the salesperson and production lead.
+    // The event's drinks; the salesperson and production lead.
     ...(await liveDrinks(db, proposal.eventId)),
     team: await startingTeam(db, proposal.eventId),
   });
@@ -134,7 +134,7 @@ async function lastPerGuest(db: Db, proposalId: string): Promise<number | null> 
   return last?.document ? structuredDocumentSchema.parse(last.document).catering.perGuestCents : null;
 }
 
-// The event's linked inventory items as Rentals lines (FLOW-518 AC3).
+// The event's linked inventory items as Rentals lines.
 export async function rentalsFromLinked(db: Db, actor: Actor, eventId: string): Promise<RentalLine[]> {
   const lines = await linkedInventoryLines(db, actor, eventId);
   const items = await rentalItems(db, lines.map((line) => line.itemId));
@@ -152,7 +152,7 @@ export async function rentalsFromLinked(db: Db, actor: Actor, eventId: string): 
   }));
 }
 
-// FLOW-518: the Add item and Add rental searches' options.
+// The Add item and Add rental searches' options.
 export async function structuredCatalog(db: Db, actor: Actor, id: string): Promise<StructuredCatalog> {
   await findVisibleProposal(db, actor, id);
   const menuItems = await db.select({ id: recipes.id, name: recipes.name, category: recipes.category }).from(recipes)
@@ -166,7 +166,7 @@ export async function structuredCatalog(db: Db, actor: Actor, id: string): Promi
   return { menuItems, rentals: rentals.map((row) => ({ ...row, rentalPriceCents: row.rentalPriceCents ?? null })), ...(await drinksAndStaffCatalog(db)) };
 }
 
-// FLOW-518 AC9: the editor's Rentals with its menu items' associated rentals
+// The editor's Rentals with its menu items' associated rentals
 // brought in (nothing is written until the version is saved).
 export async function structuredRentals(db: Db, actor: Actor, id: string, input: z.output<typeof structuredRentalsInputSchema>): Promise<{ rentals: RentalLine[] }> {
   const proposal = await findVisibleProposal(db, actor, id);
@@ -175,7 +175,7 @@ export async function structuredRentals(db: Db, actor: Actor, id: string, input:
   const wanted = input.recipeIds.length
     ? await db.select({ id: recipes.id, name: recipes.name }).from(recipes).where(and(isNull(recipes.archivedAt), inArray(recipes.id, [...new Set(input.recipeIds)])))
     : [];
-  // Lines without an item (from before FLOW-518) stay as they are, first.
+  // Lines without an item (from older documents) stay as they are, first.
   const loose = input.rentals.filter((line) => !line.itemId);
   const byItem = new Map(input.rentals.filter((line) => line.itemId).map((line) => [line.itemId!, line]));
   const synced = await previewAssociatedRentals(db, guests, [...byItem.values()].map((line) => ({
@@ -198,7 +198,7 @@ export async function structuredRentals(db: Db, actor: Actor, id: string, input:
   };
 }
 
-// --- Drinks (FLOW-519) ---------------------------------------------------------------
+// --- Drinks ---------------------------------------------------------------
 
 type ComputedDrinks = Awaited<ReturnType<typeof computeDrinks>>;
 // The event's drinks as the Drinks section shows them and the version keeps
@@ -251,7 +251,7 @@ export async function structuredDrinks(db: Db, actor: Actor, id: string, input: 
   return { drinks: drinksCopy(await computeDrinks(db, event, input.eventDrinks), input.eventDrinks) };
 }
 
-// --- The Team (FLOW-520) -------------------------------------------------------------
+// --- The Team -------------------------------------------------------------
 
 const activeStaff = and(isNull(users.archivedAt), eq(users.status, "active"));
 
@@ -281,7 +281,7 @@ async function startingTeam(db: DbLike, eventId: string): Promise<TeamMember[]> 
   });
 }
 
-// The catalog's drinks and staff (FLOW-519, FLOW-520).
+// The catalog's drinks and staff.
 async function drinksAndStaffCatalog(db: DbLike): Promise<Pick<StructuredCatalog, "drinkPackages" | "barItems" | "drinkMenuItems" | "staff">> {
   const [packages, bar, menu, staff] = await Promise.all([
     livePackageRows(db),

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { fillTokens, type RichDoc, type RichNode } from "../../../../shared/document-template";
 
-// FLOW-515/517: locked client text shown read-only, with its field tokens filled
+// Locked client text shown read-only, with its field tokens filled
 // from the event's values (or shown as chips in the builder). Record data, so
 // not live-edited wording.
 

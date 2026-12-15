@@ -36,15 +36,15 @@ import { InspectorCheck, InspectorPortal, VisibilityPanel } from "./inspector-ta
 import { LayoutPanel } from "./layout-panel";
 import { ConditionalTag, ShowWhenEditor } from "./show-when-editor";
 
-// A card's grid editor (FLOW-390, version 5 FLOW-454/458): the page grid's
+// A card's grid editor (version 5): the page grid's
 // editing for the boxes inside a card. Each card row has its own columns and
 // height, sized by its guides (drag, arrow keys or an exact percentage); a
 // cell can be split into a stack from the Grid panel, which edits this card's
 // grid while one of its boxes is selected. Each box sits in one cell, merged
-// area or stack row and fills it (FLOW-461). Add field and Add text ask for an
+// area or stack row and fills it. Add field and Add text ask for an
 // empty cell or "New row at bottom"; "+" in an empty cell adds there. Every
-// edit applies at once; Undo takes it back (FLOW-455). A selected box's
-// inspector (FLOW-459): Content (its label, or its words and a Note's doc
+// edit applies at once; Undo takes it back. A selected box's
+// inspector: Content (its label, or its words and a Note's doc
 // settings), Layout, Style and Visibility. Edit chrome wording isn't wrapped
 // in <T>.
 
@@ -66,12 +66,12 @@ export default function CardGridEditor({
   note,
   directSelect = false,
 }: {
-  // FLOW-769: a line under the title ("Showing while you edit: …").
+  // A line under the title ("Showing while you edit: …").
   note?: ReactNode;
-  // FLOW-770: a record page's field card: one press on a box selects that
+  // A record page's field card: one press on a box selects that
   // box, not the card first (selection-step.ts, DIRECT).
   directSelect?: boolean;
-  // FLOW-533: false on an organizer drawn on the page canvas, whose Content
+  // False on an organizer drawn on the page canvas, whose Content
   // tab has the one "+ Add" (empty cells keep their own "+").
   adds?: boolean;
   // The organizer's heading above its grid on the canvas.
@@ -92,13 +92,13 @@ export default function CardGridEditor({
   allowedFields?: readonly string[];
 }) {
   const doc: Doc = boxGridDoc(container);
-  // FLOW-533: the organizer's gap (Compact / Fit / Spacious).
+  // The organizer's gap (Compact / Fit / Spacious).
   const gap = boxGapOf(container.gap);
   const deletion = useDeletion();
   const editor = useEditor();
   const owner = useEditorOwner();
   const pageKey = usePageLayoutContext()?.pageKey ?? "builder";
-  // FLOW-469: a box's conditions read the record of a record page.
+  // A box's conditions read the record of a record page.
   const conditionSource = recordPages[pageKey]?.source ?? null;
   const gridKey = `card:${pageKey}:${label}`;
   const [placing, setPlacing] = useState<Placing | null>(null);
@@ -166,7 +166,7 @@ export default function CardGridEditor({
         onLock: () => patch(box.id, { locked: box.locked ? undefined : true }),
         onRestack: (direction) => run(restack(doc, box.id, direction, name)),
       }),
-      // FLOW-525: S, M and L on a text's toolbar.
+      // S, M and L on a text's toolbar.
       ...(text ? textSizeActions(text, boxName, box.style, (style) => patch(box.id, { style })) : []),
     ];
   };
@@ -189,7 +189,7 @@ export default function CardGridEditor({
                 onChange={(shown) => patch(box.id, { labelHidden: shown ? undefined : true })}
               />
             ) : (
-              // FLOW-529/525: words, a Button's link, a List's markers, the text's size.
+              // Words, a Button's link, a List's markers, the text's size.
               <ContentSettings name={boxName} values={{ ...box, text: box.text ?? "" }} onChange={(change) => patch(box.id, change)} />
             ),
           layout: (
@@ -229,14 +229,14 @@ export default function CardGridEditor({
     );
   };
 
-  // ---- FLOW-529: the Add panel's content goes into this organizer's grid --------
+  // ---- the Add panel's content goes into this organizer's grid --------
   const contentKind = (what: AddWhat) => (what.kind === "text" ? what.variant : null);
   const organizer: OrganizerTools | undefined = editor
     ? {
         label,
         ownerKey: owner.selection?.key,
         refusal: (what) => (contentKind(what) ? undefined : "An organizer can't go inside another organizer. Press Esc to add to the page."),
-        // FLOW-581: a clicked content tile goes at the end of the organizer:
+        // A clicked content tile goes at the end of the organizer:
         // its only empty cell when it holds nothing yet, else a new row at the bottom.
         startAdd: (what) => {
           const kind = contentKind(what);
@@ -359,7 +359,7 @@ export default function CardGridEditor({
                   ) : box.kind === "divider" ? (
                     <hr className="layout-text-divider" />
                   ) : (
-                    // FLOW-525: a click selects; a double click or typing edits the words.
+                    // A click selects; a double click or typing edits the words.
                     <CanvasTextInput
                       className={`layout-text-input layout-text-input--${box.kind}`}
                       label={`${boxName} text`}

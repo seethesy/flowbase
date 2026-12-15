@@ -21,7 +21,7 @@ export type SopUpdate = z.infer<typeof sopUpdateSchema>;
 export const sopSummarySchema = z.object({
   id, title: z.string(), category: z.string(), version: z.number().int().positive(),
   updatedAt: timestamp,
-  // Who created it (FLOW-270 SOPs tab).
+  // Who created it (the SOPs tab's Owner).
   owner: z.string().nullable(),
 });
 export type SopSummary = z.infer<typeof sopSummarySchema>;

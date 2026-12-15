@@ -1,4 +1,4 @@
-// FLOW-316: trims the saved lead-site pages in collector/fixtures/<site>/ to
+// Trims the saved lead-site pages in collector/fixtures/<site>/ to
 // what the collector and its tests read. It removes comments, SVG, <head>
 // links and metadata, inline styles, and the class names and data-* attributes
 // that no collector selector or test names, plus framework

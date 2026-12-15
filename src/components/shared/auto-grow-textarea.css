@@ -1,4 +1,4 @@
-/* FLOW-661: grows with its text (the component sets its height), never scrolls. */
+/* Grows with its text (the component sets its height), never scrolls. */
 .auto-grow {
   display: block;
   width: 100%;

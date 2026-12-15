@@ -11,7 +11,7 @@ import { DevSiteBanner } from "../components/DevSiteBanner";
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      {/* FLOW-797: only on the dev site. */}
+      {/* only on the dev site. */}
       <DevSiteBanner />
       <AuthGate>
         <Workspace />
@@ -21,12 +21,12 @@ export function App() {
 }
 
 function Workspace() {
-  // Admin live text editing (FLOW-240): saved wording for every screen.
+  // Admin live text editing: saved wording for every screen.
   const permissions = usePermissions();
   return (
     <CopyProvider canEdit={permissions.can("copy.edit")} canEditLayout={permissions.can("layout.edit")} userId={permissions.actor?.userId ?? null}>
       <DemoProvider><RouterProvider router={getRouter()} /></DemoProvider>
-      {/* FLOW-537: confirmDialog() questions. */}
+      {/* confirmDialog() questions. */}
       <ConfirmHost />
     </CopyProvider>
   );

@@ -4,7 +4,7 @@ import { s3Client } from "../../worker/attachments/s3";
 import { backupFiles, formatFilesReport, unchanged } from "../../worker/attachments/files-backup";
 import { fakeS3, mapStore, type StoredObject } from "./fake-s3";
 
-// FLOW-651: the nightly file backup against two in-memory S3 endpoints, the
+// The nightly file backup against two in-memory S3 endpoints, the
 // production files bucket (Supabase) and the off-site bucket (R2). Keys and bytes
 // are synthetic (ADR-27).
 const text = (value: string, contentType = "image/jpeg"): StoredObject => ({
@@ -43,8 +43,8 @@ function world(options: { failGet?: string } = {}) {
 const deletes = (requests: { method: string; query: string }[]) =>
   requests.filter((request) => request.method === "DELETE" || request.query.includes("delete"));
 
-describe("nightly file backup (FLOW-651)", () => {
-  it("copies every object under files/ on the first run, and none on an unchanged second run (AC1)", async () => {
+describe("nightly file backup", () => {
+  it("copies every object under files/ on the first run, and none on an unchanged second run", async () => {
     const w = world();
     expect(await w.run()).toEqual({ seen: 3, copied: 3, skipped: 0, failed: [] });
     expect(read(w.offsite.get("files/venue/v1/a1/display.jpg"))).toBe("display-1");
@@ -55,7 +55,7 @@ describe("nightly file backup (FLOW-651)", () => {
     expect(w.sbFake.requests.filter((request) => request.method !== "GET")).toEqual([]);
   });
 
-  it("copies a new or changed file on the next run, and keeps a deleted one (AC2)", async () => {
+  it("copies a new or changed file on the next run, and keeps a deleted one", async () => {
     const w = world();
     await w.run();
     w.files.set("venue/v2/a9/new.jpg", text("new-upload"));
@@ -68,7 +68,7 @@ describe("nightly file backup (FLOW-651)", () => {
     expect(deletes(w.r2Fake.requests)).toEqual([]);
   });
 
-  it("lists a failed copy by key and copies the rest (AC3)", async () => {
+  it("lists a failed copy by key and copies the rest", async () => {
     const w = world({ failGet: "venue/v1/a1/display.jpg" });
     const report = await w.run();
     expect(report).toMatchObject({ seen: 3, copied: 2, skipped: 0 });

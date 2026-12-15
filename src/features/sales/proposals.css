@@ -1,4 +1,4 @@
-/* proposals styles, moved from globals.css (FLOW-193). Shared tokens and
+/* proposals styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
 .module-summary {
   display: flex;

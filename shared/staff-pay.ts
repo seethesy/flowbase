@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { id, text } from "./schema-primitives";
 
-// Staff pay and the Payroll tab (FLOW-270). Pay lives in its own tables, never on
+// Staff pay and the Payroll tab. Pay lives in its own tables, never on
 // users, so it never rides along on other queries. It is linked to the staff
-// member by full name (A4, Ash 2026-11-23): renaming someone in the directory
+// member by full name: renaming someone in the directory
 // renames their pay rows too, and two listed staff can't share a name.
-// Admin and Technical read and edit it by default (the Staff pay area, FLOW-269).
+// Admin and Technical read and edit it by default (the Staff pay area).
 
 export const payTypes = ["hourly", "per_event", "salary"] as const;
 export const payTypeSchema = z.enum(payTypes);
@@ -91,7 +91,7 @@ export type PayExceptionUpdate = z.infer<typeof payExceptionUpdateSchema>;
 
 // One row of the Payroll tab: a listed staff member (or a pay row whose name no
 // longer matches anyone), their normal pay and the hours time tracking recorded
-// in the chosen dates (FLOW-167/202).
+// in the chosen dates.
 export const payrollRowSchema = staffPaySchema.extend({
   staffId: id.nullable(),
   status: z.string().nullable(),

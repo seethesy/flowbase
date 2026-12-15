@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../shared/settings";
 import { cardChanged, cardFields, draftOf, mergeCard, valuesOf } from "../../src/features/settings/defaults-draft";
 
-// FLOW-473: each defaults card saves only its own fields.
-describe("defaults cards (FLOW-473)", () => {
+// Each defaults card saves only its own fields.
+describe("defaults cards", () => {
   const saved = defaultBusinessDefaults;
 
   it("keeps the Pull list buffer outside the three existing defaults cards", () => {

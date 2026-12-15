@@ -1,7 +1,7 @@
 import { expectNoCrowding } from "../no-crowding";
 import { expect, test } from "../security-fixture";
 
-// The embeddable inquiry form (FLOW-109). It is public: no sign-in.
+// The embeddable inquiry form. It is public: no sign-in.
 test("a visitor sends an inquiry and sees a thank-you", async ({ page }) => {
   const posts: Record<string, unknown>[] = [];
   await page.route("**/api/ingest/website", async (route) => {

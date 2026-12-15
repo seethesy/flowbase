@@ -2,12 +2,12 @@ import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 import { taskStatusSchema } from "./tasks";
 
-// The kitchen menu (FLOW-137): the kitchen's view of one event, matching the BEO's
+// The kitchen menu: the kitchen's view of one event, matching the BEO's
 // Food Setup section. Dishes come from the mapped proposal; the Kitchen Lead plans
-// quantities and assigns prep as kitchen tasks (F-04-01).
+// quantities and assigns prep as kitchen tasks.
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time.");
 
-// How a dish is served (FLOW-621): picked per menu line from this short list,
+// How a dish is served: picked per menu line from this short list,
 // blank allowed. Shown as Display on the kitchen menu page.
 export const kitchenDisplays = ["passed", "plated", "buffet", "stationed"] as const;
 export const kitchenDisplaySchema = z.enum(["", ...kitchenDisplays]);
@@ -34,7 +34,7 @@ export const kitchenLineUpdateSchema = z
     course: text(100).min(1, "Enter a course."),
     plannedQuantity: z.number().finite().min(0).max(1_000_000).nullable(),
     notes: text(1000),
-    // FLOW-621: how the dish is served; not a planning change.
+    // How the dish is served; not a planning change.
     display: kitchenDisplaySchema,
   })
   .partial()
@@ -60,7 +60,7 @@ export const kitchenLineSchema = z.object({
   scalable: z.boolean(),
   generated: z.boolean(),
   edited: z.boolean(),
-  // FLOW-605: who added a dish by hand (its Added tag); null for a generated one.
+  // Who added a dish by hand (its Added tag); null for a generated one.
   addedBy: z.string().nullable().default(null),
 });
 export type KitchenLine = z.infer<typeof kitchenLineSchema>;
@@ -78,7 +78,7 @@ export const kitchenMenuSchema = z.object({
   exists: z.boolean(),
   // The event's servings count, falling back to its guest count.
   servings: z.number().int().nullable(),
-  // Food leaves the kitchen, and the crew's arrival at the venue (FLOW-140).
+  // Food leaves the kitchen, and the crew's arrival at the venue.
   leavesKitchenAt: timestamp.nullable(),
   leavesKitchenTime: time.nullable(),
   venueArrivalAt: timestamp.nullable(),
@@ -86,7 +86,7 @@ export const kitchenMenuSchema = z.object({
   // Kitchen tasks on this event, newest first.
   tasks: z.array(kitchenTaskSchema),
   generatedAt: timestamp.nullable(),
-  // FLOW-605: the version of the proposal the dishes come from, and the event's
+  // The version of the proposal the dishes come from, and the event's
   // food service style (the Kitchen's view).
   proposalVersion: z.number().int().nullable().default(null),
   serviceStyle: z.string().default(""),

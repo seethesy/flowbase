@@ -6,7 +6,7 @@ import {
   type TimeReport,
 } from "../../shared/time-tracking";
 
-// FLOW-771: the People view of Sales › Time Tracking, built in the browser from
+// The People view of Sales › Time Tracking, built in the browser from
 // the report's workload (per user and kind of work), byRecord (per user and
 // record) and byDay (per user and New York day) rows.
 const ana = "a0000000-0000-4000-8000-000000000001";
@@ -45,7 +45,7 @@ const sum = (rows: { seconds: number }[]) => rows.reduce((total, row) => total +
 describe("peopleRows", () => {
   const rows = peopleRows(report);
 
-  it("has one row per person with their total, largest first (AC1)", () => {
+  it("has one row per person with their total, largest first", () => {
     expect(rows.map((row) => [row.name, row.seconds])).toEqual([
       ["Cy", 9 * H],
       ["Ana", 6 * H],
@@ -53,7 +53,7 @@ describe("peopleRows", () => {
     ]);
   });
 
-  it("splits each total by kind of work, record and day, each adding up to it (AC2)", () => {
+  it("splits each total by kind of work, record and day, each adding up to it", () => {
     for (const row of rows) {
       expect(sum(row.kinds)).toBe(row.seconds);
       expect(sum(row.records)).toBe(row.seconds);
@@ -93,7 +93,7 @@ describe("peopleRows", () => {
 });
 
 describe("timeReportView", () => {
-  it("opens People by default and an old Summary link on By event (AC4)", () => {
+  it("opens People by default and an old Summary link on By event", () => {
     expect(timeReportView(null)).toBe("people");
     expect(timeReportView("nonsense")).toBe("people");
     expect(timeReportView("summary")).toBe("by-event");

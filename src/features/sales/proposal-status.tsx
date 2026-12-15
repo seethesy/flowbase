@@ -16,9 +16,9 @@ import { uploadAttachment } from "../../services/attachments";
 import { useUploadError } from "../common/upload-error";
 import { ClosingConfirm } from "../events/unsent-check";
 
-// FLOW-611: the proposal's Status (its stage, FLOW-252) as the header's
+// The proposal's Status (its stage) as the header's
 // colored bubble. Choosing a status opens the form it needs: P Sent asks when
-// it went out and how, Closing may name the payment method (FLOW-418), Closed
+// it went out and how, Closing may name the payment method, Closed
 // asks for the signed contract, Lost asks why. P Creation and Negotiation have
 // no form. Signed (Closed) and Lost proposals show the bubble only.
 export const proposalStatusChoices = ["p_creation", "p_sent", "negotiation", "closing", "closed", "lost"] as const satisfies readonly ProposalStage[];
@@ -115,7 +115,7 @@ function LostForm({ proposal: p, run, onClose }: { proposal: ProposalDetail; run
   );
 }
 
-// The signed contract (FLOW-122/126): signing records the booking and moves
+// The signed contract: signing records the booking and moves
 // the proposal to Closed.
 function ContractForm({ proposal: p, onClose, onSaved }: { proposal: ProposalDetail; onClose: () => void; onSaved: () => void }) {
   const uploadError = useUploadError();

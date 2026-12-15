@@ -1,5 +1,5 @@
-// A synthetic copy of the Master Inventory "Main" tab's layout (FLOW-78): the
-// header, every row case the ticket names, and invented values only (ADR-27).
+// A synthetic copy of the Master Inventory "Main" tab's layout: the
+// header, every row case the importer handles, and invented values only (ADR-27).
 // Row numbers are the sheet's (the header is row 1).
 export const masterInventoryCsv = [
   "Category,Subcategory,Item,Qty,Description,Location,Pull Owner,Cost,Distributor",

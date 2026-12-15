@@ -13,7 +13,7 @@ import { Dropdown } from "./ui/Dropdown";
 import { PeoplePicker } from "./ui/people-picker";
 import { FieldLabel } from "./layout-fields";
 
-// A table's filter bar as the Admin set it up in live edit (FLOW-391): the
+// A table's filter bar as the Admin set it up in live edit: the
 // code's filters (each a <FilterItem>) in the saved order, minus hidden ones,
 // plus added filters on registry fields, each with a control for its type.
 // Search, toggles and the result count (children that aren't FilterItems) stay
@@ -29,7 +29,7 @@ function setPicked(table: string, field: string, value: TableFilterValue | null)
   version += 1;
   for (const listener of listeners) listener();
 }
-// FLOW-586: a table's picks as a whole, for its Clear and Saved views.
+// A table's picks as a whole, for its Clear and Saved views.
 export const pickedFor = (table: string): TableFilterValue[] => picked.get(table) ?? [];
 export function setPickedFor(table: string, values: TableFilterValue[]) {
   if (!values.length && !picked.get(table)?.length) return;
@@ -57,7 +57,7 @@ export function useTableFilterValues(table: string | undefined): TableFilterValu
   const fields = new Set(items.filter((item) => item.field && !item.hidden && !item.deleted && !item.removed).map((item) => item.field!));
   return (picked.get(table) ?? []).filter((value) => fields.has(value.field));
 }
-// The `tableWhere=` a paged table adds to its list request (AC5).
+// The `tableWhere=` a paged table adds to its list request.
 export const useTableWhere = (table: string) => tableWhereParam(useTableFilterValues(table));
 
 // A built-in filter the Admin can hide and reorder: its id is saved, its name
@@ -78,7 +78,7 @@ export function arrangedFilters(saved: TableFilterItem[] | undefined, builtins: 
 const FilterBarChrome = lazy(() => import("../app/live-edit/element-chrome").then((module) => ({ default: module.FilterBarChrome })));
 
 // The built-in filters each table's bar has, as its last render listed them:
-// the table's inspector (FLOW-460) lists them with the added ones.
+// the table's inspector lists them with the added ones.
 export const tableFilterBuiltins = new Map<string, { id: string; name: string }[]>();
 // The row key that holds a table's filter bar as a whole (hidden, its look).
 export const filterBarRowKey = (table: string) => `${table}.filters`;
@@ -92,7 +92,7 @@ export function LayoutFilterBar({ table, children }: { table: string; children: 
   const saved = layout?.doc?.tableFilters?.[table];
   const editing = Boolean(layout?.editing);
   const bar = layout?.doc?.rows?.[filterBarRowKey(table)];
-  // FLOW-480: hidden from the page (Hidden items brings it back).
+  // Hidden from the page (Hidden items brings it back).
   if (bar?.hidden) return null;
   const look = bar?.style;
   const className = `filter-bar ${styleClass(look)}`;
@@ -110,14 +110,14 @@ export function LayoutFilterBar({ table, children }: { table: string; children: 
       const builtin = items.find((each) => each.props.id === item.id);
       return builtin ? [<FilterSlot key={item.id} id={item.id}>{builtin.props.children}</FilterSlot>] : [];
     }
-    // A field the viewer can't read isn't a filter for them (AC3).
+    // A field the viewer can't read isn't a filter for them.
     if (!source || !actor || !canReadField(actor, source, item.field)) return [];
     return [<FilterSlot key={item.id} id={item.id}><AddedFilter table={table} source={source} item={item} /></FilterSlot>];
   });
   const body = <>{before}{shown}{after}</>;
   if (!editing || !layout || !source)
     return <div className={className} style={styleVars(look)} data-table-filters={table}>{body}</div>;
-  // FLOW-480: selected as a whole in live edit; its inspector holds the filters.
+  // Selected as a whole in live edit; its inspector holds the filters.
   const key = `filters:${layout.pageKey}:${table}`;
   return (
     <Selectable as="div" kind="filters" selectionKey={key} label="Filter bar" press="background" className={className} style={styleVars(look)}
@@ -131,7 +131,7 @@ const FilterSlot = ({ id, children }: { id: string; children: ReactNode }) => (
   <span className="filter-slot" data-filter-id={id}>{children}</span>
 );
 
-// An added filter's control, from its field's type (AC4).
+// An added filter's control, from its field's type.
 export function AddedFilter({ table, source, item }: { table: string; source: SourceKey; item: TableFilterItem }) {
   usePickedVersion();
   const field = item.field!;

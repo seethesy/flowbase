@@ -41,7 +41,7 @@ it("refuses deletion, position and free styles in saved header settings", () => 
     expect(layoutDocSchema.safeParse({ ...emptyLayout(), pageHeader }).success).toBe(false);
   }
 });
-it("FLOW-731 AC1: hides the page name when it repeats the title, and the Admin can show it", () => {
+it("hides the page name when it repeats the title, and the Admin can show it", () => {
   const view = mount();
   expect(screen.getByRole("heading", { name: "Example", level: 1 })).toBeVisible();
   expect(document.querySelector(".page-header-title .eyebrow")).toBeNull();
@@ -49,7 +49,7 @@ it("FLOW-731 AC1: hides the page name when it repeats the title, and the Admin c
   mount(layoutDocSchema.parse({ ...emptyLayout(), pageHeader: { pageNameShown: true } }));
   expect(document.querySelector(".page-header-title .eyebrow")?.textContent).toBe("Example");
 });
-it("FLOW-731: the Content tab's Show page name box saves pageNameShown", () => {
+it("the Content tab's Show page name box saves pageNameShown", () => {
   expect(layoutDocSchema.parse({ ...emptyLayout(), pageHeader: { pageNameShown: false } }).pageHeader?.pageNameShown).toBe(false);
   expect(layoutDocSchema.safeParse({ ...emptyLayout(), pageHeader: { pageNameShown: "yes" } }).success).toBe(false);
 });

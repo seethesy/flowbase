@@ -10,7 +10,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { CanvaDesign, SocialLinks } from "../../../shared/marketing";
 import { purgeRows } from "../../../worker/records/settings/purge";
 
-// Marketing's social links (FLOW-780) and Canva designs (FLOW-781) through the
+// Marketing's social links and Canva designs through the
 // real API and database. Synthetic people, links and events only.
 
 const url = process.env.DATABASE_URL;
@@ -55,8 +55,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("social links (FLOW-780)", () => {
-  it("saves company-wide links that every Marketing reader sees (AC1, AC2)", async () => {
+describe("social links", () => {
+  it("saves company-wide links that every Marketing reader sees", async () => {
     expect(await staff.send<SocialLinks>("GET", "/api/marketing/socials")).toMatchObject({ links: noLinks, custom: [], updatedAt: null });
     const saved = await marketer.send<SocialLinks>("PUT", "/api/marketing/socials", {
       links: { ...noLinks, instagram: "https://instagram.com/example.catering", fever: "https://feverup.com/example" },
@@ -73,7 +73,7 @@ describe("social links (FLOW-780)", () => {
     expect(history.map((entry) => entry.subject)).toContain("Marketing social links");
   });
 
-  it("refuses a link that isn't https:// (AC4)", async () => {
+  it("refuses a link that isn't https://", async () => {
     for (const link of ["http://instagram.com/example", "instagram.com/example", "javascript:alert(1)"]) {
       const response = await marketer.call("PUT", "/api/marketing/socials", { links: { ...noLinks, instagram: link }, custom: [] });
       expect(response.status, link).toBe(400);
@@ -84,7 +84,7 @@ describe("social links (FLOW-780)", () => {
     expect(custom.status).toBe(400);
   });
 
-  it("shows Socials to every role once its first link is saved (FLOW-752 rule)", async () => {
+  it("shows Socials to every role once its first link is saved (rule)", async () => {
     await db.insert(schema.roleNavHidden).values([
       { role: "staff", hidden: ["marketing.seo", "marketing.socials"] },
       { role: "marketing", hidden: ["marketing.socials"] },
@@ -104,13 +104,13 @@ describe("social links (FLOW-780)", () => {
   });
 });
 
-describe("Canva designs (FLOW-781)", () => {
+describe("Canva designs", () => {
   const eventId = async (title = "Synthetic movie night") => {
     const [row] = await db.insert(schema.events).values({ title, startsAt: new Date("2026-12-20T23:00:00Z") }).returning();
     return row.id;
   };
 
-  it("lists a tab's designs and an event's, and changes them with marketing.write (AC1, AC2)", async () => {
+  it("lists a tab's designs and an event's, and changes them with marketing.write", async () => {
     const night = await eventId();
     const onOverview = await marketer.send<CanvaDesign>("POST", "/api/marketing/designs", { title: "Spring menu", url: "https://canva.link/abc123" }, 201);
     expect(onOverview).toMatchObject({ tab: "overview", eventId: null, preview: null });
@@ -144,7 +144,7 @@ describe("Canva designs (FLOW-781)", () => {
     expect(await marketer.send<CanvaDesign[]>("GET", `/api/marketing/designs?eventId=${night}`)).toHaveLength(1);
   });
 
-  it("refuses a link that isn't Canva's, a bad tab and a bad preview (AC3)", async () => {
+  it("refuses a link that isn't Canva's, a bad tab and a bad preview", async () => {
     for (const link of ["https://example.com/design", "http://www.canva.com/design/x", "https://canva.com.evil.example/x"])
       expect((await marketer.call("POST", "/api/marketing/designs", { title: "Poster", url: link })).status, link).toBe(400);
     expect((await marketer.call("POST", "/api/marketing/designs", { title: "Poster", url: poster, tab: "notes" })).status).toBe(400);

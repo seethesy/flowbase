@@ -8,7 +8,7 @@ import type { Actor } from "../../../shared/access";
 import { emptyLayout, type LayoutDoc } from "../../../shared/layout";
 import { getLayout, resetLayout, saveLayout } from "../../../worker/records/settings/layout";
 
-// Page layouts (FLOW-253): the ui_layout migration, upsert, reset and audit.
+// Page layouts: the ui_layout migration, upsert, reset and audit.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });

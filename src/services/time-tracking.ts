@@ -11,7 +11,7 @@ import type { Role } from "../../shared/access";
 import { trackingNoticeSchema } from "../../shared/users";
 import { ApiRequestError, query, request } from "./core";
 
-// Automatic activity time tracking in the browser (FLOW-119). ActivityTracker holds
+// Automatic activity time tracking in the browser. ActivityTracker holds
 // the session logic with an injected clock and sender, so tests drive it with a fake
 // clock; useActivityTracking (src/app) wires it to the page.
 
@@ -25,7 +25,7 @@ const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // The record on screen and the kind of work the screen is for. `search` is the
-// query string: an old event link's ?proposal=<id> (FLOW-167; FLOW-419 sends it
+// query string: an old event link's ?proposal=<id> (the link sends it
 // on to the proposal's page). `role` is
 // the signed-in user's, for screens whose kind of work depends on it.
 export function contextForPath(
@@ -46,17 +46,17 @@ export function contextForPath(
       return { activity: "lead_follow_up", ...record("lead") };
     case "clients":
       return { activity: "client_work", ...record("client") };
-    // The proposals pipeline is demo data until FLOW-117, so only the activity is
-    // credited; real proposals open on their event (FLOW-122).
-    // The Sales tracker moved from /proposals to /sales (FLOW-276).
+    // The proposals pipeline is demo data, so only the activity is
+    // credited; real proposals open on their event.
+    // The Sales tracker moved from /proposals to /sales.
     case "proposals":
-      // FLOW-419: a proposal's own page (/proposals/<id>, and its document
+      // A proposal's own page (/proposals/<id>, and its document
       // editor /proposals/<id>/edit) is credited to the proposal.
       return { activity: "proposal_work", ...record("proposal") };
     case "sales":
       return { activity: "proposal_work", recordType: null, recordId: null };
     case "events":
-      // The BEO's own page, /events/<id>/beo/<beo id> (FLOW-221), is credited to
+      // The BEO's own page, /events/<id>/beo/<beo id>, is credited to
       // the BEO.
       if (page === "beo" && uuidPattern.test(id))
         return { activity: "beo_editing", ...record("beo", pageId) };
@@ -64,8 +64,7 @@ export function contextForPath(
       return uuidPattern.test(proposalId) && uuidPattern.test(id)
         ? { activity: "proposal_work", ...record("proposal", proposalId) }
         : { activity: "event_planning", ...record("event") };
-    // Task time is prep for Sales Managers and assigning for everyone else (Ash,
-    // 2026-10-29, FLOW-167).
+    // Task time is prep for Sales Managers and assigning for everyone else.
     case "tasks":
       return {
         activity: role === "sales_manager" ? "prep" : "assigning",
@@ -79,8 +78,8 @@ export function contextForPath(
         recordType: null,
         recordId: null,
       };
-    // The recipe book (FLOW-93) and the Kitchen screen, Ingredients included
-    // (FLOW-291), are kitchen work.
+    // The recipe book and the Kitchen screen, Ingredients included,
+    // are kitchen work.
     case "recipes":
     case "kitchen":
       return { activity: "kitchen", recordType: null, recordId: null };
@@ -140,7 +139,7 @@ export class ActivityTracker {
     this.newId = options.newId ?? (() => crypto.randomUUID());
   }
 
-  // Admin changed the idle cutoff in business settings (FLOW-45).
+  // Admin changed the idle cutoff in business settings.
   setIdleCutoff(ms: number) {
     this.settle(this.now());
     this.idleCutoffMs = ms;
@@ -186,7 +185,7 @@ export class ActivityTracker {
   }
 
   // Sends the oldest finished sessions and the open one's progress, at most once
-  // per interval and at most MAX_BATCH_SESSIONS in one request (FLOW-202); the rest
+  // per interval and at most MAX_BATCH_SESSIONS in one request; the rest
   // go in later requests.
   async flush() {
     const at = this.now();
@@ -295,13 +294,13 @@ export async function sendSessions(
 }
 
 export const timeApi = {
-  // FLOW-444: userIds is a comma-separated list of the people to narrow to.
+  // userIds is a comma-separated list of the people to narrow to.
   report: (filter: { from?: string; to?: string; userId?: string; userIds?: string } = {}) =>
     request(timeReportSchema, `/api/time/report${query(filter)}`),
 };
 import { authFetch } from "./auth";
 
-// The time tracking notice (FLOW-712): dismissed once per person, on the server.
+// The time tracking notice: dismissed once per person, on the server.
 export const trackingNoticeApi = {
   get: () => request(trackingNoticeSchema, "/api/auth/tracking-notice"),
   dismiss: () => request(trackingNoticeSchema, "/api/auth/tracking-notice/dismiss", "POST", {}),

@@ -13,13 +13,13 @@ export function AtAGlance({ source, row, values = {}, sublines = {}, labels = {}
   source: SourceKey; row: Record<string, unknown>;
   values?: Record<string, ReactNode>; sublines?: Record<string, ReactNode>;
   // A page's own name for a tile, where the record page calls the field
-  // something else (the Staff page's Phone is the Mobile field, FLOW-608).
+  // something else (the Staff page's Phone is the Mobile field).
   labels?: Record<string, ReactNode>;
 }) {
   const layout = usePageLayoutContext();
   const { actor } = usePermissions();
   // A value of null means the record has no such fact (a consumable has no
-  // rental price): its tile is left out and the others share the row (FLOW-607).
+  // rental price): its tile is left out and the others share the row.
   const fields = glanceFields(source, layout?.doc?.glance)
     .filter((field) => actor && canReadField(actor, source, field) && values[field] !== null);
   return <GlanceTiles tiles={fields.map((field) => ({
@@ -30,7 +30,7 @@ export function AtAGlance({ source, row, values = {}, sublines = {}, labels = {}
   }))} />;
 }
 
-// FLOW-749: whether the page's At a glance shows a field, so a card below it
+// Whether the page's At a glance shows a field, so a card below it
 // leaves that fact out instead of repeating it. Follows the Admin's choice of
 // glance fields; a hidden or deleted glance shows none.
 export function useInGlance(source: SourceKey): (field: string) => boolean {
@@ -47,7 +47,7 @@ export function UnlessInGlance({ source, field, children }: { source: SourceKey;
 }
 
 // The tiles themselves, also for a page with no record source (the BEO page,
-// FLOW-612; the invoice and order list pages, FLOW-607/610), which shows a
+// the invoice and order list pages), which shows a
 // fixed set. A record with fewer facts shows fewer tiles, which share the row.
 export type GlanceTile = { key: string; label: ReactNode; value: ReactNode; subline?: ReactNode };
 export function GlanceTiles({ tiles }: { tiles: readonly GlanceTile[] }) {
@@ -55,7 +55,7 @@ export function GlanceTiles({ tiles }: { tiles: readonly GlanceTile[] }) {
     <h2 className="sr-only"><T id="glance.title">At a glance</T></h2>
     <div className="glance-tiles">
       {tiles.map((tile) => <div className="glance-tile" key={tile.key} data-glance={tile.key}>
-        {/* FLOW-599: the shared label and value looks; a status is its bubble (FLOW-597). */}
+        {/* the shared label and value looks; a status is its bubble. */}
         <small className="field-label">{tile.label}</small>
         <strong className="field-value">{tile.value}</strong>
         {tile.subline && <span>{tile.subline}</span>}

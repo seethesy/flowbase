@@ -12,12 +12,12 @@ import { clientsApi, eventsApi } from "../../services/core";
 import { when } from "../events/event-list";
 import "./document-page.css";
 
-// The document pages in Option A (FLOW-611 Proposal, FLOW-612 BEO): the
+// The document pages in Option A (Proposal and BEO): the
 // Document preview, and the rail's Event, Client and Change log cards, shared
 // by both pages so they look and behave the same.
 
 // True once the element has scrolled into view (and stays true), so a heavy
-// preview loads only when it is seen (Art, 2026-12-05).
+// preview loads only when it is seen.
 export function useInView<E extends Element>(): [React.RefObject<E | null>, boolean] {
   const ref = useRef<E>(null);
   const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
@@ -64,7 +64,7 @@ export function DocumentCard({ openUrl, pages, onSeen, children }: {
   );
 }
 
-// The rail's Event card: Event, Date, Guests and Venue. FLOW-744: beside a
+// The rail's Event card: Event, Date, Guests and Venue. Beside a
 // glance that shows the event, its date and guests (the BEO page), only Venue.
 export function DocumentEventCard({ event, besideGlance = false }: { event: FlowEvent | undefined; besideGlance?: boolean }) {
   return (
@@ -83,7 +83,7 @@ export function DocumentEventCard({ event, besideGlance = false }: { event: Flow
   );
 }
 
-// The client's kind, and how many events they have. FLOW-743: every event
+// The client's kind, and how many events they have. Every event
 // (this one included), not only past ones, which read "0" for a client whose
 // events are all ahead.
 export function useClientSummary(clientId: string | null | undefined) {
@@ -94,7 +94,7 @@ export function useClientSummary(clientId: string | null | undefined) {
   return { client, events: events.data ? { count: events.data.rows.length, more: Boolean(events.data.next) } : null };
 }
 
-// "1 event", "12 events", or "50+ events" past the first page (FLOW-743).
+// "1 event", "12 events", or "50+ events" past the first page.
 function ClientEventCount({ events }: { events: { count: number; more: boolean } }) {
   return events.more
     ? <T id="document-page.client.events-more" values={{ count: events.count }}>{"{count}+ events"}</T>
@@ -106,8 +106,8 @@ export function clientKindText(kind: "person" | "organization") {
 }
 
 // The rail's Client card: avatar, name, kind and events, email and phone
-// (the event's point of contact, else the client's first contact). FLOW-744:
-// beside a glance that shows the client and its kind (the BEO page), the
+// (the event's point of contact, else the client's first contact).
+// Beside a glance that shows the client and its kind (the BEO page), the
 // contact only.
 export function DocumentClientCard({ event, besideGlance = false }: { event: FlowEvent | undefined; besideGlance?: boolean }) {
   const { client, events } = useClientSummary(event?.client?.id);
@@ -149,7 +149,7 @@ export function DocumentClientCard({ event, besideGlance = false }: { event: Flo
 export type ChangeLogEntry = { id: string; at: string; who: string | null; text: ReactNode; tag?: ReactNode };
 
 // The rail's Change log: newest first, who and when, and a tag such as
-// "after approval" (FLOW-612).
+// "after approval".
 export function ChangeLogCard({ entries }: { entries: ChangeLogEntry[] }) {
   const sorted = [...entries].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return (

@@ -1,6 +1,6 @@
 import type { S3Client, S3ListEntry } from "./s3.ts";
 
-// Nightly backup of uploaded files (FLOW-651), run by the ops backup job through
+// Nightly backup of uploaded files, run by the ops backup job through
 // scripts/backup-files.mjs, never by the Worker. Copies every object in the
 // production files bucket that is new or changed since the last run to the
 // off-site bucket under `files/<key>`. It never deletes: a file deleted in

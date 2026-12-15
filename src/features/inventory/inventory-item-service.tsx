@@ -6,7 +6,7 @@ import { T } from "../../app/copy";
 import type { ServiceAddon } from "./inventory-item-input";
 import { FieldInput, type ItemFieldsProps } from "./inventory-item-form-parts";
 
-// A service's quote or price and its per-person add-ons (FLOW-317). Its
+// A service's quote or price and its per-person add-ons. Its
 // included items are the shared CatalogIncludes below this section.
 export function ItemServiceSection({
   form,

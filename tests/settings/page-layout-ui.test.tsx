@@ -13,7 +13,7 @@ import { layoutTables } from "../../shared/layout";
 import type { Role } from "../../shared/access";
 import { TestAuth } from "../auth-provider";
 
-// Page layouts (FLOW-253/254): pages render as before with nothing saved; a
+// Page layouts: pages render as before with nothing saved; a
 // saved layout places, hides and colors blocks; the Columns editor saves a
 // table's columns through the same Save as text edits.
 
@@ -99,7 +99,7 @@ const Page = () => (
 );
 
 describe("PageGrid", () => {
-  it("shows no placeholder Heading line; a renamed one stays as a real heading on a block without its own (FLOW-464 AC3)", async () => {
+  it("shows no placeholder Heading line; a renamed one stays as a real heading on a block without its own", async () => {
     copy = { "layout.block-heading.test-page.plain": "Notes - proposal contract payment beo" };
     mount(
       <div data-testid="page">
@@ -124,7 +124,7 @@ describe("PageGrid", () => {
     );
     const page = screen.getByTestId("page");
     expect(page.querySelector(".page-grid")).toBeNull();
-    // Each block keeps its own content, with no wrapper and no placeholder heading (FLOW-464).
+    // Each block keeps its own content, with no wrapper and no placeholder heading.
     expect([...page.children].map((child) => child.tagName)).toEqual(["SECTION", "SECTION"]);
     expect([...page.querySelectorAll("section.panel")].map((child) => child.textContent)).toEqual(["First block", "Second block"]);
     expect(screen.queryByRole("heading", { name: "Heading" })).toBeNull();
@@ -153,8 +153,8 @@ describe("PageGrid", () => {
     const blocks = [...grid.querySelectorAll<HTMLElement>(".page-grid-block")];
     expect(blocks.map((block) => block.dataset.blockId)).toEqual(["heading-1", "second"]);
     expect(blocks[1].style.getPropertyValue("--layout-bg")).toBe("#edf3ee");
-    // A saved version 1 layout reads as a page grid (FLOW-319, version 5
-    // FLOW-454): two 50% columns; "second" spanned two rows, so it fills the
+    // A saved version 1 layout reads as a page grid (version 5):
+    // two 50% columns; "second" spanned two rows, so it fills the
     // right column of one row and the heading sits in a stack beside it.
     expect(blocks[1].style.gridColumn).toBe("2 / span 1");
     expect(blocks[0].closest(".grid-stack")).not.toBeNull();
@@ -169,7 +169,7 @@ describe("PageGrid", () => {
   });
 });
 
-describe("Columns (FLOW-254)", () => {
+describe("Columns", () => {
   const Table = () => (
     <PageGrid pageKey="venues.list">
       <Block id="list" name="List">
@@ -205,7 +205,7 @@ describe("Columns (FLOW-254)", () => {
     mount(<Table />);
     await screen.findByText("1 Pier Rd");
     fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
-    // FLOW-460: the table's Columns are in its inspector's Content tab.
+    // The table's Columns are in its inspector's Content tab.
     await selectElement("Venues table");
     const picker = await inspectorTab("Content");
     // Name is required: it can't be hidden.

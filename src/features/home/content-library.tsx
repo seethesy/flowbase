@@ -34,7 +34,7 @@ import { AreaNotesCard } from "./heading-overview";
 import { CanvaDesignsCard } from "./marketing-cards";
 import "./content-library.css";
 
-// Marketing › Content (FLOW-789): the content library. One card per album
+// Marketing › Content: the content library. One card per album
 // (General first, then event albums newest first, then folders); inside an
 // album a grid of photos and videos with a status badge, multi-select with a
 // bar (status, move, download), a lightbox that plays videos and downloads the

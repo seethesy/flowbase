@@ -5,7 +5,7 @@ import { browserDb, seedRecords } from "../database";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 
-// FLOW-400 AC1 as the seeded Admin on the real Worker and database: Delete in
+// Deleting a proposal as the seeded Admin on the real Worker and database: Delete in
 // Leads › Proposals removes the proposal there and on the event page; Settings ›
 // Archived restores it with its versions.
 
@@ -27,7 +27,7 @@ test("deletes a proposal from Leads › Proposals and restores it from Settings 
   const table = page.getByRole("table", { name: "Proposal files" });
   await expect(table.getByRole("row", { name: /Gala proposal/ })).toBeVisible();
 
-  // FLOW-738: the row's Delete is outlined red (red text and border, no fill).
+  // The row's Delete is outlined red (red text and border, no fill).
   await expect(table.getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);

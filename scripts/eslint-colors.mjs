@@ -1,4 +1,4 @@
-// ESLint rules for app colours (FLOW-815). Every colour the app draws is a
+// ESLint rules for app colours. Every colour the app draws is a
 // token from src/styles/tokens.css, so dark mode can swap them in one place.
 //   flowbase/no-raw-color: a hex, rgb()/hsl() or named colour in a stylesheet.
 //     Skips `@media print` and `@page` (printing is always on paper). The

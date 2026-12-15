@@ -21,12 +21,12 @@ import { findVisibleEvent, lockVisibleEvent } from "./events";
 import { hiddenCardsOf } from "./event-cards";
 import type { BeoContent } from "../../../shared/beo";
 
-// An event's Drinks card (FLOW-487). The event picks drink packages (FLOW-484);
+// An event's Drinks card. The event picks drink packages;
 // each line's quantity comes from its amount rule and the guest count (servings
 // when set, else guests), rounded up, unless changed by hand on this event. A
 // primary's shortfall against its projected stock is taken from its backups in
 // order. The card's items are the event's bar requirements (source "bar"),
-// replacing the old Bar plan (FLOW-170).
+// replacing the old Bar plan.
 
 type EventRow = typeof events.$inferSelect;
 const emptyValue: EventDrinksValue = { packages: [], extras: [], custom: [] };
@@ -40,7 +40,7 @@ export async function savedValue(db: DbLike, eventId: string): Promise<EventDrin
   return row ? { ...row.value, custom: row.value.custom ?? [] } : emptyValue;
 }
 
-// FLOW-514: the bar's hours by default: the event's duration, in quarter hours.
+// The bar's hours by default: the event's duration, in quarter hours.
 const durationHours = (event: EventRow) =>
   event.endsAt ? Math.max(0, Math.round((event.endsAt.getTime() - event.startsAt.getTime()) / 900_000) / 4) : 0;
 
@@ -94,10 +94,10 @@ export async function projectedStock(db: DbLike, itemIds: string[], event: Event
 }
 
 // The card as the event saved it, worked out for its guest count and stock.
-// FLOW-519: also the proposal editor's Drinks section for drinks not saved yet.
+// Also the proposal editor's Drinks section for drinks not saved yet.
 export async function computeDrinks(db: DbLike, event: EventRow, value: EventDrinksValue) {
   const guests = guestsOf(event);
-  // FLOW-514: prices use the event's guest count; the bar's hours default to its duration.
+  // Prices use the event's guest count; the bar's hours default to its duration.
   const priceGuests = event.guestCount ?? 0;
   const hours = durationHours(event);
   const catalog = await packageRows(db, value.packages.map((each) => each.packageId));
@@ -111,7 +111,7 @@ export async function computeDrinks(db: DbLike, event: EventRow, value: EventDri
       const pricing = eventPackagePricing(row.pricing, saved);
       const barHours = saved.barHours ?? hours;
       return [{ id: row.id, custom: false, name: row.name, clientDescription: row.clientDescription, type: row.type, pricing, barHours,
-        // FLOW-519: a drink menu item taken off this event, as a bar line is.
+        // A drink menu item taken off this event, as a bar line is.
         archived: row.archivedAt !== null, lines: row.lines, menuItems: row.menuItems.filter((recipeId) => !saved.removed.includes(recipeId)),
         customDrinks: [] as string[], saved }];
     }),
@@ -209,13 +209,13 @@ export async function computeDrinks(db: DbLike, event: EventRow, value: EventDri
   return { guests, eventHours: hours, packages: shownPackages, extras };
 }
 
-// FLOW-491/493: the card worked out as the event saved it, for the pull list
+// The card worked out as the event saved it, for the pull list
 // and the proposal and BEO.
 export async function eventDrinksFor(db: DbLike, event: EventRow) {
   return computeDrinks(db, event, await savedValue(db, event.id));
 }
 
-// FLOW-491: the BEO's Drinks section: each package with its items (a backup in
+// The BEO's Drinks section: each package with its items (a backup in
 // use names its primary), then event-only items. Null when the card isn't in
 // use; shown is false when Drinks is hidden on the event.
 export async function beoDrinks(db: DbLike, eventId: string): Promise<BeoContent["drinks"]> {
@@ -232,7 +232,7 @@ export async function beoDrinks(db: DbLike, eventId: string): Promise<BeoContent
         ...pack.rows.filter((row) => row.quantity > 0).map((row) => ({
           name: row.itemName, quantity: row.quantity, unit: row.unit, backupFor: row.backupNumber === null ? null : row.primaryName,
         })),
-        // FLOW-514: drink menu items and custom drinks, by name.
+        // Drink menu items and custom drinks, by name.
         ...[...pack.menuItems.map((each) => each.name), ...pack.customDrinks].map((name) => ({ name, quantity: null, unit: "", backupFor: null })),
       ],
     })),
@@ -289,7 +289,7 @@ export async function checkEventDrinks(tx: DbLike, before: EventDrinksValue, inp
     // A package already on the event stays when archived; a new one must be live.
     if (!row || (row.archivedAt && !had.has(saved.packageId)))
       throw new ApiError(400, "INVALID_REQUEST", "Choose a current drink package.");
-    // FLOW-519: its drink menu items can be taken off the event too.
+    // Its drink menu items can be taken off the event too.
     const inPackage = new Set([...row.lines.map((line) => line.itemId), ...row.menuItems]);
     const barLines = new Set(row.lines.map((line) => line.itemId));
     if (Object.keys(saved.quantities).some((id) => !barLines.has(id)) || saved.removed.some((id) => !inPackage.has(id)))
@@ -302,7 +302,7 @@ export async function checkEventDrinks(tx: DbLike, before: EventDrinksValue, inp
     if (!found || (found.archived && !hadExtras.has(extra.itemId)))
       throw new ApiError(400, "INVALID_REQUEST", "Choose items from the current Bar Inventory.");
   }
-  // FLOW-514: a custom package's new lines name live Bar Inventory items and
+  // A custom package's new lines name live Bar Inventory items and
   // drink menu items; lines it already had keep theirs.
   const hadLines = new Set((before.custom ?? []).flatMap((pack) =>
     pack.lines.flatMap((line) => (line.kind === "bar" ? [line.itemId] : line.kind === "menu" ? [line.recipeId] : []))));
@@ -321,7 +321,7 @@ export async function checkEventDrinks(tx: DbLike, before: EventDrinksValue, inp
 }
 
 // Saves the event's drinks and its bar requirements, inside the caller's
-// transaction, the event locked. FLOW-519: also a structured proposal
+// transaction, the event locked. Also a structured proposal
 // version's Drinks when the version is saved.
 export async function writeEventDrinks(tx: DbLike, actor: Actor, event: EventRow, input: EventDrinksValue) {
   await checkEventDrinks(tx, await savedValue(tx, event.id), input);

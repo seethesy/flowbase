@@ -2,7 +2,7 @@
 .event-salesperson-name .avatar { width: 24px; height: 24px; font-size: 10px; }
 [data-page-layout="events.detail"] .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-/* FLOW-694: the event page's default look. Low in specificity (:where) so the
+/* The event page's default look. Low in specificity (where) so the
    page's defaults and each element's own look in live edit still win. */
 .event-page-heading .record-title-line h1 { font-size: 28px; line-height: 1.2; }
 .event-page-heading .record-title-line { align-items: center; flex-wrap: wrap; gap: 8px 12px; }
@@ -53,7 +53,7 @@
 
 /* Cards: 15px semibold headers; labels in sentence case, 12px grey; values 14px. */
 :where(.page-grid[data-page-layout="events.detail"]) :is(.panel, .layout-card) > .section-heading :is(h2, h3) { font-size: 15px; font-weight: 600; }
-/* The same labels FLOW-599 styles (globals.css), on this page only. */
+/* The same labels styles (globals.css), on this page only. */
 :where(.page-grid[data-page-layout="events.detail"]) :is(.form-field > span, .layout-box > small, .layout-box-input > small, .panel-details dt, dl > dt, dl > div > dt, .field-label) {
   font-size: 12px;
   font-weight: 500;
@@ -68,12 +68,12 @@
 .not-set { color: var(--muted); font-weight: 400; }
 .event-header-readonly { min-height: 36px; display: inline-flex; align-items: center; }
 
-/* FLOW-718: a booked event's lead cards, folded into one Lead card on its
+/* A booked event's lead cards, folded into one Lead card on its
    Operations page. */
 .operations-lead-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
 .operations-lead-cards > .panel { margin: 0; }
 
-/* FLOW-720: the name and Edit / Documents / More share one row at desktop
+/* The name and Edit / Documents / More share one row at desktop
    widths; the line under the name stays under the name. */
 .event-page-heading .page-heading.fixed-page-header { flex-wrap: nowrap; align-items: flex-start; }
 .event-page-heading .fixed-page-header .page-header-title { flex: 1 1 auto; }
@@ -81,7 +81,7 @@
 .event-page-heading .page-header-link { font-weight: 500; white-space: nowrap; }
 @media (max-width: 760px) {
   .event-page-heading .page-heading.fixed-page-header { flex-wrap: wrap; }
-  /* FLOW-807: with Email in the row the actions are wider than a phone, so
+  /* With Email in the row the actions are wider than a phone, so
      the row may shrink to the screen and wrap. */
   .event-page-heading .fixed-page-header .page-header-right { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; padding-top: 0; }
 }

@@ -24,7 +24,7 @@ import {
   type Matrix,
 } from "../../shared/role-permissions";
 
-// Roles and permissions (FLOW-269): the matrix against the built-in rules.
+// Roles and permissions: the matrix against the built-in rules.
 
 const actor = (role: Role): Actor => ({ userId: "26900000-0000-4000-8000-000000000001", role });
 const edited = (role: Role, area: AreaKey, level: Level): Matrix => ({
@@ -34,7 +34,7 @@ const edited = (role: Role, area: AreaKey, level: Level): Matrix => ({
 afterEach(() => setPolicyMatrix(null));
 
 describe("the seeded matrix", () => {
-  it("AC1: answers every action and scope exactly like the built-in rules", () => {
+  it("answers every action and scope exactly like the built-in rules", () => {
     setPolicyMatrix(defaultMatrix);
     for (const role of roles) {
       for (const action of actions) expect(can(actor(role), action), `${role} ${action}`).toBe(builtInCan(actor(role), action));
@@ -66,7 +66,7 @@ describe("the seeded matrix", () => {
 });
 
 describe("a changed matrix", () => {
-  it("AC2: Staff Inventory from Read to None removes inventory for Staff only", () => {
+  it("Staff Inventory from Read to None removes inventory for Staff only", () => {
     expect(defaultMatrix.staff.inventory_bar).toBe("read");
     setPolicyMatrix(edited("staff", "inventory_bar", "none"));
     for (const action of ["inventory.read", "inventory.count", "inventory.move", "inventory.write"] as const)
@@ -102,7 +102,7 @@ describe("a changed matrix", () => {
     expect(eventScope(actor("kitchen_lead"))).toBe("staffed");
   });
 
-  it("AC5 as changed by FLOW-270 A1: Staff pay is Admin and Technical until an Admin grants it", () => {
+  it("as changed by Staff pay is Admin and Technical until an Admin grants it", () => {
     setPolicyMatrix(defaultMatrix);
     expect(defaultMatrix.technical.staff_pay).toBe("write");
     for (const role of roles) {
@@ -130,7 +130,7 @@ describe("a changed matrix", () => {
 });
 
 describe("card visibility", () => {
-  it("AC4: a hidden card is hidden for that role only", () => {
+  it("a hidden card is hidden for that role only", () => {
     const hidden = ["sales_manager"] as Role[];
     const visibleTo = roles.filter((role) => !hidden.includes(role));
     expect(cardVisibleTo(defaultMatrix, "sales_manager", "events", visibleTo)).toBe(false);

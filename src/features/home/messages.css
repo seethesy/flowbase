@@ -1,4 +1,4 @@
-/* Messages (FLOW-803/804): the conversation list on the left, the open
+/* Messages: the conversation list on the left, the open
    conversation on the right, the composer with its emoji picker, and the
    New message card. Shared tokens stay in src/styles/tokens.css. */
 .messages-layout {
@@ -594,7 +594,7 @@
   gap: 16px;
 }
 
-/* A phone shows the list and the conversation as two screens (FLOW-803). */
+/* A phone shows the list and the conversation as two screens. */
 @media (max-width: 640px) {
   .messages-layout {
     grid-template-columns: 1fr;

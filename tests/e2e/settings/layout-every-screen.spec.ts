@@ -8,8 +8,8 @@ import { halfWidthAndMove, gridRow } from "./page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { startEditing, saveAndExit, saveChanges, blockTab, inspectorTab, phoneToggle, styleSection } from "../live-edit";
 
-// FLOW-278 against the real Worker and database, on the page grid (FLOW-321,
-// version 5 FLOW-454): a block's row gets a second column (the block half
+// Against the real Worker and database, on the page grid
+// (version 5): a block's row gets a second column (the block half
 // width) and the block moves into it with the keyboard, the new style options
 // save for everyone, and phones keep the arrangement while dropping the
 // blocks hidden on phone.
@@ -31,14 +31,14 @@ const screens = [
   { title: "Events overview", path: "/#/events/overview", pageKey: "calendar.page", id: "calendar", name: "Calendar" },
   { title: "Tasks", path: "/#/tasks", pageKey: "tasks.dashboard", id: "my-tasks", name: "My tasks" },
   { title: "Recipes", path: "/#/recipes", pageKey: "recipes.list", id: "list", name: "List" },
-  // /proposals is the file library (FLOW-276); the Sales tracker moved to /sales.
+  // /proposals is the file library; the Sales tracker moved to /sales.
   { title: "Proposals list", path: "/#/proposals", pageKey: "proposals.library", id: "files", name: "Proposal files" },
   { title: "Sales tracker", path: "/#/sales/analytics", pageKey: "sales.tracker", id: "table", name: "Sales table" },
 ];
 
 for (const screen of screens)
-  test(`moves and resizes a card on ${screen.title} for everyone (FLOW-278 AC1, AC2)`, async ({ page, browser, isMobile }) => {
-    test.skip(isMobile, "The phone has its own 390px test (AC5).");
+  test(`moves and resizes a card on ${screen.title} for everyone`, async ({ page, browser, isMobile }) => {
+    test.skip(isMobile, "The phone has its own 390px test.");
     await page.goto(screen.path);
     await startEditing(page);
     await halfWidthAndMove(page, screen.pageKey, screen.name);
@@ -56,8 +56,8 @@ for (const screen of screens)
     await context.close();
   });
 
-test("moves a card on an event tab without moving the tab (FLOW-278 AC1)", async ({ page, isMobile }) => {
-  test.skip(isMobile, "The phone has its own 390px test (AC5).");
+test("moves a card on an event tab without moving the tab", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The phone has its own 390px test.");
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.update(s.events).set({ status: "closed" }).where(eq(s.events.id, fallGala().id)));
   await page.goto(`/#/events/${fallGala().id}/operations`);
@@ -71,7 +71,7 @@ test("moves a card on an event tab without moving the tab (FLOW-278 AC1)", async
   await expect(page.getByRole("textbox", { name: "Final notes" })).toBeVisible();
 });
 
-test("saves the new style options and Default look restores the card (FLOW-278 AC3, FLOW-547)", async ({ page, browser }) => {
+test("saves the new style options and Default look restores the card", async ({ page, browser }) => {
   await page.goto("/#/recipes");
   await startEditing(page);
   const style = await blockTab(page, "List", "Style");
@@ -80,7 +80,7 @@ test("saves the new style options and Default look restores the card (FLOW-278 A
   await card.getByRole("group", { name: "Corners" }).getByRole("button", { name: "0 px" }).click();
   // Changing an option below the preset shows it as Custom.
   await expect(style.getByRole("group", { name: "Presets" }).getByRole("status")).toHaveText("Custom");
-  // Spacing lives in the Layout tab (FLOW-534); Compact saves exact px.
+  // Spacing lives in the Layout tab; Compact saves exact px.
   const layout = await inspectorTab(page, "Layout");
   await layout.getByRole("group", { name: "Spacing" }).getByRole("button", { name: "Compact" }).click();
   await inspectorTab(page, "Style");
@@ -112,11 +112,11 @@ test("saves the new style options and Default look restores the card (FLOW-278 A
   await expect(block(page, "recipes.list", "list")).not.toHaveClass(/layout-radius|layout-styled|layout-preset/);
 });
 
-test.describe("on a phone (FLOW-278 AC5, FLOW-320 AC4)", () => {
+test.describe("on a phone", () => {
   test("keeps the saved arrangement and drops only the blocks hidden on phone, their cells left empty", async ({ page, browser }) => {
     await page.goto("/#/tasks");
     await startEditing(page);
-    // Two columns in My tasks' row (each row has its own columns, FLOW-454):
+    // Two columns in My tasks' row (each row has its own columns):
     // My tasks half width on desktop and on a phone alike.
     const label = await page.locator("[data-grid-key][data-slot-key]").and(page.getByLabel(/^My tasks, row \d/)).first().getAttribute("aria-label");
     const row = /, row (\d+)/.exec(label ?? "")![1];
@@ -135,7 +135,7 @@ test.describe("on a phone (FLOW-278 AC5, FLOW-320 AC4)", () => {
     const gridBox = await phone.locator('.page-grid[data-page-layout="tasks.dashboard"]').boundingBox();
     const box = await block(phone, "tasks.dashboard", "my-tasks").boundingBox();
     expect(Math.abs(box!.width - (gridBox!.width - 12) / 2)).toBeLessThanOrEqual(1);
-    // The same cell; its minimum height is its row's share of each screen (FLOW-389).
+    // The same cell; its minimum height is its row's share of each screen.
     const area = async (p: typeof page) => (await block(p, "tasks.dashboard", "my-tasks").getAttribute("style"))?.replace(/\s*min-height:[^;]*;/, "");
     expect(await area(phone)).toBe(await area(page));
     await context.close();

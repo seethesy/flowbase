@@ -11,7 +11,7 @@ import { canReadField, fieldRegistry, readableFields } from "../../shared/fields
 import { ColumnPicker } from "../../src/app/live-edit/column-picker";
 import type { Actor } from "../../shared/access";
 
-// Settings › Fields (FLOW-387): the availability filter every picker, table and
+// Settings › Fields: the availability filter every picker, table and
 // field box goes through.
 const admin: Actor = { userId: "38700000-0000-4000-8000-000000000001", role: "admin" };
 afterEach(() => setFieldAvailability(null));
@@ -29,7 +29,7 @@ describe("field availability", () => {
     expect(event.find((field) => field.key === "title")?.required).toBe(true);
   });
 
-  it("AC1: an unavailable field leaves both Event sources' pickers and reads; data in other sources stays", () => {
+  it("an unavailable field leaves both Event sources' pickers and reads; data in other sources stays", () => {
     expect(canReadField(admin, "leads", "budget")).toBe(true);
     setFieldAvailability({ event: ["budget", "guestCount"], client: [] });
     expect(fieldAvailable("leads", "budget")).toBe(false);
@@ -42,7 +42,7 @@ describe("field availability", () => {
     expect(fieldAvailable("vendors", "guestCount")).toBe(true);
   });
 
-  it("AC4: making it available again restores it", () => {
+  it("making it available again restores it", () => {
     setFieldAvailability({ event: ["guestCount"], client: [] });
     setFieldAvailability({ event: [], client: [] });
     expect(canReadField(admin, "events", "guestCount")).toBe(true);

@@ -22,7 +22,7 @@ import { formatBusinessDate, formatBusinessInstant } from "../../../shared/time"
 const day = (value: string | null) => value ? formatBusinessDate(value) : "—";
 const time = formatBusinessInstant;
 
-// FLOW-733: a card with no rows says so in one line.
+// A card with no rows says so in one line.
 const Empty = ({ children }: { children: ReactNode }) => <p className="dashboard-card__empty">{children}</p>;
 
 function TaskRows({ rows, toggle, href, eventHref, pickUp, showAssignee = true }: { rows: TaskSummary[]; toggle: (task: TaskSummary) => void; href: (id: string) => string; eventHref: (id: string) => string; pickUp?: (task: TaskSummary) => void; showAssignee?: boolean }) {
@@ -32,7 +32,7 @@ function TaskRows({ rows, toggle, href, eventHref, pickUp, showAssignee = true }
     <RoundCheck aria-label={`${task.status === "done" ? "Reopen" : "Complete"} ${task.title}`} checked={task.status === "done"} onChange={() => toggle(task)} />
     <span><RecordBubble kind="task" id={task.id} to={href(task.id)}>{task.title}</RecordBubble><small>{showAssignee && <>{task.assignees.map((person) => person.name).join(", ") || <T id="dashboard.home.unassigned">Unassigned</T>} · </>}{task.eventTitle && task.eventId ? <RecordBubble kind="event" id={task.eventId} to={eventHref(task.eventId)}>{task.eventTitle}</RecordBubble> : task.eventTitle ?? <T id="dashboard.home.no-event">No event</T>}</small></span>
     {pickUp && task.status !== "done" && task.assignees.length === 0 && <Button variant="outline" aria-label={`Pick up ${task.title}`} onClick={() => pickUp(task)}><T id="dashboard.home.pick-up">Pick up</T></Button>}
-    {/* FLOW-750: an overdue task says so, in the warning colour. */}
+    {/* an overdue task says so, in the warning colour. */}
     {taskRowState(task, now) === "overdue"
       ? <time className="dashboard-task-due--overdue"><T id="dashboard.home.overdue">Overdue</T> · {day(task.dueAt)}</time>
       : <time>{day(task.dueAt)}</time>}
@@ -58,7 +58,7 @@ export function Dashboard() {
     try { await tasksApi.updateSummary(task.id, { status }); }
     catch (cause) { dashboard.replace(current); setError((cause as Error).message); }
   };
-  // Anyone can pick up an unassigned task (FLOW-272); it then shows under My Tasks.
+  // Anyone can pick up an unassigned task; it then shows under My Tasks.
   const pickUp = async (task: TaskSummary) => {
     setError("");
     try { await tasksApi.claim(task.id, { unassignedOnly: true }); }
@@ -73,12 +73,12 @@ export function Dashboard() {
     {dashboard.error ? <ErrorText message={dashboard.error} /> : !data ? <LoadingSkeleton /> :
       <div className={`dashboard-cards ${data.myLeads === null ? "dashboard-cards--no-leads" : ""} ${data.allTasks === null ? "dashboard-cards--no-all" : ""}`}>
         <PageGrid pageKey="dashboard.home">
-        {/* FLOW-724: approvers see how many requests wait for them, linking to Inventory › Order › Approvals. */}
+        {/* approvers see how many requests wait for them, linking to Inventory › Order › Approvals. */}
         {!!data.approvalsWaiting && <Block id="approvals" name="Waiting for your approval" w={12} h={4}><section className="dashboard-card dashboard-card--approvals" aria-label="Waiting for your approval"><LayoutHeader headerKey="approvals.title" name="Waiting for your approval header"><header><h2><T id="dashboard.home.waiting-for-your-approval">Waiting for your approval</T> <span data-testid="approvals-waiting">{data.approvalsWaiting}</span></h2><Link to={to("/inventory/order/approvals")}><T id="dashboard.home.review-approvals">Review</T></Link></header></LayoutHeader>
           <p className="muted"><T id="dashboard.home.approvals-hint">Order lists, proposals and profile changes that need your decision.</T></p></section></Block>}
         {data.myLeads !== null && <Block id="my-leads" name="My Leads" w={6} h={12}><section className="dashboard-card dashboard-card--leads"><LayoutHeader headerKey="my-leads.title" name="My Leads header"><header><h2><T id="dashboard.home.my-leads">My Leads</T> <span>{data.myLeads.length}</span></h2><Link to={to("/leads")}><T id="dashboard.home.view-all-leads">View all</T></Link></header></LayoutHeader>
           <div className="dashboard-card__scroll"><table className="dashboard-leads"><thead><tr><th className="lead-warning-cell"><span className="sr-only"><T id="dashboard.home.warnings">Warnings</T></span></th><th><T id="dashboard.home.client">Client</T></th><th><T id="dashboard.home.event">Event</T></th><th><T id="dashboard.home.date">Date</T></th><th><T id="dashboard.home.status">Status</T></th></tr></thead><tbody>{data.myLeads.map((lead) => <tr key={lead.id} className={lead.warnings?.length ? "lead-needs-review" : undefined}>
-            {/* FLOW-777: the Leads table's rules: a triangle and a yellow row for a
+            {/* the Leads table's rules: a triangle and a yellow row for a
                 warning, the client as a bubble, else the person as a link, else nothing. */}
             <td className="lead-warning-cell">{!!lead.warnings?.length && <WarningTriangle warnings={lead.warnings}
               footer={<T id="dashboard.home.open-to-dismiss">Open the record to dismiss.</T>} />}</td>

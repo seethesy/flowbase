@@ -10,7 +10,7 @@ import { getProductionLists } from "./production";
 
 const scanner: Actor = { userId: "00000000-0000-4000-8000-000000000000", role: "admin" };
 
-// Events per batch of set-based queries (FLOW-307).
+// Events per batch of set-based queries.
 export const SCAN_BATCH_SIZE = 25;
 
 type Emission = { key: string; name: string; entityId: string; data: Record<string, unknown> };
@@ -19,13 +19,13 @@ type Emission = { key: string; name: string; entityId: string; data: Record<stri
 // situation and stage, so a repeated scan cannot send the same alert twice.
 // Events load in batches of SCAN_BATCH_SIZE with set-based queries keyed by
 // event id, and the alerts a batch already raised are read in one query, so a
-// quiet scan costs a fixed number of queries per batch (FLOW-307).
+// quiet scan costs a fixed number of queries per batch.
 export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEventId?: string) {
   const today = utcToBusinessTime(now).date;
   const { defaults } = await getSettings(db);
   const end = businessTimeToUtc(addLocalDays(today, 30), "00:00");
   const candidates = onlyEventId ? await db.select().from(events).where(and(eq(events.id, onlyEventId), isNull(events.archivedAt)))
-    // FLOW-399: only records the Events heading shows (Negotiation onward).
+    // Only records the Events heading shows (Negotiation onward).
     : await db.select().from(events).where(and(isNull(events.archivedAt), inArray(events.status, [...eventsHeadingStatuses]), gte(events.startsAt, businessTimeToUtc(addLocalDays(today, -1), "00:00")), lt(events.startsAt, end)));
   const active = candidates.filter((event) => event.status !== "lost" && event.status !== "finished");
   if (!active.length) return 0;

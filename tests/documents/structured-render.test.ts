@@ -9,16 +9,16 @@ import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
 import { rich } from "../../shared/document-template";
 
-// FLOW-516: one renderer for the client preview, PDF and Word. The model is
-// checked for the base template's content (AC1, AC3–AC5); the PDF's text layer
-// against the preview's pages (AC6); the .docx through the existing reader (AC7).
+// One renderer for the client preview, PDF and Word. The model is
+// checked for the base template's content; the PDF's text layer
+// against the preview's pages; the .docx through the existing reader.
 
 const paragraphs = (blocks: ReturnType<typeof buildProposalModel>["body"]) => blocks.filter((block): block is DocParagraph => block.kind === "paragraph");
 const tables = (blocks: ReturnType<typeof buildProposalModel>["body"]) => blocks.filter((block): block is DocTable => block.kind === "table");
 const texts = (model: ReturnType<typeof buildProposalModel>) => paragraphs(model.body).map((one) => plainText([one]));
 
-describe("FLOW-516 structured proposal model", () => {
-  it("opens page 1 with the logo, the title, the seven fields and the schedule (AC1)", () => {
+describe("structured proposal model", () => {
+  it("opens page 1 with the logo, the title, the seven fields and the schedule", () => {
     const model = buildProposalModel(sampleInput());
     const first = paragraphs(model.body);
     expect(first[0].content[0].kind).toBe("image");
@@ -51,7 +51,7 @@ describe("FLOW-516 structured proposal model", () => {
     expect(texts(model).join("\n")).not.toContain("TBD");
   });
 
-  it("prints Non-alcoholic drinks before Alcohol package, both highlighted, and leaves out an empty group (AC3)", () => {
+  it("prints Non-alcoholic drinks before Alcohol package, both highlighted, and leaves out an empty group", () => {
     const both = buildProposalModel(sampleInput({ drinks: [
       { id: "a", name: "Open bar", alcoholic: true, lines: ["Beer", "Wine"], priceCents: 90000 },
       { id: "b", name: "Soft drinks", alcoholic: false, lines: ["Cola"], priceCents: 10000 },
@@ -70,7 +70,7 @@ describe("FLOW-516 structured proposal model", () => {
     expect(texts(soft)).not.toContain("Alcohol package");
   });
 
-  it("prints a custom catering item's name and price with its notes as a grey subtitle under it (AC4, FLOW-700 AC2/AC3)", () => {
+  it("prints a custom catering item's name and price with its notes as a grey subtitle under it", () => {
     const model = buildProposalModel(sampleInput());
     const lines = texts(model);
     expect(lines).toContain("Hot Cocoa Bar $250.00\nMarshmallows and peppermint sticks");
@@ -82,7 +82,7 @@ describe("FLOW-516 structured proposal model", () => {
     expect(notes).toMatchObject({ kind: "text", text: "Marshmallows and peppermint sticks", size: CUSTOM_ITEM_NOTES_SIZE, color: CUSTOM_ITEM_NOTES_COLOR });
   });
 
-  it("prints a custom item with no price as its name only, and a $0 one with its $0.00 (FLOW-700 AC1)", () => {
+  it("prints a custom item with no price as its name only, and a $0 one with its $0.00", () => {
     const base = sampleInput();
     const catering = base.document.catering;
     const lines = texts(buildProposalModel(sampleInput({ catering: { ...catering, customItems: [
@@ -94,14 +94,14 @@ describe("FLOW-516 structured proposal model", () => {
     expect(lines).toContain("Welcome sign $0.00");
   });
 
-  it("prints a team member with no title or bio as the name only (AC5)", () => {
+  it("prints a team member with no title or bio as the name only", () => {
     const lines = texts(buildProposalModel(sampleInput()));
     expect(lines).toContain("Avery Planner · Event Lead");
     expect(lines).toContain("Avery has run invented events for ten made-up years.");
     expect(lines).toContain("Jordan Helper");
   });
 
-  it("fills the breakdown with yellow category rows and a darker, bold Total Cost (AC2)", () => {
+  it("fills the breakdown with yellow category rows and a darker, bold Total Cost", () => {
     const model = buildProposalModel(sampleInput());
     const breakdown = tables(model.body).at(-1)!;
     const rows = breakdown.rows.map((row) => row.cells.map((one) => plainText(one.blocks)));
@@ -146,7 +146,7 @@ describe("FLOW-516 structured proposal model", () => {
   });
 });
 
-describe("FLOW-516 preview, PDF and Word agree", () => {
+describe("preview, PDF and Word agree", () => {
   it("lays out pages with the header and watermark on every page", async () => {
     const { layout } = await prepare(buildProposalModel(sampleInput()), nodeFonts);
     expect(layout.pages.length).toBeGreaterThan(1);
@@ -159,7 +159,7 @@ describe("FLOW-516 preview, PDF and Word agree", () => {
     for (const text of ["Juniper Winter Gala", "Client:", "Duration:", "SCHEDULE", "Dessert and dancing"]) expect(first).toContain(text);
   });
 
-  it("has a PDF text layer with the preview's strings in the same order (AC6)", async () => {
+  it("has a PDF text layer with the preview's strings in the same order", async () => {
     const input = sampleInput();
     const { bytes, layout } = await renderPdf(buildProposalModel(input), nodeFonts);
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
@@ -178,7 +178,7 @@ describe("FLOW-516 preview, PDF and Word agree", () => {
     expect(one.bytes.length).toBe(two.bytes.length);
   });
 
-  it("reads the .docx back with the preview's headings and table values (AC7)", async () => {
+  it("reads the .docx back with the preview's headings and table values", async () => {
     const model = buildProposalModel(sampleInput());
     const { model: read } = await readDocx(await writeDocxBytes(model));
     const headings = (blocks: typeof model.body) => paragraphs(blocks).filter((one) => one.heading).map((one) => plainText([one]));

@@ -10,7 +10,7 @@ import { actsOnPress, CardParts, LayoutItem, splitHeadingActions } from "../../s
 import { Section } from "../../src/components/shared";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-530 to 532: every part of a built-in card is a layout item. Settings ›
+// Every part of a built-in card is a layout item. Settings ›
 // Records' Event cards (a parts block) and the dashboard's My Leads (a card
 // builder card, not one of parts) stand in for the real pages.
 const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Save event cards" };
@@ -36,8 +36,8 @@ const mount = (layout: PageLayout, blockId = "event-cards", node = card) =>
 const parts = () => [...document.querySelectorAll("form > *")].map((element) => element.getAttribute("data-row-item") ?? element.tagName.toLowerCase());
 const PARTS = "test.event-cards.title.parts";
 
-describe("a built-in card's parts (FLOW-530 to 532)", () => {
-  it("makes each part of a card of parts an item, looking through the card's form (FLOW-530 AC1)", () => {
+describe("a built-in card's parts", () => {
+  it("makes each part of a card of parts an item, looking through the card's form", () => {
     mount(layoutOf(null, true));
     expect(parts()).toEqual(["test.event-cards.hint", "fieldset", "test.event-cards.save"]);
     // Long words make a short name.
@@ -50,7 +50,7 @@ describe("a built-in card's parts (FLOW-530 to 532)", () => {
     expect(document.querySelector(".layout-part")).toBeNull();
   });
 
-  it("saves the order, a hidden hint and a restyled button, and shows them in view mode (FLOW-530 AC1, AC4)", () => {
+  it("saves the order, a hidden hint and a restyled button, and shows them in view mode", () => {
     const doc: LayoutDoc = { ...emptyLayout(), rows: { [PARTS]: {
       order: ["test.event-cards.save", "test.event-cards.hint"],
       items: { "test.event-cards.hint": { hidden: true }, "test.event-cards.save": { style: { background: "#edf3ee" } } },
@@ -74,7 +74,7 @@ describe("a built-in card's parts (FLOW-530 to 532)", () => {
     expect(screen.getByRole("button", { name: "Move Save event cards down" })).toBeDisabled();
   });
 
-  it("warns that deleting a part that acts stops what it does (FLOW-530 Q1 A)", async () => {
+  it("warns that deleting a part that acts stops what it does", async () => {
     mount(layoutOf(null, true));
     fireEvent.pointerDown(screen.getByRole("group", { name: "Save event cards" }));
     fireEvent.click(await screen.findByRole("button", { name: "Delete Save event cards" }));
@@ -83,7 +83,7 @@ describe("a built-in card's parts (FLOW-530 to 532)", () => {
     expect(actsOnPress(<div><button type="submit">Go</button></div>)).toBe(true);
   });
 
-  it("lists a deleted part in the Deleted panel and restores it (FLOW-530 AC2)", () => {
+  it("lists a deleted part in the Deleted panel and restores it", () => {
     const doc: LayoutDoc = { ...emptyLayout(), rows: { "lists.archived-row": { items: { "settings.list-settings.restore": { deleted } } } } };
     expect(layoutItems(doc).map((item) => [item.key, item.kind])).toEqual([["row-item/lists.archived-row/settings.list-settings.restore", "Button"]]);
     const parted: LayoutDoc = { ...emptyLayout(), rows: { [PARTS]: { items: { "test.event-cards.save": { deleted } } } } };
@@ -91,7 +91,7 @@ describe("a built-in card's parts (FLOW-530 to 532)", () => {
     expect(changeDeletedItem(parted, `row-item/${PARTS}/test.event-cards.save`, "restore").rows![PARTS].items!["test.event-cards.save"]).toEqual({});
   });
 
-  it("moves a heading's button into the card and back (FLOW-531 AC1)", async () => {
+  it("moves a heading's button into the card and back", async () => {
     const doc: LayoutDoc = { ...emptyLayout(), rows: { "test.event-cards.title.actions": { items: { "test.event-cards.help": { inCard: true } } } } };
     expect(layoutDocSchema.safeParse(doc).success).toBe(true);
     const update = vi.fn();

@@ -10,15 +10,15 @@ import {
 } from "../../shared/layout";
 import { switchCardSource } from "../../src/app/live-edit/card-builder";
 
-// FLOW-279: editing what built-in cards show, the inventory tables made
+// Editing what built-in cards show, the inventory tables made
 // layout-aware, and a source switch that keeps shared fields. Blocks are placed
-// as a saved version 1 document, read as a page grid (FLOW-319).
+// as a saved version 1 document, read as a page grid.
 
 const doc = (blocks: unknown[], tables: Record<string, unknown> = {}) =>
   layoutDocSchema.parse({ version: 1, blocks, tables });
 const myLeads = (data: unknown) => ({ kind: "builtin", id: "my-leads", x: 0, y: 0, w: 6, h: 12, data });
 
-describe("built-in cards (AC1, AC2)", () => {
+describe("built-in cards", () => {
   it("declares valid defaults for every editable card", () => {
     for (const [key, card] of Object.entries(builtinCards)) {
       expect(cardConfigSchema.safeParse(card).success, key).toBe(true);
@@ -60,7 +60,7 @@ describe("built-in cards (AC1, AC2)", () => {
   });
 });
 
-describe("the inventory tables are layout-aware (AC3)", () => {
+describe("the inventory tables are layout-aware", () => {
   const tables = {
     "inventory-lists.inventory-list": ["name", "kind", "categoryId", "typeId", "quantity", "par", "stock", "storage", "vendor", "cost", "purchase", "packCount", "lastCounted", "lastCountedBy"],
     "inventory-lists.ingredient-list": ["name", "categoryId", "typeId", "category", "purchase", "recipeUnit", "cost", "vendor", "storage", "onHand"],
@@ -77,7 +77,7 @@ describe("the inventory tables are layout-aware (AC3)", () => {
     });
 });
 
-describe("switching a card's source (AC5)", () => {
+describe("switching a card's source", () => {
   const card: CardConfig = {
     title: "Mine",
     source: { type: "list", list: "leads" },
@@ -117,7 +117,7 @@ describe("switching a card's source (AC5)", () => {
   });
 });
 
-// FLOW-281: both new table registries accept widths and reordered columns.
+// Both new table registries accept widths and reordered columns.
 for (const [table, source, fields] of [
   ["recipes.recipe-list", "recipes", ["name", "category", "allergens", "dietaryTags", "updatedAt"]],
   ["sops.library", "sops", ["title", "category", "version", "updatedAt"]],
@@ -132,11 +132,11 @@ for (const [table, source, fields] of [
   });
 }
 
-it("FLOW-281: registers the existing record lists without inventing absent cards", () => {
+it("registers the existing record lists without inventing absent cards", () => {
   for (const key of ["dashboard.home/working-staff", "vendors.detail/vendor-items", "venues.detail/event-history"])
     expect(builtinCards[key]).toBeDefined();
   expect(builtinCards["staff.detail/shifts"]).toBeUndefined();
   expect(builtinCards["inventory.detail/events"]).toBeUndefined();
-  // FLOW-372: the client page has no Proposal tracker.
+  // The client page has no Proposal tracker.
   expect(builtinCards["clients.detail/proposal-tracker"]).toBeUndefined();
 });

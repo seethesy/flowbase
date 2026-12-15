@@ -27,7 +27,7 @@ import {
   type TuscanIds,
 } from "../../fixtures/tuscan-chicken";
 
-// Recipe book through the real API and Postgres (FLOW-93/94/95/98).
+// Recipe book through the real API and Postgres.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -36,7 +36,7 @@ if (!url)
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 
-// Version-checked saves (FLOW-186): an item PUT carries the item's current
+// Version-checked saves: an item PUT carries the item's current
 // updatedAt.
 const versionOf = async (id: string) =>
   (
@@ -86,7 +86,7 @@ const signedInAs = (
   };
 };
 const admin = signedInAs("admin");
-// Employment type no longer changes access; Part-time Staff is a role (FLOW-249).
+// Employment type no longer changes access; Part-time Staff is a role.
 const kitchenLead = signedInAs("kitchen_lead");
 const cook = signedInAs("kitchen_staff");
 const partTimeStaff = signedInAs("staff", "part_time");
@@ -103,8 +103,8 @@ let ids: TuscanIds;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
-// FLOW-550: cleared before each test and again when the file ends, so no
-// rows it wrote reach the next file on this database (FLOW-182).
+// Cleared before each test and again when the file ends, so no
+// rows it wrote reach the next file on this database.
 const clearTables = sql`truncate table event_inventory_links, pull_list_pullers, closeout_lines, event_closeouts, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, contracts, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, attachments, recipe_lines, recipes, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs`;
 beforeEach(async () => {
   await db.execute(clearTables);
@@ -119,8 +119,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("recipe record (FLOW-93)", () => {
-  it("saves Tuscan Chicken with six lines, two without a quantity (AC1)", async () => {
+describe("recipe record", () => {
+  it("saves Tuscan Chicken with six lines, two without a quantity", async () => {
     const recipe = await createRecipe(tuscanChicken(ids));
     expect(recipe.lines.map((line) => [line.ingredientName, line.quantity, line.unit])).toEqual([
       ["Chicken Breast", 10, "each"],
@@ -142,13 +142,13 @@ describe("recipe record (FLOW-93)", () => {
     expect(await getRecipe(recipe.id)).toEqual(recipe);
   });
 
-  it("saves a recipe with no yield (AC2)", async () => {
+  it("saves a recipe with no yield", async () => {
     const recipe = await createRecipe(tuscanChicken(ids, { yield: null }));
     expect(recipe.yield).toBeNull();
     expect(recipe.cost?.perServingCents).toBeNull();
   });
 
-  it("audits create, edit, archive and restore (AC3)", async () => {
+  it("audits create, edit, archive and restore", async () => {
     const recipe = await createRecipe(tuscanChicken(ids));
     const edited = tuscanChicken(ids, {
       yield: { servings: 50, portionSize: "6 oz" },
@@ -201,8 +201,8 @@ describe("recipe record (FLOW-93)", () => {
   });
 });
 
-describe("recipe costing (FLOW-94)", () => {
-  it("costs Tuscan Chicken at $54.15 and $0.54 a serving (AC1, AC2, AC4)", async () => {
+describe("recipe costing", () => {
+  it("costs Tuscan Chicken at $54.15 and $0.54 a serving", async () => {
     const recipe = await createRecipe(tuscanChicken(ids));
     expect(recipe.cost).toEqual({ batchCents: 5415, perServingCents: 54, noCostLines: 2 });
     expect(recipe.lines.map((line) => line.cost?.source)).toEqual([
@@ -210,7 +210,7 @@ describe("recipe costing (FLOW-94)", () => {
     ]);
   });
 
-  it("switches to the calculated cost when the ingredient gets a cost (AC3)", async () => {
+  it("switches to the calculated cost when the ingredient gets a cost", async () => {
     const recipe = await createRecipe(tuscanChicken(ids));
     const chicken = tuscanIngredients.chicken;
     await admin.send("PUT", `/api/inventory/items/${ids.chicken}`, {
@@ -229,7 +229,7 @@ describe("recipe costing (FLOW-94)", () => {
     expect(seen.cost).toBeNull();
     expect(seen.costHidden).toBe(true);
     expect(seen.lines.every((line) => line.cost === null && line.enteredCostCents === null)).toBe(true);
-    // FLOW-96: recipe costs are FT+ only; every role but Part-time Staff (FLOW-249).
+    // Recipe costs are FT+ only; every role but Part-time Staff.
     expect((await getRecipe(recipe.id, kitchenLead)).cost?.batchCents).toBe(5415);
     expect((await getRecipe(recipe.id, cook)).cost?.batchCents).toBe(5415);
     expect((await getRecipe(recipe.id, cook)).steps).toEqual(recipe.steps);
@@ -240,7 +240,7 @@ describe("recipe costing (FLOW-94)", () => {
   });
 });
 
-describe("recipe books (FLOW-96/97)", () => {
+describe("recipe books", () => {
   it("searches names and live ingredients and combines category and tag filters", async () => {
     const chicken = await createRecipe(tuscanChicken(ids, { dietaryTags: ["Gluten-free"] }));
     const cream = await createRecipe(tuscanChicken(ids, { name: "Cream sauce", category: "Sides", lines: [{ itemId: ids.cream }] }));
@@ -276,7 +276,7 @@ describe("recipe books (FLOW-96/97)", () => {
   });
 });
 
-describe("background recipe costs (FLOW-169)", () => {
+describe("background recipe costs", () => {
   it.each(["bar", "supply"])("recalculates recipes using %s consumables", async (subtype) => {
     const item = await createItem({ ...tuscanIngredients.chicken, subtype, category: subtype === "bar" ? "Wine" : "Dry Goods", name: `Recipe ${subtype}` });
     const dish = await createRecipe(tuscanChicken(ids, { lines: [{ itemId: item.id, quantity: 2, unit: "lb" }] }));
@@ -323,7 +323,7 @@ it("projects only the first ready recipe photo with a signed URL", async () => {
   await db.delete(schema.attachments).where(eq(schema.attachments.recordId, dish.id));
 });
 
-describe("allergens and dietary tags (FLOW-95)", () => {
+describe("allergens and dietary tags", () => {
   it("stores them on the dish and audits a change", async () => {
     const recipe = await createRecipe(tuscanChicken(ids));
     expect(recipe).toMatchObject({ allergens: ["Milk"], dietaryTags: [] });
@@ -344,8 +344,8 @@ describe("allergens and dietary tags (FLOW-95)", () => {
   });
 });
 
-// FLOW-218: categories, allergens and dietary tags are settings lists.
-describe("recipe lists from settings (FLOW-218)", () => {
+// Categories, allergens and dietary tags are settings lists.
+describe("recipe lists from settings", () => {
   const settingsAdmin: Actor = {
     userId: "c1000000-0000-4000-8000-000000000001",
     role: "admin",
@@ -377,14 +377,14 @@ describe("recipe lists from settings (FLOW-218)", () => {
     ]);
   });
 
-  it("offers an allergen Admin adds, on the recipe form's list and on the dish (AC1)", async () => {
+  it("offers an allergen Admin adds, on the recipe form's list and on the dish", async () => {
     expect(await status({ ...tuscanChicken(ids), allergens: ["Coconut"] })).toBe(400);
     await add("allergen", "Coconut");
     const dish = await createRecipe(tuscanChicken(ids, { allergens: ["Milk", "Coconut"] }));
     expect((await getRecipe(dish.id)).allergens).toEqual(["Milk", "Coconut"]);
   });
 
-  it("files a recipe under a category Admin adds (AC2)", async () => {
+  it("files a recipe under a category Admin adds", async () => {
     expect(await status({ ...tuscanChicken(ids), category: "Brunch" })).toBe(400);
     await add("recipe_category", "Brunch");
     const dish = await createRecipe(tuscanChicken(ids, { category: "Brunch" }));
@@ -394,7 +394,7 @@ describe("recipe lists from settings (FLOW-218)", () => {
     expect(client.map((recipe) => recipe.category)).toEqual(["Brunch"]);
   });
 
-  it("keeps an archived tag on the dishes that have it but offers it to no new one (AC3)", async () => {
+  it("keeps an archived tag on the dishes that have it but offers it to no new one", async () => {
     const nutFree = await add("dietary_tag", "Nut-free");
     const dish = await createRecipe(tuscanChicken(ids, { dietaryTags: ["Nut-free", "Vegan"] }));
     await setListValueArchived(db, settingsAdmin, nutFree.id, true);
@@ -419,7 +419,7 @@ describe("recipe lists from settings (FLOW-218)", () => {
     expect(await status({ ...tuscanChicken(ids), category: "Brunch" })).toBe(400);
   });
 
-  it("rewrites the built-in codes dishes held before the migration to the same labels (AC4)", async () => {
+  it("rewrites the built-in codes dishes held before the migration to the same labels", async () => {
     const legacy = [
       ["appetizers", "Appetizers"],
       ["mains", "Mains"],
@@ -467,8 +467,8 @@ describe("recipe lists from settings (FLOW-218)", () => {
   });
 });
 
-describe("recipe scaling (FLOW-98)", () => {
-  it("scales Tuscan Chicken to 120 servings (AC1)", async () => {
+describe("recipe scaling", () => {
+  it("scales Tuscan Chicken to 120 servings", async () => {
     const recipe = await createRecipe(tuscanChicken(ids));
     const scaled = await admin.send<ScaledRecipe>("GET", `/api/recipes/${recipe.id}/scale?servings=120`);
     if (!scaled.ok) throw new Error(scaled.message);
@@ -477,7 +477,7 @@ describe("recipe scaling (FLOW-98)", () => {
     expect(scaled.lines[4]).toMatchObject({ asNeeded: true });
   });
 
-  it("answers no yield for a dish without one (AC2)", async () => {
+  it("answers no yield for a dish without one", async () => {
     const recipe = await createRecipe(tuscanChicken(ids, { yield: null }));
     expect(await admin.send("GET", `/api/recipes/${recipe.id}/scale?servings=120`)).toMatchObject({
       ok: false,

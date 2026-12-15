@@ -3,19 +3,19 @@ import type { Page } from "@playwright/test";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// batch-demo-leftovers: Help & resources and Page not found (FLOW-710), no
-// prototype-era text (FLOW-711), and the one-line time tracking notice that is
-// dismissed once per person (FLOW-712).
+// Help & resources and Page not found, no
+// prototype-era text, and the one-line time tracking notice that is
+// dismissed once per person.
 const demoWords = /\b(demo|prototype|v0\.1|simulated|sample data)\b/i;
 const notice = (page: Page) => page.getByRole("complementary", { name: "Time tracking" });
 const lines = async (page: Page) =>
   notice(page).locator("p").evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
 
-test("FLOW-710 AC1: Help & resources and Page not found, with no demo wording, at 1280 with the editor open", async ({ page }) => {
+test("Help & resources and Page not found, with no demo wording, at 1280 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help");
   await expect(page.getByRole("heading", { name: "Help & resources", level: 1 })).toBeVisible();
-  // FLOW-801: each How do I… line opens its help guide.
+  // Each How do I… line opens its help guide.
   await expect(page.getByRole("link", { name: /Add a lead and send a proposal/ })).toHaveAttribute("href", /^#\/help\/guides\/[0-9a-f-]+$/);
   // Section cards have no landmark name: find them by their headings.
   await expect(page.getByRole("heading", { name: "Who to contact" })).toBeVisible();
@@ -44,7 +44,7 @@ test("FLOW-710 AC1: Help & resources and Page not found, with no demo wording, a
   await expect(page).toHaveURL(/#\/$/);
 });
 
-test("FLOW-710 AC2: the offline page has the app's type sizes, its saved BEOs and Reload", async ({ page }) => {
+test("the offline page has the app's type sizes, its saved BEOs and Reload", async ({ page }) => {
   await page.goto("/#/offline");
   const heading = page.getByRole("heading", { name: "BEOs available offline", level: 1 });
   await expect(heading).toBeVisible();
@@ -54,7 +54,7 @@ test("FLOW-710 AC2: the offline page has the app's type sizes, its saved BEOs an
   await expect(page.getByRole("button", { name: "Reload" })).toBeVisible();
 });
 
-test("FLOW-711 AC1/AC2: drawers say nothing about simulated changes and the footer nothing about sample data", async ({ page }) => {
+test("drawers say nothing about simulated changes and the footer nothing about sample data", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/pricing");
   await expect(page.locator(".app-footer")).toBeVisible();
@@ -67,13 +67,13 @@ test("FLOW-711 AC1/AC2: drawers say nothing about simulated changes and the foot
   await drawer.getByRole("button", { name: "Close dialog" }).click();
 
   await page.goto("/#/settings?view=staff");
-  await expect(page.locator("#main-content")).not.toContainText("FLOW-406");
+  await expect(page.locator("#main-content")).not.toContainText(/FLOW-\d/);
 });
 
-test("FLOW-712: the notice is one line, Got it is remembered for the person, and Settings keeps the full text", async ({ page, browser }) => {
+test("the notice is one line, Got it is remembered for the person, and Settings keeps the full text", async ({ page, browser }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/");
-  // AC1: one line at 1280, with More for the full text.
+  // One line at 1280, with More for the full text.
   await expect(notice(page)).toContainText("Time tracking is on. Only active time in Flowbase counts.");
   expect(await lines(page)).toBe(1);
   await notice(page).getByRole("button", { name: "More" }).click();
@@ -83,7 +83,7 @@ test("FLOW-712: the notice is one line, Got it is remembered for the person, and
   await expectNoCrowding(notice(page));
   await cancelEditing(page);
 
-  // AC1: at most two lines on a phone, below the page title rather than above the tabs.
+  // At most two lines on a phone, below the page title rather than above the tabs.
   const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const phone = await phoneContext.newPage();
   await mockBrowserAuth(phone);
@@ -95,7 +95,7 @@ test("FLOW-712: the notice is one line, Got it is remembered for the person, and
   expect(noticeTop).toBeGreaterThanOrEqual(titleBottom);
   await phoneContext.close();
 
-  // AC2: Got it, then a new browser signed in as the same person shows no notice.
+  // Got it, then a new browser signed in as the same person shows no notice.
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/tracking-notice/dismiss") && response.ok());
   await notice(page).getByRole("button", { name: "Got it" }).click();
   await saved;
@@ -110,7 +110,7 @@ test("FLOW-712: the notice is one line, Got it is remembered for the person, and
   await expect(notice(other)).toHaveCount(0);
   await otherContext.close();
 
-  // AC3: Settings › Staff still explains time tracking in full.
+  // Settings › Staff still explains time tracking in full.
   await page.goto("/#/settings?view=staff");
   await expect(page.locator("#main-content")).toContainText("Only time inside Flowbase counts: time stops when this tab is hidden");
 });

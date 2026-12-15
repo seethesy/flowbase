@@ -20,18 +20,17 @@ import { events, kitchenMenuLineAssignees, kitchenMenuLines, kitchenMenus, recip
 import { ApiError, forbidden, notFound } from "../../hono";
 import { salespeopleOf, type SalespersonRef } from "../sales/salespeople";
 
-// FLOW-793: the Sales manager column names every salesperson of the event.
+// The Sales manager column names every salesperson of the event.
 const salesManagerText = (people: SalespersonRef[] | undefined) =>
   people?.length ? people.map((person) => person.name).join(", ") : null;
 import { eventDrinksFor } from "../events/drinks";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 
-// Kitchen › Overview (FLOW-293, FLOW-621): one row per event the viewer may open
+// Kitchen › Overview: one row per event the viewer may open
 // that starts today through the next 14 days (New York time) at Negotiation or
 // later, never Lost. Sorted by date, food ready time, event.
 
 // Active Kitchen Lead and Kitchen Staff users, custom roles based on them too
-// (FLOW-404).
 const kitchenStaff = () =>
   and(
     eq(users.status, "active"),
@@ -62,7 +61,7 @@ export async function getKitchenOverview(db: DbLike, actor: Actor, now = new Dat
         visibleEvents(actor),
       ),
     );
-  // FLOW-793: every salesperson of the event, in order.
+  // Every salesperson of the event, in order.
   const salespeople = await salespeopleOf(db, found.map((row) => row.eventId));
   const rows: KitchenOverviewRow[] = found.map((row) => ({
     eventId: row.eventId,
@@ -83,7 +82,7 @@ export async function getKitchenOverview(db: DbLike, actor: Actor, now = new Dat
   return { today, rows };
 }
 
-// Kitchen › Menus' Event menus (FLOW-729): every event the viewer may open from
+// Kitchen › Menus' Event menus: every event the viewer may open from
 // today on (New York time) at Negotiation or later, never Lost, whose kitchen
 // menu has a dish. Sorted by date, then event.
 export async function getKitchenEventMenus(db: DbLike, actor: Actor, now = new Date()): Promise<KitchenEventMenus> {
@@ -124,7 +123,7 @@ export async function getKitchenEventMenus(db: DbLike, actor: Actor, now = new D
   };
 }
 
-// The kitchen menu page of one event (FLOW-621): its glance facts, the guests'
+// The kitchen menu page of one event: its glance facts, the guests'
 // allergies and dietary restrictions, its dishes and its non-alcoholic drinks.
 // Anyone who may open the event reads it.
 export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: string): Promise<KitchenEventMenu> {
@@ -152,7 +151,7 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
     foodReadyTime: utcToBusinessTime(menu?.leavesKitchenAt ?? event.startsAt).time,
     servings: event.servingsCount ?? event.guestCount ?? null,
     salesManager: salesperson.name,
-    // FLOW-678: the event's notes block, where the guest allergies now live.
+    // The event's notes block, where the guest allergies now live.
     eventNotes: event.eventNotes ?? null,
     dishes: lines.map(({ line, recipe }) => ({
       id: line.id,
@@ -181,8 +180,8 @@ async function assigneesOf(db: DbLike, lineIds: string[]) {
   return result;
 }
 
-// Changes a menu line's Who, Progress or Notes from Kitchen › Overview
-// (FLOW-404); anyone who may edit the kitchen menu can. Only kitchen staff can be
+// Changes a menu line's Who, Progress or Notes from Kitchen › Overview;
+// anyone who may edit the kitchen menu can. Only kitchen staff can be
 // added to Who (someone already on it may stay). Audit-logged.
 export async function updateKitchenLine(db: Db, actor: Actor, lineId: string, input: KitchenLineInput) {
   if (!mayEditKitchenMenu(actor)) throw forbidden();

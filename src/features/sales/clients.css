@@ -1,9 +1,9 @@
-/* clients styles, moved from globals.css (FLOW-193). Shared tokens and
+/* clients styles, moved from globals.css. Shared tokens and
    components stay in src/styles/globals.css. */
 .company-cell {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-/* FLOW-607: the Client facts card's avatar and name above the facts. */
+/* The Client facts card's avatar and name above the facts. */
 .client-facts-avatar { margin: 0 0 12px; }

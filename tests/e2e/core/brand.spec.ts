@@ -1,6 +1,6 @@
 import { test, expect } from "../auth-fixture";
 
-// FLOW-411: the sidebar shows the business logo then the app name, expanded and
+// The sidebar shows the business logo then the app name, expanded and
 // collapsed (only the logo), with no CoreOps workspace box, and still collapses.
 test("the sidebar shows the logo expanded and collapsed, and the favicon is linked", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones open the sidebar as a drawer instead.");

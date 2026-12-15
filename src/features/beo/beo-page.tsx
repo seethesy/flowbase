@@ -26,15 +26,15 @@ import { useBeoDownload } from "./beo-download";
 import { BeoStatusPill, BeoStatusSelect } from "./beo-status";
 import { ImportBeoDrawer } from "./import-beo";
 
-// The BEO's own page, /events/<event id>/beo/<beo id> (FLOW-221), in Option A
-// with the Proposal page's layout (FLOW-612): the header (Status bubble, Print,
+// The BEO's own page, /events/<event id>/beo/<beo id>, in Option A
+// with the Proposal page's layout: the header (Status bubble, Print,
 // Open BEO editor, More), At a glance, the Document preview and BEO details,
 // and a rail of Event, Client, Versions and the Change log. The BEO's parts
-// are edited in the BEO editor (FLOW-615, /edit), not here. The beo id in the
+// are edited in the BEO editor (/edit), not here. The beo id in the
 // address must belong to the event.
 export const beoEditorPath = (eventId: string, beoId: string) => `/events/${eventId}/beo/${beoId}/edit`;
 
-// The proposal-side document this BEO links to (FLOW-634): the one it was
+// The proposal-side document this BEO links to: the one it was
 // built from, else the event's Active proposal.
 const proposalIdOf = (url: string | null | undefined) => url?.match(/^\/proposals\/([^/?#]+)/)?.[1] ?? null;
 
@@ -45,7 +45,7 @@ export function BeoPage() {
     try {
       return await eventsApi.get(id);
     } catch (error) {
-      // With no signal, the event saved with the offline BEO (FLOW-150).
+      // With no signal, the event saved with the offline BEO.
       const saved = isNetworkError(error) ? await cachedBeo(id) : undefined;
       if (!saved) throw error;
       return saved.event;
@@ -69,7 +69,7 @@ export function BeoPage() {
   const showPdf = useCallback(() => setWantPdf(true), []);
   const savedPdf = useSavedPdf(wantPdf ? beo.data?.savedPdf?.url ?? null : null, event.data?.title ?? "BEO");
   const download = useBeoDownload(beo.data ?? placeholderView);
-  // FLOW-682: Print opens the print dialog over this page.
+  // Print opens the print dialog over this page.
   const printer = useBeoPrint(beo.data);
 
   const back = (
@@ -94,7 +94,7 @@ export function BeoPage() {
       setError((cause as Error).message);
     }
   };
-  // Waiting for approval asks for approval; Approved approves (FLOW-144's
+  // Waiting for approval asks for approval; Approved approves (the approval
   // rules: who may approve, and what approval marks).
   const choices: BeoStatus[] = [
     ...(data.exists && data.canRequestApproval && status === "working_on" ? ["pending_approval" as const] : []),
@@ -117,8 +117,8 @@ export function BeoPage() {
   const isApproved = (versionId: string) => data.structured ? versionId === approvedVersion : Boolean(data.approvedAt);
   const openUrl = data.structured ? data.savedPdf?.url ?? null : latest?.url ?? null;
 
-  // FLOW-634: the proposal it was built from; when that isn't the active one
-  // any more, or there's none, the active proposal too. FLOW-744: said plainly,
+  // The proposal it was built from; when that isn't the active one
+  // any more, or there's none, the active proposal too. Said plainly,
   // "From proposal: Holiday party (v1, active)".
   const sourceProposal = source.data;
   const activeProposal = activeId === sourceId ? sourceProposal : active.data;
@@ -216,7 +216,7 @@ export function BeoPage() {
                 ? <ProposalPdfView label="BEO PDF" pdf={savedPdf.pdf} error={savedPdf.error} loading={savedPdf.loading} onPages={setPages}
                     loadingLabel={<T id="beo-page.document.loading">Loading BEO…</T>} />
                 : <p className="muted"><T id="event-beo.structured.no-pdf">Not saved as a PDF yet. Open the BEO editor and save it.</T></p>)
-              // The printout itself, drawn with Print's code (Art, 2026-12-05).
+              // The printout itself, drawn with Print's code.
               : <div className="document-beo-preview theme-light"><BeoPrintDocument view={data} printedAt={formatBusinessDateTime(new Date())} /></div>}
           </DocumentCard>
         </Block>
@@ -235,7 +235,7 @@ export function BeoPage() {
             </div>
           </Section>
         </Block>
-        {/* FLOW-744: only what At a glance doesn't already show. */}
+        {/* only what At a glance doesn't already show. */}
         <Block id="event" name="Event" h={6}><DocumentEventCard event={e} besideGlance /></Block>
         <Block id="client" name="Client" h={5}><DocumentClientCard event={e} besideGlance /></Block>
         <Block id="versions" name="Versions" h={8}>
@@ -270,7 +270,7 @@ export function BeoPage() {
 }
 
 // "(v1, active)", "(v2)" or "(active)": which version, and whether it is the
-// event's Active proposal (FLOW-744).
+// event's Active proposal.
 function ProposalVersionNote({ version, active }: { version: number | null; active: boolean }): ReactNode {
   if (version && active) return <T id="beo-page.glance.version-active" values={{ version }}>{"(v{version}, active)"}</T>;
   if (version) return <T id="beo-page.glance.version-only" values={{ version }}>{"(v{version})"}</T>;

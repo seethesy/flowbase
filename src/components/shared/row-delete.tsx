@@ -4,10 +4,10 @@ import { T, useCopy } from "../../app/copy";
 import { ConfirmationDialog, useTableRemove, useTableRowId } from ".";
 import { Button } from "../ui/button";
 
-// The Delete column (FLOW-425): a trash button that asks first, then deletes
+// The Delete column: a trash button that asks first, then deletes
 // the row through its table's own delete (archive, restorable from Settings ›
-// Archived, with the same Undo toast and skipped reasons as the bulk bar,
-// FLOW-260). It never opens the row (FLOW-296/369).
+// Archived, with the same Undo toast and skipped reasons as the bulk bar).
+// It never opens the row.
 export function RowDeleteButton({ name, onDelete }: { name: string; onDelete: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   const label = useCopy("shared.row-delete.label", "Delete {name}", { name });

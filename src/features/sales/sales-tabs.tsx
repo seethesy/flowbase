@@ -15,18 +15,18 @@ import { ClientList } from "./clients";
 import { VenueList } from "./venues";
 import { SalesReports, SalesTracker } from "./sales";
 
-// The Sales heading's tabs (FLOW-340): Overview, Past Events, Network, Analytics,
+// The Sales heading's tabs: Overview, Past Events, Network, Analytics,
 // Pricing, Time Tracking. Past Events, Network and Analytics are views switched
 // by sub-tabs (?view=). The former Clients, Venues, Sales tracker and Sales
 // reports pages are views that keep their page keys, so the Admin's saved
 // layouts and wording of those pages still apply.
 
-// Events dated before today, newest first, split as Ash defined (FLOW-340 A2):
+// Events dated before today, newest first, split like this:
 // Past reached Closed (Closed or Finished); Lost never did or was
 // marked Lost. The API applies the rule and the viewer's event scope
 // (`?period=`). Each view has its own page key (the generator needs it literal).
 function PeriodEvents({ period }: { period: EventPeriod }) {
-  // FLOW-703: the Search box searches every past (or lost) event on the server.
+  // The Search box searches every past (or lost) event on the server.
   const { search, term } = usePagedSearch();
   const events = usePagedList(["events", period, term], (cursor) => eventsApi.list({ period, search: term }, cursor));
   return events.error ? <ErrorText message={events.error} />
@@ -37,7 +37,7 @@ function PeriodEvents({ period }: { period: EventPeriod }) {
     </>;
 }
 
-// FLOW-731: one page and one tab row. Past or Lost is a filter in the table's
+// One page and one tab row. Past or Lost is a filter in the table's
 // filter row (?view=lost keeps old links working), beside Export CSV.
 export function PastEventsPage() {
   const [params, setParams] = useSearchParams();
@@ -66,7 +66,7 @@ export function PastEventsPage() {
   );
 }
 
-// Corporate and Industry (FLOW-340 A1) have no records of their own yet: each
+// Corporate and Industry have no records of their own yet: each
 // starts as an empty page the Admin fills in live edit, like the heading
 // Overviews.
 function CorporateView() {
@@ -109,7 +109,7 @@ function SubPages<V extends string>({ views, copyKey }: { views: { view: V; name
   );
 }
 
-// Clients, Venues, Corporate and Industry (FLOW-340 A1). A role sees the record
+// Clients, Venues, Corporate and Industry. A role sees the record
 // views it may read.
 export function SalesNetworkPage() {
   const { can } = usePermissions();
@@ -123,8 +123,8 @@ export function SalesNetworkPage() {
   );
 }
 
-// The Sales tracker, the sales reports and Marketing analytics (FLOW-340 A1); the
-// last is the same page as Marketing › Analytics (FLOW-341 A1).
+// The Sales tracker, the sales reports and Marketing analytics; the
+// last is the same page as Marketing › Analytics.
 export function SalesAnalyticsPage() {
   const { can } = usePermissions();
   return (

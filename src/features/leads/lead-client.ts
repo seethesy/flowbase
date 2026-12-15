@@ -1,10 +1,10 @@
 import type { Lead } from "../../../shared/leads";
 
-// FLOW-706: the Leads and Sales tables' Client column. The record's client when
+// The Leads and Sales tables' Client column. The record's client when
 // it has one, else the person who inquired, else nothing (an empty cell).
 export const leadClientName = (lead: Pick<Lead, "clientName" | "name">) =>
   lead.clientName?.trim() || lead.name.trim() || null;
-// FLOW-777: a row is yellow, with a triangle at its far left, when the record
+// A row is yellow, with a triangle at its far left, when the record
 // has a warning not dismissed (Needs review or Possible duplicate), the same
 // warnings its page shows.
 export const leadHasWarnings = (lead: Pick<Lead, "warnings">) => Boolean(lead.warnings?.length);

@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../../app/auth";
 
-// Rows per page (FLOW-424): every list table offers 10, 25, 50 or 100 rows,
+// Rows per page: every list table offers 10, 25, 50 or 100 rows,
 // 25 by default, remembered per person and per table on this device.
 export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export const DEFAULT_PAGE_SIZE = 25;
 
 export const pageSizeKey = (userId: string, tableKey: string) => `flowbase.page-size.${userId}.${tableKey}`;
 
-// FLOW-477: carry over the lead table's old per-person choice once for each
+// Carry over the lead table's old per-person choice once for each
 // overview. The new key always takes precedence after a person changes it.
 export function migrateLeadPageSize(userId: string, tableKey: string) {
   try {
@@ -22,7 +22,7 @@ export function migrateLeadPageSize(userId: string, tableKey: string) {
 }
 
 // The stored choice, or the default when there is none (or it isn't one of the
-// sizes): the table's own default an Admin set in live edit (FLOW-460), else 25.
+// sizes): the table's own default an Admin set in live edit, else 25.
 export function readPageSize(userId: string, tableKey: string, fallback?: number): number {
   const base = fallback && (PAGE_SIZES as readonly number[]).includes(fallback) ? fallback : DEFAULT_PAGE_SIZE;
   try {

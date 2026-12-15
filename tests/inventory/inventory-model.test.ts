@@ -9,7 +9,7 @@ import {
   type ItemInput,
 } from "../../shared/inventory";
 
-// FLOW-69 AC3 and FLOW-165 AC1: one row of each shape in the current source files
+// One row of each shape in the current source files
 // (Master Inventory "Main", Bar "Master Sheet", Kitchen "Sheet1" in the private
 // data repo, ADR-27), as items. The structure matches the real rows (fields
 // present, empty and formatted as in the files); every value is invented.
@@ -325,8 +325,8 @@ describe("inventory item model", () => {
   });
 });
 
-describe("stock ledger inputs (FLOW-71, FLOW-82)", () => {
-  it("turns a counted quantity into the count movement's difference (FLOW-82 AC1)", () => {
+describe("stock ledger inputs", () => {
+  it("turns a counted quantity into the count movement's difference", () => {
     expect(countDifference(12, 15)).toBe(-3);
     expect(countDifference(15, 12)).toBe(3);
     expect(countDifference(15, 15)).toBe(0);
@@ -381,7 +381,7 @@ describe("stock ledger inputs (FLOW-71, FLOW-82)", () => {
     ).toBeDefined();
   });
 
-  it("requires a reason for a correction (FLOW-71 AC3)", () => {
+  it("requires a reason for a correction", () => {
     expect(
       correctionInputSchema.safeParse({ quantity: 12, reason: "Invoice" })
         .success,

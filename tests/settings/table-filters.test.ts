@@ -15,14 +15,14 @@ import {
 import { tableWhereSql } from "../../worker/card-sql";
 import { arrangedFilters } from "../../src/components/table-filters";
 
-// Table filters arranged in live edit (FLOW-391): the control per field type,
+// Table filters arranged in live edit: the control per field type,
 // in-memory matching, the layout checks and the SQL a paged list adds.
 
 const userId = "53000000-0000-4000-8000-000000000001";
 const other = "53000000-0000-4000-8000-000000000002";
 const as = (role: Actor["role"], id = userId): Actor => ({ userId: id, role });
 
-describe("filter controls (AC4)", () => {
+describe("filter controls", () => {
   it("gives each field type its control", () => {
     expect(filterControl("status")).toBe("choices");
     expect(filterControl("boolean")).toBe("yes-no");
@@ -44,7 +44,7 @@ describe("matching rows", () => {
   const names = (values: TableFilterValue[], actor: Actor | null = null) =>
     filterRows(actor, "staff", staff, values).map((row) => row.name);
 
-  it("filters choices, yes/no/not set and text, combined with AND (AC1)", () => {
+  it("filters choices, yes/no/not set and text, combined with AND", () => {
     expect(names([{ field: "status", in: ["active"] }])).toEqual(["Ana"]);
     expect(names([{ field: "status", in: ["active", "pending"] }])).toEqual(["Ana", "Ben"]);
     expect(names([{ field: "hasCar", yesNo: "no" }])).toEqual(["Ben"]);
@@ -61,7 +61,7 @@ describe("matching rows", () => {
     expect(JSON.parse(tableWhereParam([{ field: "status", in: ["active"] }])!)).toEqual([{ field: "status", in: ["active"] }]);
   });
 
-  it("doesn't filter on a field the viewer can't read (AC3)", () => {
+  it("doesn't filter on a field the viewer can't read", () => {
     const filter: TableFilterValue[] = [{ field: "mobile", text: "0199" }];
     expect(names(filter, as("admin"))).toEqual(["Ben"]);
     // Part-time staff read only their own mobile number. As Ana, her own row
@@ -105,7 +105,7 @@ describe("saved filter setup", () => {
     expect(messages(withFilters({ "staff.staff-directory": [{ id: "a" }, { id: "a" }] }))).toContain("A filter is listed twice.");
   });
 
-  it("puts the code's filters first when nothing is saved, then keeps the saved order (AC2)", () => {
+  it("puts the code's filters first when nothing is saved, then keeps the saved order", () => {
     const builtins = [
       { id: "position", name: "All positions" },
       { id: "has-car", name: "Has a car" },
@@ -121,7 +121,7 @@ describe("saved filter setup", () => {
   });
 });
 
-describe("paged lists filter in SQL (AC5)", () => {
+describe("paged lists filter in SQL", () => {
   const dialect = new PgDialect();
   const text = (part: SQL | undefined) => (part ? dialect.sqlToQuery(part) : null);
 

@@ -19,7 +19,7 @@ async function stubGoogle(page: Page, status: () => GoogleCalendarStatus) {
 
 const cards = (page: Page) => page.locator("#record-panel section.panel h2");
 
-test("an Admin has My settings after Company, and the old Notifications address opens it (AC1, AC5)", async ({ page }) => {
+test("an Admin has My settings after Company, and the old Notifications address opens it", async ({ page }) => {
   await page.goto("/#/settings");
   const tabs = page.getByRole("tablist").first().getByRole("tab");
   await expect(tabs.nth(0)).toHaveText("Company");
@@ -30,11 +30,11 @@ test("an Admin has My settings after Company, and the old Notifications address 
   await expect(page).toHaveURL(/#\/settings\?view=notifications$/);
   await expect(page.getByRole("tab", { name: "My settings" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "My settings", level: 1 })).toBeVisible();
-  // AC5: the test Worker has no Google secrets, so the card is hidden.
+  // The test Worker has no Google secrets, so the card is hidden.
   await expect(cards(page)).toHaveText(["My notifications", "Appearance"]);
 });
 
-test("Connect Google Calendar returns to My settings showing Connected (AC1, AC3)", async ({ page }) => {
+test("Connect Google Calendar returns to My settings showing Connected", async ({ page }) => {
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings?view=notifications");
@@ -51,7 +51,7 @@ test("Connect Google Calendar returns to My settings showing Connected (AC1, AC3
   await expect(card.getByRole("button", { name: "Connect Google Calendar" })).toHaveCount(0);
 });
 
-test("a failed or replayed callback shows the failure on My settings, and a refused token offers Reconnect (AC3)", async ({ page }) => {
+test("a failed or replayed callback shows the failure on My settings, and a refused token offers Reconnect", async ({ page }) => {
   await stubGoogle(page, () => ({ ...notConnected, connected: true, needsReconnect: true }));
   await page.goto("/#/settings?view=notifications&google=failed");
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
@@ -59,7 +59,7 @@ test("a failed or replayed callback shows the failure on My settings, and a refu
   await expect(card.getByRole("button", { name: "Reconnect Google Calendar" })).toBeVisible();
 });
 
-test("a salesperson's Settings shows the same My settings tab and cards (AC2)", async ({ browser }) => {
+test("a salesperson's Settings shows the same My settings tab and cards", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   try {

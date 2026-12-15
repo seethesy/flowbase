@@ -1,7 +1,7 @@
 import type { Query, QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
 import { queryClient } from "./queryClient";
 
-// Optimistic writes (FLOW-669): a click shows its result at once instead of
+// Optimistic writes: a click shows its result at once instead of
 // waiting for the server and a reload.
 //
 //   1. `apply` changes the cached data of every query `queries` picks, the moment

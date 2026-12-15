@@ -7,9 +7,9 @@ import { cancelEditing, openPanel, saveAndExit, startEditing } from "../live-edi
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 
-// Arranging the sidebar (FLOW-405), now on Settings › Navigation (FLOW-539)
-// instead of the editor's Menu panel (FLOW-466), and hiding things from
-// Admin's own normal view (FLOW-406), on the real Worker and database.
+// Arranging the sidebar, now on Settings › Navigation
+// instead of the editor's Menu panel, and hiding things from
+// Admin's own normal view, on the real Worker and database.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const sidebar = (page: Page) => page.getByRole("navigation", { name: "Main" });
 const salesTabs = (page: Page) => page.getByRole("navigation", { name: "Sales pages" });
@@ -25,7 +25,7 @@ async function saveNavigation(page: Page) {
   await page.getByRole("button", { name: "Save navigation" }).click();
   await expect(page.getByRole("button", { name: "Save navigation" })).toBeDisabled();
 }
-// FLOW-671/672: the API as the signed-in browser user.
+// The API as the signed-in browser user.
 async function api(page: Page, method: string, path: string, body?: unknown) {
   return page.evaluate(
     async ({ method, path, body }) => {
@@ -58,7 +58,7 @@ async function asSalesperson(page: Page, path: string) {
   return { other, close: () => context.close() };
 }
 
-test("Admin adds a Vendors notes tab under Sales with a note; everyone who sees Sales gets it (FLOW-405 AC1)", async ({ page }) => {
+test("Admin adds a Vendors notes tab under Sales with a note; everyone who sees Sales gets it", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Add tab under Sales" }).click();
   await page.getByRole("textbox", { name: "New tab under Sales" }).fill("Vendors notes");
@@ -73,7 +73,7 @@ test("Admin adds a Vendors notes tab under Sales with a note; everyone who sees 
   await (await openPanel(page, "Add")).getByRole("button", { name: "Note", exact: true }).click();
   // The blank page has an empty cell: the note goes there.
   await page.getByRole("button", { name: /^Place here: Empty/ }).first().click();
-  // FLOW-525: a canvas text opens for typing on a double click.
+  // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Note text" }).last().dblclick();
   await page.getByRole("textbox", { name: "Note text" }).last().fill("Call the linen vendor by Friday");
   await save(page);
@@ -86,7 +86,7 @@ test("Admin adds a Vendors notes tab under Sales with a note; everyone who sees 
   await close();
 });
 
-test("reordering Sales tabs with the keyboard changes the order and the heading's first tab for everyone (FLOW-405 AC2, AC5)", async ({ page }) => {
+test("reordering Sales tabs with the keyboard changes the order and the heading's first tab for everyone", async ({ page }) => {
   await page.goto("/#/sales/overview");
   const before = await tabNames(page);
   expect(before[0]).toBe("Overview");
@@ -101,12 +101,12 @@ test("reordering Sales tabs with the keyboard changes the order and the heading'
 
   const { other, close } = await asSalesperson(page, "/#/events/overview");
   await sidebar(other).getByRole("link", { name: "Sales" }).click();
-  // Pipeline (FLOW-708) is the salesperson's first Sales tab after Overview.
+  // Pipeline is the salesperson's first Sales tab after Overview.
   await expect(other).toHaveURL(/#\/sales\/pipeline$/);
   await close();
 });
 
-test("hiding a tab hides it for everyone and Show brings it back; Discard changes drops unsaved ones (FLOW-405 AC3, AC4)", async ({ page }) => {
+test("hiding a tab hides it for everyone and Show brings it back; Discard changes drops unsaved ones", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Hide Sales › Pricing" }).click();
   await expect(page.getByRole("complementary", { name: "Sidebar preview" })).not.toContainText("Pricing");
@@ -132,7 +132,7 @@ test("hiding a tab hides it for everyone and Show brings it back; Discard change
   await expect(salesTabs(page).getByRole("link", { name: "Analytics" })).toBeVisible();
 });
 
-test("Admin adds and renames a heading of their own, and moves it up (FLOW-405 A1, FLOW-539 AC1)", async ({ page }) => {
+test("Admin adds and renames a heading of their own, and moves it up", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Add heading" }).click();
   await page.getByRole("textbox", { name: "New heading" }).fill("Partners");
@@ -149,7 +149,7 @@ test("Admin adds and renames a heading of their own, and moves it up (FLOW-405 A
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
 });
 
-test("Pricing moves under Events with a receipt icon; its page and wording stay (FLOW-539 AC1, AC3)", async ({ page }) => {
+test("Pricing moves under Events with a receipt icon; its page and wording stay", async ({ page }) => {
   await openNavigation(page);
   await choose(page.getByRole("combobox", { name: "Heading for Sales › Pricing" }), { label: "Events" });
   await page.getByRole("button", { name: "Icon for Events › Pricing" }).click();
@@ -167,7 +167,7 @@ test("Pricing moves under Events with a receipt icon; its page and wording stay 
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Events");
 });
 
-test("Visible to hides a tab from a role; Settings can't be hidden (FLOW-539 AC2, AC4)", async ({ page }) => {
+test("Visible to hides a tab from a role; Settings can't be hidden", async ({ page }) => {
   await openNavigation(page);
   await expect(page.getByRole("button", { name: "Hide Settings", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Hide Dashboard", exact: true })).toBeDisabled();
@@ -182,7 +182,7 @@ test("Visible to hides a tab from a role; Settings can't be hidden (FLOW-539 AC2
   await close();
 });
 
-test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with Hidden in live edit (FLOW-406 AC1, AC3, AC4)", async ({ page }) => {
+test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with Hidden in live edit", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Visible to: Marketing › SEO" }).click();
   await page.getByRole("group", { name: "Visible to Marketing › SEO" }).getByRole("checkbox", { name: /^Admin/ }).uncheck();
@@ -210,7 +210,7 @@ test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with
   await context.close();
 });
 
-test("a block hidden from Admin shows dimmed in live edit and not in normal view (FLOW-406 AC2)", async ({ page }) => {
+test("a block hidden from Admin shows dimmed in live edit and not in normal view", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto(`/#/clients/${juniper().id}`);
   const doc = gridDoc([10000], [5000, 5000], [
@@ -227,7 +227,7 @@ test("a block hidden from Admin shows dimmed in live edit and not in normal view
   await expect(hidden.getByText("Hidden", { exact: true })).toBeVisible();
 });
 
-test("with no saved icon choice, Sales shows Trending up and Leads the inbox at 1280 × 800 (FLOW-699 AC1)", async ({ page, isMobile }) => {
+test("with no saved icon choice, Sales shows Trending up and Leads the inbox at 1280 × 800", async ({ page, isMobile }) => {
   test.skip(isMobile, "The sidebar is the desktop menu.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
@@ -237,14 +237,14 @@ test("with no saved icon choice, Sales shows Trending up and Leads the inbox at 
   await expect(leads.locator("svg.lucide-inbox")).toBeVisible();
   await expectNoCrowding(sales);
   await expectNoCrowding(leads);
-  // The sidebar is gone while editing (FLOW-538), so there is no icon to check there.
+  // The sidebar is gone while editing, so there is no icon to check there.
   await startEditing(page);
   await expect(sidebar(page)).toHaveCount(0);
   await cancelEditing(page);
   await expect(leads.locator("svg.lucide-inbox")).toBeVisible();
 });
 
-test("hidden from every role with live edit's eye, Settings reads Hidden for everyone; Show there turns it back on in both (FLOW-671 AC1, AC2)", async ({ page }) => {
+test("hidden from every role with live edit's eye, Settings reads Hidden for everyone; Show there turns it back on in both", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await startEditing(page);
   await page.getByRole("button", { name: "Who sees Sales › Pricing" }).click();
@@ -270,7 +270,7 @@ test("hidden from every role with live edit's eye, Settings reads Hidden for eve
   await cancelEditing(page);
 });
 
-test("a row hidden from some roles says who sees it (FLOW-671)", async ({ page }) => {
+test("a row hidden from some roles says who sees it", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Visible to: Sales › Pricing" }).click();
   await page.getByRole("group", { name: "Visible to Sales › Pricing" }).getByRole("checkbox", { name: /^Salesperson/ }).uncheck();
@@ -278,7 +278,7 @@ test("a row hidden from some roles says who sees it (FLOW-671)", async ({ page }
   await expect(salesTabRow(page, "Pricing").locator(".nav-settings-seen")).not.toContainText("Salesperson");
 });
 
-test("a change saved elsewhere while Settings has unsaved edits stops Save with Reload; nothing is overwritten (FLOW-671 AC3)", async ({ page }) => {
+test("a change saved elsewhere while Settings has unsaved edits stops Save with Reload; nothing is overwritten", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Hide Sales › Analytics" }).click();
   // Meanwhile another browser hides Pricing from Salesperson.
@@ -300,7 +300,7 @@ test("a change saved elsewhere while Settings has unsaved edits stops Save with 
   await expect(page.getByRole("button", { name: "Save navigation" })).toBeDisabled();
 });
 
-test("a new tab named like a built-in moved under another heading is caught before Save (FLOW-671 AC4, AC5)", async ({ page }) => {
+test("a new tab named like a built-in moved under another heading is caught before Save", async ({ page }) => {
   await openNavigation(page);
   await choose(page.getByRole("combobox", { name: "Heading for Sales › Invoices" }), { label: "Events" });
   await page.getByRole("button", { name: "Add tab under Sales" }).click();
@@ -314,7 +314,7 @@ test("a new tab named like a built-in moved under another heading is caught befo
   await expect(page.getByText(/is already a tab/)).toHaveCount(0);
 });
 
-test("Admin deletes a tab of their own: gone from the sidebar, Settings and its page layout; built-ins have no Delete (FLOW-672 AC1, AC2)", async ({ page }) => {
+test("Admin deletes a tab of their own: gone from the sidebar, Settings and its page layout; built-ins have no Delete", async ({ page }) => {
   await openNavigation(page);
   await expect(page.getByRole("button", { name: "Delete Sales › Pricing" })).toHaveCount(0);
   await addSalesTab(page, "Vendors list");
@@ -337,7 +337,7 @@ test("Admin deletes a tab of their own: gone from the sidebar, Settings and its 
   expect((await api(page, "GET", "/api/layout/custom.sales.vendors-list")).body).toBeNull();
 });
 
-test("renaming a tab of their own moves its address, page and who sees it; a taken name is refused (FLOW-672 AC3, AC4)", async ({ page }) => {
+test("renaming a tab of their own moves its address, page and who sees it; a taken name is refused", async ({ page }) => {
   await openNavigation(page);
   await addSalesTab(page, "Vendors list");
   await page.getByRole("button", { name: "Visible to: Sales › Vendors list" }).click();
@@ -361,7 +361,7 @@ test("renaming a tab of their own moves its address, page and who sees it; a tak
   await expect(page.getByRole("heading", { name: "Suppliers" })).toBeVisible();
   expect((await api(page, "GET", "/api/layout/custom.sales.suppliers")).body).not.toBeNull();
   expect((await api(page, "GET", "/api/layout/custom.sales.vendors-list")).body).toBeNull();
-  // The old address no longer finds the page (no forwarding, FLOW-616).
+  // The old address no longer finds the page (no forwarding).
   await page.goto("/#/sales/p/vendors-list");
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
 
@@ -371,7 +371,7 @@ test("renaming a tab of their own moves its address, page and who sees it; a tak
   await close();
 });
 
-test("renaming a built-in tab changes only its label; its address stays (FLOW-672 AC5)", async ({ page }) => {
+test("renaming a built-in tab changes only its label; its address stays", async ({ page }) => {
   await openNavigation(page);
   const name = page.getByRole("textbox", { name: "Name of Sales › Pricing" });
   await expect(name).toHaveAttribute("title", /address stays \/sales\/pricing/);
@@ -383,7 +383,7 @@ test("renaming a built-in tab changes only its label; its address stays (FLOW-67
   await expect(page).toHaveURL(/#\/sales\/pricing$/);
 });
 
-test("Settings › Navigation's rows fit at 1280×800 with the editor open (FLOW-671, FLOW-672)", async ({ page }) => {
+test("Settings › Navigation's rows fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openNavigation(page);
   // The new-tab field with a clash under it, at 1280 wide.

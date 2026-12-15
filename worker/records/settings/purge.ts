@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import type { DbLike } from "../../db/client";
 import { ApiError } from "../../hono";
 
-// Permanent delete (FLOW-475, A1 = B): an archived record's row goes for good,
+// Permanent delete: an archived record's row goes for good,
 // with the rows it owns (an event's proposals, BEO, pull list, payments, …) and
 // every file stored for them. A record another record still points to (a live
 // task, a client's events, a recipe on a menu) is refused with the reason.
@@ -31,7 +31,7 @@ const owns: Record<string, Link[]> = {
     ].map((table) => ({ table, column: "event_id" })),
     { table: "lead_duplicates", column: "lead_id" },
     { table: "communications", column: "lead_id" },
-    // FLOW-784: the event's influencer tags, and their posts with them.
+    // The event's influencer tags, and their posts with them.
     { table: "event_influencers", column: "event_id" },
   ],
   event_influencers: [{ table: "influencer_posts", column: "event_influencer_id" }],
@@ -119,7 +119,7 @@ const references: Record<string, Reference[]> = {
   ],
 };
 
-// Nullable keys that only tag a row with the record (FLOW-781: a Canva design's
+// Nullable keys that only tag a row with the record (a Canva design's
 // event): cleared on purge, live or archived, and never a reason to refuse.
 const tags: Record<string, Link[]> = {
   events: [{ table: "canva_designs", column: "event_id" }, { table: "marketing_orders", column: "event_id" }],

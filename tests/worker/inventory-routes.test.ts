@@ -57,7 +57,7 @@ it("lets every inventory reader list categories but reserves category and type w
   expect((await app.request("/api/inventory/categories", { method: "POST", body }, env)).status).toBe(403);
   expect((await app.request("/api/inventory/types", { method: "POST", body: JSON.stringify({ categoryId: id, name: "Leafy" }) }, env)).status).toBe(403);
   expect((await app.request(`/api/inventory/categories/${id}`, { method: "PATCH", body: JSON.stringify({ name: "Other" }) }, env)).status).toBe(403);
-  // FLOW-747: reordering by drag is Admin's too.
+  // Reordering by drag is Admin's too.
   expect((await app.request("/api/inventory/categories/order", { method: "PUT", body: JSON.stringify({ kind: "rental", ids: [id] }) }, env)).status).toBe(403);
   expect(mock).not.toHaveBeenCalled();
 });
@@ -136,7 +136,7 @@ it("validates items and transfers before touching the database", async () => {
 it("refuses inventory writes to staff and section changes to non-admins", async () => {
   const { mock, withDb } = mockDb();
   // A Master item needs inventory.write; the kitchen's recipes.write is only
-  // for Kitchen Ingredients (FLOW-289).
+  // for Kitchen Ingredients.
   const chair = { kind: "rental", subtype: "furniture", code: "CH-1", name: "Chair" };
   for (const role of ["salesperson", "kitchen_staff", "staff"] as const) {
     const app = createApp({ withDb, resolveActor: async () => actor(role) });
@@ -144,7 +144,7 @@ it("refuses inventory writes to staff and section changes to non-admins", async 
       (await app.request("/api/inventory/items", post(chair), env)).status,
     ).toBe(403);
   }
-  // Part-time Staff (FLOW-249) can't count or move anything.
+  // Part-time Staff can't count or move anything.
   const partTimeStaff = createApp({
     withDb,
     resolveActor: async () => actor("part_time_staff"),
@@ -191,8 +191,8 @@ it("lets managers and the kitchen lead manage inventory, and only Admin sections
   });
 });
 
-it("lets the kitchen count ingredients and FT+ count bar stock and supplies (FLOW-82)", () => {
-  // Role decides, not employment type (FLOW-249): each pair is [full-time, part-time].
+it("lets the kitchen count ingredients and FT+ count bar stock and supplies", () => {
+  // Role decides, not employment type: each pair is [full-time, part-time].
   const who = (item: { kind: string; subtype: string | null }) =>
     Object.fromEntries(
       roleSchema.options.map((role) => [
@@ -288,7 +288,7 @@ it("lets Admin, sales, the kitchen and FT+ update rental stock", () => {
   });
 });
 
-// Inline table edits (FLOW-261/275) need inventory.write, like the item's own
+// Inline table edits need inventory.write, like the item's own
 // save, and only the listed fields can be sent.
 it("checks inline item edits before reaching the database", async () => {
   const { mock, withDb } = mockDb();
@@ -300,7 +300,7 @@ it("checks inline item edits before reaching the database", async () => {
   });
   const path = `/api/inventory/items/${id}/inline`;
   // Roles that can write no list are refused before the item is loaded; the
-  // kitchen's roles are checked against the item's list (FLOW-289).
+  // kitchen's roles are checked against the item's list.
   const readOnly = (["salesperson", "kitchen_staff", "staff", "part_time_staff"] as const)
     .filter((role) => !can(actor(role), "inventory.write") && !can(actor(role), "recipes.write"));
   expect(readOnly.length).toBeGreaterThan(0);

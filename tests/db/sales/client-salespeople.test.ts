@@ -11,7 +11,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { Client } from "../../../shared/core-records";
 
-// FLOW-811: a client has a list of salespeople (client_salespeople); the first
+// A client has a list of salespeople (client_salespeople); the first
 // is the lead salesperson, mirrored by clients.assigned_salesperson_id.
 
 const url = process.env.DATABASE_URL;
@@ -86,7 +86,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("a client's salespeople (FLOW-811 AC1, AC3)", () => {
+describe("a client's salespeople", () => {
   it("saves two salespeople in order, the first mirrored in the old column", async () => {
     const created = await newClient({ salespeopleIds: [people.jamie, people.jenna] });
     expect(ids(created.salespeople)).toEqual([people.jamie, people.jenna]);
@@ -125,7 +125,7 @@ describe("a client's salespeople (FLOW-811 AC1, AC3)", () => {
   });
 });
 
-describe("own-scope salespeople see the clients they are listed on (FLOW-811 AC2)", () => {
+describe("own-scope salespeople see the clients they are listed on", () => {
   it("opens for both listed salespeople and not for a third", async () => {
     const shared = await newClient({ salespeopleIds: [people.jamie, people.jenna] });
     for (const person of [jamie, jenna]) {
@@ -146,7 +146,7 @@ describe("own-scope salespeople see the clients they are listed on (FLOW-811 AC2
   });
 });
 
-describe("the migration and the column trigger (FLOW-811 AC4)", () => {
+describe("the migration and the column trigger", () => {
   it("copies each client's existing salesperson in as the first entry", async () => {
     await db.execute(sql`alter table clients disable trigger clients_sync_salespeople`);
     try {

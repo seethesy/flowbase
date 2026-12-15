@@ -12,7 +12,7 @@ import {
   type PlaceSuggestion,
 } from "../../../shared/places";
 
-// Address autofill (FLOW-696), mounted at /api/places:
+// Address autofill, mounted at /api/places:
 //   GET /api/places/autocomplete?q=<text>&session=<token>  → { suggestions }
 //   GET /api/places/details/:placeId?session=<token>       → { address, location }
 // Proxies Google Places API (New) with the GOOGLE_MAPS_API_KEY Worker secret.

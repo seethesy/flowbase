@@ -14,11 +14,10 @@ import { addPricingTable, fillDocxTemplate, isPricingPlaceholder } from "./propo
 import { draftValuesFor, findProposalTemplate } from "./proposal-drafts";
 import { findVisibleProposal, getProposal, mayUpload, uploadRefusal } from "./proposals";
 
-// FLOW-420: Save on the proposal page's Edit fields. The proposal template is
-// filled with the record's details (FLOW-398's placeholders) and a pricing table
+// Save on the proposal page's Edit fields. The proposal template is
+// filled with the record's details (placeholders) and a pricing table
 // of the priced lines and their totals, and stored as a new version (.docx; the
-// PDF is made in the browser as FLOW-402 does). Earlier versions are kept. Q1 C:
-// a current version that was uploaded or written in the document editor is
+// PDF is made in the browser). Earlier versions are kept. A current version that was uploaded or written in the document editor is
 // replaced only once the person confirmed the warning.
 
 export const TEMPLATE_REQUIRED = "Upload a proposal template in Documents › Templates first.";
@@ -82,7 +81,7 @@ export async function generateProposalVersion(
       docx,
       completedAt: new Date(),
       // A generated version: a later change to the record's details redrafts it
-      // with the same lines (FLOW-376 Q2 A).
+      // with the same lines.
       draft: { values, unfilled },
       pricing,
       createdBy: actor.userId,
@@ -91,7 +90,7 @@ export async function generateProposalVersion(
     await tx.update(proposals)
       .set({ currentVersionId: versionId, sentAt: null, sentMethod: null, updatedBy: actor.userId })
       .where(eq(proposals.id, id));
-    // The event's files list it, as an uploaded version (FLOW-123).
+    // The event's files list it, as an uploaded version.
     const [lastDocument] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
       .where(eq(attachments.documentId, id)).orderBy(desc(attachments.versionNumber)).limit(1);
     await tx.insert(attachments).values({

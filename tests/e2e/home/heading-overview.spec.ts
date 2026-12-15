@@ -5,7 +5,7 @@ import { choose } from "../dropdown";
 import { startEditing, saveAndExit, addCard, setCardHeading, cancelEditing } from "../live-edit";
 import { crowdingIn, expectNoCrowding } from "../no-crowding";
 
-// FLOW-295 on the real Worker and database: Sales, Marketing, Documents and
+// On the real Worker and database: Sales, Marketing, Documents and
 // These headings open on an Overview tab that starts empty, an Admin adds a card there
 // in live edit that everyone then sees, and the other tabs keep their URLs.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
@@ -13,14 +13,14 @@ const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const tabs = (page: Page, heading: string) =>
   page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
 
-test("each heading opens on its Overview, and the old tabs keep their URLs (AC1, AC3)", async ({ page, isMobile }) => {
+test("each heading opens on its Overview, and the old tabs keep their URLs", async ({ page, isMobile }) => {
   for (const [heading, url, rest] of [
-    // FLOW-328/329: Leads and Proposals moved to the Leads heading; Pricing is new.
-    // FLOW-340: Past Events, Network and Analytics; FLOW-341: Marketing's areas.
+    // Leads and Proposals moved to the Leads heading; Pricing is new.
+    // Past Events, Network and Analytics; Marketing's areas.
     ["Sales", "/sales/overview", ["Pipeline", "Past Events", "Invoices", "Network", "Analytics", "Pricing", "Time Tracking"]],
-    // FLOW-779: Influencers, Content (was Photos), Partners, Events and Orders.
+    // Influencers, Content (was Photos), Partners, Events and Orders.
     ["Marketing", "/marketing/overview", ["Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]],
-    // FLOW-356: Notes last on Marketing and Documents.
+    // Notes last on Marketing and Documents.
     ["Documents", "/documents/overview", ["Documents", "Templates", "Notes", "BEOs"]],
   ] as const) {
     await page.goto("/");
@@ -29,15 +29,15 @@ test("each heading opens on its Overview, and the old tabs keep their URLs (AC1,
     await expect(page).toHaveURL(new RegExp(`#${url}$`));
     await expect(tabs(page, heading)).toHaveText(["Overview", ...rest]);
     await expect(tabs(page, heading).filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");
-    // Sales › Overview shows its tiles (FLOW-708; the late-stage leads table is
-    // Sales › Pipeline), Marketing's has the shared Notes card (FLOW-341 A2);
-    // Documents starts with the pinned Notes card (FLOW-355), empty until a doc
+    // Sales › Overview shows its tiles (the late-stage leads table is
+    // Sales › Pipeline), Marketing's has the shared Notes card;
+    // Documents starts with the pinned Notes card, empty until a doc
     // is pinned.
     if (heading === "Sales") await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
     else if (heading === "Marketing") await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
     else await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   }
-  // FLOW-340: the Sales tracker is under Analytics now.
+  // The Sales tracker is under Analytics now.
   await page.goto("/#/sales/analytics");
   await expect(tabs(page, "Sales").filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
   await page.goto("/#/documents");
@@ -48,13 +48,13 @@ test("each heading opens on its Overview, and the old tabs keep their URLs (AC1,
   await expect(tabs(page, "Marketing").filter({ hasText: "Content" })).toHaveAttribute("aria-current", "page");
 });
 
-test("an Admin adds a card to the Sales overview that everyone sees (AC2)", async ({ page, browser }) => {
+test("an Admin adds a card to the Sales overview that everyone sees", async ({ page, browser }) => {
   await page.goto("/#/sales/overview");
-  // The tiles are there from the start (FLOW-708); the card goes around them.
+  // The tiles are there from the start; the card goes around them.
   await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
   await startEditing(page);
   // The tiles and Needs action fill the grid, so Add card puts the card in a
-  // new row, selected with its Content tab open (FLOW-459).
+  // new row, selected with its Content tab open.
   const builder = await addCard(page);
   await setCardHeading(builder, "Pipeline at a glance");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
@@ -72,10 +72,10 @@ test("an Admin adds a card to the Sales overview that everyone sees (AC2)", asyn
   await context.close();
 });
 
-// FLOW-341 AC2: each Marketing area is its own page; a card added on one shows
+// Each Marketing area is its own page; a card added on one shows
 // there for everyone with marketing.read, and on no other tab. Every tab but
-// Notes starts with the shared Notes card (A2, FLOW-779 AC3).
-test("an Admin adds a card to Marketing › Socials only (FLOW-341)", async ({ page, browser }) => {
+// Notes starts with the shared Notes card.
+test("an Admin adds a card to Marketing › Socials only", async ({ page, browser }) => {
   for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website", "analytics"]) {
     await page.goto(`/#/marketing/${area}`);
     await expect(page.getByRole("textbox", { name: "Notes" })).toBeVisible();
@@ -102,9 +102,9 @@ test("an Admin adds a card to Marketing › Socials only (FLOW-341)", async ({ p
   await context.close();
 });
 
-// FLOW-341 A2: anyone who sees Marketing types in a tab's Notes, and everyone
+// Anyone who sees Marketing types in a tab's Notes, and everyone
 // sees the saved text with who saved it.
-test("a salesperson types Marketing › SEO notes that an Admin then sees (FLOW-341 A2)", async ({ page, browser }) => {
+test("a salesperson types Marketing › SEO notes that an Admin then sees", async ({ page, browser }) => {
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
@@ -122,8 +122,8 @@ test("a salesperson types Marketing › SEO notes that an Admin then sees (FLOW-
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveValue("");
 });
 
-// FLOW-340 A1 / FLOW-341 A1: Marketing analytics is one page in two places.
-test("Marketing › Analytics and Sales › Analytics › Marketing analytics share a page (FLOW-340/341)", async ({ page }) => {
+// Marketing analytics is one page in two places.
+test("Marketing › Analytics and Sales › Analytics › Marketing analytics share a page", async ({ page }) => {
   await page.goto("/#/sales/analytics");
   await page.getByRole("tab", { name: "Marketing analytics" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics\?view=marketing$/);
@@ -133,15 +133,15 @@ test("Marketing › Analytics and Sales › Analytics › Marketing analytics sh
   await expect(tabs(page, "Marketing").filter({ hasText: "Analytics" })).toHaveAttribute("aria-current", "page");
 });
 
-// FLOW-779 AC2/AC3: the old Movies and Other Events addresses open Events, whose
+// The old Movies and Other Events addresses open Events, whose
 // note is its own and stays after a reload; the new tabs say what will be there.
-test("Movies and Other Events open Marketing › Events, which keeps its own note (FLOW-779)", async ({ page }) => {
+test("Movies and Other Events open Marketing › Events, which keeps its own note", async ({ page }) => {
   for (const old of ["movies", "other-events"]) {
     await page.goto(`/#/marketing/${old}`);
     await expect(page).toHaveURL(/#\/marketing\/events$/);
     await expect(tabs(page, "Marketing").filter({ hasText: "Events" })).toHaveAttribute("aria-current", "page");
   }
-  // FLOW-790: the tab now holds the events table; empty until an event is flagged.
+  // The tab now holds the events table; empty until an event is flagged.
   await expect(page.getByText("No marketing events yet")).toBeVisible();
   await page.getByRole("textbox", { name: "Notes" }).fill("Friday movie night: popcorn bar.");
   await page.getByRole("button", { name: "Save notes" }).click();
@@ -154,10 +154,10 @@ test("Movies and Other Events open Marketing › Events, which keeps its own not
   }
 });
 
-// FLOW-779: Marketing Overview with the editor open at 1280×800: the eleven
+// Marketing Overview with the editor open at 1280×800: the eleven
 // tabs (the row scrolls sideways, so none may overlap or touch) and the Notes
 // card stay clear of each other.
-test("Marketing › Overview at 1280×800 with the editor open (FLOW-779)", async ({ page }) => {
+test("Marketing › Overview at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/overview");
   await expect(tabs(page, "Marketing")).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);

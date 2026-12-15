@@ -11,10 +11,10 @@ import { PDF_TYPE } from "../../../shared/proposals";
 import { syntheticPdf, syntheticScanPdf } from "../../fixtures/documents/synthetic-documents";
 import { syntheticBulletedProposal } from "../../fixtures/documents/synthetic-proposals";
 
-// FLOW-511: past proposals imported as PDF only (AC1), each file's read status
-// (AC2), an unmatched file creating its lead with fields read from the file
-// (AC3), the full proposal review from the row (AC4) and the summary with
-// "Created lead", downloadable as CSV (AC6). Synthetic files only (ADR-27).
+// Past proposals imported as PDF only, each file's read status,
+// an unmatched file creating its lead with fields read from the file,
+// the full proposal review from the row and the summary with
+// "Created lead", downloadable as CSV. Synthetic files only (ADR-27).
 // E2E has no file storage: completing an upload makes the version row the
 // worker would, so the reviewed mapping saves on it.
 
@@ -45,7 +45,7 @@ async function mockProposalStorage(page: Page) {
   });
 }
 
-test("PDF-only past proposals: read status, a new lead from the file, its review, and the summary (AC1–AC4, AC6)", async ({ page }) => {
+test("PDF-only past proposals: read status, a new lead from the file, its review, and the summary", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await mockProposalStorage(page);
   await page.goto("/#/settings/imports/files/proposals");
@@ -57,11 +57,11 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   const holiday = review.getByRole("row", { name: "Holiday Party.pdf", exact: true });
   const scan = review.getByRole("row", { name: "Old scan.pdf", exact: true });
 
-  // AC1, AC2: PDF-only files are accepted and each says what was read.
+  // PDF-only files are accepted and each says what was read.
   await expect(holiday).toContainText(/Read \(\d+ of \d+ fields found\)/);
   await expect(scan).toContainText("Couldn't read (no text layer)");
 
-  // AC3: no event matches, so the file creates its lead, prefilled from the PDF.
+  // No event matches, so the file creates its lead, prefilled from the PDF.
   await expect(holiday.getByRole("combobox", { name: "Event for Holiday Party.pdf" })).toContainText("Create new lead");
   await expect(holiday.getByRole("combobox", { name: "Stage for Holiday Party.pdf" })).toContainText("P Creation");
   const lead = review.getByRole("group", { name: "New lead for Holiday Party.pdf" });
@@ -80,7 +80,7 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await expect(page.getByText("Give every new lead a title and a date before importing.")).toBeVisible();
   await choose(scan.getByRole("combobox", { name: "Event for Old scan.pdf" }), "skip");
 
-  // AC4: the row opens the full proposal review.
+  // The row opens the full proposal review.
   await holiday.getByRole("button", { name: "Review Holiday Party.pdf" }).click();
   const drawer = page.getByRole("dialog", { name: "Review Holiday Party.pdf" });
   // Its text shows what the drawer holds when the review isn't there.
@@ -91,7 +91,7 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await drawer.getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("button", { name: "Import proposals" }).click();
-  // AC6: the summary counts and lists the created lead, and downloads as CSV.
+  // The summary counts and lists the created lead, and downloads as CSV.
   await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("1 leads created, 0 created, 0 versions added, 0 replaced, 1 skipped, 0 failed.");
   const summary = page.getByRole("table", { name: "Import summary" });
   await expect(summary.getByRole("row", { name: /Holiday Party\.pdf/ })).toContainText("Created lead");

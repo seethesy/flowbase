@@ -1,4 +1,4 @@
-/* Marketing › Content, the content library (FLOW-789). */
+/* Marketing › Content, the content library. */
 .content-status-filters { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .content-filter { cursor: pointer; --pill-bg: var(--surface); border-color: var(--border); font-size: 13px; padding: 4px 12px; min-height: 30px; }
 .content-filter.is-on { --pill-bg: var(--content-filter-on-bg); --pill-fg: var(--primary); border-color: var(--primary); }

@@ -7,8 +7,8 @@ import { navigationGroups, setNavLayout, useNavigationVersion } from "../../src/
 import { seenByRoles } from "../../src/app/navigation-settings";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// FLOW-671: Settings › Navigation shows what live edit set, refreshes when it
-// changes, and catches a tab name that is taken before Save. FLOW-672: deleting
+// Settings › Navigation shows what live edit set, refreshes when it
+// changes, and catches a tab name that is taken before Save. deleting
 // and renaming the Admin's own tabs.
 
 const known = new Set(manifest.nav);
@@ -29,7 +29,7 @@ afterEach(() => {
   setNavHidden(emptyNavHidden());
 });
 
-describe("a tab name that is taken (FLOW-671 AC4, AC5)", () => {
+describe("a tab name that is taken", () => {
   const groups = mergeNav(navigationGroups, doc);
 
   it("finds a built-in moved under another heading by its own key", () => {
@@ -59,7 +59,7 @@ describe("a tab name that is taken (FLOW-671 AC4, AC5)", () => {
   });
 });
 
-describe("who sees a tab (FLOW-671 AC1, AC2)", () => {
+describe("who sees a tab", () => {
   it("lists the roles that see it, and none when every role is off", () => {
     const all = seenByRoles(sales, pricing, emptyNavHidden());
     expect(all.some).toBe(false);
@@ -87,7 +87,7 @@ describe("who sees a tab (FLOW-671 AC1, AC2)", () => {
   });
 });
 
-describe("deleting and renaming the Admin's own tabs (FLOW-672)", () => {
+describe("deleting and renaming the Admin's own tabs", () => {
   it("deletes a tab of the Admin's own and renames one, with its address", () => {
     const deleted = withNavTabChanges(doc, { deletes: [{ group: "sales", tab: "vendors-list" }], renames: [] }, known);
     expect(typeof deleted).toBe("object");

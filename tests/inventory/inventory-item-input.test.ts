@@ -7,7 +7,7 @@ import {
   type ItemFormState,
 } from "../../src/features/inventory/inventory-item-input";
 
-// FLOW-317 AC2: the item form's API input for each item kind.
+// The item form's API input for each item kind.
 const vendorId = "00000000-0000-4000-8000-0000000000a1";
 const componentId = "00000000-0000-4000-8000-0000000000b1";
 const sectionId = "00000000-0000-4000-8000-0000000000c1";

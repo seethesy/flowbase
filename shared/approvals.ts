@@ -2,7 +2,7 @@ import { z } from "zod";
 import { roleKeySchema } from "./access";
 import { id, text, timestamp } from "./schema-primitives";
 
-// Approval workflow engine (FLOW-44): one approval mechanism (design principle 4)
+// Approval workflow engine: one approval mechanism (design principle 4)
 // for rental Master changes, finalized proposals, order lists and BEO approval.
 // Each of those modules registers its subject type with the engine
 // (worker/records/inventory/approvals.ts) and creates requests through it; there are no
@@ -25,7 +25,7 @@ export const approvalStatusLabels: Record<ApprovalStatus, string> = {
 
 // A proposed change to a record, field by field: the value the requester saw and
 // the value approval writes. Approving applies exactly these fields, and only
-// while every field still holds its `from` value (AC1). Field names and values are
+// while every field still holds its `from` value. Field names and values are
 // the subject module's own.
 export const changeValueSchema = z.object({
   from: z.unknown(),
@@ -37,12 +37,12 @@ export type ProposedChange = z.infer<typeof proposedChangeSchema>;
 // POST /api/approvals/<id>/approve. The comment is optional.
 export const approveInputSchema = z.object({
   comment: text(2000).default(""),
-  // FLOW-513: "Edit, then approve": the approver's own value for some of the
+  // "Edit, then approve": the approver's own value for some of the
   // requested fields, applied in place of the request's `to`. Only fields the
   // request changes; the subject still checks each value.
   edits: z.record(z.string().min(1).max(100), z.unknown()).optional(),
 });
-// POST /api/approvals/<id>/reject. Rejecting needs a comment saying why (AC2).
+// POST /api/approvals/<id>/reject. Rejecting needs a comment saying why.
 export const rejectInputSchema = z.object({
   // A missing comment reads as empty, so it gets the same message.
   comment: text(2000)

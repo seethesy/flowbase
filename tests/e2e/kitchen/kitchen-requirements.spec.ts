@@ -5,7 +5,7 @@ import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// The Menu and pull list cards start folded (FLOW-601).
+// The Menu and pull list cards start folded.
 async function unfold(block: Locator) {
   await expect(block.locator("h2").first()).toBeVisible();
   const button = block.getByRole("button", { name: /^Unfold/ });
@@ -23,7 +23,7 @@ test("editing a planned dish quantity changes ingredient requirements", async ({
     await db.insert(s.kitchenMenuLines).values({ menuId: menu.id, recipeId: recipe.id, course: "Mains", plannedQuantity: 120 });
   });
   await page.goto(`/#/events/${fallGala().id}`);
-  // FLOW-601: the kitchen menu is the Event page's Menu card.
+  // The kitchen menu is the Event page's Menu card.
   await page.locator('[data-block-id="kitchen-menu"]').scrollIntoViewIfNeeded();
   await unfold(page.locator('[data-block-id="kitchen-menu"]'));
   const quantity = page.getByLabel("Servings of Tuscan Chicken");

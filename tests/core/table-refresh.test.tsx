@@ -7,7 +7,7 @@ import { useResource } from "../../src/app/useResource";
 import { DataTable, LOADING_DELAY_MS } from "../../src/components/shared";
 import type { Page } from "../../src/services/core";
 
-// FLOW-636: a table loading again (another sort, filter or search) keeps its
+// A table loading again (another sort, filter or search) keeps its
 // rows on screen, dimmed under a thin bar; only the first load is `loading`,
 // which screens show as the spinner.
 type Row = { id: string; name: string };
@@ -47,7 +47,7 @@ it("usePagedList: loading on the first load only, refreshing with the previous r
   await api.answer({ rows: rows("Bo"), next: null });
   await waitFor(() => expect(result.current.data).toEqual(rows("Amy", "Bo")));
 
-  // AC5: a filter with no results is empty only once its answer arrives.
+  // A filter with no results is empty only once its answer arrives.
   rerender({ filter: "none" });
   await waitFor(() => expect(result.current.refreshing).toBe(true));
   expect(result.current.data).toEqual(rows("Amy", "Bo"));

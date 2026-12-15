@@ -22,7 +22,7 @@ import {
   withdrawApproval,
 } from "../../records/inventory/approvals";
 
-// Approval requests (FLOW-44), mounted at /api/approvals. Modules create requests
+// Approval requests, mounted at /api/approvals. Modules create requests
 // through the engine (worker/records/inventory/approvals.ts); these routes list them and
 // decide or withdraw them. Every write answers with the whole request; requests
 // the user can't see answer 404.

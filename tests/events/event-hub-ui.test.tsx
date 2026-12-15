@@ -12,7 +12,7 @@ import type { Client, FlowEvent } from "../../shared/core-records";
 import type { EventHub } from "../../shared/event-hub";
 import type { HistoryEntry } from "../../shared/audit";
 
-// The event hub screen (FLOW-57): it shows only the sections the API lists.
+// The event hub screen: it shows only the sections the API lists.
 const now = "2026-10-22T09:00:00.000Z";
 const eventId = "e0000000-0000-4000-8000-000000000001";
 const clientId = "c0000000-0000-4000-8000-000000000001";
@@ -70,7 +70,7 @@ const client = (email: string | null): Client => ({
   updatedAt: now,
 });
 
-// The event's history (FLOW-166), as the API returns it.
+// The event's history, as the API returns it.
 const history: HistoryEntry[] = [
   {
     id: "f0000000-0000-4000-8000-000000000002",
@@ -167,9 +167,9 @@ it("shows contact details as hidden when the API leaves them out", async () => {
   expect(screen.getByText(/Primary POC · Hidden · Hidden/)).toBeInTheDocument();
 });
 
-// FLOW-350: the status changes in the dropdown under the title, for whoever
+// The status changes in the dropdown under the title, for whoever
 // may change it; the Status card is gone.
-it("changes the status from the dropdown under the title (FLOW-350 AC2)", async () => {
+it("changes the status from the dropdown under the title", async () => {
   const user = userEvent.setup();
   mountHub({
     event,
@@ -194,7 +194,7 @@ it("changes the status from the dropdown under the title (FLOW-350 AC2)", async 
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "finished", reason: "" });
 });
 
-it("shows a plain status pill to everyone else (FLOW-350 AC2)", async () => {
+it("shows a plain status pill to everyone else", async () => {
   mountHub({
     event,
     client: null,
@@ -208,7 +208,7 @@ it("shows a plain status pill to everyone else (FLOW-350 AC2)", async () => {
   expect(within(heading as HTMLElement).getByText("Closed")).toBeInTheDocument();
 });
 
-it("links the client's name to the client's page outside Edit mode (FLOW-350 AC1)", async () => {
+it("links the client's name to the client's page outside Edit mode", async () => {
   mountHub({
     event,
     client: client("olivia@juniper.example"),
@@ -223,7 +223,7 @@ it("links the client's name to the client's page outside Edit mode (FLOW-350 AC1
   }
 });
 
-it("opens Event details, Notes and Client and folds the other cards (FLOW-350 AC3)", async () => {
+it("opens Event details, Notes and Client and folds the other cards", async () => {
   const user = userEvent.setup();
   window.localStorage.clear();
   mountHub({
@@ -233,7 +233,7 @@ it("opens Event details, Notes and Client and folds the other cards (FLOW-350 AC
     canEdit: true,
     canChangeStatus: false,
   });
-  // FLOW-694: Notes starts open too, so its empty box says what to do.
+  // Notes starts open too, so its empty box says what to do.
   for (const title of ["Event details", "Notes", "Client"])
     expect(await screen.findByRole("button", { name: `Fold ${title}` })).toHaveAttribute("aria-expanded", "true");
   expect(await screen.findByRole("button", { name: "Unfold Venue" })).toHaveAttribute("aria-expanded", "false");
@@ -241,7 +241,7 @@ it("opens Event details, Notes and Client and folds the other cards (FLOW-350 AC
   expect(screen.getByRole("button", { name: "Fold Venue" })).toHaveAttribute("aria-expanded", "true");
 });
 
-it("loads the history section from the API (FLOW-166)", async () => {
+it("loads the history section from the API", async () => {
   window.localStorage.clear();
   mountHub({
     event,
@@ -250,7 +250,7 @@ it("loads the history section from the API (FLOW-166)", async () => {
     canEdit: false,
     canChangeStatus: false,
   }, true);
-  // The History card starts folded (FLOW-350).
+  // The History card starts folded.
   await userEvent.setup().click(await screen.findByRole("button", { name: "Unfold History" }));
   const changes = await screen.findByRole("list", { name: "Event history" });
   expect(changes).toHaveTextContent("Changed");
@@ -278,7 +278,7 @@ it("leaves out the history section when the API doesn't list it", async () => {
   expect(screen.queryByRole("heading", { name: "History" })).not.toBeInTheDocument();
 });
 
-// FLOW-335: Edit turns the event's own fields into inputs in place, in their
+// Edit turns the event's own fields into inputs in place, in their
 // cards, with one Save / Cancel; Status and calculated values stay text.
 // A data router: the page guards leaving with unsaved edits (useBlocker).
 function mountHubForEdit(hub: EventHub, saved: unknown[] = []) {
@@ -303,9 +303,9 @@ function mountHubForEdit(hub: EventHub, saved: unknown[] = []) {
   render(<QueryClientProvider client={queryClient}><TestAuth><RouterProvider router={router} /></TestAuth></QueryClientProvider>);
 }
 
-// FLOW-694: one Edit for the page, left of Documents: it turns the name, the
+// One Edit for the page, left of Documents: it turns the name, the
 // line under it, Event details and Notes into one form; no card has its own.
-it("edits the name, the header line, Event details and Notes from the page's one Edit (FLOW-694 AC1, AC5)", async () => {
+it("edits the name, the header line, Event details and Notes from the page's one Edit", async () => {
   const user = userEvent.setup();
   const saved: unknown[] = [];
   mountHubForEdit({
@@ -316,7 +316,7 @@ it("edits the name, the header line, Event details and Notes from the page's one
     canChangeStatus: false,
   }, saved);
   await screen.findByRole("heading", { name: "Fall gala", level: 1 });
-  // AC1: one Edit, in the header, before Documents; no card has its own.
+  // One Edit, in the header, before Documents; no card has its own.
   const edit = screen.getByRole("button", { name: "Edit" });
   expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
   expect(edit.closest("[data-page-header]")).not.toBeNull();
@@ -324,7 +324,7 @@ it("edits the name, the header line, Event details and Notes from the page's one
   expect(actions.indexOf("events.detail.edit")).toBeLessThan(actions.indexOf("events.docs.menu"));
   for (const title of ["Event details", "Notes", "Client"])
     expect(within(screen.getByRole("heading", { name: title }).closest("section")!).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
-  // The line under the name, and "Not set" for an empty field (AC4).
+  // The line under the name, and "Not set" for an empty field.
   const basics = screen.getByRole("list", { name: "Event basics" });
   expect(basics).toHaveTextContent("6:00 PM");
   expect(basics).toHaveTextContent("100 Garden Way");
@@ -338,7 +338,7 @@ it("edits the name, the header line, Event details and Notes from the page's one
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Fall gala");
   expect(screen.getByLabelText("Date")).toHaveValue("2026-11-14");
-  // FLOW-691: hour and minute boxes with AM/PM.
+  // Hour and minute boxes with AM/PM.
   const start = screen.getByRole("group", { name: "Start time" });
   expect(within(start).getByRole("combobox", { name: "Start time hour" })).toHaveValue("6");
   expect(within(start).getByRole("combobox", { name: "Start time minute" })).toHaveValue("00");
@@ -349,20 +349,20 @@ it("edits the name, the header line, Event details and Notes from the page's one
   expect(within(details).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
   expect(within(details).getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
   expect(within(details).getByRole("combobox", { name: "Dress code" })).toBeInTheDocument();
-  // Notes edits with the page too (FLOW-678's rich text).
+  // Notes edits with the page too (rich text).
   expect(screen.getByRole("textbox", { name: "Event notes" })).toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
   expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Closed");
   expect(screen.queryByText("Planning outputs")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
 
-  // AC5: Cancel puts the page back as it was, without saving.
+  // Cancel puts the page back as it was, without saving.
   await user.clear(screen.getByRole("textbox", { name: "Event name" }));
   await user.type(screen.getByRole("textbox", { name: "Event name" }), "Winter gala");
   await user.clear(screen.getByRole("combobox", { name: "Address" }));
   await user.type(screen.getByRole("combobox", { name: "Address" }), "1 Elm St");
   await user.click(screen.getByRole("button", { name: "Cancel" }));
-  // FLOW-537: asked in the app's dialog.
+  // Asked in the app's dialog.
   await user.click(within(await screen.findByRole("alertdialog", { name: "Discard your unsaved changes?" })).getByRole("button", { name: "Discard" }));
   await waitFor(() => expect(screen.queryByRole("combobox", { name: "Address" })).not.toBeInTheDocument());
   expect(screen.getByRole("heading", { name: "Fall gala", level: 1 })).toBeInTheDocument();
@@ -381,7 +381,7 @@ it("edits the name, the header line, Event details and Notes from the page's one
   expect(saved[0]).not.toHaveProperty("areas");
 });
 
-it("offers no Edit to a user the API says can't edit (FLOW-335 AC4)", async () => {
+it("offers no Edit to a user the API says can't edit", async () => {
   mountHubForEdit({ event, client: client("olivia@juniper.example"), sections: ["details"], canEdit: false, canChangeStatus: false });
   expect(await screen.findByRole("heading", { name: "Fall gala", level: 1 })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();

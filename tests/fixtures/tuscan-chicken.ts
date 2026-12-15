@@ -4,8 +4,8 @@ import {
 } from "../../shared/inventory";
 import type { RecipeIngredient, RecipeInput } from "../../shared/recipes";
 
-// Tuscan Chicken from the Master Recipe Book, as the recipe tickets describe it
-// (FLOW-93/94/95/98/99): based off 100 servings, six ingredient lines, two of them
+// Tuscan Chicken from the Master Recipe Book, as the recipe tickets describe it:
+// based off 100 servings, six ingredient lines, two of them
 // with no quantity and no cost, and line costs of $50.00 + $1.80 + $1.10 + $1.25 =
 // $54.15. The source CSV isn't in the repo, so the sixth ingredient's name and the
 // method are stand-ins.

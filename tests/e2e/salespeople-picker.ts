@@ -1,6 +1,6 @@
 import { expect, type Locator } from "@playwright/test";
 
-// FLOW-794: the Salespeople picker (event page Edit, New event, New lead, the
+// The Salespeople picker (event page Edit, New event, New lead, the
 // Operations lead section, the lead tables' Assign). `within` is any box that
 // holds one picker. openSalespeople focuses its search and returns the open
 // list; pickSalespeople types each name and presses Enter on the first match,

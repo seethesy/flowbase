@@ -5,7 +5,7 @@ import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import "./inventory-screen.css";
 
-// The Inventory screen's heading (FLOW-266, tabs from FLOW-291), the same on its
+// The Inventory screen's heading , the same on its
 // tabs (Inventory, Bar Inventory, Order, Vendors), each with its own line under
 // it and actions.
 const subtitles = {
@@ -15,7 +15,7 @@ const subtitles = {
   vendors: <T id="inventory-screen.vendors.distributors-rental-vendors-and">Distributors, rental vendors and event partners, and how to order from each.</T>,
 };
 
-// Each tab's page layout, so its heading lines can be edited there (FLOW-282).
+// Each tab's page layout, so its heading lines can be edited there.
 const pageKeys: Record<keyof typeof subtitles, string> = {
   inventory: "inventory.list",
   bar: "inventory.bar",
@@ -36,7 +36,7 @@ export function InventoryHeading({ tab, children }: { tab: keyof typeof subtitle
   );
 }
 
-// Inventory › Order's own tabs (FLOW-724): Order lists and, for people who may
+// Inventory › Order's own tabs: Order lists and, for people who may
 // see approvals, Approvals at /inventory/order/approvals. Both pages sit under
 // the Order tab, so the Inventory tabs and the sidebar stay on Order.
 export function OrderTabs({ current }: { current: "lists" | "approvals" }) {
@@ -53,7 +53,7 @@ export function OrderTabs({ current }: { current: "lists" | "approvals" }) {
   );
 }
 
-// Stock state for the Stock column (FLOW-266): services aren't stocked; an item
+// Stock state for the Stock column: services aren't stocked; an item
 // with nothing on hand is out; one under its par level is low.
 export type StockState = "service" | "out" | "low" | "in_stock";
 export function stockState(item: { kind: string; totalQuantity: number; belowPar: boolean | null }): StockState {

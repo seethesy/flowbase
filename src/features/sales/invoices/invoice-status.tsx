@@ -8,7 +8,7 @@ import { invoicesApi } from "../../../services/invoices";
 import "./invoices.css";
 
 export function InvoiceStatus({ status }: { status: Invoice["status"] }) {
-  // FLOW-597: the shared status bubble; each invoice status keeps one color.
+  // The shared status bubble; each invoice status keeps one color.
   const tone = status === "paid" ? "success" : status === "sent" ? "info" : "neutral";
   return <span className={`status-pill status-pill--${tone} invoice-status invoice-status-${status}`}>
     {status === "paid" ? <T id="invoices.status.paid">Paid</T> : status === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.pending">Pending</T>}

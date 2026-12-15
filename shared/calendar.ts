@@ -5,7 +5,7 @@ import { shiftKindSchema } from "./event-staff";
 import { id, localDate } from "./schema-primitives";
 import { taskPrioritySchema, taskStatusSchema } from "./tasks";
 
-// Basic calendar (FLOW-63, ADR-19): events and task due dates in a date range,
+// Basic calendar (ADR-19): events and task due dates in a date range,
 // limited to what the viewer may see. Every time is a New York wall-clock time
 // ("YYYY-MM-DDTHH:mm"); the page shows it as is, whatever the browser's zone.
 
@@ -30,16 +30,16 @@ export type CalendarRange = z.infer<typeof calendarRangeSchema>;
 
 const wallClock = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
-// FLOW-265 AC1: the calendar shows events at Negotiation or later. Lost events
+// The calendar shows events at Negotiation or later. Lost events
 // and earlier pipeline stages stay on the Sales screens.
 export const calendarEventStatuses = ["negotiation", "closing", "closed", "finished"] as const satisfies readonly EventStatus[];
 export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
 
-// FLOW-354: the calendar groups those statuses into four plain ones, in this
+// The calendar groups those statuses into four plain ones, in this
 // order. The events keep their real status; only the calendar's legend, chips
 // and status filter use these. The events table keeps the pipeline status.
-// FLOW-373: Pending, Confirmed, Done and Lost (FLOW-692: Prep went with the
-// Preparation status; a filter saved with it reads as Closed, FLOW-737). FLOW-380: Pending is
+// Pending, Confirmed, Done and Lost (Prep went with the
+// Preparation status; a filter saved with it reads as Closed). Pending is
 // Negotiation and Closing only; Inquiry to Proposal Sent never show anywhere in
 // the Events tab (they stay on Leads, Sales and Event Details). The upcoming-
 // events table also lists Lost events (calendarListStatuses); the calendar grid
@@ -48,7 +48,7 @@ export const calendarStatusGroups = ["pending", "confirmed", "done", "lost"] as 
 export type CalendarStatusGroup = (typeof calendarStatusGroups)[number];
 export const calendarStatusGroupLabels: Record<CalendarStatusGroup, string> = {
   pending: "Pending",
-  // FLOW-737: booked events use the pipeline's word, as Leads, Sales and the
+  // Booked events use the pipeline's word, as Leads, Sales and the
   // event page do. The key stays `confirmed` so saved filters keep working.
   confirmed: "Closed",
   done: "Done",
@@ -70,30 +70,30 @@ export const calendarEventSchema = z.object({
   id,
   title: z.string(),
   status: eventStatusSchema,
-  // FLOW-776: an internal event shows an Internal tag.
+  // An internal event shows an Internal tag.
   internal: z.boolean().optional(),
   start: wallClock,
   // Null when the event has no end time.
   end: wallClock.nullable(),
   clientName: z.string(),
   venueName: z.string().nullable(),
-  // Overview mode (FLOW-64). None of these is in a restricted field group
+  // Overview mode. None of these is in a restricted field group
   // (shared/visibility.ts), so everyone who may open the event sees them.
   guestCount: z.number().int().nullable(),
   // Null when the event has no salesperson.
   salespersonName: z.string().nullable(),
-  // FLOW-793: every salesperson, in order (the first is salespersonId).
+  // Every salesperson, in order (the first is salespersonId).
   salespeople: z.array(z.object({ id, name: z.string() })).optional(),
   // People assigned to the event's staffing slots, each counted once.
   staffCount: z.number().int(),
-  // The side panel (FLOW-265): the owner for the Owner filter, the lead and the
+  // The side panel: the owner for the Owner filter, the lead and the
   // newest proposal it opens, and the BEO "Open BEO" opens (null before one is
   // generated).
   salespersonId: id.nullable(),
   leadId: id.nullable(),
   proposal: z.object({ id, title: z.string() }).nullable(),
   beoId: id.nullable(),
-  // The filters (FLOW-66): the event type, the venue and the people working it.
+  // The filters: the event type, the venue and the people working it.
   eventType: z.string(),
   venueId: id.nullable(),
   staffIds: z.array(id),
@@ -110,9 +110,9 @@ export const calendarTaskSchema = z.object({
 });
 export type CalendarTask = z.infer<typeof calendarTaskSchema>;
 
-// Calendar layers (FLOW-67, FLOW-408): event-related schedules the page can
+// Calendar layers: event-related schedules the page can
 // show or hide. The API always sends every layer the viewer may see, so toggling
-// one needs no new request. Tentative holds left the calendar (FLOW-408); they
+// one needs no new request. Tentative holds left the calendar; they
 // stay in inventory availability.
 export const calendarLayers = ["production", "shifts", "kitchen", "tasks"] as const;
 export const calendarLayerSchema = z.enum(calendarLayers);
@@ -124,7 +124,7 @@ export const calendarLayerLabels: Record<CalendarLayer, string> = {
   tasks: "Tasks",
 };
 
-// An event's kitchen menu (FLOW-408) at the time food leaves the kitchen (the
+// An event's kitchen menu at the time food leaves the kitchen (the
 // event's start when that isn't set yet).
 export const calendarKitchenMenuSchema = z.object({
   id,
@@ -136,7 +136,7 @@ export const calendarKitchenMenuSchema = z.object({
 });
 export type CalendarKitchenMenu = z.infer<typeof calendarKitchenMenuSchema>;
 
-// A shift on an event's roster (FLOW-140), including setup days before it.
+// A shift on an event's roster, including setup days before it.
 export const calendarShiftSchema = z.object({
   id,
   eventId: id,
@@ -152,7 +152,7 @@ export type CalendarShift = z.infer<typeof calendarShiftSchema>;
 
 export const calendarSchema = z.object({
   events: z.array(calendarEventSchema),
-  // The people working the events above, for the Staff filter (FLOW-66).
+  // The people working the events above, for the Staff filter.
   staff: z.array(z.object({ id, name: z.string() })),
   layers: z.object({
     // Open production tasks the viewer may see (FT+ all, others their own).
@@ -161,14 +161,14 @@ export const calendarSchema = z.object({
     shifts: z.array(calendarShiftSchema),
     // Kitchen menus of those events, for whoever may open Kitchen › Overview.
     kitchen: z.array(calendarKitchenMenuSchema),
-    // FLOW-408: open tasks the viewer is assigned to, manages or created, or
+    // Open tasks the viewer is assigned to, manages or created, or
     // that belong to an event they are the salesperson of.
     tasks: z.array(calendarTaskSchema),
   }),
 });
 export type Calendar = z.infer<typeof calendarSchema>;
 
-// Filters (FLOW-66). Each is a list: values combine OR within a filter and AND
+// Filters. Each is a list: values combine OR within a filter and AND
 // across filters; an empty list means all. "me" in Owner or Staff is the viewer,
 // so a role default can say "my events".
 export const CALENDAR_ME = "me";
@@ -182,7 +182,7 @@ export const calendarInternalLabels: Record<CalendarInternalChoice, string> = {
   hidden: "Internal events hidden",
 };
 export const calendarFilterSchema = z.object({
-  // FLOW-692: a filter saved with the old Prep group reads as Confirmed.
+  // A filter saved with the old Prep group reads as Confirmed.
   status: z.preprocess(
     (value) => (Array.isArray(value) ? [...new Set(value.map((group) => (group === "preparation" ? "confirmed" : group)))] : value),
     z.array(z.enum(calendarStatusGroups)).max(20),
@@ -192,7 +192,7 @@ export const calendarFilterSchema = z.object({
   staff: filterList,
   venue: filterList,
   layers: z.array(z.enum(calendarLayers)).max(20).default([]),
-  // FLOW-776: internal events show unless this says to hide them.
+  // Internal events show unless this says to hide them.
   internal: z.enum(calendarInternalChoices).optional(),
 });
 export type CalendarFilter = z.infer<typeof calendarFilterSchema>;
@@ -215,7 +215,7 @@ export function matchesCalendarFilter(
     !(filter.internal === "hidden" && event.internal) &&
     anyOf(filter.status, calendarStatusGroup(event.status)) &&
     anyOf(filter.type, event.eventType) &&
-    // FLOW-793: an event matches an owner when any of its salespeople is picked.
+    // An event matches an owner when any of its salespeople is picked.
     (owners.length === 0 || [event.salespersonId, ...(event.salespersonIds ?? [])].some((person) => person !== null && owners.includes(person))) &&
     anyOf(filter.venue, event.venueId) &&
     (staff.length === 0 || (event.staffIds ?? []).some((person) => staff.includes(person)))
@@ -223,8 +223,8 @@ export function matchesCalendarFilter(
 }
 
 // The filters as address parameters (comma-separated) and back. An older link's
-// single pipeline status filters by its calendar status (FLOW-354), and the old
-// Prep group by Confirmed (FLOW-692). Layers are
+// single pipeline status filters by its calendar status, and the old
+// Prep group by Confirmed. Layers are
 // "none" when the viewer turned every one off, so the default doesn't come back.
 export function calendarFilterToParams(filter: CalendarFilter): Record<CalendarFilterKey, string> {
   return {
@@ -257,8 +257,8 @@ export function calendarFilterFromParams(params: { get(key: string): string | nu
 export const hasCalendarFilterParams = (params: { has(key: string): boolean }) =>
   calendarFilterKeys.some((key) => params.has(key));
 
-// Default views (FLOW-66): the Admin sets one per role (personal saved views
-// went with FLOW-613). Without one, a role starts from its built-in default:
+// Default views: the Admin sets one per role (there are no personal
+// saved views). Without one, a role starts from its built-in default:
 // the kitchen sees its menus, everyone their tasks.
 export function builtInCalendarView(role: Role): CalendarFilter {
   const filter = emptyCalendarFilter();

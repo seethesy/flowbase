@@ -3,11 +3,11 @@ import { businessDay } from "../e2e/business-day";
 import { taskRowState } from "../../shared/tasks";
 import { businessTimeToUtc } from "../../shared/time";
 
-// FLOW-549: the task tables spec (tests/e2e/tasks/tasks.spec.ts) seeds a task due
+// The task tables spec (tests/e2e/tasks/tasks.spec.ts) seeds a task due
 // today at 23:30 and pins the page clock to noon today. It must hold at any time
 // of day, so replay its dates and row states with the machine clock just before
 // and after midnight in New York, and at noon.
-describe("FLOW-549 one business day per test", () => {
+describe("one business day per test", () => {
   afterEach(() => vi.useRealTimers());
 
   const times: [string, string, string][] = [

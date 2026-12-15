@@ -10,11 +10,11 @@
 .table-scroll:has(.document-linked-editor) { overflow: visible; }
 .document-type-beo { background: var(--doc-beo-bg); color: var(--doc-beo-fg); }
 .document-type-photo { background: var(--document-type-photo-bg); color: var(--document-type-photo-fg); }
-/* FLOW-448: the document page. */
+/* The document page. */
 .document-page-image { display: block; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: 8px; }
 .document-page-unavailable { display: grid; justify-items: start; gap: 10px; padding: 24px; border: 1px dashed var(--border); border-radius: 10px; }
 .document-history summary { cursor: pointer; font-weight: 600; }
 .document-history ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 
-/* FLOW-753: where proposals and BEOs made in Flowbase are listed. */
+/* Where proposals and BEOs made in Flowbase are listed. */
 .document-made-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 0.875rem; }

@@ -1,7 +1,7 @@
 import { strToU8, zipSync } from "fflate";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 
-// A Word BEO in the company template's layout (FLOW-338) with invented values
+// A Word BEO in the company template's layout with invented values
 // only: title line, Event summary with Duration, Menu with courses, Drinks,
 // Staff, both schedule forms (a timed list and a TIME/EVENT/DETAILS table), a
 // Setup/Decor list, further sections and a stray line. The real template stays
@@ -51,7 +51,7 @@ export const syntheticBeoBody = [
   table([["Left", "Arrived", "Qty", "Item", "Unload"], ["", "", "8", "Sample linens", "floor"]]),
 ];
 
-// FLOW-403: the same BEO under another title line, for bulk imports.
+// The same BEO under another title line, for bulk imports.
 export function syntheticBeoDocx(title = "BEO Sample Harbor Reunion"): Uint8Array {
   const body = [p(title), ...syntheticBeoBody.slice(1)];
   const document = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -62,7 +62,7 @@ export function syntheticBeoDocx(title = "BEO Sample Harbor Reunion"): Uint8Arra
   });
 }
 
-// FLOW-403 AC2: a text PDF BEO (as a PDF export of the template would read),
+// A text PDF BEO (as a PDF export of the template would read),
 // one line per row, invented values only.
 export const syntheticBeoPdfLines = (title = "BEO Sample Garden Lunch", date = "06/12/2027") => [
   title,

@@ -21,7 +21,7 @@ import { barInventoryCsv } from "../fixtures/bar-inventory";
 import { kitchenInventoryCsv } from "../fixtures/kitchen-inventory";
 import { masterInventoryCsv } from "../fixtures/master-inventory";
 
-// Data import framework (FLOW-47): file parsing, column mapping, row transforms
+// Data import framework: file parsing, column mapping, row transforms
 // and batching, all in the browser.
 
 const fields: ImportField[] = [
@@ -122,7 +122,7 @@ function workbookOf(sheets: { name: string; rows: string[][] }[]) {
   });
 }
 
-describe("workbooks with several sheets (FLOW-290 AC3)", () => {
+describe("workbooks with several sheets", () => {
   it("reads every sheet with its tab name, each like its own CSV", () => {
     const sheets = parseXlsxSheets(
       workbookOf([
@@ -213,7 +213,7 @@ describe("row transforms", () => {
   });
 });
 
-describe("batching (AC3)", () => {
+describe("batching", () => {
   it("splits rows into requests of at most 100", () => {
     const rows = Array.from({ length: 250 }, (_, index) => index);
     expect(batches(rows).map((batch) => batch.length)).toEqual([100, 100, 50]);

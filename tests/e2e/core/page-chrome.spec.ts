@@ -11,8 +11,8 @@ import { taskInputSchema } from "../../../shared/tasks";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// batch-page-chrome (Dec 8 UI audit): page headers (FLOW-731), tables that fit
-// their page (FLOW-732), empty states (FLOW-733) and one filter bar (FLOW-735).
+// Page headers, tables that fit
+// their page, empty states and one filter bar.
 
 const header = (page: Page) => page.locator(".fixed-page-header");
 const invoiceId = "e5400000-0000-4000-8000-000000000731";
@@ -30,7 +30,7 @@ async function editorOpenFits(page: Page, ...parts: Locator[]) {
   await cancelEditing(page);
 }
 
-test("FLOW-731 AC1/AC4: Leads shows its tabs, then Leads once, and Skip to content only on Tab", async ({ page }) => {
+test("Leads shows its tabs, then Leads once, and Skip to content only on Tab", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
   const title = header(page).getByRole("heading", { name: "Leads", level: 1 });
@@ -40,7 +40,7 @@ test("FLOW-731 AC1/AC4: Leads shows its tabs, then Leads once, and Skip to conte
   const tabs = page.getByRole("navigation", { name: "Leads pages" });
   if (await tabs.count()) expect((await box(tabs)).y).toBeLessThan((await box(title)).y);
 
-  // AC4: the skip link takes no room until focused.
+  // The skip link takes no room until focused.
   const skip = page.locator(".skip-link");
   expect((await box(skip)).width).toBeLessThanOrEqual(1);
   await page.locator("body").focus();
@@ -51,7 +51,7 @@ test("FLOW-731 AC1/AC4: Leads shows its tabs, then Leads once, and Skip to conte
   await editorOpenFits(page, header(page));
 });
 
-test("FLOW-731 AC2: Settings tabs sit above Business settings", async ({ page }) => {
+test("Settings tabs sit above Business settings", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings");
   const title = page.getByRole("heading", { name: "Business settings", level: 1 });
@@ -61,7 +61,7 @@ test("FLOW-731 AC2: Settings tabs sit above Business settings", async ({ page })
   await editorOpenFits(page, tabs);
 });
 
-test("FLOW-732: the six tables show their last column or a fade, and the pager is one line", async ({ page }) => {
+test("the six tables show their last column or a fade, and the pager is one line", async ({ page }) => {
   test.setTimeout(3 * 60_000);
   await page.setViewportSize({ width: 1280, height: 800 });
   // Rows in each table, so it draws its columns rather than an empty message.
@@ -95,7 +95,7 @@ test("FLOW-732: the six tables show their last column or a fade, and the pager i
   }
 });
 
-test("FLOW-733 AC1/AC2 and FLOW-735 AC2: Bar says what belongs there, the filter message only with a filter, one filter row", async ({ page }) => {
+test("Bar says what belongs there, the filter message only with a filter, one filter row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory/bar");
   await expect(page.getByRole("heading", { name: "No bar items yet" })).toBeVisible();
@@ -103,7 +103,7 @@ test("FLOW-733 AC1/AC2 and FLOW-735 AC2: Bar says what belongs there, the filter
   const row = page.locator('.filter-row[data-filter-row="inventory-lists.bar-list"]');
   // Bar has ten controls, more than one 1280 px row holds next to the sidebar:
   // the filters take two rows; Clear, the Admin's add-filter button and the
-  // table's actions follow (see the PR's FLOW-735 AC2 note). Count the
+  // table's actions follow . Count the
   // filters' rows by their centres.
   const controls = await row.evaluate((element) =>
     [...element.querySelectorAll(".filter-bar .search-input, .filter-bar button.fb-select, .filter-bar .checkbox-filter")]
@@ -123,7 +123,7 @@ test("FLOW-733 AC1/AC2 and FLOW-735 AC2: Bar says what belongs there, the filter
   await editorOpenFits(page, row);
 });
 
-test("FLOW-733: Contracts, Payment and Payroll say what belongs there", async ({ page }) => {
+test("Contracts, Payment and Payroll say what belongs there", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of ["/leads/contracts", "/leads/payment"]) {
     await page.goto(`/#${path}`);
@@ -132,12 +132,12 @@ test("FLOW-733: Contracts, Payment and Payroll say what belongs there", async ({
   }
   await page.goto("/#/staffing/payroll");
   await expect(page.locator(".filter-date-pill").first()).toBeVisible();
-  // FLOW-735 AC1: no uppercase FROM/TO form labels.
+  // No uppercase FROM/TO form labels.
   await expect(page.locator("#main-content").getByText(/^(FROM|TO)$/)).toHaveCount(0);
   await editorOpenFits(page, page.locator(".filter-date-pill").first().locator(".."));
 });
 
-test("FLOW-733: the notifications panel with nothing in it has no date & time toggle", async ({ page }) => {
+test("the notifications panel with nothing in it has no date & time toggle", async ({ page }) => {
   await page.goto("/#/");
   await page.getByRole("button", { name: /Notifications/ }).first().click();
   await expect(page.getByText("View date & time")).toHaveCount(0);

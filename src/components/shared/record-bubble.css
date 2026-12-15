@@ -1,4 +1,4 @@
-/* FLOW-662: one look for every record name that opens its page. The name wraps
+/* One look for every record name that opens its page. The name wraps
    inside the bubble instead of spilling out of its cell. */
 .record-bubble {
   display: inline-flex;
@@ -38,7 +38,7 @@
   margin-top: 3px;
 }
 .record-bubble__name { min-width: 0; }
-/* FLOW-772: one line, cut off with "…" (the full name is the bubble's title). */
+/* One line, cut off with "…" (the full name is the bubble's title). */
 .record-bubble--one-line {
   align-items: center;
   white-space: nowrap;

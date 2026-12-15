@@ -10,10 +10,10 @@ import { useSkillCatalog } from "../../services/skills";
 import { SkillChip, skillFilterOptions, useAnyLabel } from "./skills";
 import "./person-picker.css";
 
-// FLOW-774: the staffing sheet's Person box. A click opens a small popover
+// The staffing sheet's Person box. A click opens a small popover
 // under it (above it near the bottom of the screen) with a search box and the
 // people as bubbles: green Available, amber Part of the day (with their free
-// hours) and red Unavailable for the role's date and time (FLOW-675's rules).
+// hours) and red Unavailable for the role's date and time (rules).
 // Without availability (the event page's Staffing card) everyone is one plain
 // group. A name nobody has is kept as typed ("Use "…" as typed"), as before.
 
@@ -52,7 +52,7 @@ function nextTabStop(from: HTMLElement, back: boolean, inside: HTMLElement | nul
 export function PersonPicker({ value, people, availability, date, time = "", label = "Person", placeholder, placeholderId, className, position, currentId, onPick }: {
   // The person shown in the box: the user's name, or the typed name.
   value: string;
-  // FLOW-806: the role's position, whose suggested skills the Skill filter
+  // The role's position, whose suggested skills the Skill filter
   // starts with, and the person already on it, whom the filter never hides.
   position?: string;
   currentId?: string | null;
@@ -80,7 +80,7 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
     plain: useCopy("person-picker.people", "People"),
   };
   const all = useMemo(() => (open ? pickerPeople(people, availability, date, time) : []), [open, people, availability, date, time]);
-  // FLOW-806: the Skill filter. It opens with the position's suggested skills
+  // The Skill filter. It opens with the position's suggested skills
   // until the user changes it; people with any chosen skill stay, in their
   // availability groups.
   const catalog = useSkillCatalog({ enabled: open });

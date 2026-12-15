@@ -20,8 +20,8 @@ import type { EventDraft } from "../events/event-form";
 import { SalespeopleNames, SalespeoplePicker } from "../events/event-salesperson";
 import { formatBusinessDate } from "../../../shared/time";
 
-// FLOW-420: the proposal page's Edit fields. The record's details are the
-// event's own (FLOW-395 keeps the proposal in step), so editing one here writes
+// The proposal page's Edit fields. The record's details are the
+// event's own (which keeps the proposal in step), so editing one here writes
 // the record. The priced lines total themselves as they are typed.
 
 export const lineKindLabels: Record<(typeof proposalLineKinds)[number], string> = {
@@ -58,7 +58,7 @@ export function pricedLinesOf(drafts: readonly LineDraft[]): { lines: PricedLine
   return { lines, error: "" };
 }
 
-// A percentage row as typed (Q2 B): its percent stays text until Save.
+// A percentage row as typed: its percent stays text until Save.
 export type PercentDraft = Omit<PercentRow, "percent"> & { percent: string };
 export const percentDraftsOf = (rows: readonly PercentRow[]): PercentDraft[] =>
   rows.map((row) => ({ ...row, percent: String(row.percent) }));
@@ -177,7 +177,7 @@ export function PricedLinesEditor({
         <Button variant="outline" onClick={() => onChange([...lines, newLine()])}>
           <Plus size={14} aria-hidden /><T id="proposal-page.lines.add">Add line</T>
         </Button>
-        {/* Q2 B: tax, fees or gratuity as a percentage of the subtotal. */}
+        {/* Tax, fees or gratuity as a percentage of the subtotal. */}
         <Button variant="outline" disabled={percentRows.length >= 10}
           onClick={() => onChangePercentRows([...percentRows, { id: `percent-${crypto.randomUUID()}`, label: "", percent: "" }])}>
           <Plus size={14} aria-hidden /><T id="proposal-page.percent.add">Add percentage (tax, fee)</T>
@@ -240,7 +240,7 @@ export function EventDetailsEditor({
         <InfoItem editing label={<T id="proposal-page.event.type">Event type</T>} input={
           <ListSelect label="Event type" list="event_type" value={draft.eventType ?? ""} onChange={(value) => set("eventType", value)} />
         }>{event.eventType}</InfoItem>
-        {/* FLOW-743: the full width, so the date and both times fit on one line. */}
+        {/* the full width, so the date and both times fit on one line. */}
         <InfoItem editing wide label={<T id="proposal-page.event.date-and-times">Date and times</T>} input={
           <span className="info-item-inputs">
             <input aria-label="Event date" type="date" value={draft.date} onChange={(change) => set("date", change.target.value)} />
@@ -260,7 +260,7 @@ export function EventDetailsEditor({
         <InfoItem editing label={<T id="proposal-page.event.location">Location</T>} input={
           <input aria-label="Location" value={draft.address ?? ""} maxLength={500} onChange={(change) => set("address", change.target.value)} />
         }>{event.address}</InfoItem>
-        {/* FLOW-794: several salespeople, the first being the lead one. */}
+        {/* several salespeople, the first being the lead one. */}
         <InfoItem editing label={<T id="proposal-page.event.salespeople">Salespeople</T>} input={
           <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} />
         }><SalespeopleNames people={event.salespeople} empty="—" /></InfoItem>

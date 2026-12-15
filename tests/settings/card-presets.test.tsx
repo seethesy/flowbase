@@ -8,7 +8,7 @@ import { styleSchema, type BlockStyle } from "../../shared/layout";
 import { StylePanel } from "../../src/app/live-edit/layout-style";
 import { styleClass, styleVars } from "../../src/app/live-edit/layout-style-view";
 
-// FLOW-547: four organizer presets in an accent color, the old looks still
+// Four organizer presets in an accent color, the old looks still
 // rendering, the Style tab's accordion and a button's shape, size and style.
 
 const fit = { paddingPx: { top: 14, right: 14, bottom: 14, left: 14 }, margin: { top: 8, right: 8, bottom: 8, left: 8 } };
@@ -33,7 +33,7 @@ describe("card presets", () => {
     expect(presetOf({ preset: "stripe", shadow: "large" })).toBe("custom");
   });
 
-  it("maps the old looks: Standard shows as Soft, Elevated and Minimal as Custom (AC6)", () => {
+  it("maps the old looks: Standard shows as Soft, Elevated and Minimal as Custom", () => {
     const standard: BlockStyle = { border: "#d6ddd8", radius: "large", padding: "normal" };
     const elevated: BlockStyle = { border: "none", radius: "large", padding: "normal", shadow: "large" };
     const minimal: BlockStyle = { border: "#e8ede9", radius: "small", padding: "compact", shadow: "none" };
@@ -50,7 +50,7 @@ describe("card presets", () => {
 });
 
 describe("button looks", () => {
-  it("saves shape, size, style and color, and renders them as custom properties (AC4)", () => {
+  it("saves shape, size, style and color, and renders them as custom properties", () => {
     const style: BlockStyle = { buttonShape: "pill", buttonSize: "large", buttonVariant: "outlined", buttonFill: "#4f46e5" };
     expect(styleSchema.parse(style)).toEqual(style);
     expect(styleClass(style).split(" ")).toEqual(
@@ -94,7 +94,7 @@ describe("the Style tab", () => {
   }
   const saved = () => JSON.parse(screen.getByTestId("style").textContent ?? "null");
 
-  it("shows exactly four presets, Soft for a new card (AC1)", () => {
+  it("shows exactly four presets, Soft for a new card", () => {
     render(<Harness initial={{ preset: "soft" }} />);
     const presets = within(screen.getByRole("group", { name: "Presets" })).getAllByRole("button");
     expect(presets.map((button) => button.textContent)).toEqual(["Soft", "Outline", "Stripe", "Oreo"]);
@@ -112,7 +112,7 @@ describe("the Style tab", () => {
     expect(presetButton("Outline")).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("opens one part at a time, each closed header showing its preview (AC3)", async () => {
+  it("opens one part at a time, each closed header showing its preview", async () => {
     const user = userEvent.setup();
     render(<Harness table initial={{ preset: "soft", titleSize: "large", buttonShape: "pill", buttonSize: "large", buttonVariant: "outlined" }} />);
     const heads = ["Card", "Title", "Text", "Buttons", "Table"].map((name) => screen.getByRole("button", { name: new RegExp(`^${name}`) }));
@@ -126,7 +126,7 @@ describe("the Style tab", () => {
     expect(saved()).toMatchObject({ buttonShape: "square" });
   });
 
-  it("has no hex text box outside the color picker (AC5)", () => {
+  it("has no hex text box outside the color picker", () => {
     render(<Harness table initial={{ preset: "soft" }} />);
     expect(screen.queryAllByRole("textbox")).toEqual([]);
   });

@@ -6,7 +6,7 @@ import { events } from "../../db/schema";
 import { selectLeads } from "./lead-columns";
 import { notFound } from "../../hono";
 
-// Lead audit snapshots (FLOW-185), shared by leads.ts and lead-duplicates.ts. The
+// Lead audit snapshots, shared by leads.ts and lead-duplicates.ts. The
 // snapshot uses the lead's API field names and leaves out the raw source payload
 // (it never changes after intake and stays FT+ only) and derived values. It adds
 // the leads merged into this one, so a merge shows on the kept lead.

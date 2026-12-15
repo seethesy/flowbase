@@ -8,8 +8,8 @@ import { DataTable } from "../../src/components/shared";
 import { textMatches, valueText } from "../../src/components/shared/table-search";
 import { containsPattern, FOLD_FROM, FOLD_TO, foldText, labelMatches } from "../../shared/text-search";
 
-// FLOW-702: tables with more than 8 rows get a Search box that filters their
-// rows over the shown columns' text; FLOW-703: a paged table's box is the
+// Tables with more than 8 rows get a Search box that filters their
+// rows over the shown columns' text; a paged table's box is the
 // page's, which sends the text to its list route instead.
 
 type Row = { id: string; name: string; city: string; people: { id: string; name: string }[] };
@@ -49,8 +49,8 @@ describe("folding and matching", () => {
   });
 });
 
-describe("FLOW-702 the table's Search box", () => {
-  it("AC1: shows on a table with 9 rows, not on one with 8", () => {
+describe("the table's Search box", () => {
+  it("shows on a table with 9 rows, not on one with 8", () => {
     const { unmount } = render(<TestAuth><DataTable data={make(9)} columns={columns} copyKey="test.search" /></TestAuth>);
     expect(box()).not.toBeNull();
     unmount();
@@ -58,7 +58,7 @@ describe("FLOW-702 the table's Search box", () => {
     expect(box()).toBeNull();
   });
 
-  it("AC2: narrows to rows matching any shown column, case and accent insensitive; the pager follows; Esc restores", async () => {
+  it("narrows to rows matching any shown column, case and accent insensitive; the pager follows; Esc restores", async () => {
     render(<TestAuth><DataTable data={make(30)} columns={columns} copyKey="test.search" /></TestAuth>);
     expect(range()).toContain("1–25 of 30");
     await userEvent.type(box()!, "CAFE");
@@ -92,13 +92,13 @@ describe("FLOW-702 the table's Search box", () => {
     await waitFor(() => expect(range()).toContain("1–11 of 11"));
   });
 
-  it("AC3: shows no box where the page has its own search", () => {
+  it("shows no box where the page has its own search", () => {
     render(<TestAuth><DataTable data={make(20)} columns={columns} copyKey="test.search" search={false} /></TestAuth>);
     expect(box()).toBeNull();
   });
 });
 
-// A paged list holding its own search text (FLOW-703): the table shows what
+// A paged list holding its own search text: the table shows what
 // the list route answered and filters nothing itself.
 function Paged({ rows: all, hasMore, answer }: { rows: Row[]; hasMore: boolean; answer?: Row[] }) {
   const [value, setValue] = useState("");
@@ -112,7 +112,7 @@ function Paged({ rows: all, hasMore, answer }: { rows: Row[]; hasMore: boolean; 
   );
 }
 
-describe("FLOW-703 a paged table's Search box", () => {
+describe("a paged table's Search box", () => {
   it("shows when more pages exist, and leaves matching to the server", async () => {
     render(<Paged rows={make(5)} hasMore />);
     await userEvent.type(box()!, "zoe");

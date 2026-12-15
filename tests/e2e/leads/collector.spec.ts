@@ -5,7 +5,7 @@ import type { SiteState, StateStore } from "../../../collector/src/state.ts";
 import type { CollectedLead, CollectorRun } from "../../../shared/collector.ts";
 import { fakeSiteModule, serveFakeSite, serveIngest } from "../fake-site";
 
-// The lead collector framework (FLOW-102) against saved fixture pages only: CI never
+// The lead collector framework against saved fixture pages only: CI never
 // signs in to a live site or uses a secret (ADR-21). It drives its own Chromium, so
 // it runs once, in the desktop project.
 test.beforeEach(({ browserName }, testInfo) => {
@@ -24,7 +24,7 @@ const memoryState = (): StateStore & { saved: Map<string, SiteState> } => {
   };
 };
 
-test("a site module reads fixture pages and posts normalized leads to the Worker (AC1)", async () => {
+test("a site module reads fixture pages and posts normalized leads to the Worker", async () => {
   const site = await serveFakeSite();
   const worker = await serveIngest("test-token");
   const state = memoryState();
@@ -66,7 +66,7 @@ test("a site module reads fixture pages and posts normalized leads to the Worker
   }
 });
 
-test("a CAPTCHA stops the site as blocked and no further page is visited (AC2)", async () => {
+test("a CAPTCHA stops the site as blocked and no further page is visited", async () => {
   const site = await serveFakeSite({ "/leads.html": "/captcha.html" });
   const worker = await serveIngest("test-token");
   try {

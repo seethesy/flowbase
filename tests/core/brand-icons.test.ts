@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-// FLOW-411: the favicon and home-screen icons come from the business logo, and
+// The favicon and home-screen icons come from the business logo, and
 // the app page links them.
 const html = readFileSync("index.html", "utf8");
 

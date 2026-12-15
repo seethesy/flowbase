@@ -10,10 +10,10 @@ import {
 } from "../../shared/appearance";
 import { securityHeaders } from "../../worker/security-headers";
 
-// FLOW-816: My settings › Appearance (Light, Dark, Match my device).
+// My settings › Appearance (Light, Dark, Match my device).
 
 describe("mode resolution", () => {
-  it("shows Light, Dark, or the device's setting for Match my device (AC2)", () => {
+  it("shows Light, Dark, or the device's setting for Match my device", () => {
     expect(resolveTheme("light", true)).toBe("light");
     expect(resolveTheme("light", false)).toBe("light");
     expect(resolveTheme("dark", false)).toBe("dark");
@@ -22,7 +22,7 @@ describe("mode resolution", () => {
     expect(resolveTheme("system", false)).toBe("light");
   });
 
-  it("defaults to Light when nothing, or nothing known, is stored (AC6)", () => {
+  it("defaults to Light when nothing, or nothing known, is stored", () => {
     expect(toAppearance(null)).toBe("light");
     expect(toAppearance(undefined)).toBe("light");
     expect(toAppearance("sepia")).toBe("light");
@@ -90,7 +90,7 @@ describe("in the app", () => {
     for (const listener of changeListeners) listener();
   };
 
-  it("switches at once when the person picks Dark, and remembers it in this browser (AC1)", async () => {
+  it("switches at once when the person picks Dark, and remembers it in this browser", async () => {
     const { applyAppearance } = await load(null);
     expect(theme()).toBe("light");
     applyAppearance("dark");
@@ -100,7 +100,7 @@ describe("in the app", () => {
     expect(theme()).toBe("light");
   });
 
-  it("follows the device live while Match my device is on, and only then (AC2)", async () => {
+  it("follows the device live while Match my device is on, and only then", async () => {
     deviceDark = false;
     const { applyAppearance } = await load("system");
     expect(theme()).toBe("light");
@@ -113,7 +113,7 @@ describe("in the app", () => {
     expect(theme()).toBe("light");
   });
 
-  it("saves the choice on the person's user, and goes back if the save fails (AC1)", async () => {
+  it("saves the choice on the person's user, and goes back if the save fails", async () => {
     const request = vi.fn(async (_schema: unknown, _path: string, _method?: string, body?: { appearance: Appearance }) => body!);
     vi.doMock("../../src/services/core", () => ({ request }));
     const { useAppearance } = await load(null);

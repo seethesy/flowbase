@@ -10,11 +10,11 @@ import { select, startEditing } from "../live-edit";
 import { editEvent, eventBasics, eventHeader, saveEvent } from "../event-page";
 import { chosenSalespeople, pickSalespeople } from "../salespeople-picker";
 
-// batch-event-form-choices on the real Worker and database:
-// - FLOW-794: the Salespeople picker (several people, the first marked Lead)
+// The event form's salespeople and client choices on the real Worker and database:
+// - the Salespeople picker (several people, the first marked Lead)
 //   in the event page's Edit and New lead; tables and the Owner filter show
 //   and match every salesperson; Kitchen Staff and Staff are never offered.
-// - FLOW-795: the client picker's "Internal (no client)" turns the Internal
+// - the client picker's "Internal (no client)" turns the Internal
 //   switch on; the switch shows "Internal" in the client box; a real client
 //   turns Internal off (asking first on an existing event); Internal on an
 //   event with a proposal shows the archive confirmation at Save.
@@ -35,7 +35,7 @@ const training = () => ({
   client: null, pocContactId: null, internal: true, status: "closed" as const,
 });
 
-test("FLOW-794 AC1: Edit picks Jamie and Jenna; both show as bubbles and Jamie is the Lead", async ({ page }) => {
+test("Edit picks Jamie and Jenna; both show as bubbles and Jamie is the Lead", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await nameSalespeople();
@@ -68,7 +68,7 @@ test("FLOW-794 AC1: Edit picks Jamie and Jenna; both show as bubbles and Jamie i
   await expectNoCrowding(page.locator('[data-block-id="event-details"]').first());
 });
 
-test("FLOW-794 AC2: the Leads table shows both salespeople and Owner = Jenna lists the shared lead", async ({ page }) => {
+test("the Leads table shows both salespeople and Owner = Jenna lists the shared lead", async ({ page }) => {
   const shared = lead({ name: "Maya Ortiz", assignedSalespersonId: jamie.id });
   const own = lead({ name: "Noah Kim", assignedSalespersonId: jamie.id });
   await seedLeads([shared, own]);
@@ -87,13 +87,13 @@ test("FLOW-794 AC2: the Leads table shows both salespeople and Owner = Jenna lis
   await expect(page.getByRole("link", { name: "Noah Kim", exact: true })).toBeVisible();
 });
 
-test("FLOW-794 AC3, AC4: New lead saves two salespeople; the picker offers no Kitchen Staff or Staff", async ({ page }) => {
+test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staff", async ({ page }) => {
   await nameSalespeople();
   await page.goto("/#/leads");
   await page.getByRole("button", { name: "New lead" }).click();
   const form = page.getByRole("dialog", { name: "New lead" });
   await form.getByLabel("Name *").fill("Priya Shah");
-  // AC4: the list has salespeople, never Kitchen Staff or Staff.
+  // The list has salespeople, never Kitchen Staff or Staff.
   const search = form.getByRole("combobox", { name: "Salespeople" });
   await search.click();
   const list = page.locator(".salespeople-popover").getByRole("listbox");
@@ -109,7 +109,7 @@ test("FLOW-794 AC3, AC4: New lead saves two salespeople; the picker offers no Ki
   expect(await salespeopleOf(row.id)).toEqual([jenna.id, jamie.id]);
 });
 
-test("FLOW-795 AC1, AC2: New event's client picker offers Internal (no client) first; the switch shows Internal in the box", async ({ page }) => {
+test("New event's client picker offers Internal (no client) first; the switch shows Internal in the box", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -121,10 +121,10 @@ test("FLOW-795 AC1, AC2: New event's client picker offers Internal (no client) f
   await expect(options.first()).toContainText("Internal (no client)");
   await expect(options.first()).toContainText("Training, staff meals, marketing events");
   await options.first().click();
-  // AC1: the switch turns on and the box reads Internal.
+  // The switch turns on and the box reads Internal.
   await expect(internal).toBeChecked();
   await expect(client).toHaveText("Internal");
-  // AC2 the other way round: the switch alone also shows Internal; off clears it.
+  // The other way round: the switch alone also shows Internal; off clears it.
   await internal.uncheck();
   await expect(client).not.toHaveText("Internal");
   await internal.check();
@@ -151,7 +151,7 @@ test("FLOW-795 AC1, AC2: New event's client picker offers Internal (no client) f
   expect(row).toMatchObject({ internal: true, status: "closed", clientId: null });
 });
 
-test("FLOW-795 AC3: picking a client for an internal event asks first, then turns Internal off", async ({ page }) => {
+test("picking a client for an internal event asks first, then turns Internal off", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [training()] });
   await page.goto(`/#/events/${training().id}`);
@@ -182,7 +182,7 @@ test("FLOW-795 AC3: picking a client for an internal event asks first, then turn
   expect((await eventRow(training().id)).clientId).toBe(juniper().id);
 });
 
-test("FLOW-795 AC4: Internal (no client) on an event with a proposal shows the archive confirmation at Save", async ({ page }) => {
+test("Internal (no client) on an event with a proposal shows the archive confirmation at Save", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.insert(s.proposals).values({ eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" }));
   await page.goto(`/#/events/${fallGala().id}`);

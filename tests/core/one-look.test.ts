@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// FLOW-597 AC3: buttons, pills, badges, status bubbles and cards have one look,
+// Buttons, pills, badges, status bubbles and cards have one look,
 // set by the shared styles (src/styles/globals.css, src/styles/tokens.css and
 // src/components). No other stylesheet sets a background or a border on them;
 // a feature may set only the colors a pill or status says (--pill-bg/-fg,
@@ -35,7 +35,7 @@ export function oneLookProblems(file: string, css: string): string[] {
   return problems;
 }
 
-describe("one look per element (FLOW-597 AC3)", () => {
+describe("one look per element", () => {
   it("no stylesheet outside the shared ones sets a background or border on a button, pill, badge or card", () => {
     const problems = cssFiles("src").filter((file) => !isShared(file)).flatMap((file) => oneLookProblems(file, readFileSync(file, "utf8")));
     expect(problems).toEqual([]);

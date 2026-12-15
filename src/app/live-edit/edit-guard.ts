@@ -1,18 +1,18 @@
-// FLOW-525: while an Admin edits, nothing on the page acts. Buttons, links,
+// While an Admin edits, nothing on the page acts. Buttons, links,
 // row items, notes, toggles and form controls on the page are intercepted here,
 // once, at the document (capture phase), not per component: a press selects
 // (the element's own pointer-down still selects it), a click or Enter/Space
 // does nothing, and typing never reaches a control. A double click on words
 // opens the wording editor (see <T> and the input placeholder handler). The
 // editor's own chrome (toolbars, grid guides, the wording editor, the
-// canvas text inputs) is left alone. FLOW-538: the section tabs above the
+// canvas text inputs) is left alone. The section tabs above the
 // page are inert too (the sidebar isn't shown while editing); the editor's
 // Page menu moves between pages.
 
 import { EDIT_PAGE_SCOPE } from "../copy";
 
 // The page's content while editing (the zoomed page), and the heading's tabs
-// above it (FLOW-538).
+// above it.
 export const PAGE_SCOPE = EDIT_PAGE_SCOPE;
 export const INERT_SCOPE = `${EDIT_PAGE_SCOPE}, .section-tabs`;
 // Things that act when pressed or typed into.
@@ -41,7 +41,7 @@ export const EDIT_CHROME = [
   ".live-copy-editor",
   "[role='tab']",
   "[role='dialog']",
-  // The tabs' live-edit "Who sees this" button (FLOW-284).
+  // The tabs' live-edit "Who sees this" button.
   ".nav-who-sees",
 ].join(", ");
 

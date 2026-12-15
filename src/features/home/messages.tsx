@@ -31,9 +31,9 @@ import { EmojiPicker, insertAtCursor, useEmojiSuggestions } from "./emoji-picker
 import { MESSAGES_LIST_KEY, messagesKey, useConversationList } from "./messages-badge";
 import "./messages.css";
 
-// Messages (FLOW-803): chats on the left, the open conversation on the right.
+// Messages: chats on the left, the open conversation on the right.
 // New message starts a direct chat or a group from people and quick picks (a
-// whole role, position or crew). Announcements (FLOW-804) are the first
+// whole role, position or crew). Announcements are the first
 // conversation: Admins post there, everyone reads.
 
 const invalidateList = () => queryClient.invalidateQueries({ queryKey: MESSAGES_LIST_KEY });
@@ -167,7 +167,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
   const stickToBottom = useRef(true);
   const lastId = page.data?.messages.at(-1)?.id;
   // Opening the conversation, and each new message while it is open, marks it
-  // read (FLOW-803 AC1); the sidebar badge then drops.
+  // read; the sidebar badge then drops.
   useEffect(() => {
     if (!page.data) return;
     if (summary && summary.unread === 0 && !summary.lastMessage) return;
@@ -396,7 +396,7 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
   );
 }
 
-// Who has and hasn't read an announcement (FLOW-804 AC3).
+// Who has and hasn't read an announcement.
 function ReadersDialog({ conversationId, message, onClose }: { conversationId: string; message: ChatMessage; onClose: () => void }) {
   const readers = useQuery({ queryKey: ["messages", "readers", message.id], queryFn: () => messagesApi.readers(conversationId, message.id), retry: false }, queryClient);
   return (

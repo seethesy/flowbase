@@ -19,7 +19,7 @@ import {
 } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 
-// Types and helpers shared by the inventory record files (FLOW-193).
+// Types and helpers shared by the inventory record files.
 export type ItemRow = typeof masterInventoryItems.$inferSelect;
 export type SectionRow = typeof inventoryLocations.$inferSelect;
 export type TransferInput = z.output<typeof transferInputSchema>;
@@ -35,7 +35,7 @@ export const round = (value: number) => Math.round(value * 10_000) / 10_000;
 export const conflict = (code: string, message: string) =>
   new ApiError(409, code, message);
 
-// The three inventory lists (FLOW-289) are three tables with the same columns.
+// The three inventory lists are three tables with the same columns.
 // Reads that don't care which list an item is in use the all_inventory_items view;
 // a write or a row lock goes to the item's own table. The tables are typed as
 // Master's: the column names and types are the same, only the table name differs.

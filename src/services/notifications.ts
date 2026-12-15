@@ -7,7 +7,7 @@ import {
 } from "../../shared/notifications";
 import { request } from "./core";
 
-// The signed-in user's notification center and email preferences (FLOW-43).
+// The signed-in user's notification center and email preferences.
 const base = "/api/notifications";
 export const notificationsApi = {
   inbox: () => request(notificationInboxSchema, base),

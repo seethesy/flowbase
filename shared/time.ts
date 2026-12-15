@@ -26,7 +26,7 @@ export function formatBusinessDateTime(value: string | Date | null | undefined):
   return `${formatBusinessDate(instant)}, ${formatBusinessInstant(instant)}`;
 }
 
-// Every date the app shows reads "Dec 11, 2026" (FLOW-433). A date-only value
+// Every date the app shows reads "Dec 11, 2026". A date-only value
 // ("2026-12-11") is a calendar date and never shifts with a time zone; an instant
 // shows its New York date. Anything else (already formatted text, a typed note)
 // comes back unchanged, so formatting twice is harmless.
@@ -58,7 +58,7 @@ export function formatBusinessDate(value: string | Date | null | undefined): str
   return `${MONTHS[date.month - 1]} ${date.day}, ${date.year}`;
 }
 
-// FLOW-734: a stored date or time that reached the screen as plain text (a
+// A stored date or time that reached the screen as plain text (a
 // table cell) in the shared format: "2026-12-08" reads "Dec 8, 2026", an
 // instant "Dec 8, 2026, 6:00 PM" and "23:00" "11:00 PM". Other text is unchanged.
 export const STORED_DATE_OR_TIME = /^(\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}.*)?|\d{2}:\d{2}(:\d{2})?)$/;
@@ -126,7 +126,7 @@ function wallClock(instant: Date) {
 }
 
 // The calendar date `days` after a "YYYY-MM-DD" date. Calendar arithmetic, so a
-// New York day that is 23 or 25 hours long still moves exactly one date (FLOW-200).
+// New York day that is 23 or 25 hours long still moves exactly one date.
 export function addLocalDays(date: string, days: number): string {
   const [year, month, day] = date.split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
@@ -174,10 +174,10 @@ export function utcToBusinessTime(instant: Date) {
   return { date, time };
 }
 
-// A time typed into a time box (FLOW-434) as a stored "HH:mm" wall time, or null
+// A time typed into a time box as a stored "HH:mm" wall time, or null
 // when it can't be read. Understands "7" and "19" (24-hour), "7pm", "7 p.m.",
 // "7:30 PM", "730pm", "19:30", "noon" and "midnight".
-// The times a time box suggests (FLOW-453): every interval minutes from
+// The times a time box suggests: every interval minutes from
 // 12:00 AM, as stored HH:mm values.
 export function timeSuggestions(intervalMinutes: number): string[] {
   const step = Math.max(1, Math.min(60, Math.round(intervalMinutes) || 15));
@@ -187,7 +187,7 @@ export function timeSuggestions(intervalMinutes: number): string[] {
   return times;
 }
 
-// FLOW-691: a time box is an hour box (1-12), a minute box and AM | PM. These
+// A time box is an hour box (1-12), a minute box and AM | PM. These
 // turn a stored "HH:mm" into those parts and back. The stored value never
 // changes shape, so the calendar, Google Calendar sync and DST stay as they are.
 export type TimeParts = { hour: string; minute: string; period: "AM" | "PM" | "" };
@@ -221,7 +221,7 @@ export function joinTime(parts: TimeParts): string | null {
 }
 
 // The minutes a minute box suggests: every interval minutes from :00, with the
-// business's interval (FLOW-453) clamped to 5-30 so the list stays short
+// business's interval clamped to 5-30 so the list stays short
 // (15 gives 00, 15, 30, 45). Any other minute can still be typed.
 export function minuteSuggestions(intervalMinutes: number): string[] {
   const step = Math.max(5, Math.min(30, Math.round(intervalMinutes) || 15));

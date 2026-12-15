@@ -48,13 +48,13 @@ import type { Action } from "../../../../shared/policy";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
 
-// FLOW-515: Settings › Templates (Admin). The templates (left), the selected
+// Settings › Templates (Admin). The templates (left), the selected
 // template's blocks in order (center) and the selected block's settings
 // (right). Anyone else who writes proposals gets My proposal templates: their
 // own copies of company proposal templates in the same builder, without the
 // style settings (a copy's style follows its company template). Edits make a draft; Publish makes it the live version. Each document
 // type has one default. Preview with a sample event renders the draft as the
-// client will receive it (FLOW-516).
+// client will receive it.
 
 const newId = (kind: string) => `${kind}-${crypto.randomUUID().slice(0, 8)}`;
 const move = <Item,>(list: Item[], index: number, to: number) => {
@@ -65,7 +65,7 @@ const move = <Item,>(list: Item[], index: number, to: number) => {
 };
 
 
-// FLOW-736: the Blocks list names each block in sentence case ("Setup /
+// The Blocks list names each block in sentence case ("Setup /
 // decor"); the printed heading keeps the template's own capitals.
 const listName = (block: Parameters<typeof blockTitle>[0]) => {
   const title = blockTitle(block);
@@ -99,7 +99,7 @@ export function TemplatesTab() {
       {documents && <Block id="templates" name="Templates" h={14}>
         <section className="template-list" aria-label="Templates">
           <h2><T id="templates.list.title">Templates</T></h2>
-          {/* FLOW-753: uploaded template files live in Documents › Templates. */}
+          {/* uploaded template files live in Documents › Templates. */}
           {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded template files</T></Link>}
           {list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton compact /> : <>
             {documentTypes.map((type) => (
@@ -272,7 +272,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
   const reorder = (index: number, to: number) => {
     if (to < 0 || to >= blocks.length) return;
     setBlocks(move(blocks, index, to));
-    // Keep the moved block focused, so the keys can keep moving it (AC4).
+    // Keep the moved block focused, so the keys can keep moving it.
     requestAnimationFrame(() => rows.current[to]?.focus());
   };
   const onRowKey = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
@@ -423,7 +423,7 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
       {block.kind === "locked" && (
         <>
           {nameInput(block.name)}
-          {/* FLOW-683: a BEO's header prints on page 1 only, so BEO templates
+          {/* a BEO's header prints on page 1 only, so BEO templates
               say so instead of offering the every-page header. */}
           {documentType === "beo"
             ? <p className="muted template-header-note"><T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T></p>

@@ -5,8 +5,8 @@ import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";
 import { EventForm } from "./event-form";
 
-// New event on Events › Overview (FLOW-336). A lead and its event are one record
-// (FLOW-375), so there is no lead to pick: the event form asks for the client,
+// New event on Events › Overview. A lead and its event are one record,
+// so there is no lead to pick: the event form asks for the client,
 // and the new record opens.
 export function NewEventButton() {
   const [open, setOpen] = useState(false);

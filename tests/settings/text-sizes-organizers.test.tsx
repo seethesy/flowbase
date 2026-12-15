@@ -13,12 +13,12 @@ import { actingTarget, guardPage } from "../../src/app/live-edit/edit-guard";
 import { ContentButton, ContentList, contentTextKind } from "../../src/components/content-view";
 import { styleClass, styleVars } from "../../src/app/live-edit/layout-style-view";
 
-// FLOW-525: every text's S/M/L and Advanced look; the page-level guard that
-// keeps the page inert while editing. FLOW-529: Button and List content,
+// Every text's S/M/L and Advanced look; the page-level guard that
+// keeps the page inert while editing. Button and List content,
 // placement into an organizer's grid, and where a clicked Add tile goes.
 
-describe("text sizes per kind (FLOW-525)", () => {
-  it("has the ticket's px for S, M and L of each kind", () => {
+describe("text sizes per kind", () => {
+  it("has the set px for S, M and L of each kind", () => {
     expect(TEXT_SIZES).toEqual({
       heading: { small: 16, normal: 20, large: 26 },
       subheading: { small: 14, normal: 16, large: 19 },
@@ -30,7 +30,7 @@ describe("text sizes per kind (FLOW-525)", () => {
     expect(textSizePx("label", { font: { size: "small" } })).toBe(12);
     expect(textSizePx("body", undefined)).toBeUndefined();
   });
-  it("lets an exact px win over S/M/L (AC4) and reads a heading's older titleSize", () => {
+  it("lets an exact px win over S/M/L and reads a heading's older titleSize", () => {
     expect(textSizePx("heading", { font: { size: "large", px: 22 } })).toBe(22);
     expect(textSizePx("heading", { titleSize: "small" })).toBe(16);
     // A card's title size is not a body text's size.
@@ -68,12 +68,12 @@ describe("text sizes per kind (FLOW-525)", () => {
   });
 });
 
-describe("the text size control (FLOW-525)", () => {
+describe("the text size control", () => {
   function Harness({ initial, spy }: { initial?: BlockStyle; spy: (style: BlockStyle | undefined) => void }) {
     const [style, setStyle] = useState<BlockStyle | undefined>(initial);
     return <TextStyleControls kind="heading" style={style} onChange={(next) => { setStyle(next); spy(next); }} />;
   }
-  it("sets S/M/L, keeps a saved exact look, and Default clears it all (FLOW-593 AC3: no Advanced here)", () => {
+  it("sets S/M/L, keeps a saved exact look, and Default clears it all (no Advanced here)", () => {
     const spy = vi.fn();
     render(<Harness spy={spy} initial={{ font: { px: 22, italic: true } }} />);
     expect(screen.queryByRole("button", { name: /Advanced/ })).toBeNull();
@@ -84,7 +84,7 @@ describe("the text size control (FLOW-525)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Default text" }));
     expect(spy).toHaveBeenLastCalledWith(undefined);
   });
-  it("sets a kind of text's exact size, italic and align in the page's Advanced (FLOW-593)", () => {
+  it("sets a kind of text's exact size, italic and align in the page's Advanced", () => {
     const spy = vi.fn();
     function Advanced() {
       const [look, setLook] = useState<AdvancedLook>({});
@@ -102,8 +102,8 @@ describe("the text size control (FLOW-525)", () => {
   });
 });
 
-describe("Button and List content (FLOW-529)", () => {
-  it("accepts a Flowbase page or a web link, nothing else (Q1 A)", () => {
+describe("Button and List content", () => {
+  it("accepts a Flowbase page or a web link, nothing else", () => {
     expect(buttonLinkSchema.safeParse({ page: "/sales/overview" }).success).toBe(true);
     expect(buttonLinkSchema.safeParse({ url: "https://example.com/menu" }).success).toBe(true);
     for (const bad of [{ page: "//example.com" }, { page: "sales" }, { url: "javascript:alert(1)" }, { url: "ftp://x" }, { action: "archive" }])
@@ -113,7 +113,7 @@ describe("Button and List content (FLOW-529)", () => {
     for (const kind of ["heading", "text", "note", "divider", "button", "list"])
       expect(boxSchema.safeParse({ id: `${kind}-1`, kind, text: "", x: 0, y: 0, w: 1, h: 1 }).success, kind).toBe(true);
     const placed = addTextBox(addTextBox(emptyBoxGrid(), "heading"), "button");
-    // FLOW-762: a Heading starts with no words (its kind is a placeholder); a Button keeps its name.
+    // A Heading starts with no words (its kind is a placeholder); a Button keeps its name.
     expect(placed.boxes.map((box) => [box.kind, box.text])).toEqual([["heading", ""], ["button", "Button"]]);
     // The heading took the first empty cell; the button a new row.
     expect(placed.boxes[1].y).toBeGreaterThan(placed.boxes[0].y);
@@ -135,7 +135,7 @@ describe("Button and List content (FLOW-529)", () => {
   });
 });
 
-describe("where a clicked Add tile goes (FLOW-529)", () => {
+describe("where a clicked Add tile goes", () => {
   const pageTools = (label: string, main: boolean): PageTools => ({ pageKey: label, label, main, refusal: () => undefined, startAdd: vi.fn(), placing: false } as unknown as PageTools);
   const organizer: OrganizerTools = { label: "Fields of Event details", ownerKey: "block:events.detail:card-1", refusal: () => undefined, startAdd: vi.fn(), placing: false };
   const grids = [
@@ -161,7 +161,7 @@ describe("where a clicked Add tile goes (FLOW-529)", () => {
   });
 });
 
-describe("nothing on the page acts while editing (FLOW-525)", () => {
+describe("nothing on the page acts while editing", () => {
   const page = () => {
     document.body.innerHTML = `
       <nav><a id="side" href="/sales">Sales</a></nav>
@@ -187,7 +187,7 @@ describe("nothing on the page acts while editing (FLOW-525)", () => {
     expect(actingTarget(get("tab"))).toBeNull();
     expect(actingTarget(get("side"))).toBeNull();
   });
-  it("stops clicks, typing and Enter, and Enter selects the element around (AC1, AC5)", () => {
+  it("stops clicks, typing and Enter, and Enter selects the element around", () => {
     const get = page();
     const unguard = guardPage();
     const acted = vi.fn();

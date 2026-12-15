@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { styleClass } from "../../src/app/live-edit/layout-style-view";
 
-// FLOW-526: app-wide visual defaults as design tokens.
+// app-wide visual defaults as design tokens.
 const cssFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
@@ -14,7 +14,7 @@ const tokens = readFileSync(TOKENS, "utf8");
 const defined = new Set([...tokens.matchAll(/(--[a-z0-9-]+):/g)].map((match) => match[1]));
 const order = (name: string) => Number(tokens.match(new RegExp(`${name}:\\s*(\\d+);`))?.[1]);
 
-describe("layer scale (AC3)", () => {
+describe("layer scale", () => {
   it("no z-index in src/**/*.css is a raw number outside the token definitions", () => {
     const raw: string[] = [];
     for (const file of cssFiles("src")) {
@@ -42,7 +42,7 @@ describe("layer scale (AC3)", () => {
 });
 
 describe("design tokens", () => {
-  // FLOW-816: the light values (also paper's, .theme-light) and the Dark ones.
+  // The light values (also paper's, .theme-light) and the Dark ones.
   it("tokens.css is only declarations once comments are removed (a stray */ drops the whole block)", () => {
     const body = tokens.replace(/\/\*[\s\S]*?\*\//g, "").trim();
     const blocks = body.match(/^:root,\s*\.theme-light \{([^{}]*)\}\s*@media screen \{\s*:root\[data-theme="dark"\] \{([^{}]*)\}\s*:where\(:root\[data-theme="dark"\] \.theme-light\) \{([^{}]*)\}\s*\}$/);
@@ -65,11 +65,11 @@ describe("design tokens", () => {
     expect(panel).toContain("box-shadow: var(--shadow-card)");
   });
 
-  it("a saved shadow, None included, replaces the default card shadow (AC4)", () => {
+  it("a saved shadow, None included, replaces the default card shadow", () => {
     expect(styleClass({ shadow: "none" })).toContain("layout-shadow-none");
     expect(styleClass({ shadow: "large" })).toContain("layout-shadow-large");
     const globals = readFileSync(join("src", "styles", "globals.css"), "utf8").replaceAll("\r\n", "\n");
-    // The card, also inside the block's own fold (FLOW-595).
+    // The card, also inside the block's own fold.
     expect(globals).toMatch(/:is\(\.layout-shadow-small, \.layout-shadow-large, \.layout-shadow-none\) > :is\(\.panel, \.dashboard-card, section\),\n:is\(\.layout-shadow-small, \.layout-shadow-large, \.layout-shadow-none\) > \.organizer-fold > \.organizer-fold__body > :is\(\.panel, \.dashboard-card, section\) \{ box-shadow: none; \}/);
   });
 });

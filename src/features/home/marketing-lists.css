@@ -1,10 +1,10 @@
-/* Marketing › Events, Partners and Orders tables (FLOW-790, FLOW-791, FLOW-792). */
+/* Marketing › Events, Partners and Orders tables. */
 .marketing-poster { display: block; width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--border); object-fit: cover; background: var(--surface-2); }
 .marketing-poster--none { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
 .marketing-poster--file { width: auto; height: auto; max-width: 160px; padding: 4px 8px; font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marketing-list__link { white-space: nowrap; }
 
-/* Partner handles (FLOW-791): one chip per platform, opening the profile. */
+/* Partner handles: one chip per platform, opening the profile. */
 .handle-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .handle-chip { display: inline-flex; align-items: center; gap: 4px; max-width: 220px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 0.8125rem; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; color: inherit; }
 .handle-chip:hover { background: var(--surface-2); }
@@ -13,7 +13,7 @@
 .handle-row { display: grid; grid-template-columns: minmax(120px, 160px) 1fr auto; gap: 8px; align-items: center; }
 @media (max-width: 640px) { .handle-row { grid-template-columns: 1fr; } }
 
-/* Orders (FLOW-792). */
+/* Orders. */
 .order-tracking { white-space: nowrap; }
 .order-form__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 640px) { .order-form__grid { grid-template-columns: 1fr; } }

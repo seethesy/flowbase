@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect } from "../auth-fixture";
 
-// FLOW-452: an event's Equipment holds card shows a placeholder with the same
+// An event's Equipment holds card shows a placeholder with the same
 // heading until it scrolls near, then the loaded card replaces it, so the first
 // heading can leave the page mid-scroll. Scroll again until the loaded card's
 // form is there.

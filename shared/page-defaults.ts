@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { BlockStyle } from "./layout";
 
 // Only type imports from ./layout, which imports this file's schema: the
-// options below are the same as its style schema's (FLOW-547, FLOW-525).
+// options below are the same as its style schema's.
 const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Use a color such as #327459.").transform((value) => value.toLowerCase());
 const cardPresetOptions = ["soft", "outline", "stripe", "oreo"] as const;
 const buttonShapeOptions = ["rounded", "pill", "square"] as const;
@@ -12,10 +12,10 @@ const textAlignOptions = ["left", "center", "right"] as const;
 const TEXT_PX = { min: 8, max: 96 } as const;
 const LINE_HEIGHT = { min: 0.8, max: 3 } as const;
 
-// Page defaults (FLOW-593): one set of defaults for everything on a page, set
+// Page defaults: one set of defaults for everything on a page, set
 // from the editor's top bar. Each page may keep its own set in its layout
 // document (LayoutDoc `defaults`, version 8); every page starts from the app
-// defaults, stored with the Admin's saved colors (app.palette, FLOW-456).
+// defaults, stored with the Admin's saved colors (app.palette).
 // A value missing from the page's set comes from the app's; missing from
 // both, the page looks as its stylesheet draws it. What resolves a look,
 // first set wins: the element's own style, its organizer's own look, the
@@ -53,7 +53,7 @@ export const DEFAULT_TEXT_SIZES: Record<DefaultTextKind, Record<(typeof textSize
 };
 
 // A kind of text's exact look (the Advanced section, moved here from the
-// element Style tab by FLOW-593): size in px (halves allowed), bold, italic,
+// element Style tab): size in px (halves allowed), bold, italic,
 // underline, strikethrough, line height, letter case, align and highlight.
 const textPx = z.number().finite().min(TEXT_PX.min).max(TEXT_PX.max).refine((value) => Number.isInteger(value * 2), "Use whole or half px.");
 export const defaultTextSchema = z
@@ -73,7 +73,7 @@ export type DefaultText = z.infer<typeof defaultTextSchema>;
 
 export const pageDefaultsSchema = z
   .object({
-    // Organizer look: the four presets (FLOW-547).
+    // Organizer look: the four presets.
     preset: z.enum(cardPresetOptions).optional(),
     // Colors.
     accent: hexColorSchema.optional(),
@@ -92,7 +92,7 @@ export const pageDefaultsSchema = z
     tableHeader: hexColorSchema.optional(),
     tableStripes: z.boolean().optional(),
     tableRows: z.enum(["compact", "normal"]).optional(),
-    // Buttons (FLOW-547).
+    // Buttons.
     buttonShape: z.enum(buttonShapeOptions).optional(),
     buttonSize: z.enum(textSizeOptions).optional(),
     buttonVariant: z.enum(buttonVariantOptions).optional(),
@@ -138,7 +138,7 @@ export function resolveDefaults(page: PageDefaults | undefined, app: PageDefault
 // ---- Organizers' look ------------------------------------------------------------
 
 // The style keys that make an organizer's look its own: one with any of them
-// keeps it when the page's look changes (Art, 2026-12-05).
+// keeps it when the page's look changes.
 export const lookKeys = [
   "preset",
   "accent",
@@ -194,13 +194,13 @@ export function withoutOwnLook(style: BlockStyle | undefined): BlockStyle | unde
 
 // Where each kind of text is on a page (selectors inside the page grid), and
 // the page header's title. Kept low in specificity (:where) so an element's
-// own look (FLOW-525, element own > page defaults) still wins.
+// own look (element own > page defaults) still wins.
 const textTargets: Record<Exclude<DefaultTextKind, "pageTitle">, string> = {
   organizerTitle: ":is(.panel, .layout-card) > .section-heading :is(h2, h3)",
   body: ":is(.layout-box-text, .layout-box-note, .layout-box-input, .layout-text-input--text, .layout-box--text p, .panel p)",
-  // FLOW-599: every field label on the page (field boxes, Edit mode, forms, key-value lists).
+  // Every field label on the page (field boxes, Edit mode, forms, key-value lists).
   label: ":is(.layout-box > small, .layout-box-input > small, .form-field > span, dl > dt, dl > div > dt, .field-label)",
-  // FLOW-596: every table on the page, its cells (the header keeps its own size).
+  // Every table on the page, its cells (the header keeps its own size).
   table: "td",
 };
 const declarations = (look: DefaultText | undefined, color?: string) => {

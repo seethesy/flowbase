@@ -11,10 +11,10 @@ import { PALETTE_KEY } from "../../../shared/layout-palette";
 import { unchanged } from "../../realtime";
 import { can } from "../../../shared/policy";
 
-// Every layout block id the code has (FLOW-277), built by scripts/live-edit-keys.mjs.
+// Every layout block id the code has, built by scripts/live-edit-keys.mjs.
 const manifest = manifestJson as LiveEditManifest;
 
-// A built-in block the code no longer has leaves its cell empty (FLOW-319): it
+// A built-in block the code no longer has leaves its cell empty: it
 // isn't sent, so the page grid never waits for it. The orphan report still
 // lists it from the saved row.
 function withoutDroppedBuiltins(pageKey: string, doc: LayoutDoc): LayoutDoc {
@@ -23,19 +23,19 @@ function withoutDroppedBuiltins(pageKey: string, doc: LayoutDoc): LayoutDoc {
   return { ...doc, blocks: doc.blocks.filter((block) => block.kind !== "builtin" || known.includes(block.id)) };
 }
 
-// Saved page layouts (FLOW-253). Everyone signed in (auth.read) reads a page's
+// Saved page layouts. Everyone signed in (auth.read) reads a page's
 // layout; only layout.edit (Admin) saves or resets it.
 export function layoutRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   const pageKey = (c: AppContext) => {
     const key = layoutKeySchema.safeParse(c.req.param("pageKey"));
-    // The navigation arrangement (FLOW-405) and the saved colors (FLOW-456)
+    // The navigation arrangement and the saved colors
     // have their own routes.
     if (!key.success || key.data === NAV_LAYOUT_KEY || key.data === PALETTE_KEY) throw new ApiError(400, "INVALID_KEY", "Invalid page key.");
     return key.data;
   };
-  // Renamed block and field-card ids (FLOW-277) read under their new ids; the
+  // Renamed block and field-card ids read under their new ids; the
   // page's next Save stores them that way. A version 1 row reads as version 2.
   routes.get("/:pageKey", requirePermission("auth.read"), async (c) => {
     const key = pageKey(c);
@@ -48,9 +48,9 @@ export function layoutRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/:pageKey", requirePermission("layout.edit"), async (c) => {
     const key = pageKey(c);
     const body: unknown = await c.req.json().catch(() => undefined);
-    // Saves are page grids, version 6 (FLOW-528): rows in px. Versions 1 to 4
-    // are read and converted, never saved; a version 5 save (an open tab from
-    // before FLOW-528, rows as % of the screen) is stored as version 6.
+    // Saves are page grids, version 6: rows in px. Versions 1 to 4
+    // are read and converted, never saved; a version 5 save (an open tab on the
+    // older editor, rows as % of the screen) is stored as version 6.
     const version = body && typeof body === "object" ? (body as { version?: unknown }).version : undefined;
     if (version === 1 || version === 2 || version === 3 || version === 4)
       throw new ApiError(400, "INVALID_LAYOUT", "Layouts are saved as version 5 or 6 page grids.", {

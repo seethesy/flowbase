@@ -3,7 +3,7 @@ import { Dropdown } from "../components/ui/Dropdown";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../components/shared";
 import { activeRoleKeys } from "../../shared/access";
 
-// Every assignable role, custom ones too (FLOW-393), in the Admin's order.
+// Every assignable role, custom ones too, in the Admin's order.
 type Role = string;
 import { cardTitle, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import {
@@ -36,15 +36,15 @@ import { RoundCheck } from "../components/ui/round-check";
 import "./roles-permissions.css";
 import { RoleManager } from "./role-manager";
 
-// Roles & permissions (FLOW-269), cards on Settings › Staff since FLOW-471: a
+// Roles & permissions, cards on Settings › Staff since a
 // grid of areas × roles, each cell a colored pill dropdown (None / Read / Own /
 // Write), a grid for which roles see each dashboard and custom card, and one for
 // the sidebar. The three grids share one draft (PermissionsEditor, around the
 // tab's page grid) behind a sticky bar until Save; Admin's column is locked.
 // Admin configuration chrome, so its wording isn't wrapped in <T> (like the
-// live-edit chrome in src/app); the card titles are (FLOW-471).
+// live-edit chrome in src/app); the card titles are.
 
-// FLOW-597: the shared pill, a tone per level.
+// The shared pill, a tone per level.
 const levelTone: Record<string, string> = { none: "neutral", read: "info", own: "warning", write: "success" };
 const pillClass = (level: string) => `pill pill--${levelTone[level] ?? "neutral"} perm-pill perm-pill--${level}`;
 const dashboardBuiltins: BuiltinBlock[] = dashboardCards.map((card) => ({
@@ -170,7 +170,7 @@ function Loaded({ children }: { children: ReactNode }) {
       }
       if (cardsDirty) {
         const doc = loaded.data.doc;
-        // The dashboard.s page grid (FLOW-319), saved as version 3 (FLOW-357).
+        // The dashboard.s page grid, saved as version 3.
         const base: LayoutDoc = doc ? withBuiltins(doc, dashboardBuiltins) : codeDefault(dashboardBuiltins);
         const blocks = base.blocks.map(
           (block): LayoutBlock => (block.kind === "text" ? block : { ...block, visibleTo: cards[block.id] }),
@@ -323,7 +323,7 @@ export function NavigationVisibilityCard() {
   return <NavigationSection hidden={nav} onChange={setNav} />;
 }
 
-// Which roles see each sidebar heading and tab (FLOW-284): headings with their
+// Which roles see each sidebar heading and tab: headings with their
 // tabs under them, a checkbox per role. Unchecking a heading hides every tab
 // under it. A cell the role can't reach anyway is disabled with the reason.
 function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onChange: (next: NavHidden) => void }) {
@@ -340,7 +340,7 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
           disabled={!!blocked}
           onChange={(event) => onChange(withCell(hidden, role, keyOf(group, tab), event.target.checked))}
         />
-        {/* FLOW-746: the reason is the cell's tip (and read aloud), so the
+        {/* the reason is the cell's tip (and read aloud), so the
             grid keeps every role's column in view at 1280px. */}
         {blocked && <small className="sr-only">{blocked}</small>}
       </span>
@@ -369,7 +369,7 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
                   <td key={role}>{cell(hidden, group, undefined, role)}</td>
                 ))}
               </tr>,
-              // A heading with one tab of the same name (Messages, FLOW-803) is
+              // A heading with one tab of the same name (Messages) is
               // one row: hiding the heading hides its tab.
               ...(group.tabs.length === 1 && group.tabs[0].name === group.name ? [] : group.tabs).map((tab) => (
                 <tr key={keyOf(group, tab)}>

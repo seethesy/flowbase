@@ -22,7 +22,7 @@ beforeEach(() => {
   invalidatePolicy();
 });
 
-it("shares one client across a request's uses and closes it after the response (FLOW-306)", async () => {
+it("shares one client across a request's uses and closes it after the response", async () => {
   const closed = vi.fn();
   let opened = 0;
   const withDb: RunWithDb = async (_env, run) => {
@@ -61,7 +61,7 @@ it("calls a withDb that answers without running the work once per use", async ()
   await scope.close();
 });
 
-it("serves an active user's GET with one connection and one plain auth query (FLOW-306 AC1)", async () => {
+it("serves an active user's GET with one connection and one plain auth query", async () => {
   const fake = fakeDb({ users: [activeUser], settings: [], list_values: [] });
   const app = createApp({ withDb: fake.withDb, resolveActor: createActorResolver(fake.withDb, verify) });
   const response = await request(app, "/api/settings", {});
@@ -79,7 +79,7 @@ it("keeps the policy reload, the handler and the auth lookup on that one connect
   expect(fake.statements.some((row) => row.table === "role_permissions")).toBe(true);
 });
 
-it("writes no usage counter for an API request (FLOW-305 AC1)", async () => {
+it("writes no usage counter for an API request", async () => {
   const fake = fakeDb({ users: [activeUser], settings: [], list_values: [], role_permissions: [] });
   const app = createApp({ withDb: fake.withDb, resolveActor: createActorResolver(fake.withDb, verify) });
   // A flush just happened in this isolate: the next is a minute away.

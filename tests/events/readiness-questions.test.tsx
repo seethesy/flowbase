@@ -6,8 +6,8 @@ import { ReadinessQuestions, readinessDue } from "../../src/features/events/read
 import { productionApi } from "../../src/services/production";
 
 const base = { eventId: "e0000000-0000-4000-8000-000000000001", key: "one", kind: "data_gap" as const, signature: "v1", question: "Is the loading bay open?", state: "open" as const, response: null, respondedBy: null, respondedAt: null, askedByName: "Jordan Ellis", askedAt: "2026-12-01T14:00:00Z" };
-describe("readiness question rows (FLOW-603)", () => {
-  it("counts each state and shows one state at a time through the chips only (FLOW-721)", async () => {
+describe("readiness question rows", () => {
+  it("counts each state and shows one state at a time through the chips only", async () => {
     render(<ReadinessQuestions questions={[base, { ...base, key: "two", question: "Who brings ice?" }, { ...base, key: "three", question: "Access confirmed?", state: "answered", response: "Yes" }, { ...base, key: "four", question: "Extra table?", state: "dismissed" }]} eventId={base.eventId} onChanged={() => {}} />);
     expect(screen.getByRole("button", { name: "Open 2" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Answered 1" })).toBeInTheDocument();
@@ -21,7 +21,7 @@ describe("readiness question rows (FLOW-603)", () => {
     await userEvent.click(screen.getByRole("button", { name: "All" }));
     expect(screen.getByText("Extra table?")).toBeInTheDocument();
   });
-  it("groups open staff-slot questions into one line per event with Assign (FLOW-721 AC1)", () => {
+  it("groups open staff-slot questions into one line per event with Assign", () => {
     const slot = (n: number, eventId = base.eventId, eventTitle = "Holiday party") =>
       ({ ...base, eventId, eventTitle, key: `slot:${n}`, kind: "data_gap" as const, question: `Who fills the Server slot ${n}?` });
     const other = "e0000000-0000-4000-8000-000000000002";

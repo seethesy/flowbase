@@ -4,7 +4,7 @@ import { FieldEditorContext, type FieldEditor } from "../../components/layout-bo
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 
-// Record Edit mode follows the page layout (FLOW-388): while a record page is
+// Record Edit mode follows the page layout: while a record page is
 // in Edit mode, every field box that shows one of its fields (in the record's
 // field card or in any "This record" card) becomes that field's input, in the
 // box where it shows. A field shown twice edits the same draft value in both;
@@ -46,7 +46,7 @@ export function registryInput(source: SourceKey, field: string, value: unknown, 
 // by field key (null: shown as its value, e.g. a status the page changes in
 // its own control, or a calculated value); a field without one gets a registry
 // input when the registry marks it editable and the draft has it; anything else
-// shows its value (FLOW-388 AC6). `errors` show under the box's input.
+// shows its value. `errors` show under the box's input.
 export function recordFieldEditor({
   source,
   inputs,

@@ -10,20 +10,20 @@ import { PageLayoutProvider, usePageLayoutContext, type PageLayout } from "./lay
 
 export { PageLayoutProvider, usePageLayoutContext, type PageLayout };
 
-// A page's layout (FLOW-253): the saved document, the session's unsaved one, and
+// A page's layout: the saved document, the session's unsaved one, and
 // how page parts (blocks, tables, field cards) change it. Documents are page
-// grids (FLOW-319); a saved version 1 or 2 document arrives converted (FLOW-357).
+// grids; a saved version 1 or 2 document arrives converted.
 
 const LAYOUT_STALE_MS = 30 * 60_000;
 
 // A built-in block as the page's code declares it: its id, a name for the edit
-// chrome, and its height in the code default (its row height, FLOW-357).
+// chrome, and its height in the code default (its row height).
 export type BuiltinBlock = { id: string; name: string; w: number; h: number };
 
-// The code default (FLOW-319 20): one column, one row per built-in block in
-// code order, each row 22.5 px per unit of its height (FLOW-528).
-// A page may lay its default out in columns instead (CodeColumns, FLOW-472),
-// with full-width rows above (FLOW-613) and below them.
+// The code default: one column, one row per built-in block in
+// code order, each row 22.5 px per unit of its height.
+// A page may lay its default out in columns instead (CodeColumns),
+// with full-width rows above and below them.
 export type CodeColumns = { above?: string[]; columns: string[][]; below?: string[]; weights?: number[] };
 export const codeDefault = (builtins: BuiltinBlock[], columns?: CodeColumns): LayoutDoc =>
   ({ ...emptyLayout(), ...(columns ? codeColumnsGrid(builtins, columns) : codeDefaultGrid(builtins)) });
@@ -31,11 +31,11 @@ export const codeDefault = (builtins: BuiltinBlock[], columns?: CodeColumns): La
 // A saved document against the blocks the code has now: a built-in the code
 // added since the save goes into a new row where its code order puts it.
 // Built-ins the code didn't render this time (another tab, another role) stay,
-// in their cells (FLOW-320 A3).
+// in their cells.
 export const withBuiltins = (doc: LayoutDoc, builtins: BuiltinBlock[]): LayoutDoc => withCodeBlocks(doc, builtins);
 
 // Reading order: row by row, left to right, a stack's rows top to bottom
-// (card boxes; FLOW-255, FLOW-454).
+// (card boxes).
 export const readingOrder = <T extends Slot>(items: T[]) => [...items].sort((a, b) => slotOrder(slotOf(a), slotOf(b)));
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -55,7 +55,7 @@ export function usePageLayout(
   const saved: LayoutDoc | null = (query.data as SavedLayout | undefined)?.layout ?? null;
   const pending = live.layoutPending[pageKey];
   const doc = pending === undefined ? saved : pending;
-  // Previewing as a role (FLOW-455) shows the page as that role sees it, without edit chrome.
+  // Previewing as a role shows the page as that role sees it, without edit chrome.
   const editing = live.editing && live.canEditLayout && !live.previewRole;
   const { stageLayout } = live;
   const builtinKey = builtins.map((block) => `${block.id}:${block.h}`).join(",");

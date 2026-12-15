@@ -10,7 +10,7 @@ import { ApiError } from "../../hono";
 import { syncLayoutNotes } from "../notes/notes-docs";
 import { loadNavHidden, writeNavHidden } from "./nav-visibility";
 
-// The Admin's arrangement of the sidebar headings and tabs (FLOW-405), stored
+// The Admin's arrangement of the sidebar headings and tabs, stored
 // with the page layouts under the reserved key app.navigation (no table of its
 // own). No row: the code's navigation. Saves and resets are audit-logged.
 
@@ -55,7 +55,7 @@ export async function resetNavLayout(db: Db, actor: Actor): Promise<void> {
   });
 }
 
-// FLOW-672: deleting and renaming the Admin's own tabs, in one transaction with
+// Deleting and renaming the Admin's own tabs, in one transaction with
 // everything keyed by the tab: its page layout (custom.<heading>.<tab>) and the
 // page's Notes docs, its page header wording (page-header.<page>.*) and its
 // "Who sees this" key in every role's list. A delete removes them (the Notes

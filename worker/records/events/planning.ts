@@ -22,7 +22,7 @@ import { applyMatchingProductionTemplates } from "../tasks/task-templates";
 import { ensureBeoDraft } from "../beo/beo";
 import { events } from "../../db/schema";
 
-// An event's preparation steps (FLOW-133). FLOW-606: they run on their own, once,
+// An event's preparation steps. They run on their own, once,
 // when the event first reaches Closed; nobody presses a button. One small job per
 // step keeps each inside the cron's CPU budget; each is retryable and idempotent.
 // A failed step shows on the event's History with Retry for the Admin.
@@ -119,7 +119,7 @@ const stepJob = (eventId: string, step: PlanningStep, attempt = "") => ({
   idempotencyKey: `${PLANNING_STEP_JOB}:${eventId}:${step}${attempt}`,
 });
 
-// FLOW-606: called inside the status change that moves an event to Closed. The
+// Called inside the status change that moves an event to Closed. The
 // first time, it records the run and queues one job per step; after that it does
 // nothing, so reopening and closing again makes no second set. actor is null
 // when the system closed the event.
@@ -154,7 +154,7 @@ export async function startEventPreparation(tx: DbLike, eventId: string, actor: 
   return true;
 }
 
-// Retry for the Admin on a step that failed (FLOW-606).
+// Retry for the Admin on a step that failed.
 export async function retryPreparationStep(db: Db, actor: Actor, eventId: string, rawStep: string) {
   if (!mayRetryPreparationStep(actor)) throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
   const parsed = planningStepSchema.safeParse(rawStep);
@@ -173,7 +173,7 @@ export async function retryPreparationStep(db: Db, actor: Actor, eventId: string
 }
 
 // One step's job. Each run is safe to repeat; a failure is recorded and the job
-// retries with backoff (FLOW-27).
+// retries with backoff.
 export function registerPlanning(registry: JobRegistry) {
   registry.register(PLANNING_STEP_JOB, async (job, { db }) => {
     const { eventId, step } = job.payload as { eventId: string; step: PlanningStep };

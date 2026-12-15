@@ -27,7 +27,7 @@ it("uses the larger of par gap and event shortage, without double ordering", () 
   expect(lines[0]).toMatchObject({ quantity: 2, shortage: 18 });
 });
 
-// The Order tab reorders items at par too (FLOW-292, Ash 2026-11-23).
+// The Order tab reorders items at par too.
 it("orders one purchase unit of an item exactly at par only from the Order tab", () => {
   const atPar = {
     itemId: "00000000-0000-4000-8000-000000000001", itemName: "Napkins",
@@ -40,13 +40,13 @@ it("orders one purchase unit of an item exactly at par only from the Order tab",
   expect(suggestOrderLines([{ ...atPar, onHand: 0, parLevel: 0 }], { atPar: true })).toEqual([]);
 });
 
-// Ordering record (FLOW-87) and receiving (FLOW-88).
+// Ordering record and receiving.
 const wine = "00000000-0000-4000-8000-000000000001";
 const glasses = "00000000-0000-4000-8000-000000000003";
 const orderLine = (itemId: string, ordered: number, received = 0) => ({ itemId, itemName: "Item",
   purchaseUnit: "case", approvedQuantity: ordered, ordered, received, note: "" });
 
-it("requires the portal order number and expected delivery date to record an order (FLOW-87 AC1)", () => {
+it("requires the portal order number and expected delivery date to record an order", () => {
   const base = { vendorName: "Wine vendor", portalOrderNumber: "PO-1", orderedOn: "2026-11-03",
     expectedDelivery: "2026-11-06" };
   expect(recordOrderInputSchema.safeParse(base).success).toBe(true);
@@ -75,7 +75,7 @@ it("moves a list through ordered, partially received and received as its vendor 
     { vendorName: "C", quantity: 0 }])).toEqual(["A", "B"]);
 });
 
-it("receiving 2 of 3 cases leaves the order partially received with 1 case to come (FLOW-88 AC1)", () => {
+it("receiving 2 of 3 cases leaves the order partially received with 1 case to come", () => {
   const first = applyReceipt([orderLine(wine, 3), orderLine(glasses, 1)],
     [{ itemId: wine, quantity: 2, note: "1 case short" }, { itemId: glasses, quantity: 1, note: "" }], false);
   expect(first.status).toBe("partially_received");
@@ -96,7 +96,7 @@ it("closes a short order when nothing more is coming, and never counts over-deli
     .toBe(0.25);
 });
 
-// FLOW-300: the Purchasing tab's Est. total, notes and which lists can be deleted.
+// The Purchasing tab's Est. total, notes and which lists can be deleted.
 it("sums quantity × unit cost per line, skipping lines without a cost", () => {
   const a = "00000000-0000-4000-8000-0000000000a1";
   const b = "00000000-0000-4000-8000-0000000000b1";

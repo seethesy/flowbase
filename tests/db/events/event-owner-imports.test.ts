@@ -22,7 +22,7 @@ import { businessTimeToUtc } from "../../../shared/time";
 import { parseCsv } from "../../../src/services/import-files";
 import { eventOwnersCsv } from "../../fixtures/event-owners-export";
 
-// The Event owners importer (FLOW-686) through the import framework, against the
+// The Event owners importer through the import framework, against the
 // CI Postgres service, on a synthetic export (ADR-27). It sets only the Owner of
 // existing events matched by title and date; Marketing users can own events.
 const url = process.env.DATABASE_URL;
@@ -107,7 +107,7 @@ beforeEach(async () => {
   event = {
     movieDec5: await addEvent("Sample Movie Night", "2026-12-05", "19:00"),
     movieDec12: await addEvent("Sample Movie Night", "2026-12-12", "19:00"),
-    // A signed event (Closed; FLOW-692 removed Preparation) with an owner already (AC7, overwrite).
+    // A signed event (Closed; there is no Preparation) with an owner already (overwrite).
     gala: await addEvent("Sample Gala Dinner", "2027-01-09", "18:30", { status: "closed", assignedSalespersonId: ids.wrenna }),
     brunch: await addEvent("Sample Brunch", "2027-02-02", "11:00", { assignedSalespersonId: ids.wrenna }),
     brunchTwo: await addEvent("Sample Brunch Two", "2027-03-04", "17:00"),
@@ -120,8 +120,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Event owners importer (FLOW-686)", () => {
-  it("AC1/AC4/AC5: the dry run lists each row as update, skip or error with current and new owner, and writes nothing", async () => {
+describe("Event owners importer", () => {
+  it("the dry run lists each row as update, skip or error with current and new owner, and writes nothing", async () => {
     const before = await allEvents();
     const plans = await dryRun(sheetRows());
     expect(plans.map((plan) => [plan.rowNumber, plan.action])).toEqual([
@@ -142,7 +142,7 @@ describe("Event owners importer (FLOW-686)", () => {
     expect(await allEvents()).toEqual(before);
   });
 
-  it("AC2/AC3/AC5/AC7: Import sets only the owner, overwrites, creates nothing, and a re-run changes nothing", async () => {
+  it("Import sets only the owner, overwrites, creates nothing, and a re-run changes nothing", async () => {
     const before = await allEvents();
     const rows = decide(sheetRows(), ids.orsolya);
     const { log, results } = await runImport(rows);
@@ -170,7 +170,7 @@ describe("Event owners importer (FLOW-686)", () => {
     expect((await dryRun(rows)).filter((plan) => plan.action !== "error").every((plan) => plan.action === "skip")).toBe(true);
   });
 
-  it("AC5: a two-name row with no choice is not imported, and the other choice imports that user", async () => {
+  it("a two-name row with no choice is not imported, and the other choice imports that user", async () => {
     const row = sheetRows().filter((candidate) => candidate.rowNumber === 2);
     const { results } = await runImport(row);
     expect(results[0]).toMatchObject({ outcome: "failed", error: "Choose who owns \"Sample Movie Night\": Wrenna or Orsolya." });
@@ -179,7 +179,7 @@ describe("Event owners importer (FLOW-686)", () => {
     expect(await ownerOf(event.movieDec5)).toBe(ids.wrenna);
   });
 
-  it("AC6: Marketing users are lead owners and can be assigned", async () => {
+  it("Marketing users are lead owners and can be assigned", async () => {
     const owners = await admin<{ id: string }[]>("GET", "/api/leads/owners");
     expect(owners.map((owner) => owner.id)).toEqual(expect.arrayContaining([ids.orsolya, ids.wrenna, ids.pell]));
     expect(owners.map((owner) => owner.id)).not.toContain(ids.gone);

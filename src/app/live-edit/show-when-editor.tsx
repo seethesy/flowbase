@@ -15,7 +15,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { Button } from "../../components/ui/button";
 import { usePermissions } from "../permissions";
 
-// "Show only when…" in a block's or a box's Visibility tab (FLOW-469): the
+// "Show only when…" in a block's or a box's Visibility tab: the
 // page record's fields the Admin can read, an operator for the field's type
 // and a value; conditions combine with AND. Edit chrome: its wording isn't
 // wrapped in <T>.
@@ -158,7 +158,7 @@ export function ShowWhenEditor({
   );
 }
 
-// The edit-mode tag on an element with conditions (FLOW-469 AC4).
+// The edit-mode tag on an element with conditions.
 export function ConditionalTag({ source, conditions }: { source: SourceKey | null; conditions: Condition[] | undefined }) {
   if (!conditions?.length) return null;
   const rule = source ? `Shows only when ${conditionsText(source, conditions)}.` : "Shows only when its conditions hold.";

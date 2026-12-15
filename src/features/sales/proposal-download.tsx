@@ -3,7 +3,7 @@ import { T } from "../../app/copy";
 import { DownloadMenu } from "../documents/export/download-menu";
 import { downloadProposal } from "../documents/export/proposal-export";
 
-// FLOW-402: Download a proposal version as Word (the stored .docx) or PDF (the
+// Download a proposal version as Word (the stored .docx) or PDF (the
 // stored PDF, else made in the browser from the .docx).
 export function ProposalDownloadMenu({ eventTitle, title, version }: { eventTitle: string; title: string; version: ProposalVersion }) {
   return (

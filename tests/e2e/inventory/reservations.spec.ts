@@ -6,8 +6,8 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 import { scrollToHolds } from "./holds";
 
-// Holds, conflicts and resolution on the event page (FLOW-223), and the same item's
-// availability, open conflict and allocations on the item page (FLOW-224).
+// Holds, conflicts and resolution on the event page, and the same item's
+// availability, open conflict and allocations on the item page.
 const wedding = () => ({ ...fallGala(), id: "e0000000-0000-4000-8000-000000000002", title: "Spring wedding" });
 
 // 50 chairs are owned (Warehouse 40, Cafe 10). The gala, booked first, holds 40.
@@ -26,7 +26,7 @@ async function seedOverbookableChairs() {
 
 test("holding more chairs than are free shows a conflict, and lowering the hold resolves it", async ({ page }) => {
   await seedOverbookableChairs();
-  // FLOW-601: Equipment holds are on the event's Operations page.
+  // Equipment holds are on the event's Operations page.
   await page.goto(`/#/events/${wedding().id}/operations`);
   await scrollToHolds(page);
   const form = page.getByRole("form", { name: "Hold equipment" });

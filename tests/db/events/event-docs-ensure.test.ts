@@ -8,7 +8,7 @@ import { actorFor } from "../../../shared/access";
 import { creatableEventDocTypes } from "../../../shared/event-hub";
 import { ensureEventDoc, getEventDocs } from "../../../worker/records/events/event-docs";
 
-// FLOW-681: the Documents menu's "Not created yet" rows. Making a document is
+// The Documents menu's "Not created yet" rows. Making a document is
 // idempotent under concurrent calls, follows each type's permission and is
 // written to the event's audit log.
 // Several connections, so the two calls really run at the same time.
@@ -72,7 +72,7 @@ it("opens the made documents at their pages", async () => {
   // The menu now opens each one.
   const docs = await getEventDocs(db, admin, row.id);
   for (const type of creatableEventDocTypes) expect(docs[type].url).toBeTruthy();
-  // FLOW-695 AC3: each row's grey state: a BEO has no version, only when it
+  // Each row's grey state: a BEO has no version, only when it
   // last changed; the invoice shows its number; a proposal with no version yet none.
   for (const type of creatableEventDocTypes) expect(Date.parse(docs[type].at ?? "")).not.toBeNaN();
   expect(docs.beo.version).toBeNull();

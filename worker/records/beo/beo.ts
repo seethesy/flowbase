@@ -48,7 +48,7 @@ import { beoDrinks } from "../events/drinks";
 import type { Bindings } from "../../bindings";
 import { structuredBeoPdf } from "./beo-structured";
 
-// The banquet event order (FLOW-143, 144, 148). The content is assembled live from
+// The banquet event order (144, 148). The content is assembled live from
 // the event's records; the beos row keeps the approval state and a snapshot of the
 // field values, and syncBeo compares the two to log changes made after approval.
 
@@ -76,7 +76,7 @@ export async function findBeo(tx: DbLike, eventId: string, lock = false) {
   return row as BeoRow | undefined;
 }
 
-// The ten sections with every contact filled in (FLOW-143 AC1). Never read this
+// The ten sections with every contact filled in. Never read this
 // to a person: pass it through projectBeo first.
 export async function assembleBeo(
   tx: DbLike,
@@ -94,7 +94,7 @@ export async function assembleBeo(
     getPullList(db, all, eventId),
     beoDrinks(tx, eventId),
   ]);
-  // FLOW-361: the Event summary's Transportation is the event's trucks.
+  // The Event summary's Transportation is the event's trucks.
   const truckNames = (await tx.select({ name: trucks.name }).from(truckAssignments)
     .innerJoin(trucks, eq(trucks.id, truckAssignments.truckId))
     .where(and(eq(truckAssignments.eventId, eventId), isNull(truckAssignments.archivedAt)))
@@ -134,7 +134,7 @@ export async function assembleBeo(
   const poc = clientRows.find((row) => row.id === event.pocContactId);
   const lines = menu.courses.flatMap((course) => course.lines);
   const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
-  // FLOW-489: the Rental, Bar and Misc Pull Lists in order; a list hidden on
+  // The Rental, Bar and Misc Pull Lists in order; a list hidden on
   // the event stays off the BEO.
   const shownGroups = pull.lists.filter((group) => !group.hidden);
   const equipmentGroups = shownGroups
@@ -218,7 +218,7 @@ export async function assembleBeo(
     timeline: timeline.days.map((day) => ({
       date: day.date,
       isEventDay: day.isEventDay,
-      // The day-before setup block: team, working hours and activities (FLOW-145).
+      // The day-before setup block: team, working hours and activities.
       shifts: roster.shifts
         .filter((shift) => shift.date === day.date && shift.kind !== "event_day")
         .map((shift) => ({
@@ -254,7 +254,7 @@ export async function assembleBeo(
     },
     notes: { additionalNotes: found?.additionalNotes ?? "" },
     drinks,
-    // FLOW-361: every pull line (supplies too), by storage location.
+    // Every pull line (supplies too), by storage location.
     pullLists: [...byLocation(shownGroups.flatMap((group) => group.lines)).entries()]
       .map(([location, lines]) => ({
         location,
@@ -269,7 +269,7 @@ export async function assembleBeo(
   };
 }
 
-// Pull lines by storage location, in first-seen order (FLOW-361).
+// Pull lines by storage location, in first-seen order.
 function byLocation<L extends { sectionName: string | null }>(lines: L[]) {
   const groups = new Map<string, L[]>();
   for (const line of lines) {
@@ -279,7 +279,7 @@ function byLocation<L extends { sectionName: string | null }>(lines: L[]) {
   return groups;
 }
 
-// The key fields from business settings (FLOW-144 AC2).
+// The key fields from business settings.
 async function keyFieldSetting(tx: DbLike) {
   return (await businessDefaults(tx)).beoKeyFields;
 }
@@ -288,7 +288,7 @@ async function keyFieldSetting(tx: DbLike) {
 // changed. Called inside the transaction of anything that edits the BEO's own
 // text, and after any other write under /api/events/<id> (worker/beo-sync.ts), so
 // a missed check is caught by the next one. Does nothing when the event has no BEO.
-// The answer's `changed` says whether it recorded a change (FLOW-670).
+// The answer's `changed` says whether it recorded a change.
 export async function syncBeo(tx: DbLike, actor: Actor, eventId: string) {
   const beo = await findBeo(tx, eventId, true);
   if (!beo) return null;
@@ -296,7 +296,7 @@ export async function syncBeo(tx: DbLike, actor: Actor, eventId: string) {
   const changes = diffBeoFields(beo.snapshot, fields);
   if (!changes.length) return { ...beo, changed: false };
   const wasApproved = beo.status === "approved";
-  // Key fields send an approved BEO back to "working on" (FLOW-144 AC2).
+  // Key fields send an approved BEO back to "working on".
   const returned = wasApproved && touchesKeyField(changes, await keyFieldSetting(tx));
   await tx
     .update(beos)
@@ -345,7 +345,7 @@ async function personNames(tx: DbLike, ids: (string | null)[]) {
   return new Map(rows.map((row) => [row.id, row.name]));
 }
 
-// FLOW-148: the BEO as this reader may see it. 404 unless they can open the event.
+// The BEO as this reader may see it. 404 unless they can open the event.
 export async function getBeo(db: DbLike, actor: Actor, eventId: string, env: Partial<Bindings> = {}): Promise<BeoView> {
   await findVisibleEvent(db, actor, eventId);
   const beo = await findBeo(db, eventId);
@@ -394,14 +394,14 @@ export async function getBeo(db: DbLike, actor: Actor, eventId: string, env: Par
     canRequestApproval: canEdit && beo?.status === "working_on",
     canCheckOff: Boolean(beo),
     source: await beoSource(db, actor, beo),
-    // FLOW-521: built from a structured proposal: it opens in the structured
+    // Built from a structured proposal: it opens in the structured
     // editor; Print and offline reading use its saved PDF.
     structured: Boolean(beo?.document),
     savedPdf: await structuredBeoPdf(db, env, eventId, beo),
   };
 }
 
-// The BEO page's "From proposal: <title> v<n>" (FLOW-337 AC3), for readers who
+// The BEO page's "From proposal: <title> v<n>", for readers who
 // may see proposals.
 async function beoSource(db: DbLike, actor: Actor, beo: BeoRow | undefined) {
   if (!beo?.sourceProposalId || !can(actor, "proposals.read")) return null;
@@ -413,7 +413,7 @@ async function beoSource(db: DbLike, actor: Actor, beo: BeoRow | undefined) {
   return { proposalId: beo.sourceProposalId, title: row.title, version: version?.number ?? null };
 }
 
-// FLOW-143: generates the BEO. It starts as "working on". Asking again answers
+// Generates the BEO. It starts as "working on". Asking again answers
 // the BEO that is already there.
 export async function createBeo(db: Db, actor: Actor, eventId: string): Promise<BeoView> {
   if (!can(actor, "events.write")) throw forbidden();
@@ -439,7 +439,7 @@ export async function ensureBeoDraft(tx: DbLike, userId: string, eventId: string
   return true;
 }
 
-// Delete from the BEOs tab (FLOW-288): archives the BEO. An approved BEO is
+// Delete from the BEOs tab: archives the BEO. An approved BEO is
 // never deleted (deletions.ts skips it). A pending approval request is closed as
 // withdrawn, so the BEO comes back as a draft on Undo. Only one live BEO per
 // event: once Generate BEO has made a new one, the old one can't be restored.
@@ -496,7 +496,7 @@ export async function updateBeoNotes(
     const event = await lockVisibleEvent(tx, actor, eventId);
     const beo = await findBeo(tx, eventId, true);
     if (!beo) throw notFound("Banquet event order");
-    // FLOW-395: the guest count belongs to the Events record; the BEO reads it
+    // The guest count belongs to the Events record; the BEO reads it
     // from there, so the edit writes the record (audit-logged, planning marked
     // stale) and the BEO sync below logs it after approval as before.
     if (input.guestCount !== undefined && input.guestCount !== event.guestCount) {
@@ -525,7 +525,7 @@ export async function updateBeoNotes(
   return getBeo(db, actor, eventId);
 }
 
-// --- Approval (FLOW-144) --------------------------------------------------------
+// --- Approval --------------------------------------------------------
 
 // The Sales Manager approves; Admin can too (engine: approver role plus Admin).
 registerApprovalSubject("beo", {
@@ -610,7 +610,7 @@ export async function requestBeoApproval(db: Db, actor: Actor, eventId: string):
 }
 
 // Approves the BEO now: through the open request, or one made and decided here by
-// the approver themselves (FLOW-144). Emits beo.approved.
+// the approver themselves. Emits beo.approved.
 export async function approveBeo(db: Db, actor: Actor, eventId: string): Promise<BeoView> {
   if (!can(actor, "beos.approve")) throw forbidden();
   await db.transaction(async (tx) => {
@@ -629,8 +629,8 @@ export async function approveBeo(db: Db, actor: Actor, eventId: string): Promise
 }
 
 // The approved BEOs of the events the actor is assigned to (production or assistant
-// lead, or a staff slot) that start today or in the next `days` days, New York time
-// (FLOW-150). Each BEO is projected for the actor's role, like getBeo.
+// lead, or a staff slot) that start today or in the next `days` days, New York time.
+// Each BEO is projected for the actor's role, like getBeo.
 export async function offlineBeos(
   db: Db,
   actor: Actor,

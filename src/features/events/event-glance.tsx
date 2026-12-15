@@ -14,7 +14,7 @@ export function EventGlance({ event }: { event: FlowEvent }) {
   const readiness = useResource(["production-readiness", event.id], () => productionApi.readiness(event.id), { enabled: permissions.can("production.read") });
   return <AtAGlance source="events" row={event as unknown as Record<string, unknown>} values={{
     date: when(event),
-    // FLOW-662: records as bubbles; the Salesperson's comes from its person field.
+    // Records as bubbles; the Salesperson's comes from its person field.
     client: event.client ? <RecordBubble kind="client" id={event.client.id}>{event.client.name}</RecordBubble> : "—",
     venue: event.venue ? <RecordBubble kind="venue" id={event.venue.id}>{event.venue.name}</RecordBubble> : "—",
     staff: roster.data ? <T id="events.glance.staff" values={{ filled: roster.data.shifts.flatMap((shift) => shift.slots).filter((slot) => slot.assignee).length, total: roster.data.shifts.flatMap((shift) => shift.slots).length }}>{"{filled} of {total} assigned"}</T> : "—",

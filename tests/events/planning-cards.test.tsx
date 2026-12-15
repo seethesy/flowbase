@@ -7,7 +7,7 @@ import { EventInventoryCard } from "../../src/features/events/event-planning";
 import type { FlowEvent } from "../../shared/core-records";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-719: the ops page's Equipment holds, Vendor rentals and Consumables
+// The ops page's Equipment holds, Vendor rentals and Consumables
 // cards end in rows, "None yet" or an error, never a spinner once their
 // request is done; each waits only for its own data. Invented data only.
 const eventId = "e0000000-0000-4000-8000-000000000719";
@@ -34,24 +34,24 @@ function mount(card: "holds" | "rentals" | "needs", failing?: RegExp) {
   );
 }
 
-describe("FLOW-719: the ops page's inventory cards", () => {
-  it("AC1: Equipment holds with nothing held says None yet", async () => {
+describe("the ops page's inventory cards", () => {
+  it("Equipment holds with nothing held says None yet", async () => {
     mount("holds");
     expect(await screen.findByText("None yet")).toBeInTheDocument();
     expect(document.querySelector(".skeleton, [aria-busy='true']")).toBeNull();
   });
 
-  it("AC1: Consumables with no needs says None yet", async () => {
+  it("Consumables with no needs says None yet", async () => {
     mount("needs");
     expect(await screen.findByText("None yet")).toBeInTheDocument();
   });
 
-  it("AC1: Vendor rentals with no requests says None yet", async () => {
+  it("Vendor rentals with no requests says None yet", async () => {
     mount("rentals");
     expect(await screen.findByText(/None yet/)).toBeInTheDocument();
   });
 
-  it("AC2: a failed request shows its error instead of loading", async () => {
+  it("a failed request shows its error instead of loading", async () => {
     mount("holds", /\/reservations(\?|$)/);
     const alert = await screen.findByRole("alert");
     expect(alert.textContent?.trim()).not.toBe("");

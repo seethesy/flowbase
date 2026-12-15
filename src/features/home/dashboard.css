@@ -1,5 +1,5 @@
 .dashboard-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "leads mine" "events all" "staff all"; gap: 16px; align-items: stretch; }
-/* FLOW-526, FLOW-597: a dashboard card has the shared card look (globals.css). */
+/* A dashboard card has the shared card look (globals.css). */
 .dashboard-card { min-width: 0; padding: 18px; }
 .dashboard-card--leads { grid-area: leads; }.dashboard-card--my-tasks { grid-area: mine; }.dashboard-card--all-tasks { grid-area: all; }.dashboard-card--events { grid-area: events; }.dashboard-card--staff { grid-area: staff; }
 .dashboard-cards--no-leads { grid-template-areas: "mine events" "all staff"; }
@@ -8,7 +8,7 @@
 .dashboard-card header { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-items); margin-bottom: var(--space-3); padding-bottom: var(--space-2); }
 .dashboard-card h2 { margin: 0; font-size: 16px; }.dashboard-card h2 span { color: var(--muted); font-size: 12px; }
 .dashboard-card header a { color: var(--primary-text); white-space: nowrap; }
-/* FLOW-368: cards grow to fit their rows. */
+/* Cards grow to fit their rows. */
 .dashboard-card__scroll { overflow-x: auto; }
 .dashboard-card__empty { margin: 12px 0 4px; color: var(--muted); font-size: 12px; }
 .dashboard-card table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -20,15 +20,15 @@
 .dashboard-task-list time.dashboard-task-due--overdue { color: var(--warning); font-weight: 600; }
 .dashboard-task-list .completed { opacity: .58; }.dashboard-task-list .completed a { text-decoration: line-through; }
 @media (max-width: 760px) { .dashboard-cards { display: flex; flex-direction: column; }.dashboard-card--leads { order: 1; }.dashboard-card--my-tasks { order: 2; }.dashboard-card--all-tasks { order: 3; }.dashboard-card--events { order: 4; }.dashboard-card--staff { order: 5; } }
-/* FLOW-724: the Waiting for your approval card, above the others. */
+/* The Waiting for your approval card, above the others. */
 .dashboard-card--approvals p { margin: 0; }
-/* FLOW-763: an organizer on the dashboard looks like the cards around it: the
+/* An organizer on the dashboard looks like the cards around it: the
    same padding, heading size and space under the title rule. Kept as low in
    specificity as the card look it replaces, so an organizer's own spacing,
    title size and the page defaults still win. */
 :where(.dashboard-cards .panel).layout-card { padding: 18px; }
 :where(.dashboard-cards .layout-card) > .section-heading { margin-bottom: var(--space-3); }
 :where(.dashboard-cards .layout-card) > .section-heading h2 { font-size: 16px; letter-spacing: -0.3px; }
-/* FLOW-777: My Leads marks a record with a warning like the Leads table does. */
+/* My Leads marks a record with a warning like the Leads table does. */
 .dashboard-leads tr.lead-needs-review td { background-color: var(--lead-review-bg); }
 .dashboard-leads .lead-warning-cell { width: 32px; padding-right: 0; }

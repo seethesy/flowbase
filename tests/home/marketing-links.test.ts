@@ -8,8 +8,8 @@ import {
   socialLinksInputSchema,
 } from "../../shared/marketing";
 
-// FLOW-780 AC4 and FLOW-781 AC3: the link checks the browser and API share.
-describe("social links (FLOW-780)", () => {
+// The link checks the browser and API share.
+describe("social links", () => {
   it("keeps the seven built-in channels in order", () => {
     expect(socialChannels.map((channel) => channel.name)).toEqual(["Instagram", "Facebook", "TikTok", "LinkedIn", "Partiful", "Eventbrite", "Fever"]);
   });
@@ -30,7 +30,7 @@ describe("social links (FLOW-780)", () => {
   });
 });
 
-describe("Canva design links (FLOW-781)", () => {
+describe("Canva design links", () => {
   it("accepts www.canva.com and canva.link over https only", () => {
     expect(isCanvaLink("https://www.canva.com/design/DAExample/view")).toBe(true);
     expect(isCanvaLink("https://canva.link/abc123")).toBe(true);

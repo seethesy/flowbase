@@ -2,7 +2,7 @@ import { test, expect, type Page } from "../auth-fixture";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-747: Settings › Inventory's categories are a list: a drag handle, the
+// Settings › Inventory's categories are a list: a drag handle, the
 // name, the category's types as chips with an inline Add type, and Archive in
 // a menu. On the real Worker and database.
 const list = (page: Page) => page.getByRole("list", { name: "Categories" });
@@ -14,7 +14,7 @@ const addCategory = async (page: Page, name: string) => {
   await expect(list(page).locator(`li[data-category="${name}"]`)).toBeVisible();
 };
 
-test("dragging a category by its handle saves the new order (AC1)", async ({ page }) => {
+test("dragging a category by its handle saves the new order", async ({ page }) => {
   await page.goto("/#/settings?view=inventory");
   await addCategory(page, "Synthetic first");
   await addCategory(page, "Synthetic second");
@@ -36,7 +36,7 @@ test("dragging a category by its handle saves the new order (AC1)", async ({ pag
   await expect.poll(() => names(page)).toEqual(before);
 });
 
-test("types show under their category; Add type and Archive work (AC2)", async ({ page }) => {
+test("types show under their category; Add type and Archive work", async ({ page }) => {
   await page.goto("/#/settings?view=inventory");
   await addCategory(page, "Synthetic linens");
   const row = list(page).locator('li[data-category="Synthetic linens"]');

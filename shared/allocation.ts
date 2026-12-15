@@ -4,12 +4,12 @@ import { bookingOrder } from "./reservations";
 import { id, localDate, timestamp } from "./schema-primitives";
 import { addLocalDays } from "./time";
 
-// Consumable allocation and projected stock (FLOW-85). When several events need
+// Consumable allocation and projected stock. When several events need
 // the same ingredient, bottle or supply, the event booked first gets the stock
 // and the others are short. The rules are pure; the Worker reads stock, events
 // and orders and stores the result (worker/records/inventory/allocations.ts).
 
-// Events at Closed or later whose requirements become allocations (FLOW-85, FLOW-56):
+// Events at Closed or later whose requirements become allocations:
 // Closed. A Finished or Lost event no longer needs stock set aside.
 export const allocatedEventStatuses = ["closed"] as const satisfies readonly EventStatus[];
 
@@ -25,7 +25,7 @@ const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 // What an event needs of an item: a fixed quantity, or a quantity for every guest
 // (a supply ratio such as 2 napkins per guest). Changing the guest count changes
-// the second kind (AC3).
+// the second kind.
 export function requiredQuantity(
   line: { basis: RequirementBasis; quantity: number },
   guestCount: number | null,
@@ -36,7 +36,7 @@ export function requiredQuantity(
 export type Demand = {
   eventId: string;
   required: number;
-  // When the client signed the event's first DocuSign contract (FLOW-4).
+  // When the client signed the event's first DocuSign contract.
   bookedAt: string | null;
   // When the requirement was entered; breaks ties between equal booking times.
   enteredAt: string;
@@ -65,7 +65,7 @@ export type ItemAllocation = {
 // Allocations are processed in booking order (earliest booked_at first; ties go to
 // whichever was entered first). Projected stock = on hand + quantity on order
 // (counted from its expected delivery date, so an order due after the event
-// doesn't count, AC4) − earlier-booked allocations.
+// doesn't count) − earlier-booked allocations.
 export function allocateConsumable(
   onHand: number,
   onOrder: readonly OnOrder[],
@@ -104,14 +104,14 @@ export function allocateConsumable(
   });
 }
 
-// --- Bar tiers (FLOW-170) ------------------------------------------------------
+// --- Bar tiers ------------------------------------------------------
 
 // A tier line asks for a quantity of a tier ("12 bottles of rail vodka") instead of
-// an item. Bar items of one category and tier are allocated together as a pool
-// (A1): in booking order, each event first takes its item lines from those items,
+// an item. Bar items of one category and tier are allocated together as a pool:
+// In booking order, each event first takes its item lines from those items,
 // then its tier lines from whichever matching items still have stock, most first.
 // What a tier line can't get is short on the tier's house pick, or the first item
-// by name, so the order list reorders that item (A2).
+// by name, so the order list reorders that item.
 
 export type PoolItem = {
   itemId: string;
@@ -148,7 +148,7 @@ export type TierAllocation = {
   orderBy: string | null;
 };
 
-// The item a tier's shortage is ordered as (A2).
+// The item a tier's shortage is ordered as.
 export function reorderItem(items: readonly Pick<PoolItem, "itemId" | "name" | "housePick">[]) {
   const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name) || a.itemId.localeCompare(b.itemId));
   return sorted.find((item) => item.housePick) ?? sorted[0] ?? null;
@@ -255,7 +255,7 @@ export const requirementLineSchema = z.object({
 export type RequirementLine = z.input<typeof requirementLineSchema>;
 
 // PUT /api/events/<id>/requirements: the event's manually entered requirements,
-// replaced as a set. Menu, bar and supply planning (FLOW-135, FLOW-170) store theirs
+// replaced as a set. Menu, bar and supply planning store theirs
 // under their own source.
 export const requirementsInputSchema = z
   .object({ lines: z.array(requirementLineSchema).max(500) })

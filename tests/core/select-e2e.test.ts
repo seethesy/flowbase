@@ -6,7 +6,7 @@ import {
   FULL_SHARDS, globToRegExp, listSpecs, readMap, selectSpecs, shardCount, shardMatrix,
 } from "../../scripts/select-e2e.mjs";
 
-// FLOW-315: the Playwright selection for draft PRs. FLOW-496: shard lists.
+// The Playwright selection for draft PRs. Shard lists.
 const map = readMap();
 const specs = listSpecs();
 const manifest = readManifest();
@@ -21,7 +21,7 @@ const draft = (changed: string[]) => selectSpecs(changed, map, { draft: true, sp
 const shardSpecs = (result: Selection) => result.shards.flatMap((shard) => shard.specs.split(" ")).sort();
 
 describe("area map", () => {
-  it("puts every spec in the smoke set, core or an area (AC5)", () => {
+  it("puts every spec in the smoke set, core or an area", () => {
     const placed = (spec: string) =>
       matches(spec, map.smoke) || matches(spec, map.core) ||
       Object.values(map.areas).some((area) => matches(spec, area.specs));
@@ -37,7 +37,7 @@ describe("area map", () => {
 });
 
 describe("selection", () => {
-  it("runs smoke plus the kitchen specs on one shard for a kitchen screen change (AC1)", () => {
+  it("runs smoke plus the kitchen specs on one shard for a kitchen screen change", () => {
     const result = draft([find(/^src\/features\/(kitchen\/)?kitchen-screen\.tsx$/)]);
     expect(result.mode).toBe("selected");
     expect(result.shards).toHaveLength(1);
@@ -46,20 +46,20 @@ describe("selection", () => {
     expect(result.specs).toContain(find(/^tests\/e2e\/(kitchen\/)?kitchen-screen\.spec\.ts$/));
     expect(result.specs.some((spec) => /leads\.spec\.ts$/.test(spec))).toBe(false);
   });
-  it("runs the full suite for a shared foundation even on a draft (AC2)", () => {
+  it("runs the full suite for a shared foundation even on a draft", () => {
     expect(draft(["worker/hono.ts"]).mode).toBe("full");
     expect(draft(["src/app/router.tsx"]).mode).toBe("full");
   });
   it("runs the full suite for a file that maps to no area", () => {
     expect(draft(["scripts/seed.mjs"]).mode).toBe("full");
   });
-  it("runs the full suite once the PR is ready for review (AC3)", () => {
+  it("runs the full suite once the PR is ready for review", () => {
     const kitchen = find(/^src\/features\/(kitchen\/)?kitchen-screen\.tsx$/);
     const result = selectSpecs([kitchen], map, { draft: false, specs, manifest });
     expect(result.mode).toBe("full");
     expect(result.specs).toEqual([]);
   });
-  it("runs nothing for Markdown, docs and unit or DB tests (AC4)", () => {
+  it("runs nothing for Markdown, docs and unit or DB tests", () => {
     for (const ready of [true, false])
       expect(selectSpecs(["README.md", "docs/architecture.md", "tests/db/x.test.ts"], map, { draft: ready, specs, manifest })).toEqual({
         mode: "skip", specs: [], shards: [],
@@ -74,22 +74,22 @@ describe("selection", () => {
   });
 });
 
-// FLOW-496: eight time-balanced shards for the full suite, about three minutes
+// Eight time-balanced shards for the full suite, about three minutes
 // of Playwright per shard for a selection.
 describe("shards", () => {
-  it("runs the full suite on eight shards that cover every spec once (AC1)", () => {
+  it("runs the full suite on eight shards that cover every spec once", () => {
     const result = selectSpecs(["worker/hono.ts"], map, { draft: false, specs, manifest });
     expect(result.shards.map((shard) => shard.shard)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(shardSpecs(result)).toEqual(specs);
   });
-  it("gives each matrix entry a shard number, its spec list and predicted seconds (AC5)", () => {
+  it("gives each matrix entry a shard number, its spec list and predicted seconds", () => {
     const seconds = { "tests/e2e/a.spec.ts": 100, "tests/e2e/b.spec.ts": 60, "tests/e2e/c.spec.ts": 50 };
     expect(shardMatrix(Object.keys(seconds), 2, { runs: [], seconds })).toEqual([
       { shard: 1, specs: "tests/e2e/a.spec.ts", predicted: 100 },
       { shard: 2, specs: "tests/e2e/b.spec.ts tests/e2e/c.spec.ts", predicted: 110 },
     ]);
   });
-  it("uses one shard per about three minutes of selected specs, from 1 to 8 (AC3, AC5)", () => {
+  it("uses one shard per about three minutes of selected specs, from 1 to 8", () => {
     expect([0, 60, 180, 181, 360, 900, 1440, 1441, 5000].map(shardCount)).toEqual([1, 1, 1, 2, 2, 5, 8, 8, 8]);
     expect(FULL_SHARDS).toBe(8);
   });

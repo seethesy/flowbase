@@ -1,4 +1,4 @@
-/* Printing from a page (FLOW-682, print-document.tsx). */
+/* Printing from a page (print-document.tsx). */
 
 /* The printout drawn beside the app: never on screen; while printing it is
    the only thing on paper, and the app takes no room. */

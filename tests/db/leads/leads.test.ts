@@ -76,7 +76,7 @@ const partTimeSam = signedInAs(people.sam, "salesperson", "part_time");
 const kitchen = signedInAs(people.kitchen, "kitchen_lead");
 
 // Each seeded lead is its own source record: the same source and source lead id
-// again would update the first lead (FLOW-110).
+// again would update the first lead.
 let sourceLeadNumber = 1000;
 const intake = (overrides: Partial<LeadIntake> = {}): LeadIntake => ({
   channel: "webhook",
@@ -108,7 +108,7 @@ beforeEach(async () => {
   await db.execute(
     sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
-  // Lead owners must be active sales users (FLOW-250).
+  // Lead owners must be active sales users.
   await db
     .insert(schema.users)
     .values(
@@ -136,19 +136,19 @@ beforeEach(async () => {
     });
 });
 afterAll(async () => {
-  // Leave no seeded users behind for later files (any order, FLOW-250).
+  // Leave no seeded users behind for later files (any order).
   await db.execute(sql`truncate table marketing_orders, users cascade`);
   await client.end();
 });
 
-describe("inbox (FLOW-100)", () => {
+describe("inbox", () => {
   it("stores a lead from every channel and emits the matching event", async () => {
     await seed({ channel: "webhook", name: "Webhook", sourceLeadId: "bark-1001" });
     await seed({ channel: "collector", name: "Collector" });
     await seed({ channel: "manual", name: "Manual" });
     await seed({ channel: "import", name: "Import" });
     // The four share an email, so each later one also reports possible duplicates
-    // (FLOW-110, covered in lead-duplicates.test.ts).
+    // (covered in lead-duplicates.test.ts).
     const types = (await jobTypes())
       .filter((type) => type !== "event:lead.duplicates_found")
       .sort();
@@ -171,7 +171,7 @@ describe("inbox (FLOW-100)", () => {
     });
   });
 
-  it("lists several statuses at once for each heading's Overview (FLOW-328)", async () => {
+  it("lists several statuses at once for each heading's Overview", async () => {
     await seed({ name: "Early" });
     const late = await seed({ name: "Late" });
     const gone = await seed({ name: "Gone" });
@@ -283,7 +283,7 @@ describe("inbox (FLOW-100)", () => {
     expect((await sam.get<Lead>(`/api/leads/${id}`)).rawPayload).toEqual({
       bark: { id: 1001, answers: ["a", "b"] },
     });
-    // Part-time Staff (FLOW-249) can't open leads at all.
+    // Part-time Staff can't open leads at all.
     const partTime = await partTimeSam.call("GET", `/api/leads/${id}`);
     expect(partTime.status).toBe(403);
     expect(await partTime.text()).not.toContain("answers");
@@ -296,7 +296,7 @@ describe("inbox (FLOW-100)", () => {
   });
 });
 
-describe("triage and status (FLOW-111)", () => {
+describe("triage and status", () => {
   it("lists only open, unassigned leads in the triage queue", async () => {
     const a = await seed({ name: "A" });
     await seed({ name: "B" });
@@ -384,7 +384,7 @@ describe("triage and status (FLOW-111)", () => {
   });
 
   it("marks a lead lost with or without a reason and treats lost as final", async () => {
-    // FLOW-667: no reason is required.
+    // No reason is required.
     const quiet = await admin.post<Lead>(`/api/leads/${await seed()}/status`, {
       status: "lost",
     });
@@ -406,7 +406,7 @@ describe("triage and status (FLOW-111)", () => {
     expect((await again.json()).error.code).toBe("INVALID_TRANSITION");
   });
 
-  it("allows pipeline moves, Closing included: there is no Convert step (FLOW-375)", async () => {
+  it("allows pipeline moves, Closing included: there is no Convert step", async () => {
     const id = await seed();
     const skip = await admin.call("POST", `/api/leads/${id}/status`, {
       status: "p_creation",
@@ -459,9 +459,9 @@ describe("triage and status (FLOW-111)", () => {
   });
 });
 
-// FLOW-375: a lead and its event are one Events record. The lead API answers
+// A lead and its event are one Events record. The lead API answers
 // with the same shapes, reading that record.
-describe("one record (FLOW-375)", () => {
+describe("one record", () => {
   it("creates an Events record at Inquiry for every new lead, with the lead's fields", async () => {
     const id = await seed({ eventName: "Ortiz wedding" });
     const [row] = await db.select().from(events).where(eq(events.id, id));
@@ -487,7 +487,7 @@ describe("one record (FLOW-375)", () => {
     expect(event).toMatchObject({ id, title: "Ortiz wedding", date: "2026-11-14", status: "inquiry", dateTbd: false });
   });
 
-  it("files a past lead email import as Lost when its event date has passed, New otherwise (FLOW-625 AC4)", async () => {
+  it("files a past lead email import as Lost when its event date has passed, New otherwise", async () => {
     const pastId = await seed({ channel: "collector", pastImport: true, eventDate: "2025-03-01", receivedAt: "2025-01-10T15:00:00.000Z" });
     const futureId = await seed({ channel: "collector", pastImport: true, eventDate: "2099-06-12", receivedAt: "2025-01-03T15:00:00.000Z" });
     // Only the import does this: a normal lead for a past date stays at Inquiry.
@@ -526,7 +526,7 @@ describe("one record (FLOW-375)", () => {
     expect((await admin.call("POST", `/api/leads/${id}/convert`, {})).status).toBe(404);
   });
 
-  it("lists only each heading's statuses, whatever ?status= asks for (FLOW-399)", async () => {
+  it("lists only each heading's statuses, whatever ?status= asks for", async () => {
     await seed({ name: "Early" });
     const late = await seed({ name: "Late" });
     const gone = await seed({ name: "Gone" });
@@ -546,9 +546,9 @@ describe("one record (FLOW-375)", () => {
   });
 });
 
-// FLOW-398: a record reaching P Creation by any path, with no open proposal, gets
+// A record reaching P Creation by any path, with no open proposal, gets
 // one; moving back and forth never makes a second.
-describe("proposal at P Creation (FLOW-398)", () => {
+describe("proposal at P Creation", () => {
   const live = async (eventId: string) =>
     (await db.select().from(proposals).where(eq(proposals.eventId, eventId))).filter((row) => row.archivedAt === null);
 
@@ -573,7 +573,7 @@ describe("proposal at P Creation (FLOW-398)", () => {
   });
 });
 
-describe("manual entry (FLOW-101)", () => {
+describe("manual entry", () => {
   const phoneCall = {
     source: "Phone",
     name: "Priya Shah",
@@ -583,7 +583,7 @@ describe("manual entry (FLOW-101)", () => {
     message: "Called about a rehearsal dinner.",
   };
 
-  it("shows a lead entered by phone in the inbox with source Phone (AC1)", async () => {
+  it("shows a lead entered by phone in the inbox with source Phone", async () => {
     const created = await admin.post<Lead>("/api/leads", phoneCall, 201);
     expect(created).toMatchObject({
       channel: "manual",
@@ -604,7 +604,7 @@ describe("manual entry (FLOW-101)", () => {
     expect(await sue.get<Lead[]>("/api/leads")).toEqual([]);
   });
 
-  it("audits the creation and flags a duplicate on save (FLOW-110)", async () => {
+  it("audits the creation and flags a duplicate on save", async () => {
     await seed({ name: "Priya Shah", email: "", phone: "(202) 555-0177" });
     const created = await admin.post<Lead>("/api/leads", phoneCall, 201);
     const history = await admin.get<{ action: string }[]>(
@@ -625,7 +625,7 @@ describe("manual entry (FLOW-101)", () => {
   });
 });
 
-describe("lead page edits (FLOW-334)", () => {
+describe("lead page edits", () => {
   const put = (who: typeof admin, id: string, body: unknown) => who.call("PUT", `/api/leads/${id}`, body);
   const edits = {
     name: "Maya O.",
@@ -645,7 +645,7 @@ describe("lead page edits (FLOW-334)", () => {
     sourceLeadUrl: "https://referrals.example/7",
   } as const;
 
-  it("accepts every editable field and keeps them after a reload (AC1)", async () => {
+  it("accepts every editable field and keeps them after a reload", async () => {
     const id = await seed();
     const response = await put(admin, id, edits);
     expect(response.status).toBe(200);
@@ -653,7 +653,7 @@ describe("lead page edits (FLOW-334)", () => {
     expect(after).toMatchObject(edits);
   });
 
-  it("refuses calculated values and the status (AC2)", async () => {
+  it("refuses calculated values and the status", async () => {
     const id = await seed();
     for (const body of [
       { firstResponseSeconds: 60 },
@@ -665,7 +665,7 @@ describe("lead page edits (FLOW-334)", () => {
     expect((await admin.get<Lead>(`/api/leads/${id}`)).status).toBe("inquiry");
   });
 
-  // FLOW-667: no reason is required, so a lost lead's reason may be cleared.
+  // No reason is required, so a lost lead's reason may be cleared.
   it("edits or clears a lost lead's reason, and refuses a reason on an open lead", async () => {
     const id = await seed();
     expect((await put(admin, id, { lostReason: "Budget" })).status).toBe(400);
@@ -676,7 +676,7 @@ describe("lead page edits (FLOW-334)", () => {
     expect((await admin.get<Lead>(`/api/leads/${id}`)).lostReason).toBe("Budget");
   });
 
-  it("refuses a user without leads.update in the API (AC4)", async () => {
+  it("refuses a user without leads.update in the API", async () => {
     const id = await seed();
     expect((await put(kitchen, id, { location: "Elsewhere" })).status).toBe(403);
     expect((await admin.get<Lead>(`/api/leads/${id}`)).location).toBe("Brooklyn, NY");
@@ -689,7 +689,7 @@ describe("lead page edits (FLOW-334)", () => {
     expect((await put(sue, id, { location: "Elsewhere" })).status).toBe(404);
   });
 
-  it("audits Source, Channel and Received changes (AC5, FLOW-185)", async () => {
+  it("audits Source, Channel and Received changes", async () => {
     const id = await seed();
     expect((await put(admin, id, { source: "Referral", channel: "manual", receivedAt: "2026-10-19T13:00:00.000Z" })).status).toBe(200);
     const history = await admin.get<{ action: string; changes: Record<string, { before: unknown; after: unknown }> }[]>(`/api/leads/${id}/history`);

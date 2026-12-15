@@ -4,7 +4,7 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 
-// Event timeline and production schedule (FLOW-126): add entries on two days, see
+// Event timeline and production schedule: add entries on two days, see
 // them in order on the hub, then edit one, on the real Worker and database.
 
 test("adds timeline entries on two days, shows them in order and edits one", async ({

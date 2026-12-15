@@ -6,7 +6,7 @@ import { flowbaseColors } from "../../shared/layout-palette";
 import { styleVars } from "../../src/app/live-edit/layout-style-view";
 import type { BlockStyle } from "../../shared/layout";
 
-// FLOW-816 AC3: colours an Admin picked keep their hue in Dark; pale fills
+// Colours an Admin picked keep their hue in Dark; pale fills
 // become dark fills of the same hue; words on any picked colour read.
 
 function hsl(hex: string) {
@@ -70,7 +70,7 @@ describe("Admin colours in Dark", () => {
 describe("an organizer's styles in Dark", () => {
   const twins = (style: BlockStyle) => styleVars(style) as Record<string, string>;
 
-  it("gives an Oreo organizer with a custom accent a band in that hue with readable title words (AC3)", () => {
+  it("gives an Oreo organizer with a custom accent a band in that hue with readable title words", () => {
     for (const accent of ["#7c3aed", "#fbe4a7", "#e0a800", "#0f766e", "#3f7fbf", "#c9d9df", "#64746b"]) {
       const vars = twins({ preset: "oreo", accent });
       expect(vars["--layout-accent"]).toBe(accent);

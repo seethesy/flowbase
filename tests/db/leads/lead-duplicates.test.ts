@@ -16,7 +16,7 @@ import {
   type LeadIntake,
 } from "../../../shared/leads";
 
-// Lead duplicate detection and merge (FLOW-110) against the CI Postgres service.
+// Lead duplicate detection and merge against the CI Postgres service.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -106,8 +106,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("matching (FLOW-110)", () => {
-  it("flags the same client arriving from Bark and Thumbtack with the same email (AC1)", async () => {
+describe("matching", () => {
+  it("flags the same client arriving from Bark and Thumbtack with the same email", async () => {
     const bark = await seed(intake());
     const tt = await seed(thumbtack({ name: "M. Ortiz", eventDate: null }));
     const [duplicate] = await openDuplicates();
@@ -124,7 +124,7 @@ describe("matching (FLOW-110)", () => {
     const first = await seed(intake({ guestCount: null }));
     const again = await createLead(db, intake({ guestCount: 120, rawPayload: { v: 2 } }));
     expect(again).toEqual({ id: first, created: false });
-    // A lead is an Events record (FLOW-375).
+    // A lead is an Events record.
     const rows = await db.select().from(events);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ guestCount: 120, rawPayload: { v: 2 } });
@@ -158,7 +158,7 @@ describe("matching (FLOW-110)", () => {
     expect(reasons).toContainEqual([byName, byPhone, "name_event_date"]);
   });
 
-  it("links a lead to the one existing client with the same email (FLOW-417)", async () => {
+  it("links a lead to the one existing client with the same email", async () => {
     const created = await admin.post<Client>(
       "/api/clients",
       {
@@ -176,8 +176,8 @@ describe("matching (FLOW-110)", () => {
   });
 });
 
-describe("cross-owner duplicates (FLOW-110, Q-41c)", () => {
-  it("hides every indication of cross-owner matches from salespeople (FLOW-38)", async () => {
+describe("cross-owner duplicates (Q-41c)", () => {
+  it("hides every indication of cross-owner matches from salespeople", async () => {
     const sues = await seed(intake(), people.sue);
     const sams = await seed(thumbtack(), people.sam);
     const detail = await sam.get<Lead>(`/api/leads/${sams}`);
@@ -221,8 +221,8 @@ describe("cross-owner duplicates (FLOW-110, Q-41c)", () => {
   });
 });
 
-describe("merge (FLOW-110)", () => {
-  it("keeps both source links and raw payloads on the surviving lead (AC3)", async () => {
+describe("merge", () => {
+  it("keeps both source links and raw payloads on the surviving lead", async () => {
     const bark = await seed(intake({ guestCount: 80 }));
     const tt = await seed(thumbtack({ guestCount: null, eventDate: null }));
     const [duplicate] = await admin.get<LeadDuplicate[]>("/api/leads/duplicates");

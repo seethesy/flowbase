@@ -6,7 +6,7 @@ import { juniper } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-716: a page a role may open but has nothing on says so. FLOW-717: a
+// A page a role may open but has nothing on says so. a
 // record the role can't open is a short no-access page with Back and the
 // request reference in a small grey line. Staff can't read leads or clients.
 // Both screens only show to a role that can't edit the page, so the
@@ -14,7 +14,7 @@ import { seedUsers } from "../../../worker/db/seed";
 // every part).
 const staff = () => seedUsers.find((user) => user.role === "staff")!;
 
-test("FLOW-716 AC1: as Staff, Sales › Overview says Nothing here for your role, with a link to the dashboard", async ({ page }) => {
+test("as Staff, Sales › Overview says Nothing here for your role, with a link to the dashboard", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await mockBrowserAuth(page, { userId: staff().id });
   await page.goto("/#/sales/overview");
@@ -25,7 +25,7 @@ test("FLOW-716 AC1: as Staff, Sales › Overview says Nothing here for your role
   await expect(page).toHaveURL(/#\/$/);
 });
 
-test("FLOW-716 AC2: a heading whose tabs are all hidden for Staff isn't in Staff's sidebar", async ({ page }) => {
+test("a heading whose tabs are all hidden for Staff isn't in Staff's sidebar", async ({ page }) => {
   // Leads › BEOs is the only Leads tab Staff may open; the Admin hides it.
   const admin = seedUsers.find((user) => user.role === "admin")!;
   await browserDb((db) => saveNavHidden(db, { userId: admin.id, role: admin.role }, { ...emptyNavHidden(), staff: ["leads.beos"] }));
@@ -38,7 +38,7 @@ test("FLOW-716 AC2: a heading whose tabs are all hidden for Staff isn't in Staff
   await expect(sidebar.getByRole("link", { name: "Sales", exact: true })).toBeVisible();
 });
 
-test("FLOW-717 AC1: as Staff, a client page is the no-access page with Back and the reference in grey", async ({ page }) => {
+test("as Staff, a client page is the no-access page with Back and the reference in grey", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const client = juniper();
   await seedRecords({ clients: [client] });
@@ -54,7 +54,7 @@ test("FLOW-717 AC1: as Staff, a client page is the no-access page with Back and 
   await expect(page).toHaveURL(/#\/sales\/network/);
 });
 
-test("FLOW-717 AC2: a 500 on a record page still shows the error text", async ({ page }) => {
+test("a 500 on a record page still shows the error text", async ({ page }) => {
   const client = juniper();
   await seedRecords({ clients: [client] });
   await mockBrowserAuth(page);

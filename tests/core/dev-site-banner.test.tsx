@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
-// FLOW-797 AC4: the dev site shows the bar; production does not.
+// The dev site shows the bar; production does not.
 const serve = (devSite: boolean) =>
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ url: "https://test.supabase.co", publishableKey: "key", devSite }))));
 

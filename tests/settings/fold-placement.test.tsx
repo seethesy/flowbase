@@ -9,7 +9,7 @@ import { BlockFoldConfigContext } from "../../src/components/shared/card-fold";
 import { Section } from "../../src/components/shared";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-535: a folded card's space is filled by the organizer below when the
+// A folded card's space is filled by the organizer below when the
 // whole width above it is free; Notes can be set collapsible.
 
 const row = (cols: number[], stacks: PageGridSpec["rows"][number]["stacks"] = []) => ({ height: 300, cols, merges: [], stacks });
@@ -19,7 +19,7 @@ const lines = new Map<string, LineBox>([["0", { top: 0, bottom: 300 }], ["1", { 
 const box = (id: string, y: number, left: number, right: number, top: number, bottom: number, folded = false): PlacedBox => ({ id, y, left, right, top, bottom, folded });
 
 describe("column-based collapse", () => {
-  it("folding A moves C up under A's header; folding only B moves nothing (AC1)", () => {
+  it("folding A moves C up under A's header; folding only B moves nothing", () => {
     const a = (folded: boolean) => box("a", 0, 0, 660, 0, folded ? 48 : 300, folded);
     const b = (folded: boolean) => box("b", 0, 672, 1000, 0, folded ? 48 : 300, folded);
     const c = box("c", 1, 0, 660, 312, 612);
@@ -27,7 +27,7 @@ describe("column-based collapse", () => {
     expect(liftOffsets(grid, [a(false), b(true), c], lines)).toEqual(new Map());
   });
 
-  it("unfolding A puts C back: nothing moves and the layout is untouched (AC2)", () => {
+  it("unfolding A puts C back: nothing moves and the layout is untouched", () => {
     const before = structuredClone(grid);
     expect(liftOffsets(grid, [box("a", 0, 0, 660, 0, 300), box("b", 0, 672, 1000, 0, 48, true), box("c", 1, 0, 660, 312, 612)], lines).size).toBe(0);
     expect(grid).toEqual(before);
@@ -41,7 +41,7 @@ describe("column-based collapse", () => {
     expect(liftOffsets(grid, [...above, c], lines).get("c")).toBe(244);
   });
 
-  it("authored empty space alone never moves anything (Q1)", () => {
+  it("authored empty space alone never moves anything", () => {
     expect(liftOffsets(grid, [box("b", 0, 672, 1000, 0, 300), box("c", 1, 0, 660, 312, 612)], lines).size).toBe(0);
   });
 
@@ -67,7 +67,7 @@ describe("column-based collapse", () => {
     expect(folded.get("under")).toBe(300 - (196 - 104));
   });
 
-  it("on a phone's one column, reduces to moving up when the card above is folded (Q2)", () => {
+  it("on a phone's one column, reduces to moving up when the card above is folded", () => {
     const phone: PageGridSpec = { rows: [row([10000]), row([10000])] };
     expect(liftOffsets(phone, [box("a", 0, 0, 360, 0, 40, true), box("c", 1, 0, 360, 312, 612)], lines).get("c")).toBe(260);
   });
@@ -76,7 +76,7 @@ describe("column-based collapse", () => {
 describe("Notes collapsible", () => {
   beforeEach(() => window.localStorage.clear());
 
-  it("a Notes organizer with Collapsible on shows a chevron, folds to its header and remembers it (AC3)", async () => {
+  it("a Notes organizer with Collapsible on shows a chevron, folds to its header and remembers it", async () => {
     const user = userEvent.setup();
     const mount = () =>
       render(
@@ -90,14 +90,14 @@ describe("Notes collapsible", () => {
     expect(screen.getByText("Prep at 3")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Fold Kitchen notes" }));
     expect(screen.getByText("Prep at 3", { selector: "p" })).not.toBeVisible();
-    // FLOW-595: folded, its one-line summary shows beside the title.
+    // Folded, its one-line summary shows beside the title.
     expect(screen.getByText("Prep at 3", { selector: ".organizer-fold__summary" })).toBeVisible();
     first.unmount();
     mount();
     expect(screen.getByRole("button", { name: "Unfold Kitchen notes" })).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("always folds (FLOW-595), but adds no fold of its own when its card already folds", () => {
+  it("always folds, but adds no fold of its own when its card already folds", () => {
     render(
       <TestAuth>
         <NotesFold label="Notes" foldKey="n.notes"><p>Plain</p></NotesFold>
@@ -112,7 +112,7 @@ describe("Notes collapsible", () => {
     expect(screen.getByRole("button", { name: "Fold Comments" })).toBeInTheDocument();
   });
 
-  it("a card that mounts later claims the block without remounting what is already there (FLOW-595)", () => {
+  it("a card that mounts later claims the block without remounting what is already there", () => {
     let load: () => void = () => {};
     function Later() {
       const [loaded, setLoaded] = useState(false);

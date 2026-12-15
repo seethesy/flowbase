@@ -8,7 +8,7 @@ import { clients, clientSalespeople, events, eventSalespeople, tasks, vendors, v
 import { leadEventDate } from "./records/leads/lead-columns";
 import type { CardSql } from "./records/core/paging";
 
-// Custom cards in SQL (FLOW-308). A card's filters, sort and row limit become
+// Custom cards in SQL. A card's filters, sort and row limit become
 // conditions on the list's own table, added to the list endpoint's own query
 // (its row scope and visibility stay exactly as they are), so a card costs one
 // query that reads only the rows it shows.
@@ -23,10 +23,10 @@ import type { CardSql } from "./records/core/paging";
 
 type Column = AnyColumn | SQL;
 
-// FLOW-793: an event's salespeople as a JSON list of user ids, for the
+// An event's salespeople as a JSON list of user ids, for the
 // `salespeople` person-list field of the leads and events sources.
 const salespeopleIds = sql`(select coalesce(jsonb_agg(${eventSalespeople.userId}::text), '[]'::jsonb) from ${eventSalespeople} where ${eventSalespeople.eventId} = ${events.id})`;
-// FLOW-811: a client's salespeople, the same way, for the clients source.
+// A client's salespeople, the same way, for the clients source.
 const clientSalespeopleIds = sql`(select coalesce(jsonb_agg(${clientSalespeople.userId}::text), '[]'::jsonb) from ${clientSalespeople} where ${clientSalespeople.clientId} = ${clients.id})`;
 // Fields whose value is a list of people (matched when any of them is the one).
 const personLists = new Set(["salespeople"]);
@@ -34,7 +34,7 @@ const personLists = new Set(["salespeople"]);
 // The API record's key -> the column it is read from, per source. A key is
 // listed only when the list returns the column's value unchanged under it.
 const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
-  // FLOW-375: the leads source reads the Events table under the lead's names.
+  // The leads source reads the Events table under the lead's names.
   leads: {
     name: events.contactName,
     status: events.status,
@@ -68,7 +68,7 @@ const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
     assignedSalespersonId: events.assignedSalespersonId,
     salespeople: salespeopleIds,
     productionLeadId: events.productionLeadId,
-    // FLOW-375: the lead fields every record has.
+    // The lead fields every record has.
     source: events.source,
     channel: events.channel,
     receivedAt: events.receivedAt,
@@ -146,7 +146,7 @@ function filterSql(actor: Actor, source: SourceKey, filter: CardFilter, now: Dat
   if (!value || !def) return undefined;
   const wanted = filter.value;
   const { type } = def;
-  // A list of people (FLOW-793) matches when any of them is the one; it has
+  // A list of people matches when any of them is the one; it has
   // no text to search.
   const list = personLists.has(filter.field);
   if (list && filter.op !== "is_empty" && filter.op !== "is_me" && filter.op !== "is" && filter.op !== "is_not") return undefined;
@@ -246,7 +246,7 @@ export function compileCardSql(
   };
 }
 
-// A table's picked filters (FLOW-391 AC5) as SQL on the list's own table, with
+// A table's picked filters as SQL on the list's own table, with
 // the same meaning as `rowMatches` in shared/table-filters.ts, or undefined
 // when none can run in SQL. Like a card, only plain columns with no read rule
 // go into SQL; worker/fields.ts filters every page again in memory, so a filter
@@ -264,7 +264,7 @@ function tableValueSql(source: SourceKey, value: TableFilterValue): SQL | undefi
   const { type } = def;
   if ("in" in value) {
     if (type !== "status" && type !== "person" && type !== "text") return undefined;
-    // FLOW-793: a list of people matches when any of them is picked.
+    // A list of people matches when any of them is picked.
     if (personLists.has(value.field)) return sql`(${column_} ?| array[${sql.join(value.in.map((each) => sql`${each}`), sql`, `)}]::text[])`;
     return sql`coalesce(${column_}::text in (${sql.join(value.in.map((each) => sql`${each}`), sql`, `)}), false)`;
   }

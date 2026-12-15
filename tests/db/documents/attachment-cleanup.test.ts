@@ -12,7 +12,7 @@ import {
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3, mapStore, type StoredObject } from "../../worker/fake-s3";
 
-// Abandoned uploads and long-archived files leave storage (FLOW-188).
+// Abandoned uploads and long-archived files leave storage.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -24,8 +24,8 @@ const db = drizzle(client, { schema });
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
-// FLOW-550: cleared before each test and again when the file ends, so no
-// rows it wrote reach the next file on this database (FLOW-182).
+// Cleared before each test and again when the file ends, so no
+// rows it wrote reach the next file on this database.
 const clearTables = sql`truncate table contracts, attachments`;
 beforeEach(async () => {
   await db.execute(clearTables);
@@ -134,7 +134,7 @@ it("works through a backlog one batch per run", async () => {
   expect(await names()).toEqual([]);
 });
 
-// FLOW-499 AC2: on Supabase Storage a full batch (25 attachments, two objects
+// On Supabase Storage a full batch (25 attachments, two objects
 // each) costs one DeleteObjects request, far inside the Worker's 50 subrequests.
 it("removes a full batch from Supabase Storage in no more than 3 storage requests", async () => {
   const objects = new Map<string, StoredObject>();

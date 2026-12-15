@@ -3,8 +3,8 @@ import { STORAGE_UNREACHABLE, StorageUnreachableError } from "../../src/services
 import { uploadProposalVersion } from "../../src/services/proposals";
 import { DOCX_TYPE } from "../../shared/proposals";
 
-// Proposal version uploads (FLOW-381): the same storage PUT and failure handling
-// as Documents (FLOW-331).
+// Proposal version uploads: the same storage PUT and failure handling
+// as Documents.
 const proposalId = "00000000-0000-4000-8000-0000000000b1";
 const versionId = "00000000-0000-4000-8000-0000000000b2";
 const storage = "https://project.storage.supabase.co/storage/v1/s3/files/proposal";
@@ -39,7 +39,7 @@ function stub(storageAnswer: () => Response) {
   return { calls, fetch };
 }
 
-it("a network or CORS failure shows the storage message and removes the pending version (AC1, AC3)", async () => {
+it("a network or CORS failure shows the storage message and removes the pending version", async () => {
   const { calls } = stub(() => { throw new TypeError("Failed to fetch"); });
   const error = await uploadProposalVersion(proposalId, files()).catch((cause: unknown) => cause);
   expect(error).toBeInstanceOf(StorageUnreachableError);

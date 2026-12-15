@@ -19,12 +19,12 @@ import "./proposal-library.css";
 import { formatBusinessDate } from "../../../shared/time";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 
-// The Proposals library (FLOW-276): every proposal (FLOW-360) with its latest
+// The Proposals library: every proposal with its latest
 // uploaded version's files, as a list or a grid; one with no upload yet shows
 // "No file yet". No event details beyond its name. A proposal is renamed on its
-// event page; New proposal adds one (FLOW-336). FLOW-446: clicking anywhere on
+// event page; New proposal adds one. Clicking anywhere on
 // a row or card opens the proposal's page; the file type is a plain label, never
-// a download (Download is on the proposal page, FLOW-402). FLOW-443: the event's
+// a download (Download is on the proposal page). The event's
 // Active proposal wears a green pill, the others offer "Make active".
 type View = "list" | "grid";
 const viewKey = (userId: string | undefined) => `flowbase.proposals.view.${userId ?? "anonymous"}`;
@@ -43,12 +43,12 @@ function Labels({ row }: { row: ProposalLibraryFile }) {
     {row.active && <ActiveProposalBadge />}
     {row.approved && <span className="badge success"><T id="proposals.library.approved">Approved</T></span>}
     {row.final && <span className="badge proposal-file-final"><T id="proposals.library.final">Final</T></span>}
-    {/* FLOW-377: a generated draft that isn't ready to send. */}
+    {/* a generated draft that isn't ready to send. */}
     {row.unfinished && <span className="badge proposal-file-unfinished"><T id="proposals.library.unfinished">Unfinished</T></span>}
   </span>;
 }
 
-// FLOW-446: the file types as plain labels; the row around them opens the page.
+// The file types as plain labels; the row around them opens the page.
 function FileTypes({ row }: { row: ProposalLibraryFile }) {
   if (!row.docx && !row.pdf) return <span className="proposal-file-links muted"><T id="proposals.library.no-file-yet">No file yet</T></span>;
   return <span className="proposal-file-links">
@@ -57,17 +57,17 @@ function FileTypes({ row }: { row: ProposalLibraryFile }) {
   </span>;
 }
 
-// FLOW-337: at Closing or Closed. An unreviewed version opens on its event, where
-// the review is (A1).
+// At Closing or Closed. An unreviewed version opens on its event, where
+// the review is.
 function GenerateBeo({ row }: { row: ProposalLibraryFile }) {
   const navigate = useNavigate();
-  // Nothing to generate from before a version is uploaded (FLOW-360).
+  // Nothing to generate from before a version is uploaded.
   if (!row.versionId) return null;
   return <GenerateBeoButton proposal={{ id: row.proposalId, eventId: row.event.id, stage: row.stage }}
     onNeedsReview={() => navigate(proposalPath(row.proposalId))} />;
 }
 
-// FLOW-400: a row action for the Admin and the record's salesperson.
+// A row action for the Admin and the record's salesperson.
 const DeleteProposal = ({ row, onDeleted }: { row: ProposalLibraryFile; onDeleted: () => void }) =>
   <DeleteProposalButton proposal={{ id: row.proposalId, title: row.title, canDelete: row.canDelete }} onDeleted={onDeleted} />;
 
@@ -82,7 +82,7 @@ export function ProposalLibrary() {
   const gridLabel = useCopy("proposals.library.grid-view", "Grid");
   const { actor } = usePermissions();
   const files = useResource(["proposals", "files"], proposalsApi.files);
-  // FLOW-742: with no default structured proposal template, the Admin is
+  // With no default structured proposal template, the Admin is
   // asked to set one up.
   const isAdmin = actor?.role === "admin";
   const template = useResource(["proposals", "template"], proposalsApi.templateStatus, { enabled: isAdmin });
@@ -101,7 +101,7 @@ export function ProposalLibrary() {
     <PageHeader pageKey="proposals.library" title={<T id="proposals.library.title">Proposals</T>}
       subtitle={<T id="proposals.library.every-proposal">Every proposal, with its latest file.</T>}>
       <LayoutItem id="proposal-library.new-proposal" name="New proposal"><NewProposalButton onCreated={() => files.reload()} /></LayoutItem>
-      {/* FLOW-743: a quiet switch, so New proposal is the one primary button. */}
+      {/* a quiet switch, so New proposal is the one primary button. */}
       <LayoutItem id="proposal-library.view" name="List or grid"><SegmentedControl quiet label="View" value={view} onChange={choose}
         options={[{ value: "list", label: listLabel, icon: <List size={14} /> }, { value: "grid", label: gridLabel, icon: <LayoutGrid size={14} /> }]} /></LayoutItem>
     </PageHeader>
@@ -113,7 +113,7 @@ export function ProposalLibrary() {
         <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
       </Dropdown></LayoutItem>
     </FilterBar>
-    {/* FLOW-742: only when there is no default structured template, which the
+    {/* only when there is no default structured template, which the
         proposal editor starts from; a notice, not loose text. */}
     {isAdmin && template.data && !template.data.structured && <p role="status" className="proposal-template-missing">
       <Info size={14} aria-hidden="true" />

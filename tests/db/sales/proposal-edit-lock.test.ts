@@ -12,7 +12,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import { EDIT_LOCK_SECONDS, type ProposalDetail, type ProposalEditLock } from "../../../shared/proposals";
 
-// FLOW-401 AC4: one editor at a time per proposal. A second person sees who is
+// One editor at a time per proposal. A second person sees who is
 // editing and can take over; a lock not renewed in time is free; sent
 // proposals can't be edited.
 const url = process.env.DATABASE_URL;
@@ -62,8 +62,8 @@ const setup = async () => {
 };
 const lockPath = (id: string) => `/api/proposals/${id}/edit-lock`;
 
-describe("FLOW-401 one editor at a time", () => {
-  it("shows the second editor who is editing, and lets them take over (AC4)", async () => {
+describe("one editor at a time", () => {
+  it("shows the second editor who is editing, and lets them take over", async () => {
     const proposal = await setup();
     const first = await sam<ProposalEditLock>("POST", lockPath(proposal.id), {});
     expect(first).toMatchObject({ mine: true, holder: { id: people.sam.userId, name: "Sam Sample" } });

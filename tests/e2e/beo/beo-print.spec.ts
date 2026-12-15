@@ -6,7 +6,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 
-// The printable BEO (FLOW-149): sections in order, role-limited contacts, and a
+// The printable BEO: sections in order, role-limited contacts, and a
 // footer with the BEO status and the time it was printed. Printing is done by the
 // browser, so the checks are on the print view as the print stylesheet renders it.
 
@@ -24,7 +24,7 @@ const approvedBeo = async () => {
       section: "Load-out",
       label: "Strip linens",
     });
-    // FLOW-361: a pull line, printed under its location with its Unload area.
+    // A pull line, printed under its location with its Unload area.
     const [pull] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();
     await db.insert(s.pullListLines).values({ pullListId: pull.id, list: "rental", name: "Synthetic chafers", quantity: 4, unload: "buffet", status: "loaded" });
     await db.update(s.beos).set({ components: "food, drinks, staffing", setupStart: "15:00", setupEnd: "17:00" }).where(eq(s.beos.id, beo.id));
@@ -32,22 +32,22 @@ const approvedBeo = async () => {
   });
 };
 
-test("the printed BEO follows the team's layout and has a status and print-time footer (FLOW-361)", async ({ page }) => {
+test("the printed BEO follows the team's layout and has a status and print-time footer", async ({ page }) => {
   await approvedBeo();
   await page.goto(`/#/print/events/${fallGala().id}/beo`);
   await expect(page.getByRole("heading", { name: "BEO Fall gala", level: 1 })).toBeVisible();
   await page.emulateMedia({ media: "print" });
-  // FLOW-361 AC2: the sample BEO's sections, in its order.
+  // The sample BEO's sections, in its order.
   const headings = await page.locator(".beo-print-section > h2").allTextContents();
   expect(headings).toEqual(beoParts.filter((part) => part !== "header").map((part) => beoPartLabels[part].toUpperCase()));
   await expect(page.locator(".beo-print-section").nth(0)).toHaveAttribute("data-section", "summary");
   const summary = page.locator('[data-section="summary"]');
   await expect(summary).toContainText("food, drinks, staffing");
   await expect(summary).toContainText("3:00 PM–5:00 PM Set Up");
-  // AC5: the schedule as a list and as a Time / Event / Details table.
+  // The schedule as a list and as a Time / Event / Details table.
   await expect(page.getByTestId("beo-schedule-list")).toBeAttached();
   await expect(page.getByTestId("beo-schedule-table").locator("thead th")).toHaveText(["TIME", "EVENT", "DETAILS"]);
-  // AC6: the pull list by location with Left / Arrived / Qty / Item / Unload.
+  // The pull list by location with Left / Arrived / Qty / Item / Unload.
   const pull = page.getByTestId("beo-pull-list");
   await expect(pull.locator("thead th")).toHaveText(["Left", "Arrived", "Qty", "Item", "Unload"]);
   await expect(pull.getByRole("row", { name: /Synthetic chafers/ })).toContainText("☑");
@@ -58,16 +58,16 @@ test("the printed BEO follows the team's layout and has a status and print-time 
   expect(await page.evaluate(() => getComputedStyle(document.querySelector(".print-page > tfoot")!).display)).toBe(
     "table-footer-group",
   );
-  // AC3: status and print time.
+  // Status and print time.
   await expect(page.getByTestId("beo-print-footer")).toHaveText(/BEO status: Approved · Printed at .+/);
   // Full-time Admin sees contact details.
   await expect(page.getByText("olivia@juniper.example").first()).toBeVisible();
 });
 
-// FLOW-682 AC2: Print on an older BEO's page opens the print dialog over the
+// Print on an older BEO's page opens the print dialog over the
 // page with the printout drawn beside the app; no new tab, no print page.
-// FLOW-683 AC2: its company header is on page 1 only, the footer on every page.
-test("Print on an older BEO's page prints in place, header on page 1 only (FLOW-682, FLOW-683)", async ({ page, isMobile }) => {
+// Its company header is on page 1 only, the footer on every page.
+test("Print on an older BEO's page prints in place, header on page 1 only", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   const beo = await approvedBeo();
   // Enough checklist lines for three pages.
@@ -76,7 +76,7 @@ test("Print on an older BEO's page prints in place, header on page 1 only (FLOW-
   }))));
   const opened: string[] = [];
   page.context().on("page", (other) => opened.push(other.url()));
-  // FLOW-604: Print is on the BEO page, not the Event page.
+  // Print is on the BEO page, not the Event page.
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
   await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
   await page.evaluate(() => { window.scrollTo(0, 300); window.print = () => { document.body.dataset.printed = "yes"; }; });
@@ -96,7 +96,7 @@ test("Print on an older BEO's page prints in place, header on page 1 only (FLOW-
   const pages = pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? [];
   expect(pages.length).toBeGreaterThanOrEqual(3);
   await page.emulateMedia({ media: "screen" });
-  // AC4: closing the dialog leaves the page as it was.
+  // Closing the dialog leaves the page as it was.
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator("body > .print-portal")).toHaveCount(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
@@ -134,9 +134,9 @@ databaseTest("a part-time user's printout has no client or venue contact details
   expect(text).not.toContain("202-555-0101");
 });
 
-// FLOW-491 AC5: the Drinks card's packages and items on the BEO, naming a
+// The Drinks card's packages and items on the BEO, naming a
 // backup in use; hidden on the event, the BEO leaves Drinks out.
-test("lists each drink package with its items on the BEO, and leaves Drinks out when it is hidden (FLOW-491 AC5)", async ({ page }) => {
+test("lists each drink package with its items on the BEO, and leaves Drinks out when it is hidden", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 30 }] });
   const prosecco = consumable("Synthetic prosecco", { subtype: "bar", unit: "each", onHand: 3 });
   const cava = consumable("Synthetic cava", { subtype: "bar", unit: "each", onHand: 10 });

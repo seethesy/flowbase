@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 import { ItemPlanning } from "../../src/features/inventory/inventory-planning";
 import type { InventoryItem } from "../../shared/inventory";
 
-// Availability, conflicts and allocations on the item page (FLOW-224). The API
+// Availability, conflicts and allocations on the item page. The API
 // answers; the screen shows what it returns.
 const itemId = "a2240000-0000-4000-8000-000000000001";
 const galaId = "a2240000-0000-4000-8000-0000000000e1";
@@ -33,7 +33,7 @@ const conflict = (over: Record<string, unknown>) => ({
   resolution: null, resolvedBy: null, resolvedAt: null, ...over,
 });
 
-it("changes the availability when the date range changes (AC1) and links each hold and conflict to its event", async () => {
+it("changes the availability when the date range changes and links each hold and conflict to its event", async () => {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const url = new URL(String(input), "http://localhost");
     if (url.pathname === `/api/inventory/items/${itemId}/conflicts`) return Response.json([conflict({})]);
@@ -79,7 +79,7 @@ it("asks for a range that ends on or after it starts, without requesting it", as
   expect(vi.mocked(fetch).mock.calls.slice(before).some(([path]) => String(path).includes("2099-01-02"))).toBe(false);
 });
 
-it("lists a consumable's allocations in booking order, matching the wine fixtures (AC2), and hides titles it was not given", async () => {
+it("lists a consumable's allocations in booking order, matching the wine fixtures, and hides titles it was not given", async () => {
   vi.mocked(fetch).mockImplementation(async (input) => {
     if (String(input) !== `/api/inventory/items/${itemId}/allocations`) throw new Error(`Unexpected request ${String(input)}`);
     return Response.json([

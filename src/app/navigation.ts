@@ -6,12 +6,12 @@ import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
 import { canSeePayments } from "../../shared/visibility";
 
-// The app's navigation map (FLOW-246). The sidebar headings, the tabs at the top
-// of each heading's pages and the header breadcrumb (FLOW-247) all read it, so a
+// The app's navigation map. The sidebar headings, the tabs at the top
+// of each heading's pages and the header breadcrumb all read it, so a
 // page moves in one place. UI convenience only: the API enforces permissions.
 
 type Visibility = Action | ((actor: Actor) => boolean);
-// A page's name for people. Its wording key is nav.<copyId> (FLOW-277): the id is
+// A page's name for people. Its wording key is nav.<copyId>: the id is
 // fixed, so renaming the name in code keeps the Admin's saved wording. Never
 // change a copyId; to retire one, list it in shared/live-edit-renames.ts.
 export type NavLabel = { copyId: string; label: string };
@@ -21,30 +21,30 @@ export type NavTab = {
   to: string;
   // Other URL prefixes whose pages below them this tab owns, e.g. event pages
   // (/events/<id>) live under Events › Overview. The prefix itself is no page
-  // (FLOW-616: its old list address was removed), so it is not owned.
+  // (its old list address was removed), so it is not owned.
   also?: string[];
   visible?: Visibility;
-  // An Admin's own tab (FLOW-405): its name is plain text, not live wording.
+  // An Admin's own tab: its name is plain text, not live wording.
   custom?: boolean;
-  // Removed for everyone in live edit (FLOW-405): listed only to restore it.
+  // Removed for everyone in live edit: listed only to restore it.
   removed?: NavRemoval;
-  // FLOW-539: a built-in tab moved under another heading keeps its own
+  // A built-in tab moved under another heading keeps its own
   // heading's id here (its "Who sees this" key); and the icon chosen for it.
   home?: string;
   icon?: NavIconName;
   // The Overview that opens a heading (withOverview): never a reason on its
-  // own to show the heading (FLOW-716).
+  // own to show the heading.
   opener?: boolean;
 };
 export type NavGroup = { copyId: string; name: string; tabs: NavTab[]; custom?: boolean; removed?: NavRemoval; icon?: NavIconName };
 
-// The wording key of a nav name (FLOW-240, FLOW-277).
+// The wording key of a nav name.
 export const navKey = (copyId: string) => `nav.${copyId}`;
 
-// The Overview tab that opens a heading (FLOW-295): shown to anyone who may
+// The Overview tab that opens a heading: shown to anyone who may
 // open another tab under it, so a heading with nothing else for a role stays
-// hidden. That counts the role's hidden tabs (FLOW-284) as closed. Its copyId is
-// the Dashboard's, so the name is edited in one place. `opens` (FLOW-789) is an
+// hidden. That counts the role's hidden tabs as closed. Its copyId is
+// the Dashboard's, so the name is edited in one place. `opens` is an
 // action the Overview needs as well, for a heading with a tab everyone may
 // open (Marketing › Content) but an Overview that is still the heading's own.
 const withOverview = (groupId: string, to: string, tabs: NavTab[], opens?: Action): NavTab[] => [
@@ -66,10 +66,10 @@ export const navigationGroups: NavGroup[] = [
     tabs: [
       { copyId: "overview", name: "Overview", to: "/" },
       { copyId: "tasks", name: "Tasks", to: "/tasks", visible: "tasks.read" },
-      // FLOW-365: no Approvals tab; the queue is Inventory › Order › Approvals (FLOW-724).
+      // No Approvals tab; the queue is Inventory › Order › Approvals.
     ],
   },
-  // FLOW-328: getting and pitching leads (Leads) and closing them (Sales) have
+  // Getting and pitching leads (Leads) and closing them (Sales) have
   // their own headings. Leads › Overview is the leads table at /leads, limited to
   // the early stages; Sales › Overview lists the late ones. Who saw the old
   // Sales › Leads and Sales › Proposals tabs moved with them (migration 0083).
@@ -81,7 +81,7 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "proposals", name: "Proposals", to: "/proposals", visible: "proposals.read" },
       { copyId: "contracts", name: "Contracts", to: "/leads/contracts", visible: "proposals.read" },
       { copyId: "payment", name: "Payment", to: "/leads/payment", visible: (actor) => can(actor, "events.read") && canSeePayments(actor, { assignedSalespersonId: actor.userId }) },
-      // FLOW-521: one name for the key on all three headings (it read "BEO").
+      // One name for the key on all three headings (it read "BEO").
       { copyId: "beos", name: "BEOs", to: "/beos", visible: "beos.read" },
     ],
   },
@@ -89,18 +89,18 @@ export const navigationGroups: NavGroup[] = [
     copyId: "sales",
     name: "Sales",
     tabs: withOverview("sales", "/sales/overview", [
-      // FLOW-340: Overview, Past Events, Network, Analytics, Pricing, Time
+      // Overview, Past Events, Network, Analytics, Pricing, Time
       // Tracking. Network holds the Clients and Venues tables (their record
       // pages sit under it), Analytics the Sales tracker and its reports. Who
       // had Clients, Venues or the tracker hidden moved with them (migration 0090).
-      // FLOW-708: the leads table past Pitching, moved off the Overview (its tiles).
+      // The leads table past Pitching, moved off the Overview (its tiles).
       { copyId: "pipeline", name: "Pipeline", to: "/sales/pipeline", visible: "leads.read" },
       { copyId: "past-events", name: "Past Events", to: "/sales/past-events", visible: "events.read" },
       { copyId: "invoices", name: "Invoices", to: "/sales/invoices", visible: "payments.record" },
       { copyId: "network", name: "Network", to: "/sales/network", also: ["/clients", "/venues"],
         visible: (actor) => can(actor, "clients.read") || can(actor, "venues.read") },
       { copyId: "analytics", name: "Analytics", to: "/sales/analytics", visible: "proposals.read" },
-      // The price list salespeople quote from (FLOW-329).
+      // The price list salespeople quote from.
       { copyId: "pricing", name: "Pricing", to: "/sales/pricing", visible: "proposals.read" },
       { copyId: "time-tracking", name: "Time Tracking", to: "/sales/time-tracking", visible: (actor) => can(actor, "time.read") || can(actor, "reports.operations.read") },
     ]),
@@ -108,12 +108,12 @@ export const navigationGroups: NavGroup[] = [
   {
     copyId: "events",
     name: "Events",
-    // The calendar with its events table is the Overview (FLOW-294).
+    // The calendar with its events table is the Overview.
     tabs: [
       { copyId: "overview", name: "Overview", to: "/events/overview", also: ["/events"], visible: "events.read" },
-      // Every event's BEO (FLOW-265).
+      // Every event's BEO.
       { copyId: "production", name: "Production", to: "/production", visible: "production.read" },
-      // FLOW-521: every BEO with its saved PDF, like Leads › Proposals.
+      // Every BEO with its saved PDF, like Leads › Proposals.
       { copyId: "beos", name: "BEOs", to: "/events/beos", visible: "beos.read" },
     ],
   },
@@ -124,9 +124,9 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "schedule", name: "Schedule", to: "/staffing/schedule", visible: "staff.read" },
       { copyId: "staff-directory", name: "Staff directory", to: "/staff", visible: "staff.read" },
       { copyId: "sops", name: "SOPs", to: "/sops", visible: "sops.read" },
-      // Pay (FLOW-270): Admin and Technical by default (the Staff pay area).
+      // Pay: Admin and Technical by default (the Staff pay area).
       { copyId: "payroll", name: "Payroll", to: "/staffing/payroll", visible: "staff.pay.read" },
-      // Notes docs (FLOW-356): the same list on Staffing, Marketing and Documents.
+      // Notes docs: the same list on Staffing, Marketing and Documents.
       { copyId: "notes", name: "Notes", to: "/staffing/notes", also: ["/notes"],
         visible: (actor) => can(actor, "staff.read") || can(actor, "sops.read") },
     ],
@@ -135,58 +135,58 @@ export const navigationGroups: NavGroup[] = [
     copyId: "inventory",
     name: "Inventory",
     tabs: [
-      // FLOW-291: Inventory | Bar Inventory | Order | Vendors (and Photos, FLOW-298).
+      // Inventory | Bar Inventory | Order | Vendors (and Photos).
       { copyId: "inventory", name: "Inventory", to: "/inventory", visible: "inventory.read" },
       // Bar stock's tab keeps its address, /inventory/bar, and its key "bar"
-      // (saved wording and who sees it, FLOW-284) now it reads Bar Inventory.
+      // (saved wording and who sees it) now it reads Bar Inventory.
       { copyId: "bar", name: "Bar Inventory", to: "/inventory/bar", visible: "inventory.read" },
-      // Ordering (FLOW-292): order lists, approvals and what needs reordering.
+      // Ordering: order lists, approvals and what needs reordering.
       // Replaces Purchasing and Low stock.
       { copyId: "order", name: "Order", to: "/inventory/order", also: ["/inventory/orders"], visible: "inventory.read" },
       { copyId: "vendors", name: "Vendors", to: "/vendors", visible: "vendors.read" },
-      // Inventory photos (FLOW-298).
+      // Inventory photos.
       { copyId: "photos", name: "Photos", to: "/inventory/photos", visible: "inventory.read" },
     ],
   },
   {
     copyId: "kitchen",
     name: "Kitchen",
-    // Kitchen opens on its Overview (FLOW-293): the next 14 days' menu items.
+    // Kitchen opens on its Overview: the next 14 days' menu items.
     tabs: [
       { copyId: "overview", name: "Overview", to: "/kitchen/overview", visible: (actor) => can(actor, "events.read") && can(actor, "recipes.read") },
       { copyId: "recipes", name: "Recipes", to: "/recipes", visible: "recipes.read" },
-      // Kitchen Ingredients (FLOW-289/291) are only under Kitchen.
+      // Kitchen Ingredients are only under Kitchen.
       { copyId: "ingredients", name: "Ingredients", to: "/kitchen/ingredients", visible: "recipes.read" },
-      // Every menu PDF (FLOW-267): Documents of type Menu and the client recipe book.
+      // Every menu PDF: Documents of type Menu and the client recipe book.
       { copyId: "menus", name: "Menus", to: "/kitchen/menus", visible: "recipes.read" },
-      // Kitchen photos (FLOW-298).
+      // Kitchen photos.
       { copyId: "photos", name: "Photos", to: "/kitchen/photos", visible: "recipes.read" },
     ],
   },
-  // Marketing's tabs (FLOW-779): Content (FLOW-271's Photos, renamed) keeps the
+  // Marketing's tabs: Content (the old Photos tab, renamed) keeps the
   // old Marketing tab's URL; Events replaces Movies and Other Events, whose old
   // addresses forward to it. Every tab but Notes is its own page
   // (marketing.<copyId>, heading-overview.tsx) with the shared Notes card.
   {
     copyId: "marketing",
     name: "Marketing",
-    // Overview keeps marketing.read even though Content (FLOW-789) is for everyone.
+    // Overview keeps marketing.read even though Content is for everyone.
     tabs: withOverview("marketing", "/marketing/overview", [
       { copyId: "socials", name: "Socials", to: "/marketing/socials", visible: "marketing.read" },
       { copyId: "influencers", name: "Influencers", to: "/marketing/influencers", visible: "marketing.read" },
-      // FLOW-789: the content library is for everyone signed in (Q6 A).
+      // The content library is for everyone signed in.
       { copyId: "content", name: "Content", to: "/marketing", visible: "auth.read" },
       { copyId: "partners", name: "Partners", to: "/marketing/partners", visible: "marketing.read" },
       { copyId: "events", name: "Events", to: "/marketing/events", visible: "marketing.read" },
       { copyId: "orders", name: "Orders", to: "/marketing/orders", visible: "marketing.read" },
       { copyId: "seo", name: "SEO", to: "/marketing/seo", visible: "marketing.read" },
       { copyId: "website", name: "Website", to: "/marketing/website", visible: "marketing.read" },
-      // The same page as Sales › Analytics › Marketing analytics (FLOW-341 A1).
+      // The same page as Sales › Analytics › Marketing analytics.
       { copyId: "analytics", name: "Analytics", to: "/marketing/analytics", visible: "marketing.read" },
       { copyId: "notes", name: "Notes", to: "/marketing/notes", visible: "marketing.read" },
     ], "marketing.read"),
   },
-  // Messages (FLOW-803): one page, so the heading opens it; the sidebar shows
+  // Messages: one page, so the heading opens it; the sidebar shows
   // its unread count (AppShell). Everyone who signs in may use it.
   {
     copyId: "messages",
@@ -198,14 +198,14 @@ export const navigationGroups: NavGroup[] = [
     name: "Documents",
     tabs: withOverview("documents", "/documents/overview", [
       { copyId: "documents", name: "Documents", to: "/documents" },
-      // Template documents only (FLOW-330): hidden from a role the Admin hid the
-      // Documents tab from (FLOW-284), and can be hidden on its own too.
+      // Template documents only: hidden from a role the Admin hid the
+      // Documents tab from, and can be hidden on its own too.
       { copyId: "templates", name: "Templates", to: "/documents/templates",
         visible: (actor) => !navHides(navHidden(), roleKeyOf(actor), "documents", "documents") },
       // Like Templates, hidden from a role the Documents tab is hidden from.
       { copyId: "notes", name: "Notes", to: "/documents/notes",
         visible: (actor) => !navHides(navHidden(), roleKeyOf(actor), "documents", "documents") },
-      // FLOW-521: the same BEOs list as Events › BEOs; like Templates, hidden
+      // The same BEOs list as Events › BEOs; like Templates, hidden
       // from a role the Documents tab is hidden from.
       { copyId: "beos", name: "BEOs", to: "/documents/beos",
         visible: (actor) => can(actor, "beos.read") && !navHides(navHidden(), roleKeyOf(actor), "documents", "documents") },
@@ -213,7 +213,7 @@ export const navigationGroups: NavGroup[] = [
   },
 ];
 
-// ---- The Admin's arrangement (FLOW-405) --------------------------------------------
+// ---- The Admin's arrangement --------------------------------------------
 // The saved document (loaded with the permissions matrix, src/app/auth.tsx) and,
 // while live edit stages a change, its preview. Screens re-render on a change.
 let savedNavLayout: NavLayoutDoc | null = null;
@@ -224,7 +224,7 @@ const navChanged = () => {
   navVersion += 1;
   for (const listener of navListeners) listener();
 };
-// FLOW-671: who sees what (role_nav_hidden) re-renders the same screens.
+// Who sees what (role_nav_hidden) re-renders the same screens.
 onNavHiddenChanged(navChanged);
 export const savedNavigationLayout = () => savedNavLayout;
 export function setNavLayout(doc: NavLayoutDoc | null) {
@@ -238,7 +238,7 @@ export function setNavLayoutPreview(doc: NavLayoutDoc | null | undefined) {
   previewNavLayout = doc;
   navChanged();
 }
-// Live edit showing everything to the Admin (FLOW-406) changes what shows too.
+// Live edit showing everything to the Admin changes what shows too.
 export function setNavShowingEverything(on: boolean) {
   if (navShowingAll() === on) return;
   setNavShowingAll(on);
@@ -298,24 +298,24 @@ const subPages: Record<string, NavLabel> = {
   "/leads/dashboard": { copyId: "lead-dashboard", label: "Lead dashboard" },
   "/tasks/all": { copyId: "all-tasks", label: "All tasks" },
   "/tasks/templates": { copyId: "templates", label: "Templates" },
-  // FLOW-724: the approval queue, a tab of Inventory › Order.
+  // The approval queue, a tab of Inventory › Order.
   "/inventory/order/approvals": { copyId: "approvals", label: "Approvals" },
   "/sops/new": { copyId: "new-sop", label: "New SOP" },
   "/recipes/client": { copyId: "client-recipe-book", label: "Client recipe book" },
   "/settings/collector": { copyId: "collector-health", label: "Collector health" },
   "/settings/usage": { copyId: "usage", label: "Usage" },
   "/settings/operations": { copyId: "operations", label: "Operations" },
-  // FLOW-741: the bulk file imports, below Settings › Imports.
+  // The bulk file imports, below Settings › Imports.
   "/settings/imports/files/proposals": { copyId: "import-proposals", label: "Import proposals" },
   "/settings/imports/files/beos": { copyId: "import-beos", label: "Import BEOs" },
-  // FLOW-801: Help › Manage guides.
+  // Help › Manage guides.
   "/help/guides": { copyId: "manage-guides", label: "Manage guides" },
-  // FLOW-798: every released version, below Help & resources.
+  // Every released version, below Help & resources.
   "/help/changelog": { copyId: "whats-new", label: "What's new" },
 };
 // Path segments with no page of their own that still get a crumb, linking where
-// their pages are listed: every import page sits under Settings › Imports
-// (FLOW-741), whose tab is /settings?view=imports.
+// their pages are listed: every import page sits under Settings › Imports,
+// whose tab is /settings?view=imports.
 const linkedSegments: Record<string, NavLabel & { to: string }> = {
   "/settings/imports": { copyId: "imports", label: "Imports", to: "/settings?view=imports" },
 };
@@ -358,15 +358,15 @@ const recordBases: Record<string, RecordKind | NavLabel> = {
   "/inventory/counts": { copyId: "stock-count", label: "Stock count" },
   "/inventory/orders": { copyId: "order-list", label: "Order list" },
   "/settings/imports": { copyId: "import", label: "Import" },
-  // FLOW-614: one import's own page.
+  // One import's own page.
   "/settings/imports/log": { copyId: "import-record", label: "Import record" },
-  // FLOW-801: a help guide's page.
+  // A help guide's page.
   "/help/guides": { copyId: "guide", label: "Guide" },
 };
 // Path segments with no page of their own: count mode (/inventory/counts/:id)
-// sits under Inventory now the Counts list is gone (FLOW-291); an importer's
-// page and the bulk file imports (FLOW-403) under Settings, whose Records tab
-// lists them (FLOW-472).
+// sits under Inventory now the Counts list is gone; an importer's
+// page and the bulk file imports under Settings, whose Records tab
+// lists them.
 const passThrough = new Set(["/inventory/counts", "/settings/imports", "/settings/imports/files", "/settings/imports/log"]);
 // Pages below a record, e.g. an event's BEO.
 const recordChildren: Record<string, NavLabel> = { operations: { copyId: "operations", label: "Operations" }, beo: { copyId: "beo", label: "BEO" } };
@@ -378,9 +378,9 @@ export function canSee(tab: NavTab, actor: Actor | null) {
   return typeof tab.visible === "function" ? tab.visible(actor) : can(actor, tab.visible);
 }
 // Whether the Admin hid this tab, or its heading, from the actor's role in
-// Settings › Roles & permissions (FLOW-284). It only narrows: a tab that isn't
+// Settings › Roles & permissions. It only narrows: a tab that isn't
 // hidden still needs canSee.
-// A tab moved under another heading (FLOW-539) keeps its own key.
+// A tab moved under another heading keeps its own key.
 export function navHiddenFor(group: NavGroup, tab: NavTab, actor: Actor | null) {
   if (!actor) return false;
   const role = roleKeyOf(actor);
@@ -389,8 +389,8 @@ export function navHiddenFor(group: NavGroup, tab: NavTab, actor: Actor | null) 
 }
 export const visibleTabs = (group: NavGroup, actor: Actor | null) =>
   group.tabs.filter((tab) => !tab.removed && canSee(tab, actor) && !navHiddenFor(group, tab, actor));
-// Headings with no tab the user may open are hidden (FLOW-246 AC4). Its
-// Overview alone doesn't count (FLOW-716): a heading whose other tabs are all
+// Headings with no tab the user may open are hidden. Its
+// Overview alone doesn't count: a heading whose other tabs are all
 // hidden from the role, or moved under another heading, is hidden too.
 export const visibleGroups = (actor: Actor | null) =>
   arrangedGroups()
@@ -398,7 +398,7 @@ export const visibleGroups = (actor: Actor | null) =>
     .filter((group) => group.tabs.some((tab) => !tab.opener));
 
 // The first page a role may open: its landing page when the Dashboard's
-// Overview is hidden from it (FLOW-284).
+// Overview is hidden from it.
 export const firstVisiblePage = (actor: Actor | null): string | null =>
   visibleGroups(actor)[0]?.tabs[0]?.to ?? null;
 
@@ -414,7 +414,7 @@ export type NavMatch = { group: NavGroup; tab: NavTab; prefix: string };
 // otherwise to the first heading.
 export function matchNavigation(pathname: string, preferredGroup?: string): NavMatch | null {
   let best: NavMatch | null = null;
-  // Removed tabs too: their pages show "Not available" (FLOW-405).
+  // Removed tabs too: their pages show "Not available".
   for (const group of arrangedGroups(true))
     for (const tab of group.tabs)
       for (const prefix of [tab.to, ...(tab.also ?? [])]) {
@@ -427,8 +427,8 @@ export function matchNavigation(pathname: string, preferredGroup?: string): NavM
   return best;
 }
 
-// Whether every heading and tab that owns a page is hidden from the actor's role
-// (FLOW-284). A page under two headings stays open while one still shows it.
+// Whether every heading and tab that owns a page is hidden from the actor's role.
+// A page under two headings stays open while one still shows it.
 export function pageHiddenFrom(match: NavMatch, actor: Actor | null) {
   if (!actor) return false;
   const owners = arrangedGroups(true).flatMap((group) =>
@@ -436,25 +436,25 @@ export function pageHiddenFrom(match: NavMatch, actor: Actor | null) {
       .filter((tab) => [tab.to, ...(tab.also ?? [])].includes(match.prefix))
       .map((tab) => ({ group, tab })),
   );
-  // A tab or heading removed for everyone (FLOW-405) is hidden too, except in
-  // live edit, which shows everything (FLOW-406).
+  // A tab or heading removed for everyone is hidden too, except in
+  // live edit, which shows everything.
   const removed = (group: NavGroup, tab: NavTab) => !navShowingAll() && Boolean(group.removed || tab.removed);
   return owners.every(({ group, tab }) => removed(group, tab) || navHiddenFor(group, tab, actor));
 }
 
 export type Crumb = {
   label: string;
-  // The label's wording key is nav.<copyId> (FLOW-277).
+  // The label's wording key is nav.<copyId>.
   copyId: string;
   // Omitted on the last crumb, which is the current page.
   to?: string;
   // A record whose name replaces the label once it loads.
   record?: { kind: RecordKind; id: string };
-  // An Admin's own heading or tab (FLOW-405): plain text, not live wording.
+  // An Admin's own heading or tab: plain text, not live wording.
   plain?: boolean;
 };
 
-// Workspace / <Heading> / <Tab> / <Record> (FLOW-247). Every crumb but the last
+// Workspace / <Heading> / <Tab> / <Record>. Every crumb but the last
 // links to its page.
 export function breadcrumbTrail(
   pathname: string,
@@ -465,7 +465,7 @@ export function breadcrumbTrail(
   const crumbs: Crumb[] = [{ copyId: "workspace", label: "Workspace", to: "/" }];
   const match = matchNavigation(path, preferredGroup);
   let covered: string;
-  // A page hidden from the role names no heading or tab (FLOW-284).
+  // A page hidden from the role names no heading or tab.
   if (match && pageHiddenFrom(match, actor))
     return finish([...crumbs, { copyId: "not-available", label: "Not available" }]);
   if (match) {

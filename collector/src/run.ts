@@ -15,7 +15,7 @@ import type { SiteState, StateStore } from "./state.ts";
 import { SiteStopped, type SiteContext, type SiteModule } from "./types.ts";
 import { isCollectionSlot } from "./window.ts";
 
-// Runs every site module once (FLOW-102, ADR-14): one browser, one page at a time,
+// Runs every site module once (ADR-14): one browser, one page at a time,
 // a human pause between pages and a page limit per site. Read-only: modules only
 // open pages and read them. Each site ends with a CollectorRun record.
 export type RunOptions = {

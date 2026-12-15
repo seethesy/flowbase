@@ -16,8 +16,8 @@ import { SaveMessages, useSaveState } from "./common";
 import { SettingsFieldBox, SettingsFields } from "../settings-fields";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 
-// The business defaults as three cards (FLOW-473): Defaults and SMS settings,
-// each its own sub-tab of the Company tab (FLOW-745), Per-guest ratio defaults
+// The business defaults as three cards: Defaults and SMS settings,
+// each its own sub-tab of the Company tab, Per-guest ratio defaults
 // on the Inventory tab. Each keeps its
 // own draft and saves only its own fields onto the latest saved defaults
 // (defaults-draft.ts), so saving one never saves, wipes or overwrites another's.
@@ -67,7 +67,7 @@ function useCardDraft(card: DefaultsCard) {
       await settingsApi.saveDefaults(parsed.data);
     }, notice);
   };
-  // FLOW-745: the card's own fields differ from what is saved.
+  // The card's own fields differ from what is saved.
   const dirty = own(card, draft, settings.defaults) !== own(card, draftOf(settings.defaults), settings.defaults);
   return { settings, draft, set, save, submit, dirty };
 }
@@ -87,7 +87,7 @@ export function DefaultsCard() {
   const staff = useResource(["staff"], () => staffApi.list(), { reference: true });
   const { draft, set, save, submit, dirty } = useCardDraft("defaults");
   const number = (key: NumberKey) => ({ value: draft[key], onChange: (value: string) => set(key, value) });
-  // FLOW-745: every BEO field by name, and any saved key no field has any more
+  // Every BEO field by name, and any saved key no field has any more
   // (kept as it is, so a save keeps the same keys).
   const keyChoices = [...beoFieldChoices,
     ...draft.beoKeyFields.filter((key) => !beoFieldChoices.some((choice) => choice.key === key)).map((key) => ({ key, label: key }))];
@@ -201,8 +201,8 @@ export function DefaultsCard() {
   );
 }
 
-// Settings › Company › SMS (FLOW-745): which notifications also go out by SMS,
-// and the monthly cap (moved from Defaults, decision Q5).
+// Settings › Company › SMS: which notifications also go out by SMS,
+// and the monthly cap (moved from Defaults).
 export function SmsSettingsCard() {
   const { draft, set, save, submit, dirty } = useCardDraft("sms");
   return (

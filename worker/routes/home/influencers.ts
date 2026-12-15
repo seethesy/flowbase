@@ -26,7 +26,7 @@ import {
   updateInfluencer,
 } from "../../records/home/influencers";
 
-// /api/influencers (FLOW-782, FLOW-784, FLOW-809): the Influencers list and
+// /api/influencers: the Influencers list and
 // page. marketing.read reads; marketing.write adds, edits, stars and deletes.
 export function influencerRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
@@ -57,7 +57,7 @@ export function influencerRoutes(options: { withDb?: RunWithDb; resolveActor?: R
     return c.json(await record(c, (db, actor) => setFavorite(db, actor, id, favorite)));
   });
   archiveRoutes(routes, record, { path: "/:id", what: "Influencer", guard: write, set: setInfluencerArchived });
-  // FLOW-784: the page's Events table; FLOW-809: what was done with them.
+  // The page's Events table; what was done with them.
   routes.get("/:id/events", read, async (c) => {
     const id = influencerId(c);
     return c.json(await record(c, (db, actor) => listInfluencerEvents(db, actor, id)));
@@ -69,7 +69,7 @@ export function influencerRoutes(options: { withDb?: RunWithDb; resolveActor?: R
   return routes;
 }
 
-// /api/events/<id>/influencers (FLOW-784): the event page's Influencers card.
+// /api/events/<id>/influencers: the event page's Influencers card.
 // Every answer is the event's whole list, so the card shows the saved state.
 export function eventInfluencerRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();

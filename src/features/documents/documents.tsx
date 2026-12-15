@@ -96,19 +96,19 @@ function LinkedCell({ row, writable, save }: { row: Document; writable: boolean;
   </div>;
 }
 
-// Documents › Templates (FLOW-330): the library limited to Template documents.
+// Documents › Templates: the library limited to Template documents.
 // Uploading from it makes a Template.
 export function TemplatesPage() {
   return <DocumentsPage onlyType="template" />;
 }
 
-// The Documents library (FLOW-263). With `onlyType` it lists that type only and
+// The Documents library. With `onlyType` it lists that type only and
 // leaves out the type buttons (Documents › Templates).
 export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   const searchPlaceholder = useCopy("documents.library.search.placeholder", "Search files…");
   const { actor, can } = usePermissions();
   const files = useResource(["documents"], documentsApi.list);
-  // FLOW-614: Back from a document returns to the list as it was.
+  // Back from a document returns to the list as it was.
   const back = onlyType ? "templates" : "documents";
   const [pickedType, setType] = useBackState<DocumentType | "">(`${back}.type`, "");
   const type = onlyType ?? pickedType;
@@ -121,12 +121,12 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
     search: [search, setSearch, ""], linked: [linked, setLinked, []], uploader: [uploader, setUploader, []], updated: [updated, setUpdated, ""],
   });
   // An older /documents?document=<id> link opens that document's page (its
-  // preview panel went with FLOW-614).
+  // preview panel is gone).
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const linkedId = params.get("document") ?? "";
   const [uploadOpen, setUploadOpen] = useState(false);
-  // FLOW-448: a delete from the document page comes back here with its Undo.
+  // A delete from the document page comes back here with its Undo.
   const [undoId, setUndoId] = useState(() => params.get("deleted") ?? "");
   const all = files.data ?? [];
   const canProposals = can("proposals.read");
@@ -205,7 +205,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
     {onlyType ? <>
       <PageHeader pageKey="documents.templates" title={<T id="documents.templates.title">Document templates</T>}
         subtitle={<T id="documents.templates.subtitle">Proposal, BEO and other blank forms to start from.</T>}>
-        {/* FLOW-753: the template builder for proposals and BEOs made in Flowbase. */}
+        {/* the template builder for proposals and BEOs made in Flowbase. */}
         {can("settings.manage") && <Link className="btn btn-outline" to="/settings?view=templates"><T id="documents.templates.settings-link">Template builder in Settings</T></Link>}
         {upload}
       </PageHeader>
@@ -218,7 +218,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
         {upload}
       </PageHeader>
       <PageGrid pageKey="documents.library">
-        {/* FLOW-586: the type tabs and filters sit inside the Documents table. */}
+        {/* the type tabs and filters sit inside the Documents table. */}
         <Block id="documents-table" name="Documents" h={20}>
           <div className="document-type-tabs">
             <Button variant={type === "" ? "default" : "outline"} onClick={() => setType("")}><T id="documents.library.all">All</T> {documentTypes.reduce((sum, entry) => sum + counts[entry], 0)}</Button>
@@ -226,7 +226,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
               {documentTypeLabels[entry]} {counts[entry]}
             </Button>)}
           </div>
-          {/* FLOW-753: proposals and BEOs made in Flowbase have their own lists. */}
+          {/* proposals and BEOs made in Flowbase have their own lists. */}
           {(madeProposals > 0 && (type === "" || type === "proposal") || madeBeos > 0 && (type === "" || type === "beo")) && <p className="document-made-note">
             <T id="documents.library.made-note">Proposals and BEOs made in Flowbase are counted here and open from their own lists:</T>
             {madeProposals > 0 && (type === "" || type === "proposal") && <Link to="/proposals"><T id="documents.library.made-proposals" values={{ count: madeProposals }}>{"Proposals ({count})"}</T></Link>}
@@ -243,17 +243,17 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   </>;
 }
 
-// A storage upload that never reached storage shows the editable message (FLOW-331).
+// A storage upload that never reached storage shows the editable message.
 const uploadError = (cause: unknown, unreachable: string) =>
   cause instanceof StorageUnreachableError ? unreachable : cause instanceof Error ? cause.message : String(cause);
 
-// Also the Kitchen screen's "+ Upload menu" (FLOW-267), with the type preset.
+// Also the Kitchen screen's "+ Upload menu", with the type preset.
 export function DocumentUpload({ onClose, onSaved, presetType = "other" }: { onClose: () => void; onSaved: () => void; presetType?: DocumentType }) {
   const [file, setFile] = useState<File | null>(null);
   const [name, setName] = useState("");
   const [type, setType] = useState<DocumentType>(presetType);
   const [link, setLink] = useState<{ type: AttachmentRecordType; id: string; name: string }>({ type: "document", id: "", name: "" });
-  // FLOW-443: a Proposal goes on an event as a real proposal.
+  // A Proposal goes on an event as a real proposal.
   const [event, setEvent] = useState<FlowEvent | null>(null);
   const [proposalId, setProposalId] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -280,7 +280,7 @@ export function DocumentUpload({ onClose, onSaved, presetType = "other" }: { onC
     } catch (cause) { setError(uploadError(cause, unreachable)); }
     finally { setBusy(false); }
   };
-  // FLOW-739: the shared footer; FLOW-741: the shared drop zone.
+  // The shared footer; the shared drop zone.
   return <DetailDrawer card="md" open onClose={onClose} title={<T id="documents.upload.title">Upload document</T>}
     description={<T id="documents.upload.description">PDF, Word, Excel, JPG, PNG or HEIC. Maximum 25 MB.</T>}
     footer={<>

@@ -1,4 +1,4 @@
-// FLOW-648: fail CI when a production dependency has a high or critical npm
+// Fail CI when a production dependency has a high or critical npm
 // advisory that is not on the committed allowlist (scripts/audit-allowlist.json).
 //
 //   node scripts/check-audit.mjs            # runs `npm audit --omit=dev --json`

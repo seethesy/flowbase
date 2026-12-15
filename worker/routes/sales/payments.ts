@@ -21,7 +21,7 @@ import {
   updateScheduleItem,
 } from "../../records/sales/payments";
 
-// Payment schedule and log (FLOW-131), mounted at /api/events. The record layer
+// Payment schedule and log, mounted at /api/events. The record layer
 // answers 403 unless the user is full-time staff who may see the event's
 // financials, so a part-time user never receives an amount.
 export function paymentRoutes(options: { withDb?: RunWithDb }) {

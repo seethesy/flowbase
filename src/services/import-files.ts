@@ -1,8 +1,8 @@
 import { unzipSync } from "fflate";
 
-// Reads an import file in the browser (FLOW-47, ADR-09): CSV or XLSX into rows of
+// Reads an import file in the browser (ADR-09): CSV or XLSX into rows of
 // cell text, top row first. A workbook's worksheets are each read as one CSV
-// would be (one tab = one CSV); with several, the user picks one (FLOW-290).
+// would be (one tab = one CSV); with several, the user picks one.
 // Numbers come through as stored (a date cell is its serial number); module
 // importers parse their own values.
 export type Sheet = string[][];

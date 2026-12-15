@@ -28,7 +28,7 @@ import {
 } from "../../../shared/marketing-orders";
 import "./marketing-lists.css";
 
-// Marketing › Orders (FLOW-792, Art's Q12 A): UPS orders (prints, signs,
+// Marketing › Orders: UPS orders (prints, signs,
 // merch) typed by hand, open ones first. The tracking number links to UPS; the
 // person named as Pickup by is told when named and when the order is ready,
 // and may mark it Picked up themselves. `?order=<id>` opens one order.

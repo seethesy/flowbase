@@ -20,7 +20,7 @@ import {
   unmergeRegion,
 } from "../../shared/page-grid-edit";
 
-// Free placement inside a cell (FLOW-462): an element set to Free sits at a
+// Free placement inside a cell: an element set to Free sits at a
 // percentage position and size inside its cell, several may share a cell and
 // overlap, ordered by z; a cell holds one snapped element or free ones.
 
@@ -38,7 +38,7 @@ const find = (d: LayoutDoc, id: string) => d.blocks.find((block) => block.id ===
 // Row 1: Event details | Client. Row 2: Notes.
 const twoRows = () => doc([row([5000, 5000], 400), row([10000], 300)], [builtin("event-details", 0, 0), builtin("client", 1, 0), builtin("event-notes", 0, 1)]);
 
-describe("placement: Snap to grid or Free (FLOW-462)", () => {
+describe("placement: Snap to grid or Free", () => {
   it("Free starts as the whole cell; back to Snap fills the cell again", () => {
     const free = ok(setPlacement(twoRows(), "event-details", true, named));
     expect(find(free.doc, "event-details").free).toEqual({ x: 0, y: 0, w: 10000, h: 10000, z: 0 });
@@ -48,7 +48,7 @@ describe("placement: Snap to grid or Free (FLOW-462)", () => {
     expect(gridProblems(snapped.doc)).toEqual([]);
   });
 
-  it("several free elements share one cell and overlap; the doc saves and keeps their % places (AC1)", () => {
+  it("several free elements share one cell and overlap; the doc saves and keeps their % places", () => {
     let d = ok(setPlacement(twoRows(), "event-details", true, named)).doc;
     d = setFreeRect(d, "event-details", { x: 0, y: 0, w: 6000, h: 8000 });
     // Notes goes into Event details' cell with Snap to grid off, overlapping it.
@@ -78,7 +78,7 @@ describe("placement: Snap to grid or Free (FLOW-462)", () => {
     expect(gridProblems(mixed).map((p) => p.message)).toEqual(['"b" and "a" share a cell: a cell holds one snapped element or free ones.']);
   });
 
-  it("back to Snap is refused, with the reason, while other free elements share the cell (AC5)", () => {
+  it("back to Snap is refused, with the reason, while other free elements share the cell", () => {
     let d = ok(setPlacement(twoRows(), "event-details", true, named)).doc;
     d = ok(moveBlock(d, "event-notes", { y: 0, x: 0 }, named, { free: { x: 0, y: 5000, w: 5000, h: 5000 } })).doc;
     const refused = setPlacement(d, "event-details", false, named);
@@ -96,7 +96,7 @@ describe("placement: Snap to grid or Free (FLOW-462)", () => {
   });
 });
 
-describe("free places stay inside the cell (FLOW-462)", () => {
+describe("free places stay inside the cell", () => {
   it("clamps to the cell and to at least 5% each way", () => {
     expect(clampFree({ x: -300, y: 9900, w: 200, h: 20000, z: -1 })).toEqual({ x: 0, y: 0, w: 500, h: 10000, z: 0 });
     expect(clampFree({ x: 9000, y: 9000, w: 3000, h: 600, z: 2 })).toEqual({ x: 7000, y: 9000, w: 3000, h: 600, z: 2 });
@@ -109,7 +109,7 @@ describe("free places stay inside the cell (FLOW-462)", () => {
     expect(gridProblems(tiny)).toEqual([{ path: "blocks.0.free", message: '"a" is at least 5% of its cell each way.' }]);
   });
 
-  it("arrow keys nudge by 0.5% and Shift+arrow by 5%, stopping at the edge (AC4)", () => {
+  it("arrow keys nudge by 0.5% and Shift+arrow by 5%, stopping at the edge", () => {
     let d = ok(setPlacement(twoRows(), "client", true, named)).doc;
     d = setFreeRect(d, "client", { x: 1000, y: 1000, w: 4000, h: 4000 });
     const nudged = ok(nudgeFree(d, "client", 50, 0, named));
@@ -129,7 +129,7 @@ describe("free places stay inside the cell (FLOW-462)", () => {
   });
 });
 
-describe("stacking order (FLOW-462 AC2)", () => {
+describe("stacking order", () => {
   it("Bring forward puts Notes above Event details; Send back reverses it", () => {
     let d = ok(setPlacement(twoRows(), "event-details", true, named)).doc;
     d = ok(moveBlock(d, "event-notes", { y: 0, x: 0 }, named, { free: { x: 2000, y: 2000, w: 5000, h: 5000 } })).doc;
@@ -162,7 +162,7 @@ describe("grid edits with several free elements in a cell", () => {
   });
 });
 
-describe("boxes inside cards are placed freely too (FLOW-462)", () => {
+describe("boxes inside cards are placed freely too", () => {
   it("a free field box in a card grid saves and validates", () => {
     const boxes: LayoutBox[] = [
       { id: "field-1", kind: "field", field: "title", x: 0, y: 0, w: 1, h: 1 },

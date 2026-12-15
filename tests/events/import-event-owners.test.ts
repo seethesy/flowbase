@@ -10,8 +10,8 @@ import { autoMap, headingIndex, mapRows } from "../../shared/imports";
 import { parseCsv } from "../../src/services/import-files";
 import { eventOwnersCsv } from "../fixtures/event-owners-export";
 
-// FLOW-686: the Event owners importer's pure parsing, on a synthetic export.
-describe("Event owners import parsing (FLOW-686)", () => {
+// The Event owners importer's pure parsing, on a synthetic export.
+describe("Event owners import parsing", () => {
   it("maps Event, Date & Time and the unlabelled column D, never the Salesperson column", () => {
     const sheet = parseCsv(eventOwnersCsv);
     expect(autoMap(sheet[headingIndex(sheet)], eventOwnerImportFields)).toEqual({ event: 2, date_time: 1, owner: 3 });

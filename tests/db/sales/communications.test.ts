@@ -12,7 +12,7 @@ import type { Task } from "../../../shared/tasks";
 import { salesDataSchema } from "../../../shared/sales";
 import { createLead } from "../../../worker/records/leads/leads";
 
-// Client communication log (FLOW-120) through the real API and database.
+// Client communication log through the real API and database.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -108,7 +108,7 @@ beforeEach(async () => {
     clientId,
     startsAt: new Date("2027-03-06T23:00:00Z"),
     assignedSalespersonId: people.sam,
-    // Past the lead stages, so the tracker shows it as an event (FLOW-375).
+    // Past the lead stages, so the tracker shows it as an event.
     status: "negotiation",
   });
 });
@@ -116,7 +116,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("follow-up tasks (AC1)", () => {
+describe("follow-up tasks", () => {
   it("creates a task due on the follow-up date for the lead's salesperson", async () => {
     const leadId = await newLead(people.sam);
     const entry = await admin.log({
@@ -125,7 +125,7 @@ describe("follow-up tasks (AC1)", () => {
       summary: "Wants a tasting before booking.",
       followUpDate: "2026-11-20",
     });
-    // A lead is an Events record (FLOW-375): its log is that record's log.
+    // A lead is an Events record: its log is that record's log.
     expect(entry).toMatchObject({
       eventId: leadId,
       kind: "call",
@@ -189,7 +189,7 @@ describe("follow-up tasks (AC1)", () => {
   });
 });
 
-describe("the log (AC2)", () => {
+describe("the log", () => {
   it("lists entries newest first with who logged them", async () => {
     const leadId = await newLead(people.sam);
     await admin.log({ leadId, kind: "call", summary: "First", occurredAt: "2026-11-01T15:00:00.000Z" });

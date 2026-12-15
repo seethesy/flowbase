@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// Marketing › Orders (FLOW-792, Art's Q12 A): a tracker for UPS orders (prints,
+// Marketing › Orders: a tracker for UPS orders (prints,
 // signs, merch) typed by hand. No UPS API; the tracking number links to UPS
 // tracking. Who picks an order up is told when named, and again when it is
 // ready (shared/notifications.ts pickup_assigned, pickup_ready).

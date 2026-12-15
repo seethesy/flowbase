@@ -5,7 +5,7 @@ import {
 } from "../../shared/google-calendar";
 import { query, request } from "./core";
 
-// The signed-in person's own Google Calendar (FLOW-268).
+// The signed-in person's own Google Calendar.
 export const googleCalendarApi = {
   status: () => request(googleCalendarStatusSchema, "/api/google-calendar"),
   // Answers Google's consent page; the browser goes there and comes back to the calendar.

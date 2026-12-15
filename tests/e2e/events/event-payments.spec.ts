@@ -3,7 +3,7 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 
-// Payment schedule and log (FLOW-131): schedule a $1,500 deposit and a $3,500
+// Payment schedule and log: schedule a $1,500 deposit and a $3,500
 // balance, record the deposit, and see the $3,500 balance. A card number in the
 // reference is refused.
 

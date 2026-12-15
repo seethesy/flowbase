@@ -31,19 +31,19 @@ import { can } from "../../policy";
 import { findVisibleEvent, instants } from "./events";
 import { assertListLabels } from "../settings/settings";
 
-// The event timeline and production schedule (FLOW-126). Anyone who can open the
+// The event timeline and production schedule. Anyone who can open the
 // event reads it; events.write adds, edits and removes entries. Every call answers
-// with the whole timeline, days in date order with their entries in start order
-// (AC1). Entries name who as a staff member, a role from the staff position list
+// with the whole timeline, days in date order with their entries in start order.
+// Entries name who as a staff member, a role from the staff position list
 // or an outside event partner from the vendor directory, who needs no Flowbase
-// account (AC2).
+// account.
 
 type EntryRow = typeof eventTimelineEntries.$inferSelect;
 type EntryInput = z.output<typeof timelineEntryInputSchema>;
 
 const clean = (row: EntryRow) => !row.archivedAt;
 
-// The lines of a mapped proposal's timeline (F-11-04), keyed so an entry added from
+// The lines of a mapped proposal's timeline, keyed so an entry added from
 // one is remembered. The key is the source block's id, or the line's place when the
 // mapping had no block for it.
 export function timelineLines(mapping: ProposalMapping) {

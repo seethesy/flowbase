@@ -7,10 +7,10 @@ import { PageLayoutProvider, type PageLayout } from "../../src/app/live-edit/lay
 import { EditorProvider } from "../../src/app/live-edit/editor-context";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-431: no field box is undeletable; the Event (title) box gets the same
+// No field box is undeletable; the Event (title) box gets the same
 // Hide and Delete as any other.
-describe("required field boxes (FLOW-431)", () => {
-  it("shows Hide and Delete on the Event box once it is selected (FLOW-455 mini toolbar)", async () => {
+describe("required field boxes", () => {
+  it("shows Hide and Delete on the Event box once it is selected (mini toolbar)", async () => {
     const layout: PageLayout = { pageKey: "events.detail", record: null, saved: null, doc: emptyLayout(), editing: true, update: vi.fn(), reset: vi.fn(), dirty: false };
     render(
       <TestAuth>

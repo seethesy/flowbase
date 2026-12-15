@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-// FLOW-534: in edit mode, a card stretched to its row's tallest card (FLOW-461)
+// In edit mode, a card stretched to its row's tallest card
 // labels the extra space under its content "Stretched to match row", so the
 // cause of empty space is visible on every page. "Fill the whole space" off
 // (the Layout tab) makes it only as tall as its content. Edit chrome: its
@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 // Extra space under the content at least this tall gets the label.
 export const STRETCH_MIN = 32;
 
-// What the frame shows (FLOW-761): the selected organizer's inner grid while
+// What the frame shows: the selected organizer's inner grid while
 // it is open, otherwise the card's body.
 function shownSurface(frame: HTMLElement): HTMLElement | null {
   return (
@@ -50,7 +50,7 @@ export function stretchedBand(frame: HTMLElement): { top: number; space: number 
   return { top: (content - box.top) / scale, space };
 }
 
-// FLOW-761: measured again whenever the frame, what it shows or the selection
+// Measured again whenever the frame, what it shows or the selection
 // changes (a field added, the inner grid opened), so the band only ever fills
 // the empty space under the content and never sits over it.
 export function StretchNote({ filling }: { filling: boolean }) {

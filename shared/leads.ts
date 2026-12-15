@@ -5,7 +5,7 @@ import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
 import { eventStatusLabels, eventStatusSchema, eventStatuses, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
 
-// Leads (FLOW-100 inbox, FLOW-111 triage and status, FLOW-112 conversion), shared by
+// Leads (inbox, triage and status, conversion), shared by
 // the API and the app. Every lead source (collector, webhook, manual entry, import)
 // writes the same record through createLead on the worker.
 
@@ -48,7 +48,7 @@ export const defaultLeadSources = [
   "Walk-in",
   "Email inquiry",
   "Other",
-  // FLOW-783: leads that come in through social media (Social leads on
+  // Leads that come in through social media (Social leads on
   // Marketing › Influencers). Migration 0183 adds them to a saved list.
   "Instagram",
   "Facebook",
@@ -57,10 +57,10 @@ export const defaultLeadSources = [
 ] as const;
 export const socialLeadSources = ["Instagram", "Facebook", "TikTok", "LinkedIn"] as const;
 export type SocialLeadSource = (typeof socialLeadSources)[number];
-// FLOW-783: a lead's social handle ("@name"), kept bare of the "@".
+// A lead's social handle ("@name"), kept bare of the "@".
 export const SOCIAL_HANDLE_MAX = 120;
 
-// A lead is an Events record (FLOW-375): its status is the record's status.
+// A lead is an Events record: its status is the record's status.
 export const leadStatusSchema = eventStatusSchema;
 export type LeadStatus = EventStatus;
 export const leadStatusLabels = eventStatusLabels;
@@ -68,9 +68,9 @@ export const leadStatusLabels = eventStatusLabels;
 export const openLeadStatuses: readonly LeadStatus[] = ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing"];
 export const isOpenLeadStatus = (status: LeadStatus) => openLeadStatuses.includes(status);
 
-// Each sidebar heading lists one slice of the one pipeline (FLOW-399): Leads ›
+// Each sidebar heading lists one slice of the one pipeline: Leads ›
 // Overview the records at Inquiry or Pitching; Sales › Overview everything from P
-// Creation on (Lost behind its status filter, FLOW-399 Q1 A); the Events heading
+// Creation on (Lost behind its status filter); the Events heading
 // Negotiation onward. The list endpoints enforce the same sets.
 export const leadsHeadingStatuses: readonly LeadStatus[] = ["inquiry", "pitching"];
 export const leadsHeadingDefaultStatuses: readonly LeadStatus[] = leadsHeadingStatuses;
@@ -87,7 +87,7 @@ export const leadStatusTransitions: Record<LeadStatus, readonly LeadStatus[]> = 
     eventStatuses.filter((to) => to !== from && to !== "finished" && (to !== "closed" || from === "closing"))]),
 ) as unknown as Record<LeadStatus, readonly LeadStatus[]>;
 
-// FLOW-435: the longest budget text kept.
+// The longest budget text kept.
 export const BUDGET_MAX = 200;
 // A whole-dollar or cents amount as budget text: 300000 → "$3,000", 12345 →
 // "$123.45". The same form the migration gave existing budgets.
@@ -99,8 +99,8 @@ export const budgetFromCents = (cents: number) =>
 export const intakeBudget = (lead: { budget?: string; budgetCents?: number | null }) =>
   lead.budget || (lead.budgetCents === null || lead.budgetCents === undefined ? "" : budgetFromCents(lead.budgetCents));
 
-// The inbox's "needs review" view (F-09-01): no event date, or no way to reach them.
-// Each is a cause of the record's Needs review warning (FLOW-436).
+// The inbox's "needs review" view: no event date, or no way to reach them.
+// Each is a cause of the record's Needs review warning.
 export const needsReviewCauses = ["no_date", "no_contact"] as const;
 export type NeedsReviewCause = (typeof needsReviewCauses)[number];
 export const needsReviewCauseLabels: Record<NeedsReviewCause, string> = {
@@ -125,10 +125,10 @@ export const leadNeedsReview = (lead: {
   channel: LeadChannel;
 }) => needsReviewCausesOf(lead).length > 0;
 
-// A record's warnings (FLOW-436), shown as a triangle beside its status (FLOW-778). Each
+// A record's warnings, shown as a triangle beside its status. Each
 // warning has causes: Needs review's are needsReviewCauses; Possible duplicate's
 // are the open lead_duplicates rows (their ids). Dismissing a warning dismisses
-// its current causes for everyone; Q1 B (Ash, 2026-12-02): it comes back when a
+// its current causes for everyone; it comes back when a
 // cause that went away is true again, or a new cause appears.
 export const leadWarningKinds = ["needs_review", "possible_duplicate"] as const;
 export const leadWarningKindSchema = z.enum(leadWarningKinds);
@@ -163,19 +163,19 @@ export const leadIntakeSchema = z.object({
   eventType: text(100).default(""),
   eventName: text(200).default(""),
   notes: sopContentSchema.nullable().default(null),
-  // FLOW-435: the budget as the client or source put it ("$3–5k", "around
+  // The budget as the client or source put it ("$3–5k", "around
   // $40/person"), kept as text.
   budget: text(BUDGET_MAX).default(""),
-  // A number of cents, from senders that predate FLOW-435 (older collector
+  // A number of cents, from older senders (older collector
   // builds and stored receipts replayed): used as "$3,000" when no budget text
   // is given.
   budgetCents: z.number().int().min(0).max(1_000_000_000).nullable().optional(),
   message: text(10_000).default(""),
-  // FLOW-783: their social handle, for a lead from Instagram, Facebook, TikTok
+  // Their social handle, for a lead from Instagram, Facebook, TikTok
   // or LinkedIn.
   socialHandle: text(SOCIAL_HANDLE_MAX).default(""),
   rawPayload: z.unknown().optional(),
-  // FLOW-625: sent by the one-time import of past lead emails. A new lead whose
+  // Sent by the one-time import of past lead emails. A new lead whose
   // event date has passed arrives Lost with pastImportLostReason; one with a
   // future (or no) event date arrives at Inquiry (New) as usual.
   pastImport: z.boolean().optional(),
@@ -183,7 +183,7 @@ export const leadIntakeSchema = z.object({
 export const pastImportLostReason = "past date, imported";
 export type LeadIntake = z.input<typeof leadIntakeSchema>;
 
-// Duplicate detection and merge (FLOW-110). Matching order: same source and source
+// Duplicate detection and merge. Matching order: same source and source
 // lead id (the same lead again: it updates the existing lead instead), then email
 // or phone, then name and event date.
 export const leadDuplicateReasonSchema = z.enum(["email", "phone", "name_event_date"]);
@@ -194,7 +194,7 @@ export const leadDuplicateReasonLabels: Record<LeadDuplicateReason, string> = {
   name_event_date: "Same name and event date",
 };
 // Shown to a salesperson whose lead matches a record they can't see; nothing else
-// about the match is returned to them (Q-41c).
+// about the match is returned to them.
 export const assignedElsewhereMessage =
   "A possible duplicate is already assigned to another salesperson. Admin will resolve it.";
 
@@ -207,7 +207,7 @@ export const leadSummarySchema = z.object({
   receivedAt: timestamp,
   eventDate: z.string().nullable(),
   assignedSalespersonId: id.nullable(),
-  // FLOW-793: every salesperson, when the summary carries them.
+  // Every salesperson, when the summary carries them.
   salespeople: salespersonRefSchema.array().optional(),
 });
 export type LeadSummary = z.infer<typeof leadSummarySchema>;
@@ -249,7 +249,7 @@ export type LeadDuplicate = z.infer<typeof leadDuplicateSchema>;
 
 export const leadMergeSchema = z.object({ keepLeadId: id });
 
-// A BEO of one of a lead's events (FLOW-264). version counts approvals: an
+// A BEO of one of a lead's events. version counts approvals: an
 // approved BEO is at the number of times it was approved; one being worked on
 // after N approvals is version N + 1.
 export const leadBeoSchema = z.object({
@@ -260,8 +260,8 @@ export const leadBeoSchema = z.object({
 });
 export type LeadBeo = z.infer<typeof leadBeoSchema>;
 
-// GET /api/leads/owners (FLOW-250): who the Salesperson picker offers. Any
-// stored role whose Leads or Events level lets it own them (FLOW-688).
+// GET /api/leads/owners: who the Salesperson picker offers. Any
+// stored role whose Leads or Events level lets it own them.
 export const leadOwnerSchema = z.object({ id: z.uuid(), name: z.string(), role: roleKeySchema });
 
 export const leadSchema = z.object({
@@ -279,16 +279,16 @@ export const leadSchema = z.object({
   guestCount: z.number().nullable(),
   location: z.string(),
   eventType: z.string(),
-  // FLOW-435: text as typed; "" when none.
+  // Text as typed; "" when none.
   budget: z.string(),
   message: z.string(),
-  // FLOW-783: "" when none.
+  // "" when none.
   socialHandle: z.string(),
   status: leadStatusSchema,
   eventName: z.string().optional(),
   latestEvent: z.object({ id, title: z.string(), startsAt: timestamp }).nullable().optional(),
   latestProposal: z.object({ id, eventId: id, title: z.string() }).nullable().optional(),
-  // FLOW-264: the latest BEO of the lead's events, for the Leads table link.
+  // The latest BEO of the lead's events, for the Leads table link.
   latestBeo: leadBeoSchema.nullable().optional(),
   possibleDuplicate: z.boolean().optional(),
   notes: sopContentSchema.nullable().optional(),
@@ -296,27 +296,26 @@ export const leadSchema = z.object({
   firstRespondedAt: timestamp.nullable(),
   // Seconds from received to the first move to "contacted".
   firstResponseSeconds: z.number().nullable(),
-  // FLOW-793: the lead salesperson (the first of `salespeople`), kept for one
+  // The lead salesperson (the first of `salespeople`), kept for one
   // release.
   assignedSalespersonId: id.nullable(),
-  // FLOW-793: every salesperson on the record, in order. Empty when none.
+  // Every salesperson on the record, in order. Empty when none.
   salespeople: salespersonRefSchema.array().optional(),
-  // The record's client (FLOW-375: set on the record, no conversion step) and the
+  // The record's client (set on the record, no conversion step) and the
   // record itself, kept for screens that link a lead to its event.
   convertedClientId: id.nullable(),
   convertedEventId: id.nullable(),
-  // List rows only (FLOW-706): the client's name, for the Client column.
+  // List rows only: the client's name, for the Client column.
   clientName: z.string().nullable().optional(),
-  // FLOW-436: true only while the Needs review warning isn't dismissed (and
+  // True only while the Needs review warning isn't dismissed (and
   // possibleDuplicate likewise for Possible duplicate).
   needsReview: z.boolean(),
-  // The warnings not dismissed (FLOW-436), on the detail and list responses
-  // (FLOW-777).
+  // The warnings not dismissed, on the detail and list responses
   warnings: leadWarningSchema.array().optional(),
   // Debugging payload as received. Present only for FT+ users and only on the detail
   // response; null for everyone else.
   rawPayload: z.unknown().nullable().optional(),
-  // Detail response only (FLOW-110): every source record behind this lead, its
+  // Detail response only: every source record behind this lead, its
   // possible duplicates the caller may see, and whether one is hidden from them.
   sourceLinks: leadSourceLinkSchema.array().optional(),
   duplicates: leadMatchSchema.array().optional(),
@@ -328,16 +327,16 @@ export const leadSchema = z.object({
 });
 export type Lead = z.infer<typeof leadSchema>;
 
-// FLOW-667: a reason is optional, for leads as for events (Art, 2026-12-07).
+// A reason is optional, for leads as for events.
 export const leadStatusChangeSchema = z.object({
   status: leadStatusSchema,
   reason: text(1000).default(""),
-  // FLOW-418: as on POST /api/events/<id>/status.
+  // As on POST /api/events/<id>/status.
   paymentMethod: paymentMethodSchema.nullable().optional(),
 });
 export type LeadStatusChange = z.input<typeof leadStatusChangeSchema>;
 
-// Manual entry (FLOW-101): a phone call, referral or walk-in typed in by a user.
+// Manual entry: a phone call, referral or walk-in typed in by a user.
 // The channel is always manual; a salesperson's lead is assigned to them.
 export const leadManualSchema = leadIntakeSchema
   .pick({
@@ -357,13 +356,13 @@ export const leadManualSchema = leadIntakeSchema
   })
   .extend({
     name: text(200).min(1, "Name is required."),
-    // FLOW-794: the New lead form's Salespeople (ignored for a viewer whose
+    // The New lead form's Salespeople (ignored for a viewer whose
     // leads are their own: the lead is theirs).
     salespeopleIds: z.array(id).max(20).optional(),
   });
 export type LeadManualInput = z.input<typeof leadManualSchema>;
 
-// FLOW-793: Assign takes the whole list (`salespeopleIds`, in order, empty
+// Assign takes the whole list (`salespeopleIds`, in order, empty
 // allowed); `assignedSalespersonId` alone still means a list of one.
 const assignTarget = {
   assignedSalespersonId: id.optional(),
@@ -376,7 +375,7 @@ export type LeadAssignInput = z.input<typeof leadAssignSchema>;
 // The list an assign input names.
 export const assignedIds = (input: { assignedSalespersonId?: string; salespeopleIds?: string[] }): string[] =>
   input.salespeopleIds ?? (input.assignedSalespersonId ? [input.assignedSalespersonId] : []);
-// The lead page's Edit mode (FLOW-334): every stored field the page shows. The
+// The lead page's Edit mode: every stored field the page shows. The
 // status moves through POST /:id/status; calculated values (first response,
 // needs review, linked events) are never accepted: .strict() answers 400.
 export const leadUpdateSchema = z.object({
@@ -408,9 +407,9 @@ export const leadBulkAssignSchema = z.object({
   ...assignTarget,
 }).refine(oneTarget, "Choose who to assign.");
 
-// Lead dashboard (FLOW-113): which sources are worth paying for, over a date range of
-// received dates (New York days, inclusive). FLOW-435 Q1 B (Ash, 2026-12-02):
-// budgets are text, so closed value comes from proposal totals only: a closed
+// Lead dashboard: which sources are worth paying for, over a date range of
+// received dates (New York days, inclusive).
+// Budgets are text, so closed value comes from proposal totals only: a closed
 // record counts at the totals of its proposals' current versions (not Lost or
 // archived); a version with no priced lines (uploaded) adds nothing.
 export const leadDashboardRowSchema = z.object({
@@ -436,7 +435,7 @@ export const leadDashboardSchema = z.object({
   totals: leadDashboardRowSchema,
   bySource: leadDashboardRowSchema
     .extend({
-      // Trimmed; "" for leads with no source (shown as "Unknown", FLOW-705).
+      // Trimmed; "" for leads with no source (shown as "Unknown").
       source: z.string(),
       // False when no lead from the source was purchased: the source has no
       // purchased flag, so purchased vs not isn't shown for it.
@@ -445,7 +444,7 @@ export const leadDashboardSchema = z.object({
     .array(),
   byChannel: leadDashboardRowSchema.extend({ channel: leadChannelSchema }).array(),
   byStatus: z.object({ status: leadStatusSchema, leads: z.number(), estimatedClosedCents: z.number() }).array(),
-  // FLOW-705: the salesperson's name (null with no salesperson, or a user with
+  // The salesperson's name (null with no salesperson, or a user with
   // no name), so the page never shows an id.
   bySalesperson: leadDashboardRowSchema
     .extend({ salespersonId: id.nullable(), salespersonName: z.string().nullable() })

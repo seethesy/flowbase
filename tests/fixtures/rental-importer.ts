@@ -14,9 +14,9 @@ import {
   updateItem,
 } from "../../worker/records/inventory/inventory";
 
-// A test-only module importer for the import framework (FLOW-47) and imported
-// stock (FLOW-168): rental items keyed by code, with a quantity in a named
-// section. The real Master Inventory importer is FLOW-78.
+// A test-only module importer for the import framework and imported
+// stock: rental items keyed by code, with a quantity in a named
+// section. It stands in for the real Master Inventory importer.
 type RentalRow = {
   code: string;
   name: string;

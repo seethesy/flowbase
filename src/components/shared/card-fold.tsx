@@ -3,15 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useId, useState, typ
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { T } from "../../app/copy";
 
-// Folding cards (FLOW-347). A card starts open or closed as its screen says;
-// once the person folds or unfolds it, this device remembers that for them
-// (FLOW-347 A1), per page and card. Folding never touches the saved layout.
+// Folding cards. A card starts open or closed as its screen says;
+// once the person folds or unfolds it, this device remembers that for them,
+// per page and card. Folding never touches the saved layout.
 
 const storageKey = (userId: string, pageKey: string, cardKey: string) =>
   `flowbase.card-fold.${userId}.${pageKey}.${cardKey}`;
 
 // A stored choice is "open" or "closed", with the card's fold stamp after a
-// colon when the Admin set how the card starts (FLOW-463): a stored choice
+// colon when the Admin set how the card starts: a stored choice
 // whose stamp isn't the card's current one is from before the Admin's last
 // change and no longer counts, so the card starts as the Admin set it, once.
 export function readFolded(key: string, stamp?: string): boolean | null {
@@ -39,7 +39,7 @@ export function useCardFold({ userId, pageKey, cardKey, defaultOpen, stamp }: {
   pageKey: string;
   cardKey: string;
   defaultOpen: boolean;
-  // FLOW-463: the Admin's saved fold stamp for this card, when there is one.
+  // The Admin's saved fold stamp for this card, when there is one.
   stamp?: string;
 }): [boolean, () => void, (folded: boolean) => void] {
   const key = userId ? storageKey(userId, pageKey, cardKey) : null;
@@ -90,9 +90,9 @@ export function FoldAllProvider({ children }: { children: ReactNode }) {
   return <FoldAllContext.Provider value={{ cards, register, hosts, host }}>{children}</FoldAllContext.Provider>;
 }
 
-// FLOW-421: the fold-all control is quiet text, "Expand ⌄" while any card on
+// The fold-all control is quiet text, "Expand ⌄" while any card on
 // the page is folded and "Collapse ⌃" otherwise, styled like the section tab
-// text. It folds or unfolds every card on the page (FLOW-383).
+// text. It folds or unfolds every card on the page.
 export function FoldAllButton() {
   const registry = useContext(FoldAllContext);
   if (!registry?.cards.size) return null;
@@ -104,9 +104,9 @@ export function FoldAllButton() {
   </button>;
 }
 
-// Where the control sits (FLOW-421): at the right end of the page's top row.
+// Where the control sits: at the right end of the page's top row.
 // Each place that can hold it offers itself with a rank, and the highest rank
-// on the page shows it: the back arrow's row (FLOW-397) first, then the page
+// on the page shows it: the back arrow's row first, then the page
 // heading, else the top right of the content.
 export const FOLD_ALL_RANK = { backLink: 2, pageHeading: 1, page: 0 } as const;
 export function FoldAllSlot({ rank }: { rank: number }) {
@@ -123,23 +123,23 @@ export function FoldAllSlot({ rank }: { rank: number }) {
   return owner?.id === id ? <FoldAllButton /> : null;
 }
 
-// FLOW-422: a page grid's block learns whether its card is folded, so a folded
+// A page grid's block learns whether its card is folded, so a folded
 // card takes only its header's height. The outermost foldable card in a block
 // reports; cards inside it don't.
 export const BlockFoldContext = createContext<((id: string, folded: boolean | null) => void) | null>(null);
 
-// A screen that folds all its cards (the event page, FLOW-350) says so once for
+// A screen that folds all its cards (the event page) says so once for
 // a group of cards: each card in it gets the arrow and starts open or closed as
 // the group says, unless the card says otherwise. Cards nested inside a card
 // don't inherit it.
 export const SectionFoldContext = createContext<{ defaultOpen: boolean } | null>(null);
 
-// FLOW-463: the Admin's fold setting for the block a card sits in (`fold` on
+// The Admin's fold setting for the block a card sits in (`fold` on
 // the saved block). The block's outermost card takes it and its nested cards
 // don't; a nested page grid's blocks give their own. Null: the code decides.
 export const BlockFoldConfigContext = createContext<CardFoldConfig | null>(null);
 
-// FLOW-535: a block that can fold its own content when nothing inside does
+// A block that can fold its own content when nothing inside does
 // (a Notes block) offers this; a card that takes the block's fold setting
 // claims it, so the block adds no second fold arrow.
 export const BlockFoldClaimContext = createContext<(() => void) | null>(null);

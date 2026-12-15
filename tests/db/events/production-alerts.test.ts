@@ -36,7 +36,7 @@ beforeEach(async () => {
   await db.insert(s.tasks).values({ id: taskId, eventId, type: "production", title: "Build arch",
     status: "todo", dueAt: businessTimeToUtc("2026-11-10", "09:00") });
   await db.insert(s.taskAssignees).values({ taskId, userId: lead });
-  // SMS is opt-in per type (FLOW-249).
+  // SMS is opt-in per type.
   await db.insert(s.notificationPreferences).values([lead, manager].map((userId) =>
     ({ userId, type: "production_urgent" as const, email: false, sms: true })));
 });
@@ -115,7 +115,7 @@ it("lets a primary lead and Sales Manager see every event list while staff see a
 });
 
 
-it("FLOW-603: task questions use the task deadline and reopen with their source", async () => {
+it("task questions use the task deadline and reopen with their source", async () => {
   const actor = { userId: lead, role: "staff" as const };
   await db.delete(s.taskAssignees).where(eq(s.taskAssignees.taskId, taskId));
   const check = (await getReadiness(db, actor, eventId, now)).find((row) => row.key === `task:${taskId}`)!;
@@ -125,7 +125,7 @@ it("FLOW-603: task questions use the task deadline and reopen with their source"
     .toBe(businessTimeToUtc("2026-11-13", "10:00").toISOString());
 });
 
-it("FLOW-603: manual questions preserve names, deadlines, answers, dismissal and reopening", async () => {
+it("manual questions preserve names, deadlines, answers, dismissal and reopening", async () => {
   const actor = { userId: lead, role: "staff" as const };
   const deadline = businessTimeToUtc("2026-11-13", "16:00").toISOString();
   const asked = await askReadinessQuestion(db, actor, eventId, { question: "Which entrance is available?", dueAt: deadline });

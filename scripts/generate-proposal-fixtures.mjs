@@ -1,4 +1,4 @@
-// Synthetic finalized-proposal Word files for tests/sales/proposal-template-rules.test.ts (FLOW-314).
+// Synthetic finalized-proposal Word files for tests/sales/proposal-template-rules.test.ts.
 // They reproduce the two real layouts (event proposal with rentals/decor/florals
 // tables and a breakdown, and a dinner proposal with a per-person menu) using
 // invented clients, venues and amounts. The real exports live in the private

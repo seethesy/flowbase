@@ -18,7 +18,7 @@ import { createSop } from "../../../worker/records/tasks/sops";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { createNote } from "../../../worker/records/notes/notes-docs";
 
-// FLOW-607 to FLOW-610: the Option A record pages. The header holds the
+// The Option A record pages. The header holds the
 // record's title and its own actions, never a page-wide Edit; At a glance sits
 // above a wide column and a rail; each fact card's own Edit turns only that
 // card into a form. Checked at 1280×800, with the editor open for crowding.
@@ -107,7 +107,7 @@ const fact607: {
     card: "vendor-facts", other: "ordering-instructions",
     input: (card) => card.getByRole("textbox", { name: "Order cutoff", exact: true }),
     value: "Tuesday 2 pm",
-    // FLOW-749: the cutoff is in At a glance, so the read card leaves it out.
+    // The cutoff is in At a glance, so the read card leaves it out.
     saved: (page) => glance(page),
   },
   {
@@ -149,7 +149,7 @@ const fact607: {
 ];
 
 for (const record of fact607)
-  test(`FLOW-607: the ${record.name} page has a glance, no page Edit and card edit`, async ({ page }) => {
+  test(`the ${record.name} page has a glance, no page Edit and card edit`, async ({ page }) => {
     const path = await record.seed();
     await openRecord(page, path, record.title);
     await expectGlance(page, record.glance);
@@ -157,7 +157,7 @@ for (const record of fact607)
     await expectRoomyWhileEditing(page);
   });
 
-test("FLOW-607: the order list page has a glance, approval and history", async ({ page }) => {
+test("the order list page has a glance, approval and history", async ({ page }) => {
   const listId = await browserDb(async (db) => {
     const [list] = await db.insert(s.orderLists).values({ fromDate: "2026-11-01", toDate: "2026-11-30", status: "draft",
       createdBy: signedInUser.id, updatedBy: signedInUser.id }).returning();
@@ -169,7 +169,7 @@ test("FLOW-607: the order list page has a glance, approval and history", async (
   await expectRoomyWhileEditing(page);
 });
 
-test("FLOW-607: the note page has no glance; the note, then links and history", async ({ page }) => {
+test("the note page has no glance; the note, then links and history", async ({ page }) => {
   const note = await browserDb((db) => createNote(db, admin, { title: "Synthetic prep notes" }));
   await openRecord(page, `/#/notes/${note.id}`, "Synthetic prep notes");
   await expect(page.locator('section[aria-label="At a glance"]')).toHaveCount(0);
@@ -177,20 +177,20 @@ test("FLOW-607: the note page has no glance; the note, then links and history", 
   await expectRoomyWhileEditing(page, { withGlance: false });
 });
 
-test("FLOW-608: the staff page has Status and More in the header, a glance and card edit", async ({ page }) => {
+test("the staff page has Status and More in the header, a glance and card edit", async ({ page }) => {
   const member = seedUsers.find((user) => user.role === "staff")!;
   await openRecord(page, `/#/staff/${member.id}`, member.name);
   const status = heading(page).getByRole("combobox", { name: "Status", exact: true });
   await expect(status.locator(".status-pill")).toHaveText("Active");
   await expect(heading(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
-  // FLOW-805: Skills in place of Status, which the header shows.
+  // Skills in place of Status, which the header shows.
   await expectGlance(page, ["role", "positions", "skills", "mobile", "email", "drives"]);
   await expect(glance(page).locator('[data-glance="skills"]')).toContainText("0");
   await editCard(page, {
     card: "staff-facts", other: "staff-positions",
     input: (card) => card.getByRole("textbox", { name: "Name", exact: true }),
     value: "Jordan Example",
-    // FLOW-749: the name is the page title, so the read card leaves it out.
+    // The name is the page title, so the read card leaves it out.
     saved: heading(page).locator("h1"),
   });
   await expect(heading(page).locator("h1")).toHaveText("Jordan Example");
@@ -201,26 +201,26 @@ test("FLOW-608: the staff page has Status and More in the header, a glance and c
 const seedTask = (input: TaskInput) =>
   browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [signedInUser.id], ...input })));
 
-test("FLOW-609: the task page's glance, removed fields, status bubble and Details card edit (AC1-AC4)", async ({ page }) => {
+test("the task page's glance, removed fields, status bubble and Details card edit", async ({ page }) => {
   const worker = seedUsers.find((user) => user.role === "staff")!;
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const dueAt = businessTimeToUtc(addLocalDays(utcToBusinessTime(new Date()).date, 3), "17:00").toISOString();
   const taskId = await seedTask({ title: "Synthetic linen count", status: "in_progress", dueAt, assigneeIds: [worker.id], eventId: fallGala().id });
   await openRecord(page, `/#/tasks/${taskId}`, "Synthetic linen count");
 
-  // AC1: Status, Due, Assigned to, Event and Managers; status as its bubble.
+  // Status, Due, Assigned to, Event and Managers; status as its bubble.
   await expectGlance(page, ["status", "dueAt", "assignees", "eventTitle", "overseer"]);
   await expect(glance(page).locator('[data-glance="status"] .status-pill')).toHaveText("In progress");
   await expect(glance(page).locator('[data-glance="assignees"]')).toContainText(worker.name);
   await expect(glance(page).locator('[data-glance="eventTitle"]')).toContainText(fallGala().title);
   await expect(glance(page).locator('[data-glance="overseer"]')).toContainText("Test Admin");
 
-  // AC2: the removed fields are gone from the page.
+  // The removed fields are gone from the page.
   const main = page.locator("#main-content");
   for (const removed of ["Priority", "Checklist", "Created by", "Position", "Completed", "Linked SOP"])
     await expect(main).not.toContainText(removed);
 
-  // AC3 (FLOW-749 since): Details shows no fact the header or the glance
+  // Details shows no fact the header or the glance
   // already shows, so Status and Due are on the page once.
   const details = block(page, "details");
   await expect(heading(page).getByRole("combobox", { name: "Status", exact: true }).locator(".status-pill")).toHaveText("In progress");
@@ -228,7 +228,7 @@ test("FLOW-609: the task page's glance, removed fields, status bubble and Detail
   for (const label of ["Status", "Due", "Assigned to", "Managers", "Event"])
     await expect(details.locator("dt", { hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
 
-  // AC4: Details' Edit turns only Details into a form; Save stores it.
+  // Details' Edit turns only Details into a form; Save stores it.
   const form = details.locator('form[aria-label="Edit details"]');
   await expect(editButton(block(page, "notes"))).toBeVisible();
   await editButton(details).click();
@@ -244,7 +244,7 @@ test("FLOW-609: the task page's glance, removed fields, status bubble and Detail
   await expectRoomyWhileEditing(page);
 });
 
-test("FLOW-609 AC5: Pick up assigns an unassigned task and logs it in Assignment history", async ({ page }) => {
+test("Pick up assigns an unassigned task and logs it in Assignment history", async ({ page }) => {
   const taskId = await seedTask({ title: "Synthetic ice delivery" });
   await openRecord(page, `/#/tasks/${taskId}`, "Synthetic ice delivery");
   const history = block(page, "assignments");
@@ -273,14 +273,14 @@ async function seedInvoice() {
 const figure = (page: Page, name: "subtotal" | "total" | "balance") => page.locator(`[data-invoice-figure="${name}"]`);
 const tile = (page: Page, key: string) => glance(page).locator(`[data-glance="${key}"]`);
 
-test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavailable", async ({ page }) => {
+test("the invoice header, glance and columns; Send is unavailable", async ({ page }) => {
   await seedInvoice();
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
   await expect(action("status").locator(".status-pill")).toHaveText("Pending");
   await expect(action("view-pdf").getByRole("button", { name: "View PDF" })).toBeVisible();
   await expect(action("mark-paid").getByRole("button", { name: "Mark paid" })).toBeEnabled();
-  // AC3: Send is disabled and says why on hover.
+  // Send is disabled and says why on hover.
   await expect(action("send").getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   await expect(action("send").locator(".invoice-send")).toHaveAttribute("title", /Sending is unavailable/);
   await expectGlance(page, ["client", "event", "eventDate", "total", "balanceDue", "status"]);
@@ -296,7 +296,7 @@ test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavaila
   await expectRoomyWhileEditing(page);
 });
 
-test("FLOW-610 AC2: Line items' Edit adds a line; Save updates the figures and stores it", async ({ page }) => {
+test("Line items' Edit adds a line; Save updates the figures and stores it", async ({ page }) => {
   await seedInvoice();
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
   const lines = block(page, "document");
@@ -325,7 +325,7 @@ test("FLOW-610 AC2: Line items' Edit adds a line; Save updates the figures and s
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.jobs).where(eq(s.jobs.type, "invoice.render"))).length)).toBeGreaterThan(0);
 });
 
-test("FLOW-610 AC4: Mark paid records a payment in Payments recorded and History", async ({ page }) => {
+test("Mark paid records a payment in Payments recorded and History", async ({ page }) => {
   await seedInvoice();
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
   await expect(figure(page, "balance")).toHaveText("$1,000.00");

@@ -37,7 +37,7 @@ it("marks all registry phone fields as phone", () => {
       if (/phone|mobile/i.test(field.key)) expect(field.type).toBe("phone");
 });
 
-// FLOW-433: one date format, "Dec 11, 2026", everywhere.
+// One date format, "Dec 11, 2026", everywhere.
 it("shows dates as Dec 11, 2026", () => {
   expect(formatBusinessDate("2026-12-11")).toBe("Dec 11, 2026");
   expect(formatBusinessDate("2027-01-03")).toBe("Jan 3, 2027");
@@ -85,7 +85,7 @@ it("exports dates in CSV as the screens show them", () => {
   expect(csvDate(42)).toBe(42);
 });
 
-// FLOW-434: a typed time box saves a real time.
+// A typed time box saves a real time.
 it("reads typed times", () => {
   expect(parseTimeText("7pm")).toBe("19:00");
   expect(parseTimeText("7 PM")).toBe("19:00");
@@ -111,7 +111,7 @@ it("reads typed times", () => {
   expect(formatBusinessTime(parseTimeText("7pm"))).toBe("7:00 PM");
 });
 
-// FLOW-453: time boxes suggest times at the business's interval, 15 by default.
+// Time boxes suggest times at the business's interval, 15 by default.
 it("suggests times every interval minutes, 15 by default", () => {
   expect(defaultBusinessDefaults.timeIntervalMinutes).toBe(15);
   const quarter = timeSuggestions(defaultBusinessDefaults.timeIntervalMinutes);
@@ -128,7 +128,7 @@ it("refuses times it can't read", () => {
     expect(parseTimeText(text), text).toBeNull();
 });
 
-// Ad-hoc date or clock display formatting (FLOW-384, FLOW-433): shared/time.ts
+// Ad-hoc date or clock display formatting: shared/time.ts
 // holds the only formatters.
 const adHocDateFormatting =
   /\.toLocaleTimeString\s*\(|\.toLocaleDateString\s*\(|\bhourCycle\s*:|\bIntl\.DateTimeFormat\b|\bdateStyle\s*:|new Date\([^)]*\)\.toLocaleString\s*\(/;

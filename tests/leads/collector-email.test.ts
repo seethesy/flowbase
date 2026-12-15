@@ -14,7 +14,7 @@ import { runEmailCollector } from "../../collector/src/email/run.ts";
 import type { Ingest } from "../../collector/src/ingest.ts";
 import type { CollectedLead, CollectorRun } from "../../shared/collector.ts";
 
-// FLOW-427: the collector reads the lead sites' notification emails. Fixtures are
+// The collector reads the lead sites' notification emails. Fixtures are
 // synthetic emails with invented values in the real emails' layout (ADR-27).
 const fixture = (name: string) =>
   readFileSync(new URL(`../../collector/fixtures/email/${name}`, import.meta.url), "utf8");
@@ -38,7 +38,7 @@ const weddingPro: NotificationEmail = {
 };
 
 describe("notification email parsers", () => {
-  it("reads a Perfect Venue booking request (AC1)", () => {
+  it("reads a Perfect Venue booking request", () => {
     const parsed = parseNotification(perfectVenue);
     expect(parsed.kind).toBe("lead");
     if (parsed.kind !== "lead") return;
@@ -59,7 +59,7 @@ describe("notification email parsers", () => {
     });
   });
 
-  it("reads a The Knot / WeddingPro message (AC2)", () => {
+  it("reads a The Knot / WeddingPro message", () => {
     const parsed = parseNotification(weddingPro);
     expect(parsed.kind).toBe("lead");
     if (parsed.kind !== "lead") return;
@@ -78,7 +78,7 @@ describe("notification email parsers", () => {
     });
   });
 
-  it("ignores account mail and reports unknown layouts without guessing (AC3)", () => {
+  it("ignores account mail and reports unknown layouts without guessing", () => {
     expect(
       parseNotification({
         ...perfectVenue,
@@ -168,7 +168,7 @@ describe("Gmail messages", () => {
     expect(htmlToText("Tom &amp; Jo&#39;s<br>party")).toBe("Tom & Jo's\nparty");
   });
 
-  it("asks for a new authorization when Google refuses the refresh token (AC6)", async () => {
+  it("asks for a new authorization when Google refuses the refresh token", async () => {
     const fetchStub = vi.fn(async () =>
       Response.json({ error: "invalid_grant" }, { status: 400 }),
     );
@@ -217,7 +217,7 @@ describe("mailbox run", () => {
     read: async (id: string) => emails[id],
   };
 
-  it("posts each lead oldest first and one gmail run, with the same record ids every run (AC4)", async () => {
+  it("posts each lead oldest first and one gmail run, with the same record ids every run", async () => {
     const first = recordingIngest();
     const logged: Record<string, unknown>[] = [];
     const run = await runEmailCollector({
@@ -248,7 +248,7 @@ describe("mailbox run", () => {
     );
   });
 
-  it("reports needs_login when the authorization is gone (AC6)", async () => {
+  it("reports needs_login when the authorization is gone", async () => {
     const { ingest, runs } = recordingIngest();
     const run = await runEmailCollector({
       mailbox: {
@@ -266,9 +266,9 @@ describe("mailbox run", () => {
   });
 });
 
-// FLOW-623: Bark and Eventective lead emails. No real sample was available, so
+// Bark and Eventective lead emails. No real sample was available, so
 // the fixtures are invented in the layouts both sites' lead pages use (best-guess
-// parsers, Ash 2026-12-07).
+// parsers).
 const bark: NotificationEmail = {
   id: "msg-bark-1",
   threadId: "thr-bark-1",
@@ -287,8 +287,8 @@ const eventective: NotificationEmail = {
   text: fixture("eventective-lead.txt"),
 };
 
-describe("Bark and Eventective lead emails (FLOW-623)", () => {
-  it("reads an invented Bark lead email with source Bark (AC1)", () => {
+describe("Bark and Eventective lead emails", () => {
+  it("reads an invented Bark lead email with source Bark", () => {
     const parsed = parseNotification(bark);
     expect(parsed.kind).toBe("lead");
     if (parsed.kind !== "lead") return;
@@ -311,7 +311,7 @@ describe("Bark and Eventective lead emails (FLOW-623)", () => {
     expect(parsed.lead.raw).toMatchObject({ layout: "best-guess", guestText: "50 - 75 guests" });
   });
 
-  it("reads an invented Eventective lead email with source Eventective (AC2)", () => {
+  it("reads an invented Eventective lead email with source Eventective", () => {
     const parsed = parseNotification(eventective);
     expect(parsed.kind).toBe("lead");
     if (parsed.kind !== "lead") return;
@@ -332,7 +332,7 @@ describe("Bark and Eventective lead emails (FLOW-623)", () => {
     });
   });
 
-  it("skips a newsletter and reports a lead email it can't read (AC3)", () => {
+  it("skips a newsletter and reports a lead email it can't read", () => {
     expect(
       parseNotification({ ...bark, subject: "5 tips to win more jobs", text: fixture("bark-newsletter.txt") }),
     ).toEqual({ kind: "ignored", site: "bark" });
@@ -349,7 +349,7 @@ describe("Bark and Eventective lead emails (FLOW-623)", () => {
     });
   });
 
-  it("gives the same email the same record id every time (AC4)", async () => {
+  it("gives the same email the same record id every time", async () => {
     const posted: CollectedLead[] = [];
     const ingest: Ingest = { postLeads: async (batch) => void posted.push(...batch), postRun: async () => undefined };
     const mailbox = { search: async () => ["bark", "ev"], read: async (id: string) => (id === "bark" ? bark : eventective) };
@@ -360,13 +360,13 @@ describe("Bark and Eventective lead emails (FLOW-623)", () => {
   });
 });
 
-describe("the lead's link on its site (FLOW-624)", () => {
+describe("the lead's link on its site", () => {
   const linkOf = (email: NotificationEmail) => {
     const parsed = parseNotification(email);
     return parsed.kind === "lead" ? parsed.lead.sourceLeadUrl : undefined;
   };
 
-  it("keeps each site's View / Respond link, tracking redirects as given (AC1)", () => {
+  it("keeps each site's View / Respond link, tracking redirects as given", () => {
     expect(linkOf(perfectVenue)).toBe("https://u000000.ct.sendgrid.net/ls/click?upn=reply-token");
     // The Knot still sends http:// tracking links; stored as https.
     expect(linkOf(weddingPro)).toBe("https://email.partner.theknot.com/c/reply-token");
@@ -374,7 +374,7 @@ describe("the lead's link on its site (FLOW-624)", () => {
     expect(linkOf(eventective)).toBe("https://www.eventective.com/myeventective/#/crm/Event/Lead/48213");
   });
 
-  it("ignores a link to any other domain (AC2)", () => {
+  it("ignores a link to any other domain", () => {
     const parsed = parseNotification({ ...perfectVenue, text: fixture("other-domain-link.txt") });
     expect(parsed.kind).toBe("lead");
     if (parsed.kind !== "lead") return;

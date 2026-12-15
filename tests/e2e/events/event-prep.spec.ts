@@ -9,14 +9,14 @@ import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
-// The Menu and pull list cards start folded (FLOW-601).
+// The Menu and pull list cards start folded.
 async function unfold(block: Locator) {
   await expect(block.locator("h2").first()).toBeVisible();
   const button = block.getByRole("button", { name: /^Unfold/ });
   if (await button.count()) await button.first().click();
 }
 
-// FLOW-605: the Sales Manager (like the Admin and the Salesperson) adds and
+// The Sales Manager (like the Admin and the Salesperson) adds and
 // removes dishes and pull list items; hand-added ones say Added.
 const manager = () => seedUsers.find((u) => u.role === "sales_manager")!;
 
@@ -37,7 +37,7 @@ async function seed() {
   });
 }
 
-databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Manager adds to and removes from (FLOW-605 AC1, AC2, AC6)", async ({ page }) => {
+databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Manager adds to and removes from", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await mockBrowserAuth(page, { userId: manager().id });
   await seed();
@@ -46,7 +46,7 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
   await menu.scrollIntoViewIfNeeded();
   await unfold(menu);
   await expect(menu.getByRole("columnheader")).toHaveText(["Dish", "Dietary", "Servings", "Remove"]);
-  // AC6: no Service style, Food leaves the kitchen or course headings on the
+  // No Service style, Food leaves the kitchen or course headings on the
   // card (the hidden kitchen print sheet keeps them).
   await expect(menu.getByText("Service style").filter({ visible: true })).toHaveCount(0);
   await expect(menu.getByText("Plated").filter({ visible: true })).toHaveCount(0);
@@ -57,7 +57,7 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
   await choose(menu.getByRole("combobox", { name: "Add a dish from the recipe book" }), { label: "Garden salad" });
   const salad = menu.getByRole("row").filter({ hasText: "Garden salad" });
   await expect(salad).toBeVisible();
-  // FLOW-720: no "Added" pill on the Menu card.
+  // No "Added" pill on the Menu card.
   await expect(menu.locator(".prep-added")).toHaveCount(0);
 
   await expectNoCrowding(menu);
@@ -66,7 +66,7 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
   await expect(menu.getByRole("row").filter({ hasText: "Mushroom risotto" })).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) =>
     (await db.select().from(s.kitchenMenuLines)).filter((line) => line.archivedAt === null).length)).toBe(1);
-  // FLOW-720 AC2: removing a dish shows Undo, which puts it back.
+  // Removing a dish shows Undo, which puts it back.
   const undo = page.getByRole("status").filter({ hasText: "Removed Mushroom risotto." });
   await undo.getByRole("button", { name: "Undo" }).click();
   await expect(menu.getByRole("row").filter({ hasText: "Mushroom risotto" })).toBeVisible();
@@ -74,7 +74,7 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
     (await db.select().from(s.kitchenMenuLines)).filter((line) => line.archivedAt === null).length)).toBe(2);
 });
 
-databaseTest("a Sales Manager adds and removes pull list items and Regenerate shows under the lines (FLOW-605 AC3, AC4)", async ({ page }) => {
+databaseTest("a Sales Manager adds and removes pull list items and Regenerate shows under the lines", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await mockBrowserAuth(page, { userId: manager().id });
   await seed();
@@ -99,7 +99,7 @@ databaseTest("a Sales Manager adds and removes pull list items and Regenerate sh
 
 // The page editor is the Admin's: the Menu card and a pull list card stay
 // uncrowded with it open.
-test("the Menu card and the pull list cards aren't crowded with the editor open (FLOW-605)", async ({ page }) => {
+test("the Menu card and the pull list cards aren't crowded with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);

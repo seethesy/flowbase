@@ -6,7 +6,7 @@ import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 
-// FLOW-444: Sales › Time Tracking filters every table by user (multi-select with
+// Sales › Time Tracking filters every table by user (multi-select with
 // Select all) and shows time per day, user and context in the By date view.
 test("filters time by user and lists it by date, newest first", async ({ page }) => {
   const today = utcToBusinessTime(new Date()).date;
@@ -39,8 +39,8 @@ test("filters time by user and lists it by date, newest first", async ({ page })
   const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const rows = table.locator("tbody tr").filter({ hasText: new RegExp([a, b, c].map((user) => escape(names[user.id])).join("|")) });
   await expect(rows).toHaveCount(4);
-  // AC2: one row per day/user/context with summed hours, newest day first.
-  // FLOW-734: the day shows in the shared date format.
+  // One row per day/user/context with summed hours, newest day first.
+  // The day shows in the shared date format.
   const [shownOne, shownTwo] = [formatBusinessDate(dayOne), formatBusinessDate(dayTwo)];
   await expect(rows.first()).toContainText(shownTwo);
   await expect(table.locator("tbody tr", { hasText: names[a.id] }).filter({ hasText: shownTwo })).toContainText("1.00");
@@ -50,7 +50,7 @@ test("filters time by user and lists it by date, newest first", async ({ page })
   await expect.poll(async () => [await rows.first().textContent(), await rows.last().textContent()]
     .map((text) => (text ?? "").match(/\d+\.\d\d/)?.[0]).sort()).toEqual(["0.25", "2.00"]);
 
-  // AC1: two users show only their time; Select all brings everyone back.
+  // Two users show only their time; Select all brings everyone back.
   const users = page.getByTestId("time-report-users");
   await choose(users, [names[a.id], names[b.id]]);
   await expect(rows).toHaveCount(3);

@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 import type { ButtonLink } from "../../shared/layout";
 import type { TextKind } from "../../shared/text-style";
 
-// Content an Admin adds to a page or into an organizer (FLOW-529): a Button
+// Content an Admin adds to a page or into an organizer: a Button
 // opens a Flowbase page or a web link; a List shows one item per line,
 // bulleted or numbered. The words are the Admin's plain text, rendered as
-// text, never as HTML. In live edit the page-level guard (FLOW-525) keeps the
+// text, never as HTML. In live edit the page-level guard keeps the
 // button inert, so it only selects.
 
-// The kind of text each content kind is, for its S/M/L sizes (FLOW-525).
+// The kind of text each content kind is, for its S/M/L sizes.
 export const contentTextKind = (kind: string): TextKind | undefined =>
   kind === "heading" ? "heading" : kind === "button" ? "label" : kind === "text" || kind === "note" || kind === "list" ? "body" : undefined;
 

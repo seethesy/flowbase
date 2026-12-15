@@ -94,7 +94,7 @@ import { CellBody, InfoTip, TableScroll } from "./table-scroll";
 export { cellContent, CellBody, InfoTip, TableScroll } from "./table-scroll";
 export { Button };
 
-// List export (FLOW-48). A column's CSV value is its accessor's value unless meta.csv
+// List export. A column's CSV value is its accessor's value unless meta.csv
 // gives a plainer one. A column holding a field group (shared/visibility.ts) is left
 // out of the file for anyone who may not see that group; meta.exportable: false
 // leaves a column out for everyone (e.g. selection checkboxes).
@@ -103,47 +103,47 @@ declare module "@tanstack/react-table" {
     csv?: (row: TData, value: TValue) => CsvValue;
     fieldGroup?: FieldGroup;
     exportable?: boolean;
-    // A saved column width in pixels (FLOW-254).
+    // A saved column width in pixels.
     width?: number;
-    // FLOW-526: numbers are right-aligned. A column is numeric when it says so,
+    // Numbers are right-aligned. A column is numeric when it says so,
     // edits a number, or its first value is a number.
     numeric?: boolean;
-    // FLOW-261: only explicitly declared, persisted fields can be edited.
-    // "datetime" (FLOW-296): a date and a time in one cell, edited together;
+    // Only explicitly declared, persisted fields can be edited.
+    // "datetime": a date and a time in one cell, edited together;
     // the value is "YYYY-MM-DDTHH:MM", or just the date when there's no time.
     edit?: "text" | "number" | "date" | "time" | "datetime" | "select" | "none";
     editOptions?: { value: string; label: string }[] | ((row: TData) => { value: string; label: string }[]);
     editValue?: (row: TData) => string;
-    // FLOW-275: what the cell shows until it is edited, when that differs from
+    // What the cell shows until it is edited, when that differs from
     // the option label (Bar container shows its size too).
     editDisplay?: (row: TData) => ReactNode;
     editCreate?: (row: TData, name: string) => Promise<string | void>;
     editMultiple?: boolean;
     canEdit?: (row: TData) => boolean;
     onEdit?: (row: TData, value: string) => Promise<void>;
-    // FLOW-297: the cell already links to the record, so a first column isn't
+    // The cell already links to the record, so a first column isn't
     // wrapped in the table's open button.
     opensRecord?: boolean;
-    // FLOW-404: left out of the table until an Admin adds it in live edit's
+    // Left out of the table until an Admin adds it in live edit's
     // Columns (a table with codePicker in layoutTables).
     defaultHidden?: boolean;
-    // FLOW-387: the registry field a code column shows; the column is left out
+    // The registry field a code column shows; the column is left out
     // where the Admin made that field unavailable (Settings › Fields).
     field?: { source: SourceKey; key: string };
-    // FLOW-766: the Admin's header for the column (shown and exported in place
+    // The Admin's header for the column (shown and exported in place
     // of the default), its alignment and its long text (wrap, or one line cut
     // with "…" and the full text on hover).
     header?: string;
     align?: "left" | "right";
     longText?: "wrap" | "cut";
-    // FLOW-768: the wording key of a header given as text, when it isn't
+    // The wording key of a header given as text, when it isn't
     // <copyKey>.column.<header> (a Table organizer's field labels).
     headerCopyId?: string;
   }
 }
 
-// The inline editor behind an editable table cell (FLOW-261). Exported for lists
-// that edit fields in place outside a DataTable, such as All tasks (FLOW-275);
+// The inline editor behind an editable table cell. Exported for lists
+// that edit fields in place outside a DataTable, such as All tasks;
 // label names the field: the button's title, and the open editor's accessible
 // name (kept off the button so it doesn't clash with a filter of the same name).
 export function EditableCell<Row>({
@@ -178,8 +178,8 @@ export function EditableCell<Row>({
     catch (cause) { setDisplay(shown); setDraft(shown); setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   };
-  // FLOW-733: an empty choice reads "—", never its "None" option. FLOW-734:
-  // dates and times in the shared format.
+  // An empty choice reads "—", never its "None" option.
+  // Dates and times in the shared format.
   const shownText = displayText !== undefined && display === shown ? displayText : edit === "select" ? multiple
     ? display.split(",").filter(Boolean).map((part) => options?.find((option) => option.value === part)?.label ?? part).join(", ")
     : display === "" ? "" : options?.find((option) => option.value === display)?.label
@@ -206,7 +206,7 @@ export function EditableCell<Row>({
     onValueChange={(next) => { setDraft(next); void commit(next); }}
     onOpenChange={(open) => { if (!open) setEditing(false); }}
   />;
-  // Both parts of a date and time (FLOW-296): saved once focus leaves them.
+  // Both parts of a date and time: saved once focus leaves them.
   if (edit === "datetime") {
     const join = (date: string, time: string) => (date && time ? `${date}T${time}` : date);
     const keys = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -234,7 +234,7 @@ export function EditableCell<Row>({
 // The header row and every filtered row in the current sort order, not just the
 // page on screen.
 function tableCsv<T>(table: Table<T>, actor: Actor | null): string {
-  // FLOW-766: a renamed column exports under its new header.
+  // A renamed column exports under its new header.
   const headerOf = (column: Column<T, unknown>) => column.columnDef.meta?.header ?? column.columnDef.header;
   const columns = table.getVisibleLeafColumns().filter((column) => {
     const { meta } = column.columnDef;
@@ -258,7 +258,7 @@ function tableCsv<T>(table: Table<T>, actor: Actor | null): string {
       ),
   );
 }
-// The CSV of rows the table doesn't hold (FLOW-216: every page of a paged list),
+// The CSV of rows the table doesn't hold (every page of a paged list),
 // with the table's columns and current sort, through a headless copy of it.
 function rowsCsv<T>(
   table: Table<T>,
@@ -294,7 +294,7 @@ export function StatusBadge({ status }: { status: string }) {
         : status === "Sent"
           ? "info"
           : "neutral";
-  // FLOW-597: a status is the shared colored bubble.
+  // A status is the shared colored bubble.
   return <span className={`status-pill status-pill--${tone}`}>{status}</span>;
 }
 export function SearchInput({
@@ -307,10 +307,10 @@ export function SearchInput({
 }: {
   value: string;
   onChange: (value: string) => void;
-  // From useCopy (FLOW-240); copyId is its key, so the admin can edit it.
+  // From useCopy; copyId is its key, so the admin can edit it.
   placeholder?: string;
   copyId?: string;
-  // FLOW-702: Esc empties the box (a table's Search box).
+  // Esc empties the box (a table's Search box).
   clearOnEscape?: boolean;
   className?: string;
 }) {
@@ -343,14 +343,14 @@ export function SearchInput({
     </div>
   );
 }
-// FLOW-751: its name in live edit's Parts list and toolbar (layout-row.tsx).
+// Its name in live edit's Parts list and toolbar (layout-row.tsx).
 SearchInput.partName = "Search box";
-// `table`: the layout key of the table it filters (FLOW-391), so the Admin can
+// `table`: the layout key of the table it filters, so the Admin can
 // add, hide and reorder its filters in live edit; its <FilterItem>s are the
 // built-in filters that can be hidden and moved.
-// Without a table, its children are row items (FLOW-432) the Admin can move,
+// Without a table, its children are row items the Admin can move,
 // style and delete, keyed by the block it sits in.
-// FLOW-586: the bar is a Table organizer's filter row, inside its organizer:
+// The bar is a Table organizer's filter row, inside its organizer:
 // the filters, then Clear (greyed when nothing is set; `state` is what it
 // resets), then the table's actions on the right: Saved views (per table, of
 // `state`), the page's own `actions`, and the Columns editor and Export CSV of
@@ -376,7 +376,7 @@ export function FilterBar({
     : blockId ? <FilterRow rowKey={`${blockId}.filters`}>{children}</FilterRow> : <div className="filter-bar">{children}</div>;
   const key = actionsOf ?? table;
   return (
-    // data-block: the organizer (page block) it sits in, the AC1 check.
+    // data-block: the organizer (page block) it sits in, for the organizer check.
     <div className="filter-row" data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
       <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} />
@@ -417,7 +417,7 @@ export function EmptyState({
   title?: ReactNode;
   // null: the title alone.
   description?: ReactNode;
-  // FLOW-733: how to add the first one (a button or a link).
+  // How to add the first one (a button or a link).
   action?: ReactNode;
 }) {
   return (
@@ -429,24 +429,24 @@ export function EmptyState({
     </div>
   );
 }
-// FLOW-733: what an empty table says while no filter or search is set: what
+// What an empty table says while no filter or search is set: what
 // it holds and how to add the first one.
 export type TableEmpty = { title: ReactNode; description?: ReactNode; action?: ReactNode };
-// FLOW-450: the app's loading indicator (shared/loading.tsx): a spinner and
+// The app's loading indicator (shared/loading.tsx): a spinner and
 // "Loading…" in place after 200 ms, with the top bar running.
 export function LoadingSkeleton({ label, compact }: { label?: ReactNode; compact?: boolean } = {}) {
   return <LoadingIndicator label={label} compact={compact} />;
 }
 export { LoadingIndicator, TableRefreshBar, TopLoadingBar, useDelayedFlag, LOADING_DELAY_MS } from "./loading";
 // A column header given as text is editable like any other built-in string.
-// FLOW-766: a header the Admin renamed shows as written (it is the Admin's own
-// wording); FLOW-768: headerCopyId names a header's wording key.
+// A header the Admin renamed shows as written (it is the Admin's own
+// wording); headerCopyId names a header's wording key.
 function headerText(header: unknown, copyKey: string, meta?: ColumnMeta<unknown, unknown>): ReactNode | null {
   if (meta?.header) return meta.header;
   if (typeof header !== "string" || !/[A-Za-z]/.test(header)) return null;
   return <T id={meta?.headerCopyId ?? `${copyKey}.column.${copySlug(header)}`}>{header}</T>;
 }
-// FLOW-766: the full text of a cut cell, for its tooltip: its CSV text, as
+// The full text of a cut cell, for its tooltip: its CSV text, as
 // Export writes it.
 function cellTitle<Row>(cell: Cell<Row, unknown>): string | undefined {
   const meta = cell.column.columnDef.meta;
@@ -455,15 +455,15 @@ function cellTitle<Row>(cell: Cell<Row, unknown>): string | undefined {
   const text = meta.csv ? meta.csv(cell.row.original, value) : value;
   return typeof text === "string" || typeof text === "number" ? String(text) : undefined;
 }
-// FLOW-766: a cut column's cell holds its content in one line at the column's
+// A cut column's cell holds its content in one line at the column's
 // width (a table cell itself ignores a max width).
 function CellCut({ cut, children }: { cut: boolean; children: ReactNode }) {
   return cut ? <div className="cell-cut">{children}</div> : <>{children}</>;
 }
-// FLOW-766: a column's alignment: the Admin's, else numbers on the right.
+// A column's alignment: the Admin's, else numbers on the right.
 const alignOf = (meta: ColumnMeta<unknown, unknown> | undefined, numeric: boolean) => meta?.align ?? (numeric ? "right" : undefined);
 export type TableSelection<Row> = SelectionOptions & { rowId: (row: Row) => string };
-// Saved columns and the Columns editor (FLOW-254) load only on a page that has
+// Saved columns and the Columns editor load only on a page that has
 // a saved column set for this table or is in edit mode.
 const LayoutColumns = lazy(() => import("../layout-table"));
 
@@ -471,90 +471,90 @@ type DataTableProps<Row> = {
   data: Row[];
   columns: ColumnDef<Row, unknown>[];
   onRow?: (record: Row) => void;
-  // FLOW-614: the page a row opens. Rows become links: a click opens the page,
+  // The page a row opens. Rows become links: a click opens the page,
   // Ctrl/Cmd-click or a middle-click opens it in a new tab, and Back returns to
   // the table with its sort and page kept. Wins over onRow.
   rowHref?: (record: Row) => string;
   label?: ReactNode;
-  // Prefix of the column headers' text keys (FLOW-240): <copyKey>.column.<header>.
+  // Prefix of the column headers' text keys: <copyKey>.column.<header>.
   copyKey?: string;
-  // The table's key in the page layout (layoutTables, FLOW-254/296), when it
+  // The table's key in the page layout (layoutTables), when it
   // isn't copyKey: a page with several tables sharing one copyKey.
   tableKey?: string;
   // Shows "Export CSV"; the file is named after it, e.g. "ingredients".
   exportName?: string;
-  // A paged list's every matching row (usePagedList's loadAll, FLOW-216); the
+  // A paged list's every matching row (usePagedList's loadAll); the
   // export fetches them instead of writing only the rows loaded so far.
   exportAll?: (onProgress: (rows: number) => void) => Promise<Row[]>;
-  // FLOW-260: Excel-style row selection with a bulk bar. Given only when the
+  // Excel-style row selection with a bulk bar. Given only when the
   // table selects rows; Delete shows only when onDelete is given (the caller
   // passes it only to users who can edit the records).
   selection?: TableSelection<Row>;
-  // Extra classes for a row, e.g. the task tables' overdue and done colors (FLOW-345).
+  // Extra classes for a row, e.g. the task tables' overdue and done colors.
   rowClassName?: (row: Row) => string | undefined;
-  // FLOW-771: a row that opens in place. Given, each row's first cell says
+  // A row that opens in place. Given, each row's first cell says
   // whether it's open (aria-expanded), and an open row (one this returns
   // something for) has its content in a full-width row right below it. The
   // page toggles it from onRow.
   rowDetail?: (row: Row) => ReactNode;
-  // A list paged from the API (usePagedList, FLOW-424): the pager fetches the
+  // A list paged from the API (usePagedList): the pager fetches the
   // next API page when a page needs rows not loaded yet, in place of Load more.
   paging?: TablePaging;
-  // FLOW-636: loading again with these rows on screen (a usePagedList's or
+  // Loading again with these rows on screen (a usePagedList's or
   // useResource's `refreshing`): the rows dim under a thin bar. A paged table
   // takes it from `paging`.
   refreshing?: boolean;
-  // A record page's own table (FLOW-424 A1): every row, no pager, so a
+  // A record page's own table: every row, no pager, so a
   // record's lines are never hidden on page 2.
   allRows?: boolean;
-  // FLOW-733: what an empty table says while nothing is filtered (a title, or
+  // What an empty table says while nothing is filtered (a title, or
   // a title, a line and how to add the first one). With a filter or search set
   // it says no rows match instead.
   empty?: ReactNode | TableEmpty;
-  // FLOW-596: the first column stays in view while the table scrolls sideways
+  // The first column stays in view while the table scrolls sideways
   // (the permission grid's look).
   stickyFirstColumn?: boolean;
-  // FLOW-702: the Search box in the table's header bar, on a table with more
+  // The Search box in the table's header bar, on a table with more
   // than TABLE_SEARCH_MIN_ROWS rows. Left out, the table filters its own rows
-  // over the shown columns' text. A paged table (FLOW-703) passes the box's
+  // over the shown columns' text. A paged table passes the box's
   // value and setter and sends the text to its list route, so the whole list
   // is searched, not just the rows loaded; it has no box without them. False on
   // a table whose page has its own search box.
   search?: TableSearch | false;
-  // FLOW-733: how to use the table (e.g. "Click a cell to edit it"), as an
+  // How to use the table (e.g. "Click a cell to edit it"), as an
   // info tip in its header bar, by its title.
   tip?: ReactNode;
-  // FLOW-714: on a phone (640px and under) the rows show as cards, each drawn
+  // On a phone (640px and under) the rows show as cards, each drawn
   // by this, in place of the table's columns. The card opens its record as
   // the row does; row selection is left to wider screens.
   phoneCard?: (row: Row) => ReactNode;
-  // FLOW-768: a Table organizer's table. Its columns and their settings come
+  // A Table organizer's table. Its columns and their settings come
   // from the organizer, not from a page layout's table settings, and it has
   // no header bar of its own (the organizer's title names it). In live edit
   // `onColumnResize` saves a width dragged at a header.
   organizer?: boolean;
   onColumnResize?: (key: string, width: number) => void;
-  // FLOW-766: in live edit, each header's content wrapped so a click on it
+  // In live edit, each header's content wrapped so a click on it
   // selects the column.
   columnHeader?: ColumnHeaderWrap;
 };
 export type ColumnHeaderWrap = (columnId: string, content: ReactNode) => ReactNode;
 export type TableSearch = { value: string; onChange: (value: string) => void };
 export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean };
-// A row's own Delete button (FLOW-345): deletes through the table's selection
-// onDelete, with the same Undo toast and Ctrl/Cmd+Z as the bulk bar (FLOW-260).
+// A row's own Delete button: deletes through the table's selection
+// onDelete, with the same Undo toast and Ctrl/Cmd+Z as the bulk bar.
 // Null outside a table, or when the table has no onDelete.
 const TableRemoveContext = createContext<((ids: string[]) => Promise<void>) | null>(null);
 export const useTableRemove = () => useContext(TableRemoveContext);
-// The Delete column's trash button (FLOW-425): a row's id for the table's own
+// The Delete column's trash button: a row's id for the table's own
 // delete. Null outside a table that deletes rows (the viewer can't delete them).
 const TableRowIdContext = createContext<((row: unknown) => string) | null>(null);
 export const useTableRowId = () => useContext(TableRowIdContext);
-// A table's code columns without those whose field is unavailable (FLOW-387).
+// A table's code columns without those whose field is unavailable.
 const availableColumns = <Row,>(columns: ColumnDef<Row, unknown>[]) =>
   columns.filter((column) => !column.meta?.field || fieldAvailable(column.meta.field.source, column.meta.field.key));
-// The Search box's text, held by the table unless a paged list holds it
-// (FLOW-703), and the text the rows are filtered by once typing pauses.
+// The Search box's text, held by the table unless a paged list holds it,
+// and the text the rows are filtered by once typing pauses.
 function useTableSearch<Row>({ search, data, paging }: DataTableProps<Row>) {
   const [own, setOwn] = useState("");
   const server = search ? search : null;
@@ -580,7 +580,7 @@ function useTableSearch<Row>({ search, data, paging }: DataTableProps<Row>) {
 }
 const isTableEmpty = (value: unknown): value is TableEmpty =>
   typeof value === "object" && value !== null && !isValidElement(value) && "title" in value;
-// FLOW-733: nothing filtered, so the table says what belongs in it, never
+// Nothing filtered, so the table says what belongs in it, never
 // "Try adjusting your filters".
 export function tableEmpty(empty: ReactNode | TableEmpty | undefined): TableEmpty {
   if (isTableEmpty(empty)) return { description: null, ...empty };
@@ -591,10 +591,10 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
   const blockId = useLayoutBlockId();
   const tableKey = input.tableKey ?? input.copyKey ?? "shared.data-table";
   const search = useTableSearch(input);
-  // FLOW-733: the header bar holds the table's info tip, then its Search box.
+  // The header bar holds the table's info tip, then its Search box.
   const bar = input.tip ? <>{<InfoTip>{input.tip}</InfoTip>}{search.box}</> : search.box;
   const personal = useTableWidths(tableKey);
-  // The Admin's added filters (FLOW-391), as this viewer set them. A table that
+  // The Admin's added filters, as this viewer set them. A table that
   // pages from the API also sends them (tableWhere), so this only narrows rows
   // it already has.
   const { actor } = usePermissions();
@@ -604,12 +604,12 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
   const props: DataTableProps<Row> = filterValues.length && filterSource
     ? { ...input, data: filterRows(actor, filterSource, input.data as unknown as Record<string, unknown>[], filterValues) as unknown as Row[] }
     : input;
-  // FLOW-765: this block's own settings when several blocks hold the table.
+  // This block's own settings when several blocks hold the table.
   const saved = layout?.doc ? tableConfigOf(layout.doc, layout.pageKey, tableKey, blockId) : undefined;
   if (input.organizer || !layout || !(layout.editing || saved)) {
-    // Columns a table leaves out by default (FLOW-404) until a column set is
-    // saved, and columns of unavailable fields (FLOW-387). A Table organizer's
-    // widths are the organizer's, the same for everyone (FLOW-768).
+    // Columns a table leaves out by default until a column set is
+    // saved, and columns of unavailable fields. A Table organizer's
+    // widths are the organizer's, the same for everyone.
     const columns = availableColumns(props.columns).filter((column) => !column.meta?.defaultHidden).map((column) => {
       const key = column.id ?? (column as { accessorKey?: string }).accessorKey ?? "";
       const width = input.organizer ? undefined : personal.widths[key];
@@ -618,8 +618,8 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
     const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize}
       searchQuery={search.query} searching={search.searching} filtered={filtered} />;
-    // FLOW-698: a page table's header bar, here too when nothing is saved.
-    // FLOW-702: the Search box sits in it, or in a bar of its own.
+    // A page table's header bar, here too when nothing is saved.
+    // The Search box sits in it, or in a bar of its own.
     return (
       <TableSearchContext.Provider value={bar}>
         {/* Outside a page layout (or in an organizer) the table has no named bar. */}
@@ -641,10 +641,10 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
     </TableSearchContext.Provider>
   );
 }
-// The drag handle on a column header (FLOW-273/428): drag it, or
+// The drag handle on a column header: drag it, or
 // focus it and press the arrow keys, to set the column's width in pixels.
 export function ColumnResizeHandle({ label, onResize }: { label: string; onResize: (width: number) => void }) {
-  // In layout px: the live-edit zoom draws the page scaled (FLOW-490).
+  // In layout px: the live-edit zoom draws the page scaled.
   const widthOf = (element: HTMLElement) => element.parentElement!.getBoundingClientRect().width / screenScale(element);
   return (
     <span
@@ -707,15 +707,15 @@ function DataTableView<Row>({
   columnHeader,
 }: DataTableProps<Row> & {
   editor?: ReactNode;
-  // FLOW-702: what the rows are filtered by (folded, foldText), and whether
-  // the Search box holds any text (a paged list's search, FLOW-703, too).
+  // What the rows are filtered by (folded, foldText), and whether
+  // the Search box holds any text (a paged list's search, too).
   searchQuery?: string;
   searching?: boolean;
-  // FLOW-733: a filter is set on the table (its filter row's or the Admin's).
+  // A filter is set on the table (its filter row's or the Admin's).
   filtered?: boolean;
   // A drag handle on each header sets that column's width.
   onResize?: (key: string, width: number) => void;
-  // FLOW-460: the Admin's rows per page default (a person's own choice wins)
+  // The Admin's rows per page default (a person's own choice wins)
   // and the header row hidden (still read by screen readers).
   defaultPageSize?: number;
   headerHidden?: boolean;
@@ -723,7 +723,7 @@ function DataTableView<Row>({
   const { actor } = usePermissions();
   const headerId = useId();
   const cards = usePhone() && phoneCard ? phoneCard : null;
-  // FLOW-614: a table whose rows open pages keeps its sort and page for Back.
+  // A table whose rows open pages keeps its sort and page for Back.
   const backName = rowHref ? `table.${tableKey}` : null;
   const [sorting, setSorting] = useBackState<SortingState>(backName && `${backName}.sort`, []);
   const navigator = useRef<NavigateFunction | null>(null);
@@ -731,14 +731,14 @@ function DataTableView<Row>({
   // Rows fetched so far while an export runs; null when none is running.
   const [exporting, setExporting] = useState<number | null>(null);
   const [exportError, setExportError] = useState("");
-  // FLOW-369: no Open column; the row (a plain cell, or the first cell when it
+  // No Open column; the row (a plain cell, or the first cell when it
   // isn't an inline editor) opens it.
   const renderedColumns: ColumnDef<Row, unknown>[] = columns.map((column) => ({ ...column, meta: { ...column.meta, edit: column.meta?.edit ?? "none" } }));
-  // Rows per page (FLOW-424), remembered per person and table.
+  // Rows per page, remembered per person and table.
   const [chosenSize, setPageSize] = usePageSize(tableKey, false, defaultPageSize);
   const pageSize = allRows ? Math.max(1, data.length) : chosenSize;
   const [pageIndex, setPageIndex] = useBackState(backName && `${backName}.page`, 0);
-  // FLOW-702: a row matches when a shown column's text (its CSV text when it
+  // A row matches when a shown column's text (its CSV text when it
   // has one, as Export writes it) holds what was typed.
   const columnById = new Map(renderedColumns.map((column) => [column.id ?? (column as { accessorKey?: string }).accessorKey ?? "", column]));
   const table = useReactTable({
@@ -823,7 +823,7 @@ function DataTableView<Row>({
       const rows = await exportAll((count) => setExporting(count));
       downloadCsv(csvFileName(name), rowsCsv(table, rows, actor));
     } catch (error) {
-      // Nothing is downloaded when any page fails (AC3).
+      // Nothing is downloaded when any page fails.
       setExportError(
         `Export failed: ${error instanceof Error ? error.message : String(error)}`,
       );
@@ -840,8 +840,8 @@ function DataTableView<Row>({
     >
       {refreshing && <TableRefreshBar />}
       {rowHref && <RowNavigator target={navigator} />}
-      {/* FLOW-764: the card's first line: its name, Search, then its actions
-          (FLOW-586: those in the table's filter row when it has one). */}
+      {/* the card's first line: its name, Search, then its actions
+          (those in the table's filter row when it has one). */}
       <TableCardHead>
         {(exportName || editor) && (
           <TableActions table={tableKey} inline>
@@ -924,7 +924,7 @@ function DataTableView<Row>({
               return <Fragment key={row.id}>
               <tr
                 {...selecting.rowProps(index)}
-                /* FLOW-296: a click anywhere on the row opens it, except on a
+                /* A click anywhere on the row opens it, except on a
                    control in a cell (or in a dropdown menu it opened). */
                 {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
                   : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
@@ -952,13 +952,13 @@ function DataTableView<Row>({
                         displayText={cell.column.columnDef.meta.editDisplay?.(row.original)}
                       />
                     ) : i === 0 && rowHref && !cell.column.columnDef.meta?.opensRecord ? (
-                      /* FLOW-614: a real link, so the browser opens it in a new
+                      /* A real link, so the browser opens it in a new
                          tab on Ctrl/Cmd-click or a middle-click. */
                       <Link className="table-link" to={rowHref(row.original)}>
                         <InsideRecordLink><CellBody render={cell.column.columnDef.cell} context={cell.getContext()} /></InsideRecordLink>
                       </Link>
                     ) : i === 0 && onRow && !cell.column.columnDef.meta?.opensRecord ? (
-                      /* FLOW-369: with no Open column a first cell that isn't an
+                      /* With no Open column a first cell that isn't an
                          inline editor opens the record (so does a plain cell). */
                       <button
                         className="table-link"
@@ -998,13 +998,13 @@ function DataTableView<Row>({
     </div>
   );
 }
-// FLOW-808: a form's centered card sizes. md (560px) for most forms, lg
+// A form's centered card sizes. md (560px) for most forms, lg
 // (760px) for forms with two columns or tables, xl (960px) for imports with a
 // drop zone and a review table.
 export type FormCardSize = "md" | "lg" | "xl";
 
 // A side drawer (record previews opened from a table row), or with `card` a
-// form's centered card (FLOW-808): the same head, scrolling body and pinned
+// form's centered card: the same head, scrolling body and pinned
 // footer, centered over the dimmed page, at most 90% of the window high, and
 // the whole screen on a phone. Esc, the ✕ and a click on the dimmed page close
 // either; a card that was typed in asks first ("Discard your unsaved
@@ -1027,7 +1027,7 @@ export function DetailDrawer({
   description?: ReactNode;
   children: ReactNode;
   wide?: boolean;
-  // FLOW-739: the drawer's own footer (Cancel, then the primary button on the
+  // The drawer's own footer (Cancel, then the primary button on the
   // right), pinned under the scrolling body.
   footer?: ReactNode;
   card?: FormCardSize;
@@ -1076,7 +1076,7 @@ export function DetailDrawer({
             onChange: typed,
             onSubmit: () => { dirtyAtSubmit.current = dirty.current; dirty.current = false; },
           } : {})}
-          // FLOW-711: a drawer that passes no description shows none.
+          // A drawer that passes no description shows none.
           {...(description ? {} : { "aria-describedby": undefined })}
         >
           <div className="drawer-head">
@@ -1095,7 +1095,7 @@ export function DetailDrawer({
     </Dialog.Root>
   );
 }
-// A drawer footer's contents (FLOW-739): a note on the left, Cancel, then the
+// A drawer footer's contents: a note on the left, Cancel, then the
 // primary button that submits the form `form` (its id). For DetailDrawer's
 // `footer` when a drawer can't use FormDrawer.
 export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled }: {
@@ -1112,10 +1112,10 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
     <Button type="submit" form={form} disabled={saveDisabled}>{saveLabel}</Button>
   </>;
 }
-// A create/edit form (FLOW-313), a centered card since FLOW-808: the card, a form whose submit calls
+// A create/edit form, a centered card since the card, a form whose submit calls
 // onSubmit with the form element, an error line above the fields, and Cancel /
 // Save. `before` renders above the error line (e.g. a stale-save conflict).
-// FLOW-739: every create drawer shares one footer, pinned to the drawer's
+// Every create drawer shares one footer, pinned to the drawer's
 // bottom: an optional note on the left, then Cancel, then the primary button.
 // The buttons sit outside the <form> and submit it through its id.
 export function FormDrawer({
@@ -1139,7 +1139,7 @@ export function FormDrawer({
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
-  // FLOW-808: the card's width; `wide` is lg.
+  // The card's width; `wide` is lg.
   wide?: boolean;
   size?: FormCardSize;
   onSubmit: (form: HTMLFormElement) => unknown;
@@ -1151,7 +1151,7 @@ export function FormDrawer({
   cancelLabel: ReactNode;
   className?: string;
   noValidate?: boolean;
-  // FLOW-693: a short line at the left of Cancel and Save (e.g. what is still required).
+  // A short line at the left of Cancel and Save (e.g. what is still required).
   footerNote?: ReactNode;
   children: ReactNode;
 }) {
@@ -1177,7 +1177,7 @@ export function FormDrawer({
     </DetailDrawer>
   );
 }
-// A destructive confirm (FLOW-537): the centered Dialog, not a drawer.
+// A destructive confirm: the centered Dialog, not a drawer.
 export function ConfirmationDialog({
   open,
   onClose,
@@ -1257,9 +1257,9 @@ export function Tabs({
   tabs: string[];
   value: string;
   onChange: (v: string) => void;
-  // Prefix of the tab names' text keys (FLOW-240): <copyKey>.tab.<name>.
+  // Prefix of the tab names' text keys: <copyKey>.tab.<name>.
   copyKey?: string;
-  // FLOW-745: a second row of tabs inside a tab's page (Settings › Company's
+  // A second row of tabs inside a tab's page (Settings › Company's
   // Company, Defaults and SMS): smaller pills, their own ids and
   // panel (`sub-panel`).
   sub?: boolean;
@@ -1317,13 +1317,13 @@ export function FileList() {
     </div>
   );
 }
-// A role (or user status) as screens show it, editable live (FLOW-257).
+// A role (or user status) as screens show it, editable live.
 export function RoleText({ role, id = "labels.role" }: { role: string; id?: string }) {
   return <LabelT id={id} value={role}>{roleLabel(role)}</LabelT>;
 }
 
-// A card with a title. `collapsible` adds the fold arrow at its top right
-// (FLOW-347): folded, only the title bar shows. `defaultOpen` is how it starts
+// A card with a title. `collapsible` adds the fold arrow at its top right:
+// folded, only the title bar shows. `defaultOpen` is how it starts
 // until the person folds or unfolds it, which this device then remembers.
 // Inside <FoldableSections> both default to the group's.
 export function FoldableSections({ defaultOpen, children }: { defaultOpen: boolean; children: ReactNode }) {
@@ -1348,7 +1348,7 @@ export function Section({
   const headerKey = titleProps?.id ?? `${blockId ?? "section"}.${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "title"}`;
   const fold = useCardFolding({ label, cardKey: headerKey, collapsible: collapsibleProp, defaultOpen: defaultOpenProp });
   const { collapsible, folded, keepSpace, arrow } = fold;
-  // FLOW-432: the heading's buttons are row items. FLOW-531: in a built-in
+  // The heading's buttons are row items. In a built-in
   // card of parts the Admin can move one into the card's body.
   const pageLayout = usePageLayoutContext();
   const inParts = useInPartsCard();
@@ -1359,7 +1359,7 @@ export function Section({
       <LayoutHeader headerKey={headerKey} name={`${label} header`}>
         <div className="section-heading"><h2>{title}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
-      {/* FLOW-530 to 532: a built-in card's parts are layout items. FLOW-698:
+      {/* a built-in card's parts are layout items.
           a table in it takes the heading as its name. */}
       <CardTitleContext.Provider value={label === "Section" && typeof title !== "string" ? "" : label}>
         <FoldBody fold={fold}><CardParts rowKey={`${headerKey}.parts`} lead={cardAction}>{children}</CardParts></FoldBody>
@@ -1368,18 +1368,18 @@ export function Section({
   );
 }
 
-// FLOW-530: a Section's body is its own parts row, so a block's parts row
+// A Section's body is its own parts row, so a block's parts row
 // leaves it whole.
 Object.assign(Section, { ownsParts: true });
 Object.assign(FoldableSections, { ownsParts: true });
 
 type CardFolding = { collapsible: boolean; folded: boolean; keepSpace: boolean; bodyId: string; arrow: ReactNode };
 
-// A card's folding (FLOW-347): the arrow, its remembered state, Expand all /
-// Collapse all (FLOW-383) and the page grid's folded rows (FLOW-422).
-// FLOW-595: every organizer on a page grid folds; the outermost card in a
+// A card's folding: the arrow, its remembered state, Expand all /
+// Collapse all and the page grid's folded rows.
+// Every organizer on a page grid folds; the outermost card in a
 // block (it gets the block's fold reporter) always has the arrow, and the
-// Admin's setting on the block (FLOW-463) only says how it starts, until the
+// Admin's setting on the block only says how it starts, until the
 // person folds or unfolds it. Off the grid the screen decides, as before.
 // `own`: the block's own fold (OrganizerFold), which folds only while no card
 // inside has claimed the block.
@@ -1405,8 +1405,8 @@ export function useCardFolding({
   const { actor } = usePermissions();
   const pageLayout = usePageLayoutContext();
   const pageKey = pageLayout?.pageKey ?? "page";
-  // Live edit keeps the authored sizes whatever is folded (FLOW-422 AC4): rows
-  // grow to their content (FLOW-461), so a folded card there keeps its body's
+  // Live edit keeps the authored sizes whatever is folded: rows
+  // grow to their content, so a folded card there keeps its body's
   // space, unseen, instead of collapsing.
   const keepSpace = Boolean(pageLayout?.editing);
   const [foldedState, toggle, setFolded] = useCardFold({
@@ -1424,13 +1424,13 @@ export function useCardFolding({
     registerFold(bodyId, { folded, set: setFolded });
     return () => registerFold(bodyId, null);
   }, [bodyId, collapsible, folded, registerFold, setFolded]);
-  // FLOW-422: tell the page grid's block whether this card is folded. A layout
+  // Tell the page grid's block whether this card is folded. A layout
   // effect, so the block is marked folded before the browser lays out the
   // hidden body: otherwise the grid notes the shrunken card as its open height
   // and the row loses the space it keeps for its open neighbours.
-  // FLOW-535: this card takes its block's fold setting, so the block's own
+  // This card takes its block's fold setting, so the block's own
   // fold (a Notes block's) stays out of the way.
-  // FLOW-595: so does any card that folds in a block, so the block draws no
+  // So does any card that folds in a block, so the block draws no
   // fold head of its own.
   const claimFold = useContext(BlockFoldClaimContext);
   const claims = own === undefined && (Boolean(config) || inBlock);
@@ -1491,7 +1491,7 @@ export function KpiCard({
   value: string | number;
   icon: ReactNode;
   comparison: ReactNode;
-  // FLOW-705: a short explanation of the number, shown on hover (and read by
+  // A short explanation of the number, shown on hover (and read by
   // screen readers) from a small info icon beside the label.
   tip?: string;
   onClick: () => void;

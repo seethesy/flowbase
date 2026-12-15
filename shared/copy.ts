@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Admin live text editing (FLOW-240). The app's built-in wording lives in code as
+// Admin live text editing. The app's built-in wording lives in code as
 // each <T>'s default; an admin's override is a row in ui_copy, keyed by the same
 // id. See docs/live-text-editing.md for the key convention.
 
@@ -16,7 +16,7 @@ export const copyKeySchema = z
     "Use a dotted key such as leads.inbox.title.",
   );
 
-// Leading and trailing line breaks go (FLOW-277): pressing Enter in the editor
+// Leading and trailing line breaks go: pressing Enter in the editor
 // must not save "Save Changes\n\n". Spaces are kept as typed, since a default
 // can start or end with one (" · automatic").
 export function trimLineBreaks(text: string): string {
@@ -34,7 +34,7 @@ export type CopyOverrides = z.infer<typeof copyOverridesSchema>;
 
 // PUT /api/copy: one batch. Each entry carries its default's placeholder names so
 // the Worker can refuse an edit that uses a value the text can't show
-// (FLOW-457: dropping one is allowed).
+// (dropping one is allowed).
 export const copyEditSchema = z.object({
   key: copyKeySchema,
   text: copyTextSchema,
@@ -50,9 +50,9 @@ export function placeholderNames(text: string): string[] {
   return [...new Set([...text.matchAll(placeholderPattern)].map((match) => match[1]))].sort();
 }
 
-// Whether a saved text still fits its default's placeholders (FLOW-277). A later
+// Whether a saved text still fits its default's placeholders. A later
 // release can rename or drop a {placeholder}; an override written for the old
-// default would then show "{oldname}". Since FLOW-457 the Admin may leave a
+// default would then show "{oldname}". The Admin may leave a
 // value out, so a text fits when every placeholder it uses is one the default
 // has (a subset); it is stale only when it uses one the default no longer has.
 export function placeholdersMatch(defaultText: string, text: string): boolean {
@@ -60,7 +60,7 @@ export function placeholdersMatch(defaultText: string, text: string): boolean {
   return placeholderNames(text).every((name) => allowed.has(name));
 }
 
-// Names the edit left out (allowed since FLOW-457) and names it uses that the
+// Names the edit left out (allowed) and names it uses that the
 // default doesn't have (refused).
 export function comparePlaceholders(expected: readonly string[], text: string) {
   const found = placeholderNames(text);
@@ -72,7 +72,7 @@ export function comparePlaceholders(expected: readonly string[], text: string) {
 }
 
 // The inline message for a text that uses a value its default can't show, or
-// null. Leaving a value out is fine (FLOW-457).
+// null. Leaving a value out is fine.
 export function placeholderError(expected: readonly string[], text: string): string | null {
   const { unknown } = comparePlaceholders(expected, text);
   if (!unknown.length) return null;
@@ -80,7 +80,7 @@ export function placeholderError(expected: readonly string[], text: string): str
   return unknown.length === 1 ? `${names} isn't a value this text can show` : `${names} aren't values this text can show`;
 }
 
-// A placeholder's readable name for its chip (FLOW-457): clientName -> "client
+// A placeholder's readable name for its chip: clientName -> "client
 // name", first_name -> "first name".
 export function placeholderLabel(name: string): string {
   return name

@@ -24,7 +24,7 @@ import { T, useCopy } from "../../app/copy";
 import { SalespeopleNames, salespeopleText } from "../events/event-salesperson";
 
 const dollars = (cents: number | null) => cents === null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
-// FLOW-734: "Dec 8, 2026", as every date in the app.
+// "Dec 8, 2026", as every date in the app.
 const day = (value: string | null) => value ? formatBusinessDate(value) : "—";
 const download = (name: string, content: string) => {
   const url = URL.createObjectURL(new Blob(["\uFEFF", content], { type: "text/csv;charset=utf-8" }));
@@ -34,9 +34,9 @@ const download = (name: string, content: string) => {
 };
 const sameFilter = (a: SalesFilter, b: SalesFilter) => JSON.stringify(salesFilterSchema.parse(a)) === JSON.stringify(salesFilterSchema.parse(b));
 const path = (row: SalesRow) => row.kind === "lead" ? `/events/${row.id}` : row.kind === "client" ? `/clients/${row.id}` : row.kind === "proposal" ? proposalPath(row.id) : `/events/${row.eventId}`;
-// FLOW-676: the record a row opens, as a bubble of its kind.
+// The record a row opens, as a bubble of its kind.
 const bubbleKind = (row: SalesRow) => row.kind === "lead" ? "lead" : row.kind === "client" ? "client" : row.kind === "proposal" ? "proposal" : "event";
-// FLOW-709: the Type values in sentence case.
+// The Type values in sentence case.
 const salesKinds = ["all", "lead", "client", "event", "proposal"] as const;
 const salesKindLabels: Record<(typeof salesKinds)[number], string> = { all: "All", lead: "Lead", client: "Client", event: "Event", proposal: "Proposal" };
 const stageLabel = (stage: string) => {
@@ -44,7 +44,7 @@ const stageLabel = (stage: string) => {
   return parsed.success ? pipelineLabels[parsed.data] : stage;
 };
 
-// A proposal row's title and salesperson are edited in place (FLOW-261/275) and
+// A proposal row's title and salesperson are edited in place and
 // saved to the proposal itself, keeping its notes. Only managers whose scope is
 // every event pick another salesperson; the API enforces both rules.
 function useProposalEdits(reload: () => unknown) {
@@ -85,7 +85,7 @@ export function SalesTracker() {
     {error && <p role="alert">{error}</p>}
     <PageGrid pageKey="sales.tracker">
     <Block id="filters" name="Filters" h={5}>
-    {/* FLOW-735: the pill filter bar, Saved views as on Leads (kept on the
+    {/* the pill filter bar, Saved views as on Leads (kept on the
         server, per person), and the table's Export CSV at its right. */}
     <FilterBar state={filters} actionsOf="sales.sales-tracker.table" views={false}
       actions={<SavedViewsMenu views={views.data ?? []} current={views.data?.find((view) => sameFilter(view.filter, filter))?.id}
@@ -110,14 +110,14 @@ export function SalesTracker() {
         options={[{ value: "activity", label: <T id="sales.sales-tracker.sort-activity">Sort: Recent activity</T> }, { value: "eventDate", label: <T id="sales.sales-tracker.sort-event-date">Sort: Event date</T> },
           { value: "client", label: <T id="sales.sales-tracker.sort-client">Sort: Client</T> }, { value: "total", label: <T id="sales.sales-tracker.sort-total">Sort: Total</T> }]}
         onValueChange={(sort) => patch({ sort: sort as SalesFilter["sort"] })} /></LayoutItem>
-      {/* FLOW-709: a checkbox with its label beside it. */}
+      {/* a checkbox with its label beside it. */}
       <label className="checkbox-filter"><RoundCheck checked={filter.history} onChange={(event) => patch({ history: event.target.checked })} /><T id="sales.sales-tracker.include-finished-and-lost-events">{" Include finished and lost events"}</T></label>
     </FilterBar>
     </Block>
     <Block id="table" name="Sales table" h={24}>
-    {/* FLOW-596: the Data table look, sorting and the pager. */}
+    {/* the Data table look, sorting and the pager. */}
     <Section title={<T id="sales.sales-tracker.rows" values={{ rowsCount: rows.length }}>{"{rowsCount} rows"}</T>}>
-      {/* FLOW-709: Export CSV in the table's toolbar (the filter row's right end). */}
+      {/* Export CSV in the table's toolbar (the filter row's right end). */}
       <TableActions table="sales.sales-tracker.table">
         <Button variant="outline" disabled={!rows.length} onClick={() => download("sales-tracker.csv", salesCsv(rows))}><Download size={16} /><T id="sales.sales-tracker.export-csv">Export CSV</T></Button>
       </TableActions>
@@ -167,7 +167,7 @@ export function SalesReports() {
     <PageGrid pageKey="sales.reports">
     <Block id="actions" name="Dates and export" h={4}>
     <p><Link to="/sales/analytics"><T id="sales.sales-reports.sales-tracker">← Sales tracker</T></Link></p>
-    {/* FLOW-735: date pills, as on every list page. */}
+    {/* date pills, as on every list page. */}
     <div className="sales-actions"><DateFilter label={<T id="sales.sales-reports.from">{"From "}</T>} aria-label="Report from" value={from} onChange={(event) => { setFrom(event.target.value); if (to && event.target.value > to) setTo(""); }} /><DateFilter label={<T id="sales.sales-reports.to">{"To "}</T>} aria-label="Report to" value={to} onChange={(event) => { setTo(event.target.value); if (from && event.target.value < from) setFrom(""); }} /><Button onClick={() => download("sales-reports.csv", csv)}><T id="sales.sales-reports.export-csv">Export CSV</T></Button></div>
     </Block>
     <Block id="pipeline" name="Pipeline by proposal stage" h={10} w={6}>
@@ -183,12 +183,12 @@ export function SalesReports() {
   </>;
 }
 
-// FLOW-596: the Sales tracker's columns for DataTable. Each sorts on its value;
+// The Sales tracker's columns for DataTable. Each sorts on its value;
 // the client cell links to the record and, for a proposal the viewer may edit,
 // edits its title in place; Salesperson assigns a proposal in place.
 function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<SalesRow, unknown>[] {
   return [
-    // FLOW-709: sentence-case types; the client once, and no leading "· ".
+    // sentence-case types; the client once, and no leading "· ".
     { id: "kind", header: "Type", accessorFn: (row) => salesKindLabels[row.kind], cell: ({ row }) => <T id={`sales.sales-tracker.kind.${row.original.kind}`}>{salesKindLabels[row.original.kind]}</T> },
     {
       id: "client", header: "Client / record", accessorFn: (row) => clientRecord(row),
@@ -213,7 +213,7 @@ function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<Sal
           save={(_row, value) => edits.save(row.id, { assignedSalespersonId: value || null })} />
         : row.owner ?? "—",
     },
-    // FLOW-811: the event's salespeople, read-only; a proposal keeps its own one
+    // The event's salespeople, read-only; a proposal keeps its own one
     // Salesperson (its writer) in the column before.
     {
       id: "eventSalespeople", header: "Event salespeople", accessorFn: (row) => salespeopleText(row.eventSalespeople),

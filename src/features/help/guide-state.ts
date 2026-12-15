@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { richTextExcerpt } from "../../../shared/rich-text-plain";
 import type { Guide, GuideTarget } from "../../../shared/help-guides";
 
-// Help guides in the app (FLOW-801): the state of the on-page walkthrough that
+// Help guides in the app: the state of the on-page walkthrough that
 // Try it out and Show me start, and of the Admin editor's Pick on page. Both
 // outlive a page change (a step on another page, the page being picked on), so
 // the state is kept in sessionStorage. The app shell loads the overlay

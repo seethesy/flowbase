@@ -1,4 +1,4 @@
-/* Marketing › Socials buttons (FLOW-780). */
+/* Marketing › Socials buttons. */
 .social-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .social-buttons > [role="listitem"] { display: flex; }
 .social-button {
@@ -16,7 +16,7 @@
 .social-links-form input { width: 100%; }
 .social-links-form__custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: center; }
 
-/* Canva designs card (FLOW-781): preview tiles, title under each. */
+/* Canva designs card: preview tiles, title under each. */
 .canva-designs {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px;
   margin: 0; padding: 0; list-style: none;

@@ -19,7 +19,7 @@ import { Check, ChevronDown, Plus } from "lucide-react";
 import { clsx } from "clsx";
 import { T, useCopy } from "../../app/copy";
 
-// The app's only dropdown (FLOW-259). Every screen draws its menus with it, never
+// The app's only dropdown. Every screen draws its menus with it, never
 // the browser's native select element: tests/core/dropdown.test.tsx and the lint rule fail
 // on a raw one. Options come from `options` or from native-style <option> children (their
 // text stays plain, as native option labels are out of live-copy scope), and
@@ -39,7 +39,7 @@ export type DropdownOption = {
   // Plain text for type-ahead; derived from label when it is text.
   text?: string;
   disabled?: boolean;
-  // FLOW-743: a tooltip on the option, e.g. why a disabled one can't be chosen.
+  // A tooltip on the option, e.g. why a disabled one can't be chosen.
   hint?: string;
   // The <optgroup> label it sits under; the list shows it as a heading.
   group?: string;
@@ -67,15 +67,15 @@ type Common = {
   autoFocus?: boolean;
   openOnMount?: boolean;
   placeholder?: ReactNode;
-  // FLOW-332: what the trigger shows in place of the chosen labels, e.g. "Show:
+  // What the trigger shows in place of the chosen labels, e.g. "Show:
   // 2 layers" for a multiple-choice filter. Leave out to list the labels.
   summary?: ReactNode;
-  // FLOW-332: each option starts with a rounded-square checkbox, checked when
+  // Each option starts with a rounded-square checkbox, checked when
   // the option is chosen (for a multiple-choice filter), in place of the
   // trailing check mark.
   checkboxes?: boolean;
   searchable?: boolean;
-  // FLOW-585: the search box's text as it changes (empty when the list
+  // The search box's text as it changes (empty when the list
   // closes), for a list that loads its options from a search.
   onQueryChange?: (query: string) => void;
   "aria-label"?: string;
@@ -85,7 +85,7 @@ type Common = {
   "data-testid"?: string;
   onBlur?: () => void;
   onOpenChange?: (open: boolean) => void;
-  // FLOW-262: an "Add" box at the bottom of the list. Shown only when given.
+  // An "Add" box at the bottom of the list. Shown only when given.
   creatable?: {
     label?: ReactNode;
     // The name box's placeholder, in place of "Add…".
@@ -166,7 +166,7 @@ function place(trigger: HTMLElement, list: HTMLElement | null): Position {
   const up = below < height && above > below;
   const maxHeight = Math.max(120, Math.min(LIST_MAX, (up ? above : below) - 8));
   const minWidth = Math.max(rect.width, 160);
-  // A list wider than its trigger (e.g. the Event page's Documents, FLOW-601)
+  // A list wider than its trigger (e.g. the Event page's Documents)
   // stays inside the window too.
   const width = Math.max(minWidth, list?.offsetWidth ?? 0);
   const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));

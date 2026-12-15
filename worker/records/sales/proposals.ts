@@ -60,7 +60,7 @@ import { draftUnfinished } from "../../../shared/proposal-drafts";
 import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
 import { setLeadSalesperson } from "./salespeople";
 
-// Proposals (FLOW-122) and their versions (FLOW-123). A proposal belongs to one
+// Proposals and their versions. A proposal belongs to one
 // event and is visible to whoever can open that event and read proposals.
 type ProposalRow = typeof proposals.$inferSelect;
 
@@ -75,7 +75,7 @@ async function userNames(db: DbLike, ids: (string | null)[]) {
   return indexBy(rows, (row) => row.id);
 }
 
-// FLOW-400 A1: the Admin and the record's salesperson may delete a proposal.
+// The Admin and the record's salesperson may delete a proposal.
 const isAdmin = (actor: Actor) => can(actor, "settings.manage");
 export const mayDeleteProposal = (actor: Actor, row: { assignedSalespersonId: string | null }) =>
   can(actor, "proposals.write") &&
@@ -123,7 +123,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
       (row.currentVersionId && numberOf.get(row.currentVersionId)?.number) ||
       null,
     approvalStatus: row.currentVersionId ? approvalOf.get(row.currentVersionId)?.status ?? null : null,
-    // FLOW-376 AC3: the current version is a generated draft that isn't complete.
+    // The current version is a generated draft that isn't complete.
     unfinished: (() => {
       const draft = row.currentVersionId ? numberOf.get(row.currentVersionId)?.draft : null;
       return draft ? draftUnfinished(draft) : false;
@@ -135,7 +135,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
   }));
 }
 
-// The proposal as an audit snapshot (FLOW-41): the salesperson by id.
+// The proposal as an audit snapshot: the salesperson by id.
 async function proposalSnapshot(db: DbLike, id: string) {
   const [row] = await db.select().from(proposals).where(eq(proposals.id, id));
   const [proposal] = await toProposals(db, [row]);
@@ -178,7 +178,7 @@ export async function listProposals(
   return toProposals(db, rows, actor);
 }
 
-// FLOW-451: a version's file with a view link (opens in the browser) and a
+// A version's file with a view link (opens in the browser) and a
 // download link, both under its name: the uploaded file's own name, or for a
 // version Flowbase made (a draft or a generated version) "<Event title> -
 // Proposal v<n>.docx|pdf".
@@ -290,7 +290,7 @@ export async function getProposal(
   };
 }
 
-// The Proposals library (FLOW-276): for each event the actor can open, the most
+// The Proposals library: for each event the actor can open, the most
 // recently uploaded ready version among its live proposals, with signed links.
 export async function listProposalFiles(
   db: Db,
@@ -298,7 +298,7 @@ export async function listProposalFiles(
   env: Partial<Bindings>,
   now = new Date(),
 ): Promise<ProposalLibraryFile[]> {
-  // FLOW-360: every proposal the caller can open, with its latest uploaded
+  // Every proposal the caller can open, with its latest uploaded
   // version when it has one.
   const listed = await db
     .select({
@@ -316,7 +316,7 @@ export async function listProposalFiles(
     .where(and(isNull(proposals.archivedAt), isNull(events.archivedAt), visibleEvents(actor)))
     .orderBy(desc(proposals.createdAt), desc(proposals.id));
   if (!listed.length) return [];
-  // FLOW-377: file-less proposals get a generated draft first (FLOW-376's
+  // file-less proposals get a generated draft first (the draft
   // generator); a failure never keeps the list from loading.
   await ensureProposalDrafts(db, env, listed.map((row) => row.proposalId)).catch((error: unknown) => {
       console.error(JSON.stringify({ message: "proposal draft generation failed", error: String(error) }));
@@ -344,7 +344,7 @@ export async function listProposalFiles(
     .orderBy(desc(approvalRequests.createdAt)) : [];
   // indexBy keeps the first row: the newest request per version.
   const approvalOf = indexBy(approvals, (row) => row.subjectId);
-  // Final: the client signed a contract for this exact version (FLOW-129).
+  // Final: the client signed a contract for this exact version.
   const signed = new Set(versionIds.length ? (await db.select({ versionId: contracts.versionId }).from(contracts)
     .where(and(inArray(contracts.versionId, versionIds), isNull(contracts.archivedAt))))
     .map((row) => row.versionId) : []);
@@ -389,7 +389,7 @@ const salespersonFor = (
 
 // Inserts the proposal in Client communication, its first stage history row, its
 // audit row and proposal.created inside the caller's transaction (lead conversion
-// shares it, FLOW-163); returns the new id.
+// shares it); returns the new id.
 export async function insertProposal(
   tx: DbLike,
   actor: Actor | null,
@@ -401,10 +401,10 @@ export async function insertProposal(
     notes: string;
   },
 ): Promise<string> {
-  // FLOW-443 A2 (B): a new proposal becomes its event's Active one. The event
+  // A new proposal becomes its event's Active one. The event
   // row is locked so two new proposals can't both take it.
   const [locked] = await tx.select({ internal: events.internal }).from(events).where(eq(events.id, input.eventId)).for("update");
-  // FLOW-775: an internal event has no proposals.
+  // An internal event has no proposals.
   if (locked?.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no proposals.");
   await tx.update(proposals).set({ active: false, updatedBy: actor?.userId ?? null })
     .where(and(eq(proposals.eventId, input.eventId), eq(proposals.active, true)));
@@ -461,7 +461,7 @@ export async function createProposal(
   return getProposal(db, actor, env, id);
 }
 
-// FLOW-681: the Documents menu's Proposal, made once. Runs in the caller's
+// The Documents menu's Proposal, made once. Runs in the caller's
 // transaction with the event row locked, so two clicks never make two: with an
 // open proposal already there, it answers that one. A new one is titled with
 // the event's title and takes its salesperson as New proposal does.
@@ -480,7 +480,7 @@ export async function ensureEventProposal(tx: DbLike, actor: Actor, eventId: str
   return { id, created: true, hasVersion: false };
 }
 
-// FLOW-398: a record reaching P Creation (by any path: its status control, a
+// A record reaching P Creation (by any path: its status control, a
 // table, an import or a proposal moving it along) starts its proposal: one in
 // P Creation with the record's title, client and salesperson, unless it already
 // has an open one, so moving back and forth never makes a second. Runs inside
@@ -499,9 +499,9 @@ export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, 
   });
 }
 
-// FLOW-398: drafts the record's file-less proposals from the Admin's template right
+// Drafts the record's file-less proposals from the Admin's template right
 // after a status change, so the draft is there when the record is opened. With no
-// template (FLOW-376 AC4) or no file storage nothing is drafted; the status change
+// template or no file storage nothing is drafted; the status change
 // has already been saved and never fails because of this.
 export async function draftEventProposals(db: Db, env: Partial<Bindings>, eventId: string) {
   try {
@@ -514,8 +514,8 @@ export async function draftEventProposals(db: Db, env: Partial<Bindings>, eventI
   }
 }
 
-// FLOW-376 AC4: whether the Admin has uploaded a proposal template (Word
-// drafts). FLOW-742: whether a default structured proposal template exists
+// Whether the Admin has uploaded a proposal template (Word
+// drafts). Whether a default structured proposal template exists
 // (Settings › Templates), which the proposal editor starts from.
 export async function proposalTemplateStatus(db: Db) {
   return { exists: (await findProposalTemplate(db)) !== null, structured: await hasDefaultTemplate(db, "proposal") };
@@ -531,7 +531,7 @@ export async function updateProposal(
   const current = await findVisibleProposal(db, actor, id);
   await db.transaction(async (tx) => {
     const before = await proposalSnapshot(tx, id);
-    // FLOW-395: the salesperson is the record's; choosing one here writes the
+    // The salesperson is the record's; choosing one here writes the
     // Events record, and every proposal of it follows (migration 0106).
     await setEventSalesperson(tx, actor, current.eventId,
       salespersonFor(actor, input.assignedSalespersonId, current.assignedSalespersonId));
@@ -561,8 +561,8 @@ const SYNCED_FROM_EVENT = "Synced from event";
 const eventSyncedProposalStages = [...manualProposalStages, "p_sent", "closed"] as const;
 const pipelineSyncStatuses = ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing"] as const;
 
-// FLOW-395 (Ash, 2026-12-01): a person moving the record's status moves its
-// primary proposal too: since FLOW-443 its Active proposal, while it is open. That covers every
+// A person moving the record's status moves its
+// primary proposal too: its Active proposal, while it is open. That covers every
 // stage a proposal can share with the record, P Sent and Closed included (the
 // browser first asks when the proposal isn't sent or the contract isn't
 // signed). Lost marks every open proposal Lost with the record's reason. Each
@@ -584,7 +584,7 @@ export async function syncProposalsFromEvent(
       await changeStage(tx, actor, proposal, { to: "lost", reason: SYNCED_FROM_EVENT, lostReason: change.reason, manual: false, synced: true });
     return;
   }
-  // FLOW-443: the Active proposal follows the record, when it is open. An event
+  // The Active proposal follows the record, when it is open. An event
   // with no Active proposal (none was ever marked) falls back to the newest open.
   const [active] = await tx.select({ id: proposals.id }).from(proposals)
     .where(and(eq(proposals.eventId, eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
@@ -593,11 +593,11 @@ export async function syncProposalsFromEvent(
     await changeStage(tx, actor, follower, { to: change.to as ProposalStage, reason: SYNCED_FROM_EVENT, manual: false, synced: true });
 }
 
-// FLOW-395: one source per fact. A proposal's client and salesperson are its
+// One source per fact. A proposal's client and salesperson are its
 // Events record's: a database trigger copies them to the proposals whenever the
 // record changes (from any page, import or merge), and a proposal always takes
 // them from its record. Choosing a salesperson on a proposal writes the record.
-// FLOW-793: the person becomes the record's lead salesperson; its other
+// The person becomes the record's lead salesperson; its other
 // salespeople stay after them.
 async function setEventSalesperson(tx: DbLike, actor: Actor, eventId: string, salespersonId: string | null) {
   const [event] = await tx.select({ salesperson: events.assignedSalespersonId }).from(events)
@@ -622,12 +622,12 @@ async function lockProposal(tx: DbLike, id: string) {
 
 // Every stage change, by hand or by an action, records who, when and why in
 // proposal_stage_history, writes the audit row and emits proposal.stage_changed
-// (which the sales tracker, FLOW-117, follows), all in the caller's transaction.
+// (which the sales tracker, follows), all in the caller's transaction.
 async function changeStage(
   tx: DbLike,
   actor: Actor,
   current: ProposalRow,
-  // synced: set by the record's own status change (FLOW-395), so the record is
+  // synced: set by the record's own status change, so the record is
   // not moved back in turn; lostReason: the record's reason, when it differs.
   change: { to: ProposalStage; reason: string; manual: boolean; synced?: boolean; lostReason?: string },
 ) {
@@ -680,7 +680,7 @@ export async function markProposalSigned(tx: DbLike, actor: Actor, id: string) {
   if (isForward(proposal.stage, "closed")) await changeStage(tx, actor, proposal, { to: "closed", reason: "Contract signed", manual: false });
 }
 
-// Bulk proposal import (FLOW-403 A1): sets an imported proposal's stage, by
+// Bulk proposal import: sets an imported proposal's stage, by
 // default its event's status. The files are history, so this is not a move
 // through the stages: the record's status is left as it is (recorded like a
 // move synced from the record) and nothing follows from it.
@@ -696,9 +696,9 @@ export async function setImportedProposalStage(db: Db, actor: Actor, env: Partia
   return getProposal(db, actor, env, id);
 }
 
-// A person moving a proposal (AC1): only between the manual stages, back to
+// A person moving a proposal: only between the manual stages, back to
 // Revisions, or to Lost with a reason. Losing the event's last open proposal also
-// moves the event to Lost (AC2); a signed proposal keeps the event too.
+// moves the event to Lost; a signed proposal keeps the event too.
 export async function changeProposalStage(
   db: Db,
   actor: Actor,
@@ -709,7 +709,7 @@ export async function changeProposalStage(
   await findVisibleProposal(db, actor, id);
   await db.transaction(async (tx) => {
     const current = await lockProposal(tx, id);
-    // FLOW-417: Closing no longer needs a client; one is linked at intake or
+    // Closing no longer needs a client; one is linked at intake or
     // made when the record reaches Finished.
     if (!manualProposalTargets(current.stage).includes(input.stage))
       throw new ApiError(
@@ -725,9 +725,9 @@ export async function changeProposalStage(
       reason: input.reason,
       manual: true,
     });
-    // FLOW-418 AC5: the payment method picked with the move, on its event.
+    // The payment method picked with the move, on its event.
     await savePaymentMethodAtClosing(tx, actor, current.eventId, input.stage, input.paymentMethod);
-    // FLOW-395 Q1 (A): the record's status is the one pipeline. Moving a
+    // The record's status is the one pipeline. Moving a
     // proposal back between the manual stages moves the record with it (moving
     // forward already does, above); a record that is Lost, Closed or past it
     // stays. The change is recorded as automatic, so it doesn't sync back.
@@ -745,8 +745,8 @@ export const uploadRefusal = (stage: ProposalStage) =>
 export const mayUpload = (stage: ProposalStage) =>
   (uploadableProposalStages as readonly ProposalStage[]).includes(stage);
 
-// Starts a version upload (FLOW-123): records it as pending and returns signed PUT
-// URLs for its .docx, its PDF, or both (FLOW-443). Object keys are generated here; file
+// Starts a version upload: records it as pending and returns signed PUT
+// URLs for its .docx, its PDF, or both. Object keys are generated here; file
 // names never become storage paths.
 // Whether one of the proposal's versions was made from a template.
 async function usedTemplateBefore(db: Db, proposalId: string, templateId: string) {
@@ -780,7 +780,7 @@ export async function startProposalUpload(
   });
   const docx = input.docx ? stored("docx", input.docx) : null;
   const pdf = input.pdf ? stored("pdf", input.pdf) : null;
-  // FLOW-517: a structured version names the published template version it
+  // A structured version names the published template version it
   // was made from; that version must exist and match.
   let pricing: ProposalPricing | null = null;
   if (input.document) {
@@ -794,7 +794,7 @@ export async function startProposalUpload(
     const owner = await templateVersionOwner(db, template.id);
     if (owner && owner !== actor.userId && !(await usedTemplateBefore(db, id, template.templateId)))
       throw new ApiError(400, "VALIDATION_ERROR", "This document's template version wasn't found. Reload the editor and save again.");
-    // FLOW-518: its Rentals become the event's linked inventory items when the
+    // Its Rentals become the event's linked inventory items when the
     // version is saved, so each must be a live rental item, once.
     const rentalIds = input.document.rentals.flatMap((line) => (line.itemId && line.quantity > 0 ? [line.itemId] : []));
     if (new Set(rentalIds).size !== rentalIds.length)
@@ -802,7 +802,7 @@ export async function startProposalUpload(
     const items = await rentalItems(db, rentalIds);
     if (rentalIds.some((itemId) => !items.get(itemId)?.live))
       throw new ApiError(400, "VALIDATION_ERROR", "Choose current rental items from the Master Inventory.");
-    // FLOW-519: its Drinks become the event's drinks when the version is saved.
+    // Its Drinks become the event's drinks when the version is saved.
     if (input.document.eventDrinks)
       await checkEventDrinks(db, await savedEventDrinks(db, proposal.eventId), input.document.eventDrinks);
     const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
@@ -845,7 +845,7 @@ export async function startProposalUpload(
 
 // Completes the upload: with the file store, each file must exist at its declared
 // size first. The version takes the next number and becomes current, and the
-// proposal moves to Finalized. A ready version is never changed again (AC2).
+// proposal moves to Finalized. A ready version is never changed again.
 export async function completeProposalUpload(
   db: Db,
   actor: Actor,
@@ -895,7 +895,7 @@ export async function completeProposalUpload(
       .returning({ id: proposalVersions.id });
     if (!ready.length)
       throw new ApiError(409, "ALREADY_UPLOADED", "This version was already uploaded.");
-    // FLOW-518: a structured version's Rentals are the event's linked
+    // A structured version's Rentals are the event's linked
     // inventory items from now on (one source).
     if (version.document) {
       const document = structuredDocumentSchema.parse(version.document);
@@ -903,7 +903,7 @@ export async function completeProposalUpload(
         line.itemId && line.quantity > 0
           ? [{ itemId: line.itemId, quantity: line.quantity, unitPriceCents: line.unitPriceCents, note: line.details, source: line.source, generatedQuantity: line.generatedQuantity, associatedFrom: line.associatedFrom }]
           : []));
-      // FLOW-519: and its Drinks are the event's drinks (the Drinks card).
+      // And its Drinks are the event's drinks (the Drinks card).
       if (document.eventDrinks) {
         const [event] = await tx.select().from(events).where(eq(events.id, current.eventId)).for("update");
         await writeEventDrinks(tx, actor, event, document.eventDrinks);
@@ -916,7 +916,7 @@ export async function completeProposalUpload(
       .where(eq(proposals.id, id));
     const [lastDocumentVersion] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
       .where(eq(attachments.documentId, id)).orderBy(desc(attachments.versionNumber)).limit(1);
-    // FLOW-443: the version on the event's Documents, its .docx or (PDF-only) its PDF.
+    // The version on the event's Documents, its .docx or (PDF-only) its PDF.
     const shown = (version.docx ?? version.pdf)!;
     await tx.insert(attachments).values({
       recordType: "event", recordId: current.eventId, group: "generated",
@@ -948,9 +948,9 @@ export async function completeProposalUpload(
   return getProposal(db, actor, env, id);
 }
 
-// Removes a pending version whose files never reached storage (FLOW-381), so a
+// Removes a pending version whose files never reached storage, so a
 // failed upload leaves nothing behind; only its uploader can cancel it, and a
-// ready version is never removed (FLOW-123 AC2).
+// ready version is never removed.
 export async function cancelProposalUpload(
   db: Db,
   actor: Actor,
@@ -977,16 +977,16 @@ export async function cancelProposalUpload(
   return { id: versionId, cancelled: true as const };
 }
 
-// FLOW-400: deleting a proposal (through Settings › Deletions, FLOW-260). Its
+// Deleting a proposal (through Settings › Deletions). Its
 // label, read through the proposal's visibility; only the Admin and the record's
-// salesperson may delete it (A1), anyone else is refused (403).
+// salesperson may delete it, anyone else is refused (403).
 export async function proposalDeleteName(db: DbLike, actor: Actor, id: string) {
   const row = await findVisibleProposal(db, actor, id);
   if (!mayDeleteProposal(actor, row)) throw forbidden();
   return row.title;
 }
 
-// A2: a proposal with a signed contract, or one that produced a BEO, is kept
+// A proposal with a signed contract, or one that produced a BEO, is kept
 // unless an Admin deletes it.
 export async function proposalDeleteBlocked(db: DbLike, actor: Actor, id: string) {
   if (isAdmin(actor)) return null;
@@ -1029,7 +1029,7 @@ export async function setProposalArchived(db: Db, actor: Actor, id: string, arch
           inArray(approvalRequests.subjectId, versions.map((version) => version.id))));
       for (const request of pending) await closeForDeletedSubject(tx, actor, request.id);
     }
-    // FLOW-443: a deleted proposal stops being Active and the event's most
+    // A deleted proposal stops being Active and the event's most
     // recently created remaining one takes over; a restored one is Active again
     // only when its event has none.
     const [otherActive] = archived ? [] : await tx.select({ id: proposals.id }).from(proposals)
@@ -1049,7 +1049,7 @@ export async function setProposalArchived(db: Db, actor: Actor, id: string, arch
   });
 }
 
-// FLOW-443: the event's most recently created live proposal becomes Active
+// The event's most recently created live proposal becomes Active
 // (after the Active one was deleted).
 async function activateNewest(tx: DbLike, actor: Actor, eventId: string) {
   const [next] = await tx.select({ id: proposals.id }).from(proposals)
@@ -1058,7 +1058,7 @@ async function activateNewest(tx: DbLike, actor: Actor, eventId: string) {
   if (next) await tx.update(proposals).set({ active: true, updatedBy: actor.userId }).where(eq(proposals.id, next.id));
 }
 
-// FLOW-443: anyone who can edit proposals on the event makes another proposal
+// Anyone who can edit proposals on the event makes another proposal
 // its Active one; the previous one loses the mark. Audited on both.
 export async function activateProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string) {
   if (!can(actor, "proposals.write")) throw forbidden();

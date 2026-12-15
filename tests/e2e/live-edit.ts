@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-// The Workspace Builder's editor shell (FLOW-455) for every spec: the Edit page
+// The Workspace Builder's editor shell for every spec: the Edit page
 // button, the top bar's Save changes ▾ and Cancel, and selecting an element on
 // the page so its mini toolbar shows.
 
@@ -30,14 +30,14 @@ export async function cancelEditing(page: Page) {
 // edge, so its mini toolbar shows; returns the toolbar.
 export async function select(page: Page, frame: Locator, name: string) {
   // Focusing the frame selects it as a press on its edge does, wherever the
-  // editor's zoom draws that edge (FLOW-490).
+  // editor's zoom draws that edge.
   await frame.evaluate((element) => (element as HTMLElement).blur());
   await frame.focus();
   const tools = page.getByRole("toolbar", { name: `${name} tools` });
   await expect(tools).toBeVisible();
   return tools;
 }
-// FLOW-580: content sits in an organizer. Selecting the organizer (its page
+// Content sits in an organizer. Selecting the organizer (its page
 // block) opens its inner grid; `innerBox` is then a box there by its name
 // (its frame's label starts "<name>, row").
 export const innerBox = (page: Page, name: string) =>
@@ -47,7 +47,7 @@ export async function selectInside(page: Page, frame: Locator, organizer: string
   await select(page, frame, organizer);
   return select(page, innerBox(page, box), box);
 }
-// An element's mini-toolbar button (FLOW-455): selects the page block or card
+// An element's mini-toolbar button: selects the page block or card
 // box named `element` (its frame's label starts "<element>, row"), then
 // returns the button, e.g. tool(page, "List", "Lock List").
 export async function tool(page: Page, element: string, button: string) {
@@ -57,17 +57,17 @@ export async function tool(page: Page, element: string, button: string) {
   return tools.getByRole("button", { name: button, exact: true });
 }
 
-// ---- The inspector (FLOW-459/460/480) ------------------------------------------
+// ---- The inspector ------------------------------------------
 
-// The editor panel's Inspector tab (FLOW-576).
+// The editor panel's Inspector tab.
 export const inspector = (page: Page) => page.getByRole("tabpanel", { name: "Inspector", exact: true });
 // One of the selected element's tabs: Content, Layout, Style or Visibility.
 export async function inspectorTab(page: Page, name: "Content" | "Layout" | "Style" | "Visibility" | "Grid") {
   await inspector(page).getByRole("tab", { name, exact: true }).click();
   return inspector(page).getByRole("tabpanel");
 }
-// Selects a heading, words, a button, a filter bar or a table by its name
-// (FLOW-480), from the keyboard so no click reaches what's inside it.
+// Selects a heading, words, a button, a filter bar or a table by its name,
+// from the keyboard so no click reaches what's inside it.
 export async function selectElement(page: Page, name: string | RegExp) {
   const element = page.locator("[data-selectable]").and(page.getByRole("group", { name, exact: typeof name === "string" })).first();
   await element.focus();
@@ -91,7 +91,7 @@ export async function blockTab(page: Page, element: string, name: "Content" | "L
   await tool(page, element, `Edit ${element}`);
   return inspectorTab(page, name);
 }
-// Opens one part of the Style tab's accordion (FLOW-547): "Card", "Title",
+// Opens one part of the Style tab's accordion: "Card", "Title",
 // "Text", "Buttons", "Table" (a box's is "Box", a button's "Button" and
 // "Around the button"). The other parts close.
 export async function styleSection(style: Locator, name: string) {
@@ -100,7 +100,7 @@ export async function styleSection(style: Locator, name: string) {
   await expect(head).toHaveAttribute("aria-expanded", "true");
   return style.getByRole("group", { name, exact: true });
 }
-// ---- The editor panel's tabs (FLOW-576) ------------------------------------------
+// ---- The editor panel's tabs ------------------------------------------
 
 export const editorPanel = (page: Page) => page.getByRole("complementary", { name: "Editor panel" });
 export type PanelName = "Add" | "Grid" | "Deleted";
@@ -112,14 +112,14 @@ export async function openPanel(page: Page, name: PanelName) {
   await expect(panel).toBeVisible();
   return panel;
 }
-// The Add panel's tile (FLOW-465, FLOW-529, FLOW-580): the organizers "Card",
+// The Add panel's tile: the organizers "Card",
 // "Note", "Fields" and "Table", and the content "Heading", "Text", "Button",
 // "List" and "Divider". It goes where the panel's "Adding to:" says (the
 // page, unless an organizer or a nested grid is selected); content added to
-// the page comes in a new Card in a new bottom row (FLOW-581).
+// the page comes in a new Card in a new bottom row.
 export async function addTile(page: Page, tile: string) {
   let panel = await openPanel(page, "Add");
-  // FLOW-529: with an organizer selected, organizers are refused there;
+  // With an organizer selected, organizers are refused there;
   // Esc (which may also close the panel) sends them to the page.
   if ((await panel.getByRole("button", { name: tile, exact: true }).getAttribute("aria-disabled")) === "true") {
     await page.keyboard.press("Escape");
@@ -134,7 +134,7 @@ export async function addTile(page: Page, tile: string) {
   await expect(bottom.or(said).first()).toBeVisible();
   if (await bottom.isVisible()) await bottom.click();
 }
-// Add a Table organizer (FLOW-459, FLOW-465, FLOW-580): it goes on the page,
+// Add a Table organizer: it goes on the page,
 // selected, with its Content tab open; returns that tab's "Card content" group.
 export async function addCard(page: Page, tile: "Table" | "Fields" | "Card" | "Note" = "Table") {
   await addTile(page, tile);
@@ -142,11 +142,11 @@ export async function addCard(page: Page, tile: "Table" | "Fields" | "Card" | "N
   await expect(content).toBeVisible();
   return content;
 }
-// An organizer's title in its Content tab (FLOW-582: required, so always there).
+// An organizer's title in its Content tab (required, so always there).
 export async function setCardHeading(content: Locator, text: string) {
   await content.getByLabel("Title", { exact: true }).fill(text);
 }
-// The Deleted panel's lists (FLOW-466).
+// The Deleted panel's lists.
 export async function deletedPanel(page: Page) {
   return openPanel(page, "Deleted");
 }
@@ -163,7 +163,7 @@ export async function cardContent(page: Page, name: string) {
   await expect(content).toBeVisible();
   return content;
 }
-// A page block's "Show on phones" in its Layout tab (FLOW-459; was the mini
+// A page block's "Show on phones" in its Layout tab (was the mini
 // toolbar's "Hide on phone"): pressing it toggles the block on phones.
 export async function phoneToggle(page: Page, element: string) {
   const layout = await blockTab(page, element, "Layout");

@@ -8,12 +8,12 @@ import { builtin, dragPoint, editBlock, editGrid, namedBlock, putLayout, row, ro
 import { cancelEditing, editorBar, editorPanel, editPage, inspectorTab, openPanel, saveAndExit, select, startEditing } from "../live-edit";
 
 // On the real Worker and database:
-// FLOW-482: the header's Edit page button is a round pencil, named "Edit page".
-// FLOW-486/FLOW-576: the one editor panel docks on the left and resizes from
+// The header's Edit page button is a round pencil, named "Edit page".
+// The one editor panel docks on the left and resizes from
 // its inner edge, and Ctrl+\ (or Hide panels) hides it.
-// FLOW-490: the page keeps the width staff see and is scaled to fit (Fit width,
+// The page keeps the width staff see and is scaled to fit (Fit width,
 // 100%, − and +, Ctrl+scroll, Ctrl+0); edits land the same at any zoom.
-// FLOW-536: each edit session opens in the default view; nothing is kept.
+// Each edit session opens in the default view; nothing is kept.
 
 const KEY = "inventory.photos";
 const PATH = "/#/inventory/photos";
@@ -26,7 +26,7 @@ const level = (page: Page) => zoom(page).getByLabel("Zoom level");
 const status = (page: Page) => editorBar(page).getByRole("status");
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 
-// Filters and List side by side in one row (270 px, FLOW-528).
+// Filters and List side by side in one row (270 px).
 async function seed(page: Page, doc = rowsDoc([row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)])) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PATH);
@@ -34,7 +34,7 @@ async function seed(page: Page, doc = rowsDoc([row([5000, 5000], 3000)], [builti
   await page.reload();
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
 }
-// An edit session at this zoom (FLOW-536: it lasts only for the session).
+// An edit session at this zoom (it lasts only for the session).
 async function editAtZoom(page: Page, percent: number) {
   await startEditing(page);
   await zoom(page).getByRole("button", { name: "100%" }).click();
@@ -45,7 +45,7 @@ async function editAtZoom(page: Page, percent: number) {
 
 // Phones and narrow tablets have no page editing (editor-width.spec.ts), so the
 // narrow check is the editor's smallest width, 1024px.
-test("FLOW-482 AC1–AC4, FLOW-822: a round pencil named Edit page opens the editor, at 1280px and at the 1024px minimum", async ({ page }) => {
+test("a round pencil named Edit page opens the editor, at 1280px and at the 1024px minimum", async ({ page }) => {
   for (const viewport of [{ width: 1280, height: 800 }, { width: 1024, height: 768 }]) {
     await page.setViewportSize(viewport);
     await page.goto(PATH);
@@ -63,8 +63,8 @@ test("FLOW-482 AC1–AC4, FLOW-822: a round pencil named Edit page opens the edi
   }
 });
 
-// FLOW-538 replaces FLOW-486's folded sidebar: no sidebar at all while editing.
-test("FLOW-538 AC1 (was FLOW-486 AC1, AC2): editing hides the sidebar and leaves at least 780 px for the page; Cancel and Save bring it back", async ({ page }) => {
+// No sidebar at all while editing.
+test("editing hides the sidebar and leaves at least 780 px for the page; Cancel and Save bring it back", async ({ page }) => {
   await seed(page);
   const sidebar = page.getByRole("navigation", { name: "Main" });
   await expect(sidebar).toBeVisible();
@@ -77,7 +77,7 @@ test("FLOW-538 AC1 (was FLOW-486 AC1, AC2): editing hides the sidebar and leaves
   await startEditing(page);
   await expect(sidebar).toHaveCount(0);
   await namedBlock(page, KEY, "Photo filters").focus();
-  // FLOW-578: Space picks an organizer up (Enter steps inside it).
+  // Space picks an organizer up (Enter steps inside it).
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");
@@ -85,7 +85,7 @@ test("FLOW-538 AC1 (was FLOW-486 AC1, AC2): editing hides the sidebar and leaves
   await expect(sidebar).toBeVisible();
 });
 
-test("FLOW-576 AC3 (was FLOW-486 AC4): dragging the docked panel's inner edge resizes it within 320–480 px for the session", async ({ page }) => {
+test("dragging the docked panel's inner edge resizes it within 320–480 px for the session", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   const edge = resize(page);
@@ -111,13 +111,13 @@ test("FLOW-576 AC3 (was FLOW-486 AC4): dragging the docked panel's inner edge re
     await expect(edge).toHaveAttribute("aria-valuenow", String(limit));
     expect(Math.abs((await panel(page).boundingBox())!.width - limit)).toBeLessThanOrEqual(1);
   }
-  // FLOW-536: the next session opens at the default width.
+  // The next session opens at the default width.
   await cancelEditing(page);
   await startEditing(page);
   await expect(edge).toHaveAttribute("aria-valuenow", "360");
 });
 
-test("FLOW-486 AC5: Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the selection still works", async ({ page }) => {
+test("Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the selection still works", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await panel(page).getByRole("button", { name: "Float editor panel" }).click();
@@ -137,7 +137,7 @@ test("FLOW-486 AC5: Ctrl+\\ and Hide panels hide the editor panel, docked or flo
   await expect(panel(page)).toHaveAttribute("data-mode", "docked");
 });
 
-test("FLOW-539 AC4 (was FLOW-486 AC6): the editor has no Menu panel; who sees each heading is set in Settings › Navigation", async ({ page }) => {
+test("the editor has no Menu panel; who sees each heading is set in Settings › Navigation", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
@@ -148,7 +148,7 @@ test("FLOW-539 AC4 (was FLOW-486 AC6): the editor has no Menu panel; who sees ea
   await expect(tree.getByRole("group", { name: "Visible to Sales" })).toBeVisible();
 });
 
-test("FLOW-490 AC1: at Fit width, cards side by side outside live edit stay side by side, at the width staff see", async ({ page }) => {
+test("at Fit width, cards side by side outside live edit stay side by side, at the width staff see", async ({ page }) => {
   await seed(page);
   const width = await page.locator(".page-zoom").evaluate((element) => (element as HTMLElement).offsetWidth);
   const [filters, list] = [(await viewBlock(page, KEY, "filters").boundingBox())!, (await viewBlock(page, KEY, "gallery").boundingBox())!];
@@ -166,7 +166,7 @@ test("FLOW-490 AC1: at Fit width, cards side by side outside live edit stay side
   expect(Number((await level(page).textContent())?.replace("%", ""))).toBeLessThan(100);
 });
 
-test("FLOW-490 AC2: Fit width, 100%, − and +, Ctrl+scroll and Ctrl+0 change the zoom for the session", async ({ page }) => {
+test("Fit width, 100%, − and +, Ctrl+scroll and Ctrl+0 change the zoom for the session", async ({ page }) => {
   await seed(page);
   await startEditing(page);
   await zoom(page).getByRole("button", { name: "100%" }).click();
@@ -193,11 +193,11 @@ test("FLOW-490 AC2: Fit width, 100%, − and +, Ctrl+scroll and Ctrl+0 change th
   expect(Math.abs(zoomed - 0.8)).toBeLessThan(0.01);
 });
 
-test("FLOW-536 AC1, AC3: the editor reopens in its default view, after a cancel or a reload", async ({ page }) => {
+test("the editor reopens in its default view, after a cancel or a reload", async ({ page }) => {
   await seed(page);
   for (const reopen of ["cancel", "reload"] as const) {
     await editAtZoom(page, 70);
-    // Within the session the panel widens and floats (AC3).
+    // Within the session the panel widens and floats.
     const edge = resize(page);
     await edge.focus();
     await page.keyboard.press("Shift+ArrowRight");
@@ -237,21 +237,21 @@ async function dragRowEdge(page: Page, dy: number) {
   return (await stored())!.grid.rows[0].height;
 }
 
-test("FLOW-490 AC3: at 70%, a 100 px drag of a row's edge changes its height as a 143 px drag does at 100%", async ({ page }) => {
+test("at 70%, a 100 px drag of a row's edge changes its height as a 143 px drag does at 100%", async ({ page }) => {
   const doc = rowsDoc([row([10000], 3000), row([10000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]);
   await seed(page, doc);
   await editAtZoom(page, 100);
   const at100 = await dragRowEdge(page, 143);
   await seed(page, doc);
-  // The zoom buttons step by 10% (FLOW-490), so 70% is the nearest to 75%.
+  // The zoom buttons step by 10%, so 70% is the nearest to 75%.
   await editAtZoom(page, 70);
   const at70 = await dragRowEdge(page, 100);
-  // Seeded at 30% of the reference screen: 270 px (FLOW-528).
+  // Seeded at 30% of the reference screen: 270 px.
   expect(at100).toBeGreaterThan(270);
   expect(Math.abs(at70 - at100), `${at70} vs ${at100}`).toBeLessThanOrEqual(2);
 });
 
-test("FLOW-490 AC4: at 70%, free placement and arrow-key nudges store the same position as at 100%", async ({ page }) => {
+test("at 70%, free placement and arrow-key nudges store the same position as at 100%", async ({ page }) => {
   await seed(page, rowsDoc([row([10000], 4000), row([10000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   await editAtZoom(page, 70);
   await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
@@ -260,7 +260,7 @@ test("FLOW-490 AC4: at 70%, free placement and arrow-key nudges store the same p
   await expect(status(page)).toContainText("Photo gallery is placed freely");
   const list = page.locator(`[data-grid-key="page:${KEY}"][data-item-id="gallery"]`);
   await select(page, list, "Photo gallery");
-  // The same drags as FLOW-462's at 100% (free-placement.spec.ts), in screen px
+  // The same drags as the free-placement ones at 100% (free-placement.spec.ts), in screen px
   // at 70%: half the cell each way from the lower right handle, then a quarter
   // of the cell to the right by the name tag.
   const area = (await page.locator(`[data-grid-key="page:${KEY}"][data-free-area="1:0"]`).boundingBox())!;
@@ -286,7 +286,7 @@ test("FLOW-490 AC4: at 70%, free placement and arrow-key nudges store the same p
   expect((await stored())!.blocks.find((block) => block.id === "gallery")).toMatchObject({ free: { x: 2550, y: 500, w: 5000, h: 5000 } });
 });
 
-test("FLOW-490 AC5: Preview as uses the zoom, and a drawer opened while zoomed is drawn at normal size", async ({ page }) => {
+test("Preview as uses the zoom, and a drawer opened while zoomed is drawn at normal size", async ({ page }) => {
   await seed(page);
   await page.getByRole("button", { name: "Upload photos" }).click();
   const drawer = page.getByRole("dialog").last();

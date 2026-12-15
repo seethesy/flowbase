@@ -1,7 +1,7 @@
 import { priceItemSchema, type PriceInput } from "../../shared/pricing";
 import { at, request } from "./core";
 
-// Sales › Pricing's price list (FLOW-329).
+// Sales › Pricing's price list.
 export const pricingApi = {
   list: () => request(priceItemSchema.array(), "/api/pricing"),
   create: (input: PriceInput) => request(priceItemSchema, "/api/pricing", "POST", input),

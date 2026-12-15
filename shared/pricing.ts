@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Sales › Pricing (FLOW-329): the price list salespeople quote from. The Admin
+// Sales › Pricing: the price list salespeople quote from. The Admin
 // keeps it on the tab: packages, per-guest rates, minimums and fees. Prices are
 // cents; a percent fee keeps hundredths of a percent in `amount` (1800 = 18%).
 

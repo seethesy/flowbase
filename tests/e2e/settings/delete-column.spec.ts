@@ -4,7 +4,7 @@ import { consumable } from "../fixtures";
 import { seedInventory } from "../database";
 import { editPage, saveAndExit, tableSettings } from "../live-edit";
 
-// FLOW-425 against the real Worker and database: an Admin adds the Delete
+// Against the real Worker and database: an Admin adds the Delete
 // column to Kitchen › Ingredients; a row's trash button asks, deletes (restorable
 // from Settings › History) and never opens the row; a role that can't delete
 // ingredients gets no Delete column; a refused delete shows the reason.
@@ -25,11 +25,11 @@ async function addDeleteColumn(page: Page) {
   await expect(page.getByRole("columnheader", { name: "Delete", exact: true })).toBeVisible();
 }
 
-test("adds Delete to Kitchen › Ingredients; a row's trash button deletes it, restorable from Archived (AC1, AC2, AC5)", async ({ page }) => {
+test("adds Delete to Kitchen › Ingredients; a row's trash button deletes it, restorable from Archived", async ({ page }) => {
   await seedInventory({ items: [consumable("Synthetic flour", { unit: "lb" }), consumable("Synthetic sugar", { unit: "lb" })] });
   await addDeleteColumn(page);
 
-  // AC5 + Cancel: the button doesn't open the record, and Cancel keeps the row.
+  // Delete and Cancel: the button doesn't open the record, and Cancel keeps the row.
   await page.getByRole("button", { name: "Delete Synthetic flour" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete Synthetic flour?" });
   await expect(confirm).toContainText("You can restore it from Settings › History.");
@@ -37,7 +37,7 @@ test("adds Delete to Kitchen › Ingredients; a row's trash button deletes it, r
   await expect(page).toHaveURL(/#\/kitchen\/ingredients$/);
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toBeVisible();
 
-  // AC2: Delete removes it from the table and lists it in Settings › History.
+  // Delete removes it from the table and lists it in Settings › History.
   await page.getByRole("button", { name: "Delete Synthetic flour" }).click();
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toHaveCount(0);
@@ -54,7 +54,7 @@ test("adds Delete to Kitchen › Ingredients; a row's trash button deletes it, r
   await expect(page.getByText("Synthetic flour", { exact: true }).first()).toBeVisible();
 });
 
-test("a role that can't delete ingredients sees no Delete column (AC3)", async ({ page, browser }) => {
+test("a role that can't delete ingredients sees no Delete column", async ({ page, browser }) => {
   await seedInventory({ items: [consumable("Synthetic flour", { unit: "lb" })] });
   await addDeleteColumn(page);
 
@@ -68,7 +68,7 @@ test("a role that can't delete ingredients sees no Delete column (AC3)", async (
   await context.close();
 });
 
-test("a delete the server refuses shows the reason and the row stays (AC4)", async ({ page }) => {
+test("a delete the server refuses shows the reason and the row stays", async ({ page }) => {
   const flour = consumable("Synthetic flour", { unit: "lb" });
   await seedInventory({ items: [flour] });
   await addDeleteColumn(page);
@@ -87,9 +87,9 @@ test("a delete the server refuses shows the reason and the row stays (AC4)", asy
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toBeVisible();
 });
 
-// FLOW-475: Settings › History deletes a record permanently, or every one with
+// Settings › History deletes a record permanently, or every one with
 // Clear history, after asking.
-test("deletes one record permanently, then clears the rest of the history (FLOW-475 AC1, AC3)", async ({ page }) => {
+test("deletes one record permanently, then clears the rest of the history", async ({ page }) => {
   await seedInventory({ items: [consumable("Synthetic flour", { unit: "lb" }), consumable("Synthetic sugar", { unit: "lb" }), consumable("Synthetic salt", { unit: "lb" })] });
   await addDeleteColumn(page);
   for (const name of ["Synthetic flour", "Synthetic sugar", "Synthetic salt"]) {
@@ -113,7 +113,7 @@ test("deletes one record permanently, then clears the rest of the history (FLOW-
   await expect(page.getByRole("status").filter({ hasText: "Synthetic flour deleted permanently." })).toBeVisible();
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toHaveCount(0);
 
-  // FLOW-738: Clear history sits at the bottom of the card, below the table; the
+  // Clear history sits at the bottom of the card, below the table; the
   // row's Delete permanently is outlined red.
   const clearButton = page.getByRole("button", { name: "Clear history" });
   const tableBox = await page.getByRole("table").filter({ has: page.getByRole("row", { name: /Synthetic sugar/ }) }).boundingBox();

@@ -8,9 +8,9 @@ import { Button } from "../../../components/ui/button";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { documentExtensions } from "../proposal-editor/extensions";
 
-// FLOW-515/517: rich text in a template's locked block (with Insert field, which
+// Rich text in a template's locked block (with Insert field, which
 // puts a {token} at the cursor) and in a proposal's custom section: headings,
-// paragraphs, bold, italic, underline, lists and tables (the FLOW-401 schema).
+// paragraphs, bold, italic, underline, lists and tables (the schema).
 
 export function RichField({ value, onChange, label, tokens = false, disabled = false }: {
   value: RichDoc;

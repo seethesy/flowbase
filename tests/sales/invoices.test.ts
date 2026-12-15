@@ -33,7 +33,7 @@ describe("invoice totals and output", () => {
     const model = buildInvoiceModel({ ...sample, method, content: { ...sample.content, paymentText: company.invoicePaymentText[method] } });
     const output = plainText([...model.header, ...model.body]);
     for (const text of ["Example Catering", "100 Example Way", "Invoice #INV-1231", "Alex Example", "Food", "Service charge", "Tax", "$1,160.00", "Balance due", "$660.00", `${method} payment details`]) expect(output).toContain(text);
-    // FLOW-704: menu item lists stay on the Invoice page.
+    // Menu item lists stay on the Invoice page.
     expect(output).not.toContain("Garden salad");
   });
   it("uses the document renderer to produce a PDF and handles quotes in client names", async () => {
@@ -47,7 +47,7 @@ describe("invoice totals and output", () => {
   });
 });
 
-// FLOW-704: the statement layout, checked in the PDF's own text.
+// The statement layout, checked in the PDF's own text.
 describe("invoice statement PDF", () => {
   const pdfText = async (model: ReturnType<typeof buildInvoiceModel>) => {
     const { bytes } = await renderPdf(model, nodeFonts, "INV-1231");
@@ -74,7 +74,7 @@ describe("invoice statement PDF", () => {
     paymentText: "Zelle to pay@example.com",
   };
 
-  it("AC1: one item row per section and per fee, with quantity, price and amount; totals match the Invoice page", async () => {
+  it("one item row per section and per fee, with quantity, price and amount; totals match the Invoice page", async () => {
     const rows = statementRows(sectioned);
     expect(rows.items).toEqual([
       { label: "Food", amountCents: 200000 }, { label: "Beverages", amountCents: 150000 }, { label: "Staffing", amountCents: 80000 },
@@ -85,7 +85,7 @@ describe("invoice statement PDF", () => {
     // Lines of one section are added together; a fee line is its own row.
     expect(statementRows({ ...sectioned, lines: [...sectioned.lines, { id: "extra", section: "staffing", description: "Bartender", amountCents: 5000 }, { id: "fees:setup", section: "Fees", description: "Setup fee\nnotes", amountCents: 2500 }] }).items.map((row) => [row.label, row.amountCents]))
       .toEqual([["Food", 200000], ["Beverages", 150000], ["Staffing", 85000], ["Rentals", 40000], ["Delivery fee", 15000], ["Setup fee", 2500], ["Service charge", 94000]]);
-    // An invoice made before FLOW-704 has one line for all the fees.
+    // An older invoice has one line for all the fees.
     expect(statementRows({ ...sectioned, lines: [{ id: "fees", section: "Fees", description: "Delivery fee\nSetup fee", amountCents: 20000 }] }).items[0]).toEqual({ label: "Fees", amountCents: 20000 });
     const total = invoiceFigures(sectioned, 0).total;
     const [page] = await pdfText(buildInvoiceModel({ ...invoice(), content: sectioned, amountTotal: total, paidToDate: 0, balanceDue: total }, statement()));
@@ -96,7 +96,7 @@ describe("invoice statement PDF", () => {
     expect(page).not.toContain("Garden salad");
   });
 
-  it("AC2: no due date and no \"Needs lines\", even with no lines", async () => {
+  it("no due date and no \"Needs lines\", even with no lines", async () => {
     const empty = { ...invoice(), needsLines: true, content: { lines: [], adjustments: [], paymentText: "" }, amountTotal: 0, paidToDate: 0, balanceDue: 0 };
     const [page] = await pdfText(buildInvoiceModel(empty, statement()));
     expect(page).not.toMatch(/needs lines/i);
@@ -105,7 +105,7 @@ describe("invoice statement PDF", () => {
     expect(page).toContain("Page 1 of 1");
   });
 
-  it("AC3: company email and phone print in the header; blank ones leave no gap or label", async () => {
+  it("company email and phone print in the header; blank ones leave no gap or label", async () => {
     const both = buildInvoiceModel({ ...invoice(), company: { ...invoice().company, email: "hello@example-catering.test", phone: "(555) 010-0100" } }, statement());
     expect(plainText(both.body.slice(0, 1))).toContain("hello@example-catering.test | (555) 010-0100");
     const phoneOnly = buildInvoiceModel({ ...invoice(), company: { ...invoice().company, email: "", phone: "(555) 010-0100" } }, statement());
@@ -119,7 +119,7 @@ describe("invoice statement PDF", () => {
     expect(page).toContain("hello@example-catering.test | (555) 010-0100");
   });
 
-  it("AC4: a fully paid invoice shows Total paid, Balance due $0.00 and the payment", async () => {
+  it("a fully paid invoice shows Total paid, Balance due $0.00 and the payment", async () => {
     const total = invoiceFigures(sectioned, 0).total;
     const paid = { ...invoice(), status: "paid" as const, content: sectioned, amountTotal: total, paidToDate: total, balanceDue: 0 };
     const [page] = await pdfText(buildInvoiceModel(paid, statement({ payments: [{ receivedOn: "2026-12-30", method: "zelle", amountCents: total }] })));
@@ -132,7 +132,7 @@ describe("invoice statement PDF", () => {
     expect(unpaid).not.toContain("Payments");
   });
 
-  it("AC5: a long invoice prints Page 1 of 2 and Page 2 of 2", async () => {
+  it("a long invoice prints Page 1 of 2 and Page 2 of 2", async () => {
     const many = { ...sectioned, lines: Array.from({ length: 45 }, (_, index) => ({ id: `fees:${index}`, section: "Fees", description: `Example fee ${index + 1}`, amountCents: 1000 })) };
     const pages = await pdfText(buildInvoiceModel({ ...invoice(), content: many }, statement()));
     expect(pages).toHaveLength(2);
@@ -160,7 +160,7 @@ describe("invoice statement PDF", () => {
   });
 });
 
-// FLOW-610: the Invoice page's Line items and Fees cards each save only their
+// The Invoice page's Line items and Fees cards each save only their
 // part; Subtotal, Total and Balance due follow the edit.
 describe("Invoice page totals after card edits", () => {
   it("adds a line: Subtotal, Total and Balance due go up by its amount", () => {

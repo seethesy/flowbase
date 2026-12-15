@@ -36,12 +36,11 @@ import { findVisibleEvent, visibleEvents } from "../events/events";
 import { getSettings } from "../settings/settings";
 import { salespersonIdsSql } from "./salespeople";
 
-// The payment schedule and payment log (FLOW-131) and the reminders and overdue
-// flag that follow them (FLOW-132). Money is integer cents. A reference never holds
+// The payment schedule and payment log and the reminders and overdue
+// flag that follow them. Money is integer cents. A reference never holds
 // a card number (shared/payments.ts). Full-time staff only, and only those who may
 // see an event's financials: Admin, Technical, Sales Manager and the event's own
 // salesperson. Everyone else gets a 403, so a part-time user never sees an amount
-// (AC3).
 
 type ItemRow = typeof paymentScheduleItems.$inferSelect;
 type PaymentRow = typeof payments.$inferSelect;
@@ -289,7 +288,7 @@ export async function createScheduleItem(
 ) {
   await visibleEventForPayments(db, actor, eventId);
   requireRecord(actor);
-  // FLOW-775: an internal event has no payment schedule.
+  // An internal event has no payment schedule.
   await refuseInternal(db, eventId, "An internal event has no payments.");
   await db.transaction(async (tx) => {
     const source = await checkSource(tx, eventId, input.source);
@@ -386,7 +385,7 @@ export async function recordPayment(
 ) {
   await visibleEventForPayments(db, actor, eventId);
   requireRecord(actor);
-  // FLOW-775: an internal event has no payments.
+  // An internal event has no payments.
   await refuseInternal(db, eventId, "An internal event has no payments.");
   await db.transaction(async (tx) => {
     await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId)).for("update");
@@ -467,9 +466,9 @@ export async function archivePayment(
   return paymentsOf(db, actor, eventId);
 }
 
-// FLOW-132. Run by the cron. For each live event with a scheduled item due within
+// Payment reminders. Run by the cron. For each live event with a scheduled item due within
 // the reminder window, or already past due, with money still owed, queues
-// payment.due (once per item and due date, AC1) or payment.overdue (once per item
+// payment.due (once per item and due date) or payment.overdue (once per item
 // and due date) for the event's salesperson. Internal only: the client is never
 // told. The notification payload is the generic one (recipientIds, title, body,
 // link), so the notification fan-out delivers it unchanged.

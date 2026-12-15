@@ -39,7 +39,7 @@ export async function getProposalCatalog(db: Db, actor: Actor, proposalId: strin
 }
 
 // The recipes and items a proposal's lines can match; the bulk proposal import
-// (FLOW-511) reads it before any proposal exists.
+// reads it before any proposal exists.
 export async function proposalCatalog(db: Db) {
   const [dishes, items] = await Promise.all([
     db.select({ id: recipes.id, name: recipes.name }).from(recipes).where(and(eq(recipes.active, true), isNull(recipes.archivedAt))),
@@ -75,7 +75,7 @@ export async function saveProposalMapping(db: Db, actor: Actor, proposalId: stri
     if (line.kind === "menu" ? !recipeIds.has(line.catalogId) :
       item?.kind !== (line.kind === "service" ? "service" : line.kind === "supply" || line.kind === "drink" ? "consumable" : "rental") ||
       (line.kind === "supply" && item?.subtype !== "supply") ||
-      // FLOW-509: a drink line matches a Bar Inventory item.
+      // A drink line matches a Bar Inventory item.
       (line.kind === "drink" && item?.subtype !== "bar"))
       throw new ApiError(400, "INVALID_MAPPING", `Choose a valid catalog match for ${line.name}.`);
   }
@@ -135,7 +135,7 @@ export async function saveProposalMapping(db: Db, actor: Actor, proposalId: stri
     for (const old of previous)
       if (!keys.has(old.proposalSlotKey!) && !old.assigneeId)
         await tx.update(eventStaffSlots).set({ archivedAt: new Date(), updatedBy: actor.userId }).where(eq(eventStaffSlots.id, old.id));
-    // FLOW-512: the Active proposal's menu items and drinks bring their
+    // The Active proposal's menu items and drinks bring their
     // associated rentals into the event's linked inventory items.
     const [proposal] = await tx.select({ active: proposals.active }).from(proposals).where(eq(proposals.id, proposalId));
     if (proposal?.active)

@@ -4,7 +4,7 @@ import { apiErrorSchema } from "../../../shared/api";
 import { userSchema } from "../../../shared/users";
 import { mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
 
-// The invited person's row in Settings › Staff's Staff access table (FLOW-746).
+// The invited person's row in Settings › Staff's Staff access table.
 const staffRow = (page: Page) => page.getByRole("row").filter({ hasText: "staff@gmail.com" });
 
 test("an invited Google account reaches its current route and can sign out", async ({

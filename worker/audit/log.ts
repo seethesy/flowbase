@@ -10,7 +10,7 @@ import {
   type auditActions,
 } from "../db/schema";
 
-// Audit log (FLOW-41). Record modules take a snapshot of the record before and after
+// Audit log. Record modules take a snapshot of the record before and after
 // a write, inside the write's transaction, and writeAudit stores the fields that
 // changed. Snapshots are the record's API shape, so history uses the same field
 // names as the screens. The API exposes no way to update or delete audit rows.
@@ -69,7 +69,7 @@ export async function writeAudit(
 }
 
 // Many audit rows in one statement, for generated lists that change dozens of lines
-// at once (FLOW-133/134/137). Same rules as writeAudit: an update that changed
+// at once. Same rules as writeAudit: an update that changed
 // nothing writes no row.
 export async function writeAuditMany(
   tx: DbLike,

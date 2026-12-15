@@ -1,7 +1,7 @@
 import type { JSONContent } from "@tiptap/core";
 
 // Plain-text helpers for stored rich text (TipTap JSON), usable in the Worker
-// and the browser (no DOM). FLOW-678: an event's notes are rich text.
+// and the browser (no DOM). An event's notes are rich text.
 
 const inline = (node: JSONContent): string =>
   node.type === "text" ? (node.text ?? "") : node.type === "hardBreak" ? "\n" : (node.content ?? []).map(inline).join("");

@@ -4,7 +4,7 @@ import { seedLeads } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-701: the Leads table's Source is a bubble. With a link back to the
+// The Leads table's Source is a bubble. With a link back to the
 // source site it opens that page in a new tab and never opens the lead's row;
 // without one it is grey and does nothing. Invented leads and links only.
 
@@ -13,7 +13,7 @@ const plain = () => lead({ name: "Sam Example", source: "Website form", sourceLe
 const other = () => lead({ name: "Casey Example", source: "Bark", sourceLeadUrl: "https://www.bark.com/sellers/leads/example-701/" });
 const leadRow = (page: Page, name: string) => page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
 
-test("FLOW-701 AC1, AC2: a linked source opens its site in a new tab, not the lead; a source with no link is a grey bubble that does nothing", async ({ page, context }) => {
+test("a linked source opens its site in a new tab, not the lead; a source with no link is a grey bubble that does nothing", async ({ page, context }) => {
   const [jordan, sam, casey] = [linked(), plain(), other()];
   await seedLeads([jordan, sam, casey]);
   // The source sites are stubbed: nothing leaves the test.
@@ -47,7 +47,7 @@ test("FLOW-701 AC1, AC2: a linked source opens its site in a new tab, not the le
   await expect(page).toHaveURL(/#\/leads/);
 });
 
-test("FLOW-701 AC3: sorting and filtering by Source still work", async ({ page }) => {
+test("sorting and filtering by Source still work", async ({ page }) => {
   await seedLeads([linked(), plain(), other()]);
   await page.goto("/#/leads");
   const sources = page.locator("tbody .lead-source");
@@ -60,7 +60,7 @@ test("FLOW-701 AC3: sorting and filtering by Source still work", async ({ page }
   await expect(sources).toHaveText(["Bark"]);
 });
 
-test("FLOW-701: the Source bubble fits its cell at 1280 × 800 with the editor open", async ({ page, isMobile }) => {
+test("the Source bubble fits its cell at 1280 × 800 with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await seedLeads([linked()]);
   await page.setViewportSize({ width: 1280, height: 800 });

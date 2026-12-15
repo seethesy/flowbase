@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { email, localDate, text } from "./schema-primitives";
 
-// The website inquiry form (FLOW-109, ADR-13): a small Flowbase-hosted form
+// The website inquiry form (ADR-13): a small Flowbase-hosted form
 // (public/inquiry.html) embedded on the Shopify site. It posts one JSON submission
 // to /api/ingest/website. The form generates `submissionId` once per submission, so
 // a retry or re-delivery names the same record and creates nothing new.

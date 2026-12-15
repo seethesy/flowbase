@@ -4,7 +4,7 @@ import { websiteHoneypotField, websiteInquirySchema } from "../../shared/website
 import { thumbtackRecordId } from "./thumbtack";
 import { backupRunSchema } from "../../shared/backup-runs";
 
-// Machine ingestion (FLOW-28): how each outside system proves who it is and names
+// Machine ingestion: how each outside system proves who it is and names
 // its records. Secrets are Worker secrets; a comma-separated value accepts several,
 // so a secret rotates by adding the new one, switching the sender, then removing the
 // old one.
@@ -26,7 +26,7 @@ export type IngestSource = {
   authenticateBeforeBody?: boolean;
   // The sender's own id for the record; undefined when it is missing.
   recordId: (request: IngestRequest, json: unknown) => string | undefined;
-  // Public form sources (FLOW-109) have no credentials, so they screen what they
+  // Public form sources have no credentials, so they screen what they
   // accept instead: a payload that fails the schema is refused (400), one that
   // fills the honeypot field is dropped without being stored, and a client that
   // submits too often in the window is refused (429). The limit counts stored
@@ -74,7 +74,7 @@ export const bearerToken =
     !pathToken && matchesSecret(bearerOf(headers), secret(env));
 
 // A long random token sent as a bearer token, in an X-Flowbase-Token header, or as
-// the last path segment, for webhooks whose sender can't set headers (FLOW-108 A1).
+// the last path segment, for webhooks whose sender can't set headers.
 export const tokenAnywhere =
   (secret: (env: Partial<Bindings>) => string | undefined) =>
   async ({ headers, pathToken }: IngestRequest, env: Partial<Bindings>) =>
@@ -90,7 +90,7 @@ const stringField = (json: unknown, field: string) => {
 };
 
 export const ingestSources = new Map<string, IngestSource>([
-  // Lead collector (FLOW-102): one lead per request, named by its site's lead id.
+  // Lead collector: one lead per request, named by its site's lead id.
   [
     "leads",
     {
@@ -99,7 +99,7 @@ export const ingestSources = new Map<string, IngestSource>([
       recordId: (_request, json) => stringField(json, "sourceRecordId"),
     },
   ],
-  // Lead collector run results (FLOW-102): one per site per run.
+  // Lead collector run results: one per site per run.
   [
     "collector-runs",
     {
@@ -116,7 +116,7 @@ export const ingestSources = new Map<string, IngestSource>([
       recordId: (_request, json) => stringField(json, "sourceRecordId"),
     },
   ],
-  // Nightly backup results (FLOW-652): one per run, from the ops backup job, with
+  // Nightly backup results: one per run, from the ops backup job, with
   // its own token (never INGEST_TOKEN_LEADS). The strict schema refuses unknown
   // fields with 400 before anything is stored.
   [
@@ -128,7 +128,7 @@ export const ingestSources = new Map<string, IngestSource>([
       schema: backupRunSchema,
     },
   ],
-  // Thumbtack lead webhooks (FLOW-108): one receipt per lead + event.
+  // Thumbtack lead webhooks: one receipt per lead + event.
   [
     "thumbtack",
     {
@@ -137,7 +137,7 @@ export const ingestSources = new Map<string, IngestSource>([
       recordId: (_request, json) => thumbtackRecordId(json),
     },
   ],
-  // Website inquiry form (FLOW-109): public; each submission names itself.
+  // Website inquiry form: public; each submission names itself.
   [
     "website",
     {

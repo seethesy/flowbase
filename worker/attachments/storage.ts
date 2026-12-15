@@ -4,7 +4,7 @@ import { contentDisposition, downloadFileName, type FileOpenMode } from "../../s
 import { encodePath, presignUrl } from "./presign";
 import { supabaseStorageTarget } from "./s3";
 
-// Signed URLs for the Supabase Storage files bucket (FLOW-500, FLOW-505).
+// Signed URLs for the Supabase Storage files bucket.
 // Without the endpoint, region, bucket and key pair the attachment routes
 // answer 503.
 export function fileStorage(env: Partial<Bindings>) {
@@ -54,7 +54,7 @@ export function fileStorage(env: Partial<Bindings>) {
         "content-length": String(size),
         "content-type": contentType,
       }),
-    // FLOW-451: a signed link on the storage origin ignores the page's
+    // A signed link on the storage origin ignores the page's
     // <a download="name">, so the link itself carries the response headers:
     // "attachment" with the file's real name for a Download, "inline" (same
     // name) to open it in the browser. Without a file the object is served as

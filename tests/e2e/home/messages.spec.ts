@@ -9,8 +9,8 @@ import { runDueJobs } from "../../../worker/jobs/queue";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Batch messages: FLOW-802 (server), FLOW-803 (the Messages page with the
-// emoji picker) and FLOW-804 (Admin-only announcements). The browser tests run
+// Messages: the server, the Messages page with the
+// emoji picker, and Admin-only announcements. The browser tests run
 // the real Worker with no Supabase Realtime, so "live" here means the page's
 // poll (every 5 s) brings the other person's message without a reload.
 const staff = seedUsers.find((user) => user.role === "staff")!;
@@ -48,7 +48,7 @@ async function asUser(browser: Browser, userId: string) {
   return { context, page };
 }
 
-test("FLOW-802 AC1, FLOW-803 AC1 + AC5: a direct message reaches the other person live, counts as unread and is read on opening", async ({ page, browser }) => {
+test("a direct message reaches the other person live, counts as unread and is read on opening", async ({ page, browser }) => {
   await page.goto("/#/messages");
   await expect(page.getByRole("heading", { name: "Messages", exact: true })).toBeVisible();
   await expect(page.getByText("Pick a conversation")).toBeVisible();
@@ -67,11 +67,11 @@ test("FLOW-802 AC1, FLOW-803 AC1 + AC5: a direct message reaches the other perso
   await expect(row.getByLabel("1 unread")).toBeVisible();
   await row.click();
   await expect(other.page.getByRole("listitem", { name: "Test Admin: Can you cover Sunday brunch?" })).toBeVisible();
-  // Opening the chat marks it read: the badge drops (FLOW-803 AC1).
+  // Opening the chat marks it read: the badge drops.
   await expect(badge(other.page)).toHaveCount(0, LIVE);
   await expect(row.getByLabel("1 unread")).toHaveCount(0);
 
-  // The reply shows up on the Admin's open page without a reload (FLOW-803 AC5).
+  // The reply shows up on the Admin's open page without a reload.
   await send(other.page, "Yes, I can 👍");
   await expect(page.getByRole("listitem", { name: `${staff.name}: Yes, I can 👍` })).toBeVisible(LIVE);
   await expect(page.locator(".messages-item.is-mine")).toHaveCount(1);
@@ -79,7 +79,7 @@ test("FLOW-802 AC1, FLOW-803 AC1 + AC5: a direct message reaches the other perso
   await other.context.close();
 });
 
-test("FLOW-803 AC2 + FLOW-802 AC2: a quick pick by position makes a named group of exactly those people", async ({ page }) => {
+test("a quick pick by position makes a named group of exactly those people", async ({ page }) => {
   await browserDb((db) => db.update(s.users).set({ positions: ["Bartender"] }).where(inArray(s.users.id, [staff.id, kitchen.id])));
   await page.goto("/#/messages");
   const dialog = await openNewMessage(page);
@@ -103,7 +103,7 @@ test("FLOW-803 AC2 + FLOW-802 AC2: a quick pick by position makes a named group 
   await expect(conversations(page).getByRole("region", { name: "Groups" }).getByRole("link", { name: /Bartenders/ })).toBeVisible();
 });
 
-test("FLOW-803 AC3 + AC4: the emoji button inserts 🎉 and remembers it; :pi suggests 🍕 and Enter takes it", async ({ page }) => {
+test("the emoji button inserts 🎉 and remembers it; :pi suggests 🍕 and Enter takes it", async ({ page }) => {
   await page.goto("/#/messages");
   await openDirect(page, staff.name);
   await composer(page).fill("Great job tonight");
@@ -139,7 +139,7 @@ test("FLOW-803 AC3 + AC4: the emoji button inserts 🎉 and remembers it; :pi su
   await expect(page.locator(".messages-text").first()).toContainText("See you Friday");
 });
 
-test("FLOW-803: on a phone the list and the conversation are two screens with a back arrow", async ({ page }) => {
+test("on a phone the list and the conversation are two screens with a back arrow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/messages");
   await openDirect(page, staff.name);
@@ -156,7 +156,7 @@ test("FLOW-803: on a phone the list and the conversation are two screens with a 
   await expect(composer(page)).toBeVisible();
 });
 
-test("FLOW-804 AC1-AC4: only the Admin posts announcements; a pin stays on top; everyone is told and the Admin sees who has read it", async ({ page, browser }) => {
+test("only the Admin posts announcements; a pin stays on top; everyone is told and the Admin sees who has read it", async ({ page, browser }) => {
   await page.goto("/#/messages");
   const channel = conversations(page).getByRole("region", { name: "Announcements" }).getByRole("link", { name: /Announcements/ });
   await channel.click();
@@ -169,7 +169,7 @@ test("FLOW-804 AC1-AC4: only the Admin posts announcements; a pin stays on top; 
   await expect(view.locator(".messages-pinned").getByText("Holiday party is Dec 20")).toBeVisible();
   await box.fill("Timesheets are due Friday");
   await page.getByRole("button", { name: "Post announcement" }).click();
-  // AC4: the pinned one stays at the top while the newer one is last.
+  // The pinned one stays at the top while the newer one is last.
   const pinned = view.locator(".messages-pinned");
   await expect(pinned.getByText("Holiday party is Dec 20")).toBeVisible();
   await expect(pinned.getByText("Timesheets are due Friday")).toHaveCount(0);
@@ -184,7 +184,7 @@ test("FLOW-804 AC1-AC4: only the Admin posts announcements; a pin stays on top; 
     await runDueJobs(db, registry, { maxAttempts: 1 });
   });
 
-  // AC1 + AC2: a Staff user is told, sees the channel first with 2 unread, and can't post.
+  // A Staff user is told, sees the channel first with 2 unread, and can't post.
   const other = await asUser(browser, staff.id);
   await other.page.goto("/#/");
   await expect(bell(other.page)).toHaveAccessibleName(/Notifications, [1-9]/, LIVE);
@@ -204,7 +204,7 @@ test("FLOW-804 AC1-AC4: only the Admin posts announcements; a pin stays on top; 
   await expect(other.page.getByRole("button", { name: /^Read by/ })).toHaveCount(0);
   await expect(badge(other.page)).toHaveCount(0, LIVE);
 
-  // AC3: the Admin's count goes up and the list names who has and hasn't read it.
+  // The Admin's count goes up and the list names who has and hasn't read it.
   await expect(readBy).toHaveText(`Read by 1 of ${seedUsers.length - 1}`, LIVE);
   await readBy.click();
   const readers = page.getByRole("dialog", { name: "Who has read this" });
@@ -214,7 +214,7 @@ test("FLOW-804 AC1-AC4: only the Admin posts announcements; a pin stays on top; 
   await other.context.close();
 });
 
-test("FLOW-804: the Admin edits an announcement any time, and a non-Admin's 15-minute window is enforced on their own messages", async ({ page }) => {
+test("the Admin edits an announcement any time, and a non-Admin's 15-minute window is enforced on their own messages", async ({ page }) => {
   await page.goto("/#/messages");
   await conversations(page).getByRole("region", { name: "Announcements" }).getByRole("link", { name: /Announcements/ }).click();
   await page.getByRole("textbox", { name: "Announcement" }).fill("Parking lot closed Monday");
@@ -231,7 +231,7 @@ test("FLOW-804: the Admin edits an announcement any time, and a non-Admin's 15-m
   await expect(page.locator(".messages-item").filter({ hasText: "Parking lot closed Monday and Tuesday" }).getByText("(edited)")).toBeVisible();
 });
 
-test("FLOW-803 + FLOW-804: the Messages page at 1280×800 with the editor open", async ({ page }) => {
+test("the Messages page at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/messages");
   await openDirect(page, staff.name);
@@ -243,8 +243,8 @@ test("FLOW-803 + FLOW-804: the Messages page at 1280×800 with the editor open",
   await expectNoCrowding(page.getByRole("region", { name: staff.name }).locator(".messages-conversation-head"));
 });
 
-// The staff page's Message button opens (or finds) the direct chat (FLOW-803).
-test("FLOW-803: Message on a staff page opens the direct chat with that person", async ({ page }) => {
+// The staff page's Message button opens (or finds) the direct chat.
+test("Message on a staff page opens the direct chat with that person", async ({ page }) => {
   await page.goto(`/#/staff/${staff.id}`);
   await page.getByRole("button", { name: "Message", exact: true }).click();
   await expect(page).toHaveURL(/#\/messages\/[0-9a-f-]{36}$/);

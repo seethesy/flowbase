@@ -13,7 +13,7 @@ export function registerBeoDocuments(registry: JobRegistry) {
     const existing = await db.select({ id: attachments.id }).from(attachments)
       .where(eq(attachments.id, approvalId)).limit(1);
     if (existing.length) return;
-    // FLOW-521: a structured BEO's PDF is the one its editor saved in Documents.
+    // A structured BEO's PDF is the one its editor saved in Documents.
     const [structured] = await db.select({ id: beos.id }).from(beos)
       .where(and(eq(beos.eventId, eventId), isNull(beos.archivedAt), isNotNull(beos.document))).limit(1);
     if (structured) return;

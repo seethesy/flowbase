@@ -11,7 +11,7 @@ import {
 import type { Bindings } from "../../worker/bindings";
 import { fakeS3, mapStore, type StoredObject } from "./fake-s3";
 
-// FLOW-499: server-side file operations against Supabase Storage's S3 endpoint.
+// server-side file operations against Supabase Storage's S3 endpoint.
 const SECRET = "supabase-secret-access-key-value";
 const settings = {
   STORAGE_BUCKET: "files",
@@ -48,7 +48,7 @@ it("signs a request the way AWS's published header-auth example does", async () 
   );
 });
 
-describe("the Worker's file store (FLOW-505)", () => {
+describe("the Worker's file store", () => {
   it("is always Supabase Storage, and absent when a setting is missing", () => {
     const env: Partial<Bindings> = settings;
     expect(withFileStorage(env).FILES).toBeDefined();
@@ -57,7 +57,7 @@ describe("the Worker's file store (FLOW-505)", () => {
   });
 });
 
-describe("Supabase backend (AC1)", () => {
+describe("Supabase backend", () => {
   it("heads an object's size and answers null for a missing one", async () => {
     const { objects, files, s3 } = setup();
     objects.set("venue/v1/a1/display.jpg", { body: bytes(1, 2, 3, 4), contentType: "image/jpeg" });
@@ -92,7 +92,7 @@ describe("Supabase backend (AC1)", () => {
     expect(s3.requests.filter((request) => request.method === "POST")).toHaveLength(2);
   });
 
-  it("deletes a cleanup batch of 25 attachments (several objects each) in one request (AC2)", async () => {
+  it("deletes a cleanup batch of 25 attachments (several objects each) in one request", async () => {
     const { objects, files, s3 } = setup();
     const keys = Array.from({ length: 25 }, (_, i) =>
       ["thumb.jpg", "display.jpg", "original.pdf"].map((name) => `venue/v/${i}/${name}`)).flat();
@@ -108,7 +108,7 @@ describe("Supabase backend (AC1)", () => {
     expect(s3.requests).toHaveLength(2);
   });
 
-  it("turns a Supabase error into a storage error that never carries the secret (AC5)", async () => {
+  it("turns a Supabase error into a storage error that never carries the secret", async () => {
     const { files } = setup({ fail: () => 500 });
     const failure = await files.head("a/b.jpg").catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(S3Error);

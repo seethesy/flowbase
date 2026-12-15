@@ -16,10 +16,10 @@ import { modelToTiptap } from "./tiptap-doc";
 import { StructuredEditor } from "../structured-editor/structured-editor";
 import "./proposal-editor.css";
 
-// `/proposals/:id/edit`. FLOW-517: New from template, or a version made in the
-// structured editor, opens the structured editor. FLOW-523: a Word version (an
-// upload or a FLOW-377 draft) opens read-only in the FLOW-401 document view,
-// with New from template for whoever may upload a version. FLOW-742: a proposal
+// `/proposals/:id/edit`. New from template, or a version made in the
+// structured editor, opens the structured editor. A Word version (an
+// upload or a draft) opens read-only in the document view,
+// with New from template for whoever may upload a version. A proposal
 // with no version opens the structured editor from the default template.
 
 export function ProposalEditorPage() {
@@ -28,7 +28,7 @@ export function ProposalEditorPage() {
   const { actor, can } = usePermissions();
   const detail = useResource(["proposal", id], () => proposalsApi.get(id));
   const version = detail.data?.versions.find((one) => one.current);
-  // FLOW-742: a proposal with no version yet starts from the default template,
+  // A proposal with no version yet starts from the default template,
   // filled from the event, as New from template does.
   const fresh = params.get("new") === "template" || (Boolean(detail.data) && !version);
   if (fresh || version?.structured)
@@ -56,7 +56,7 @@ export function ProposalEditorPage() {
         </PageGrid>
       </>
     );
-  // FLOW-523 (FLOW-515 A1): a Word version, uploaded or generated, opens
+  // A Word version, uploaded or generated, opens
   // read-only. Proposals are edited in the structured editor: New from template.
   const mayStart = can("proposals.write") && !!detail.data && (uploadableProposalStages as readonly string[]).includes(detail.data.stage);
   return (
@@ -74,7 +74,7 @@ export function ProposalEditorPage() {
         <Block id="document" name="Document" h={30}>
           {detail.error ? <ErrorText message={detail.error} />
             : !detail.data || !version ? <LoadingSkeleton />
-            // FLOW-443: a PDF-only version has no Word file to show here.
+            // A PDF-only version has no Word file to show here.
             : !version.docx ? <EmptyState title={<T id="proposal-editor.page.pdf-only">This version is a PDF</T>}
                 description={<T id="proposal-editor.page.pdf-only-hint">Only a Word (.docx) version can be edited in Flowbase. Upload a .docx version to edit it here.</T>} />
             : <WordVersionView key={version.id} proposalId={id} docx={version.docx} mayStart={mayStart} />}

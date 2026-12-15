@@ -6,7 +6,6 @@ import { numberText } from "./inventory-item-input";
 import { FieldInput, type ItemFieldsProps } from "./inventory-item-form-parts";
 
 // A rental's price, costs, sub-rental vendor, buffers, notes and colors
-// (FLOW-317).
 export function ItemRentalSection({
   form,
   priceNeedsApproval,

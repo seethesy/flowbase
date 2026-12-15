@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PRINT_PDF_ERROR, printPdf, usePdfPrint, usePrintDocument } from "../../src/components/print/print-document";
 
-// FLOW-682: every Print button opens the browser's print dialog over the page.
+// Every Print button opens the browser's print dialog over the page.
 // A PDF prints from a hidden frame loaded with a same-origin blob: URL (a link
 // is fetched first) and never falls back to a new tab; a printout the app
 // draws goes in a portal on <body> while printing. Invented values only.

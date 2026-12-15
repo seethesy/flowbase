@@ -21,10 +21,10 @@ import {
 } from "../../../worker/records/events/google-calendar";
 import { setPolicyMatrix } from "../../../shared/role-permissions";
 
-// Per-user Google Calendar sync (FLOW-268) against Postgres and a fake Google:
-// connect, overlay scoping (AC1), upsert and delete (AC2), disconnect (AC3),
-// encrypted tokens never sent to the browser (AC4) and a refused refresh.
-// The OAuth state only works once, in the browser that started it (FLOW-642).
+// Per-user Google Calendar sync against Postgres and a fake Google:
+// connect, overlay scoping, upsert and delete, disconnect,
+// encrypted tokens never sent to the browser and a refused refresh.
+// The OAuth state only works once, in the browser that started it.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -146,7 +146,7 @@ async function event(title: string, status: EventStatus, owner: Who, days = 7) {
 }
 
 // "Connect Google Calendar": the consent URL's state and the browser binding
-// cookie the Worker set for the callback (FLOW-642).
+// cookie the Worker set for the callback.
 async function startConnect(who: Who) {
   const response = await signedInAs(who).call("POST", "/api/google-calendar/connect");
   expect(response.status).toBe(200);
@@ -219,14 +219,14 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("Google Calendar sync (FLOW-268)", () => {
+describe("Google Calendar sync", () => {
   it("reports not configured until the Google secrets are set", async () => {
     const status = await signedInAs("sam", { ASSETS: { fetch } }).send<GoogleCalendarStatus>("GET", "/api/google-calendar");
     expect(status).toEqual({ configured: false, connected: false, needsReconnect: false, lastSyncedAt: null });
     await signedInAs("sam", { ASSETS: { fetch } }).send("POST", "/api/google-calendar/connect", 503);
   });
 
-  it("connects through Google, stores the refresh token encrypted and never returns it (AC4)", async () => {
+  it("connects through Google, stores the refresh token encrypted and never returns it", async () => {
     expect(await connect("sam")).toBe("https://flowbase.example/#/settings?view=notifications&google=connected");
     const [row] = await db
       .select()
@@ -258,7 +258,7 @@ describe("Google Calendar sync (FLOW-268)", () => {
     expect(await db.select().from(schema.googleCalendarConnections)).toHaveLength(0);
   });
 
-  it("refuses a state finished in another browser or by another person (FLOW-642 AC1)", async () => {
+  it("refuses a state finished in another browser or by another person", async () => {
     // Sam starts a connect and sends Sue the consent link.
     const { consentUrl } = await startConnect("sam");
     const state = encodeURIComponent(consentUrl.searchParams.get("state")!);
@@ -273,7 +273,7 @@ describe("Google Calendar sync (FLOW-268)", () => {
     expect(google.calls).not.toContain("POST /calendar/v3/calendars");
   });
 
-  it("refuses a replayed callback (FLOW-642 AC2)", async () => {
+  it("refuses a replayed callback", async () => {
     const { consentUrl, cookie } = await startConnect("sam");
     const state = encodeURIComponent(consentUrl.searchParams.get("state")!);
     google.codes.set("code-sam-a", "sam");
@@ -290,7 +290,7 @@ describe("Google Calendar sync (FLOW-268)", () => {
     expect(google.calls.filter((call) => call === "POST /calendar/v3/calendars")).toHaveLength(1);
   });
 
-  it("refuses an expired state (FLOW-642 AC3)", async () => {
+  it("refuses an expired state", async () => {
     const browser = newBrowserBinding();
     const stale = await signState(tokenKey, people.sam, browser, Date.now() - STATE_TTL_MS - 1000);
     expect(await verifyState(tokenKey, stale, browser)).toBeNull();
@@ -303,7 +303,7 @@ describe("Google Calendar sync (FLOW-268)", () => {
     expect(await db.select().from(schema.googleCalendarConnections)).toHaveLength(0);
   });
 
-  it("shows each person only their own Google events (AC1)", async () => {
+  it("shows each person only their own Google events", async () => {
     await connect("sam");
     const range = "/api/google-calendar/events?from=2026-11-29&to=2026-12-31";
     const sams = await signedInAs("sam").send<GoogleEvents>("GET", range);
@@ -322,7 +322,7 @@ describe("Google Calendar sync (FLOW-268)", () => {
     expect(google.calls.filter((call) => call.endsWith("/primary/events")).length).toBe(lists);
   });
 
-  it("copies the events the person sees, updates changes and removes Lost events (AC2)", async () => {
+  it("copies the events the person sees, updates changes and removes Lost events", async () => {
     await connect("sam");
     const gala = await event("Gala", "negotiation", "sam");
     const brunch = await event("Brunch", "closed", "sam", 20);
@@ -392,7 +392,7 @@ describe("Google Calendar sync (FLOW-268)", () => {
     expect(await db.select().from(schema.googleCalendarConnections)).toHaveLength(1);
   });
 
-  it("disconnect revokes access, stops pushing and leaves the calendar (AC3)", async () => {
+  it("disconnect revokes access, stops pushing and leaves the calendar", async () => {
     await connect("sam");
     await event("Gala", "closed", "sam");
     await syncUserCalendar(db, env, people.sam);

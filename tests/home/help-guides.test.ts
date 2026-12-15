@@ -11,13 +11,13 @@ import {
 } from "../../shared/help-guides";
 import { can } from "../../shared/policy";
 
-// FLOW-800: who reads a help guide, and what a guide may hold.
+// Who reads a help guide, and what a guide may hold.
 const actor = (role: Role): Actor => ({ userId: "00000000-0000-4000-8000-000000000001", role });
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 const guide = { published: true, roles: [] as string[], path: "/leads" };
 
-describe("help guides (FLOW-800)", () => {
-  it("AC1: a guide limited to Sales Manager is read by a Sales Manager and not by Kitchen Staff", () => {
+describe("help guides", () => {
+  it("a guide limited to Sales Manager is read by a Sales Manager and not by Kitchen Staff", () => {
     const salesOnly = { ...guide, roles: ["sales_manager"], path: "/help" };
     expect(mayReadGuide(actor("sales_manager"), salesOnly)).toBe(true);
     expect(mayReadGuide(actor("kitchen_staff"), salesOnly)).toBe(false);
@@ -34,13 +34,13 @@ describe("help guides (FLOW-800)", () => {
     expect(mayReadGuide(actor("admin"), { ...guide, published: false, roles: ["kitchen_staff"] })).toBe(true);
   });
 
-  it("AC2: only Admins have help.manage", () => {
+  it("only Admins have help.manage", () => {
     expect(can(actor("admin"), "help.manage")).toBe(true);
     for (const role of ["technical", "sales_manager", "salesperson", "kitchen_lead", "kitchen_staff", "staff", "part_time_staff", "marketing"] as const)
       expect(can(actor(role), "help.manage"), role).toBe(false);
   });
 
-  it("AC4: keeps each step's target key and page, in order, and refuses a malformed key", () => {
+  it("keeps each step's target key and page, in order, and refuses a malformed key", () => {
     const input = guideInputSchema.parse({
       title: "Add a lead", area: "Leads", path: "/leads", published: true,
       steps: [
@@ -75,7 +75,7 @@ describe("help guides (FLOW-800)", () => {
     for (const key of Object.keys(guideTargets)) expect(doc, key).toContain(`\`${key}\``);
   });
 
-  it("AC3: the starter guides migration publishes the five How do I… guides with a step each", () => {
+  it("the starter guides migration publishes the five How do I… guides with a step each", () => {
     const sql = readFileSync("drizzle/0171_flow_800_starter_guides.sql", "utf8");
     for (const title of ["Add a lead and send a proposal", "Build a BEO from an event", "Count stock and make an order list",
       "Plan an event''s kitchen menu", "Set my availability"])

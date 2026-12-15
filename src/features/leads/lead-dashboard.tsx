@@ -35,8 +35,8 @@ import {
 } from "../../components/shared";
 import { T, LabelT, useCopy } from "../../app/copy";
 
-// Lead dashboard (FLOW-113): which lead sources are worth paying for. Dollar
-// figures come from proposal totals only (FLOW-435 Q1 B): each closed record
+// Lead dashboard: which lead sources are worth paying for. Dollar
+// figures come from proposal totals only: each closed record
 // counts at the totals of its proposals' current versions.
 const money = (cents: number) =>
   `$${Math.round(cents / 100).toLocaleString("en-US")}`;
@@ -75,7 +75,7 @@ const rowColumns = <T extends LeadDashboardRow>(): ColumnDef<T, unknown>[] => [
   },
   { id: "awaiting", header: "Awaiting action", accessorFn: (row) => row.awaitingAction },
 ];
-// FLOW-705: leads with no source count under "Unknown".
+// Leads with no source count under "Unknown".
 const sourceName = (row: SourceRow) => row.source || "Unknown";
 const sourceColumns: ColumnDef<SourceRow, unknown>[] = [
   {
@@ -97,7 +97,7 @@ const sourceColumns: ColumnDef<SourceRow, unknown>[] = [
 ];
 type SalespersonRow = LeadDashboard["bySalesperson"][number];
 const salespersonColumns: ColumnDef<SalespersonRow, unknown>[] = [
-  // FLOW-705: the salesperson's name as a person bubble, never their id.
+  // The salesperson's name as a person bubble, never their id.
   {
     id: "salesperson",
     header: "Salesperson",
@@ -121,7 +121,7 @@ const channelColumns: ColumnDef<ChannelRow, unknown>[] = [
   },
   ...rowColumns<ChannelRow>(),
 ];
-// FLOW-705: By status is a table like By source and By channel.
+// By status is a table like By source and By channel.
 type StatusRow = LeadDashboard["byStatus"][number];
 const statusColumns: ColumnDef<StatusRow, unknown>[] = [
   {
@@ -142,7 +142,7 @@ const statusColumns: ColumnDef<StatusRow, unknown>[] = [
 export function LeadDashboardPage() {
   const navigate = useNavigate();
   const [range, setRange] = useState<{ from?: string; to?: string }>({});
-  // FLOW-586: Clear goes back to the default dates.
+  // Clear goes back to the default dates.
   const filters = useFilterSet({ range: [range, setRange, {}] });
   const dashboard = useResource(
     ["lead-dashboard", range.from, range.to],
@@ -173,7 +173,7 @@ export function LeadDashboardPage() {
       <PageGrid pageKey="leads.dashboard">
       <Block id="totals" name="Totals" h={8}>
       <FilterBar state={filters} views={false}>
-        {/* FLOW-735: date pills, as on every list page. */}
+        {/* date pills, as on every list page. */}
         <DateFilter label={<T id="lead-dashboard.lead-dashboard-page.from">From</T>}
           value={range.from ?? data?.from ?? ""}
           onChange={(e) => setRange((current) => ({ ...current, from: e.target.value || undefined }))} />
@@ -247,7 +247,7 @@ export function LeadDashboardPage() {
         </Block>
       )}
       {data && (
-        // FLOW-705: By channel has the full width so no column is cut; By
+        // By channel has the full width so no column is cut; By
         // status is its own table below it.
         <Block id="by-channel" name="By channel" h={12}>
           <Section title={<T id="lead-dashboard.lead-dashboard-page.by-channel">By channel</T>}>
@@ -270,7 +270,7 @@ export function LeadDashboardPage() {
                 columns={salespersonColumns}
                 label={<T id="lead-dashboard.lead-dashboard-page.salespeople">salespeople</T>}
               />
-              {/* FLOW-793: a lead with several salespeople is in each of their rows. */}
+              {/* a lead with several salespeople is in each of their rows. */}
               <p className="muted lead-dashboard-note"><T id="lead-dashboard.lead-dashboard-page.shared-note">Shared leads count for each salesperson; the totals above count each lead once.</T></p>
             </Section>
             </Block>

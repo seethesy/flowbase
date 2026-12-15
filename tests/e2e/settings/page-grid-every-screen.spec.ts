@@ -6,15 +6,15 @@ import { uiLayout } from "../../../worker/db/schema";
 import { pressFrame } from "./page-grid-helpers";
 import { startEditing, cancelEditing, saveAndExit, saveChanges, inspectorTab } from "../live-edit";
 
-// FLOW-322 AC5, extending layout-every-screen.spec.ts: every screen's page
+// Extending layout-every-screen.spec.ts: every screen's page
 // grids enter live edit with their guides drawn, take an edit, and save as
 // version 6 without a validation error. Print, sign-in and offline screens
-// have no page grid (FLOW-283).
+// have no page grid.
 
 const screens = [
   "/", "/leads", "/leads/dashboard", "/leads/contracts", "/leads/payment", "/proposals",
   "/sales/overview", "/sales/pipeline", "/sales/time-tracking", "/marketing/overview", "/documents/overview",
-  // FLOW-340/341: the new Sales and Marketing tabs.
+  // The new Sales and Marketing tabs.
   "/sales/past-events", "/sales/past-events?view=lost", "/sales/network", "/sales/network?view=venues",
   "/sales/network?view=corporate", "/sales/network?view=industry", "/sales/analytics", "/sales/analytics?view=reports",
   "/sales/analytics?view=marketing", "/marketing/socials", "/marketing/influencers", "/marketing/partners", "/marketing/events",
@@ -27,10 +27,10 @@ const screens = [
   "/marketing", "/kitchen/photos", "/documents", "/profile", "/tasks", "/tasks/all", "/tasks/templates", "/sops",
   "/settings", "/settings?view=staff", "/settings?view=lists", "/settings?view=events", "/settings?view=inventory",
   "/settings?view=imports", "/settings?view=connections", "/settings?view=history",
-  // FLOW-471/472/475: Users, Roles & permissions, Fields, Locations, Categories,
-  // Imports and Archived are cards on the Staff, History and (FLOW-626) Lists,
+  // Users, Roles & permissions, Fields, Locations, Categories,
+  // Imports and Archived are cards on the Staff, History and Lists,
   // Events, Inventory and Imports tabs.
-  // FLOW-745/746/748: the Company, Staff and Connections sub-tabs, each its own
+  // The Company, Staff and Connections sub-tabs, each its own
   // page layout, and Time Tracking's Operational reports.
   "/settings?view=notifications", "/settings?view=company&tab=defaults", "/settings?view=company&tab=sms",
   "/settings?view=staff&tab=roles", "/settings?view=staff&tab=navigation",
@@ -47,12 +47,12 @@ async function editAndSave(page: Page, path: string) {
   for (const grid of await grids.all()) {
     const key = (await grid.getAttribute("data-page-layout"))!;
     keys.push(key);
-    // The guides: a frame with each row's labels (FLOW-458).
+    // The guides: a frame with each row's labels.
     const frame = grid.locator("> .page-grid-frame");
     await expect(frame, key).toBeVisible();
     await expect(frame.locator("> .grid-row > .layout-line-guides .layout-row-label").first(), key).toBeAttached();
     // An edit to save: Show on phones off for the grid's first block, from
-    // its inspector's Layout tab (FLOW-459).
+    // its inspector's Layout tab.
     const block = frame.locator("> .grid-line > [data-block-id]").first();
     if (await block.count()) {
       await pressFrame(block);
@@ -68,13 +68,13 @@ async function editAndSave(page: Page, path: string) {
   for (const row of saved) expect(row.layout.version, `${path} ${row.pageKey}`).toBe(8);
 }
 
-test("every main screen's page grids show guides and save as version 8 (AC5)", async ({ page, isMobile }) => {
+test("every main screen's page grids show guides and save as version 8", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough for this sweep.");
   test.setTimeout(10 * 60_000);
   for (const path of screens) await editAndSave(page, path);
 });
 
-test("record pages' page grids, nested event tab grids included, show guides and save as version 8 (AC5)", async ({ page, isMobile }) => {
+test("record pages' page grids, nested event tab grids included, show guides and save as version 8", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough for this sweep.");
   test.setTimeout(5 * 60_000);
   const record = lead({ name: "Grid sweep lead" });

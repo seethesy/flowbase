@@ -1,4 +1,4 @@
-// Types for the live-edit key manifest builder (FLOW-277), so tests can import it.
+// Types for the live-edit key manifest builder, so tests can import it.
 export type LiveEditManifest = {
   version: 1;
   // Wording key -> its default's {placeholder} names, sorted.
@@ -9,7 +9,7 @@ export type LiveEditManifest = {
   layout: Record<string, { blocks: string[]; fieldCards: string[] }>;
   // Layout-aware table keys (layoutTables).
   tables: string[];
-  // Every sidebar heading and tab key (FLOW-284), e.g. "sales" and "sales.venues".
+  // Every sidebar heading and tab key, e.g. "sales" and "sales.venues".
   nav?: string[];
 };
 export type CopyUsage = { key: string; text: string; where: string };

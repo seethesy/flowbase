@@ -10,11 +10,11 @@ import {
 } from "../../shared/event-staff";
 import { can } from "../../shared/policy";
 
-// Staff roster rules (FLOW-140) shared by the API and the event hub.
+// Staff roster rules shared by the API and the event hub.
 
 describe("double-booking", () => {
   const shift = (startsAt: string, endsAt: string) => ({ startsAt, endsAt });
-  it("flags shifts that overlap (AC1)", () => {
+  it("flags shifts that overlap", () => {
     expect(
       overlaps(
         shift("2026-11-14T21:00:00Z", "2026-11-15T04:30:00Z"),
@@ -45,7 +45,7 @@ describe("double-booking", () => {
   });
 });
 
-describe("open slots and breakdown (AC2)", () => {
+describe("open slots and breakdown", () => {
   it("numbers repeated positions in order and leaves single ones unnumbered", () => {
     const numbers = slotNumbers([
       { id: "a", position: "Chef on site" },
@@ -118,7 +118,7 @@ describe("shifts", () => {
 describe("Production Leads", () => {
   const lead = "c1400000-0000-4000-8000-000000000005";
   const assistant = "c1400000-0000-4000-8000-000000000004";
-  it("refuses assistants without a primary (AC3)", () => {
+  it("refuses assistants without a primary", () => {
     const result = productionLeadsInputSchema.safeParse({
       productionLeadId: null,
       assistantLeadIds: [assistant],

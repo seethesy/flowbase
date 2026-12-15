@@ -3,7 +3,7 @@ import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { boxOf, edit, namedBlock, save, viewBlock } from "../settings/page-grid-helpers";
 
-// FLOW-429: Event details, Notes and the Venue are three cards,
+// Event details, Notes and the Venue are three cards,
 // each its own block: placed, folded and saved on its own.
 const KEY = "events.detail";
 const card = (page: import("@playwright/test").Page, name: string) =>
@@ -12,14 +12,14 @@ const card = (page: import("@playwright/test").Page, name: string) =>
 // the other blocks down a row; wait for them before moving or measuring.
 const settled = (page: import("@playwright/test").Page) => expect(card(page, "Client")).toBeVisible();
 
-test("each card is its own block: Notes moves below the Venue and stays after reload (AC1)", async ({ page }) => {
+test("each card is its own block: Notes moves below the Venue and stays after reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(card(page, "Event details")).toBeVisible();
   await settled(page);
   await edit(page);
   for (const name of ["Event details", "Notes", "Venue"]) await expect(namedBlock(page, KEY, name)).toHaveCount(1);
-  // FLOW-591: the log dropped onto Notes' cell takes it, and Notes moves down
+  // The log dropped onto Notes' cell takes it, and Notes moves down
   // into a new row directly below.
   const logFrame = namedBlock(page, KEY, "Venue");
   await logFrame.focus();
@@ -39,7 +39,7 @@ test("each card is its own block: Notes moves below the Venue and stays after re
   expect(moved.y).toBeGreaterThan(log.y);
 });
 
-test("folding one of the three cards leaves the others open (AC3)", async ({ page }) => {
+test("folding one of the three cards leaves the others open", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await card(page, "Notes").getByRole("button", { name: "Fold Notes" }).click();
@@ -48,14 +48,14 @@ test("folding one of the three cards leaves the others open (AC3)", async ({ pag
   await expect(page.locator('[data-block-id="venue"], [data-hub-section="communication_log"]').first()).toBeVisible();
 });
 
-// FLOW-452: the Inventory section's cards are blocks of their own (FLOW-487
-// retired the Bar plan card).
-test("each Inventory card is its own block: Consumable needs moves above Equipment holds and stays after reload (AC1)", async ({ page }) => {
+// The Inventory section's cards are blocks of their own (there is
+// no Bar plan card).
+test("each Inventory card is its own block: Consumable needs moves above Equipment holds and stays after reload", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
-  // FLOW-718: no Event details card on the ops page.
+  // No Event details card on the ops page.
   await expect(card(page, "Event details")).toHaveCount(0);
-  // FLOW-718: once booked the lead cards sit inside the one Lead card.
+  // Once booked the lead cards sit inside the one Lead card.
   await expect(card(page, "Lead contact").last()).toBeVisible();
   await edit(page);
   for (const name of ["Equipment holds", "Vendor rental requests", "Consumable needs"])
@@ -78,14 +78,14 @@ test("each Inventory card is its own block: Consumable needs moves above Equipme
   expect(placed.indexOf("consumable-needs")).toBeLessThan(placed.indexOf("equipment-holds"));
   await save(page);
   await page.reload();
-  // FLOW-718: once booked the lead cards sit inside the one Lead card.
+  // Once booked the lead cards sit inside the one Lead card.
   await expect(card(page, "Lead contact").last()).toBeVisible();
   await viewBlock(page, "events.operations", "consumable-needs").scrollIntoViewIfNeeded();
   // Kept after reload.
   expect(await order((id) => boxOf(viewBlock(page, "events.operations", id)))).toEqual(placed);
 });
 
-test("folding one Inventory card leaves the others as they were (AC3)", async ({ page }) => {
+test("folding one Inventory card leaves the others as they were", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
   // The lead's cards load last and re-mount the blocks around them; wait for

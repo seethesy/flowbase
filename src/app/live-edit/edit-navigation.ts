@@ -1,7 +1,7 @@
 import type { Location } from "react-router-dom";
 import type { Staged } from "../copy";
 
-// FLOW-538: moving between pages while an Admin edits. The sidebar is gone,
+// Moving between pages while an Admin edits. The sidebar is gone,
 // nothing on the canvas acts (edit-guard.ts), and no route change can start
 // from the page: the editor's Page menu is the way to another page, Back and
 // Forward move inside the editor, and a redirect (a replace) still lands.

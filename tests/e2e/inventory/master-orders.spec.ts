@@ -4,7 +4,7 @@ import { seedInventory } from "../database";
 import { consumable } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
 
-// The Master sheet was removed in FLOW-291; order lists live on Inventory › Order (FLOW-292).
+// Order lists live on Inventory › Order.
 databaseTest("builds, edits, submits and prints an order list grouped by vendor", async ({ page }) => {
   const lead = seedUsers.find((user) => user.role === "kitchen_lead")!;
   await seedInventory({ items: [consumable("Wine bottles", { details: { parLevel: 12,

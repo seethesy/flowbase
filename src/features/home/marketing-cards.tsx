@@ -31,7 +31,7 @@ import {
 } from "../../../shared/marketing";
 import "./marketing-cards.css";
 
-// ---- Socials (FLOW-780) -------------------------------------------------------
+// ---- Socials -------------------------------------------------------
 
 const channelIcons: Record<SocialChannelKey, LucideIcon> = {
   instagram: Instagram,
@@ -177,7 +177,7 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
   );
 }
 
-// ---- Canva designs (FLOW-781) -------------------------------------------------
+// ---- Canva designs -------------------------------------------------
 
 // Scales the picked picture to fit PREVIEW_SIZE and re-encodes it, so only a
 // small JPEG (or PNG, when that's smaller) is stored with the design.

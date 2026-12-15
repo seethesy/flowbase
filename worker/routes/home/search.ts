@@ -3,7 +3,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { globalSearch } from "../../records/home/search";
 
-// Global search (FLOW-46), mounted at /api/search: GET /api/search?q=<text>. Needs a
+// Global search, mounted at /api/search: GET /api/search?q=<text>. Needs a
 // signed-in user; results cover only what that user may see.
 export function searchRoutes(options: {
   withDb?: RunWithDb;

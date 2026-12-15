@@ -7,7 +7,7 @@ import type { DbLike } from "../../db/client";
 import { events, invoices, paymentScheduleItems, payments, proposals } from "../../db/schema";
 import { ApiError } from "../../hono";
 
-// FLOW-775: an internal event (training, a staff meal, a pickup run) has no
+// An internal event (training, a staff meal, a pickup run) has no
 // sales side: no client, proposal, payment schedule, payments or invoice. This
 // module holds the checks the sales records make and what turning Internal on
 // archives. It imports no record module, so any of them can use it.

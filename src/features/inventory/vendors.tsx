@@ -60,14 +60,14 @@ import { T, useCopy, LabelT, joined } from "../../app/copy";
 
 const daysLabel = (days: Weekday[]) =>
   days.map((day) => weekdayLabels[day]).join(", ") || "—";
-// daysLabel on screen, with the weekday names editable (FLOW-257).
+// daysLabel on screen, with the weekday names editable.
 const DaysText = ({ days }: { days: Weekday[] }) =>
   days.length ? <>{joined(days.map((day) => <LabelT id="labels.weekday" value={day}>{weekdayLabels[day]}</LabelT>), ", ")}</> : <>—</>;
 const leadTimeLabel = (days: number | null) =>
   days === null ? "—" : `${days} day${days === 1 ? "" : "s"}`;
 const hiddenNote = "Hidden for your role.";
 
-// Vendor and distributor directory (FLOW-84): distributors, rental vendors and
+// Vendor and distributor directory: distributors, rental vendors and
 // event partners, with how to order from each.
 export function VendorList() {
   const { can } = usePermissions();
@@ -101,7 +101,7 @@ export function VendorList() {
     });
     vendors.reload();
   };
-  // FLOW-300: the Phone column edits the main contact's phone: the first contact
+  // The Phone column edits the main contact's phone: the first contact
   // with a phone, else the first contact. A vendor with no contacts gets one named
   // after the vendor. Contacts are FT+ only (null otherwise), so only they edit it.
   const editPhone = async (vendor: Vendor, phone: string) => {
@@ -122,7 +122,7 @@ export function VendorList() {
     vendors.reload();
   };
   const columns: ColumnDef<Vendor, unknown>[] = [
-    // FLOW-369: with no Open column the name opens the record; rename it there.
+    // With no Open column the name opens the record; rename it there.
     { accessorKey: "name", header: "Vendor" },
     {
       id: "type",
@@ -157,7 +157,7 @@ export function VendorList() {
       meta: { edit: "number", editValue: (row) => row.leadTimeDays?.toString() ?? "", canEdit: () => can("inventory.write"),
         onEdit: (row, value) => edit(row, { leadTimeDays: value === "" ? null : Number(value) }) },
     },
-    // FLOW-266: the minimum order and the main contact's phone.
+    // The minimum order and the main contact's phone.
     {
       id: "minOrder",
       header: "Min order",
@@ -176,7 +176,7 @@ export function VendorList() {
         onEdit: (row, value) => editPhone(row, value.trim()) },
     },
   ];
-  // The preview's order (FLOW-266): Vendor, Type, Lead time, Order cutoff,
+  // The preview's order: Vendor, Type, Lead time, Order cutoff,
   // Delivery days, Min order, Phone.
   const order = ["name", "type", "leadTime", "orderCutoff", "deliveryDays", "minOrder", "phone"];
   const keyOf = (column: ColumnDef<Vendor, unknown>) => {
@@ -187,7 +187,7 @@ export function VendorList() {
   return (
     <>
       <InventoryHeading tab="vendors">
-        {/* FLOW-791: marketing.write adds partner vendors (the form limits the type). */}
+        {/* marketing.write adds partner vendors (the form limits the type). */}
         {(can("inventory.write") || can("marketing.write")) && (
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
@@ -249,11 +249,11 @@ const keyed = <T,>(value: T): Row<T> => ({ ...value, key: `row-${nextKey++}` });
 const dollars = (cents: number | null) =>
   cents === null ? "" : (cents / 100).toFixed(2);
 
-// There is deliberately no password field (AC1): portal passwords stay out of
+// There is deliberately no password field: portal passwords stay out of
 // Flowbase.
 type VendorContactRow = Row<VendorContactInput>;
-// A vendor's contacts as inputs: the create drawer and the page's Edit mode
-// (FLOW-413). null: hidden from this user, left alone.
+// A vendor's contacts as inputs: the create drawer and the page's Edit mode.
+// Null: hidden from this user, left alone.
 function VendorContactRows({
   contacts,
   setContacts,
@@ -338,7 +338,7 @@ function VendorContactRows({
   );
 }
 
-// The vendor page's Edit mode (FLOW-413).
+// The vendor page's Edit mode.
 type VendorDraft = {
   name: string;
   type: VendorType;
@@ -351,7 +351,7 @@ type VendorDraft = {
   orderingInstructions: string;
   notes: string;
   contacts: VendorContactRow[] | null;
-  // FLOW-791: the partner fields.
+  // The partner fields.
   handles: VendorHandle[];
   marketingStatus: VendorMarketingStatus;
 };
@@ -404,7 +404,7 @@ export function VendorForm({
   vendor?: VendorRecord;
   onClose: () => void;
   onSaved: (vendor: VendorRecord) => void;
-  // FLOW-791: only the partner types (Marketing › Partners' Add partner, and
+  // Only the partner types (Marketing › Partners' Add partner, and
   // marketing.write without vendors.write).
   partner?: boolean;
 }) {
@@ -412,7 +412,7 @@ export function VendorForm({
   const [type, setType] = useState<VendorType>(
     vendor?.type ?? (partner ? "photographer" : "food_distributor"),
   );
-  // FLOW-791: a partner has no ordering, so those fields stay out of the form.
+  // A partner has no ordering, so those fields stay out of the form.
   const partnerType = isPartnerType(type);
   const shows = (field: string) => !partnerType && (!vendor || shownFacts(field));
   const typeOptions = partner ? partnerVendorTypes : vendorTypeSchema.options;
@@ -630,14 +630,14 @@ export function VendorDetail() {
       <T id="vendors.vendor-detail.all-vendors">← All vendors</T>
     </TrailBackLink>
   );
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (vendor.error)
     return <RecordLoadError load={vendor} backTo="/vendors" trail={back}
       title={<T id="vendors.vendor-detail.no-access">You can't open this vendor</T>} />;
   const v = vendor.data;
   if (!v) return <LoadingSkeleton />;
   const { draft, set, setDraft } = edit;
-  // FLOW-791: a partner (photographer, videographer, event partner) has a
+  // A partner (photographer, videographer, event partner) has a
   // Marketing card and no ordering; marketing.write edits it too.
   const partner = isPartnerType(v.type);
   const canWrite = can("inventory.write") || (partner && can("marketing.write"));
@@ -693,7 +693,7 @@ export function VendorDetail() {
         updatedAt: null,
       }
     : {};
-  // FLOW-607: card edit. Each card's own Edit turns only that card into a
+  // Card edit. Each card's own Edit turns only that card into a
   // form; one draft, saved through the vendor's own update.
   const editor = draft ? recordFieldEditor({ source: "vendors", inputs }) : null;
   const factInput = (field: string) => (field in inputs ? (inputs[field] ?? undefined) : undefined);
@@ -802,7 +802,7 @@ export function VendorDetail() {
               <InfoItem wide label={<T id="vendors.vendor-detail.notes">Notes</T>} editing input={factInput("notes")}>{v.notes || "—"}</InfoItem>
             </div>
           ) : (<>
-          {/* FLOW-791: a partner has no ordering facts. */}
+          {/* a partner has no ordering facts. */}
           {!partner && <>
           <small><T id="vendors.vendor-detail.vendor-portal">Vendor portal</T></small>
           <p>
@@ -822,7 +822,7 @@ export function VendorDetail() {
               v.accountNumber || "—"
             )}
           </p>
-          {/* FLOW-749: what At a glance shows isn't repeated here. */}
+          {/* what At a glance shows isn't repeated here. */}
           <UnlessInGlance source="vendors" field="orderCutoff"><small><T id="vendors.vendor-detail.order-cutoff">Order cutoff</T></small>
           <p>{v.orderCutoff || "—"}</p></UnlessInGlance>
           <UnlessInGlance source="vendors" field="deliveryDays"><small><T id="vendors.vendor-detail.delivery-days">Delivery days</T></small>

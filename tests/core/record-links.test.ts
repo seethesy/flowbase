@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// FLOW-676: a record's name that opens its page is a RecordBubble everywhere,
+// A record's name that opens its page is a RecordBubble everywhere,
 // not a plain <Link>. This source check fails on a <Link> to a record's own
 // page (an event, client, venue, staff member, task, proposal, invoice,
 // inventory item, document, lead, recipe, vendor or SOP) written outside
@@ -58,15 +58,15 @@ export function plainRecordLinks(source: string, file = "source.tsx"): string[] 
   return found;
 }
 
-describe("FLOW-676 record links are bubbles", () => {
-  it("AC2: finds no plain <Link> to a record's page outside RecordBubble", () => {
+describe("record links are bubbles", () => {
+  it("finds no plain <Link> to a record's page outside RecordBubble", () => {
     const files = globSync("src/**/*.tsx").filter((file) => !file.endsWith("record-bubble.tsx"));
     expect(files.length).toBeGreaterThan(50);
     const found = files.flatMap((file) => plainRecordLinks(readFileSync(file, "utf8"), file));
     expect(found).toEqual([]);
   });
 
-  it("AC2: fails on a new plain record <Link>", () => {
+  it("fails on a new plain record <Link>", () => {
     expect(plainRecordLinks("<td><Link to={`/events/${row.eventId}`}>{row.eventTitle}</Link></td>")).toHaveLength(1);
     expect(plainRecordLinks("<Link className=\"table-link\" to={`/staff/${row.id}`}>{row.name}</Link>")).toHaveLength(1);
     expect(plainRecordLinks("<Link to={proposalPath(p.id)}>{p.title}</Link>")).toHaveLength(1);
@@ -82,7 +82,7 @@ describe("FLOW-676 record links are bubbles", () => {
     expect(plainRecordLinks("{/* record-link-ok: a count */}\n<td><Link to={`/events/${id}`}>{count}</Link></td>")).toEqual([]);
   });
 
-  it("AC1: Sales › Leads, Kitchen › Overview, Tasks and Documents bubble their record names", () => {
+  it("Sales › Leads, Kitchen › Overview, Tasks and Documents bubble their record names", () => {
     const has = (file: string, pattern: RegExp) => expect(readFileSync(file, "utf8"), file).toMatch(pattern);
     has("src/features/leads/lead-inbox.tsx", /<RecordBubble kind="lead" id=\{lead\.id\}/);
     has("src/features/leads/lead-inbox.tsx", /<RecordBubble kind="proposal" id=\{lead\.latestProposal\.id\}/);
@@ -92,7 +92,7 @@ describe("FLOW-676 record links are bubbles", () => {
     has("src/features/documents/documents.tsx", /<RecordBubble kind="document" id=\{row\.original\.id\}/);
   });
 
-  it("AC3: no Status bubble became a link", () => {
+  it("no Status bubble became a link", () => {
     const files = globSync("src/**/*.tsx");
     for (const file of files) {
       const source = readFileSync(file, "utf8");

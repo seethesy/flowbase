@@ -9,7 +9,7 @@ import {
   type ScopedRecord,
 } from "./policy";
 
-// Roles and permissions (FLOW-269): what each role may read or write, area by
+// Roles and permissions: what each role may read or write, area by
 // area. The matrix is stored (role_permissions) and edited in Settings; it is
 // seeded from the built-in rules in shared/policy.ts, so until an Admin changes a
 // cell every answer is the built-in one. A changed cell replaces the built-in
@@ -18,7 +18,7 @@ import {
 //   Read  — read-only, every record.
 //   Own   — read and write, only the records assigned to them (Leads, Clients,
 //           Proposals, Events, BEOs; Tasks: the ones they are assigned to,
-//           oversee or created, FLOW-688).
+//           oversee or created).
 //   Write — read and write, every record.
 // Admin is locked to Write everywhere, so no one can lock Admins out.
 
@@ -74,7 +74,7 @@ export const areas: readonly AreaDef[] = [
   { key: "beos", label: "BEOs", own: true, read: ["beos.read"], write: ["beos.approve"] },
   { key: "production", label: "Production", read: ["production.read"], write: ["home.kitchen"] },
   { key: "tasks", label: "Tasks", own: true, read: ["tasks.read"], write: ["tasks.write", "tasks.delegate", "tasks.triage", "tasks.templates"] },
-  // Write: add and remove people's skills (FLOW-805), Admin only by default.
+  // Write: add and remove people's skills, Admin only by default.
   { key: "staff_directory", label: "Staff directory", read: ["staff.read"], write: ["staff.skills.write"] },
   { key: "staff_pay", label: "Staff pay", read: ["staff.pay.read"], write: ["staff.pay.write"] },
   {
@@ -91,10 +91,10 @@ export const areas: readonly AreaDef[] = [
   { key: "reports", label: "Reports", read: ["reports.operations.read", "operations.read"], write: [] },
   { key: "settings_users", label: "Settings and users", read: [], write: ["settings.manage", "users.manage", "jobs.manage", "ingest.manage"] },
   { key: "live_editing", label: "Live editing (wording and layout)", read: [], write: ["copy.edit", "layout.edit"] },
-  // FLOW-688: what used to be "full-time staff and up". Client, venue, vendor
+  // What used to be "full-time staff and up". Client, venue, vendor
   // and staff phones and emails (BEOs too), staff addresses, IDs and notes.
   { key: "contacts", label: "Contact details", read: ["contacts.read"], write: [] },
-  // Consumable unit costs and recipe costs (FLOW-688).
+  // Consumable unit costs and recipe costs.
   { key: "costs", label: "Costs", read: ["costs.read"], write: [] },
 ];
 export const areaKeys = areas.map((area) => area.key);
@@ -119,7 +119,7 @@ export function levelsFor(area: AreaDef): Level[] {
   );
 }
 
-// One row per stored role key (FLOW-393): the built-in roles, always present,
+// One row per stored role key: the built-in roles, always present,
 // and any custom role, whose row starts as a copy of its based-on role's.
 export type Matrix = Record<Role, Record<AreaKey, Level>> & Record<string, Record<AreaKey, Level>>;
 
@@ -154,7 +154,7 @@ export const defaultMatrix: Matrix = Object.fromEntries(
 ) as Matrix;
 
 // What GET/PUT /api/permissions carry: a level for every role and area. Every
-// built-in role must be there; a custom role (FLOW-393) is any other key.
+// built-in role must be there; a custom role is any other key.
 const areaLevelsSchema = z.object(Object.fromEntries(areaKeys.map((key) => [key, levelSchema]))).strict() as unknown as z.ZodType<
   Record<AreaKey, Level>
 >;
@@ -179,7 +179,7 @@ export function matrixProblem(matrix: Matrix): string | null {
 }
 
 // Fills in any role or area a stored matrix lacks with the seeded level. The
-// roles are the built-in ones plus every stored role (FLOW-393).
+// roles are the built-in ones plus every stored role.
 export function completeMatrix(
   partial: Partial<Record<string, Partial<Record<AreaKey, Level>>>>,
   keys: readonly string[] = allRoleKeys(),
@@ -207,7 +207,7 @@ export function matrixCan(matrix: Matrix, actor: Actor, action: Action): boolean
   const area = areaByAction.get(action);
   if (!area || actor.role === "admin") return null;
   // A custom role's cells are its own; where one equals its based-on role's
-  // seeded level the based-on role's built-in rule answers (FLOW-393).
+  // seeded level the based-on role's built-in rule answers.
   const level = levelOf(matrix, roleKeyOf(actor), area.key);
   if (level === defaultMatrix[actor.role][area.key]) return null;
   if (level === "none") return false;
@@ -232,11 +232,11 @@ let current: Matrix | null = null;
 // The matrix in force (the seeded one until a stored matrix is set).
 export const policyMatrix = (): Matrix => current ?? defaultMatrix;
 
-// Who may be a client's, lead's or event's Salesperson (FLOW-793, Art, Dec 9):
+// Who may be a client's, lead's or event's Salesperson:
 // people whose role is Admin, Sales Manager, Salesperson or Marketing. A custom
 // role counts through the built-in role it is based on, so an "Owner" role
-// based on Admin is included. This replaced FLOW-688's rule by Leads or Events
-// level: a role's levels no longer decide who is offered.
+// based on Admin is included. A role's Leads or Events level does not decide who is
+// offered.
 export const salespersonBaseRoles = ["admin", "sales_manager", "salesperson", "marketing"] as const satisfies readonly Role[];
 // A role key nobody stored is never offered.
 export const canBeSalesperson = (role: string) => salespersonRoleKeys().includes(role);
@@ -275,7 +275,7 @@ export const cardShown = (visibleTo: readonly string[] | undefined, role: string
   !visibleTo || visibleTo.includes(role);
 
 // A card shows only if it is visible to the role and the role can read its
-// source area (FLOW-269).
+// source area.
 export const cardVisibleTo = (
   matrix: Matrix,
   role: string,

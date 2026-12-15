@@ -57,16 +57,16 @@ import { loadCatalog } from "../inventory/catalog";
 import { hiddenCardsOf } from "./event-cards";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
 
-// The inventory pull list (FLOW-134). Generated from the event's mapped proposal
+// The inventory pull list. Generated from the event's mapped proposal
 // when planning starts, editable by hand, and rebuilt on request with a preview of
 // what would change (shared/planning.ts planRegeneration).
 
 type LineRow = typeof pullListLines.$inferSelect;
-// FLOW-605: who added a line by hand.
+// Who added a line by hand.
 const creators = alias(users, "pull_line_creators");
 
 async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: string) {
-  // A kit's supplies, pulled with their kit, don't count (FLOW-212).
+  // A kit's supplies, pulled with their kit, don't count.
   const kitParts = new Set(
     (await generatedPullLines(tx, eventId, await eventGuests(tx, eventId)))
       .filter((entry) => entry.kitPart)
@@ -76,7 +76,7 @@ async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: 
     .from(pullListLines)
     .innerJoin(pullLists, eq(pullLists.id, pullListLines.pullListId))
     .innerJoin(allInventoryItems, eq(allInventoryItems.id, pullListLines.itemId))
-    // Supplies count on the Bar and Misc lists (FLOW-489).
+    // Supplies count on the Bar and Misc lists.
     .where(and(eq(pullLists.eventId, eventId), ne(pullListLines.list, "rental"),
       eq(allInventoryItems.subtype, "supply"), isNull(pullListLines.archivedAt)));
   const totals = new Map<string, number>();
@@ -117,7 +117,7 @@ export async function eventProposalLines(
   return (await eventProposalSource(db, eventId))?.data.lines ?? null;
 }
 
-// FLOW-605: the version number of that proposal ("From proposal vN").
+// The version number of that proposal ("From proposal vN").
 export async function eventProposalVersion(db: DbLike, eventId: string): Promise<number | null> {
   const match = await eventProposalSource(db, eventId);
   if (!match) return null;
@@ -128,7 +128,7 @@ export async function eventProposalVersion(db: DbLike, eventId: string): Promise
   return version?.number ?? null;
 }
 
-// eventProposalLines for many events in one query (FLOW-307), by event id.
+// eventProposalLines for many events in one query, by event id.
 export async function eventsProposalLines(
   db: DbLike,
   eventIds: string[],
@@ -158,7 +158,7 @@ export async function eventsProposalLines(
   return result;
 }
 
-// FLOW-489: a proposal line not in the catalog: decor and supplies go to Misc,
+// A proposal line not in the catalog: decor and supplies go to Misc,
 // everything else (rentals, kitchen equipment) to Rental.
 const untrackedList = (kind: ProposalLine["kind"]): PullListKey =>
   kind === "decor" || kind === "supply" ? "misc" : "rental";
@@ -174,7 +174,7 @@ export async function generatedPullLines(
   return (await generatedPull(db, eventId, guests)).lines;
 }
 
-// The proposal's lines, then the drinks and associated items (FLOW-493), with
+// The proposal's lines, then the drinks and associated items, with
 // what was left out (an archived associated Item) for the regenerate preview.
 async function generatedPull(db: DbLike, eventId: string, guests: number) {
   const proposal = await proposalPullLines(db, eventId, guests);
@@ -188,7 +188,7 @@ async function proposalPullLines(
   guests: number,
 ): Promise<GeneratedPullLine[]> {
   const lines = (await eventProposalLines(db, eventId)) ?? [];
-  // FLOW-491: drinks reach the Bar Pull List from the Drinks card (FLOW-493),
+  // Drinks reach the Bar Pull List from the Drinks card,
   // never from the proposal's Drinks lines.
   const pulled = lines.filter((line) => line.kind !== "menu" && line.kind !== "drink");
   const tracked = pulled.filter((line) => line.catalogId && !line.notTracked);
@@ -263,7 +263,7 @@ async function proposalPullLines(
       if (!needed) continue;
       const direct = need.itemId === item.id;
       // A kit's parts are pulled with the kit, so they go on its list (Misc
-      // for a decor kit) and the BEO (FLOW-212).
+      // for a decor kit) and the BEO.
       const kit = need.kitId ? catalog.get(need.kitId) : undefined;
       const nested = need.kitId !== null && need.kitId !== item.id;
       out.push({
@@ -332,7 +332,7 @@ async function planFor(db: DbLike, eventId: string, mode: RegenMode) {
   };
 }
 
-// What regenerating would do, in words (FLOW-133 AC3).
+// What regenerating would do, in words.
 export async function previewPullRegeneration(
   db: Db,
   actor: Actor,
@@ -371,7 +371,7 @@ export type GenerationSummary = { added: number; changed: number; removed: numbe
 // Builds or rebuilds the list from the proposal inside the caller's transaction.
 // Safe to repeat: lines match on their source key, so a second run changes nothing.
 // Edited or removed lines stay as they are unless discardEdits is set;
-// restoreRemoved (FLOW-605) brings removed ones back and keeps edits.
+// restoreRemoved brings removed ones back and keeps edits.
 export async function generatePullList(
   tx: DbLike,
   actor: Actor | null,
@@ -480,7 +480,7 @@ async function pullLinesOf(db: DbLike, actor: Actor, eventId: string, where: SQL
     .where(and(where, isNull(pullListLines.archivedAt)))
     .orderBy(asc(pullListLines.name), asc(pullListLines.createdAt));
   const itemIds = rows.flatMap(({ line }) => (line.itemId ? [line.itemId] : []));
-  // FLOW-493: an "Each event picks" line's Subitems to pick from.
+  // An "Each event picks" line's Subitems to pick from.
   const pickItems = [...new Set(rows.flatMap(({ line }) => eachEventPicksItem(line.sourceKey) ?? []))];
   const [conflicts, choices] = await Promise.all([
     itemIds.length
@@ -531,7 +531,7 @@ async function pullLinesOf(db: DbLike, actor: Actor, eventId: string, where: SQL
   });
 }
 
-// FLOW-670: one line as the card shows it, the answer to a line's edit or check
+// One line as the card shows it, the answer to a line's edit or check
 // (the client puts it into the list it has, see withPullLine).
 async function getPullLine(db: DbLike, actor: Actor, eventId: string, lineId: string): Promise<PullLine> {
   const [line] = await pullLinesOf(db, actor, eventId, eq(pullListLines.id, lineId));
@@ -566,8 +566,8 @@ export async function getPullList(db: Db, actor: Actor, eventId: string): Promis
       missingSchedule: true,
       tbdCount: 0,
       generatedAt: null,
-      // FLOW-492: with no list yet nobody pulls, so a non-Admin sees none.
-      // FLOW-605: the Sales Manager and Salesperson see every list too.
+      // With no list yet nobody pulls, so a non-Admin sees none.
+      // The Sales Manager and Salesperson see every list too.
       lists: edit ? listsOf([], []) : [],
       can: access,
     };
@@ -581,7 +581,7 @@ export async function getPullList(db: Db, actor: Actor, eventId: string): Promis
       .where(eq(pullListPullers.pullListId, list.id))
       .orderBy(asc(users.name)),
   ]);
-  // FLOW-492: anyone else sees only the lists they pull (FLOW-605: editors see all).
+  // Anyone else sees only the lists they pull (editors see all).
   const lists = listsOf(lines, pullers).filter((each) => edit || each.pullers.some((puller) => puller.id === actor.userId));
   const scheduled = list.scheduledAt ? utcToBusinessTime(list.scheduledAt) : null;
   return {
@@ -590,7 +590,7 @@ export async function getPullList(db: Db, actor: Actor, eventId: string): Promis
     scheduledAt: list.scheduledAt?.toISOString() ?? null,
     scheduledDate: scheduled?.date ?? null,
     scheduledTime: scheduled?.time ?? null,
-    // FLOW-489: a shown list with lines (and Rental always) needs a puller.
+    // A shown list with lines (and Rental always) needs a puller.
     ...pullListFlags(list.scheduledAt, lists),
     generatedAt: list.generatedAt?.toISOString() ?? null,
     lists,
@@ -600,18 +600,18 @@ export async function getPullList(db: Db, actor: Actor, eventId: string): Promis
 
 // --- Editing --------------------------------------------------------------------
 
-// FLOW-479: the Admin's tools (schedule, pullers, line details).
+// The Admin's tools (schedule, pullers, line details).
 function requireManage(actor: Actor) {
   if (!managesPullList(actor)) throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 }
 
-// FLOW-605: adding and removing lines and regenerating.
+// Adding and removing lines and regenerating.
 function requireEdit(actor: Actor) {
   if (!editsPullList(actor)) throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 }
 
-// FLOW-492: anyone else works only on the lists they pull (FLOW-489's pullers);
-// the Admin, Sales Manager and Salesperson on every list (FLOW-605).
+// Anyone else works only on the lists they pull (pullers);
+// the Admin, Sales Manager and Salesperson on every list.
 async function requirePuller(tx: DbLike, actor: Actor, eventId: string, list: PullListKey) {
   if (editsPullList(actor)) return;
   const [row] = await tx
@@ -622,7 +622,7 @@ async function requirePuller(tx: DbLike, actor: Actor, eventId: string, list: Pu
   if (!row) throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 }
 
-// FLOW-605: the Admin, Sales Manager and Salesperson remove any line (a removed
+// The Admin, Sales Manager and Salesperson remove any line (a removed
 // generated line comes back on Regenerate); nobody else removes lines.
 const mayRemoveLine = (actor: Actor) => editsPullList(actor);
 
@@ -653,9 +653,9 @@ async function assertSection(tx: DbLike, sectionId: string | null) {
   if (!row) throw new ApiError(400, "INVALID_REQUEST", "Choose a section that exists.");
 }
 
-// A current Inventory List item (the master list, FLOW-289) or, on the Bar
-// Pull List, a Bar Inventory item (FLOW-489); archived or missing items and
-// services can't be put on a pull list (FLOW-378).
+// A current Inventory List item (the master list) or, on the Bar
+// Pull List, a Bar Inventory item; archived or missing items and
+// services can't be put on a pull list.
 async function currentItem(tx: DbLike, itemId: string, list: PullListKey) {
   const [item] = await tx
     .select({ name: masterInventoryItems.name })
@@ -686,7 +686,7 @@ export async function addPullLine(
   eventId: string,
   input: PullLineInput,
 ) {
-  // FLOW-605: the Admin, Sales Manager and Salesperson add a line through the add
+  // The Admin, Sales Manager and Salesperson add a line through the add
   // row (quantity, item, notes) of a list's card; the line's other details are the Admin's.
   requireEdit(actor);
   if (!managesPullList(actor) && (input.sectionId || input.unload?.trim() || input.setupDay))
@@ -694,7 +694,7 @@ export async function addPullLine(
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
     await requirePuller(tx, actor, eventId, input.list);
-    // FLOW-378: an item from the current Inventory List, or a free-text name.
+    // An item from the current Inventory List, or a free-text name.
     const item = input.itemId
       ? await currentItem(tx, input.itemId, input.list)
       : { name: (input.name ?? "").trim(), itemId: null, barItemId: null };
@@ -741,7 +741,7 @@ export async function updatePullLine(
   await db.transaction(async (tx) => {
     const before = await findLine(tx, eventId, lineId);
     if (input.sectionId !== undefined) await assertSection(tx, input.sectionId);
-    // FLOW-489: Move to list. A Bar Inventory item belongs on the Bar Pull List.
+    // Move to list. A Bar Inventory item belongs on the Bar Pull List.
     if (input.list !== undefined && input.list !== "bar" && before.barItemId !== null)
       throw new ApiError(400, "INVALID_REQUEST", "A Bar Inventory item stays on the Bar Pull List.");
     const [row] = await tx
@@ -756,20 +756,20 @@ export async function updatePullLine(
       before: snapshot(before),
       after: snapshot(row),
     });
-    // FLOW-670: only the quantity and the list change what the event's supplies
+    // Only the quantity and the list change what the event's supplies
     // need; notes, section, unload and setup day don't.
     if (affectsSupplies(input)) await syncSupplyRequirements(tx, actor, eventId);
   });
-  // FLOW-670: the changed line, not the whole list.
+  // The changed line, not the whole list.
   return getPullLine(db, actor, eventId, lineId);
 }
 
-// Does this line edit change the event's supply requirements (FLOW-212)?
+// Does this line edit change the event's supply requirements?
 export const affectsSupplies = (input: PullLineUpdate) =>
   input.quantity !== undefined || input.list !== undefined;
 
 // Removing keeps the row (archived): the automatic generation leaves a removed
-// generated line out, and Regenerate (restoreRemoved, FLOW-605) brings it back.
+// generated line out, and Regenerate (restoreRemoved) brings it back.
 // The audit log records who removed it.
 export async function removePullLine(db: Db, actor: Actor, eventId: string, lineId: string) {
   await findVisibleEvent(db, actor, eventId);
@@ -794,8 +794,8 @@ export async function removePullLine(db: Db, actor: Actor, eventId: string, line
   return getPullList(db, actor, eventId);
 }
 
-// Anyone on the event moves a line along (FLOW-134 AC2) or checks it off on the
-// card (FLOW-478); it records who and when.
+// Anyone on the event moves a line along or checks it off on the
+// card; it records who and when.
 export async function setPullLineStatus(
   db: Db,
   actor: Actor,
@@ -821,12 +821,11 @@ export async function setPullLineStatus(
       after: snapshot(row),
     });
   });
-  // FLOW-670: the checked line, not the whole list.
+  // The checked line, not the whole list.
   return getPullLine(db, actor, eventId, lineId);
 }
 
-// The date and time pulling starts (New York time), one for the event (AC3,
-// FLOW-489). Clearing it leaves the list flagged until it is set again.
+// The date and time pulling starts (New York time), one for the event. Clearing it leaves the list flagged until it is set again.
 export async function setPullSchedule(
   db: Db,
   actor: Actor,
@@ -861,7 +860,7 @@ export async function setPullSchedule(
   return getPullList(db, actor, eventId);
 }
 
-// FLOW-489: one list's pullers, replaced as a set (Admin). Active team members only.
+// One list's pullers, replaced as a set (Admin). Active team members only.
 export async function setPullPullers(db: Db, actor: Actor, eventId: string, input: PullPullersInput) {
   requireManage(actor);
   await findVisibleEvent(db, actor, eventId);
@@ -894,7 +893,7 @@ export async function setPullPullers(db: Db, actor: Actor, eventId: string, inpu
   return getPullList(db, actor, eventId);
 }
 
-// FLOW-493: the Admin picks the Subitem for an associated Item set to "Each
+// The Admin picks the Subitem for an associated Item set to "Each
 // event picks". The pick is kept for the event, so later regenerations make the
 // line for that Subitem; the line itself takes it now (not an edit).
 export async function setPullSubitem(db: Db, actor: Actor, eventId: string, lineId: string, input: PullSubitemInput) {

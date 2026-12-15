@@ -8,8 +8,8 @@ import { fallGala, juniper, lead } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
 
 // Batch influencers on the real Worker and database: the Influencers list and
-// page (FLOW-782), the Social leads view (FLOW-783), the event page's
-// Influencers card (FLOW-784) and the influencer Email button (FLOW-809).
+// page, the Social leads view, the event page's
+// Influencers card and the influencer Email button.
 // Synthetic people and handles only.
 
 const marketer = () => seedUsers.find((user) => user.role === "marketing")!;
@@ -32,13 +32,13 @@ async function addInfluencer(page: Page, name: string, channels: { platform: str
   if (favorite) await dialog.getByRole("checkbox", { name: "Favorite" }).check();
   await dialog.getByRole("button", { name: "Save influencer" }).click();
   await expect(dialog).toHaveCount(0);
-  // FLOW-782: saving opens the new influencer's page; go back to the list.
+  // Saving opens the new influencer's page; go back to the list.
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await page.goto("/#/marketing/influencers");
   await expect(page.getByRole("heading", { name: "Influencers", level: 1 })).toBeVisible();
 }
 
-test("FLOW-782 AC1-AC4: an influencer with two channels is listed with the largest channel, starred and opened", async ({ page }) => {
+test("an influencer with two channels is listed with the largest channel, starred and opened", async ({ page }) => {
   await page.goto("/#/marketing/influencers");
   await expect(page.getByRole("heading", { name: "Influencers", level: 1 })).toBeVisible();
   await addInfluencer(page, "Sunny Eats", [
@@ -53,7 +53,7 @@ test("FLOW-782 AC1-AC4: an influencer with two channels is listed with the large
   await expect(sunny).toContainText("48.2k");
   await expect(sunny).toContainText("Instagram");
   await expect(sunny.getByRole("link", { name: /@sunny.eats/ }).first()).toHaveAttribute("href", "https://www.instagram.com/sunny.eats/");
-  // No "leads from them" and no Avg guests column (Art, Q20).
+  // No "leads from them" and no Avg guests column.
   await expect(table.getByRole("columnheader", { name: /guests/i })).toHaveCount(0);
   await expect(table.getByRole("columnheader", { name: "Worked with us" })).toBeVisible();
 
@@ -86,7 +86,7 @@ test("FLOW-782 AC1-AC4: an influencer with two channels is listed with the large
   await expect(page.getByText("Food · Queens")).toBeVisible();
 });
 
-test("FLOW-782: a marketing.read-only user sees the list but can't add or star", async ({ page, browser }) => {
+test("a marketing.read-only user sees the list but can't add or star", async ({ page, browser }) => {
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
   const context = await browser.newContext();
@@ -99,7 +99,7 @@ test("FLOW-782: a marketing.read-only user sees the list but can't add or star",
   await context.close();
 });
 
-test("FLOW-783 AC1-AC3: a social lead shows on Social leads with its handle and stays an ordinary lead", async ({ page }) => {
+test("a social lead shows on Social leads with its handle and stays an ordinary lead", async ({ page }) => {
   await seedLeads([
     lead({ id: "d0000000-0000-4000-8000-000000000783", source: "Instagram", socialHandle: "@party.planner", name: "Synthetic Lead", message: "Can you do 40 people?" }),
     lead({ source: "Bark", name: "Bark Lead" }),
@@ -136,7 +136,7 @@ test("FLOW-783 AC1-AC3: a social lead shows on Social leads with its handle and 
   await expect(page.getByText("@party.planner")).toBeVisible();
 });
 
-test("FLOW-784 AC1-AC4: an influencer is tagged on an event with posts, and the event lists on their page", async ({ page }) => {
+test("an influencer is tagged on an event with posts, and the event lists on their page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
@@ -179,7 +179,7 @@ test("FLOW-784 AC1-AC4: an influencer is tagged on an event with posts, and the 
   await expect(facts.getByText("Yes", { exact: true })).toBeVisible();
 });
 
-test("FLOW-809 AC1-AC3: Email on the influencer page offers Influencers templates, fills them and notes the draft", async ({ page }) => {
+test("Email on the influencer page offers Influencers templates, fills them and notes the draft", async ({ page }) => {
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
   await influencersTable(page).getByRole("cell", { name: /^Sunny Eats/ }).click();
@@ -206,7 +206,7 @@ test("FLOW-809 AC1-AC3: Email on the influencer page offers Influencers template
   await expect(page.getByText("Email drafted from Invitation to an event")).toBeVisible();
 });
 
-test("FLOW-782/784: Influencers, an influencer's page and the event card at 1280×800 with the editor open", async ({ page }) => {
+test("Influencers, an influencer's page and the event card at 1280×800 with the editor open", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/influencers");
@@ -231,7 +231,7 @@ test("FLOW-782/784: Influencers, an influencer's page and the event card at 1280
   await cancelEditing(page);
 });
 
-test("FLOW-782: the Marketing role adds and stars influencers too", async ({ page, browser }) => {
+test("the Marketing role adds and stars influencers too", async ({ page, browser }) => {
   await page.goto("/#/marketing/influencers");
   const context = await browser.newContext();
   const other = await context.newPage();

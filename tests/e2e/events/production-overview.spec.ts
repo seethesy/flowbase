@@ -58,7 +58,7 @@ test("two same-day events show pulls and trucks and flag full truck capacity", a
   await expect(page.getByRole("link", { name: "Winter lunch" }).first()).toBeVisible();
 });
 
-// FLOW-265: the Events screen's Production tab.
+// The Events screen's Production tab.
 test("checks off a task in place, and the check stays after a reload", async ({ page }) => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 2);
   const event = { ...fallGala(), date };
@@ -71,11 +71,11 @@ test("checks off a task in place, and the check stays after a reload", async ({ 
   await expect(line).toContainText("Task");
   await expect(line).toContainText("9:00 AM");
   await expect(line.getByRole("link", { name: event.title })).toBeVisible();
-  // FLOW-721: a done row moves behind "Show done", so click rather than check().
+  // A done row moves behind "Show done", so click rather than check().
   await line.getByRole("checkbox", { name: "Complete Build arch" }).click();
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.tasks).where(eq(s.tasks.id, taskId)))[0].status)).toBe("done");
   await page.reload();
-  // FLOW-721: done rows wait behind "Show done (n)".
+  // Done rows wait behind "Show done (n)".
   await expect(page.getByRole("listitem").filter({ hasText: "Build arch" })).toHaveCount(0);
   await page.getByRole("button", { name: "Show done (1)" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Build arch" }).getByRole("checkbox")).toBeChecked();
@@ -83,9 +83,9 @@ test("checks off a task in place, and the check stays after a reload", async ({ 
   await expect(page.getByRole("listitem").filter({ hasText: "Build arch" })).toHaveCount(0);
 });
 
-// FLOW-721: open staff slots are one line per event with Assign; the questions
+// Open staff slots are one line per event with Assign; the questions
 // filter is chips only; a dish row names its dish; teams read in sentence case.
-test("groups open slots per event, names dishes and keeps chips only (FLOW-721)", async ({ page, isMobile }) => {
+test("groups open slots per event, names dishes and keeps chips only", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 2);
@@ -103,7 +103,7 @@ test("groups open slots per event, names dishes and keeps chips only (FLOW-721)"
     await db.insert(s.kitchenMenuLines).values({ menuId: menu.id, recipeId: tart.id, course: "Desserts" });
   });
   await page.goto("/#/production");
-  // AC1: one line for the event's open slots, with Assign to its Staffing.
+  // One line for the event's open slots, with Assign to its Staffing.
   const slots = page.locator(".readiness-slots").filter({ hasText: "Holiday party: 2 open slots" });
   await expect(slots).toHaveCount(1);
   await expect(page.getByText(/Who fills the .* slot\?/)).toHaveCount(0);
@@ -112,7 +112,7 @@ test("groups open slots per event, names dishes and keeps chips only (FLOW-721)"
   const chips = page.getByRole("group", { name: "Question status" });
   await expect(chips.getByRole("button")).toHaveText([/^Open/, /^Answered/, /^Dismissed/, "All"]);
   await expect(page.getByRole("button", { name: /^(Show|Hide) (Answered|Dismissed)/ })).toHaveCount(0);
-  // AC2: the dish row names the dish.
+  // The dish row names the dish.
   await expect(page.getByRole("listitem").filter({ hasText: "Set quantity: Synthetic lemon tart" })).toHaveCount(1);
   // Departments read in sentence case.
   await expect(page.getByText("service", { exact: true })).toHaveCount(0);

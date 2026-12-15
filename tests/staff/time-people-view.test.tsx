@@ -7,7 +7,7 @@ import { TimeReports } from "../../src/features/staff/time-tracking";
 import { queryClient } from "../../src/app/queryClient";
 import type { TimeReport } from "../../shared/time-tracking";
 
-// FLOW-771: the People view renders one row per person, and a row opens on
+// The People view renders one row per person, and a row opens on
 // its splits.
 const ana = "77100000-0000-4000-8000-000000000001";
 const ben = "77100000-0000-4000-8000-000000000002";
@@ -54,7 +54,7 @@ function mount(path = "/sales/time-tracking") {
   );
 }
 
-it("FLOW-771 AC1/AC2/AC5: one row per person; a row opens on its splits", async () => {
+it("one row per person; a row opens on its splits", async () => {
   mount();
   const ana = await screen.findByRole("row", { name: /Ana Test/ });
   expect(ana.textContent).toContain("1 h 30 min");
@@ -72,7 +72,7 @@ it("FLOW-771 AC1/AC2/AC5: one row per person; a row opens on its splits", async 
   expect(screen.queryByTestId("time-person-split")).toBeNull();
 });
 
-it("FLOW-771 AC4: an old Summary link opens By event", async () => {
+it("an old Summary link opens By event", async () => {
   mount("/sales/time-tracking?view=summary");
   expect(await screen.findByRole("link", { name: "Synthetic gala" })).toBeTruthy();
 });

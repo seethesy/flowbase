@@ -7,7 +7,7 @@ import { searchResultPath } from "../../shared/search";
 const env = { ASSETS: { fetch } };
 const id = "8d6f2a4e-5b1c-4e8a-9f3d-2c7b1a0e6d54";
 
-it("answers 401 without a signed-in user (FLOW-46)", async () => {
+it("answers 401 without a signed-in user", async () => {
   const mock = vi.fn<RunWithDb>();
   const response = await createApp({
     withDb: mock as unknown as RunWithDb,
@@ -18,7 +18,7 @@ it("answers 401 without a signed-in user (FLOW-46)", async () => {
 
 it("opens each result type at its record's screen", () => {
   expect(searchResultPath("client", id)).toBe(`/clients/${id}`);
-  // A lead is an Events record and opens the Event page (FLOW-375/386).
+  // A lead is an Events record and opens the Event page.
   expect(searchResultPath("lead", id)).toBe(`/events/${id}`);
   expect(searchResultPath("event", id)).toBe(`/events/${id}`);
   expect(searchResultPath("venue", id)).toBe(`/venues/${id}`);

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
-/* FLOW-597: Status is one colored bubble everywhere it shows (page header,
+/* Status is one colored bubble everywhere it shows (page header,
    fields, tables, lists, the calendar): a dot and the label on the status's
    tint. Each status keeps one color across the app (its --status-bg/-fg);
    features set only those, never the bubble's own look. */
@@ -36,7 +36,7 @@
 .status-pill--purchasing-submitted { --status-bg: var(--status-submitted-bg); --status-fg: var(--status-submitted-fg); }
 .status-pill--purchasing-received { --status-bg: var(--status-received-bg); --status-fg: var(--on-fill); }
 .status-pill--purchasing-cancelled { --status-bg: var(--status-cancelled-bg); --status-fg: var(--on-fill); }
-/* FLOW-597: a pill (a permission level, a type, a tag) has one look; what
+/* A pill (a permission level, a type, a tag) has one look; what
    it says sets only its colors (--pill-bg/-fg, or a tone). A pill that is a
    toggle (a photo tag) is filled while on. */
 .pill {
@@ -61,7 +61,7 @@
 .pill--outline { --pill-bg: var(--surface); border-color: currentColor; }
 button.pill { cursor: pointer; }
 button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pill-fg: var(--on-fill); border-color: var(--sidebar); }
-/* Shared dropdown (FLOW-259): trigger variants and the floating option list. */
+/* Shared dropdown: trigger variants and the floating option list. */
 .fb-select { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; min-height: 38px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); text-align: left; font-size: 12px; line-height: 1.3; }
 .fb-select:hover:not(:disabled) { border-color: var(--border-dark); }
 .fb-select[aria-expanded="true"] { border-color: var(--primary); }
@@ -85,7 +85,7 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .fb-select-option.is-selected { font-weight: 600; }
 .fb-select-option[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
 .fb-select-option__check { flex: none; color: var(--primary-text); }
-/* FLOW-332: options with a rounded-square checkbox on the left (multiple-choice filters). */
+/* Options with a rounded-square checkbox on the left (multiple-choice filters). */
 .fb-select-option--checkbox { justify-content: flex-start; }
 .fb-select-option--checkbox.is-selected { font-weight: inherit; }
 .fb-select-option__box { flex: none; display: inline-grid; place-content: center; width: 16px; height: 16px; border: 1.5px solid var(--border-dark); border-radius: 4px; background: var(--surface); color: var(--on-fill); }
@@ -104,7 +104,7 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .status-pill--closed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .status-pill--lost { --status-bg: var(--status-lost-bg); --status-fg: var(--status-lost-fg); }
 .status-pill--finished { --status-bg: var(--status-finished-bg); --status-fg: var(--text); }
-/* Kitchen › Overview Progress (FLOW-404). */
+/* Kitchen › Overview Progress. */
 .status-pill--progress-not_started { --status-bg: var(--progress-not_started-bg); --status-fg: var(--progress-not_started-fg); }
 .status-pill--progress-in_progress { --status-bg: var(--progress-in_progress-bg); --status-fg: var(--progress-in_progress-fg); }
 .status-pill--progress-done { --status-bg: var(--progress-done-bg); --status-fg: var(--progress-done-fg); }
@@ -164,7 +164,7 @@ textarea:focus-visible {
   outline: 3px solid var(--focus-ring);
   outline-offset: 3px;
 }
-/* FLOW-597: one input look: 12 px text, 7 px corners, a hairline border. */
+/* One input look: 12 px text, 7 px corners, a hairline border. */
 input,
 textarea,
 select {
@@ -238,8 +238,8 @@ strong {
   white-space: nowrap;
   line-height: 1.4;
 }
-/* FLOW-526: a card's main action is filled Flowbase green; secondary actions
-   are outlined; red only deletes (FLOW-449). */
+/* A card's main action is filled Flowbase green; secondary actions
+   are outlined; red only deletes. */
 .btn-primary {
   background: var(--primary);
   color: var(--on-fill);
@@ -264,7 +264,7 @@ strong {
   background: var(--soft);
   color: var(--text);
 }
-/* FLOW-449: delete buttons are red. FLOW-456: the app's red is #a91e34 (white
+/* Delete buttons are red. The app's red is #a91e34 (white
    on it 7.2:1), hover and pressed #8a1829 (9.4:1); disabled keeps 7.7:1
    instead of fading (button:disabled). */
 .btn-danger {
@@ -280,7 +280,7 @@ strong {
   background: var(--danger-disabled-bg);
   color: var(--danger-disabled-fg);
 }
-/* A row's Delete (FLOW-738): red text and border on no fill, so the row's most
+/* A row's Delete: red text and border on no fill, so the row's most
    destructive action doesn't draw the eye. 7.2:1 on white, hover 8.2:1. */
 .btn-danger-outline {
   background: var(--surface);
@@ -343,7 +343,7 @@ strong {
   margin-bottom: 30px;
   white-space: nowrap;
 }
-/* FLOW-411: the business logo, square with rounded corners baked in. */
+/* The business logo, square with rounded corners baked in. */
 .brand-logo {
   display: block;
   flex-shrink: 0;
@@ -407,7 +407,7 @@ strong {
 .sidebar-bottom {
   margin-top: auto;
 }
-/* Collapse edge (FLOW-246): the right eighth of the sidebar, full height. A thin
+/* Collapse edge: the right eighth of the sidebar, full height. A thin
    bar with a chevron shows on hover or keyboard focus. */
 .sidebar-edge {
   position: fixed;
@@ -441,7 +441,7 @@ strong {
 .sidebar-edge:focus-visible {
   outline-offset: -3px;
 }
-/* A heading's sub-pages (FLOW-246). */
+/* A heading's sub-pages. */
 .section-tabs {
   display: flex;
   gap: 24px;
@@ -704,7 +704,7 @@ strong {
   color: var(--kpi-top-fg);
   font-size: 11px;
 }
-/* FLOW-705: the info icon beside a KPI label; its tip shows on hover. */
+/* The info icon beside a KPI label; its tip shows on hover. */
 .kpi-tip {
   display: inline-flex;
   vertical-align: -2px;
@@ -747,7 +747,7 @@ strong {
 .kpi-card:last-child .kpi-bottom {
   color: var(--kpi-bottom-alt-fg);
 }
-/* FLOW-526: every card is white with a hairline border, the one corner radius
+/* Every card is white with a hairline border, the one corner radius
    and the soft card shadow. */
 .panel {
   background: var(--surface);
@@ -758,7 +758,7 @@ strong {
   margin-bottom: 22px;
   min-width: 0;
 }
-/* FLOW-597: one card look; the dashboard's cards are cards too, with the
+/* One card look; the dashboard's cards are cards too, with the
    card title rule under their header. */
 .dashboard-card {
   background: var(--surface);
@@ -769,7 +769,7 @@ strong {
 .dashboard-card > header {
   border-bottom: 1px solid var(--title-rule);
 }
-/* FLOW-598: a card's head wraps: actions that don't fit beside the title go
+/* A card's head wraps: actions that don't fit beside the title go
    under it, inside the card, never past its edge. */
 .section-heading {
   display: flex;
@@ -778,7 +778,7 @@ strong {
   justify-content: space-between;
   gap: var(--gap-items);
   margin-bottom: var(--space-4);
-  /* FLOW-526: a thin soft-green rule under the card title. */
+  /* A thin soft-green rule under the card title. */
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--title-rule);
 }
@@ -790,7 +790,7 @@ strong {
 .section-heading-actions > a {
   color: var(--muted);
 }
-/* Folding cards (FLOW-347): the arrow at the card's top right; a folded card
+/* Folding cards: the arrow at the card's top right; a folded card
    shows only its title bar and keeps its grid height. */
 .section-heading-actions {
   display: inline-flex;
@@ -889,11 +889,11 @@ strong {
   width: 100%;
   overflow-x: auto;
 }
-/* FLOW-732: more columns to the right fade out at the box's edge. */
+/* More columns to the right fade out at the box's edge. */
 .table-scroll[data-scroll-more] {
   mask-image: linear-gradient(to right, var(--mask-opaque) calc(100% - 48px), transparent);
 }
-/* FLOW-732: long text in a cell stays on one line, cut with an ellipsis (the
+/* Long text in a cell stays on one line, cut with an ellipsis (the
    full value is its tooltip), so a column gives way before the table
    overflows. */
 .cell-text {
@@ -1087,7 +1087,7 @@ td[data-actions] > * {
 .search-input button {
   display: flex;
 }
-/* FLOW-735: a text filter in a filter bar (Vendor, Distributor) is a
+/* A text filter in a filter bar (Vendor, Distributor) is a
    fixed-width search pill, so the bar keeps one row. */
 .search-input.filter-search-pill {
   min-width: 0;
@@ -1098,7 +1098,7 @@ td[data-actions] > * {
   min-width: 0;
   flex: 1;
 }
-/* FLOW-735: a date filter is a pill with its label inside. */
+/* A date filter is a pill with its label inside. */
 .filter-date-pill {
   display: inline-flex;
   align-items: center;
@@ -1120,7 +1120,7 @@ td[data-actions] > * {
   color: var(--text);
   font-size: 12px;
 }
-/* FLOW-733: a small note above a table (where its values come from). */
+/* A small note above a table (where its values come from). */
 .table-note {
   display: flex;
   align-items: center;
@@ -1129,7 +1129,7 @@ td[data-actions] > * {
   color: var(--muted);
   font-size: 12px;
 }
-/* FLOW-733: a table's how-to sentence, an (i) by its title. */
+/* A table's how-to sentence, an (i) by its title. */
 .info-tip {
   position: relative;
   display: inline-flex;
@@ -1171,7 +1171,7 @@ td[data-actions] > * {
 .info-tip:focus-within .info-tip-text {
   display: block;
 }
-/* FLOW-733: an empty table's way to add the first one. */
+/* An empty table's way to add the first one. */
 .empty-action {
   display: flex;
   justify-content: center;
@@ -1181,7 +1181,7 @@ td[data-actions] > * {
   font-size: 11px;
   min-height: 39px;
 }
-/* A Table organizer's filter row (FLOW-586): the filter bar, Clear, then the
+/* A Table organizer's filter row: the filter bar, Clear, then the
    table's actions on the right; it wraps on narrow widths. */
 .filter-row {
   display: flex;
@@ -1213,7 +1213,7 @@ td[data-actions] > * {
   min-width: 0;
 }
 .filter-row-slot { display: contents; }
-/* Folding a table's organizer hides its filter row too (AC1), also where the
+/* Folding a table's organizer hides its filter row too, also where the
    row sits above the card that folds. */
 .page-grid-block[data-folded] .filter-row { display: none; }
 .filter-row-actions .live-copy-error, .filter-row-actions .error-message { flex-basis: 100%; text-align: right; }
@@ -1234,7 +1234,7 @@ td[data-actions] > * {
 .table-card table {
   min-width: 900px;
 }
-/* FLOW-714: a list's rows as cards on a phone (DataTable phoneCard, Leads). */
+/* A list's rows as cards on a phone (DataTable phoneCard, Leads). */
 .table-phone-cards {
   list-style: none;
   margin: 0;
@@ -1255,7 +1255,7 @@ td[data-actions] > * {
   overflow-wrap: anywhere;
 }
 .table-phone-card.table-row-openable { cursor: pointer; }
-/* FLOW-771: a row opened in place (DataTable rowDetail), full width below it. */
+/* A row opened in place (DataTable rowDetail), full width below it. */
 .table-row-detail > td { background: var(--background); padding: 0 12px 14px 40px; }
 .table-phone-card-detail { padding: 0 8px 8px; list-style: none; }
 .table-phone-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
@@ -1265,7 +1265,7 @@ td[data-actions] > * {
 .phone-card-meta { display: flex; flex-wrap: wrap; gap: 2px 0; font-size: 12px; color: var(--muted); }
 .phone-card-meta > * + *::before { content: "·"; margin: 0 6px; }
 .phone-card-meta a { color: inherit; }
-/* List export (FLOW-48). */
+/* List export. */
 .table-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1281,7 +1281,7 @@ table {
   text-align: left;
   font-size: 12px;
 }
-/* FLOW-596: one table look, every table on every page (the Data table's):
+/* One table look, every table on every page (the Data table's):
    a #f2f7f3 header row, 11 px header text, 12 px cells and a divider under
    each row. Tables differ only in spacing and behaviour; print sheets and
    tables inside documents keep their own. */
@@ -1312,15 +1312,15 @@ td {
 tbody tr:hover {
   background: var(--table-row-hover);
 }
-/* FLOW-526: numbers line up on the right. */
+/* Numbers line up on the right. */
 :is(th, td):is(.num, .numeric, [data-numeric="true"]) {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-/* FLOW-766: a column's own alignment (numbers default to the right). */
+/* A column's own alignment (numbers default to the right). */
 :is(th, td)[data-align="left"] { text-align: left; }
 :is(th, td)[data-align="right"] { text-align: right; }
-/* FLOW-766: a column's long text wraps, or is cut to one line with "…" (the
+/* A column's long text wraps, or is cut to one line with "…" (the
    full text in the cell's tooltip), at the column's width when it has one. */
 td[data-long-text="wrap"] { white-space: normal; }
 td[data-long-text="wrap"] .cell-text { max-width: none; overflow: visible; white-space: normal; }
@@ -1338,12 +1338,12 @@ tbody tr:last-child td {
   color: var(--text);
   font-weight: 500;
 }
-/* FLOW-296: a row that opens its record on click. */
+/* A row that opens its record on click. */
 tbody tr.table-row-openable {
   cursor: pointer;
 }
-/* FLOW-296: a date with its time beneath, smaller and muted. */
-/* FLOW-750: an overdue task's due cell. */
+/* A date with its time beneath, smaller and muted. */
+/* An overdue task's due cell. */
 .due-cell--overdue { display: inline-grid; gap: 2px; }
 .due-cell__flag { color: var(--warning); font-weight: 600; }
 .date-time-cell {
@@ -1418,7 +1418,7 @@ tbody tr.table-row-openable {
   min-height: 27px;
   padding: 4px;
 }
-/* Rows per page and the range (FLOW-424). */
+/* Rows per page and the range. */
 .pagination .table-page-size {
   flex-wrap: wrap;
 }
@@ -1426,7 +1426,7 @@ tbody tr.table-row-openable {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* FLOW-732: "Rows per page" never wraps. */
+  /* "Rows per page" never wraps. */
   white-space: nowrap;
 }
 .empty {
@@ -1446,12 +1446,12 @@ tbody tr.table-row-openable {
 .empty p {
   font-size: 11px;
 }
-/* FLOW-733: a message may be its title alone; nothing below the last line,
+/* A message may be its title alone; nothing below the last line,
    so it sits in the middle of its space. */
 .empty > :last-child {
   margin-bottom: 0;
 }
-/* FLOW-716/717: a page with nothing for the viewer's role, and a record the
+/* A page with nothing for the viewer's role, and a record the
    role can't open: centred, short, one way out. */
 .nothing-for-role,
 .no-access {
@@ -1515,7 +1515,7 @@ tbody tr.table-row-openable {
   font-size: 19px;
   border-radius: 13px;
 }
-/* FLOW-714: the back arrow is a comfortable target: a 36px tall hit area
+/* The back arrow is a comfortable target: a 36px tall hit area
    (44px on a phone) with a larger arrow and label. */
 .back-link {
   display: inline-flex;
@@ -1548,7 +1548,7 @@ tbody tr.table-row-openable {
   border-color: var(--primary);
   font-weight: 600;
 }
-/* FLOW-745: a tab's own sub-tabs, a quieter row of pills under its title. */
+/* A tab's own sub-tabs, a quieter row of pills under its title. */
 .tabs.tabs--sub {
   gap: 6px;
   margin-bottom: 16px;
@@ -1580,7 +1580,7 @@ tbody tr.table-row-openable {
 .info-grid strong {
   display: block;
 }
-/* In-place editing on a record page (FLOW-334/335): an input where the value
+/* In-place editing on a record page: an input where the value
    was; a calculated value stays as muted text. */
 .info-grid .info-item--editing { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .info-grid .info-item--editing > small { margin-bottom: 0; }
@@ -1591,7 +1591,7 @@ tbody tr.table-row-openable {
 .info-item--wide { grid-column: 1 / -1; }
 .info-item-inputs { display: flex; flex-wrap: wrap; gap: 6px; }
 .info-item-inputs > * { flex: 1 1 120px; min-width: 0; }
-/* FLOW-743: a time's hour, minute and AM/PM stay on one line; the row wraps
+/* A time's hour, minute and AM/PM stay on one line; the row wraps
    between whole times instead. */
 .info-item-inputs > .time-input { flex: 0 0 auto; flex-wrap: nowrap; }
 .record-heading h1 .record-title-input { width: 100%; font: inherit; }
@@ -1638,7 +1638,7 @@ tbody tr.table-row-openable {
 .panel .table-card td {
   padding: 12px 7px;
 }
-/* FLOW-596: DataTable's stickyFirstColumn (the permission grid's look). */
+/* DataTable's stickyFirstColumn (the permission grid's look). */
 .table-sticky-first :is(th, td):first-child {
   position: sticky;
   left: 0;
@@ -1697,7 +1697,7 @@ tbody tr.table-row-openable {
   z-index: var(--z-dialog);
   backdrop-filter: blur(2px);
 }
-/* FLOW-537: the app's one dialog, centered over a scrim on the dialog layer. */
+/* The app's one dialog, centered over a scrim on the dialog layer. */
 .app-dialog-scrim {
   position: fixed;
   inset: 0;
@@ -1743,7 +1743,7 @@ tbody tr.table-row-openable {
 }
 .app-dialog-body > p:first-child { margin-top: 0; }
 .app-dialog-body > p:last-child { margin-bottom: 0; }
-/* FLOW-667: promptDialog's optional text box. */
+/* promptDialog's optional text box. */
 .app-dialog-field {
   display: grid;
   gap: var(--space-1);
@@ -1801,7 +1801,7 @@ tbody tr.table-row-openable {
   padding: 24px;
   overflow-y: auto;
 }
-/* FLOW-739: a create drawer's footer, pinned under the scrolling body: a note on
+/* A create drawer's footer, pinned under the scrolling body: a note on
    the left, then Cancel and the primary button on the right. */
 .drawer-foot.form-actions {
   flex: none;
@@ -1811,7 +1811,7 @@ tbody tr.table-row-openable {
   background: var(--surface);
 }
 .drawer-foot .form-actions__note { margin-right: auto; color: var(--muted); font-size: 13px; }
-/* FLOW-808: every Add, New and Edit form is a centered card over the dimmed
+/* Every Add, New and Edit form is a centered card over the dimmed
    page (the drawer's head, body and pinned footer), at most 90% of the window
    high with the body scrolling, and the whole screen on a phone. */
 /* Centered with inset 0 and auto margins, not a transform: a transform would
@@ -1848,7 +1848,7 @@ tbody tr.table-row-openable {
   margin-bottom: 17px;
 }
 .time-input, .date-time-input { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 100%; }
-/* FLOW-691: hour box : minute box, then an AM | PM toggle; fits a 320px column
+/* Hour box : minute box, then an AM | PM toggle; fits a 320px column
    (the boxes shrink to 52px). */
 .time-input { gap: 6px; }
 .time-input > input { width: 64px; min-width: 52px; flex: 0 1 64px; text-align: left; }
@@ -1862,28 +1862,28 @@ tbody tr.table-row-openable {
 .time-input__clear { border: 0; background: none; color: var(--muted); padding: 0 4px; min-height: 0; box-shadow: none; text-decoration: underline; }
 .time-input__error { flex-basis: 100%; color: var(--error); }
 .event-time-note { color: var(--muted); }
-/* FLOW-621: guest allergies and dietary restrictions keep their line breaks. */
+/* Guest allergies and dietary restrictions keep their line breaks. */
 .event-guest-restrictions { white-space: pre-wrap; }
 .date-time-input > input { min-width: 130px; flex: 1; }
-/* FLOW-421: the fold-all control is quiet text like the section tab text, at the
+/* The fold-all control is quiet text like the section tab text, at the
    right end of the page's top row; it never adds a line of its own. */
 .fold-all { display: inline-flex; align-items: center; gap: 3px; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 12px; line-height: 1; color: var(--muted); white-space: nowrap; cursor: pointer; }
 .fold-all:hover { color: var(--text); }
 .fold-all:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 3px; }
-/* FLOW-714: room above the back arrow's row and between it and the title. */
+/* Room above the back arrow's row and between it and the title. */
 .page-top-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; min-height: 36px; margin: 4px 0 16px; }
 @media (max-width: 640px) {
   .back-link { min-height: 44px; font-size: 14px; }
   .page-top-row { min-height: 44px; margin-top: 8px; }
 }
-/* FLOW-601: a link beside the back arrow (Operations, Open event), after a dot. */
+/* A link beside the back arrow (Operations, Open event), after a dot. */
 .page-top-row-actions { margin-left: 8px; font-size: 13px; }
 .page-top-row-actions a { color: var(--primary-text); }
 .page-top-row-actions::before { content: "·"; margin-right: 8px; color: var(--muted); }
 .page-top-row > .fold-all, .fold-all-corner > .fold-all { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
 .fold-all-corner { position: relative; height: 0; }
 .fold-all-corner > .fold-all { top: 0; transform: none; }
-/* FLOW-599: one label look wherever a field is named (field boxes, record
+/* One label look wherever a field is named (field boxes, record
    Edit mode, forms in cards, dialogs and Settings, key-value lists): small
    caps, so labels read as labels; the value under it, 4 px down, reads as the
    value. Page defaults' Field labels "Plain" turns the caps off for a page. */
@@ -2182,7 +2182,7 @@ dl > div > dd,
   font-size: 10px;
   margin-top: 4px;
 }
-/* Possible duplicate leads (FLOW-110). */
+/* Possible duplicate leads. */
 .duplicate-pair small {
   color: var(--muted);
 }
@@ -2205,7 +2205,7 @@ dl > div > dd,
   font-size: 11px;
   margin-top: 5px;
 }
-/* FLOW-731: visually hidden (still read and reachable by Tab) until it has
+/* Visually hidden (still read and reachable by Tab) until it has
    focus, then at the top left of the page. */
 .skip-link:not(:focus) {
   position: absolute;
@@ -2407,7 +2407,7 @@ dl > div > dd,
   .breadcrumbs > .crumb-root + .crumb > .crumb-separator {
     display: none;
   }
-  /* FLOW-714: a phone's back arrow and page name in place of the trail. */
+  /* A phone's back arrow and page name in place of the trail. */
   .breadcrumbs.breadcrumbs-phone {
     flex: 1 1 auto;
     gap: 10px;
@@ -2650,22 +2650,22 @@ dl > div > dd,
 }
 @media (prefers-reduced-motion: reduce) {
   *,
-  *::before,
-  *::after {
+  * :before,
+  * :after {
     animation: none !important;
     transition: none !important;
     scroll-behavior: auto !important;
   }
 }
-/* Core record forms and filters (FLOW-53/54/55). */
+/* Core record forms and filters. */
 .checkbox-filter {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-size: 12px;
 }
-/* RoundCheck (FLOW-245): the app's only checkbox, a 16px rounded square
-   (FLOW-740: a circle read as a single-choice radio), the same box as a
+/* RoundCheck: the app's only checkbox, a 16px rounded square
+   (a circle read as a single-choice radio), the same box as a
    Dropdown's checkbox options. Rich-text checklists below use the same look. */
 input.round-check,
 .rich-text input[type="checkbox"] {
@@ -2760,7 +2760,7 @@ input.round-check:disabled {
   align-items: flex-end;
   gap: 8px;
 }
-/* FLOW-730: Associated items' Add and Save buttons wrap within the card. */
+/* Associated items' Add and Save buttons wrap within the card. */
 .associated-items-actions {
   flex-wrap: wrap;
 }
@@ -2770,7 +2770,7 @@ input.round-check:disabled {
 }
 .inline-row .form-field {
   flex: 1;
-  /* Rich text (FLOW-50): shared by the editor and the read-only/print view. */
+  /* Rich text: shared by the editor and the read-only/print view. */
 }
 .rich-text {
   line-height: 1.6;
@@ -2887,14 +2887,14 @@ input.round-check:disabled {
     font-size: 0.85em;
   }
 }
-/* Attachments (FLOW-42). */
+/* Attachments. */
 .attachment-grid li {
   display: flex;
   flex-direction: column;
   gap: 6px;
   position: relative;
 }
-/* Printable documents (FLOW-49). US Letter, header repeated on every page. */
+/* Printable documents. US Letter, header repeated on every page. */
 .print-document {
   max-width: 8.5in;
   margin: 0 auto;
@@ -2988,7 +2988,7 @@ input.round-check:disabled {
 .movement-table .badge {
   margin-left: 6px;
 }
-/* Count mode (FLOW-82): one card per item, sized for a phone in the storage area. */
+/* Count mode: one card per item, sized for a phone in the storage area. */
 .count-line.counted {
   border-color: var(--success);
 }
@@ -3041,7 +3041,7 @@ input.round-check:disabled {
   width: 100%;
   padding: 10px;
 }
-/* Admin live editing: the header's round pencil, "Edit page" (FLOW-240, FLOW-482). */
+/* Admin live editing: the header's round pencil, "Edit page". */
 .live-edit-toggle {
   display: grid;
   place-items: center;
@@ -3065,7 +3065,7 @@ input.round-check:disabled {
   align-items: center;
   gap: 8px;
 }
-/* FLOW-466: editable words show a faint underline on hover, not a dashed
+/* Editable words show a faint underline on hover, not a dashed
    outline on every string. */
 .live-copy {
   border-radius: 3px;
@@ -3091,7 +3091,7 @@ input.round-check:disabled {
   border-radius: 50%;
   background: var(--primary);
 }
-/* An override saved for an older default's placeholders (FLOW-277): the default
+/* An override saved for an older default's placeholders: the default
    shows, with a warning dot. */
 .live-copy-stale {
   text-decoration: underline dotted var(--warning);
@@ -3111,7 +3111,7 @@ input.round-check:disabled {
   font-size: 13px;
   color: var(--warning);
 }
-/* Saved edits that no longer match a screen (FLOW-277), in the Words panel (FLOW-466). */
+/* Saved edits that no longer match a screen, in the Words panel. */
 .live-edit-orphans h5 {
   margin: 4px 0;
   font-size: 12px;
@@ -3164,7 +3164,7 @@ input.round-check:disabled {
   border-radius: var(--radius);
   box-shadow: 0 10px 30px var(--live-copy-editor-shadow);
   display: grid;
-  /* FLOW-527: one column the popover's width; nothing inside can widen it. */
+  /* One column the popover's width; nothing inside can widen it. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-control);
   box-sizing: border-box;
@@ -3175,7 +3175,7 @@ input.round-check:disabled {
   text-transform: none;
   letter-spacing: normal;
 }
-/* FLOW-457: the wording box with live values as chips; a plural's two forms
+/* The wording box with live values as chips; a plural's two forms
    side by side. */
 .live-copy-editor--plural {
   width: min(560px, calc(100vw - 16px));
@@ -3319,7 +3319,7 @@ input.round-check:disabled {
   border-radius: var(--radius);
   box-shadow: 0 20px 50px var(--float-shadow);
 }
-/* Table selection, bulk bar and Undo toast (FLOW-260). */
+/* Table selection, bulk bar and Undo toast. */
 .table-card:focus { outline: none; }
 .table-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .table-card.is-selecting, .table-card.is-selecting * { user-select: none; }
@@ -3333,21 +3333,21 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .undo-toast__undo { display: inline-flex; align-items: center; gap: 5px; color: var(--toast-action); font-weight: 600; }
 .undo-toast__close { display: inline-flex; color: var(--on-dark-muted); }
 
-/* Page layouts (FLOW-253 to 256). With no saved layout pages render as before.
-   A saved layout is a page grid (FLOW-319/320): its columns (inline
+/* Page layouts. With no saved layout pages render as before.
+   A saved layout is a page grid: its columns (inline
    grid-template-columns) keep their shares of the content width at every
    width, so phones keep the arrangement too; each row is an exact pixel height,
-   its height in px (FLOW-528); content larger than its cell
+   its height in px; content larger than its cell
    scrolls inside the cell. */
 .page-grid {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-/* Version 5 (FLOW-454): each row is its own CSS grid with its own columns
+/* Version 5: each row is its own CSS grid with its own columns
    (inline grid-template-columns) and its set height as a minimum (inline
    min-height); a stack is a column of sub-rows, each its own grid, sharing
-   the row's height. Every element stretches to fill its cell (FLOW-461). */
+   the row's height. Every element stretches to fill its cell. */
 .grid-line {
   display: grid;
   position: relative;
@@ -3362,14 +3362,14 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .grid-subrow {
   min-height: 0;
 }
-/* FLOW-462: a cell of free elements. Each sits at its % place and size,
+/* A cell of free elements. Each sits at its % place and size,
    in stacking order; content that doesn't fit scrolls inside the element. */
 .grid-free-area {
   position: relative;
   min-width: 0;
   min-height: 0;
 }
-/* FLOW-590: a cell merged down is drawn from its top row over the rows it
+/* A cell merged down is drawn from its top row over the rows it
    spans; the space it covers in those rows lets the pointer through to it. */
 .grid-covered {
   min-width: 0;
@@ -3381,9 +3381,9 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .grid-row:has(> .grid-covered) > :not(.grid-covered) {
   pointer-events: auto;
 }
-/* A free element keeps its stacking order inline (FLOW-462); while one is
+/* A free element keeps its stacking order inline; while one is
    selected its area sits above the row's guides and quick-action bar
-   (FLOW-528), as a selected element in a cell does, so its mini toolbar stays
+ , as a selected element in a cell does, so its mini toolbar stays
    on top. */
 .grid-free-area:has(> [data-selected="true"]) {
   z-index: var(--z-page-selected);
@@ -3398,7 +3398,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   min-height: 0;
 }
 /* The grid spans the whole content width of a record page or the dashboard
-   (FLOW-358): every column of the wrapper, on its own row. */
+  : every column of the wrapper, on its own row. */
 .detail-grid > .page-grid,
 .detail-grid > .page-grid-editing,
 .dashboard-cards > .page-grid,
@@ -3414,9 +3414,9 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   min-height: 0;
   overflow: auto;
 }
-/* FLOW-368: in view mode a card shows all its rows; its row grows to fit
-   instead of the card scrolling inside a fixed box. FLOW-461 (replacing
-   FLOW-389's rule): the block stretches to its row's height (inline
+/* In view mode a card shows all its rows; its row grows to fit
+   instead of the card scrolling inside a fixed box. The
+   block stretches to its row's height (inline
    align-self) and the card inside fills it; its content stays at the top. With
    "Fill the whole space" off the block starts at the top at its row's set
    height (inline min-height) and grows only for its own content. */
@@ -3425,13 +3425,13 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   flex-direction: column;
 }
-/* FLOW-422: a folded card's block is just its title bar, so the next card
+/* A folded card's block is just its title bar, so the next card
    starts one grid gap below it. */
 .page-grid-block[data-folded] .panel--folded {
   margin-bottom: 0;
 }
-/* Live edit keeps the authored sizes whatever is folded (FLOW-422 AC4): with
-   rows growing to their content (FLOW-461), a folded card in the editor keeps
+/* Live edit keeps the authored sizes whatever is folded: with
+   rows growing to their content, a folded card in the editor keeps
    its body's space, unseen, so folding moves no row. */
 .section-body--folded {
   visibility: hidden;
@@ -3439,7 +3439,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 :is(.page-grid-block, .organizer-fold__body) > :is(.panel, .dashboard-card, section, .page-grid) {
   flex: 1 0 auto;
 }
-/* FLOW-461: the card fills the block through the wrappers around it (a
+/* The card fills the block through the wrappers around it (a
    card's heading wrapper, an event page's section), so its background, border
    and corners cover the whole cell; its content stays at the top. */
 .page-grid-block :is(.block-heading-wrap, .event-hub-section),
@@ -3466,7 +3466,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   margin: 0;
   box-sizing: border-box;
 }
-/* FLOW-594: every organizer reaches the bottom of its cell again. A wrapper
+/* Every organizer reaches the bottom of its cell again. A wrapper
    with no look of its own (a plain <div>, a region around a card, the event
    page's section wrapper) passes the fill on to the card in it; a table's
    card grows under its filter row (the pager stays under it); and an empty
@@ -3500,7 +3500,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   flex-direction: column;
 }
-/* The editor's selectable wrapper around a table (FLOW-460) passes the fill
+/* The editor's selectable wrapper around a table passes the fill
    on, so selecting a table doesn't change its card's height. */
 :is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-selectable:last-child {
   display: flex;
@@ -3541,10 +3541,10 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   margin: 0;
 }
 
-/* FLOW-595: an organizer with no card of its own that folds folds as a
+/* An organizer with no card of its own that folds folds as a
    whole (OrganizerFold): a head with the fold arrow at the top right; folded,
    its title and a one-line summary on a title bar, and its space goes to the
-   organizer below (FLOW-535). It passes the fill on (FLOW-594). */
+   organizer below. It passes the fill on. */
 .organizer-fold,
 .organizer-fold__body {
   display: flex;
@@ -3588,7 +3588,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   padding-right: 28px;
   box-sizing: border-box;
 }
-/* FLOW-764: a table whose card starts with its head line (name, Search,
+/* A table whose card starts with its head line (name, Search,
    Export CSV) keeps the arrow inside the card, at that line's right end. */
 .organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :first-child:is(
   :has(> .table-card:first-child > .table-card-head:not(:empty)),
@@ -3651,7 +3651,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   background: var(--layout-bg);
 }
 
-/* More looks (FLOW-278): border, corners, padding, title bar, accent stripe.
+/* More looks: border, corners, padding, title bar, accent stripe.
    A block's class sits on its wrapper; the look reaches the card inside. */
 :is(.layout-styled-border, .layout-border-none, .layout-radius-none, .layout-radius-small, .layout-radius-large,
   .layout-padding-compact, .layout-padding-normal, .layout-padding-roomy, .layout-styled-accent)
@@ -3711,7 +3711,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .page-grid-block.layout-border-none {
   border: 0;
 }
-/* Custom spacing (FLOW-430): px padding, margin, border and corners set in
+/* Custom spacing: px padding, margin, border and corners set in
    the Style popover's Custom… section. Values come in as CSS variables; padding
    and margin are capped at 8vw per side so a card never overflows a phone. */
 :is(.layout-custom-border, .layout-custom-radius, .layout-custom-padding) > :is(.panel, .dashboard-card, section),
@@ -3750,7 +3750,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .layout-title-hidden > .layout-card > .section-heading,
 .layout-title-hidden > .organizer-fold > .organizer-fold__body > .layout-card > .section-heading,
 /* In the editor too, so an organizer is as tall there as on the page
-   (FLOW-583); its frame and its Title field still carry the name. FLOW-764:
+ ; its frame and its Title field still carry the name.
    a built-in card's heading too (a dashboard card's header, and the heading's
    selectable wrapper in the editor). */
 .layout-title-hidden > .layout-block-body > :is(.panel, .dashboard-card, section) > :is(.section-heading, .panel-heading, .layout-header, header, h2:first-child, h3:first-child),
@@ -3767,7 +3767,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .layout-title-large > .organizer-fold > .organizer-fold__body > :is(.panel, .dashboard-card, section) > :is(h2, h3):first-child {
   font-size: 1.5rem;
 }
-/* "Hide on phone" (FLOW-278): its cell stays empty (FLOW-319 A4). */
+/* "Hide on phone": its cell stays empty. */
 @media (max-width: 899px) {
   .page-grid .grid-line > .layout-hide-phone,
   .page-grid .grid-free-area > .layout-hide-phone {
@@ -3792,10 +3792,10 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   white-space: pre-wrap;
 }
 
-/* Field boxes and text boxes on a card's own grid (FLOW-390): columns and rows
+/* Field boxes and text boxes on a card's own grid: columns and rows
    inline (shares of the card's width; rows a percentage of the screen height
    that grow to fit). Phones keep the columns. A box is never shorter than its
-   label and value and never clips them; a long value wraps (FLOW-389). */
+   label and value and never clips them; a long value wraps. */
 .layout-boxes {
   display: flex;
   flex-direction: column;
@@ -3835,7 +3835,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   white-space: pre-wrap;
 }
 
-/* Edit mode (FLOW-321). The toolbar is fixed to the bottom of the screen (a
+/* Edit mode. The toolbar is fixed to the bottom of the screen (a
    nested grid's follows its frame) and the guides are overlaid, so the frame keeps
    view mode's size and place. Guides are dotted blue lines, unlike any block
    border. */
@@ -3889,7 +3889,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .layout-toolbar-spacer {
   height: 96px;
 }
-/* FLOW-762: with nothing to say (its message gone after 3 s), the page
+/* With nothing to say (its message gone after 3 s), the page
    toolbar fades out and lets the pointer through. */
 .layout-toolbar {
   transition: opacity 200ms ease;
@@ -4075,7 +4075,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .layout-columns-popover,
 .layout-style-popover {
   position: absolute;
-  /* Above the page grid's fixed toolbar (FLOW-321). */
+  /* Above the page grid's fixed toolbar. */
   z-index: var(--z-popover);
   top: calc(100% + 4px);
   left: 0;
@@ -4110,7 +4110,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .layout-grid-item {
   overflow: visible;
 }
-/* Columns and Style popovers are drawn above the page (FLOW-423): fixed,
+/* Columns and Style popovers are drawn above the page: fixed,
    placed by FloatingPopover, scrolling inside themselves. */
 .layout-floating-popover {
   position: fixed;
@@ -4163,7 +4163,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   align-items: center;
   gap: 4px;
 }
-/* Width presets and Fit content in a block's bar (FLOW-278). */
+/* Width presets and Fit content in a block's bar. */
 .layout-size-presets {
   display: inline-flex;
   gap: 2px;
@@ -4191,7 +4191,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   padding: 0;
   border: 0;
 }
-/* Spacing › Custom… (FLOW-430): a slider and a px box per row. */
+/* Spacing › Custom…: a slider and a px box per row. */
 .layout-px-panel {
   display: grid;
   gap: 6px;
@@ -4328,7 +4328,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   gap: 6px;
   flex: 1;
 }
-/* FLOW-767: the Columns list's "Not shown" group, and the hint of entries
+/* The Columns list's "Not shown" group, and the hint of entries
    that read alike. */
 .layout-column-group {
   margin: 10px 0 4px;
@@ -4342,12 +4342,12 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   color: var(--muted);
   font-size: 11px;
 }
-/* FLOW-766: a column's inspector. */
+/* A column's inspector. */
 .layout-column-inspector {
   display: grid;
   gap: 8px;
 }
-/* FLOW-527: the move arrows keep a gap, as every control row does. */
+/* The move arrows keep a gap, as every control row does. */
 .layout-column-moves {
   display: inline-flex;
   gap: 4px;
@@ -4394,7 +4394,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   gap: 6px;
 }
-/* FLOW-635: the Flowbase colors in named groups, the pointed or focused
+/* The Flowbase colors in named groups, the pointed or focused
    swatch's name under them (a line kept even when empty, so nothing moves). */
 .layout-palette-group .layout-swatches { margin-bottom: 4px; }
 .layout-palette-name {
@@ -4404,7 +4404,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   font-size: 11px;
   color: var(--text);
 }
-/* FLOW-456: Your colors under the Flowbase colors, each with a small ✕. */
+/* Your colors under the Flowbase colors, each with a small ✕. */
 .layout-palette-custom {
   margin-bottom: 6px;
 }
@@ -4465,7 +4465,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   align-content: start;
   gap: 12px;
 }
-/* FLOW-763: an organizer's (or table's) Content tab: Title and Show header,
+/* An organizer's (or table's) Content tab: Title and Show header,
    then each group, with the standard gap between groups. */
 .layout-card-content,
 .layout-table-inspector {
@@ -4498,22 +4498,22 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
-/* A Fields organizer's record picker (FLOW-585): "Showing [record]". */
+/* A Fields organizer's record picker: "Showing [record]". */
 .layout-record-picker { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0 0 10px; }
 .layout-record-picker__label { flex: none; color: var(--muted); font-size: 12px; }
 .layout-record-picker .fb-select { flex: 0 1 280px; min-width: 0; }
 .layout-record-picker .fb-select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layout-record-picker__empty { margin: 4px 0 0; }
-/* FLOW-769: while editing, the record a Fields organizer's boxes show. */
+/* While editing, the record a Fields organizer's boxes show. */
 .layout-card-example { margin: 0 0 8px; font-size: 12px; overflow-wrap: anywhere; }
-/* FLOW-769: the inspector's Which record (People pick one / Always the same one). */
+/* The inspector's Which record (People pick one / Always the same one). */
 .layout-which-record { display: grid; gap: 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .layout-which-record > legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 600; }
 .layout-which-record__option { display: flex; align-items: center; gap: 8px; font-size: 13px; }
 .layout-which-record > .layout-field-help { margin: 0 0 4px 24px; }
 .layout-which-record .layout-record-picker { margin: 4px 0 0; }
 
-/* A side panel's label / value list and its buttons (FLOW-265: the calendar's
+/* A side panel's label / value list and its buttons (the calendar's
    event panel and the BEO preview). */
 .panel-details {
   display: grid;
@@ -4532,7 +4532,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-/* Live edit (FLOW-284): who sees each sidebar heading and tab. */
+/* Live edit: who sees each sidebar heading and tab. */
 .nav-who-sees {
   display: inline-flex;
   align-items: center;
@@ -4585,7 +4585,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   text-align: center;
   margin-top: 8px;
 }
-/* New version notice (FLOW-325). */
+/* New version notice. */
 .app-update-notice {
   display: flex;
   align-items: center;
@@ -4597,7 +4597,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   flex: 1;
 }
 
-/* FLOW-327: the card builder's Display as switch, Fields picker, preview, and
+/* The card builder's Display as switch, Fields picker, preview, and
    colored live-edit controls from existing tokens: primary for Add card and
    Save card (default Button), neutral outlines for Add text and sizes with the
    pressed one filled, red (--error) for delete, blue (--info) for hide and
@@ -4670,32 +4670,32 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .layout-card-preview .layout-card-scroll { max-height: 200px; }
 .layout-size-presets button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--on-fill); }
 button.layout-delete { color: var(--error); }
-/* FLOW-449 AC2: removing a filter only takes it off the view, so it isn't red. */
+/* Removing a filter only takes it off the view, so it isn't red. */
 button.layout-delete.layout-delete--neutral { color: var(--muted); }
-/* A deletable header in edit mode (FLOW-389 AC4): its delete button on the
+/* A deletable header in edit mode: its delete button on the
    heading's own line. */
 .layout-header { display: flex; align-items: center; gap: 8px; }
 .layout-header > :first-child { flex: 1; min-width: 0; }
-/* FLOW-432: a restyled heading, and buttons, toggles and filters as row items. */
+/* A restyled heading, and buttons, toggles and filters as row items. */
 .layout-header-styled { display: block; }
 button.layout-header-style { padding: 2px; border: 0; background: none; color: var(--muted); cursor: pointer; }
 .layout-row-item { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .layout-row-item.is-editing { outline: 1px dashed var(--border); outline-offset: 2px; border-radius: 4px; }
-/* FLOW-530 to 532: a built-in card's part (its hint, a button row, a list) keeps its block flow. */
+/* A built-in card's part (its hint, a button row, a list) keeps its block flow. */
 .layout-row-item.layout-part { display: block; }
 .layout-parts-list { display: grid; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
 .layout-parts-list button { width: 100%; justify-content: flex-start; }
-/* FLOW-459: a card's shadow. */
+/* A card's shadow. */
 .layout-shadow-small { box-shadow: 0 1px 3px var(--layout-shadow-key), 0 1px 2px var(--layout-shadow-ambient); }
 .layout-shadow-large { box-shadow: 0 10px 24px var(--layout-shadow-key), 0 2px 6px var(--layout-shadow-ambient); }
-/* FLOW-526: a saved shadow (or None) replaces the card's default shadow. */
+/* A saved shadow (or None) replaces the card's default shadow. */
 .layout-shadow-none { box-shadow: none; }
 :is(.layout-shadow-small, .layout-shadow-large, .layout-shadow-none) > :is(.panel, .dashboard-card, section),
 :is(.layout-shadow-small, .layout-shadow-large, .layout-shadow-none) > .organizer-fold > .organizer-fold__body > :is(.panel, .dashboard-card, section) { box-shadow: none; }
-/* FLOW-460: a recolored button, a Delete button too (the Admin's colors win
+/* A recolored button, a Delete button too (the Admin's colors win
    over the default red); hover is the fill about 10% darker. Edit chrome
    inside the item keeps its own colors. */
-/* FLOW-547: an organizer's button defaults reach only real buttons (.btn), not
+/* An organizer's button defaults reach only real buttons (.btn), not
    its fold arrow; a styled row item still reaches its plain <button>. Values
    are custom properties, so a button's own look wins over its organizer's. */
 :is(.layout-button-fill .btn, .layout-row-item.layout-button-fill button):not(.layout-mini-button, .layout-delete) { background: var(--button-fill); }
@@ -4720,7 +4720,7 @@ button.layout-box-remove { color: var(--info); }
 .btn-ghost.layout-btn-muted { color: var(--muted); }
 .btn-ghost.layout-btn-muted:hover { background: var(--soft); color: var(--text); }
 
-/* FLOW-547: an organizer's preset, drawn in its accent color (brand green by
+/* An organizer's preset, drawn in its accent color (brand green by
    default). The look sits on the block's wrapper and reaches the card inside
    (in edit mode, inside .layout-block-body). Soft is the card's default look.
    Options set below the preset (border, corners, shadow) win, so the base
@@ -4733,7 +4733,7 @@ button.layout-box-remove { color: var(--info); }
   background: var(--layout-bg, var(--surface));
   border-radius: var(--layout-radius, var(--radius));
 }
-/* FLOW-584: also a card inside its heading wrapper or an event page section. */
+/* Also a card inside its heading wrapper or an event page section. */
 :where(.layout-preset-outline) > :is(.panel, .dashboard-card, section),
 :where(.layout-preset-outline) > .organizer-fold > .organizer-fold__body > :is(.panel, .dashboard-card, section),
 :where(.layout-preset-outline) > :where(.layout-block-body, .block-heading-wrap, .event-hub-section) > :is(.panel, .dashboard-card, section),
@@ -4765,7 +4765,7 @@ button.layout-box-remove { color: var(--info); }
 .layout-preset-oreo :is(.panel, .dashboard-card, section) > .block-heading-wrap > .block-heading {
   color: var(--layout-accent-text, var(--on-fill));
 }
-/* The title's own color (FLOW-547 Title section) wins over the preset's. */
+/* The title's own color (the Title section) wins over the preset's. */
 .layout-styled-title :is(.section-heading, .panel-heading) :is(h2, h3),
 .layout-styled-title > :is(.panel, .dashboard-card, section) > :is(h2, h3):first-child,
 .layout-styled-title > .organizer-fold > .organizer-fold__body > :is(.panel, .dashboard-card, section) > :is(h2, h3):first-child,
@@ -4773,12 +4773,12 @@ button.layout-box-remove { color: var(--info); }
 .layout-preset-oreo.layout-styled-title :is(.panel, .dashboard-card, section) > :is(.section-heading, .panel-heading, .layout-header, .layout-header-styled) :is(h2, h3) {
   color: var(--layout-title);
 }
-/* FLOW-584: each organizer kind draws the presets in its own way (presetLook
+/* Each organizer kind draws the presets in its own way (presetLook
    in shared/card-presets.ts); the frame rules above (Outline's border,
    Stripe's edge, Oreo's band) apply to every kind. Options set below a preset
    (a table's header fill, the Table part's stripes) still win, so these rules
    sit inside :where(). */
-/* A Note (FLOW-580) is a card: the frame rules above draw it, and its notes
+/* A Note is a card: the frame rules above draw it, and its notes
    doc sits inside. */
 /* Stripe edges the notes doc in the accent; Oreo leaves it open (white). */
 :where(.layout-organizer-note.layout-preset-stripe) .note-doc-editor {
@@ -4809,7 +4809,7 @@ button.layout-box-remove { color: var(--info); }
 }
 :where(.layout-organizer-table.layout-preset-oreo) thead th :is(button, span, svg) { color: inherit; }
 
-/* A Rows table's header fill and striped rows (FLOW-547 Table section). */
+/* A Rows table's header fill and striped rows (the Table section). */
 .layout-table-header thead th {
   background: var(--layout-table-header);
   color: var(--layout-table-header-text);
@@ -4818,20 +4818,20 @@ button.layout-box-remove { color: var(--info); }
   background: var(--soft);
 }
 
-/* FLOW-363: the heading line of a card that has none of its own. The wrapper
+/* The heading line of a card that has none of its own. The wrapper
    adds no box, so pages without a saved layout keep their own flow. */
 .block-heading-wrap { display: contents; }
 .block-heading { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
 .layout-title-hidden .block-heading { display: none; }
 
-/* FLOW-370: Create client on the event form and the event page. */
+/* Create client on the event form and the event page. */
 .quick-client { display: grid; gap: 6px; }
 .quick-client-actions { display: flex; gap: 8px; }
 
-/* A card's grid editor (FLOW-390): its toolbar above the card's grid, the track
+/* A card's grid editor: its toolbar above the card's grid, the track
    labels in a margin outside it and the dividers in the gaps, so no control
    covers a box; each box's controls sit in a bar above its label and value
-   (FLOW-389). Rows grow to fit, as in view mode. */
+ . Rows grow to fit, as in view mode. */
 .layout-card-grid {
   display: flex;
   flex-direction: column;
@@ -4844,7 +4844,7 @@ button.layout-box-remove { color: var(--info); }
   gap: 6px;
 }
 /* Room above for the first row's guides; the guides overlay the grid, so it
-   keeps view mode's width (FLOW-461). */
+   keeps view mode's width. */
 .layout-card-grid-area {
   padding: 12px 0 10px 24px;
 }
@@ -4909,7 +4909,7 @@ button.layout-box-remove { color: var(--info); }
 }
 
 
-/* Live edit shows everything (FLOW-406): a heading, tab or block hidden from
+/* Live edit shows everything: a heading, tab or block hidden from
    any role, Admin included, is dimmed with a "Hidden" badge naming who. */
 .nav-is-hidden,
 .layout-block-frame.is-hidden-from > .layout-block-body {
@@ -4926,7 +4926,7 @@ button.layout-box-remove { color: var(--info); }
   background: var(--soft);
   border: 1px dashed var(--border-dark);
 }
-/* Navigation editing (FLOW-405): move, rename and remove controls, Add tab,
+/* Navigation editing: move, rename and remove controls, Add tab,
    Add heading and the Removed list. */
 .nav-edit-controls {
   display: inline-flex;
@@ -4998,7 +4998,7 @@ button.layout-box-remove { color: var(--info); }
   gap: 8px;
 }
 
-/* Layout-arranged table filters (FLOW-391). */
+/* Layout-arranged table filters. */
 .filter-slot,
 .added-filter {
   display: inline-flex;
@@ -5067,7 +5067,7 @@ button.layout-box-remove { color: var(--info); }
 }
 .table-filters-actions button:disabled { opacity: 0.35; }
 .table-filters-actions button:not(:disabled):hover { background: var(--hover-tint); color: var(--text); }
-/* Notes docs (FLOW-355/356). */
+/* Notes docs. */
 .layout-text-note:has(.note-doc),
 .layout-box-note:has(.note-doc) { white-space: normal; }
 .note-doc { display: grid; gap: 8px; }
@@ -5078,7 +5078,7 @@ button.layout-box-remove { color: var(--info); }
 .note-doc-stale { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 6px; background: var(--soft); }
 .note-doc-stale p { margin: 0; flex-basis: 100%; }
 .note-doc-page { display: grid; gap: 12px; }
-/* Note History (FLOW-812/813): saved versions, grouped by person and sitting. */
+/* Note History: saved versions, grouped by person and sitting. */
 .note-doc-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .version-history { display: grid; gap: 8px; }
 .version-history__list { list-style: none; margin: 0; padding: 0; display: grid; }
@@ -5099,7 +5099,7 @@ button.layout-box-remove { color: var(--info); }
 .notes-list__title { font-weight: 600; }
 .notes-list__actions { display: flex; flex-wrap: wrap; gap: 4px; }
 
-/* FLOW-395: the small "not sent" alert before a manual move to P Sent or Closed. */
+/* The small "not sent" alert before a manual move to P Sent or Closed. */
 .unsent-alert {
   position: fixed;
   right: 16px;
@@ -5118,10 +5118,10 @@ button.layout-box-remove { color: var(--info); }
 .unsent-alert p { margin: 0; }
 .unsent-alert__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* ---- Workspace Builder (FLOW-455, FLOW-458, FLOW-461) -------------------------
+/* ---- Workspace Builder -------------------------
    The editor's chrome is indigo (--editor, tokens.css); the app keeps its green. */
 :root {
-  /* FLOW-576: the one editor panel, docked on the left; its width is the Admin's
+  /* The one editor panel, docked on the left; its width is the Admin's
      (editor-shell.tsx), and it starts under the top bar (--editor-top). */
   --editor-dock: 360px;
 }
@@ -5138,7 +5138,7 @@ button.layout-box-remove { color: var(--info); }
   background: var(--surface);
   border-bottom: 2px solid var(--editor);
 }
-/* FLOW-577: left group (Undo, Redo, Page, Preview as), a center kept for the
+/* Left group (Undo, Redo, Page, Preview as), a center kept for the
    page's quick buttons, and the right group (zoom, Hide panels, Cancel, Save). */
 .editor-top-row {
   display: flex;
@@ -5165,7 +5165,7 @@ button.layout-box-remove { color: var(--info); }
 .editor-top-right {
   margin-left: auto;
 }
-/* FLOW-677: when the three groups don't fit on one line (editor-shell.tsx
+/* When the three groups don't fit on one line (editor-shell.tsx
    measures them), the middle group takes a second line of its own, centred
    under the first, rather than squeezing to nothing and drawing over its
    neighbours; the bar grows and the page moves down with it. */
@@ -5246,7 +5246,7 @@ button.layout-box-remove { color: var(--info); }
 .layout-add-menu button:hover {
   background: var(--editor-soft);
 }
-/* FLOW-468: the session's unsaved count, the recovered-draft notice and the
+/* The session's unsaved count, the recovered-draft notice and the
    "Check before saving" line. */
 .editor-unsaved {
   font-size: 12px;
@@ -5274,7 +5274,7 @@ button.layout-box-remove { color: var(--info); }
   font-size: 12px;
   color: var(--warning);
 }
-/* FLOW-576: the one editor panel. Docked, it fills the left edge under the top
+/* The one editor panel. Docked, it fills the left edge under the top
    bar; floating, it keeps its width and drags by its head. */
 .editor-panel {
   position: fixed;
@@ -5353,7 +5353,7 @@ button.layout-box-remove { color: var(--info); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* FLOW-490: the top bar's zoom control. */
+/* The top bar's zoom control. */
 .editor-zoom {
   display: inline-flex;
   align-items: center;
@@ -5387,7 +5387,7 @@ button.layout-box-remove { color: var(--info); }
   background: var(--editor-soft);
   color: var(--editor-text);
 }
-/* The docked panel's inner (right) edge resizes it (FLOW-576). */
+/* The docked panel's inner (right) edge resizes it. */
 .editor-dock-resize {
   position: absolute;
   right: -4px;
@@ -5403,7 +5403,7 @@ button.layout-box-remove { color: var(--info); }
   background: linear-gradient(to right, transparent 3px, var(--editor) 3px, var(--editor) 5px, transparent 5px);
   outline: none;
 }
-/* The page makes room for the docked panel on its left (FLOW-576). */
+/* The page makes room for the docked panel on its left. */
 body.workspace-editing {
   --editor-left: 0px;
   --editor-right: 0px;
@@ -5416,7 +5416,7 @@ body.workspace-editing main#main-content {
   margin-right: var(--editor-right);
   width: auto;
 }
-/* FLOW-490: the page's content is laid out at the width staff see and drawn
+/* The page's content is laid out at the width staff see and drawn
    at the editor's zoom (editor-shell.tsx sets the variables). Its flow height
    follows the scale; drawers and dialogs sit outside it, unscaled. */
 body.workspace-editing .page-zoom {
@@ -5441,11 +5441,11 @@ body.workspace-editing .app-shell > .layout-toolbar {
 /* Scrolling an element into view leaves it clear of the sticky top bar and of
    the page grid's toolbar. */
 html:has(body.workspace-editing) {
-  /* FLOW-677: the top bar's height, two lines when it splits. */
+  /* The top bar's height, two lines when it splits. */
   scroll-padding-top: calc(var(--editor-top, 56px) + 24px);
   scroll-padding-bottom: 72px;
 }
-/* FLOW-576: and clear of the panel docked on the left, when the page scrolls sideways. */
+/* And clear of the panel docked on the left, when the page scrolls sideways. */
 html:has(body.workspace-dock) {
   scroll-padding-left: var(--editor-dock);
 }
@@ -5477,7 +5477,7 @@ html:has(body.workspace-dock) {
   background: var(--editor-soft);
   font-size: 12px;
 }
-/* FLOW-589: the Grid tab's actions section, then its layout map. */
+/* The Grid tab's actions section, then its layout map. */
 .editor-grid-actions,
 .editor-grid-active {
   display: flex;
@@ -5667,11 +5667,11 @@ html:has(body.workspace-dock) {
   margin: 0 0 0 22px;
   font-size: 11px;
 }
-/* FLOW-763: the Grid tab's one-line explanations of Merge down and Split a cell. */
+/* The Grid tab's one-line explanations of Merge down and Split a cell. */
 .editor-grid-hint {
   margin: 0;
 }
-/* FLOW-462: a free element's stacking buttons. */
+/* A free element's stacking buttons. */
 .layout-inspector-row {
   display: flex;
   flex-wrap: wrap;
@@ -5687,7 +5687,7 @@ html:has(body.workspace-dock) {
   cursor: pointer;
 }
 
-/* The canvas (FLOW-458): guides over each row, outside its cells. */
+/* The canvas: guides over each row, outside its cells. */
 .page-grid-editing,
 .layout-card-grid {
   --layout-guide: var(--editor);
@@ -5705,7 +5705,7 @@ html:has(body.workspace-dock) {
   position: absolute;
   inset: 0;
 }
-/* FLOW-528: the active row (under the pointer, or holding the selection) is
+/* The active row (under the pointer, or holding the selection) is
    tinted and outlined in the editor's indigo; the other rows' guides fade. */
 .is-guided > .grid-row > .layout-line-guides {
   transition: opacity 120ms ease;
@@ -5721,9 +5721,9 @@ html:has(body.workspace-dock) {
   opacity: 0.55;
 }
 /* Its quick actions, on a bar flush on its top edge at its right end
-   (FLOW-579): the bar is part of the row, so the pointer keeps it open on the
+  : the bar is part of the row, so the pointer keeps it open on the
    way up from the row; a selected element's mini toolbar sits above the
-   element, raised over the bar where they would meet (FLOW-760). */
+   element, raised over the bar where they would meet. */
 .layout-row-actions {
   position: absolute;
   bottom: 100%;
@@ -5744,7 +5744,7 @@ html:has(body.workspace-dock) {
 .layout-row-actions:focus-within {
   display: flex;
 }
-/* On the row's lower edge (between rows, FLOW-578) the pointer is resizing,
+/* On the row's lower edge (between rows) the pointer is resizing,
    not working in the row: its bar stays closed. */
 .is-guided > .grid-row:hover:has(> .layout-line-guides > .layout-divider.is-row:hover) > .layout-line-guides:not(.is-active) > .layout-row-actions:not(:focus-within) {
   display: none;
@@ -5775,7 +5775,7 @@ html:has(body.workspace-dock) {
   align-self: start !important;
 }
 /* Each column's % sits in the gap above its row (the open row bar, flush on
-   the row's top edge, draws over the ones under it, FLOW-579); each row's
+   the row's top edge, draws over the ones under it); each row's
    height runs down the gutter at its left, so no label covers a card. */
 .layout-col-label {
   position: absolute;
@@ -5793,7 +5793,7 @@ html:has(body.workspace-dock) {
   border-radius: 999px;
   background: var(--surface);
   color: var(--layout-guide);
-  /* FLOW-579: size labels ("360 px", "50%") read at 11 px. */
+  /* Size labels ("360 px", "50%") read at 11 px. */
   font-size: 11px;
   line-height: 12px;
   cursor: pointer;
@@ -5851,7 +5851,7 @@ html:has(body.workspace-dock) {
 :is(.layout-grid-cell, .layout-block-frame, .layout-card-box-frame)[data-drop-target="refused"] {
   box-shadow: inset 0 0 0 3px var(--drop-refused);
 }
-/* The selection's outline stays when guides are hidden (FLOW-458 AC4). */
+/* The selection's outline stays when guides are hidden. */
 :is(.layout-block-frame, .layout-card-box-frame)[data-selected="true"] {
   outline: 2px solid var(--editor);
   outline-offset: 1px;
@@ -5925,13 +5925,13 @@ html:has(body.workspace-dock) {
   left: 6px;
   z-index: var(--z-page-tag);
 }
-/* FLOW-483: hidden on this event (the Cards menu), shown bottom-left so it
+/* Hidden on this event (the Cards menu), shown bottom-left so it
    never covers the role "Hidden" badge. */
 .layout-block-badge.layout-hidden-here {
   top: auto;
   bottom: 2px;
 }
-/* FLOW-469: an element shown only when the record meets its conditions. */
+/* An element shown only when the record meets its conditions. */
 .layout-conditional-tag {
   position: absolute;
   bottom: 2px;
@@ -5977,7 +5977,7 @@ html:has(body.workspace-dock) {
   background: none;
   cursor: pointer;
 }
-/* FLOW-467: every element of a multi-selection keeps its outline. */
+/* Every element of a multi-selection keeps its outline. */
 [data-grouped="true"] {
   outline: 2px solid var(--editor);
   outline-offset: 2px;
@@ -5990,7 +5990,7 @@ html:has(body.workspace-dock) {
 .layout-block-frame {
   height: auto;
 }
-/* FLOW-462: a free element's resize handles (when selected) and the pink
+/* A free element's resize handles (when selected) and the pink
    alignment guides shown while it is dragged. */
 .layout-free-handle {
   position: absolute;
@@ -6023,9 +6023,9 @@ html:has(body.workspace-dock) {
 [data-free="true"].layout-card-box-frame {
   touch-action: none;
 }
-/* FLOW-760: just above the selected element's top-left corner, so it never
+/* Just above the selected element's top-left corner, so it never
    covers the element's title or words; raised over an open row bar it would
-   cover (--mini-lift, FLOW-579). Only where there is no room above
+   cover (--mini-lift). Only where there is no room above
    (data-place, mini-toolbar.tsx): under a text's frame, else inside the
    element's top-right corner. Just shown, it lets
    presses through to the page, so a double-click still reaches the words. */
@@ -6037,7 +6037,7 @@ html:has(body.workspace-dock) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  /* FLOW-579: clear of each other (expectNoCrowding). */
+  /* Clear of each other (expectNoCrowding). */
   gap: 5px;
   padding: 3px;
   background: var(--editor);
@@ -6085,10 +6085,10 @@ html:has(body.workspace-dock) {
   flex: 1 0 auto;
 }
 
-/* FLOW-480: any element on the page can be selected in edit mode: a heading,
+/* Any element on the page can be selected in edit mode: a heading,
    words, a button, a filter bar or a table. Its outline shows while selected. */
 [data-selectable] { position: relative; }
-/* FLOW-766: a column, selected by its header. */
+/* A column, selected by its header. */
 .layout-column-selectable { display: inline-flex; align-items: center; max-width: 100%; cursor: pointer; }
 th[data-align="right"] .layout-column-selectable { justify-content: flex-end; }
 [data-selectable]:focus-visible { outline: 2px dashed var(--editor); outline-offset: 2px; }
@@ -6105,10 +6105,10 @@ th[data-align="right"] .layout-column-selectable { justify-content: flex-end; }
   font-size: 11px;
   font-weight: 600;
 }
-/* FLOW-460: a heading's size. */
+/* A heading's size. */
 .layout-header.layout-title-small :is(h1, h2, h3) { font-size: 0.95rem; }
 .layout-header.layout-title-large :is(h1, h2, h3) { font-size: 1.5rem; }
-/* FLOW-525: a text's own look, set from S/M/L and the Advanced section. Each
+/* A text's own look, set from S/M/L and the Advanced section. Each
    class applies one property, to the element and the text inside it; the
    doubled class outranks a screen's own heading sizes. */
 .layout-font-size.layout-font-size,
@@ -6143,7 +6143,7 @@ th[data-align="right"] .layout-column-selectable { justify-content: flex-end; }
 .layout-font-upper :is(h1, h2, h3, h4, p, li, a, button, span, textarea) {
   text-transform: uppercase;
 }
-/* FLOW-459/460: the inspector's lines. */
+/* The inspector's lines. */
 .layout-inspector-actions {
   display: flex;
   flex-wrap: wrap;
@@ -6163,8 +6163,8 @@ th[data-align="right"] .layout-column-selectable { justify-content: flex-end; }
 }
 .layout-inspector-number input { width: 5.5em; padding: 2px 4px; }
 .layout-style-panel { display: flex; flex-direction: column; gap: 8px; }
-/* FLOW-547: the four preset chips in the accent color, and the card's parts
-   as an accordion (one part open). FLOW-584: two by two, each chip a small
+/* The four preset chips in the accent color, and the card's parts
+   as an accordion (one part open). Two by two, each chip a small
    picture of the selected organizer kind in that preset (presetLook). */
 .layout-style-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 button.layout-preset-chip { display: flex; flex-direction: column; align-items: stretch; gap: 4px; min-width: 0; padding: 6px; }
@@ -6244,7 +6244,7 @@ button.layout-delete.layout-delete--words {
   border-radius: 6px;
 }
 
-/* ---- The rail's Add, Structure, Deleted, Words and Menu panels (FLOW-465, FLOW-466) ---- */
+/* ---- The rail's Add, Structure, Deleted, Words and Menu panels ---- */
 .editor-add-panel,
 .editor-structure-panel,
 .editor-deleted-panel,
@@ -6461,7 +6461,7 @@ button.layout-delete.layout-delete--words {
   padding: 2px 18px;
   font: inherit;
 }
-/* FLOW-465: a Divider is a line across its cell. */
+/* A Divider is a line across its cell. */
 .layout-text-divider {
   border: 0;
   border-top: 1px solid var(--style-border, var(--border-dark));
@@ -6469,7 +6469,7 @@ button.layout-delete.layout-delete--words {
   width: 100%;
 }
 
-/* Shared inspector integer controls (FLOW-524). */
+/* Shared inspector integer controls. */
 .layout-stepper { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .layout-stepper input { min-width: 0; width: 64px; }
 .layout-stepper button { flex: none; min-width: 24px; min-height: 24px; }
@@ -6480,7 +6480,7 @@ button.layout-delete.layout-delete--words {
 .layout-color-point { position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%); border: 2px solid var(--picker-white); border-radius: 50%; box-shadow: 0 0 0 1px var(--picker-black); pointer-events: none; }
 .layout-color-hue { width: 100%; background: linear-gradient(to right, var(--picker-hue-red), var(--picker-hue-yellow), var(--picker-hue-green), var(--picker-hue-cyan), var(--picker-hue-blue), var(--picker-hue-magenta), var(--picker-hue-red)); }
 
-/* FLOW-527: "Visible to" (and any list of round checks): each check sits before
+/* "Visible to" (and any list of round checks): each check sits before
    its own name, --gap-control apart, and the roles are --gap-items apart,
    wrapping as whole items. */
 .layout-visible-roles {
@@ -6499,7 +6499,7 @@ button.layout-delete.layout-delete--words {
   gap: var(--gap-control);
   white-space: nowrap;
 }
-/* FLOW-525: the text size control and its Advanced section. */
+/* The text size control and its Advanced section. */
 .layout-text-style {
   display: grid;
   gap: var(--gap-control);
@@ -6515,7 +6515,7 @@ button.layout-delete.layout-delete--words {
   display: grid;
   gap: var(--gap-control);
 }
-/* FLOW-529: content added to a page or an organizer. */
+/* Content added to a page or an organizer. */
 .layout-content-button {
   display: inline-flex;
   max-width: 100%;
@@ -6545,7 +6545,7 @@ button.layout-delete.layout-delete--words {
   gap: var(--gap-control);
   min-width: 0;
 }
-/* FLOW-534: spacing you can see. While a spacing control is in use the
+/* Spacing you can see. While a spacing control is in use the
    selected element's margin (orange), border (indigo line) and padding
    (green) are outlined on the canvas, each band with its px values. */
 .layout-spacing-overlay { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-lifted); }
@@ -6569,8 +6569,8 @@ button.layout-delete.layout-delete--words {
 .layout-spacing-band.is-border .layout-spacing-value { background: var(--editor); left: auto; right: 0; }
 .layout-spacing-band.is-padding .layout-spacing-value { background: var(--spacing-padding-label); transform: none; }
 .layout-px-link { display: inline-flex; align-items: center; gap: var(--gap-control); font-size: 12px; }
-/* FLOW-534: the empty space a row stretched a card by, labelled in edit mode.
-   FLOW-761: from just under what the card shows (top, stretch-note.tsx) to
+/* The empty space a row stretched a card by, labelled in edit mode.
+   From just under what the card shows (top, stretch-note.tsx) to
    its foot, so it never covers the card's content. */
 .layout-stretch-note {
   position: absolute;
@@ -6590,7 +6590,7 @@ button.layout-delete.layout-delete--words {
 }
 .layout-stretch-note[hidden] { display: none; }
 
-/* FLOW-533: the Content tab's one "+ Add" and an organizer's own grid. */
+/* The Content tab's one "+ Add" and an organizer's own grid. */
 .layout-add-menu { position: relative; }
 .layout-add-menu__list {
   position: absolute;
@@ -6617,7 +6617,7 @@ button.layout-delete.layout-delete--words {
 .layout-organizer-widths input { width: 56px; }
 .layout-card-grid-title { font-size: 13px; margin: 0 auto 0 0; }
 
-/* FLOW-534: live edit draws a card's spacing as view mode does, so each step
+/* Live edit draws a card's spacing as view mode does, so each step
    of the Spacing control shows on the canvas (the card sits in the frame's
    body there, not directly in its wrapper). */
 .layout-block-frame.layout-padding-compact > .layout-block-body > :is(.panel, .dashboard-card, section) { padding: 8px; }
@@ -6625,7 +6625,7 @@ button.layout-delete.layout-delete--words {
 .layout-block-frame.layout-padding-roomy > .layout-block-body > :is(.panel, .dashboard-card, section) { padding: 28px; }
 .layout-block-frame.layout-custom-padding > .layout-block-body > :is(.panel, .dashboard-card, section) { padding: var(--layout-pad); }
 .closing-confirm__method { display: grid; gap: 4px; }
-/* FLOW-538: no sidebar while editing; the canvas takes its width. */
+/* No sidebar while editing; the canvas takes its width. */
 .app-shell.shell-editing {
   --sidebar-width: 0px;
 }
@@ -6634,12 +6634,12 @@ button.layout-delete.layout-delete--words {
   margin-right: 4px;
   vertical-align: -2px;
 }
-/* FLOW-538: the editor top bar's Page menu. */
+/* The editor top bar's Page menu. */
 .editor-page-menu {
   position: relative;
   flex: none;
 }
-/* FLOW-577: wide enough for "Staffing › Notes"; a longer name ends in "…". */
+/* Wide enough for "Staffing › Notes"; a longer name ends in "…". */
 .editor-page-button {
   display: inline-flex;
   align-items: center;
@@ -6722,7 +6722,7 @@ button.layout-delete.layout-delete--words {
   display: inline-flex;
   width: 14px;
 }
-/* FLOW-539: Settings › Navigation. */
+/* Settings › Navigation. */
 .nav-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;
@@ -6803,7 +6803,7 @@ button.layout-delete.layout-delete--words {
 .nav-settings-default[aria-pressed="true"] { border-color: var(--editor); background: var(--soft); }
 .nav-settings-fixed-name { font-weight: 600; }
 .nav-settings-new { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0 0 var(--space-6); }
-/* FLOW-671/672: who sees a row, a name that can't be taken, a stale save, hidden tabs. */
+/* Who sees a row, a name that can't be taken, a stale save, hidden tabs. */
 .nav-settings-seen { flex-basis: 100%; padding-left: 58px; }
 .nav-settings-problem { flex-basis: 100%; margin: 0; }
 .nav-settings-stale {
@@ -6833,7 +6833,7 @@ button.layout-delete.layout-delete--words {
 .nav-settings-preview-heading { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .nav-settings-preview li li { padding-left: 22px; opacity: 0.85; display: flex; align-items: center; gap: 4px; }
 
-/* FLOW-581: where dragged content goes inside a Card, Note or Fields organizer. */
+/* Where dragged content goes inside a Card, Note or Fields organizer. */
 .layout-insert-line {
   position: absolute;
   left: 8px;
@@ -6843,7 +6843,7 @@ button.layout-delete.layout-delete--words {
   pointer-events: none;
   z-index: var(--z-page-guide);
 }
-/* FLOW-591: dragging an element between rows (or under the last) draws where
+/* Dragging an element between rows (or under the last) draws where
    its new row goes. */
 .layout-insert-row {
   position: absolute;
@@ -6860,7 +6860,7 @@ button.layout-delete.layout-delete--words {
   bottom: -9px;
 }
 
-/* FLOW-593: the Page defaults panel opens under its top-bar button. */
+/* The Page defaults panel opens under its top-bar button. */
 .editor-page-defaults {
   position: relative;
 }
@@ -6926,7 +6926,7 @@ button.layout-delete.layout-delete--words {
   margin: 0;
   font-size: 12px;
 }
-/* FLOW-592/593: the top bar's whole-page buttons, compact like the zoom's. */
+/* The top bar's whole-page buttons, compact like the zoom's. */
 .editor-top-button {
   padding: 4px 8px;
   border: 0;
@@ -6958,14 +6958,14 @@ button.layout-delete.layout-delete--words {
   }
 }
 
-/* FLOW-698: a built-in table's name labels a group around its card. */
+/* A built-in table's name labels a group around its card. */
 .layout-table-titled {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 /* It takes the table card's place in the fill rules above: the card fills
-   the block (FLOW-594). */
+   the block. */
 :is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .layout-table-titled:last-child,
 :is(.page-grid-block, .layout-block-body, .organizer-fold__body) > div:has(> .layout-table-titled:only-child):last-child,
 .layout-table-selectable > .layout-table-titled {
@@ -6979,8 +6979,8 @@ button.layout-delete.layout-delete--words {
   display: flex;
   flex-direction: column;
 }
-/* FLOW-764: the table card's first line: its name on the left, then Search
-   (FLOW-702) and its actions (Export CSV) on the right, over a rule; with
+/* The table card's first line: its name on the left, then Search
+   and its actions (Export CSV) on the right, over a rule; with
    nothing in it, it takes no room. */
 .table-card-head {
   display: flex;
@@ -7015,7 +7015,7 @@ button.layout-delete.layout-delete--words {
   letter-spacing: -0.2px;
   overflow-wrap: anywhere;
 }
-/* FLOW-694: chips in a card's header (amber "Needs a check", green "N of M
+/* Chips in a card's header (amber "Needs a check", green "N of M
    filled") and an empty card's dashed box. */
 .card-chip {
   display: inline-flex;
@@ -7043,14 +7043,14 @@ button.layout-delete.layout-delete--words {
 .empty-box__text p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
 /* A help guide's data-guide anchor around a control that can't carry the
-   attribute itself, such as the Start stock count menu (FLOW-800). */
+   attribute itself, such as the Start stock count menu. */
 .guide-anchor {
   display: inline-flex;
   flex-direction: column;
   gap: 4px;
 }
 
-/* Dark mode (FLOW-816): colours an Admin picked in the live editor keep their
+/* Dark mode: colours an Admin picked in the live editor keep their
    hue in Dark. styleVars (src/app/live-edit/layout-style-view.ts) writes a Dark
    twin of each next to it (shared/dark-colors.ts); while Dark is on the twin
    replaces it. !important because the picked colour is an inline style. */

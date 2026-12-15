@@ -4,7 +4,7 @@ import { test, expect } from "../auth-fixture";
 import { consumable, defaultSections } from "../fixtures";
 import { seedInventory } from "../database";
 
-// FLOW-353: these tables have no Open column; a click on a plain cell opens the row.
+// These tables have no Open column; a click on a plain cell opens the row.
 async function cellUnder(row: Locator, header: string) {
   await expect(row).toBeVisible();
   const headers = (await row.locator("xpath=ancestor::table[1]").locator("thead th").allTextContents()).map((text) => text.trim());
@@ -13,7 +13,7 @@ async function cellUnder(row: Locator, header: string) {
   return row.getByRole("cell").nth(headers.indexOf(header));
 }
 
-// Bar stock is kept at a location (FLOW-289), which no bar screen shows.
+// Bar stock is kept at a location, which no bar screen shows.
 const barStorage = defaultSections[6];
 const bar = (
   name: string,
@@ -79,7 +79,7 @@ test("filters the bar screen by category, subcategory, tier and distributor", as
   await expect(vodkaRow.getByRole("button", { name: "Vodka", exact: true })).toBeVisible();
   await expect(page.getByText("Bottle 750 ml").first()).toBeVisible();
 
-  // FLOW-586: the filters pick any number of values.
+  // The filters pick any number of values.
   await choose(page.getByRole("combobox", { name: "Category", exact: true }), ["Wine"]);
   await expect(shown("House Pinot Grigio")).toBeVisible();
   await expect(page.getByText("1 bar items", { exact: true })).toBeVisible();
@@ -102,7 +102,7 @@ test("filters the bar screen by category, subcategory, tier and distributor", as
   await expect(shown("Rail Vodka")).toBeVisible();
   await expect(shown("Tito's Vodka")).toHaveCount(0);
 
-  // Clear resets every filter in one click (FLOW-586 AC3).
+  // Clear resets every filter in one click.
   await page.getByRole("button", { name: "Clear all filters" }).click();
   await expect(page.getByRole("button", { name: "Clear all filters" })).toBeDisabled();
   await expect(page.getByText("4 bar items", { exact: true })).toBeVisible();
@@ -112,7 +112,7 @@ test("filters the bar screen by category, subcategory, tier and distributor", as
   await expect(page.getByText("2 bar items", { exact: true })).toBeVisible();
 });
 
-test("creates a bar item without a location (FLOW-291)", async ({ page }) => {
+test("creates a bar item without a location", async ({ page }) => {
   await seedInventory();
   await page.goto("/#/inventory/bar");
   await expect(page.getByRole("columnheader", { name: /^(Location|Storage)/ })).toHaveCount(0);
@@ -145,7 +145,7 @@ test("creates a bar item without a location (FLOW-291)", async ({ page }) => {
   await expect(page.getByText("case of 12 × 750 ml")).toBeVisible();
 });
 
-test("the bar table has no Open column and a row click opens the item (FLOW-353)", async ({ page }) => {
+test("the bar table has no Open column and a row click opens the item", async ({ page }) => {
   await seedInventory({ items: [bar("Tito's Vodka", "Liquor", "mid", { brand: "Tito's", subcategory: "Vodka", distributor: "Southern" })] });
   await page.goto("/#/inventory/bar");
   await (await cellUnder(page.getByRole("row", { name: /Tito's Vodka/ }), "Stock")).click();

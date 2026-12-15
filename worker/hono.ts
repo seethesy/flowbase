@@ -13,19 +13,19 @@ import type { SQL } from "drizzle-orm";
 export type AppEnv = {
   Bindings: Bindings;
   // actor is set only behind requireActor (worker/auth.ts). db is the request's
-  // shared database client (FLOW-306), set wherever the app has withDb.
+  // shared database client, set wherever the app has withDb.
   // actor is set only behind requireActor (worker/auth.ts).
   Variables: {
     requestId: string;
     actor: Actor;
-    // Areas a write also changed, and a write that changed nothing (FLOW-304,
+    // Areas a write also changed, and a write that changed nothing (
     // worker/realtime.ts: touches, unchanged).
     areas?: ChangeArea[];
     unchanged?: boolean;
-    // A custom card's filters, sort and limit for the list query (FLOW-308,
+    // A custom card's filters, sort and limit for the list query (
     // worker/fields.ts); pageRequest hands it to the list's keyset paging.
     card?: CardSql;
-    // A table's picked filters as SQL on the list's own table (FLOW-391 AC5,
+    // A table's picked filters as SQL on the list's own table (
     // worker/fields.ts); added to every page's query.
     tableFilter?: SQL;
     db?: RunWithDb
@@ -40,7 +40,7 @@ export type RunWithDb = <T>(
 ) => Promise<T>;
 
 // Unwired database access surfaces as 503 through the app's error handler.
-// Inside a request the work shares the request's one client (FLOW-306).
+// Inside a request the work shares the request's one client.
 export function runDb<T>(
   withDb: RunWithDb | undefined,
   c: AppContext,
@@ -63,9 +63,9 @@ export async function afterResponse(c: AppContext, task: Promise<unknown>) {
   else await task;
 }
 
-// Database work after the response (FLOW-670): the BEO check and the production
+// Database work after the response: the BEO check and the production
 // scan's queueing, which the person who saved doesn't wait for. In Workers it runs
-// on a client of its own, because the request's shared client (FLOW-306) closes
+// on a client of its own, because the request's shared client closes
 // with the response; where there is no execution context (tests, local requests)
 // it is awaited on the request's client. A failure goes to `failed`, never to the
 // response.
@@ -86,7 +86,7 @@ export async function afterResponseDb(
   else await task;
 }
 
-// Runs a record function with the database and the signed-in actor (FLOW-192).
+// Runs a record function with the database and the signed-in actor.
 // Each router makes one from its withDb option and uses it behind requireActor:
 //   const record = recordRunner(options.withDb);
 //   c.json(await record(c, (db, actor) => getClient(db, actor, id)))
@@ -95,7 +95,7 @@ export const recordRunner =
   <T>(c: AppContext, run: (db: Db, actor: Actor) => Promise<T>): Promise<T> =>
     runDb(withDb, c, (db) => run(db, c.get("actor")));
 
-// Archive and restore routes (FLOW-313): POST <path>/archive and
+// Archive and restore routes: POST <path>/archive and
 // <path>/restore, each behind the router's policy middleware. `set` is the
 // record function, which checks access and writes the audit row in its
 // transaction; `check` runs first with the request, for a router's own rule.
@@ -125,7 +125,7 @@ export function archiveRoutes<T>(
     });
 }
 
-// A record's history (FLOW-41, FLOW-313): GET <path>/history, one page of its
+// A record's history: GET <path>/history, one page of its
 // audit rows, behind the router's policy middleware.
 export function historyRoute<T>(
   routes: Hono<AppEnv>,
@@ -143,7 +143,7 @@ export function historyRoute<T>(
   });
 }
 
-// List paging (FLOW-179): ?cursor=&limit= in, the page's rows as the JSON body
+// List paging: ?cursor=&limit= in, the page's rows as the JSON body
 // (unchanged shape) with X-Has-More and, when there is one, X-Next-Cursor.
 export function pageRequest(c: AppContext): PageRequest {
   const card = c.get("card");
@@ -193,16 +193,16 @@ export const notFound = (what: string) =>
 export const forbidden = () =>
   new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 
-// A route's uuid parameter (FLOW-313); anything else is a 404 for `what`.
+// A route's uuid parameter; anything else is a 404 for `what`.
 export function idParam(c: AppContext, what: string, name = "id"): string {
   const parsed = uuid.safeParse(c.req.param(name));
   if (!parsed.success) throw notFound(what);
   return parsed.data;
 }
-// A query string value, with an empty one read as absent (FLOW-313).
+// A query string value, with an empty one read as absent.
 export const queryParam = (c: AppContext, key: string) =>
   c.req.query(key) || undefined;
-// FLOW-586: a multi-select filter's values, one parameter each
+// A multi-select filter's values, one parameter each
 // (`?type=a&type=b`). Values the schema rejects are dropped; none left is
 // undefined, so the filter is off.
 export function queryList<S extends z.ZodType>(c: AppContext, key: string, schema: S): z.output<S>[] | undefined {
@@ -228,7 +228,7 @@ export async function parseBody<S extends z.ZodType>(
   return parsed.data;
 }
 
-// Version-checked saves (FLOW-186). `stored` is the record's updated_at, read
+// Version-checked saves. `stored` is the record's updated_at, read
 // under the row lock in the saving transaction; `loaded` is the updatedAt the
 // user's copy had. A mismatch is a stale save: 409 STALE, nothing changes. The
 // PUT routes always pass one (withVersion); server-side callers such as module

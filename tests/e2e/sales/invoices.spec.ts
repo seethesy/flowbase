@@ -21,12 +21,12 @@ test("pending invoices, disabled sending, full payment and review at 1280 with e
   await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toContainText("$1,000.00");
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   await startEditing(page);
-  // FLOW-735: the shared pill filter row.
+  // The shared pill filter row.
   await expectNoCrowding(page.locator('.filter-row[data-filter-row="invoices.table"]'));
   await expectNoCrowding(page.locator(".invoice-actions").first());
   await cancelEditing(page);
   await page.getByRole("link", { name: "Review", exact: true }).click();
-  // FLOW-610: no Review screen or "Save invoice"; the Line items card has its
+  // No Review screen or "Save invoice"; the Line items card has its
   // own Edit, with Save at the card's foot.
   const lineItems = page.locator('[data-block-id="document"]');
   await expect(lineItems.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
@@ -50,7 +50,7 @@ test("pending invoices, disabled sending, full payment and review at 1280 with e
   await page.getByRole("button", { name: "Record payment" }).click();
   await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toContainText("Paid");
 });
-// FLOW-707: a part-paid invoice shows one balance on the list, its page and in
+// A part-paid invoice shows one balance on the list, its page and in
 // Mark paid, read from the server even when the stored balance is out of date;
 // the notice sits above the table and the Actions column is in view at 1280.
 test("a part-paid invoice shows the same balance on the list, its page and Mark paid", async ({ page }) => {
@@ -69,7 +69,7 @@ test("a part-paid invoice shows the same balance on the list, its page and Mark 
   await expect(row).toContainText("$2,425.00");
   await expect(page.getByRole("note").filter({ hasText: "Sending is unavailable" })).toBeVisible();
   await startEditing(page);
-  // AC3: the whole of each button is on screen (sub-pixel rounding aside).
+  // The whole of each button is on screen (sub-pixel rounding aside).
   for (const name of ["Send", "Mark paid"])
     await expect(row.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 0.99 });
   await expectNoCrowding(row.locator(".invoice-actions"));
@@ -101,7 +101,7 @@ test("company invoice instructions fit with editor open", async ({ page }) => {
   await expectNoCrowding(page.locator(".invoice-payment-settings"));
 });
 
-// FLOW-704: Settings › Company Email and Phone print in the invoice PDF header.
+// Settings › Company Email and Phone print in the invoice PDF header.
 test("company email and phone save, fit with the editor open and print on the invoice PDF", async ({ page }) => {
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });

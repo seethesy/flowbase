@@ -5,7 +5,7 @@ import { seedInventory, seedLeads, seedRecords } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-636: a table loading again (another sort, filter or search) keeps its
+// A table loading again (another sort, filter or search) keeps its
 // rows on screen, dimmed under a thin bar at its top, with no spinner; the
 // spinner shows only on a table's first load, and a sort of rows that are all
 // loaded asks the server nothing.
@@ -36,7 +36,7 @@ async function holdResponses(page: Page, pattern: string) {
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
 const brunch = () => ({ ...gala(), id: "e0000000-0000-4000-8000-0000000006f5", title: "Harvest brunch", date: "2026-09-24", status: "negotiation" as const });
 
-test("Events: a sort keeps the rows and asks nothing; a filter dims them under the bar until the new rows arrive (AC1, AC2, AC4)", async ({ page }) => {
+test("Events: a sort keeps the rows and asks nothing; a filter dims them under the bar until the new rows arrive", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), brunch()] });
   await page.goto("/#/events/overview?date=2026-09-17");
   const table = page.locator(".calendar-events-table");
@@ -44,7 +44,7 @@ test("Events: a sort keeps the rows and asks nothing; a filter dims them under t
   await expect(rows).toHaveCount(2);
   const spinners = await watchSpinners(page);
 
-  // AC1, AC4: the sort runs in the browser.
+  // The sort runs in the browser.
   const requests: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/api/")) requests.push(request.url()); });
   // The header's name gains the sort arrow.
@@ -56,7 +56,7 @@ test("Events: a sort keeps the rows and asks nothing; a filter dims them under t
   await expect(rows).toHaveCount(2);
   expect(requests).toEqual([]);
 
-  // AC2: a filter keeps the rows, dimmed, under the bar.
+  // A filter keeps the rows, dimmed, under the bar.
   const release = await holdResponses(page, "**/api/events?**");
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await page.keyboard.press("Escape");
@@ -79,10 +79,10 @@ test("Events: a sort keeps the rows and asks nothing; a filter dims them under t
 const chair = (index: number, overrides: Partial<ReturnType<typeof chairs>> = {}) =>
   ({ ...chairs(), id: `c0000000-0000-4000-8000-00000000063${index}`, code: `CH-63${index}`, name: `Chair ${index}`, ...overrides });
 
-test("Inventory: the first visit shows the spinner; a filter keeps the rows until its empty answer arrives (AC3, AC5)", async ({ page }) => {
+test("Inventory: the first visit shows the spinner; a filter keeps the rows until its empty answer arrives", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedInventory({ items: [chair(1), chair(2), chair(3)] });
-  // AC3: the first load shows the spinner until the rows arrive.
+  // The first load shows the spinner until the rows arrive.
   const first = await holdResponses(page, "**/api/inventory/items?**");
   await page.goto("/#/inventory");
   await expect(page.getByRole("status", { name: "Loading records" }).locator(".loading-spinner")).toBeVisible();
@@ -93,7 +93,7 @@ test("Inventory: the first visit shows the spinner; a filter keeps the rows unti
   await page.unrouteAll();
   const spinners = await watchSpinners(page);
 
-  // AC2, AC5: no chair is below par; the rows stay until the answer says so,
+  // No chair is below par; the rows stay until the answer says so,
   // also with the editor open (1280×800, agents workflow §4.3).
   const release = await holdResponses(page, "**/api/inventory/items?**");
   await page.getByText("Below par only").click();
@@ -118,7 +118,7 @@ test("Inventory: the first visit shows the spinner; a filter keeps the rows unti
   expect(await spinners()).toBe(0);
 });
 
-test("Leads: every lead is loaded, so a sort asks nothing and keeps the rows (AC4)", async ({ page }) => {
+test("Leads: every lead is loaded, so a sort asks nothing and keeps the rows", async ({ page }) => {
   await seedLeads([
     lead({ name: "Zed", source: "Bark", receivedAt: "2026-10-01T14:00:00.000Z" }),
     lead({ name: "Amy", source: "Referral", receivedAt: "2026-10-03T14:00:00.000Z" }),

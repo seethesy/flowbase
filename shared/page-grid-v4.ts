@@ -1,7 +1,7 @@
 import type { BoxGridV4, LayoutBlockV4 as LayoutBlock, LayoutBox, LayoutDocV1, LayoutDocV2, LayoutDocV3, LayoutDocV4 } from "./layout";
 import { apportion, clampRowV5 as clampRow, MAX_GRID_ROWS, SHARE_TOTAL, MIN_ROW_V5 as MIN_ROW, MAX_ROW_V5 as MAX_ROW, withMinimum } from "./grid-tracks";
 
-// Saved layouts before version 5 (FLOW-454), read only: the version 1 to 4
+// Saved layouts before version 5, read only: the version 1 to 4
 // page grid (one set of columns for every row, merged rectangular regions that
 // may span rows) and its conversions. shared/page-grid.ts turns a version 4
 // grid into version 5 (convertV4); nothing here edits a grid any more.
@@ -120,7 +120,7 @@ export function convertV1(doc: LayoutDocV1): LayoutDocV2 {
 }
 
 // Saved version 2 (rows as shares adding up to 100%; card boxes on rows of 28px
-// with 8px gaps) to version 3 (FLOW-357): a row share s becomes s% of the screen
+// with 8px gaps) to version 3: a row share s becomes s% of the screen
 // height, kept between 5% and 200%, which is today's look on a typical screen;
 // card boxes keep their pixel place and height, now counted in pixels.
 export const BOX_ROW_PX = 28;
@@ -148,11 +148,11 @@ export function convertV2(doc: LayoutDocV2): LayoutDocV3 {
   };
 }
 
-// ---- Card grids (FLOW-390) -----------------------------------------------------------
+// ---- Card grids -----------------------------------------------------------
 
 // A card's boxes sit on their own grid with the page grid's rules: columns as
 // shares of the card's width, each row a percentage of the screen height that
-// grows to fit its boxes (FLOW-390 A1), merged areas, one box per cell or
+// grows to fit its boxes, merged areas, one box per cell or
 // merged area. The page grid's operations work on it as { grid, blocks }.
 
 // A new card row: 6% of the screen height (about one field box); rows grow to
@@ -166,7 +166,7 @@ const SNAP_PX = 12;
 const V3_BOX_COLUMNS = 12;
 
 // Version 3 boxes (12 columns, pixel tops and heights) on a card grid, keeping
-// their arrangement (FLOW-390 AC2): column lines at the boxes' left and right
+// their arrangement: column lines at the boxes' left and right
 // edges, row lines at their tops and bottoms (lines closer than 12px are one),
 // each box in the cell or merged area covering its old rectangle, gaps as empty
 // cells. A box that would share cells with an earlier one in reading order
@@ -241,7 +241,7 @@ const blockBoxGridV4s = (block: LayoutBlock): LayoutBlock => {
     return { ...block, data: { ...block.data, display: gridded(block.data.display) } };
   return block;
 };
-// Every card's boxes on a grid: version 3 to version 4 (FLOW-390). Idempotent.
+// Every card's boxes on a grid: version 3 to version 4. Idempotent.
 export function withBoxGrids(doc: LayoutDocV4 | LayoutDocV3): LayoutDocV4 {
   const displays = doc.blocks.flatMap((block) =>
     block.kind === "card" ? [block.card.display] : block.kind === "builtin" && block.data ? [block.data.display] : []);

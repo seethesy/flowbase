@@ -18,14 +18,14 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { assertListLabels } from "../settings/settings";
 import { staffSkillsByUser } from "./skills";
 
-// Staff directory and profiles (FLOW-40). Everyone signed in reads the directory;
+// Staff directory and profiles. Everyone signed in reads the directory;
 // phone numbers and notes follow shared/visibility.ts. Anyone edits their own
 // phone number and SMS consent; users.manage (Admin) edits everything.
 
-// The name pay is linked by (FLOW-270 A4): the directory's name for the person.
+// The name pay is linked by: the directory's name for the person.
 export const staffFullName = (row: { name: string; email: string }) => (row.name || row.email).trim();
 
-// employeeId: the staff ID worked out from every listed phone number (FLOW-333);
+// employeeId: the staff ID worked out from every listed phone number;
 // audit snapshots leave it blank because it isn't stored.
 export const toStaffMember = (row: typeof users.$inferSelect, employeeId = ""): StaffMember =>
   staffMemberSchema.parse({
@@ -34,7 +34,7 @@ export const toStaffMember = (row: typeof users.$inferSelect, employeeId = ""): 
     email: row.email,
     secondaryEmail: row.secondaryEmail,
     mobile: row.mobile,
-    // Staff without accounts have no user type (FLOW-270 A3).
+    // Staff without accounts have no user type.
     role: row.hasAccount ? row.role : null,
     hasAccount: row.hasAccount,
     status: row.status,
@@ -56,7 +56,7 @@ const forActor = (actor: Actor, member: StaffMember) =>
 
 const listed = and(isNull(users.archivedAt), ne(users.status, "revoked"));
 
-// Staff IDs across everyone in the directory (FLOW-333 A1).
+// Staff IDs across everyone in the directory.
 async function directoryIds(db: DbLike) {
   return staffIds(await db.select({ id: users.id, mobile: users.mobile }).from(users).where(listed));
 }
@@ -65,7 +65,7 @@ const presented = async (db: DbLike, actor: Actor, row: typeof users.$inferSelec
   skills: (await staffSkillsByUser(db, [row.id])).get(row.id) ?? [],
 });
 
-// Pay type and rate ride along only for people who may read pay (FLOW-270 AC2):
+// Pay type and rate ride along only for people who may read pay:
 // everyone else's response has no pay keys at all.
 async function withPay(db: DbLike, actor: Actor, members: StaffMember[]): Promise<StaffMember[]> {
   if (!can(actor, "staff.pay.read")) return members;
@@ -81,7 +81,7 @@ async function withPay(db: DbLike, actor: Actor, members: StaffMember[]): Promis
   });
 }
 
-// FLOW-727: each person's positions on the staffing sheet (live slots of live
+// Each person's positions on the staffing sheet (live slots of live
 // shifts and events), for the directory's Positions column.
 async function scheduledPositions(db: DbLike) {
   const rows = await db.selectDistinct({ userId: eventStaffSlots.assigneeId, position: eventStaffSlots.position })
@@ -119,13 +119,13 @@ export async function getStaffMember(db: DbLike, actor: Actor, id: string) {
     .where(and(eq(users.id, id), listed));
   if (!row) throw notFound("Staff member");
   const [member] = await withPay(db, actor, [await presented(db, actor, row)]);
-  // FLOW-513: the person's change waiting for Admin, for them and for Admin.
+  // The person's change waiting for Admin, for them and for Admin.
   return id === actor.userId || can(actor, "users.manage")
     ? { ...member, proposalRequest: await pendingProposalRequest(db, id) }
     : member;
 }
 
-// FLOW-513: the subject type of a person's own proposal title and bio change.
+// The subject type of a person's own proposal title and bio change.
 export const PROPOSAL_BIO_SUBJECT = "staff_proposal_bio";
 // Their pending request, if any: when it was sent and the requested values.
 export async function pendingProposalRequest(db: DbLike, userId: string) {
@@ -145,7 +145,7 @@ export async function pendingProposalRequest(db: DbLike, userId: string) {
   };
 }
 
-// Pay is linked by full name (A4), so two listed staff can't share one.
+// Pay is linked by full name, so two listed staff can't share one.
 async function assertNameFree(tx: DbLike, name: string, exceptId?: string) {
   const [taken] = await tx
     .select({ id: users.id })
@@ -185,7 +185,7 @@ async function renamePay(tx: DbLike, actor: Actor, from: string, to: string) {
     await writeAudit(tx, actor, { entityType: "staff_pay_exception", entityId: row.id, action: "update", before: { staffFullName: from }, after: { staffFullName: to } });
 }
 
-// An Admin adds someone who has no Flowbase account (FLOW-270 A3): no email, no
+// An Admin adds someone who has no Flowbase account: no email, no
 // invite, no sign-in, blank role, schedulable, never notified.
 export async function createStaffMember(db: Db, actor: Actor, input: StaffCreate) {
   if (!can(actor, "users.manage")) throw forbidden();
@@ -215,7 +215,7 @@ export async function createStaffMember(db: Db, actor: Actor, input: StaffCreate
   });
 }
 
-// Delete from the directory (FLOW-260 rules, FLOW-270): your own account and
+// Delete from the directory (rules): your own account and
 // people on upcoming shifts are skipped.
 export async function staffDeleteBlocked(db: DbLike, actor: Actor, id: string): Promise<string | null> {
   if (id === actor.userId) return "is your own account";
@@ -270,7 +270,7 @@ export async function updateStaffMember(
 ) {
   const manages = can(actor, "users.manage");
   const fields = Object.keys(input) as (keyof StaffUpdate)[];
-  // Admin and Technical change roles (FLOW-270 A5), one by one or in bulk.
+  // Admin and Technical change roles, one by one or in bulk.
   const rolesOnly = fields.length > 0 && fields.every((field) => field === "role");
   if (!manages && !(rolesOnly && can(actor, "staff.roles"))) {
     if (id !== actor.userId) throw forbidden();
@@ -301,12 +301,12 @@ export async function updateStaffMember(
         "Ask another Admin to change your role.",
       );
     if (input.role && input.role !== row.role) {
-      // Staff without accounts keep a blank role (FLOW-270 A3).
+      // Staff without accounts keep a blank role.
       if (!row.hasAccount)
         throw new ApiError(409, "NO_ACCOUNT", "Staff without a Flowbase account have no role.");
       // Only an Admin grants or removes Admin.
       if (!manages && (input.role === "admin" || row.role === "admin"))
-        throw new ApiError(403, "FORBIDDEN", "Only an Admin can grant or remove the Admin role.");      // Only a stored, active role can be given (FLOW-393).
+        throw new ApiError(403, "FORBIDDEN", "Only an Admin can grant or remove the Admin role.");      // Only a stored, active role can be given.
       if (!activeRoleKeys().includes(input.role))
         throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
     }

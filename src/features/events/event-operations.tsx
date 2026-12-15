@@ -33,22 +33,22 @@ import { useEventLeadCards } from "./event-lead";
 import { useUnsentCheck } from "./unsent-check";
 import "./event-detail.css";
 
-// The event hub (FLOW-57): one page per event with a section for each part of it.
-// FLOW-718: the operations page in day-of order. The event's own facts and
+// The event hub: one page per event with a section for each part of it.
+// The operations page in day-of order. The event's own facts and
 // their Edit live on the event page; this page has the day's work.
 
-// FLOW-452: the Inventory section is three blocks, one per card.
+// The Inventory section is three blocks, one per card.
 const inventoryBlocks: { id: string; name: string; card: InventoryCard }[] = [
   { id: "equipment-holds", name: "Equipment holds", card: "holds" },
   { id: "rental-requests", name: "Vendor rental requests", card: "rentals" },
   { id: "consumable-needs", name: "Consumable needs", card: "needs" },
 ];
 
-// FLOW-718: a booked event (Closed or later) folds its lead cards into one
+// A booked event (Closed or later) folds its lead cards into one
 // Lead card at the end; before that they come first.
 const booked = (event: FlowEvent) => (pastEventStatuses as readonly string[]).includes(event.status);
 
-// FLOW-718: how many of the event's staff slots are filled; the roster itself
+// How many of the event's staff slots are filled; the roster itself
 // is the event page's Staffing card.
 function StaffingTile({ event }: { event: FlowEvent }) {
   const roster = useResource(["event-roster", event.id], () => eventStaffApi.roster(event.id));
@@ -74,7 +74,7 @@ export function EventOperationsPage() {
     ["event-hub", id],
     () => eventsApi.hub(id),
   );
-  // FLOW-436, FLOW-718: Edit lead turns the lead cards' fields into inputs,
+  // Edit lead turns the lead cards' fields into inputs,
   // saved together. The event's own fields are edited on the event page.
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -87,7 +87,7 @@ export function EventOperationsPage() {
     setEditing(false);
   }
   // ?tab=<card> (Leads › Payment, the Docs card's Payment link) scrolls to that
-  // card once the page has loaded (FLOW-379).
+  // card once the page has loaded.
   const [params] = useSearchParams();
   const tab = params.get("tab");
   const loaded = Boolean(hub.data);
@@ -97,18 +97,18 @@ export function EventOperationsPage() {
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
   }, [tab, loaded]);
-  // FLOW-386: a lead is this record (FLOW-375), so its lead cards are here.
+  // A lead is this record, so its lead cards are here.
   const lead = useEventLeadCards(id, hub.data ? `${hub.data.event.updatedAt}:${hub.data.event.status}` : "", () => hub.reload(), editing);
   const back = (
     <TrailBackLink to="/production">
       <T id="events.operations.back">← Production</T>
     </TrailBackLink>
   );
-  // FLOW-419: an old link to the proposal drawer (?proposal=<id>) lands on
+  // An old link to the proposal drawer (?proposal=<id>) lands on
   // the proposal's own page.
   const legacyProposal = legacyProposalRedirect(`?${params.toString()}`);
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
-  // FLOW-717: a 403 is the no-access page; other errors keep the error line.
+  // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/production" trail={back}
       title={<T id="events.operations.no-access">You can't open this event</T>} />;
@@ -134,8 +134,8 @@ export function EventOperationsPage() {
       setSaving(false);
     }
   };
-  // FLOW-718: the header matches the event page's: the name, the status
-  // (changed here for Admin or the event's salesperson, FLOW-350) and Open event.
+  // The header matches the event page's: the name, the status
+  // (changed here for Admin or the event's salesperson) and Open event.
   const statusBand = (
     <div className="record-summary"><div>
       <div className="record-heading-meta">
@@ -149,9 +149,9 @@ export function EventOperationsPage() {
             onChange={async (value) => {
               setStatusError("");
               const status = eventStatusSchema.parse(value);
-              // A record marked Lost keeps why (FLOW-375: the lead's lost reason).
-              // FLOW-667: it asks to confirm; the reason is optional.
-              // FLOW-776: an internal event's Canceled asks with no reason box.
+              // A record marked Lost keeps why (the lead's lost reason).
+              // It asks to confirm; the reason is optional.
+              // An internal event's Canceled asks with no reason box.
               const reason = await askStatusReason(e, status);
               if (reason === null) return;
               const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {
@@ -161,9 +161,9 @@ export function EventOperationsPage() {
                   setStatusError((cause as Error).message);
                 }
               };
-              // FLOW-395: P Sent or Closed before the proposal is sent or
+              // P Sent or Closed before the proposal is sent or
               // the contract signed asks first (never for an internal event).
-              // FLOW-418: Closing asks for an optional payment method.
+              // Closing asks for an optional payment method.
               if (e.internal) await save({});
               else await unsent.check(e.id, status, save);
             }}
@@ -171,7 +171,7 @@ export function EventOperationsPage() {
         ) : (
           <StatusPill status={e.status} internal={Boolean(e.internal)} />
         )}
-        {/* FLOW-778: the record's warnings, a triangle right of the status. */}
+        {/* the record's warnings, a triangle right of the status. */}
         {!e.internal && lead?.warnings}
         {e.internal && <InternalTag />}
         {e.archivedAt && <span className="badge error"><T id="events.event-detail.archived">Archived</T></span>}
@@ -185,19 +185,19 @@ export function EventOperationsPage() {
   // the record is a lead, one folded Lead card at the end once booked.
   const early = lead && !booked(e) ? lead : null;
   const late = lead && booked(e) ? lead : null;
-  // FLOW-718: the day-of order. Notes are read here and edited on the event page.
+  // The day-of order. Notes are read here and edited on the event page.
   type Card = { id: string; name: string; section: string; open: boolean; w?: number; body: ReactNode };
   const cards = (list: (Card | false)[]) => list.filter((each): each is Card => Boolean(each));
   const before = cards([
     has("details") && { id: "event-notes", name: "Notes", section: "event_notes", open: true, w: 6, body: (
       <Section title={<T id="events.event-detail.notes">Notes</T>}>
-        {/* FLOW-531: the notes are one part of the card, restyled or moved as one. */}
+        {/* the notes are one part of the card, restyled or moved as one. */}
         <LayoutItem id="events.event-detail.notes-body" name="Notes body"><div className="event-notes-body">
           <EventNotesBody notes={e.eventNotes} editing={false} onChange={() => undefined} />
         </div></LayoutItem>
       </Section>
     ) },
-    // FLOW-718: the BEO as a tile; the document is on the BEO's own page.
+    // The BEO as a tile; the document is on the BEO's own page.
     has("beo") && { id: "beo", name: "BEO", section: "beo", open: true, w: 6, body: <EventBeoTile key={`beo:${e.id}`} event={e} /> },
     has("staff") && { id: "staffing", name: "Staffing", section: "staffing", open: true, body: <StaffingTile key={`staffing:${e.id}`} event={e} /> },
     has("tasks") && { id: "tasks", name: "Tasks", section: "tasks", open: true, body: <EventTasksSection key={`tasks:${e.id}`} event={e} /> },
@@ -209,7 +209,7 @@ export function EventOperationsPage() {
     has("files") && { id: "files", name: "Files", section: "files", open: false, body: <Attachments key="files" recordType="event" recordId={e.id} title="Event files" /> },
     // Its clients.read gate stays: without it the block isn't rendered.
     has("details") && permissions.can("clients.read") && { id: "communication-log", name: "Communication log", section: "communication_log", open: false, body: <CommunicationLog target={{ eventId: e.id }} /> },
-    // A status change reloads the status history too (FLOW-350).
+    // A status change reloads the status history too.
     has("history") && { id: "history", name: "History", section: "history", open: false, body: <EventHistorySection key={`history:${e.id}`} eventId={e.id} version={`${e.updatedAt}:${e.status}`} internal={e.internal} /> },
   ]);
   const inventory = has("inventory") ? inventoryBlocks : [];
@@ -241,7 +241,7 @@ export function EventOperationsPage() {
       <PageGrid
         pageKey="events.operations"
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-        // The hub's sections, as block ids (FLOW-277 key manifest).
+        // The hub's sections, as block ids (key manifest).
         blockIds={["lead-duplicates", "lead-contact", "lead-source", "lead-assignment", "lead-notes", "lead-payload", "event-notes", "beo", "staffing", "tasks", "timeline", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout", "files", "communication-log", "history", "lead"]}
         hiddenHere={new Set()}
       >

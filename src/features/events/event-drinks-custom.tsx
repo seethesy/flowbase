@@ -15,7 +15,7 @@ import { Button, ErrorText, FormField } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { T, useCopy } from "../../app/copy";
 
-// FLOW-514: a drink package made for this event only: a name, a type, a pricing
+// A drink package made for this event only: a name, a type, a pricing
 // mode (per serving: price × servings per guest × guests, or one package cost)
 // and lines. A line is a Bar Inventory item (counted in the bar quantities at
 // 1 per guest until changed), a drink menu item, or a custom drink name typed
@@ -24,7 +24,7 @@ type Option = { id: string; name: string };
 type Draft = { name: string; type: DrinkType; mode: DrinkPricingMode; price: string; servings: string; lines: CustomDrinkLine[] };
 const blank: Draft = { name: "", type: "alcoholic", mode: "single", price: "", servings: "1", lines: [] };
 
-// FLOW-519: the proposal editor opens it from its Add drink package search
+// The proposal editor opens it from its Add drink package search
 // (`startOpen`, with what was typed as the name) and hears when it closes.
 export function CustomDrinkPackageForm({ barItems, menuItems, onAdd, startOpen = false, initialName = "", onClose }: {
   barItems: Option[];

@@ -10,15 +10,15 @@ import { blobOf, syntheticPdf } from "../fixtures/documents/synthetic-documents"
 import { syntheticBulletedProposal } from "../fixtures/documents/synthetic-proposals";
 import { syntheticSummaryTableBeo } from "../fixtures/documents/synthetic-beos";
 
-// FLOW-511: an unmatched proposal or BEO file defaults to Create new lead, its
+// An unmatched proposal or BEO file defaults to Create new lead, its
 // details read from the file; a row needs a title and a date. Synthetic files only.
 const lead = (patch: Partial<NewLeadDraft> = {}): NewLeadDraft => ({
   title: "Sample Winter Holiday Party", client: "", phone: "", email: "", date: "2026-12-05",
   startTime: "", endTime: "", guests: "", address: "", eventType: "", ...patch,
 });
 
-describe("FLOW-511: a new lead from a file", () => {
-  it("fills a PDF-only proposal's new lead from what the file says (AC1)", async () => {
+describe("a new lead from a file", () => {
+  it("fills a PDF-only proposal's new lead from what the file says", async () => {
     const blocks = await parseProposalPdf(blobOf(await syntheticPdf(syntheticBulletedProposal("•"))), pdfjs);
     const mapping = extractProposalTemplate(blocks, "00000000-0000-4000-8000-000000000511", { uploadedAt: "2026-11-20T12:00:00Z" });
     expect(leadFromProposal(mapping, "", blocks)).toEqual({
@@ -37,7 +37,7 @@ describe("FLOW-511: a new lead from a file", () => {
     });
   });
 
-  it("needs a title and a date before Confirm (AC4)", () => {
+  it("needs a title and a date before Confirm", () => {
     expect(newLeadProblem(lead())).toBe("");
     expect(newLeadProblem(lead({ date: "" }))).toBe("The new lead needs a date.");
     expect(newLeadProblem(lead({ title: " ", date: "" }))).toBe("The new lead needs a title and a date.");
@@ -57,11 +57,11 @@ describe("FLOW-511: a new lead from a file", () => {
     expect(beoImportInputSchema.parse(base).newEvent?.status).toBe("closed");
     expect(beoImportInputSchema.parse({ ...base, newEvent: { ...base.newEvent, status: "closed", client: { name: "Sample Client" } } }).newEvent)
       .toMatchObject({ status: "closed", client: { name: "Sample Client", phone: "", email: "" } });
-    // FLOW-692: Preparation is gone.
+    // Preparation is gone.
     expect(beoImportInputSchema.safeParse({ ...base, newEvent: { ...base.newEvent, status: "preparation" } }).success).toBe(false);
   });
 
-  it("lists a created lead in the summary CSV (AC7)", () => {
+  it("lists a created lead in the summary CSV", () => {
     expect(outcomesCsv([{ file: "sample.pdf", event: "Sample Party", outcome: "created_lead", detail: "" }]))
       .toBe("File,Event,Outcome,Detail\r\nsample.pdf,Sample Party,Created lead,");
   });

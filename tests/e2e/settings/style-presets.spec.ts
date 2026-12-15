@@ -7,7 +7,7 @@ import { builtin, editBlock, putLayout, row, rowsDoc, viewBlock } from "./page-g
 import { addCard, inspectorTab, saveAndExit, select, selectInside, startEditing, styleSection } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-547 on the real Worker and database: the Style tab's four presets in
+// On the real Worker and database: the Style tab's four presets in
 // an accent color, its parts in an accordion, the color picker as the only way
 // to set a color, and a button's shape, size, style and color.
 
@@ -32,8 +32,8 @@ async function seed(page: Page, blocks: LayoutBlock[] = [], width = 1440, height
 }
 const presets = (style: ReturnType<Page["locator"]>) => style.getByRole("group", { name: "Presets" });
 
-test("AC1, AC3, AC5: a new Table starts as Soft among four presets; one part open at a time; no hex box outside the picker", async ({ page }) => {
-  // FLOW-546: UI checks run at 1280 x 800 with the editor open.
+test("a new Table starts as Soft among four presets; one part open at a time; no hex box outside the picker", async ({ page }) => {
+  // UI checks run at 1280 x 800 with the editor open.
   await seed(page, [], 1280, 800);
   await startEditing(page);
   await addCard(page);
@@ -53,12 +53,12 @@ test("AC1, AC3, AC5: a new Table starts as Soft among four presets; one part ope
   await expect(style.getByRole("textbox")).toHaveCount(0);
   await expectNoCrowding(style);
   await saveAndExit(page);
-  // FLOW-593: it has no look of its own, so it follows the page defaults (Soft unless set).
+  // It has no look of its own, so it follows the page defaults (Soft unless set).
   const card = (await stored())!.blocks.find((block) => block.kind === "card");
   expect(card?.style?.preset).toBeUndefined();
 });
 
-test("AC2: Oreo with a red accent gives a red title band; Outline then a red border", async ({ page }) => {
+test("Oreo with a red accent gives a red title band; Outline then a red border", async ({ page }) => {
   await seed(page, [rows]);
   await startEditing(page);
   await select(page, editBlock(page, KEY, "card-picks"), "Bar picks");
@@ -81,10 +81,10 @@ test("AC2: Oreo with a red accent gives a red title band; Outline then a red bor
   await expect(view.locator(".panel").first()).toHaveCSS("border-top-color", "rgb(169, 30, 52)");
 });
 
-test("AC4: a button set to Pill, L, Outlined and indigo shows so in view mode and after reload", async ({ page }) => {
+test("a button set to Pill, L, Outlined and indigo shows so in view mode and after reload", async ({ page }) => {
   await seed(page, [button]);
   await startEditing(page);
-  // FLOW-581: a saved loose button opens inside a Card.
+  // A saved loose button opens inside a Card.
   await selectInside(page, editBlock(page, KEY, "button-1"), "Card", "Button");
   const style = await inspectorTab(page, "Style");
   const look = (await styleSection(style, "Button")).getByRole("group", { name: "Button look" });

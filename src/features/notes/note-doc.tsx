@@ -13,17 +13,17 @@ import { ApiRequestError } from "../../services/core";
 import { notesApi } from "../../services/notes";
 import { VersionHistoryButton, type VersionHistorySource } from "./version-history";
 
-// A notes doc as a page shows it (FLOW-355). Someone the doc's edit roles let
+// A notes doc as a page shows it. Someone the doc's edit roles let
 // edit changes it in place: it saves every minute while changed, when the
 // editor loses focus, and at once on Ctrl+S / Cmd+S (without the browser's
 // save dialog). "Saved at …" or "Unsaved changes" says where it stands, and
 // leaving with unsaved changes asks first. A save from an older version than
-// the stored one is refused, and the person chooses Reload or Overwrite (AC5).
+// the stored one is refused, and the person chooses Reload or Overwrite.
 // Everyone else sees it read-only.
 
 export const AUTOSAVE_MS = 60_000;
 
-// A note's History (FLOW-812). `current` reads the version the screen holds
+// A note's History. `current` reads the version the screen holds
 // at the moment of the restore, so a save made just before (leaving the
 // editor saves) isn't mistaken for someone else's.
 export function noteHistorySource(id: string, current: () => { updatedAt: string }, onRestored: (doc: NoteDoc) => void, onReload: () => void): VersionHistorySource {
@@ -35,7 +35,7 @@ export function noteHistorySource(id: string, current: () => { updatedAt: string
     restore: async (entry, force) => {
       const saved = await notesApi.restoreVersion(id, entry.id, { updatedAt: current().updatedAt, ...(force && { force: true }) });
       onRestored(saved);
-      // Every Notes screen shows who edited it last (FLOW-356 AC2).
+      // Every Notes screen shows who edited it last.
       void queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
     stale: "choice",
@@ -47,7 +47,7 @@ export function NoteBody({ doc, onSaved, label, history = true }: {
   doc: NoteDoc;
   onSaved: (doc: NoteDoc) => void;
   label?: string;
-  // FLOW-812: a History button under the note; off where the page lists the
+  // A History button under the note; off where the page lists the
   // history itself (the note's own page).
   history?: boolean;
 }) {
@@ -158,7 +158,7 @@ export function NoteBody({ doc, onSaved, label, history = true }: {
   );
 }
 
-// A doc with its title and a link to its full page. docTitle false (FLOW-763):
+// A doc with its title and a link to its full page. docTitle false:
 // the link without the title, where the card around it already names the note.
 export function NoteCardBody({ doc, onSaved, showTitle = true, docTitle = true }: { doc: NoteDoc; onSaved: (doc: NoteDoc) => void; showTitle?: boolean; docTitle?: boolean }) {
   return (
@@ -187,7 +187,7 @@ export function PageNote({ pageKey, itemId, fallback, className, docTitle = true
   );
 }
 
-// The Notes card (FLOW-355): the pinned doc, on Staffing › Schedule,
+// The Notes card: the pinned doc, on Staffing › Schedule,
 // Marketing › Overview and Documents › Overview.
 export function PinnedNotesCard() {
   const pinned = useResource(["notes", "pinned"], notesApi.pinned);

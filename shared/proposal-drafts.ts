@@ -1,7 +1,7 @@
 import { formatLongDate } from "./time";
-// Generated proposal drafts (FLOW-376's generator, used by FLOW-377): Flowbase
+// Generated proposal drafts (generator): Flowbase
 // fills the Admin's proposal template's [placeholders] from the record's details
-// (FLOW-375: a lead is the same record, so its contact fills in until a client
+// (a lead is the same record, so its contact fills in until a client
 // and point of contact are attached). A draft is "Unfinished" while any
 // listed detail is missing or any [placeholder] is left in the document.
 
@@ -18,7 +18,7 @@ export const draftValueKeys = [
   "startTime",
   "endTime",
   "time",
-  // FLOW-398: also the event type, the budget and the salesperson, where the
+  // Also the event type, the budget and the salesperson, where the
   // template has a place for them. Not required for a finished draft.
   "eventType",
   "budget",
@@ -27,7 +27,7 @@ export const draftValueKeys = [
 export type DraftValueKey = (typeof draftValueKeys)[number];
 export type DraftValues = Partial<Record<DraftValueKey, string>>;
 
-// The details a draft needs before it is ready to send (FLOW-376 AC3).
+// The details a draft needs before it is ready to send.
 export const draftRequiredKeys = [
   "clientName",
   "phone",
@@ -91,7 +91,7 @@ export function fillPlaceholders(text: string, values: DraftValues) {
 
 export const draftMissing = (values: DraftValues) => draftRequiredKeys.filter((key) => !values[key]?.trim());
 
-// FLOW-376 AC3 / FLOW-377 AC3: the grey "Unfinished" tag.
+// The grey "Unfinished" tag.
 export const draftUnfinished = (draft: { values: DraftValues; unfilled: readonly string[] }) =>
   draftMissing(draft.values).length > 0 || draft.unfilled.length > 0;
 

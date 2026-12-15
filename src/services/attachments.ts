@@ -12,7 +12,7 @@ import { request } from "./core";
 
 export const attachmentsApi = {
   // With no signal, the list kept for offline use, its photos served from the
-  // copies saved on this device (FLOW-150).
+  // copies saved on this device.
   list: async (recordType: AttachmentRecordType, recordId: string) => {
     try {
       return await request(
@@ -103,7 +103,7 @@ export async function uploadAttachment(
     recordId: string;
     group?: string;
     caption?: string;
-    // A gallery photo's date (FLOW-298).
+    // A gallery photo's date.
     photoDate?: string;
     photoFolderId?: string;
   },
@@ -128,7 +128,7 @@ export async function uploadAttachment(
 export const STORAGE_UNREACHABLE =
   "The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.";
 
-// The browser couldn't reach file storage at all (FLOW-331): offline, or the
+// The browser couldn't reach file storage at all: offline, or the
 // bucket's CORS rule doesn't allow this origin, method or header. Screens show
 // STORAGE_UNREACHABLE (editable wording) for it.
 export class StorageUnreachableError extends Error {
@@ -138,7 +138,7 @@ export class StorageUnreachableError extends Error {
   }
 }
 
-// PUTs a file to its signed storage URL. Only PUT and the ticket's headers (just
+// PUTs a file to its signed storage URL. Only PUT and the upload ticket's headers (just
 // Content-Type), which the bucket's CORS rule allows (docs/features/attachments.md);
 // no credentials, so the rule needs no Allow-Credentials.
 export async function putToStorage(url: string, headers: Record<string, string>, body: Blob | undefined) {

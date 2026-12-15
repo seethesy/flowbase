@@ -2,10 +2,10 @@ import { test, expect } from "../auth-fixture";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-503 on the real Worker and database: Settings › Connections › Usage
-// (FLOW-748; /settings/usage before) shows Supabase Storage against the Supabase
+// On the real Worker and database: Settings › Connections › Usage
+// (/settings/usage before) shows Supabase Storage against the Supabase
 // Pro plan's 100 GB, and no R2 row.
-test("the usage page shows Supabase Storage and the Pro plan limits (AC1, AC4)", async ({ page }) => {
+test("the usage page shows Supabase Storage and the Pro plan limits", async ({ page }) => {
   await page.goto("/#/settings/usage");
   await expect(page).toHaveURL(/#\/settings\?view=connections&tab=usage$/);
   const rows = page.getByRole("listitem");
@@ -14,12 +14,12 @@ test("the usage page shows Supabase Storage and the Pro plan limits (AC1, AC4)",
   await expect(storage).toContainText("/ 102400.0 MB");
   await expect(rows.filter({ hasText: "Supabase database:" })).toContainText("/ 8192.0 MB");
   await expect(page.getByText(/R2 storage/)).toHaveCount(0);
-  // FLOW-748: storage limits are entered in GB.
+  // Storage limits are entered in GB.
   await expect(page.getByLabel(/^Supabase Storage/)).toHaveValue("100");
   await expect(page.getByLabel(/^Supabase database/)).toHaveValue("8");
 });
 
-// FLOW-748 AC3: a 100 GB limit saves as 107374182400 bytes, with a real Save
+// A 100 GB limit saves as 107374182400 bytes, with a real Save
 // limits button; the form fits at 1280×800 with the editor open.
 test("a 100 GB limit saves as 107374182400 bytes", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

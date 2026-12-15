@@ -4,8 +4,8 @@ import type { Action } from "./policy";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 import { formatBusinessDate } from "./time";
 
-// Photo galleries (FLOW-271, FLOW-298). Every photo is a Document of type Photo
-// (FLOW-263): the same attachment rows the Documents library lists, never a copy.
+// Photo galleries. Every photo is a Document of type Photo:
+// the same attachment rows the Documents library lists, never a copy.
 // Marketing › Photos shows every photo; the Kitchen and Inventory Photos tabs
 // show only the photos uploaded to that area.
 
@@ -13,8 +13,8 @@ export const photoAreas = ["marketing", "kitchen", "inventory"] as const;
 export const photoAreaSchema = z.enum(photoAreas);
 export type PhotoArea = z.infer<typeof photoAreaSchema>;
 
-// Who reads and writes each gallery. Marketing photos are the content library
-// (FLOW-788): every signed-in user sees and uploads them, marketing.write
+// Who reads and writes each gallery. Marketing photos are the content library:
+// every signed-in user sees and uploads them, marketing.write
 // changes and deletes them. Kitchen and Inventory photos follow their area.
 export const photoAreaActions: Record<PhotoArea, { read: Action; write: Action }> = {
   marketing: { read: "auth.read", write: "marketing.write" },
@@ -35,7 +35,7 @@ export type PhotoFolder = z.infer<typeof photoFolderSchema>;
 export const photoFolderInputSchema = z.object({ name: text(100).min(1) }).strict();
 
 export const photoSchema = z.object({
-  // The document id (FLOW-263); the latest version's attachment id is attachmentId.
+  // The document id; the latest version's attachment id is attachmentId.
   id,
   attachmentId: id,
   title: z.string(),
@@ -70,8 +70,8 @@ export const photoChangeSchema = z
   .strict();
 export type PhotoChange = z.infer<typeof photoChangeSchema>;
 
-// The gallery filters (AC2), applied in the browser. Marketing's approval
-// filter is gone: the content library's status took its place (FLOW-788).
+// The gallery filters, applied in the browser. Marketing's approval
+// filter is gone: the content library's status took its place.
 export type PhotoFilter = {
   eventId?: string;
   tag?: string;

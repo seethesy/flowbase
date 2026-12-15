@@ -12,9 +12,9 @@ import { layoutText, type TextItem } from "../../src/features/documents/render/l
 import JSZip from "jszip";
 import { nodeFonts, SAMPLE_VALUES } from "../fixtures/proposals/structured-sample";
 
-// FLOW-521: a structured BEO built from a structured proposal version: the
-// build mapping (AC1), the re-sync merge rules (AC2, AC3), the change log rows
-// after approval (AC4) and the exported files' text (AC5). Invented values only.
+// A structured BEO built from a structured proposal version: the
+// build mapping, the re-sync merge rules, the change log rows
+// after approval and the exported files' text. Invented values only.
 
 const BEO_TEMPLATE: PublishedTemplate = {
   id: "5b5b0000-0000-4000-8000-000000000001",
@@ -63,8 +63,8 @@ const input = (document = proposalDoc(), version = { id: ids.v1, number: 1 }, gu
   components: "food, drinks, staffing, rentals",
 });
 
-describe("FLOW-521 building a structured BEO", () => {
-  it("fills Menu, Drinks, Staff and Setup with the proposal's items and guests from the event (AC1)", () => {
+describe("building a structured BEO", () => {
+  it("fills Menu, Drinks, Staff and Setup with the proposal's items and guests from the event", () => {
     const beo = buildBeoDocument(input());
     expect(beo.documentType).toBe("beo");
     expect(beo.templateVersionId).toBe(BEO_TEMPLATE.id);
@@ -82,7 +82,7 @@ describe("FLOW-521 building a structured BEO", () => {
     });
   });
 
-  it("carries no price (FLOW-143 AC2)", () => {
+  it("carries no price", () => {
     const beo = buildBeoDocument(input());
     expect(beo.catering.perGuestCents).toBeNull();
     expect([
@@ -95,19 +95,19 @@ describe("FLOW-521 building a structured BEO", () => {
   });
 });
 
-describe("FLOW-521 re-sync from a newer proposal version", () => {
+describe("re-sync from a newer proposal version", () => {
   const v2Doc = proposalDoc({
     values: { ...SAMPLE_VALUES, guestCount: "55" },
     catering: { ...proposalDoc().catering, menuItems: [...proposalDoc().catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }] },
   });
 
-  it("names what changed: guests and menu (AC3)", () => {
+  it("names what changed: guests and menu", () => {
     const changes = proposalChanges(proposalDoc(), v2Doc);
     expect(changes.map((one) => one.key)).toEqual(["guests", "menu"]);
     expect(changes[0]).toMatchObject({ from: "45", to: "55" });
   });
 
-  it("updates guests and the menu, keeping the timeline and custom sections (AC3)", () => {
+  it("updates guests and the menu, keeping the timeline and custom sections", () => {
     const built = buildBeoDocument(input());
     const edited: StructuredDocument = {
       ...built,
@@ -123,7 +123,7 @@ describe("FLOW-521 re-sync from a newer proposal version", () => {
     expect(next.customSections.map((one) => one.title)).toEqual(["Synthetic parking note"]);
   });
 
-  it("keeps an overridden Drinks section and its edited line (AC2)", () => {
+  it("keeps an overridden Drinks section and its edited line", () => {
     const built = buildBeoDocument(input());
     const overridden: StructuredDocument = {
       ...built,
@@ -139,8 +139,8 @@ describe("FLOW-521 re-sync from a newer proposal version", () => {
   });
 });
 
-describe("FLOW-521 changes since approval", () => {
-  it("lists a timeline edit as a Timeline change (AC4)", () => {
+describe("changes since approval", () => {
+  it("lists a timeline edit as a Timeline change", () => {
     const before = buildBeoDocument(input());
     const after: StructuredDocument = { ...before, beo: { ...before.beo!, timeline: [{ id: "row1", time: "7:30pm", what: "Doors open", who: "" }] } };
     const changes = beoSectionChanges(before, after);
@@ -151,7 +151,7 @@ describe("FLOW-521 changes since approval", () => {
   });
 });
 
-describe("FLOW-521 BEO output", () => {
+describe("BEO output", () => {
   const beo = (): StructuredDocument => {
     const built = buildBeoDocument(input());
     return {
@@ -187,7 +187,7 @@ describe("FLOW-521 BEO output", () => {
     expect(text).not.toContain("STAFF · CHANGED SINCE APPROVAL");
   });
 
-  it("exports PDF and Word files whose text has every section's content (AC5)", async () => {
+  it("exports PDF and Word files whose text has every section's content", async () => {
     const model = buildProposalModel(renderInput());
     const { bytes } = await renderPdf(model, nodeFonts);
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
@@ -202,10 +202,10 @@ describe("FLOW-521 BEO output", () => {
   });
 });
 
-// FLOW-683: a BEO's page header (locked text marked to print at the top of
+// A BEO's page header (locked text marked to print at the top of
 // the page) prints on page 1 only, in the preview/PDF pages and in Word; a
 // proposal's still repeats on every page.
-describe("FLOW-683 BEO header on the first page only", () => {
+describe("BEO header on the first page only", () => {
   const headerBlock = {
     id: "page-header", kind: "locked", name: "Header", repeat: true,
     content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Synthetic header line" }] }] },
@@ -230,7 +230,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     return { document: await read("word/document.xml"), rels: await read("word/_rels/document.xml.rels"), headers };
   };
 
-  it("puts the header on page 1 only of a 3-page BEO, and pages 2+ start higher (AC1)", async () => {
+  it("puts the header on page 1 only of a 3-page BEO, and pages 2+ start higher", async () => {
     const model = buildProposalModel(beoInput());
     expect(model.headerFirstPageOnly).toBe(true);
     expect(model.header.map((one) => plainText([one]))).toEqual(["Synthetic header line"]);
@@ -244,7 +244,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     expect(topOf(1)).toBeLessThan(topOf(0));
   });
 
-  it("has the header on page 1 only in the saved PDF (AC1)", async () => {
+  it("has the header on page 1 only in the saved PDF", async () => {
     const { bytes } = await renderPdf(buildProposalModel(beoInput()), nodeFonts);
     const pdf = await pdfjs.getDocument({ data: bytes.slice() }).promise;
     expect(pdf.numPages).toBeGreaterThanOrEqual(3);
@@ -255,7 +255,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     for (const text of texts.slice(1)) expect(text.replace(/\s+/g, "")).not.toContain("Syntheticheaderline");
   });
 
-  it("writes the header as Word's first-page header (titlePage) (AC1)", async () => {
+  it("writes the header as Word's first-page header (titlePage)", async () => {
     const { document, rels, headers } = await wordXml(buildProposalModel(beoInput()));
     expect(document).toContain("<w:titlePg");
     const firstRef = /<w:headerReference w:type="first" r:id="(rId\d+)"/.exec(document)?.[1];
@@ -267,7 +267,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
     expect(xmlOf(defaultRef)).not.toContain("Synthetic header line");
   });
 
-  it("keeps a proposal's header on every page (AC3)", async () => {
+  it("keeps a proposal's header on every page", async () => {
     const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
     const model = buildProposalModel({ ...beoInput(), template: proposal, document: { ...buildBeoDocument(input()), documentType: "proposal", beo: null } });
     expect(model.headerFirstPageOnly).toBeUndefined();
@@ -278,7 +278,7 @@ describe("FLOW-683 BEO header on the first page only", () => {
   });
 });
 
-describe("FLOW-615 the BEO's timeline is the event's", () => {
+describe("the BEO's timeline is the event's", () => {
   const entry = (id: string, startTime: string, activity: string, notes = "", who: { type: "role"; label: string } | null = null) => ({ id, startTime, activity, notes, who });
   it("lists the event's entries in order: time, what happens, who with notes; another day carries its date", () => {
     expect(beoTimelineRows([

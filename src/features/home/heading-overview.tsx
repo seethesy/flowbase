@@ -19,7 +19,7 @@ import { MarketingOrdersTable } from "./marketing-orders";
 import "./heading-overview.css";
 
 // The Overview tab that opens the Marketing, Documents and Reports headings
-// (FLOW-295; Sales › Overview lists leads since FLOW-328, sales-overview.tsx). Each starts as an empty page layout (FLOW-273): an Admin
+// (Sales › Overview lists leads, sales-overview.tsx). Each starts as an empty page layout: an Admin
 // in live edit adds cards, tables and text boxes, which everyone then sees.
 // Until something is added, the page shows a short empty state.
 
@@ -37,7 +37,7 @@ export function NothingYet() {
   );
 }
 
-// A Notes card everyone who sees the tab may type in (FLOW-341 A2): one shared
+// A Notes card everyone who sees the tab may type in: one shared
 // text per tab, saved with Save notes. The last save wins; the card says who
 // saved it and when.
 // "Notes saved." lives in the card: the reload after a save remounts the form
@@ -96,19 +96,19 @@ export function MarketingOverview() {
     <>
       <PageHeader pageKey="marketing.overview" title={<T id="heading-overview.marketing.title">Marketing overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>} />
       <PageGrid pageKey="marketing.overview">
-        {/* FLOW-780: the social channel buttons as a small row. */}
+        {/* the social channel buttons as a small row. */}
         <Block id="social-buttons" name="Social channels" h={2}><SocialButtons compact /></Block>
         <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.overview" /></Block>
-        {/* FLOW-355: the pinned notes doc. */}
+        {/* the pinned notes doc. */}
         <Block id="pinned-note" name="Pinned note" h={12}><PinnedNoteBlock /></Block>
-        {/* FLOW-781: the tab's Canva designs. */}
+        {/* the tab's Canva designs. */}
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="overview" /></Block>
       </PageGrid>
     </>
   );
 }
 
-// FLOW-753: the ten documents changed last, newest first, each opening its own
+// The ten documents changed last, newest first, each opening its own
 // page (a proposal's file opens the proposal). A built-in card (builtinCards in
 // shared/layout.ts): the Admin edits it in the card builder or removes it.
 const RECENT_DOCUMENTS = 10;
@@ -139,9 +139,9 @@ export function DocumentsOverview() {
     <>
       <PageHeader pageKey="documents.overview" title={<T id="heading-overview.documents.title">Documents overview</T>} eyebrow={<T id="heading-overview.documents.eyebrow">Documents</T>} />
       <PageGrid pageKey="documents.overview">
-        {/* FLOW-753: default cards, recent documents beside the pinned note. */}
+        {/* default cards, recent documents beside the pinned note. */}
         <Block id="recent-documents" name="Recent documents" w={6} h={12}><RecentDocuments /></Block>
-        {/* FLOW-355: the pinned notes doc. */}
+        {/* the pinned notes doc. */}
         <Block id="pinned-note" name="Pinned note" w={6} h={12}><PinnedNoteBlock /></Block>
       </PageGrid>
     </>
@@ -157,10 +157,10 @@ export function ReportsOverview() {
   );
 }
 
-// Marketing's working areas (FLOW-341, FLOW-779): Socials, Influencers,
+// Marketing's working areas: Socials, Influencers,
 // Partners, Events, Orders, SEO, Website and Analytics (Content is the photo
 // gallery, photos.tsx). Each is its own page layout, so a card the Admin adds
-// shows on that tab only, and each starts with the shared Notes card (A2),
+// shows on that tab only, and each starts with the shared Notes card,
 // its own text per tab. The tabs need marketing.read.
 const marketingEyebrow = <T id="heading-overview.marketing.eyebrow">Marketing</T>;
 
@@ -169,7 +169,7 @@ export function MarketingSocials() {
     <>
       <PageHeader pageKey="marketing.socials" title={<T id="marketing-area.socials.title">Socials</T>} eyebrow={marketingEyebrow} />
       <PageGrid pageKey="marketing.socials">
-        {/* FLOW-780: one button per channel; the Notes card stays under them. */}
+        {/* one button per channel; the Notes card stays under them. */}
         <Block id="social-buttons" name="Social channels" h={6}><SocialButtons /></Block>
         <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.socials" /></Block>
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="socials" /></Block>
@@ -178,14 +178,14 @@ export function MarketingSocials() {
   );
 }
 
-// Influencers (FLOW-782) lives in influencers.tsx.
+// Influencers lives in influencers.tsx.
 
 export function MarketingPartners() {
   return (
     <>
       <PageHeader pageKey="marketing.partners" title={<T id="marketing-area.partners.title">Partners</T>} eyebrow={marketingEyebrow} />
       <PageGrid pageKey="marketing.partners" columns={{ above: ["partners"], columns: [["notes"], ["canva-designs"]], weights: [2, 1] }}>
-        {/* FLOW-791: the partner vendors (photographers, videographers, event partners). */}
+        {/* the partner vendors (photographers, videographers, event partners). */}
         <Block id="partners" name="Partners" h={16}><MarketingPartnersTable /></Block>
         <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.partners" /></Block>
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="partners" /></Block>
@@ -199,7 +199,7 @@ export function MarketingEvents() {
     <>
       <PageHeader pageKey="marketing.events" title={<T id="marketing-area.events.title">Events</T>} eyebrow={marketingEyebrow} />
       <PageGrid pageKey="marketing.events" columns={{ above: ["events"], columns: [["notes"], ["canva-designs"]], weights: [2, 1] }}>
-        {/* FLOW-790: the events flagged for this tab, with poster, menu and schedule. */}
+        {/* the events flagged for this tab, with poster, menu and schedule. */}
         <Block id="events" name="Events" h={16}><MarketingEventsTable /></Block>
         <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.events" /></Block>
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="events" /></Block>
@@ -213,7 +213,7 @@ export function MarketingOrders() {
     <>
       <PageHeader pageKey="marketing.orders" title={<T id="marketing-area.orders.title">Orders</T>} eyebrow={marketingEyebrow} />
       <PageGrid pageKey="marketing.orders" columns={{ above: ["orders"], columns: [["notes"], ["canva-designs"]], weights: [2, 1] }}>
-        {/* FLOW-792: UPS orders tracked by hand, with who picks each up. */}
+        {/* UPS orders tracked by hand, with who picks each up. */}
         <Block id="orders" name="Orders" h={16}><MarketingOrdersTable /></Block>
         <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.orders" /></Block>
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="orders" /></Block>
@@ -246,15 +246,15 @@ export function MarketingWebsite() {
   );
 }
 
-// Marketing analytics (FLOW-341 A1): one page, shown on Marketing › Analytics
-// and as the Marketing analytics view of Sales › Analytics (FLOW-340 A1), so a
+// Marketing analytics: one page, shown on Marketing › Analytics
+// and as the Marketing analytics view of Sales › Analytics, so a
 // card the Admin adds shows in both places. It starts with its Notes card.
 export function MarketingAnalytics() {
   return (
     <>
       <PageHeader pageKey="marketing.analytics" title={<T id="marketing-area.analytics.title">Marketing analytics</T>} eyebrow={marketingEyebrow} />
       <PageGrid pageKey="marketing.analytics">
-        {/* FLOW-779: the shared Notes card, on Sales › Analytics' view too. */}
+        {/* the shared Notes card, on Sales › Analytics' view too. */}
         <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.analytics" /></Block>
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="analytics" /></Block>
       </PageGrid>

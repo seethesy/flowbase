@@ -28,10 +28,10 @@ const message = (cause: unknown) => (cause instanceof Error ? cause.message : St
 const dateText = formatBusinessDate;
 const jpegName = (photo: Photo) => `${photo.fileName.replace(/\.[^.]+$/, "")}.jpg`;
 
-// The Kitchen and Inventory photo galleries (FLOW-298): a grid of thumbnails,
+// The Kitchen and Inventory photo galleries: a grid of thumbnails,
 // multi-select with a bulk bar, a lightbox with a label and date per photo,
 // multi-file upload, and a confirmation for every delete. Marketing's gallery
-// is the content library (FLOW-789, src/features/home/content-library.tsx).
+// is the content library (src/features/home/content-library.tsx).
 type GalleryArea = Exclude<PhotoArea, "marketing">;
 
 function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: ReactNode; subtitle: ReactNode }) {
@@ -89,7 +89,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
         }
       }
     });
-  // Kitchen and Inventory ask first (FLOW-298 AC3); the lightbox closes so the
+  // Kitchen and Inventory ask first; the lightbox closes so the
   // question is the only dialog on screen.
   const askDelete = (ids: string[]) => {
     setOpenId(null);
@@ -256,7 +256,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
   );
 }
 
-// A Kitchen or Inventory photo's label and date (FLOW-298 AC2), edited from the lightbox.
+// A Kitchen or Inventory photo's label and date, edited from the lightbox.
 function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: () => void }) {
   const [label, setLabel] = useState(photo.label);
   const [date, setDate] = useState(photo.date);
@@ -369,7 +369,7 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
   );
 }
 
-// Each gallery's page layout (FLOW-283); the Filters block stays for saved
+// Each gallery's page layout; the Filters block stays for saved
 // layouts, empty since the Marketing filters moved to the content library.
 function GalleryBlocks({ area, gallery }: { area: GalleryArea; gallery: ReactNode }) {
   if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo filters" h={4}>{null}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;

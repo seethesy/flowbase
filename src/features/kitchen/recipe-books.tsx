@@ -34,7 +34,7 @@ function ClientDish({ dish }: { dish: ClientRecipe }) {
 
 export function ClientRecipeBook() {
   const [category, setCategory] = useState("");
-  // FLOW-586: one category, as Print and Save PDF take one.
+  // One category, as Print and Save PDF take one.
   const filters = useFilterSet({ category: [category, setCategory, ""] });
   // The settings list, archived values included: a category archived since still
   // has dishes in it.
@@ -44,11 +44,11 @@ export function ClientRecipeBook() {
   const resource = useResource(["recipes", "client", category], () => recipesApi.clientList({ category: category || undefined }));
   const dishes = resource.data ?? [];
   const toggle = (id: string, checked: boolean) => setSelected((ids) => checked ? [...ids, id] : ids.filter((other) => other !== id));
-  // FLOW-682: Print opens the print dialog over this page with the selected
+  // Print opens the print dialog over this page with the selected
   // dishes, else the category, else every dish.
   const printer = usePrintDocument();
   const printed = selected.length ? dishes.filter((dish) => selected.includes(dish.id)) : dishes;
-  // FLOW-301: store this book (the selection, else the category, else every dish)
+  // Store this book (the selection, else the category, else every dish)
   // as a PDF on Kitchen › Menus, under Recipe books.
   const { can } = usePermissions();
   const [saving, setSaving] = useState(false);
@@ -67,7 +67,7 @@ export function ClientRecipeBook() {
   return <>
     <TrailBackLink to="/recipes"><T id="recipe-books.client-recipe-book.recipe-book">← Recipe book</T></TrailBackLink>
     <PageHeader pageKey="recipes.client-book" title={<T id="recipe-books.client-recipe-book.client-recipe-book">Client recipe book</T>} subtitle={<T id="recipe-books.client-recipe-book.choose-dishes-to-show-your">Choose dishes to show your client or save as a branded PDF.</T>}>
-      {/* FLOW-740: one Print button that says what it prints: the selected
+      {/* one Print button that says what it prints: the selected
           dishes, else the category, else every dish. */}
       <LayoutItem id="recipe-books.print" name="Print"><Button variant={selected.length ? "default" : "outline"} onClick={printer.print}>
         {selected.length ? <T id="recipe-books.client-recipe-book.print-selected" values={{ selectedCount: selected.length }}>{"Print {selectedCount} selected"}</T>
@@ -100,7 +100,7 @@ export function ClientRecipeBook() {
   </>;
 }
 
-/* eslint-disable live-copy/no-literal-text -- Recipe print views are documents, not screens (FLOW-243). */
+/* eslint-disable live-copy/no-literal-text -- Recipe print views are documents, not screens. */
 // The client recipe book on paper: Print on the page and the preview page.
 function ClientRecipeBookDocument({ dishes, subtitle }: { dishes: ClientRecipe[]; subtitle?: string }) {
   return <PrintLayout title="Recipe book" subtitle={subtitle}>

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// Client communication log (FLOW-120): every call, email, text, meeting and note
+// Client communication log: every call, email, text, meeting and note
 // with a lead, client or event. A next follow-up date creates a task for the
-// record's salesperson through the task engine (FLOW-58).
+// record's salesperson through the task engine.
 export const communicationKinds = ["call", "email", "text", "meeting", "note"] as const;
 export const communicationKindSchema = z.enum(communicationKinds);
 export type CommunicationKind = z.infer<typeof communicationKindSchema>;

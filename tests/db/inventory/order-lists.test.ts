@@ -89,7 +89,7 @@ it("builds a purchase line from shortages in the selected event date range", asy
   expect(await suggestOrderList(db, "2026-12-01", "2026-12-31")).toEqual([]);
 });
 
-// The Order tab's Add to order list (FLOW-292 AC4).
+// The Order tab's Add to order list.
 it("adds below-par items to the newest draft list with what they need, replacing their line", async () => {
   const [wine] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Wine", unit: "each" });
   await db.insert(schema.inventoryConsumableDetails).values({ itemId: wine.id,
@@ -113,7 +113,7 @@ it("adds below-par items to the newest draft list with what they need, replacing
   expect(again.lines).toHaveLength(1);
 });
 
-// FLOW-725: an order list's own Add items puts items on that list, even when a
+// An order list's own Add items puts items on that list, even when a
 // newer draft exists, and only while it is a draft.
 it("adds items onto the named draft list, and refuses a list that isn't a draft", async () => {
   // Built while nothing is low, so both lists start empty.
@@ -135,9 +135,9 @@ it("adds items onto the named draft list, and refuses a list that isn't a draft"
   expect((await refused.json()).error.code).toBe("ORDER_LIST_NOT_DRAFT");
 });
 
-// FLOW-300: the Purchasing tab's Notes, Est. total and Created by, and which
+// The Purchasing tab's Notes, Est. total and Created by, and which
 // lists can be deleted.
-it("saves a list's notes, sums its estimated cost and names its creator (FLOW-300 AC1)", async () => {
+it("saves a list's notes, sums its estimated cost and names its creator", async () => {
   const [item] = await insertItems(db, { kind: "consumable", subtype: "ingredient",
     name: "Synthetic flour", unit: "lb" });
   await db.insert(schema.inventoryConsumableDetails).values({ itemId: item.id, purchaseUnit: "bag", unitCostCents: 1250 });
@@ -162,7 +162,7 @@ it("saves a list's notes, sums its estimated cost and names its creator (FLOW-30
   expect(row.createdBy).toEqual({ id: people.lead, name: "lead" });
 });
 
-it("deletes only Draft, Rejected and Cancelled lists and skips the rest with a reason (FLOW-300 AC1)", async () => {
+it("deletes only Draft, Rejected and Cancelled lists and skips the rest with a reason", async () => {
   const make = async (status: typeof schema.orderLists.$inferInsert.status) => {
     const [row] = await db.insert(schema.orderLists).values({ fromDate: "2026-12-01", toDate: "2026-12-31", status,
       createdBy: people.lead, updatedBy: people.lead }).returning();

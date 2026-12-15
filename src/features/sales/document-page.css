@@ -1,6 +1,6 @@
-/* The document pages in Option A (FLOW-611 Proposal, FLOW-612 BEO). */
+/* The document pages in Option A (Proposal and BEO). */
 .document-page-layout { container-type: inline-size; }
-/* The initial Option A rail is 320px, as on the Event page (FLOW-601). Saved
+/* The initial Option A rail is 320px, as on the Event page. Saved
    Admin arrangements use their own grid. */
 .document-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) 320px !important; }
 .document-default-layout .page-grid > .grid-row > .grid-stack { display: flex; flex-direction: column; }

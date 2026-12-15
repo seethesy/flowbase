@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
-// The inventory pull list (FLOW-134). FLOW-489: each event has three pull
+// The inventory pull list. Each event has three pull
 // lists, each its own card with its own pullers: Rental, Bar and Misc. The list
-// a line is on replaces FLOW-440's groups (Kitchen equipment, Decor, Supplies,
+// a line is on replaces the old groups (Kitchen equipment, Decor, Supplies,
 // custom groups), which are gone.
 export const pullListKeys = ["rental", "bar", "misc"] as const;
 export const pullListKeySchema = z.enum(pullListKeys);
@@ -27,7 +27,7 @@ export const pullListSources: Record<PullListKey, readonly ("master" | "bar")[]>
   misc: ["master"],
 };
 
-// FLOW-489 migration and generation: Kitchen equipment and custom groups go to
+// migration and generation: Kitchen equipment and custom groups go to
 // Rental, Decor and Supplies to Misc.
 export const legacyGroupList = (group: string): PullListKey =>
   group === "decor" || group === "supplies" ? "misc" : "rental";
@@ -42,7 +42,7 @@ export const pullStatusLabels: Record<PullStatus, string> = {
   returned: "Returned",
 };
 
-// FLOW-489: generated lines from the proposal. Rental items go to Rental,
+// Generated lines from the proposal. Rental items go to Rental,
 // except decor, which goes to Misc with supplies and other consumables.
 export function pullListOf(item: { kind: string; subtype: string | null }): PullListKey {
   if (item.kind === "consumable") return "misc";
@@ -53,8 +53,8 @@ export function pullListOf(item: { kind: string; subtype: string | null }): Pull
 // a number is entered.
 const quantitySchema = z.number().finite().min(0).max(1_000_000).nullable();
 
-// FLOW-378: a line is an item from the current Inventory List (picked from the
-// list) or, for something not in it, a free-text name. FLOW-478: a typed-name
+// A line is an item from the current Inventory List (picked from the
+// list) or, for something not in it, a free-text name. A typed-name
 // line is "not linked" and carries a warning on the card.
 export const pullLineInputSchema = z
   .object({
@@ -65,7 +65,7 @@ export const pullLineInputSchema = z
     sectionId: id.nullable().default(null),
     quantity: quantitySchema.default(null),
     notes: text(1000).default(""),
-    // Where it is unloaded on site (FLOW-361).
+    // Where it is unloaded on site.
     unload: text(100).default(""),
     // Goes out the day before.
     setupDay: z.boolean().default(false),
@@ -78,7 +78,7 @@ export type PullLineInput = z.input<typeof pullLineInputSchema>;
 
 export const pullLineUpdateSchema = z
   .object({
-    // FLOW-489: Move to list.
+    // Move to list.
     list: pullListKeySchema,
     sectionId: id.nullable(),
     quantity: quantitySchema,
@@ -91,14 +91,14 @@ export const pullLineUpdateSchema = z
 export type PullLineUpdate = z.infer<typeof pullLineUpdateSchema>;
 
 export const pullLineStatusInputSchema = z.object({ status: pullStatusSchema });
-// FLOW-493: the Subitem picked for an "Each event picks" line.
+// The Subitem picked for an "Each event picks" line.
 export const pullSubitemInputSchema = z.object({ itemId: id }).strict();
 export type PullSubitemInput = z.infer<typeof pullSubitemInputSchema>;
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time.");
 export const pullScheduleInputSchema = z
   .object({
-    // New York date and time to start pulling (one for the event, FLOW-489).
+    // New York date and time to start pulling (one for the event).
     date: localDate.nullable(),
     time: time.nullable(),
   })
@@ -107,7 +107,7 @@ export const pullScheduleInputSchema = z
     path: ["time"],
   });
 export type PullScheduleInput = z.infer<typeof pullScheduleInputSchema>;
-// FLOW-489: one list's pullers, replaced as a set (Admin).
+// One list's pullers, replaced as a set (Admin).
 export const pullPullersInputSchema = z
   .object({ list: pullListKeySchema, userIds: z.array(id).max(30).refine((ids) => new Set(ids).size === ids.length, "List each puller once.") })
   .strict();
@@ -139,16 +139,16 @@ export const pullLineSchema = z.object({
   generated: z.boolean(),
   // Changed by hand since it was generated.
   edited: z.boolean(),
-  // FLOW-605: who added a line by hand (shown on its Added tag); null for a
+  // Who added a line by hand (shown on its Added tag); null for a
   // generated line.
   addedBy: z.string().nullable().default(null),
   // Who moved it to its current status, and when.
   statusBy: z.string().nullable(),
   statusAt: timestamp.nullable(),
-  // The viewer may remove it (FLOW-605: the Admin, the Sales Manager and the
+  // The viewer may remove it (the Admin, the Sales Manager and the
   // Salesperson remove any line).
   canRemove: z.boolean(),
-  // FLOW-493: an associated Item set to "Each event picks": its Subitems to
+  // An associated Item set to "Each event picks": its Subitems to
   // pick from (the Admin, in the line's ⋯ menu). Unpicked while itemId is null.
   subitemChoices: z.array(z.object({ id, name: z.string() })).nullable().default(null),
   // The event can't get this much of the item (an open conflict), with the ways out.
@@ -164,24 +164,24 @@ export const pullListSchema = z.object({
   scheduledAt: timestamp.nullable(),
   scheduledDate: localDate.nullable(),
   scheduledTime: time.nullable(),
-  // The date or time is missing, or a shown list has no puller (FLOW-134 AC3).
+  // The date or time is missing, or a shown list has no puller.
   missingSchedule: z.boolean(),
   tbdCount: z.number().int(),
   generatedAt: timestamp.nullable(),
-  // FLOW-489: Rental, Bar and Misc, in that order, each with its pullers and
+  // Rental, Bar and Misc, in that order, each with its pullers and
   // lines. A list hidden on the event (its card) is still listed, with hidden.
   lists: z.array(
     z.object({
       list: pullListKeySchema,
       label: z.string(),
-      // Left off the event page, its printout and the BEO (FLOW-483 Cards).
+      // Left off the event page, its printout and the BEO (the event's Cards setting).
       hidden: z.boolean(),
       pullers: z.array(z.object({ id, name: z.string() })),
       lines: z.array(pullLineSchema),
     }),
   ),
   // What the viewer may do. manage: the Admin's tools (pullers, schedule, line
-  // details, quantity and notes; FLOW-479). edit (FLOW-605): add and remove lines
+  // details, quantity and notes). edit: add and remove lines
   // and regenerate (Admin, Sales Manager, Salesperson); add is the same. check:
   // anyone who can see the list.
   can: z.object({ manage: z.boolean(), edit: z.boolean(), add: z.boolean(), check: z.boolean() }),
@@ -189,9 +189,9 @@ export const pullListSchema = z.object({
 export type PullList = z.infer<typeof pullListSchema>;
 
 // The list-wide flags its lines decide: a missing date, time or puller on a shown
-// list with lines (Rental always; FLOW-134 AC3, FLOW-489), and the lines with no
+// list with lines (Rental always), and the lines with no
 // quantity yet. Worked out the same way by the API and by the browser when it
-// puts one changed line into the list it shows (FLOW-670).
+// puts one changed line into the list it shows.
 export function pullListFlags(
   scheduledAt: string | Date | null,
   lists: { list: PullListKey; hidden: boolean; pullers: unknown[]; lines: { tbd: boolean }[] }[],
@@ -204,7 +204,7 @@ export function pullListFlags(
   };
 }
 
-// FLOW-670: the list with one line as the API answered it after an edit or a
+// The list with one line as the API answered it after an edit or a
 // check: in place on its list, or moved to the list it now belongs to (by name,
 // as the API orders lines). A line moved to a list the viewer isn't shown leaves.
 export function withPullLine(data: PullList, line: PullLine): PullList {
@@ -222,7 +222,7 @@ export function withPullLine(data: PullList, line: PullLine): PullList {
   return { ...data, lists, ...pullListFlags(data.scheduledAt, lists) };
 }
 
-// FLOW-670: the list with one line changed as the person expects (a check, a
+// The list with one line changed as the person expects (a check, a
 // status), shown at once while the save is under way.
 export const mapPullLine = (data: PullList, lineId: string, change: (line: PullLine) => PullLine): PullList => {
   const line = data.lists.flatMap((each) => each.lines).find((entry) => entry.id === lineId);
@@ -233,7 +233,7 @@ export const mapPullLine = (data: PullList, lineId: string, change: (line: PullL
 export type PullLineValue = {
   list: PullListKey;
   itemId: string | null;
-  // FLOW-493: a drink from Bar Inventory on the Bar Pull List.
+  // A drink from Bar Inventory on the Bar Pull List.
   barItemId: string | null;
   name: string;
   sectionId: string | null;
@@ -249,13 +249,13 @@ export const samePullValue = (a: PullLineValue, b: PullLineValue) =>
   a.quantity === b.quantity &&
   a.notes === b.notes &&
   a.setupDay === b.setupDay;
-// FLOW-478: the card's check. A line at Pulled or further along shows checked;
-// checking sets it to Pulled and unchecking back to To pull (Q11 = A).
+// The card's check. A line at Pulled or further along shows checked;
+// checking sets it to Pulled and unchecking back to To pull.
 export const isPullLineChecked = (status: PullStatus) => status !== "to_pull";
 export const toggledPullStatus = (status: PullStatus): PullStatus =>
   isPullLineChecked(status) ? "to_pull" : "pulled";
 
-// FLOW-478: the card's search. Matches a line's item name or notes, case-
+// The card's search. Matches a line's item name or notes, case-
 // insensitive.
 export function searchPullLines<L extends { name: string; notes: string }>(lines: L[], query: string): L[] {
   const needle = query.trim().toLowerCase();
@@ -263,7 +263,7 @@ export function searchPullLines<L extends { name: string; notes: string }>(lines
   return lines.filter((line) => line.name.toLowerCase().includes(needle) || line.notes.toLowerCase().includes(needle));
 }
 
-// FLOW-478: the add row's item suggestions: names containing what was typed,
+// The add row's item suggestions: names containing what was typed,
 // those starting with it first, then by name.
 export function pullItemSuggestions<I extends { name: string }>(items: I[], query: string, limit = 8): I[] {
   const needle = query.trim().toLowerCase();

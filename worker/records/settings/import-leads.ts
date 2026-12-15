@@ -8,7 +8,7 @@ import { eventInputSchema } from "../../../shared/core-records";
 import { insertEvent } from "../events/events";
 import { linkImportedClient } from "../leads/client-link";
 
-// FLOW-511: "Create new lead" in the bulk proposal import: the record a past
+// "Create new lead" in the bulk proposal import: the record a past
 // proposal file is for, from what the file says, with its client linked (one
 // contact matches its email or phone) or made from it. Audited as any new
 // record and client are. The proposal and its version are added afterwards

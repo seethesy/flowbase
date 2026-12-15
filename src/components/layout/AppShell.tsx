@@ -38,9 +38,9 @@ import { useUnreadMessages } from "../../features/home/messages-badge";
 import { useActivityTracking } from "../../app/useActivityTracking";
 import { LiveEditControls, LiveEditLayer } from "../../app/live-edit/live-edit";
 import { EditorProvider } from "../../app/live-edit/editor-context";
-// The Workspace Builder's shell (FLOW-455) loads only when an Admin edits.
+// The Workspace Builder's shell loads only when an Admin edits.
 const EditorShell = lazy(() => import("../../app/live-edit/editor-shell"));
-// FLOW-801: a help guide's walkthrough or Pick on page, loaded only while one runs.
+// A help guide's walkthrough or Pick on page, loaded only while one runs.
 const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((module) => ({ default: module.GuideOverlay })));
 import { useGuideOverlay } from "../../features/help/guide-state";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
@@ -64,7 +64,7 @@ import {
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
 import { useSavedAppearance } from "../../app/appearance";
 import { roles } from "../../../shared/access";
-// Headings, tabs and crumbs share one key per name (nav.<name>, FLOW-240), so an
+// Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
 // so the sidebar, tabs and breadcrumb stay on it.
@@ -85,12 +85,12 @@ function useNavMatch() {
   };
 }
 // A heading's or tab's name: live wording for built-ins, plain text for an
-// Admin's own (FLOW-405).
+// Admin's own.
 function NavName({ item }: { item: { copyId: string; name: string; custom?: boolean } }) {
   return item.custom ? <>{item.name}</> : <T id={navKey(item.copyId)}>{item.name}</T>;
 }
 // In live edit, a heading or tab hidden from any role, Admin included, shows
-// dimmed with a "Hidden" badge (FLOW-406).
+// dimmed with a "Hidden" badge.
 function useHiddenClass(group: NavGroup, tab?: NavTab) {
   const live = useLiveEdit();
   if (!live.editing) return "";
@@ -113,7 +113,7 @@ export function Breadcrumbs() {
     : fallback);
   const backLabel = useCopy("app-shell.top-header.back", "Back");
   if (phone) {
-    // FLOW-714: a phone shows a back arrow and the page's name instead of the
+    // A phone shows a back arrow and the page's name instead of the
     // trail. The arrow goes where the trail's last step would; a heading's
     // first tab is named after its heading (Leads, not Overview).
     const steps = crumbs.filter((crumb): crumb is Crumb => crumb !== null);
@@ -172,7 +172,7 @@ function RecordName({ kind, id, fallback }: { kind: RecordKind; id: string; fall
   return <>{record.data?.name || fallback}</>;
 }
 const COLLAPSED_KEY = "flowbase.sidebar.collapsed";
-// Remembered per browser (FLOW-246). Storage can be unavailable (private mode).
+// Remembered per browser. Storage can be unavailable (private mode).
 function storedCollapsed() {
   try {
     const stored = window.localStorage.getItem(COLLAPSED_KEY);
@@ -220,7 +220,7 @@ function Sidebar({
         className={`sidebar ${collapsed ? "collapsed" : ""} ${mobile ? "mobile-open" : ""}`}
       >
         <Link className="logo" to="/" onClick={() => setMobile(false)}>
-          {/* The business logo (FLOW-411), kept square; collapsed, only it shows. */}
+          {/* The business logo, kept square; collapsed, only it shows. */}
           <img className="brand-logo" src="/brand/logo-64.png"
             srcSet="/brand/logo-64.png 1x, /brand/logo-128.png 2x" width={32} height={32} alt={logoAlt} />
           <span className="logo-text">
@@ -271,7 +271,7 @@ function Sidebar({
           </Link>
         </div>
       </aside>
-      {/* Full-height collapse edge on the sidebar's right eighth (FLOW-246). */}
+      {/* Full-height collapse edge on the sidebar's right eighth. */}
       <button
         type="button"
         className="sidebar-edge"
@@ -286,11 +286,11 @@ function Sidebar({
     </>
   );
 }
-// One heading in the sidebar, with its live-edit controls (FLOW-284, 405, 406).
+// One heading in the sidebar, with its live-edit controls (405, 406).
 function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boolean; close: () => void }) {
   const group = arrangedGroups(true).find((each) => each.copyId === shown.copyId) ?? shown;
   const hidden = useHiddenClass(group);
-  // FLOW-539: the icon chosen in Settings › Navigation, else the built-in one.
+  // The icon chosen in Settings › Navigation, else the built-in one.
   const Icon = groupIcon(group);
   return (
     <>
@@ -309,11 +309,11 @@ function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boo
         {shown.copyId === "messages" && <MessagesBadge />}
         {hidden && <NavEdit kind="hidden" group={group} />}
       </Link>
-      {/* Which roles see a heading is set in Settings › Navigation (FLOW-539). */}
+      {/* Which roles see a heading is set in Settings › Navigation. */}
     </>
   );
 }
-// FLOW-803 AC1: unread messages across every conversation, on the Messages heading.
+// Unread messages across every conversation, on the Messages heading.
 function MessagesBadge() {
   const unread = useUnreadMessages();
   if (!unread) return null;
@@ -321,7 +321,7 @@ function MessagesBadge() {
 }
 function SectionTab({ group, tab, active }: { group: NavGroup; tab: NavTab; active: boolean }) {
   const hidden = useHiddenClass(group, tab);
-  // FLOW-539: a tab shows an icon only when one was chosen for it.
+  // A tab shows an icon only when one was chosen for it.
   const Icon = tabIcon(tab);
   return (
     <>
@@ -335,13 +335,13 @@ function SectionTab({ group, tab, active }: { group: NavGroup; tab: NavTab; acti
         <NavName item={tab} />
         {hidden && <NavEdit kind="hidden" group={group} tab={tab} />}
       </Link>
-      {/* Live edit (FLOW-284): which roles see this tab. */}
+      {/* Live edit: which roles see this tab. */}
       <NavWhoSees group={group} tab={tab} />
     </>
   );
 }
-// The current heading's sub-pages, as tabs at the top of the page (FLOW-246).
-// In live edit they are always shown, with Add tab (FLOW-405).
+// The current heading's sub-pages, as tabs at the top of the page.
+// In live edit they are always shown, with Add tab.
 function SectionTabs() {
   useNavigationVersion();
   const { actor } = usePermissions();
@@ -360,8 +360,8 @@ function SectionTabs() {
     </nav>
   );
 }
-// The navigation's live-edit "Hidden" badge (FLOW-406), loaded only in edit
-// mode. Headings and tabs are arranged in Settings › Navigation (FLOW-539).
+// The navigation's live-edit "Hidden" badge, loaded only in edit
+// mode. Headings and tabs are arranged in Settings › Navigation.
 const NavEditPieces = lazy(() => import("../../app/live-edit/nav-editor").then((module) => ({
   default: ({ group, tab }: { kind: "hidden"; group?: NavGroup; tab?: NavTab }) => <module.HiddenBadge group={group!} tab={tab} />,
 })));
@@ -374,12 +374,12 @@ function NavEdit(props: { kind: "hidden"; group?: NavGroup; tab?: NavTab }) {
     </Suspense>
   );
 }
-// What a hidden page shows (FLOW-284), loaded only when one is opened.
+// What a hidden page shows, loaded only when one is opened.
 const HiddenPage = lazy(() =>
   import("../../app/live-edit/nav-visibility-editor").then((module) => ({ default: module.HiddenPage })),
 );
 
-// The live-edit "Who sees this" popover (FLOW-284), loaded only in edit mode so
+// The live-edit "Who sees this" popover, loaded only in edit mode so
 // it stays out of the first load.
 const NavWhoSeesEditor = lazy(() =>
   import("../../app/live-edit/nav-visibility-editor").then((module) => ({ default: module.NavWhoSees })),
@@ -394,7 +394,7 @@ function NavWhoSees(props: { group: NavGroup; tab?: NavTab }) {
   );
 }
 
-// A direct link to a page the Admin hid from this role (FLOW-284 req. 5): an
+// A direct link to a page the Admin hid from this role (req. 5): an
 // empty state with a link to the role's first page. The landing page (/) goes
 // straight to that first page. The API still answers by area permissions.
 function HiddenPageGuard({ children }: { children: ReactNode }) {
@@ -419,7 +419,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
   const [global, setGlobal] = useState(false);
   const [profile, setProfile] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
-  // The profile menu closes on an outside click, Escape, or navigation (FLOW-247).
+  // The profile menu closes on an outside click, Escape, or navigation.
   useEffect(() => setProfile(false), [location.key, location.pathname]);
   useEffect(() => {
     if (!profile) return;
@@ -436,7 +436,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       document.removeEventListener("keydown", escape);
     };
   }, [profile]);
-  // FLOW-710: Ctrl+K (⌘K on a Mac) opens Search anything, as Help lists.
+  // Ctrl+K (⌘K on a Mac) opens Search anything, as Help lists.
   useEffect(() => {
     const open = (event: KeyboardEvent) => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
@@ -518,20 +518,20 @@ export function AppShell() {
   const [collapsed, setCollapsedState] = useState(storedCollapsed);
   const [mobile, setMobile] = useState(false);
   useActivityTracking();
-  // FLOW-816: the Appearance saved on the person's user (Light, Dark, Match my device).
+  // The Appearance saved on the person's user (Light, Dark, Match my device).
   useSavedAppearance();
   const guideOverlay = useGuideOverlay();
-  // FLOW-614: Back returns to a list at the scroll position it was left at.
+  // Back returns to a list at the scroll position it was left at.
   useBackScroll();
   const live = useLiveEdit();
-  // FLOW-538: while editing there is no sidebar at all (the canvas takes its
+  // While editing there is no sidebar at all (the canvas takes its
   // width); the editor's Page menu moves between pages. Ending the edit brings
   // the sidebar back as the person left it.
   const setCollapsed = (value: boolean) => {
     setCollapsedState(value);
     storeCollapsed(value);
   };
-  // The editor's Page menu opens a record page on the last one viewed (FLOW-538 Q1).
+  // The editor's Page menu opens a record page on the last one viewed.
   useEffect(() => rememberRecord(location.pathname), [location.pathname]);
   const pageName = usePageName();
   return (
@@ -541,9 +541,9 @@ export function AppShell() {
       </a>
       {!live.editing && <Sidebar {...{ collapsed, setCollapsed, mobile, setMobile }} />}
       <div className="app-main">
-        {/* FLOW-450: runs while the page or anything on it is loading. */}
+        {/* runs while the page or anything on it is loading. */}
         <TopLoadingBar />
-        {/* While an Admin edits, the editor's top bar takes the header's place (FLOW-455). */}
+        {/* While an Admin edits, the editor's top bar takes the header's place. */}
         {live.editing ? (
           <Suspense fallback={<TopHeader setMobile={setMobile} />}><EditorShell pageName={pageName} /></Suspense>
         ) : (
@@ -556,7 +556,7 @@ export function AppShell() {
           <SectionTabs />
           <div className="fold-all-corner"><FoldAllSlot rank={FOLD_ALL_RANK.page} /></div>
           {dashboardParams.get("fromDashboard") === "1" && <TrailBackLink to={`/${dashboardRole ? `?role=${encodeURIComponent(dashboardRole)}` : ""}`}><T id="app-shell.app-shell.back-to-dashboard">← Back</T></TrailBackLink>}
-          {/* Live edit lays the page out at the width staff see and scales it to fit (FLOW-490). */}
+          {/* Live edit lays the page out at the width staff see and scales it to fit. */}
           <div className="page-zoom">
           <HiddenPageGuard>
             <Suspense fallback={<LoadingIndicator label={<T id="app-shell.app-shell.loading-screen">Loading screen…</T>} />}><Outlet /></Suspense>
@@ -564,7 +564,7 @@ export function AppShell() {
           </div>
           </FoldAllProvider>
         </main>
-        {/* FLOW-798: what changed, once per new version; not over the editor. */}
+        {/* what changed, once per new version; not over the editor. */}
         {!live.editing && <UpdateNote />}
         <footer className="app-footer">
           <span>

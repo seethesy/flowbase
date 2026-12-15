@@ -37,7 +37,7 @@ if (!url)
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 
-// Version-checked saves (FLOW-186): an item PUT carries the item's current
+// Version-checked saves: an item PUT carries the item's current
 // updatedAt.
 const versionOf = async (id: string) =>
   (
@@ -96,13 +96,13 @@ const signedInAs = (
 };
 const admin = signedInAs(people.admin, "admin");
 const lead = signedInAs(people.lead, "kitchen_lead");
-// Employment type no longer changes access; Part-time Staff is a role (FLOW-249).
+// Employment type no longer changes access; Part-time Staff is a role.
 const cook = signedInAs(people.cook, "kitchen_staff");
 const fullTimeStaff = signedInAs(people.cook, "staff", "full_time");
 const sales = signedInAs(people.cook, "salesperson");
 const partTimeStaff = signedInAs(people.cook, "staff", "part_time");
 
-describe("rental, kit and service catalogs (FLOW-72/79/80/92)", () => {
+describe("rental, kit and service catalogs", () => {
   it("persists rental details, redacts both costs, preserves hidden costs on edits and prevents direct repricing", async () => {
     const input: ItemInput = {
       kind: "rental",
@@ -382,7 +382,7 @@ describe("rental, kit and service catalogs (FLOW-72/79/80/92)", () => {
     );
   });
 
-  it("keeps supplies in Master inventory and lists them below par (FLOW-289)", async () => {
+  it("keeps supplies in Master inventory and lists them below par", async () => {
     const supply = await createItem({
       kind: "consumable",
       subtype: "supply",
@@ -454,9 +454,9 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("sections (FLOW-70)", () => {
+describe("sections", () => {
   it("ships the default rental and storage sections", () => {
-    // FLOW-289 AC4: the seven locations, then the kitchen's storage.
+    // The seven locations, then the kitchen's storage.
     expect(defaults).toEqual([
       { name: "Warehouse", kind: "location" },
       { name: "Storage Box", kind: "location" },
@@ -510,7 +510,7 @@ describe("sections (FLOW-70)", () => {
     expect(response.status).toBe(409);
   });
 
-  // FLOW-289 AC4: Admin orders each list; others can't.
+  // Admin orders each list; others can't.
   it("lets Admin reorder the locations", async () => {
     const first = await section("First");
     const second = await section("Second");
@@ -525,7 +525,7 @@ describe("sections (FLOW-70)", () => {
     expect((await admin.call("POST", "/api/inventory/sections/order", { kind: "storage", ids: [second.id] })).status).toBe(404);
   });
 
-  it("shows the total and per-section quantities (AC1)", async () => {
+  it("shows the total and per-section quantities", async () => {
     const warehouse = await section("Warehouse");
     const cafe = await section("Cafe");
     const item = await createItem(chairs());
@@ -542,7 +542,7 @@ describe("sections (FLOW-70)", () => {
     expect(listed.map((i) => i.id)).toEqual([item.id]);
   });
 
-  it("transfers with one linked pair of movements and updates both sections (AC2)", async () => {
+  it("transfers with one linked pair of movements and updates both sections", async () => {
     const warehouse = await section("Warehouse");
     const jamies = await section("Jamie's");
     const item = await createItem(chairs());
@@ -585,7 +585,7 @@ describe("sections (FLOW-70)", () => {
     const item = await createItem(chairs());
     await count(item.id, unlabeled.id, 12);
     for (const who of [sales, cook, fullTimeStaff]) {
-      // Rental counts follow the Master approval rules (FLOW-82, FLOW-73).
+      // Rental counts follow the Master approval rules.
       const counted = await who.call(
         "POST",
         `/api/inventory/items/${item.id}/counts`,
@@ -661,7 +661,7 @@ describe("sections (FLOW-70)", () => {
     expect((await response.json()).error.code).toBe("WRONG_SECTION_KIND");
   });
 
-  it("rejects archiving a section that still holds stock (AC3)", async () => {
+  it("rejects archiving a section that still holds stock", async () => {
     const warehouse = await section("Warehouse");
     const item = await createItem(chairs());
     await count(item.id, warehouse.id, 2);
@@ -685,7 +685,7 @@ describe("sections (FLOW-70)", () => {
   });
 });
 
-describe("items (FLOW-69)", () => {
+describe("items", () => {
   it("stores every kind with its sub-record", async () => {
     const service = await createItem({
       kind: "service",
@@ -720,7 +720,7 @@ describe("items (FLOW-69)", () => {
     });
   });
 
-  it("rejects stock movements for a service item (AC2)", async () => {
+  it("rejects stock movements for a service item", async () => {
     const vendor = await section("Vendor");
     const service = await createItem({ kind: "service", name: "Bartending" });
     const response = await admin.call(
@@ -762,8 +762,8 @@ describe("items (FLOW-69)", () => {
   });
 });
 
-describe("ingredients (FLOW-81)", () => {
-  it("applies FLOW-39 cost visibility to detail, lists, writes and history", async () => {
+describe("ingredients", () => {
+  it("applies cost visibility to detail, lists, writes and history", async () => {
     const item = await createItem(cream());
     for (const who of [cook, lead, fullTimeStaff, sales]) {
       const seen = await who.get<InventoryItem>(
@@ -854,7 +854,7 @@ describe("ingredients (FLOW-81)", () => {
   });
 });
 
-// FLOW-71 AC2: the cached on-hand of every section equals the sum of its movements.
+// The cached on-hand of every section equals the sum of its movements.
 async function expectLedgerMatchesCache(itemId: string) {
   const cached = await db
     .select({
@@ -904,8 +904,8 @@ const record = (itemId: string, body: unknown, as = admin, status = 201) =>
     status,
   );
 
-describe("stock ledger (FLOW-71)", () => {
-  it("keeps the cached on-hand equal to the sum of movements over random sequences (AC2)", async () => {
+describe("stock ledger", () => {
+  it("keeps the cached on-hand equal to the sum of movements over random sequences", async () => {
     const sections = await Promise.all([
       section("Warehouse"),
       section("Cafe"),
@@ -1009,7 +1009,7 @@ describe("stock ledger (FLOW-71)", () => {
     }
   });
 
-  it("has no path that sets a quantity directly (AC1)", async () => {
+  it("has no path that sets a quantity directly", async () => {
     const warehouse = await section("Warehouse");
     const item = await createItem(chairs());
     await record(item.id, {
@@ -1104,7 +1104,7 @@ describe("stock ledger (FLOW-71)", () => {
     expect(moved).toHaveLength(3);
   });
 
-  it("corrects a movement with a new linked movement and leaves the original untouched (AC3)", async () => {
+  it("corrects a movement with a new linked movement and leaves the original untouched", async () => {
     const fridge = await section("Refrigerated", "storage");
     const item = await createItem(cream());
     await record(item.id, {
@@ -1212,8 +1212,8 @@ const saveLine = (
 ) =>
   as.send<StockCount>("POST", `/api/inventory/counts/${countId}/lines`, body);
 
-describe("count mode (FLOW-82)", () => {
-  it("writes a count movement for the difference (AC1)", async () => {
+describe("count mode", () => {
+  it("writes a count movement for the difference", async () => {
     const fridge = await section("Refrigerated", "storage");
     const item = await createItem(
       cream({
@@ -1251,7 +1251,7 @@ describe("count mode (FLOW-82)", () => {
     ).toBe(12);
   });
 
-  it("puts an item that drops below par on the low-stock list (AC2)", async () => {
+  it("puts an item that drops below par on the low-stock list", async () => {
     const fridge = await section("Refrigerated", "storage");
     const item = await createItem(
       cream({
@@ -1272,7 +1272,7 @@ describe("count mode (FLOW-82)", () => {
     expect(await lowStock()).toEqual(["Heavy Cream"]);
   });
 
-  it("resumes a partly completed count where it left off (AC3)", async () => {
+  it("resumes a partly completed count where it left off", async () => {
     const dry = await section("Dry Storage", "storage");
     const stored = (name: string, storageOrder: number) =>
       createItem({
@@ -1325,7 +1325,7 @@ describe("count mode (FLOW-82)", () => {
       quantity: 18,
       difference: -2,
     });
-    // FLOW-622 AC4: a count with no reason is recorded as "Count"; a reason
+    // A count with no reason is recorded as "Count"; a reason
     // picked from the row's ⋯ menu is recorded as it is.
     expect(recounted.lines[0].counted?.reason).toBe("Count");
     const withReason = await saveLine(started.id, { itemId: sugar.id, quantity: 17, reason: "Spoiled or expired" });
@@ -1370,8 +1370,8 @@ describe("count mode (FLOW-82)", () => {
       category: "Produce",
       consumable: { purchaseUnit: "each", storageSectionId: fridge.id },
     });
-    // Bar stock is counted at its location, ingredients in kitchen storage
-    // (FLOW-289); Kitchen Staff count both.
+    // Bar stock is counted at its location, ingredients in kitchen storage;
+    // Kitchen Staff count both.
     const barCount = await startCount(bar.id, cook);
     expect(barCount.lines.map((line) => [line.name, line.canCount])).toEqual([["Lager", true]]);
     const fridgeCount = await startCount(fridge.id, cook);
@@ -1397,7 +1397,7 @@ describe("count mode (FLOW-82)", () => {
     ).toBe(403);
   });
 
-  // FLOW-291 AC6: Start stock count works for Master and Bar items.
+  // Start stock count works for Master and Bar items.
   it("counts Master items at their location, rentals only for those who change them directly", async () => {
     const warehouse = await section("Warehouse");
     const chairsItem = await createItem(chairs());
@@ -1426,13 +1426,13 @@ describe("count mode (FLOW-82)", () => {
     const refused = await fullTimeStaff.call("POST", `/api/inventory/counts/${started.id}/lines`, { itemId: chairsItem.id, quantity: 1 });
     expect(refused.status).toBe(409);
     expect((await refused.json()).error.code).toBe("APPROVAL_REQUIRED");
-    // The Inventory table's Last counted column (FLOW-291).
+    // The Inventory table's Last counted column.
     expect((await admin.get<InventoryItem>(`/api/inventory/items/${chairsItem.id}`)).lastCountedAt).toEqual(expect.any(String));
   });
 });
 
-describe("cost history (FLOW-83)", () => {
-  it("logs every cost change with its source and emits a cost-changed event (AC2)", async () => {
+describe("cost history", () => {
+  it("logs every cost change with its source and emits a cost-changed event", async () => {
     const item = await createItem(cream());
     await admin.send("PUT", `/api/inventory/items/${item.id}`, {
       updatedAt: await versionOf(item.id),
@@ -1509,8 +1509,8 @@ const titos = (overrides: Partial<ItemInput> = {}): ItemInput => ({
   ...overrides,
 });
 
-describe("bar stock (FLOW-90)", () => {
-  it("stores bar fields and filters by category, subcategory, tier and distributor (AC2)", async () => {
+describe("bar stock", () => {
+  it("stores bar fields and filters by category, subcategory, tier and distributor", async () => {
     const created = await createItem(titos());
     expect(created).toMatchObject({
       category: "Liquor",
@@ -1584,7 +1584,7 @@ describe("bar stock (FLOW-90)", () => {
     }
   });
 
-  it("counts bar stock through count mode, like ingredients (AC1)", async () => {
+  it("counts bar stock through count mode, like ingredients", async () => {
     const bar = await section("Bar Storage");
     const item = await createItem(
       titos({
@@ -1641,9 +1641,9 @@ describe("bar stock (FLOW-90)", () => {
   });
 });
 
-// Inline table edits (FLOW-261/275): one PATCH per cell, checked like the item's
+// Inline table edits: one PATCH per cell, checked like the item's
 // own save.
-describe("inline table fields (FLOW-275)", () => {
+describe("inline table fields", () => {
   const inline = (as: ReturnType<typeof signedInAs>, id: string, field: string, value: string) =>
     versionOf(id).then((updatedAt) =>
       as.call("PATCH", `/api/inventory/items/${id}/inline`, { field, value, updatedAt }));
@@ -1718,7 +1718,7 @@ describe("inline table fields (FLOW-275)", () => {
   });
 });
 
-describe("the Inventory tab's list (FLOW-266)", () => {
+describe("the Inventory tab's list", () => {
   it("leaves out the subtypes asked for, keeping items without a subtype", async () => {
     const rental = await createItem(chairs());
     const ingredient = await createItem(cream());

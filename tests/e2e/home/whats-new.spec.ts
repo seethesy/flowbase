@@ -8,8 +8,8 @@ import { expectNoCrowding } from "../no-crowding";
 import * as schema from "../../../worker/db/schema";
 import { APP_VERSION } from "../../../shared/version";
 
-// batch-releases: Help › What's new (FLOW-798) from the changelog (FLOW-796),
-// and the version in Help's footer (FLOW-797).
+// Help › What's new from the changelog,
+// and the version in Help's footer.
 type Entry = { kind: string; text: string; area: string };
 const released: { versions: { version: string; entries: Entry[] }[] } = JSON.parse(readFileSync("shared/changelog.json", "utf8"));
 const current = released.versions.find((release) => release.version === APP_VERSION) ?? released.versions[0];
@@ -18,7 +18,7 @@ const unreleased: Entry[] = readdirSync("changelog/unreleased")
   .flatMap((name) => [JSON.parse(readFileSync(`changelog/unreleased/${name}`, "utf8"))].flat());
 const allEntries = released.versions.flatMap((release) => release.entries);
 
-test("FLOW-798 AC1/AC4: Help shows this version's changes grouped by kind, and the version, at 1280 with the editor open", async ({ page }) => {
+test("Help shows this version's changes grouped by kind, and the version, at 1280 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help");
   const card = page.locator(".whats-new");
@@ -29,11 +29,11 @@ test("FLOW-798 AC1/AC4: Help shows this version's changes grouped by kind, and t
   await expect(card.locator(".change-text")).toHaveCount(current.entries.length);
   await expect(card.locator(".change-text").first()).toHaveText(current.entries.find((entry) => entry.kind === kinds[0])!.text);
   await expect(card.locator(".change-area").first()).toBeVisible();
-  // AC4: nothing waiting for a release shows.
+  // Nothing waiting for a release shows.
   for (const entry of unreleased) await expect(page.locator("#main-content")).not.toContainText(entry.text);
   // The ticket keys stay hidden.
   await expect(card).not.toContainText(/FLOW-\d+/);
-  // FLOW-797: the footer names the version this site runs.
+  // The footer names the version this site runs.
   await expect(page.locator(".help-version")).toHaveText(`Flowbase version ${APP_VERSION}`);
   await startEditing(page);
   await expectNoCrowding(page.locator(".whats-new"));
@@ -42,7 +42,7 @@ test("FLOW-798 AC1/AC4: Help shows this version's changes grouped by kind, and t
   await expect(page).toHaveURL(/#\/help\/changelog$/);
 });
 
-test("FLOW-798 AC2/AC4: the changelog page lists every released version and search narrows the entries", async ({ page }) => {
+test("the changelog page lists every released version and search narrows the entries", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help/changelog");
   await expect(page.getByRole("heading", { name: "What's new", level: 1 })).toBeVisible();
@@ -67,7 +67,7 @@ test("FLOW-798 AC2/AC4: the changelog page lists every released version and sear
   await cancelEditing(page);
 });
 
-test("FLOW-798 AC3: after the version changes the note shows once, and closing it holds after a reload", async ({ page }) => {
+test("after the version changes the note shows once, and closing it holds after a reload", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const note = page.getByRole("complementary", { name: `Flowbase was updated to v${APP_VERSION}` });
   // Someone never recorded gets no note: their version is recorded quietly.

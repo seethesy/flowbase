@@ -4,7 +4,7 @@ import { id, localDate, text, timestamp } from "./schema-primitives";
 import { daysBetween } from "./sub-rentals";
 import { addLocalDays } from "./time";
 
-// Reservations (FLOW-76) and conflict detection (FLOW-77). A reservation is a
+// Reservations and conflict detection. A reservation is a
 // hold: one rental item, a quantity and an event, over a window of calendar days
 // (New York dates) that runs from the event's first day minus the item's buffer to
 // its last day plus the buffer. The rules below are pure so the Worker and the
@@ -19,14 +19,14 @@ export const holdStatusLabels: Record<HoldStatus, string> = {
   released: "Released",
 };
 
-// Used when an item has no buffer of its own (FLOW-72 stores one per rental).
+// Used when an item has no buffer of its own (a rental stores its own).
 export const DEFAULT_BUFFER_DAYS = 1;
 
 // Inclusive calendar dates ("YYYY-MM-DD"), which compare correctly as strings.
 export type HoldWindow = { start: string; end: string };
 
 // The days an event occupies, widened by the item's buffers. A multi-day event, or
-// one that runs past midnight, uses its full span (AC1).
+// one that runs past midnight, uses its full span.
 export function holdWindow(
   event: { startDate: string; endDate: string },
   buffers: { before: number; after: number },
@@ -49,8 +49,8 @@ export function windowDays(window: HoldWindow): string[] {
   );
 }
 
-// A hold follows its event (FLOW-76): tentative until the event reaches Closed
-// (paid and signed, FLOW-56 A2), confirmed from then on, released when it is Lost.
+// A hold follows its event: tentative until the event reaches Closed
+// (paid and signed), confirmed from then on, released when it is Lost.
 export function holdStatusForEvent(status: EventStatus): HoldStatus {
   if (status === "lost") return "released";
   if (status === "closed" || status === "finished")
@@ -65,7 +65,7 @@ export type Hold = {
   quantity: number;
   status: HoldStatus;
   window: HoldWindow;
-  // When the client signed the event's first DocuSign contract (FLOW-4); null
+  // When the client signed the event's first DocuSign contract; null
   // until then.
   bookedAt: string | null;
   // When the hold was entered; breaks ties between equal booking times.
@@ -74,7 +74,7 @@ export type Hold = {
 
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
-// Booking order (FLOW-76, Q-44): the earlier booked_at keeps contested items. A
+// Booking order: the earlier booked_at keeps contested items. A
 // hold with no booked_at ranks after every booked one. Equal booked_at values go
 // to whichever hold was entered first; the id makes the order total.
 type Rankable = { id: string; bookedAt: string | null; enteredAt: string };
@@ -134,7 +134,7 @@ export function availability(
 }
 
 // conflict: overcommitment involving a confirmed hold. warning: overcommitment
-// among tentative holds only (FLOW-77).
+// among tentative holds only.
 export const issueKinds = ["conflict", "warning"] as const;
 export const issueKindSchema = z.enum(issueKinds);
 export type IssueKind = z.infer<typeof issueKindSchema>;
@@ -154,7 +154,7 @@ export type HoldAllocation = {
 
 // Shares an item's owned stock between its holds in booking order: confirmed
 // holds first, then tentative ones, each in booking order. A hold gets what is
-// left on its busiest day after the holds ahead of it (AC3: 100 plates, A books
+// left on its busiest day after the holds ahead of it (100 plates, A books
 // 80 first and B 60 later → A gets 80, B gets 20 and is 40 short). A short
 // confirmed hold, or a short tentative one that confirmed holds alone would also
 // leave short, is a conflict; a tentative hold that is short only because of
@@ -202,7 +202,6 @@ export function allocateHolds(
 }
 
 // What changed about a hold's situation; notifications repeat only when it does
-// (FLOW-77 AC1).
 export const issueSignature = (
   allocation: Pick<HoldAllocation, "kind" | "quantity" | "allocated" | "shortfall">,
 ) =>
@@ -254,7 +253,7 @@ export const availabilitySchema = z.object({
   available: z.number().nullable(),
   availableWithTentative: z.number().nullable(),
   holds: z.array(reservationSchema),
-  // A kit's rental parts (FLOW-212): what one kit takes of each and what is free of
+  // A kit's rental parts: what one kit takes of each and what is free of
   // it over the span. The kit's own figures are the scarcest part's, in kits.
   // Empty for an item that isn't a kit.
   parts: z
@@ -318,7 +317,7 @@ export const conflictSchema = z.object({
   reservationId: id,
   itemId: id,
   itemName: z.string(),
-  // The kit the item is held for, when it is a kit's part (FLOW-212); the
+  // The kit the item is held for, when it is a kit's part; the
   // conflict is resolved by changing the kit's hold or accepting the risk.
   kitName: z.string().nullable().default(null),
   eventId: id,
@@ -336,7 +335,7 @@ export const conflictSchema = z.object({
 });
 export type Conflict = z.infer<typeof conflictSchema>;
 
-// POST /api/conflicts/<id>/resolve (FLOW-77): the four ways out.
+// POST /api/conflicts/<id>/resolve: the four ways out.
 export const resolveInputSchema = z.discriminatedUnion("method", [
   // Moves the short quantity to another rental item.
   z.object({
@@ -344,7 +343,7 @@ export const resolveInputSchema = z.discriminatedUnion("method", [
     itemId: id,
     note: text(1000).default(""),
   }),
-  // Moves it to a vendor item (FLOW-75), which is available on request.
+  // Moves it to a vendor item, which is available on request.
   z.object({
     method: z.literal("sub_rent"),
     itemId: id,

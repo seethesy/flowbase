@@ -4,14 +4,14 @@ import { fieldDef } from "../../shared/fields";
 import { emptyLayout, layoutDocSchema, layoutProblems, type LayoutDoc } from "../../shared/layout";
 import { conditionKind, conditionMet, conditionsMet, conditionsText, opsByKind, pipelineOrder, type Condition } from "../../shared/show-when";
 
-// FLOW-469: a card or box shows only when the page record meets its conditions.
+// A card or box shows only when the page record meets its conditions.
 
 const event = (values: Record<string, unknown>) => ({ id: "e1", title: "Synthetic gala", ...values });
 const met = (row: Record<string, unknown>, condition: Condition, today?: string) => conditionMet("events", row, condition, { today });
 const docWith = (block: Record<string, unknown>): LayoutDoc =>
   layoutDocSchema.parse({ ...emptyLayout(), blocks: [{ kind: "builtin", id: "payments", x: 0, y: 0, w: 1, h: 1, ...block }] });
 
-describe("pipeline status (AC1)", () => {
+describe("pipeline status", () => {
   const atOrAfterClosing: Condition = { field: "status", op: "at_or_after", value: "closing" };
   it("orders the pipeline Inquiry → … → Closed, Finished, with Lost apart", () => {
     expect(pipelineOrder(fieldDef("events", "status")!)).toEqual([
@@ -73,7 +73,7 @@ describe("other field types", () => {
 });
 
 describe("combining and reading rules", () => {
-  it("needs every condition to hold (AC2)", () => {
+  it("needs every condition to hold", () => {
     const rule: Condition[] = [
       { field: "status", op: "at_or_after", value: "p_sent" },
       { field: "guestCount", op: "gt", value: 100 },
@@ -97,7 +97,7 @@ describe("combining and reading rules", () => {
   });
 });
 
-describe("saving (AC3)", () => {
+describe("saving", () => {
   it("accepts a valid rule on a record page and keeps it through parsing", () => {
     const doc = docWith({ showWhen: [{ field: "status", op: "at_or_after", value: "closing" }] });
     expect(layoutProblems("events.detail", doc)).toEqual([]);

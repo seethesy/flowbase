@@ -14,7 +14,7 @@ export const monthEnd = (day: string) => {
   return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
 };
 
-// The item page's At a glance (FLOW-607): the facts its header badges used to
+// The item page's At a glance: the facts its header badges used to
 // carry. On hand, then a rental's Free this month (the busiest day's free
 // count, from today to the month's end), Out on events (held today), Rental
 // price and Replacement, and the item's Type. A fact the item doesn't have
@@ -36,7 +36,7 @@ export function ItemGlance({ item }: { item: InventoryItem }) {
     outOnEvents: !rental ? null : held ? (held.onRequest ? "—" : quantityLabel(Math.max(0, held.owned - (held.available ?? held.owned)), item.unit)) : "—",
     rentalPrice: item.rental ? centsLabel(item.rental.priceCents) : null,
     replacementCost: item.rental && costs ? centsLabel(item.rental.replacementCostCents ?? null) : null,
-    // Every Master item reads "Rental" (FLOW-289).
+    // Every Master item reads "Rental".
     itemType: item.list === "master"
       ? <T id="inventory-detail.inventory-detail.rental">Rental</T>
       : joined([<LabelT key="kind" id="labels.item-kind" value={item.kind}>{kindLabels[item.kind]}</LabelT>, subtypeLabel(item.subtype)]),

@@ -4,8 +4,8 @@ import type { DbLike } from "../../db/client";
 import { eventPlanning, eventPlanningOutputs, events } from "../../db/schema";
 import { planningOutputSnapshot } from "./planning-output-snapshot";
 
-// Records which outputs a change to the event or its proposal made out of date
-// (FLOW-141). FLOW-606: nobody is asked to review them any more; Regenerate on
+// Records which outputs a change to the event or its proposal made out of date.
+// Nobody is asked to review them any more; Regenerate on
 // the Menu and pull list cards redoes the lists.
 export async function markPlanningStale(tx: DbLike, actor: Actor, eventId: string, cause: string) {
   const [planning] = await tx.select({ id: eventPlanning.id }).from(eventPlanning).where(eq(eventPlanning.eventId, eventId));

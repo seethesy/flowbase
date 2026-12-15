@@ -1,4 +1,4 @@
-// FLOW-553: Claude Code PreToolUse hook (.claude/settings.json). Before a
+// Claude Code PreToolUse hook (.claude/settings.json). Before a
 // Bash command that runs `git push`, it runs `npm run verify` and blocks the
 // push (exit 2, reason on stderr, which Claude Code shows the agent) when it
 // fails. Playwright is left to CI: agents do not run it locally. A push that

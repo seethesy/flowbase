@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 
-// FLOW-692: migration 0155 moves every Preparation event, its status history
+// Migration 0155 moves every Preparation event, its status history
 // and a calendar view filtered on Prep to Closed. Its statements run against a
 // scratch schema holding the three tables it touches (synthetic rows only), so
 // the real, already-migrated tables are untouched.
@@ -16,7 +16,7 @@ const statements = readFileSync(new URL("../../../drizzle/0155_flow_692_preparat
   .map((one) => one.trim())
   .filter(Boolean);
 
-describe("Preparation → Closed migration (FLOW-692)", () => {
+describe("Preparation → Closed migration", () => {
   it("moves events, status history and calendar views from Preparation to Closed", async () => {
     const result = await client.begin(async (tx) => {
       await tx.unsafe("create schema flow692_migration");

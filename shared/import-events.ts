@@ -3,15 +3,15 @@ import { eventStatuses, eventStatusLabels, type EventStatus } from "./core-recor
 import { isLocalDate } from "./schema-primitives";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 
-// Row parsing for the Events importer (FLOW-299). Pure, so the browser, the
+// Row parsing for the Events importer. Pure, so the browser, the
 // Worker and the tests share one implementation. Flowbase is public (ADR-27):
 // nothing here or in the tests holds a row of the real sheet.
 //
 // Assumption: no sanitized sample of the events sheet exists yet, so the
 // columns below are a working layout (one row per event) that column mapping can
 // fit to the real sheet; revisit them when the sample lands in Flowbase-Data.
-// Each row becomes one Events record (FLOW-375) at the row's status, any status
-// from Inquiry to Finished or Lost. FLOW-417: a row is linked to the client its
+// Each row becomes one Events record at the row's status, any status
+// from Inquiry to Finished or Lost. A row is linked to the client its
 // contact matches, at any status; only a Finished row creates a client.
 
 export const eventImportFields: ImportField[] = [
@@ -51,10 +51,10 @@ const clean = (value: string | undefined) => (value ?? "").trim();
 const key = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 const pad = (value: number) => String(value).padStart(2, "0");
 
-// FLOW-417: only a Finished row creates a client (when none matches).
+// Only a Finished row creates a client (when none matches).
 export const createsClient = (status: EventStatus) => status === "finished";
 
-// FLOW-692: an older sheet's "Preparation" imports as Closed.
+// An older sheet's "Preparation" imports as Closed.
 const statusByName = new Map<string, EventStatus>([
   ...eventStatuses.flatMap((status): [string, EventStatus][] => [
     [key(eventStatusLabels[status]), status],

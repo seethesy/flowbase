@@ -2,13 +2,13 @@ import { fetchFile, saveBlob } from "./download";
 import { proposalFileName, type ExportFormat } from "./file-names";
 import { docxToPdf } from "./html-pdf";
 
-// FLOW-402: a proposal version as Word or PDF. Word is the stored .docx; PDF is
+// A proposal version as Word or PDF. Word is the stored .docx; PDF is
 // the stored PDF when the version has one, otherwise the .docx laid out and drawn
 // in the browser. The only request is the stored file's signed link.
 export type ProposalExportSource = {
   eventTitle: string;
   version: number | null;
-  // FLOW-443: null for a PDF-only version, which has no Word download.
+  // Null for a PDF-only version, which has no Word download.
   docx: { url: string } | null;
   pdf: { url: string } | null;
 };

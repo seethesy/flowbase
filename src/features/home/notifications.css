@@ -1,4 +1,4 @@
-/* Notification center and email settings (FLOW-43). Shared tokens and
+/* Notification center and email settings. Shared tokens and
    components stay in src/styles/globals.css. */
 .notification-count {
   position: absolute;

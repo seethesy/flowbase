@@ -3,7 +3,7 @@ import type { SelectionOptions } from "../../components/shared/table-selection-u
 import { deletionsApi } from "../../services/deletions";
 import { usePermissions } from "../permissions";
 
-// FLOW-260: Delete and Undo for a table of one record type. Delete is offered
+// Delete and Undo for a table of one record type. Delete is offered
 // only to people who can edit the records; reload refreshes the table after a
 // delete or a restore.
 export function useDeletable(

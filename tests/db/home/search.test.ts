@@ -14,7 +14,7 @@ import type { Client, ClientInput } from "../../../shared/core-records";
 import type { SearchResult } from "../../../shared/search";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// Global search (FLOW-46) against the CI Postgres service: typo tolerance, ranking,
+// Global search against the CI Postgres service: typo tolerance, ranking,
 // and the caller's record scoping and field visibility.
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -97,8 +97,8 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("global search (FLOW-46)", () => {
-  it("finds a client whose name is misspelled by one letter (AC1)", async () => {
+describe("global search", () => {
+  it("finds a client whose name is misspelled by one letter", async () => {
     await admin.createClient(
       newClient("Katherine Gonzalez", "kg@example.com", "202-555-0111"),
     );
@@ -178,11 +178,11 @@ describe("global search (FLOW-46)", () => {
     const [lead] = (await admin.search("Priya Raman")).filter(
       (r) => r.type === "lead",
     );
-    // A lead opens its Events record (FLOW-375).
+    // A lead opens its Events record.
     expect(lead.path).toBe(`/events/${lead.id}`);
   });
 
-  it("never shows a salesperson another salesperson's leads or clients (AC2)", async () => {
+  it("never shows a salesperson another salesperson's leads or clients", async () => {
     await sam.createClient(
       newClient("Harper Lane", "harper@example.com", "202-555-0141"),
     );
@@ -246,7 +246,7 @@ describe("global search (FLOW-46)", () => {
     expect(ofType(await partTimeSam.search("2025550151"), "client")).toEqual(
       [],
     );
-    // Part-time Staff (FLOW-249) don't find clients at all.
+    // Part-time Staff don't find clients at all.
     expect(ofType(await partTimeSam.search("Quinn"), "client")).toEqual([]);
   });
 
@@ -307,7 +307,7 @@ it("uses the field-group policy for search matching across every role and employ
   for (const role of roles)
     for (const employmentType of employmentTypes) {
       const who = signedInAs(people.sam, role, employmentType);
-      // signedInAs makes any part-time user Part-time Staff (FLOW-249).
+      // signedInAs makes any part-time user Part-time Staff.
       const actual = employmentType === "part_time" ? "part_time_staff" : role;
       const privileged = ["admin", "technical", "sales_manager"].includes(actual);
       const seesRecords = privileged || actual === "salesperson";
@@ -323,8 +323,8 @@ it("uses the field-group policy for search matching across every role and employ
     }
 });
 
-// FLOW-217: recipes join global search by dish name.
-describe("recipes in global search (FLOW-217)", () => {
+// Recipes join global search by dish name.
+describe("recipes in global search", () => {
   const addRecipe = async (
     name: string,
     values: Partial<typeof schema.recipes.$inferInsert> = {},
@@ -336,7 +336,7 @@ describe("recipes in global search (FLOW-217)", () => {
     return row;
   };
 
-  it("finds a recipe whose name has a typo and links to its page (AC1, AC2)", async () => {
+  it("finds a recipe whose name has a typo and links to its page", async () => {
     const recipe = await addRecipe("Tuscan Chicken");
     await addRecipe("Lemon Tart", { category: "Desserts" });
     const results = await staff.search("tuscan chiken");
@@ -356,7 +356,7 @@ describe("recipes in global search (FLOW-217)", () => {
     ).toBe("Desserts");
   });
 
-  it("leaves out archived and inactive recipes (AC3)", async () => {
+  it("leaves out archived and inactive recipes", async () => {
     await addRecipe("Tuscan Chicken", { archivedAt: new Date() });
     await addRecipe("Tuscan Chicken Soup", { active: false });
     expect(ofType(await admin.search("tuscan chicken"), "recipe")).toEqual([]);

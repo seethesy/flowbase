@@ -10,7 +10,7 @@ import {
   proposalUploadSchema,
 } from "../../shared/proposals";
 
-// Proposal stage rules (FLOW-122) and version file rules (FLOW-123).
+// Proposal stage rules and version file rules.
 
 describe("stage transitions", () => {
   it("offers open pipeline stages and Lost, but locks terminal stages", () => {
@@ -21,14 +21,12 @@ describe("stage transitions", () => {
     expect(manualProposalTargets("lost")).toEqual([]);
   });
 
-  // AC1
   it("never offers Closed as a manual target", () => {
     for (const from of proposalStages)
       expect(manualProposalTargets(from)).not.toContain("closed");
     expect(proposalStageChangeSchema.safeParse({ stage: "closed" }).success).toBe(true);
   });
 
-  // AC2
   it("requires a reason for Lost", () => {
     const missing = proposalStageChangeSchema.safeParse({ stage: "lost" });
     expect(missing.success).toBe(false);
@@ -47,7 +45,7 @@ describe("version files", () => {
   const docx = { fileName: "Proposal.docx", contentType: DOCX_TYPE, size: 40_000 };
   const pdf = { fileName: "Proposal.pdf", contentType: PDF_TYPE, size: 90_000 };
 
-  it("takes a .docx, a PDF, or one of each (FLOW-443)", () => {
+  it("takes a .docx, a PDF, or one of each", () => {
     expect(proposalUploadSchema.safeParse({ docx }).success).toBe(true);
     expect(proposalUploadSchema.safeParse({ pdf }).success).toBe(true);
     expect(proposalUploadSchema.safeParse({ docx, pdf }).success).toBe(true);
@@ -57,7 +55,7 @@ describe("version files", () => {
     ).toBe("The reference copy must be a PDF.");
   });
 
-  // AC3: no file, or a PDF where the Word file goes.
+  // No file, or a PDF where the Word file goes.
   it("rejects an upload with no usable file with the export hint", () => {
     for (const body of [{ docx: pdf }, {}])
       expect(proposalUploadSchema.safeParse(body).error?.issues[0].message).toBe(
@@ -65,7 +63,7 @@ describe("version files", () => {
       );
   });
 
-  // AC3, in the browser before anything uploads.
+  // In the browser, before anything uploads.
   it("checks the picked files", () => {
     const file = (name: string, type: string, size = 1000) => ({ name, type, size });
     expect(checkProposalFiles([file("Proposal.docx", DOCX_TYPE)])).toBeUndefined();

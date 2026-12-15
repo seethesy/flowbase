@@ -1,14 +1,14 @@
 import { fieldRegistry, isSourceKey } from "./fields";
 import type { BlockStyle, CardConfig, LayoutBlock, LayoutBox, LayoutDoc } from "./layout";
 
-// The four organizers every page is built from (FLOW-580): Card (Heading,
-// Text, Button and List content), Note (one notes doc, FLOW-355, plus
+// The four organizers every page is built from: Card (Heading,
+// Text, Button and List content), Note (one notes doc, plus
 // content), Fields (record fields) and Table (a list's rows). All four are
 // saved as custom cards (`kind: "card"` blocks): Card and Note carry
 // `card.organizer`, which tells them apart from Fields (a boxes display) and
 // Table (a table display). Card and Note fetch no rows; their `source` is
 // unused and stays the main Events list, so the card schema keeps one shape.
-// Content can't sit loose on the page; only a Divider may (FLOW-581).
+// Content can't sit loose on the page; only a Divider may.
 
 export const organizerKinds = ["card", "note", "fields", "table"] as const;
 export type OrganizerKind = (typeof organizerKinds)[number];
@@ -17,7 +17,7 @@ export type ContentOrganizerKind = (typeof contentOrganizerKinds)[number];
 // The unused source of a Card or Note organizer.
 export const CONTENT_ORGANIZER_SOURCE = { type: "list", list: "events" } as const;
 
-// Default titles (FLOW-582): "Card", then "Card 2", "Card 3"… FLOW-763: a Note
+// Default titles: "Card", then "Card 2", "Card 3"… a Note
 // is "Note", its one name.
 export const organizerTitleBase: Record<OrganizerKind, string> = { card: "Card", note: "Note", fields: "Fields", table: "Table" };
 
@@ -49,7 +49,7 @@ export function nextTitle(base: string, taken: readonly string[]): string {
 export const titleTaken = (blocks: readonly LayoutBlock[], id: string, title: string) =>
   organizerTitles(blocks, id).some((other) => sameTitle(other, title));
 
-// FLOW-582: an organizer saved before titles were required gets one from its
+// An organizer saved before titles were required gets one from its
 // kind and content: a Fields organizer from its source ("Event details"), a
 // Table from its list ("Events"), a Note from its doc's title.
 export function legacyTitleBase(card: CardConfig): string {
@@ -72,7 +72,7 @@ export function legacyTitleBase(card: CardConfig): string {
 }
 
 // A Card or Note organizer holding one box, in place of a loose text block
-// (FLOW-581 AC4) or a Note element (FLOW-580 AC3). The block keeps its id,
+// or a Note element. The block keeps its id,
 // place and options; the box takes the text, its look and, for a Note, the
 // block's id, which names its notes doc, so the doc is unchanged.
 export function wrapContent(block: Extract<LayoutBlock, { kind: "text" }>, title: string, grid: NonNullable<Extract<CardConfig["display"], { type: "boxes" }>["grid"]>): LayoutBlock {
@@ -110,7 +110,7 @@ function withoutKeys<T extends object>(value: T, keys: readonly (keyof T)[]): T 
   return Object.keys(next).length ? next : undefined;
 }
 
-// Version 6 to version 7 (FLOW-580/581/582): every loose content block other
+// Version 6 to version 7: every loose content block other
 // than a Divider becomes a Card or Note organizer in place, and every custom
 // card gets a title (hidden when it showed none). "Rows" was a Table all
 // along (a table display), so it needs no change. `grid` is a one-cell card
@@ -129,7 +129,7 @@ export function organizeV6<D extends Pick<LayoutDoc, "blocks" | "headers">>(doc:
       return wrapContent(block, title, grid());
     }
     if (block.kind !== "card") return block;
-    // A heading deleted before FLOW-582 is now a hidden title.
+    // A heading deleted earlier (before every organizer had a title) is now a hidden title.
     const header = doc.headers?.[`${block.id}.title`];
     const headingDeleted = Boolean(header && gone(header));
     const own = block.card.title.trim();
@@ -142,5 +142,5 @@ export function organizeV6<D extends Pick<LayoutDoc, "blocks" | "headers">>(doc:
   const headers = doc.headers && Object.fromEntries(Object.entries(doc.headers).filter(([key, header]) => !(cardIds.has(key) && gone(header))));
   return { ...doc, blocks, ...(doc.headers && { headers }) };
 }
-// FLOW-464's old placeholder title, shown as no heading.
+// The old placeholder title, shown as no heading.
 const LEGACY_TITLE = "Heading";

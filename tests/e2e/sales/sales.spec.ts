@@ -16,7 +16,7 @@ test("sales tracker filters, saved views, export and live proposal stages", asyn
   await choose(page.getByRole("combobox", { name: "Type" }), "Proposal");
   await expect(page.getByRole("table").getByText("Gala proposal")).toBeVisible();
   await page.getByRole("textbox", { name: "Search", exact: true }).fill("Gala");
-  // FLOW-735: the Saved views menu from Leads (the views stay on the server).
+  // The Saved views menu from Leads (the views stay on the server).
   await page.getByRole("combobox", { name: "Saved views" }).click();
   await page.getByRole("textbox", { name: "Name this view" }).fill("Gala proposals");
   await page.getByRole("textbox", { name: "Name this view" }).press("Enter");
@@ -29,9 +29,9 @@ test("sales tracker filters, saved views, export and live proposal stages", asyn
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   expect((await download).suggestedFilename()).toBe("sales-tracker.csv");
-  // A proposal's title is edited in place (FLOW-275); its client links to it.
+  // A proposal's title is edited in place; its client links to it.
   await page.getByRole("row", { name: /Gala proposal/ }).getByRole("link").click();
-  // FLOW-419: the proposal's own page.
+  // The proposal's own page.
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`));
   const drawer = page.locator("#main-content");
   await choose(page.getByRole("combobox", { name: "Proposal status" }), { label: "Negotiation" });
@@ -62,7 +62,7 @@ test("client tracker includes finished and closed events with balances", async (
       await db.insert(payments).values({ eventId: event.id, method: "cash", receivedOn: "2026-11-10", amountCents: 20_000 });
     }
   });
-  // FLOW-372: the client page has no Proposal tracker.
+  // The client page has no Proposal tracker.
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
   await expect(page.getByText("Proposal tracker")).toHaveCount(0);
@@ -71,7 +71,7 @@ test("client tracker includes finished and closed events with balances", async (
   await expect(page.getByRole("table").first().getByText("Closed")).toBeVisible();
 });
 
-// FLOW-709: sentence-case types, the client once and no leading "· ", the
+// sentence-case types, the client once and no leading "· ", the
 // Include finished and lost checkbox, Export CSV in the table toolbar, and the
 // page reading Sales tracker throughout; at 1280 with the editor open.
 test("the Sales tracker shows plain values, a finished-and-lost checkbox and its export in the table toolbar", async ({ page }) => {
@@ -97,7 +97,7 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   await expect(table.getByText(fallGala().title).first()).toBeVisible();
   await history.uncheck();
   await expect(table.getByText(fallGala().title)).toHaveCount(0);
-  // FLOW-735: one pill filter bar, Export CSV at its right end.
+  // One pill filter bar, Export CSV at its right end.
   const filterRow = page.locator('.filter-row[data-filter-row="sales.sales-tracker.table"]');
   await expect(filterRow.getByRole("button", { name: "Export CSV" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });

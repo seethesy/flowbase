@@ -20,10 +20,10 @@ export type OrderLine = z.infer<typeof orderLineSchema>;
 export const orderListInputSchema = z.object({ from: localDate, to: localDate })
   .refine((value) => value.from <= value.to, "End date must be on or after start date.");
 export const orderListLinesSchema = z.object({ lines: z.array(orderLineSchema).max(500) });
-// PATCH /api/order-lists/<id>: the list's notes, edited inline (FLOW-300).
+// PATCH /api/order-lists/<id>: the list's notes, edited inline.
 export const orderListNotesSchema = z.object({ notes: text(2000) });
 
-// Order list statuses (Q-15, FLOW-87): draft → submitted → approved → ordered →
+// Order list statuses: draft → submitted → approved → ordered →
 // partially_received → received | cancelled. A rejected list goes back to editing.
 export const orderListStatuses = ["draft", "submitted", "approved", "rejected", "ordered",
   "partially_received", "received", "cancelled"] as const;
@@ -31,12 +31,12 @@ export type OrderListStatus = (typeof orderListStatuses)[number];
 // Statuses after approval, when the list's lines are fixed and orders are recorded.
 export const placedListStatuses = ["approved", "ordered", "partially_received", "received", "cancelled"] as const;
 export const isPlaced = (status: OrderListStatus) => (placedListStatuses as readonly string[]).includes(status);
-// Only these lists can be deleted from the Purchasing tab (FLOW-300).
+// Only these lists can be deleted from the Purchasing tab.
 export const deletableListStatuses = ["draft", "rejected", "cancelled"] as const;
 export const isDeletableList = (status: OrderListStatus) =>
   (deletableListStatuses as readonly string[]).includes(status);
 
-// The list's estimated cost (FLOW-300): quantity × the item's unit cost per line,
+// The list's estimated cost: quantity × the item's unit cost per line,
 // in cents. Lines whose item has no cost add nothing; null when none has one.
 export function estimatedTotalCents(
   lines: Pick<OrderLine, "itemId" | "quantity">[],
@@ -51,8 +51,8 @@ export function estimatedTotalCents(
   return total;
 }
 
-// One vendor's order, placed by hand on the vendor's portal and recorded here
-// (FLOW-87), then received line by line (FLOW-88).
+// One vendor's order, placed by hand on the vendor's portal and recorded here,
+// then received line by line.
 export const vendorOrderStatuses = ["ordered", "partially_received", "received", "cancelled"] as const;
 export type VendorOrderStatus = (typeof vendorOrderStatuses)[number];
 export const receiptLineSchema = z.object({
@@ -101,9 +101,9 @@ export const orderListSchema = orderListInputSchema.safeExtend({
   id, status: z.enum(orderListStatuses),
   lines: z.array(orderLineSchema), approvalId: id.nullable(),
   orders: z.array(vendorOrderSchema).default([]),
-  // List-level notes (FLOW-300).
+  // List-level notes.
   notes: z.string().default(""),
-  // Sum of each line's quantity × its item's unit cost (FLOW-300). Null when the
+  // Sum of each line's quantity × its item's unit cost. Null when the
   // user can't see internal costs, or no line has a cost.
   estTotalCents: z.number().int().nullable().default(null),
   createdBy: z.object({ id, name: z.string() }).nullable().default(null),
@@ -111,7 +111,7 @@ export const orderListSchema = orderListInputSchema.safeExtend({
 });
 export type OrderList = z.infer<typeof orderListSchema>;
 
-// POST /api/order-lists/<id>/orders: Admin records one vendor's portal order (AC1:
+// POST /api/order-lists/<id>/orders: Admin records one vendor's portal order (
 // the portal order number and expected delivery date are required).
 export const recordOrderInputSchema = z.object({
   vendorName: z.string().min(1),
@@ -128,7 +128,7 @@ export const recordOrderInputSchema = z.object({
   { message: "Expected delivery must be on or after the order date.", path: ["expectedDelivery"] });
 export type RecordOrderInput = z.input<typeof recordOrderInputSchema>;
 
-// POST /api/order-lists/<id>/orders/<orderId>/receive: one delivery (FLOW-88).
+// POST /api/order-lists/<id>/orders/<orderId>/receive: one delivery.
 export const receiveInputSchema = z.object({
   lines: z.array(z.object({
     itemId: id,
@@ -147,7 +147,7 @@ const tidy = (value: number) => Math.round(value * 10_000) / 10_000;
 export const outstanding = (line: Pick<VendorOrderLine, "ordered" | "received">) =>
   Math.max(0, tidy(line.ordered - line.received));
 
-// Adds one delivery to the order's lines and works out its status (FLOW-88 AC1):
+// Adds one delivery to the order's lines and works out its status:
 // received once every line has arrived in full, or when the user says nothing more
 // is coming; otherwise partially received.
 export function applyReceipt(
@@ -197,8 +197,8 @@ export type OrderCandidate = {
 
 // Event shortages and the par gap describe the same demand; use the larger gap,
 // then convert once and round to whole purchase units. With atPar (the Order
-// tab, FLOW-292), an item exactly at its par level is ordered too: one purchase
-// unit (Ash, 2026-11-23).
+// tab), an item exactly at its par level is ordered too: one purchase
+// unit.
 export function suggestOrderLines(candidates: OrderCandidate[], { atPar = false } = {}): OrderLine[] {
   return candidates.flatMap((item) => {
     const shortage = item.shortages.reduce((sum, row) => sum + row.quantity, 0);

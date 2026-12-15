@@ -5,10 +5,10 @@ import { choose } from "../dropdown";
 import { browserDb } from "../database";
 import * as s from "../../../worker/db/schema";
 
-// Data import framework (FLOW-47) on the real Worker and database, signed in as
+// Data import framework on the real Worker and database, signed in as
 // the seeded Admin, through the browser tests' rental importer
 // (tests/fixtures/rental-importer.ts). Imported quantities enter the ledger as
-// count movements linked to the import (FLOW-168).
+// count movements linked to the import.
 
 // A category heading row (SEATING), two good rows and one without a name.
 const csv = [
@@ -96,7 +96,7 @@ test("checks rows in a dry run, then imports them and skips the row with an erro
     ["count", 40, "import", log.id],
   ]);
 
-  // The same file again finds nothing to create (FLOW-47 AC1).
+  // The same file again finds nothing to create.
   await chooseFile(page);
   await page.getByRole("button", { name: "Check rows" }).click();
   await expect(summary).toContainText("0 to create");
@@ -143,7 +143,7 @@ function workbook(sheets: { name: string; rows: string[][] }[]) {
   );
 }
 
-test("a workbook with several sheets asks which one to import (FLOW-290 AC3)", async ({ page }) => {
+test("a workbook with several sheets asks which one to import", async ({ page }) => {
   await page.goto("/#/settings/imports/test_rentals");
   await page.getByLabel("File", { exact: true }).setInputFiles({
     name: "Rentals.xlsx",
@@ -166,22 +166,22 @@ test("a workbook with several sheets asks which one to import (FLOW-290 AC3)", a
   expect((await browserDb((db) => db.select().from(s.importLogs)))[0].fileName).toBe("Rentals.xlsx › Rentals");
 });
 
-test("Settings › Imports offers Leads as not available yet (FLOW-290)", async ({ page }) => {
+test("Settings › Imports offers Leads as not available yet", async ({ page }) => {
   await page.goto("/#/settings?view=imports");
   const leads = page.getByRole("list", { name: "Importers" }).getByRole("listitem").filter({ hasText: "Leads" });
   await expect(leads).toContainText("Importer not available yet");
   await expect(leads.getByRole("link")).toHaveCount(0);
 });
 
-// FLOW-614 AC6: each import has its own page with its record; a row opens it.
-test("a row of Recent imports opens that import's page with its record (FLOW-614 AC6)", async ({ page }) => {
+// Each import has its own page with its record; a row opens it.
+test("a row of Recent imports opens that import's page with its record", async ({ page }) => {
   const [log] = await browserDb((db) => db.insert(s.importLogs).values({
     module: "test_rentals", fileName: "synthetic-rentals.csv", status: "completed",
     rowCount: 4, created: 2, updated: 1, skipped: 0, failed: 1, completedAt: new Date(),
   }).returning());
   await page.goto("/#/settings?view=imports");
   const row = page.getByRole("table", { name: "Recent imports" }).getByRole("row", { name: /synthetic-rentals\.csv/ });
-  // FLOW-733: the hint is the table's info tip, its text shown on hover.
+  // The hint is the table's info tip, its text shown on hover.
   await page.getByRole("button", { name: "About this table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);

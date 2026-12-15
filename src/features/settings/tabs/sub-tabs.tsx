@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs } from "../../../components/shared";
 
-// FLOW-745: a tab's page split into sub-tabs (Settings › Company: Company,
+// A tab's page split into sub-tabs (Settings › Company: Company,
 // Defaults, SMS), a second row under the page title. The sub-tab
 // is in the URL (`?tab=`, the first when absent) beside the other parameters,
 // so a link opens it and Back returns to the one before. Each sub-tab is its

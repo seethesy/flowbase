@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { hasUnsavedEdits } from "./unsavedEdits";
 
-// New deployments (FLOW-325). The service worker (FLOW-150, vite-plugin-pwa in
+// New deployments. The service worker (vite-plugin-pwa in
 // "prompt" mode) precaches each version. A new one installs in the background and
 // waits; this module decides when it takes over:
 // - shortly after the app opens (nothing typed yet): at once, so a fresh load or

@@ -10,9 +10,9 @@ import {
 } from "../../shared/layout-palette";
 import { contrastRatio, MIN_CONTRAST, styleContrastOk } from "../../shared/contrast";
 
-// FLOW-456: the live-edit color palette and the app's red.
-describe("Flowbase colors (AC2)", () => {
-  it("lists the fixed colors in the ticket's order", () => {
+// The live-edit color palette and the app's red.
+describe("Flowbase colors", () => {
+  it("lists the fixed colors in their set order", () => {
     expect(flowbaseColors.map((color) => color.hex)).toEqual([
       "#ffffff", "#327459", "#20543f", "#202c27", "#edf3ee", "#f7faf6", "#64746b", "#1d4ed8", "#92400e", "#a91e34",
       "#e8e7e7", "#f8d5cc", "#c9d9df", "#d9d3fb", "#fbe4a7", "#f7d0c9", "#a1261d", "#3f3f3f",
@@ -23,8 +23,8 @@ describe("Flowbase colors (AC2)", () => {
     expect(flowbaseColors.find((color) => color.name === "Red")?.hex).toBe(APP_RED);
   });
 
-  // FLOW-635 AC2: grouping changes no color: every name keeps its value.
-  it("keeps every Flowbase color's name and value (FLOW-737 AC2: Closed stays dark red)", () => {
+  // Grouping changes no color: every name keeps its value.
+  it("keeps every Flowbase color's name and value (Closed stays dark red)", () => {
     expect(Object.fromEntries(flowbaseColors.map((color) => [color.name, color.hex]))).toMatchInlineSnapshot(`
       {
         "Amber": "#92400e",
@@ -52,7 +52,7 @@ describe("Flowbase colors (AC2)", () => {
     `);
   });
 
-  // FLOW-635 AC1: each Flowbase color is in exactly one named group.
+  // Each Flowbase color is in exactly one named group.
   it("puts every Flowbase color in exactly one group", () => {
     const grouped = flowbaseColorGroups.flatMap((group) => group.colors);
     expect(grouped).toHaveLength(flowbaseColors.length);
@@ -67,7 +67,7 @@ describe("Flowbase colors (AC2)", () => {
   });
 });
 
-describe("Your colors (AC3)", () => {
+describe("Your colors", () => {
   it("adds a hex color once, lowercased, with or without #", () => {
     expect(addCustomColor([], "#0F766E")).toEqual({ colors: ["#0f766e"] });
     expect(addCustomColor([], "0f766e")).toEqual({ colors: ["#0f766e"] });
@@ -91,7 +91,7 @@ describe("Your colors (AC3)", () => {
   });
 });
 
-describe("contrast guard (AC4)", () => {
+describe("contrast guard", () => {
   it("still refuses a text and background pair under 4.5:1", () => {
     expect(styleContrastOk({ text: "#e8e7e7", background: "#ffffff" })).toBe(false);
     expect(styleContrastOk({ text: "#a91e34", background: "#f7d0c9" })).toBe(true);

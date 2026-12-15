@@ -1,4 +1,4 @@
-/* Vendor directory styles (FLOW-84). Shared tokens and components stay in
+/* Vendor directory styles. Shared tokens and components stay in
    src/styles/globals.css. */
 .vendor-text {
   white-space: pre-wrap;

@@ -9,7 +9,7 @@ import {
 } from "../../shared/staff-pay";
 import { request } from "./core";
 
-// Staff pay and the Payroll tab (FLOW-270): Admin and Technical.
+// Staff pay and the Payroll tab: Admin and Technical.
 const base = "/api/staff-pay";
 export const staffPayApi = {
   get: (from: string, to: string) =>

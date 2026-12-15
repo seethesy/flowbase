@@ -32,7 +32,7 @@ it("edits a declared field, saves on Enter, cancels on Escape, and rolls back a 
   expect(screen.queryByRole("button", { name: "7" })).not.toBeInTheDocument();
 });
 
-// FLOW-275: outside a table (All tasks, the Proposals tracker) the field name is
+// Outside a table (All tasks, the Proposals tracker) the field name is
 // the button's title and the open editor's accessible name.
 it("names a labelled inline field and saves it like a table cell", async () => {
   const user = userEvent.setup();
@@ -44,7 +44,7 @@ it("names a labelled inline field and saves it like a table cell", async () => {
   expect(screen.getByTitle("Position")).toHaveTextContent("Server");
 });
 
-// FLOW-369: no Open column. A first cell that isn't an inline editor opens the
+// No Open column. A first cell that isn't an inline editor opens the
 // record, as does a click on a plain cell; editable cells keep their editors.
 it("has no Open column; the first cell and plain cells open the row", async () => {
   const user = userEvent.setup();

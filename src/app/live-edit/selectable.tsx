@@ -3,17 +3,17 @@ import { Suspense, useId, type CSSProperties, type KeyboardEvent, type PointerEv
 import { EditorOwner, useEditor, useEditorOwner, type Selection, type SelectionKind } from "./editor-context";
 import { notePress, pressTarget } from "./selection-step";
 
-// An element inside a page block that live edit can select (FLOW-480): a
-// heading or static text, a button (a FLOW-432 row item), a filter bar or a
-// layout-aware table. A press selects it as a block is selected (FLOW-455):
+// An element inside a page block that live edit can select: a
+// heading or static text, a button (a row item), a filter bar or a
+// layout-aware table. A press selects it as a block is selected:
 // an indigo outline, the breadcrumb under its block ("… › Proposals ›
 // Proposals title"), Esc selects the block, and `chrome` (its mini toolbar
 // and inspector tabs, loaded only then) shows while it is selected. Tab
 // reaches it; Enter selects it.
 //
-// FLOW-525: nothing inside acts while editing (src/app/live-edit/edit-guard.ts
+// Nothing inside acts while editing (src/app/live-edit/edit-guard.ts
 // intercepts the page's controls once, for the whole page), and a double click
-// on its words opens the wording editor. FLOW-578: a press selects from the
+// on its words opens the wording editor. A press selects from the
 // outside in (selection-step.ts): inside an organizer that isn't selected the
 // organizer takes the press; once it is, the press selects the innermost
 // element under the pointer. `press` is kept for callers; every kind selects
@@ -32,7 +32,7 @@ export type SelectableProps = {
   // The mini toolbar and inspector, while selected.
   chrome?: ReactNode;
   data?: Record<`data-${string}`, string | undefined>;
-  // FLOW-766: the elements inside it are its own (a table's columns): their
+  // The elements inside it are its own (a table's columns): their
   // breadcrumb runs through it and Esc steps back to it.
   owns?: boolean;
   children: ReactNode;
@@ -59,7 +59,7 @@ export function Selectable({ selectionKey, kind, label, as = "span", className, 
     // The innermost element decides; the mini toolbar stops its own presses.
     if (mine(event.target) !== event.currentTarget) return;
     notePress();
-    // An organizer around it that isn't selected yet takes the press (FLOW-578).
+    // An organizer around it that isn't selected yet takes the press.
     if (pressTarget(event.target as Element) !== event.currentTarget) return;
     if (!selected) editor.select(selection);
   };

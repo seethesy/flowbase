@@ -31,21 +31,21 @@ const titles: Record<string, React.ReactNode> = {
 export function SettingsPage() {
   const permissions = usePermissions();
   const manage = permissions.can("settings.manage");
-  // FLOW-539: who may arrange the sidebar (the editor's Menu panel had the same rule).
+  // Who may arrange the sidebar (the editor's Menu panel had the same rule).
   const arrange = useLiveEdit().canEditLayout;
-  // FLOW-746: Staff holds people (users.manage) and roles and access (Admin).
+  // Staff holds people (users.manage) and roles and access (Admin).
   const editPermissions = useCanEditPermissions();
   const staff = permissions.can("users.manage") || editPermissions;
   const [params, setParams] = useSearchParams();
   const views = [
-    // FLOW-745: the Admin's Company tab has sub-tabs.
+    // The Admin's Company tab has sub-tabs.
     ...(manage ? [{ view: "company", name: "Company", page: <CompanyTab /> }] : []),
-    // FLOW-814: everyone's own settings, after Company for the Admin and first
+    // everyone's own settings, after Company for the Admin and first
     // for everyone else.
     { view: MY_SETTINGS_VIEW, name: "My settings", page: <MySettingsPage /> },
     ...(staff ? [{ view: "staff", name: "Staff", page: <StaffTab /> }] : []),
     ...(manage ? [
-      // FLOW-626: Records' cards, split into four tabs.
+      // Records' cards, split into four tabs.
       { view: "lists", name: "Lists", page: <ListsTab /> },
       { view: "events", name: "Events", page: <EventsSettingsTab /> },
       { view: "inventory", name: "Inventory", page: <InventorySettingsTab /> },
@@ -54,13 +54,13 @@ export function SettingsPage() {
     // Structured proposal and BEO templates (Admin); email templates, for
     // everyone who keeps them (personal ones beside the company's).
     ...(showsTemplatesTab(permissions.can) ? [{ view: "templates", name: "Templates", page: <TemplatesTab /> }] : []),
-    // FLOW-627: outside services' status and setup steps (Admin).
+    // Outside services' status and setup steps (Admin).
     ...(permissions.can("connections.read") ? [{ view: "connections", name: "Connections", page: <ConnectionsTab /> }] : []),
     ...(manage ? [{ view: "history", name: "History", page: <HistoryTab /> }] : []),
     ...(arrange ? [{ view: "navigation", name: "Navigation", page: <NavigationTab /> }] : []),
   ];
-  // FLOW-626: ?view=records (and ?view=records&card=<card>) open the tab that
-  // now holds that card, Lists by default. FLOW-814: the former Company ›
+  // ?view=records (and ?view=records&card=<card>) open the tab that
+  // now holds that card, Lists by default. The former Company ›
   // Notifications sub-tab opens My settings.
   const requested = params.get("view");
   const view = settingsView(requested, params.get("card"), params.get("tab"));
@@ -68,7 +68,7 @@ export function SettingsPage() {
     if (requested && view && view !== requested) setParams({ view }, { replace: true });
   }, [requested, view, setParams]);
   const current = views.find((entry) => entry.view === view) ?? views[0];
-  // FLOW-731: the tabs sit above the title, as every other section's do.
+  // The tabs sit above the title, as every other section's do.
   return <>
     <Tabs copyKey="settings.views" tabs={views.map((entry) => entry.name)} value={current.name}
       onChange={(name) => {

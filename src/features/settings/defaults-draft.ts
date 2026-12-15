@@ -1,7 +1,7 @@
 import type { BusinessDefaults } from "../../../shared/settings";
 
 // The Company tab's Defaults and SMS settings cards and the Records tab's
-// Per-guest ratio defaults card (FLOW-473) edit one settings document through
+// Per-guest ratio defaults card edit one settings document through
 // PUT /api/settings/defaults. Each card owns some of its fields and saves only
 // those, onto the latest saved defaults, so a save never changes another card's
 // values, saved meanwhile or still being edited.

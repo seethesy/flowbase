@@ -18,7 +18,7 @@ const startEntry = (line: CloseoutLine): Entry => ({
   used: "0",
 });
 
-// The closeout and returns form on the event hub (FLOW-157). Phone first: one card
+// The closeout and returns form on the event hub. Phone first: one card
 // per pulled line with number fields, then the sub-rental returns and final notes.
 export function EventCloseoutSection({ event }: { event: FlowEvent }) {
   const closeout = useResource(["event-closeout", event.id], () => closeoutApi.get(event.id));

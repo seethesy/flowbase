@@ -38,24 +38,24 @@ import { enqueueJob, type JobRegistry } from "../../jobs/queue";
 import { visibleEvents } from "./events";
 import { loadMatrix } from "../settings/permissions";
 
-// Per-user Google Calendar sync (FLOW-268).
+// Per-user Google Calendar sync.
 //
 // Connect: OAuth 2.0 authorization code through the Worker. The state is signed
 // with GOOGLE_TOKEN_KEY and names the user, so the callback (a plain browser
 // redirect without our bearer token) knows whose account it is. The state is
-// also bound to the starting browser by an HttpOnly cookie and works once
-// (FLOW-642), so a consent link sent to someone else links nothing. The refresh
-// token is stored encrypted and never leaves the Worker (AC4).
+// also bound to the starting browser by an HttpOnly cookie and works once,
+// so a consent link sent to someone else links nothing. The refresh
+// token is stored encrypted and never leaves the Worker.
 //
 // Read: the overlay asks Google for the user's primary calendar in the visible
 // range and answers only that user; nothing is stored, and responses are cached
-// in memory 5 minutes per user and range (AC1).
+// in memory 5 minutes per user and range.
 //
 // Write: a "Flowbase events" calendar is created in the user's account on
 // connect. A sync job upserts every event the user may see on the Flowbase
-// calendar (Negotiation and later, FLOW-265) and removes the ones that left it
+// calendar (Negotiation and later) and removes the ones that left it
 // (Lost, deleted, no longer visible). Event changes queue a sync for every
-// connected user, and the cron sweep queues one every 15 minutes (AC2).
+// connected user, and the cron sweep queues one every 15 minutes.
 
 export const GOOGLE_SYNC_JOB = "google_calendar.sync";
 // Events copied: the last 30 days and the next year.
@@ -144,7 +144,7 @@ export async function googleStatus(db: DbLike, env: Bindings | undefined, actor:
 }
 
 // Where "Connect Google Calendar" sends the browser, and the browser binding
-// the route sets as a cookie for the callback (FLOW-642).
+// the route sets as a cookie for the callback.
 export async function startConnect(env: Bindings | undefined, actor: Actor) {
   const client = required(env);
   const browser = newBrowserBinding();
@@ -204,7 +204,7 @@ export async function completeConnect(
   return googleConnectResultPath("connected");
 }
 
-// Disconnect (AC3): revoke the token at Google, delete it here and stop
+// Disconnect: revoke the token at Google, delete it here and stop
 // pushing. The "Flowbase events" calendar stays for the user to delete.
 export async function disconnect(db: Db, env: Bindings | undefined, actor: Actor) {
   const connection = await connectionOf(db, actor.userId);
@@ -240,7 +240,7 @@ function toOverlay(item: GoogleEventResource): GoogleEvent | null {
   return { id: item.id, title: item.summary || "(No title)", start, end, allDay, htmlLink: item.htmlLink ?? null };
 }
 
-// The user's own Google events in the range, for them alone (AC1).
+// The user's own Google events in the range, for them alone.
 export async function overlayEvents(
   db: DbLike,
   env: Bindings | undefined,

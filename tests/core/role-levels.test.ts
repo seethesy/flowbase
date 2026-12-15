@@ -6,8 +6,8 @@ import { actions, can, eventScope, taskScope, clientScope, leadScope } from "../
 import { canBeSalesperson, defaultMatrix, salespersonRoleKeys, setPolicyMatrix, type AreaKey, type Level, type Matrix } from "../../shared/role-permissions";
 import { canSeeField, canSeePayments, serializeFields } from "../../shared/visibility";
 
-// FLOW-688: Part Time Staff is an ordinary role. FLOW-689: Marketing's Events
-// level starts at Read. FLOW-793: the Salespeople picker follows the role
+// Part Time Staff is an ordinary role. Marketing's Events
+// level starts at Read. The Salespeople picker follows the role
 // (Admin, Sales Manager, Salesperson, Marketing), not the levels.
 
 const actor = (role: Role, employmentType?: EmploymentType): Actor => ({
@@ -24,7 +24,7 @@ afterEach(() => {
   setRoles(null);
 });
 
-describe("FLOW-688", () => {
+describe("Part Time Staff is an ordinary role", () => {
   it("leaves no full-time-or-above rule in code", () => {
     const sources = ["shared", "src", "worker"].flatMap((root) =>
       readdirSync(root, { recursive: true, encoding: "utf8" })
@@ -35,7 +35,7 @@ describe("FLOW-688", () => {
     for (const file of sources) expect(readFileSync(file, "utf8"), file).not.toMatch(/\bisFtPlus\b|\bsalespersonRoles\b/);
   });
 
-  it("offers the Salespeople picker by role, not by Leads or Events level (FLOW-793)", () => {
+  it("offers the Salespeople picker by role, not by Leads or Events level", () => {
     // Admin, Sales Manager, Salesperson and Marketing, whatever their levels.
     for (const role of ["admin", "sales_manager", "salesperson", "marketing"] as const) expect(canBeSalesperson(role), role).toBe(true);
     for (const role of ["kitchen_staff", "staff", "part_time_staff"] as const) expect(canBeSalesperson(role), role).toBe(false);
@@ -56,7 +56,7 @@ describe("FLOW-688", () => {
     expect(canBeSalesperson("nobody_knows")).toBe(false);
   });
 
-  it("AC2: Part Time Staff's tasks follow their Tasks level", () => {
+  it("Part Time Staff's tasks follow their Tasks level", () => {
     const pat = actor("part_time_staff");
     expect(taskScope(pat)).toBe("own");
     expect(defaultMatrix.part_time_staff.tasks).toBe("own");
@@ -87,7 +87,7 @@ describe("FLOW-688", () => {
     expect(canSeeField(pat, "internal_cost", { view: "internal_recipe" })).toBe(true);
   });
 
-  it("AC4: employment type changes nothing a person can see or do", () => {
+  it("employment type changes nothing a person can see or do", () => {
     for (const role of roles) {
       const fullTime = actor(role, "full_time");
       const partTime = actor(role, "part_time");
@@ -100,7 +100,7 @@ describe("FLOW-688", () => {
   });
 });
 
-describe("FLOW-689", () => {
+describe("Marketing's Events level", () => {
   it("seeds Marketing's Events level at Read: every event, read-only, no payments", () => {
     const dylan = actor("marketing");
     expect(defaultMatrix.marketing.events).toBe("read");

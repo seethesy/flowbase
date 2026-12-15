@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import type { Photo } from "../../../shared/photos";
 
-// Photo galleries (FLOW-271, FLOW-298). Storage transport and the photo API are
+// Photo galleries. Storage transport and the photo API are
 // mocked with synthetic photos; the app's own screens and upload code run as is.
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -128,9 +128,9 @@ async function mockPhotos(page: Page, photos: Photo[]) {
 
 const tiles = (page: Page) => page.getByRole("list", { name: "Photos" }).getByRole("listitem");
 
-// Marketing's gallery is the content library (FLOW-789): tests/e2e/home/content-library.spec.ts.
+// Marketing's gallery is the content library: tests/e2e/home/content-library.spec.ts.
 
-test("Kitchen › Photos uploads with a label and date, edits them and confirms delete (FLOW-298)", async ({ page }) => {
+test("Kitchen › Photos uploads with a label and date, edits them and confirms delete", async ({ page }) => {
   const photos = [synthetic({ id: randomUUID(), title: "Inventory shelf", recordType: "document", area: "inventory" })];
   await mockPhotos(page, photos);
   await page.goto("/#/kitchen/photos");

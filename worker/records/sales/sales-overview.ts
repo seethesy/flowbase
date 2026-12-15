@@ -13,8 +13,8 @@ import { leadDashboard, proposalTotalCents } from "../leads/lead-dashboard";
 import { notInternal, visibleLeads } from "../leads/leads";
 import { listInvoices } from "./invoices";
 
-// Sales › Overview (FLOW-708): the four tiles and the Needs action list. Each
-// part follows the viewer's own scope (a salesperson's own records, FLOW-113)
+// Sales › Overview: the four tiles and the Needs action list. Each
+// part follows the viewer's own scope (a salesperson's own records)
 // and is null when their role may not see it.
 type NeedsAction = SalesOverview["needsAction"][number];
 const openProposalStages = openLeadStatuses.filter((status): status is ProposalStage => status !== "finished");
@@ -25,7 +25,7 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
   const today = utcToBusinessTime(now).date;
   const monthStart = `${today.slice(0, 8)}01`;
   const nextMonth = addLocalDays(`${today.slice(0, 8)}28`, 4).slice(0, 8) + "01";
-  // FLOW-775: internal events aren't sales records.
+  // Internal events aren't sales records.
   const leads = and(visibleLeads(actor), isNull(events.archivedAt), notInternal);
   const proposalsRead = can(actor, "proposals.read");
 

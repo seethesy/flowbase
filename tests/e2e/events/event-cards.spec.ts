@@ -7,23 +7,23 @@ import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { edit, editBlock } from "../settings/page-grid-helpers";
 
-// FLOW-483: the event's Cards menu shows or hides each card on that event, for
+// The event's Cards menu shows or hides each card on that event, for
 // everyone; Settings › Records › Event cards sets the defaults.
 const KEY = "events.detail";
 const cardsMenu = (page: Page) => page.getByRole("combobox", { name: "Cards", exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
 const more = (page: Page) => page.getByRole("combobox", { name: "More", exact: true });
-// FLOW-694: the Cards menu is in More; its "Cards · N of M" item opens it.
+// The Cards menu is in More; its "Cards · N of M" item opens it.
 async function openCards(page: Page) {
   await choose(more(page), "cards");
   await expect(cardsMenu(page)).toHaveAttribute("aria-expanded", "true");
 }
 
-test("hides the Kitchen menu on this event from the Cards menu, for good (AC1)", async ({ page }) => {
+test("hides the Kitchen menu on this event from the Cards menu, for good", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(heading(page, "Menu").first()).toBeVisible();
-  // FLOW-694: More lists the Cards menu with its count; the header has no Cards menu of its own.
+  // More lists the Cards menu with its count; the header has no Cards menu of its own.
   await expect(cardsMenu(page)).toHaveCount(0);
   expect(await optionTexts(more(page))).toContainEqual(expect.stringMatching(/^Cards · \d+ of \d+$/));
   await openCards(page);
@@ -38,12 +38,12 @@ test("hides the Kitchen menu on this event from the Cards menu, for good (AC1)",
   await page.reload();
   await expect(heading(page, "Event details")).toBeVisible();
   await expect(heading(page, "Menu")).toHaveCount(0);
-  // Not recorded in History (Q1).
+  // Not recorded in History.
   const audit = await browserDb((db) => db.select().from(s.auditLog));
   expect(audit.some((row) => JSON.stringify(row.changes).includes("kitchen-menu"))).toBe(false);
 });
 
-databaseTest("shows the event's choice to everyone; a user without Events write gets no Cards menu (AC2, AC3)", async ({ page }) => {
+databaseTest("shows the event's choice to everyone; a user without Events write gets no Cards menu", async ({ page }) => {
   const lead = seedUsers.find((user) => user.role === "kitchen_lead")!;
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), productionLeadId: lead.id }] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "kitchen-menu", shown: false }));
@@ -55,7 +55,7 @@ databaseTest("shows the event's choice to everyone; a user without Events write 
   // The API's 403 for a user without Events write: tests/db/events/drinks-and-cards.test.ts.
 });
 
-test("Settings › Records › Event cards sets which cards an event shows until the event says otherwise (AC4)", async ({ page }) => {
+test("Settings › Records › Event cards sets which cards an event shows until the event says otherwise", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/settings?view=events");
   const settings = page.locator("section.panel", { has: heading(page, "Event cards") });
@@ -78,7 +78,7 @@ test("Settings › Records › Event cards sets which cards an event shows until
   await expect(heading(page, "Menu").first()).toBeVisible();
 });
 
-test("live edit shows a hidden card with a Hidden on this event badge (AC6)", async ({ page }) => {
+test("live edit shows a hidden card with a Hidden on this event badge", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => db.insert(s.eventCardChoices).values({ eventId: fallGala().id, cardId: "kitchen-menu", shown: false }));
   await page.goto(`/#/events/${fallGala().id}`);

@@ -7,7 +7,7 @@ import { clip, verifyChecks } from "../../scripts/verify.mjs";
 import { database, failures, localSelection } from "../../scripts/verify-e2e.mjs";
 import { isPush } from "../../scripts/verify-hook.mjs";
 
-// FLOW-553/554/555 (batch-agent-checks): the pre-push checks agents run, and
+// The pre-push checks agents run, and
 // the CI triage summary.
 const map = readMap();
 const specs = listSpecs();
@@ -19,8 +19,8 @@ const names = (changed: string[]) => checksFor(changed).checks.map((check) => ch
 const vitestArgs = (changed: string[]) =>
   checksFor(changed).checks.filter((check) => check.phase === 2).flatMap((check) => check.args);
 
-describe("npm run verify (FLOW-553)", () => {
-  it("runs both typechecks, ESLint on the changed files, docs links, the repo index and the manifest check", () => {
+describe("npm run verify", () => {
+  it("runs both typechecks, ESLint on the changed files, docs links, the repo index, the FLOW key check and the manifest check", () => {
     const { checks } = checksFor(["src/features/tasks/task-form.tsx", "README.md"]);
     expect(checks.map((check) => check.name)).toEqual([
       "typecheck",
@@ -28,6 +28,7 @@ describe("npm run verify (FLOW-553)", () => {
       "eslint (1 file)",
       "docs links",
       "repo index",
+      "FLOW keys",
       "live-edit keys manifest",
       expect.stringMatching(/^Vitest frontend \(related to \d+ files\)$/),
       "Vitest Worker (related)",
@@ -36,13 +37,13 @@ describe("npm run verify (FLOW-553)", () => {
     expect(checks.find((check) => check.name === "live-edit keys manifest")?.args).toEqual(["scripts/live-edit-keys.mjs", "--check"]);
   });
 
-  it("a stylesheet change runs the source-scanning design-token test without naming it (AC1)", () => {
+  it("a stylesheet change runs the source-scanning design-token test without naming it", () => {
     const args = vitestArgs(["src/features/beo/beo-list.css"]);
     expect(args).toContain("tests/core/design-tokens.test.ts");
     expect(names(["src/features/beo/beo-list.css"])).toContain("eslint (1 file)");
   });
 
-  it("a wording change checks the live-edit manifest and runs its tests (AC2)", () => {
+  it("a wording change checks the live-edit manifest and runs its tests", () => {
     expect(names(["src/features/tasks/task-form.tsx"])).toContain("live-edit keys manifest");
     expect(vitestArgs(["src/features/tasks/task-form.tsx"])).toContain("tests/settings/live-edit-keys.test.ts");
   });
@@ -53,9 +54,9 @@ describe("npm run verify (FLOW-553)", () => {
     expect(vitestArgs(["package.json"])).toEqual(["vitest", "run", "vitest", "run", "--config", "vitest.worker.config.ts"]);
   });
 
-  it("a docs-only branch skips Vitest, the typechecks and ESLint, as CI skips its tests (AC4)", () => {
+  it("a docs-only branch skips Vitest, the typechecks and ESLint, as CI skips its tests", () => {
     const { checks, skipped } = checksFor(["docs/development.md", "README.md"]);
-    expect(checks.map((check) => check.name)).toEqual(["docs links", "repo index"]);
+    expect(checks.map((check) => check.name)).toEqual(["docs links", "repo index", "FLOW keys"]);
     expect(skipped).toEqual(["typechecks and eslint: docs only", "Vitest: docs only, as in CI"]);
   });
 
@@ -73,7 +74,7 @@ describe("npm run verify (FLOW-553)", () => {
   });
 });
 
-describe("pre-push hook (FLOW-553 AC3)", () => {
+describe("pre-push hook", () => {
   it("catches git push in its usual forms", () => {
     for (const command of [
       "git push -u origin claude/FLOW-1-x",
@@ -91,8 +92,8 @@ describe("pre-push hook (FLOW-553 AC3)", () => {
   });
 });
 
-describe("npm run verify:e2e (FLOW-554)", () => {
-  it("a tasks screen change runs the smoke specs plus the tasks specs, nothing else (AC1)", () => {
+describe("npm run verify:e2e", () => {
+  it("a tasks screen change runs the smoke specs plus the tasks specs, nothing else", () => {
     const tasks = specs.filter((spec) => spec.startsWith("tests/e2e/tasks/"));
     expect(tasks.length).toBeGreaterThan(0);
     const result = localSelection(["src/features/tasks/task-form.tsx"], map, specs);
@@ -116,7 +117,7 @@ describe("npm run verify:e2e (FLOW-554)", () => {
     expect(localSelection([spec], map, specs).specs).toContain(spec);
   });
 
-  it("stops with the start-Postgres message when there is no database (AC3)", async () => {
+  it("stops with the start-Postgres message when there is no database", async () => {
     const none = await database({});
     expect(none.ok).toBe(false);
     if (!none.ok) expect(none.message).toMatch(/DATABASE_URL is not set[\s\S]*brew services start postgresql@17/);
@@ -131,7 +132,7 @@ describe("npm run verify:e2e (FLOW-554)", () => {
   });
 });
 
-describe("ci-triage summary (FLOW-555)", () => {
+describe("ci-triage summary", () => {
   const playwright = (retry: string) => ({
     path: "tests/e2e/tasks/board.spec.ts",
     start_line: 11,

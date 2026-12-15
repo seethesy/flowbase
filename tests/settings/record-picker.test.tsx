@@ -23,7 +23,7 @@ import {
 import { fieldRoute } from "../../worker/fields";
 import { TestAuth } from "../auth-provider";
 
-// FLOW-585: a Fields organizer off its source's record page lets each viewer
+// A Fields organizer off its source's record page lets each viewer
 // pick the record it shows.
 
 const fields = (source: CardConfig["source"], picker?: boolean): CardConfig =>
@@ -37,7 +37,7 @@ const events = { type: "list", list: "events" } as const;
 const id = "e0000000-0000-4000-8000-0000000000b2";
 
 describe("where the picker is offered", () => {
-  it("offers it to a Fields organizer over a main list, off that source's record page (AC3)", () => {
+  it("offers it to a Fields organizer over a main list, off that source's record page", () => {
     expect(recordPickerOffered(fields(events), null)).toBe(true);
     expect(recordPickerOffered(fields(events), "clients")).toBe(true);
     // On an Event page, an Events Fields organizer shows that page's event.
@@ -45,7 +45,7 @@ describe("where the picker is offered", () => {
     expect(recordPickerOffered(fields({ type: "record" }), null)).toBe(false);
     const table = cardConfigSchema.parse({ title: "Upcoming", source: events, display: { type: "table", columns: [{ key: "title" }] } });
     expect(recordPickerOffered(table, null)).toBe(false);
-    // A Card or Note organizer (FLOW-580) keeps an unused Events source.
+    // A Card or Note organizer keeps an unused Events source.
     for (const organizer of ["card", "note"] as const) expect(recordPickerOffered({ ...fields(events), organizer }, null)).toBe(false);
   });
 
@@ -55,10 +55,10 @@ describe("where the picker is offered", () => {
       expect(pickerSource(fields({ type: "list", list: source }))).toBeNull();
   });
 
-  // FLOW-769: Which record. People pick one is the default, so an organizer
-  // saved before it, with or without FLOW-585's picker switch, shows the
-  // picker (AC1, AC4), not the list's first row.
-  it("defaults to People pick one, old organizers included (FLOW-769 AC1, AC4)", () => {
+  // Which record. People pick one is the default, so an organizer
+  // saved before it, with or without the old picker switch, shows the
+  // picker, not the list's first row.
+  it("defaults to People pick one, old organizers included", () => {
     expect(recordModeOf(fields(events))).toBe("pick");
     expect(recordPickerShown(fields(events), null)).toBe("events");
     expect(recordPickerShown(fields(events, true), null)).toBe("events");
@@ -69,7 +69,7 @@ describe("where the picker is offered", () => {
     expect(recordFixed(fields(events), null)).toBeNull();
   });
 
-  it("shows the Admin's record with Always the same one, off its record page (FLOW-769 AC2)", () => {
+  it("shows the Admin's record with Always the same one, off its record page", () => {
     const fixed = cardConfigSchema.parse({ ...fields(events), record: id });
     expect(recordModeOf(fixed)).toBe("fixed");
     expect(recordFixed(fixed, null)).toEqual({ source: "events", id });
@@ -81,7 +81,7 @@ describe("where the picker is offered", () => {
     expect(cardConfigSchema.safeParse({ ...fields(events), record: "../settings" }).success).toBe(false);
   });
 
-  it("asks for one example record, by name, while editing (FLOW-769 AC3)", () => {
+  it("asks for one example record, by name, while editing", () => {
     const url = new URL(recordExamplePath("events", ["guestCount"]), "https://flowbase.test");
     expect(url.pathname).toBe(fieldRegistry.events.listPath);
     expect(url.searchParams.get("take")).toBe("1");
@@ -132,7 +132,7 @@ describe("the Content tab's option", () => {
     return onChange;
   };
 
-  it("offers Which record instead of Which rows off a record page (FLOW-769)", () => {
+  it("offers Which record instead of Which rows off a record page", () => {
     mount(fields(events), null);
     const which = screen.getByRole("group", { name: "Which record" });
     expect((screen.getByRole("radio", { name: "People pick one" }) as HTMLInputElement).checked).toBe(true);
@@ -150,7 +150,7 @@ describe("the Content tab's option", () => {
     expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ record: expect.anything() }));
   });
 
-  it("isn't offered on the source's own record page (AC3), which shows its record", () => {
+  it("isn't offered on the source's own record page, which shows its record", () => {
     mount(fields(events), "events");
     expect(screen.queryByRole("group", { name: "Which record" })).toBeNull();
     expect(screen.queryByRole("group", { name: "Which rows" })).toBeNull();

@@ -1,4 +1,4 @@
-// FLOW-555: a short list of what failed in a CI run, for the `ci-triage`
+// A short list of what failed in a CI run, for the `ci-triage`
 // subagent (.claude/agents/ci-triage.md) and for Codex, so failed logs, which
 // run to thousands of lines, never enter the main agent's conversation.
 //

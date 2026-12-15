@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// How Flowbase looks for each person (FLOW-816): Light (the default), Dark,
+// How Flowbase looks for each person: Light (the default), Dark,
 // or Match my device ("system"), which follows the device's light or dark
 // setting. Saved on their user (users.appearance) so it follows them to every
 // device, and kept in the browser (APPEARANCE_STORAGE_KEY) so public/theme.js

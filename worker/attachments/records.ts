@@ -47,27 +47,27 @@ const parents: Record<
   document: { find: async () => true, write: "attachments.write" },
   venue: { find: (db, _actor, id) => findVenue(db, id), write: attachmentWriteActions.venue },
   event: { find: findVisibleEvent, write: attachmentWriteActions.event },
-  // Item photos (FLOW-69).
+  // Item photos.
   inventory_item: {
     find: (db, _actor, id) => findItem(db, id),
     write: attachmentWriteActions.inventory_item,
   },
-  // Dish photos (FLOW-93).
+  // Dish photos.
   recipe: {
     find: (db, _actor, id) => findRecipe(db, id),
     write: attachmentWriteActions.recipe,
   },
-  // Task attachments (FLOW-58): anyone who can see the task.
+  // Task attachments: anyone who can see the task.
   task: { find: findVisibleTask, write: attachmentWriteActions.task },
   sop: { find: (db, _actor, id) => findSop(db, id), write: attachmentWriteActions.sop },
-  // Setup and layout area photos (FLOW-146, 147): anyone who can open the event.
+  // Setup and layout area photos (147): anyone who can open the event.
   beo_area: { find: findBeoArea, write: attachmentWriteActions.beo_area },
-  // A help guide's step screenshots (FLOW-800): whoever reads the guide.
+  // A help guide's step screenshots: whoever reads the guide.
   help_guide: { find: findVisibleGuide, write: attachmentWriteActions.help_guide },
 };
 
 // Anyone who can open the event adds the "actual" photos of a setup area on the
-// day, part-time staff included (FLOW-237, developer's answer); every other file
+// day, part-time staff included; every other file
 // needs the record's own write permission.
 const isActualSetupPhoto = (recordType: string, group: string) =>
   recordType === "beo_area" && group === "actual";
@@ -80,7 +80,7 @@ export async function requireParent(
   write: boolean,
   group = "",
 ) {
-  // A photo uploaded straight to a gallery (FLOW-271, FLOW-298) follows that
+  // A photo uploaded straight to a gallery follows that
   // gallery's area: anyone who reads it sees the photo, anyone who writes it
   // uploads, edits and deletes.
   if (recordType === "document" && isPhotoArea(group)) {
@@ -110,7 +110,7 @@ export async function toAttachment(
   const urls: Attachment["urls"] = {};
   if (storage)
     for (const variant of row.variants)
-      // FLOW-451: a document opens in the browser under its own name; photo
+      // A document opens in the browser under its own name; photo
       // sizes are shown as images and served as stored.
       urls[variant.name] = await storage.downloadUrl(
         variant.key,
@@ -125,7 +125,7 @@ export async function toAttachment(
     group: row.group,
     fileName: row.fileName,
     caption: row.caption,
-    // A content library item (FLOW-788) keeps its original beside the
+    // A content library item keeps its original beside the
     // resized copies and is still a photo.
     kind: row.variants.some((variant) => variant.name === "thumb") ? "photo" : "document",
     urls,
@@ -141,7 +141,7 @@ export const extensions: Record<string, string> = {
   "image/png": "png",
   "image/webp": "webp",
   "image/heic": "heic",
-  // Content library videos (FLOW-788).
+  // Content library videos.
   "video/mp4": "mp4",
   "video/quicktime": "mov",
   "video/webm": "webm",
@@ -341,11 +341,11 @@ export function parentVisibility(db: DbLike, actor: Actor) {
   };
 }
 
-// FLOW-516/517: short-lived links to pictures by attachment id (a template's
+// short-lived links to pictures by attachment id (a template's
 // logo and watermark, a structured proposal's photos), the display size where
 // there is one. Ids that aren't ready pictures are left out; without file
 // storage there are no links. A picture on a record the viewer can't open is
-// left out too (FLOW-643): one query loads the pictures, then each parent
+// left out too: one query loads the pictures, then each parent
 // record is checked once, not each picture.
 export async function pictureUrls(db: DbLike, actor: Actor, env: Partial<Bindings>, ids: string[], now = new Date()) {
   const urls: Record<string, string> = {};

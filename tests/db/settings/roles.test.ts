@@ -13,7 +13,7 @@ import { clientScope, eventScope, leadScope, can } from "../../../shared/policy"
 import { invalidatePolicy, loadMatrix } from "../../../worker/records/settings/permissions";
 import { resolveUser } from "../../../worker/records/settings/users";
 
-// Stored roles (FLOW-393) through the real API and database.
+// Stored roles through the real API and database.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -77,7 +77,7 @@ const addPerson = (role: string, id = PERSON_ID) =>
   db.insert(schema.users).values({ id, email: `${id}@example.com`, name: "Role Person", role, mobile: "2025550100", status: "active" });
 
 describe("the roles table", () => {
-  it("AC1: holds the nine built-in roles, and existing users, cells and nav settings keep working", async () => {
+  it("holds the nine built-in roles, and existing users, cells and nav settings keep working", async () => {
     const rows = await db.select().from(schema.roleRecords).where(eq(schema.roleRecords.builtIn, true));
     expect(rows.map((row) => row.key).sort()).toEqual([...roles].sort());
     expect(rows.every((row) => row.basedOn === row.key)).toBe(true);
@@ -100,7 +100,7 @@ describe("the roles table", () => {
 });
 
 describe("custom roles", () => {
-  it("FLOW-394: lists every holder and atomically moves them before archiving", async () => {
+  it("lists every holder and atomically moves them before archiving", async () => {
     await admin("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" });
     await addPerson("event_captain");
     expect((await staff("GET", "/api/roles/holders")).status).toBe(403);
@@ -115,7 +115,7 @@ describe("custom roles", () => {
     expect(person.role).toBe("staff");
     expect((await admin("POST", "/api/roles/event_captain/restore")).status).toBe(200);
   });
-  it("AC2: a role based on Salesperson gets Salesperson's cells, can be assigned and is offered as Salesperson", async () => {
+  it("a role based on Salesperson gets Salesperson's cells, can be assigned and is offered as Salesperson", async () => {
     await addPerson("admin", ADMIN_ID);
     // Salesperson's current cells, with one changed, are what the new role copies.
     await db.insert(schema.rolePermissions).values({ role: "salesperson", area: "vendors", level: "none" });
@@ -132,7 +132,7 @@ describe("custom roles", () => {
     await addPerson("account_rep");
     await loadMatrix(db);
     // The Salesperson picker and its server check take a custom role by its
-    // levels (FLOW-688): a copy of Salesperson owns Leads and Events.
+    // levels: a copy of Salesperson owns Leads and Events.
     expect(salespersonRoleKeys()).toContain("account_rep");
     expect(canBeSalesperson("account_rep")).toBe(true);
     // Everyone reads the roles; the audit log has the create.
@@ -152,7 +152,7 @@ describe("custom roles", () => {
     expect(actor).toEqual({ userId: PERSON_ID, role: "kitchen_staff", roleKey: "line_cook" });
   });
 
-  it("AC3: archiving a role users still hold is refused with the count; once reassigned it archives", async () => {
+  it("archiving a role users still hold is refused with the count; once reassigned it archives", async () => {
     await admin("POST", "/api/roles", { key: "event_runner", label: "Event Runner", basedOn: "staff" });
     await addPerson("event_runner");
     const refused = await admin("POST", "/api/roles/event_runner/archive");
@@ -165,7 +165,7 @@ describe("custom roles", () => {
     expect(archived.status).toBe(200);
     expect((await archived.json()).archived).toBe(true);
     expect((await admin("POST", "/api/roles/event_runner/restore")).status).toBe(200);
-    // Built-in roles other than Admin can be removed too (Ash, 2026-12-01),
+    // Built-in roles other than Admin can be removed too,
     // with the same rule about people who hold them.
     const [{ holders }] = await db.select({ holders: sql<number>`count(*)::int` }).from(schema.users)
       .where(and(eq(schema.users.role, "marketing"), isNull(schema.users.archivedAt)));
@@ -178,12 +178,12 @@ describe("custom roles", () => {
     }
   });
 
-  it("AC4: Admin can't be archived, renamed away or rebased, and keeps Write", async () => {
+  it("Admin can't be archived, renamed away or rebased, and keeps Write", async () => {
     expect((await admin("POST", "/api/roles/admin/archive")).status).toBe(400);
     expect((await admin("PATCH", "/api/roles/admin", { label: "Owner" })).status).toBe(400);
     expect((await admin("PATCH", "/api/roles/admin", { basedOn: "staff" })).status).toBe(400);
     expect((await admin("POST", "/api/roles", { key: "deputy", label: "Deputy", basedOn: "admin" })).status).toBe(400);
-    // A built-in role other than Admin can be renamed (A2).
+    // A built-in role other than Admin can be renamed.
     const renamed = await admin("PATCH", "/api/roles/staff", { label: "Crew" });
     expect(renamed.status).toBe(200);
     expect((await renamed.json()).label).toBe("Crew");
@@ -198,7 +198,7 @@ describe("custom roles", () => {
     expect((await staff("GET", "/api/roles")).status).toBe(200);
   });
 
-  it("AC5: the matrix and scopes work for a custom role", async () => {
+  it("the matrix and scopes work for a custom role", async () => {
     await admin("POST", "/api/roles", { key: "account_rep", label: "Account Rep", basedOn: "salesperson" });
     invalidatePolicy();
     setPolicyMatrix(await loadMatrix(db));

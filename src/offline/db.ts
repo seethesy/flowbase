@@ -4,7 +4,7 @@ import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
 import type { User } from "../../shared/users";
 
-// The read-only offline copy of a person's upcoming BEOs (FLOW-150, ADR-18),
+// The read-only offline copy of a person's upcoming BEOs (ADR-18),
 // kept in IndexedDB. It holds only what the signed-in person's role may see (the
 // API already projects it), is replaced each time Flowbase opens online, and is
 // removed on sign-out.
@@ -56,7 +56,7 @@ export const isNetworkError = (error: unknown) =>
 
 export const attachmentsKey = (recordType: string, recordId: string) => `${recordType}:${recordId}`;
 export const imageKey = (attachmentId: string, variant: string) => `${attachmentId}:${variant}`;
-// FLOW-521: a structured BEO's saved PDF, kept with the images.
+// A structured BEO's saved PDF, kept with the images.
 export const savedPdfKey = (eventId: string) => `beo-pdf:${eventId}`;
 export const cachedFile = (key: string) => safely(() => offlineDb().images.get(key), undefined);
 

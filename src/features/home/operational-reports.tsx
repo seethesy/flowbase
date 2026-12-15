@@ -25,7 +25,7 @@ const exportCsv = (rows: (string | number)[][]) => {
   URL.revokeObjectURL(url);
 };
 
-// FLOW-748: the reports only. Collector health, the SMS outbox and usage are
+// The reports only. Collector health, the SMS outbox and usage are
 // on Settings › Connections (Admin).
 export function OperationalReports({ embedded = false }: { embedded?: boolean } = {}) {
   const { can } = usePermissions();
@@ -59,7 +59,7 @@ function OperationalReportsContent({ embedded, allowed }: { embedded: boolean; a
     <PageGrid pageKey="reports.operations">
     <Block id="dates" name="Dates and export" h={3}>
     <div className="sales-actions">
-      {/* FLOW-735: date pills, as on every list page. */}
+      {/* date pills, as on every list page. */}
       <DateFilter label={<T id="operational-reports.operational-reports.from">{"From "}</T>} aria-label="Report from" max={to} value={from} onChange={(e) => { if (e.target.value) setFrom(e.target.value); }} />
       <DateFilter label={<T id="operational-reports.operational-reports.to">{"To "}</T>} aria-label="Report to" min={from} value={to} onChange={(e) => { if (e.target.value) setTo(e.target.value); }} />
       <Button onClick={() => exportCsv(rows)} disabled={!data || !timeData || !leadData}><T id="operational-reports.operational-reports.export-csv">Export CSV</T></Button>

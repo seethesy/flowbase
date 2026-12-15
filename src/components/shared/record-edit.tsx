@@ -9,7 +9,7 @@ import { isStale } from "../stale-reload";
 import { Button } from "../ui/button";
 import { confirmDialog, discardChanges } from "./dialog";
 
-// In-place editing of a record page (FLOW-334, FLOW-335). The page's Edit
+// In-place editing of a record page. The page's Edit
 // button turns every stored field it shows into an input where the value was,
 // in the same card and under the same label; one Save / Cancel in the heading
 // saves or drops them all. Calculated values have no input and stay as text,
@@ -41,7 +41,7 @@ export function InfoItem({
     );
   return (
     <div className={clsx(editing && "info-item info-item--readonly", wide && "info-item--wide") || undefined} data-readonly={editing || undefined}>
-      {/* FLOW-599: labels read as labels, values as values. */}
+      {/* labels read as labels, values as values. */}
       <small className="field-label">{label}</small>
       <strong className="field-value">{children}</strong>
     </div>
@@ -52,13 +52,13 @@ export function InfoItem({
 // so does closing or reloading the tab. Mount it only in Edit mode (useBlocker
 // needs the app's data router).
 export function UnsavedLeaveGuard({ dirty, message }: { dirty: boolean; message?: ReactNode }) {
-  // A new app version waits for these to be saved (FLOW-325).
+  // A new app version waits for these to be saved.
   useUnsavedEdits(dirty);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
   );
-  // FLOW-537: asked in the app's dialog; one question per blocked move.
+  // Asked in the app's dialog; one question per blocked move.
   const asking = useRef(false);
   useEffect(() => {
     if (blocker.state !== "blocked" || asking.current) return;
@@ -85,9 +85,8 @@ export function UnsavedLeaveGuard({ dirty, message }: { dirty: boolean; message?
   return null;
 }
 
-// A record page's Edit mode state (FLOW-413, as on the event and lead pages,
-// FLOW-388): a draft made from the record, one Save through the record's own
-// update API, and stale-save handling (FLOW-186): a save refused because the
+// A record page's Edit mode state (as on the event and lead pages): a draft made from the record, one Save through the record's own
+// update API, and stale-save handling: a save refused because the
 // record changed starts again from the current version, saying so. After a
 // save, the page's "This record" cards reload.
 export function useRecordEdit<R extends { id: string }, D>({
@@ -107,7 +106,7 @@ export function useRecordEdit<R extends { id: string }, D>({
   what: string;
 }) {
   const [draft, setDraft] = useState<D | null>(null);
-  // Card edit (FLOW-607): the card whose own Edit started editing; null when
+  // Card edit: the card whose own Edit started editing; null when
   // the page's Edit did.
   const [card, setCard] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -159,12 +158,12 @@ export function useRecordEdit<R extends { id: string }, D>({
     }
   };
   // Is this card a form now? With card edit only the card whose Edit was
-  // pressed is (FLOW-607).
+  // pressed is.
   const editingCard = (which: string) => editing && card === which;
   return { draft, setDraft, editing, card, editingCard, dirty, set, start, cancel, submit, error, setError, saving };
 }
 
-// Card edit (FLOW-607, as on the Event page, FLOW-601): a fact card's own
+// Card edit (as on the Event page): a fact card's own
 // Edit turns only that card into a form, with Cancel and Save in its heading.
 // While one card is editing, the other cards hide their Edit.
 export function CardEditActions({

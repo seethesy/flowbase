@@ -8,7 +8,7 @@ import { changeAreas, filterChangelog, groupByKind, type ChangeArea, type Change
 import { appVersion, changelog, releaseDate, runningRelease } from "./changelog-data";
 import "./help.css";
 
-// What's new (FLOW-798): the released changelog (FLOW-796) in Help. Entries show
+// What's new: the released changelog in Help. Entries show
 // their plain sentence, area and page link; their FLOW keys never show.
 
 const kindLabels: Record<ChangeKind, ReactNode> = {

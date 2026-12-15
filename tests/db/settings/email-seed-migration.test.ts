@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { seededEmailTemplates } from "../../../shared/email-templates";
 
 // The starter Clients emails sign off with the Your fields: the migration
-// rewrites a seeded row only while it is still exactly as seeded (AC5).
+// rewrites a seeded row only while it is still exactly as seeded.
 
 type Sql = ReturnType<typeof postgres>;
 const seed = (key: string) => seededEmailTemplates.find((one) => one.key === key)!;
@@ -52,7 +52,7 @@ async function upgradeFrom(tagEnd: string, before: (client: Sql) => Promise<unkn
   }
 }
 
-it("AC5: unedited seeded templates sign off with the Your fields; edited ones are unchanged", async () => {
+it("unedited seeded templates sign off with the Your fields; edited ones are unchanged", async () => {
   const edited = { ...oldBody("deposit-reminder"), content: [...oldBody("deposit-reminder").content, { type: "paragraph", content: [{ type: "text", text: "P.S. Thank you!" }] }] };
   const rows = await upgradeFrom("_flow_817_your_fields_seeds", async (client) => {
     const insert = (key: string, name: string, subject: string, body: unknown) =>

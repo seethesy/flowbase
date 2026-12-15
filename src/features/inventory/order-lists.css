@@ -11,7 +11,7 @@
   .order-list-page { color: #000; background: #fff; }
   .order-vendor { page-break-inside: avoid; }
 }
-/* Ordering record and receiving (FLOW-87, FLOW-88): stacked fields that fit a phone. */
+/* Ordering record and receiving: stacked fields that fit a phone. */
 .vendor-order { margin-top: 12px; display: grid; gap: 8px; }
 .vendor-order h3 { margin: 0; font-size: 1rem; }
 .vendor-order-note { white-space: pre-line; }

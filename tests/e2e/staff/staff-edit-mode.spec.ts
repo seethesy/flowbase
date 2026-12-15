@@ -4,7 +4,7 @@ import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-407: the staff directory is read-only; every change is made in the
+// The staff directory is read-only; every change is made in the
 // staff page's in-place Edit mode, on the real Worker and database.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 
@@ -29,10 +29,10 @@ async function findRobin(page: Page) {
   await expect(robinRow(page)).toBeVisible();
 }
 
-test("no directory cell turns into an input, for Admin or Staff; the row opens the page (AC1)", async ({ page, browser }) => {
+test("no directory cell turns into an input, for Admin or Staff; the row opens the page", async ({ page, browser }) => {
   const id = await addRobin();
   await findRobin(page);
-  // No cell is an inline editor (FLOW-407): none has the editor's trigger.
+  // No cell is an inline editor: none has the editor's trigger.
   await expect(page.locator("tbody .table-edit-trigger")).toHaveCount(0);
   await robinRow(page).getByRole("cell").last().dblclick();
   await expect(page).toHaveURL(new RegExp(`#/staff/${id}$`));
@@ -48,7 +48,7 @@ test("no directory cell turns into an input, for Admin or Staff; the row opens t
   await context.close();
 });
 
-// FLOW-608: each card has its own Edit; Save sends one request for that card.
+// Each card has its own Edit; Save sends one request for that card.
 const cardBlock = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
 async function saveCard(page: Page, id: string, staffId: string) {
   const saved = page.waitForResponse((r) => r.url().endsWith(`/api/staff/${staffId}`) && r.request().method() === "PATCH");
@@ -59,11 +59,11 @@ async function saveCard(page: Page, id: string, staffId: string) {
   return response.request().postDataJSON() as Record<string, unknown>;
 }
 
-test("an Admin changes positions, drives and notes on the staff page; the directory shows them (AC2)", async ({ page }) => {
+test("an Admin changes positions, drives and notes on the staff page; the directory shows them", async ({ page }) => {
   const id = await addRobin();
   await page.goto(`/#/staff/${id}`);
   await expect(page.getByRole("heading", { name: "Robin Driver" })).toBeVisible();
-  // No page-wide Edit (FLOW-608): positions in the Staff profile card.
+  // No page-wide Edit: positions in the Staff profile card.
   await expect(page.locator(".page-heading").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await cardBlock(page, "staff-positions").getByRole("button", { name: "Edit", exact: true }).click();
   // Only that card is a form.
@@ -84,7 +84,7 @@ test("an Admin changes positions, drives and notes on the staff page; the direct
   await expect(robinRow(page).getByRole("cell").nth(headers.findIndex((text) => text.trim() === "Drives"))).toHaveText("Yes");
 });
 
-test("a Staff user editing their own page changes only their phone, secondary email and SMS consent (AC3)", async ({ browser }) => {
+test("a Staff user editing their own page changes only their phone, secondary email and SMS consent", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await mockBrowserAuth(page, { userId: staffUser.id });

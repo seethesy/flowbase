@@ -23,7 +23,7 @@ export function storeReceipt(
   return db.transaction(async (tx) => {
     if (limit) {
       // Serialize this public source across connections and isolates. The lock,
-      // counts, receipt and outbox write share one transaction (FLOW-641).
+      // counts, receipt and outbox write share one transaction.
       await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`ingest:${input.source}`}, 0))`);
       const counts = await recentReceiptCounts(tx, { source: input.source, ...limit });
       if (counts.client >= limit.perClient) return undefined;
@@ -63,7 +63,7 @@ export function storeReceipt(
 
 // How many receipts a public source stored in the window: all, and those from one
 // client (its hashed key sits in the stored body as "clientKey"). The rate limit
-// of a public form (FLOW-109) reads this before storing the next submission.
+// of a public form reads this before storing the next submission.
 export async function recentReceiptCounts(
   db: DbLike,
   input: { source: string; clientKey: string; windowSeconds: number },

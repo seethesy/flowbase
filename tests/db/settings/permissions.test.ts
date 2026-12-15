@@ -12,7 +12,7 @@ import { areas, defaultMatrix, setPolicyMatrix, type AreaKey, type Level, type M
 import { invalidatePolicy, loadMatrix, POLICY_TTL_MS } from "../../../worker/records/settings/permissions";
 import { emptyNavHidden } from "../../../shared/nav-visibility";
 
-// Roles and permissions (FLOW-269) through the real API and database.
+// Roles and permissions through the real API and database.
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -82,11 +82,11 @@ describe("the stored matrix", () => {
     ).rejects.toThrow();
   });
 
-  it("AC1: seeds from today's rules, so the first answers match the built-in ones", async () => {
+  it("seeds from today's rules, so the first answers match the built-in ones", async () => {
     const response = await staff("GET", "/api/permissions");
     expect(response.status).toBe(200);
     expect((await response.json()).matrix).toEqual(defaultMatrix);
-    // Staff pay: Admin and Technical (FLOW-270 A1).
+    // Staff pay: Admin and Technical.
     expect(await storedLevel("staff", "staff_pay")).toBe("none");
     expect(await storedLevel("sales_manager", "staff_pay")).toBe("none");
     expect(await storedLevel("technical", "staff_pay")).toBe("write");
@@ -96,7 +96,7 @@ describe("the stored matrix", () => {
 });
 
 describe("saving", () => {
-  it("AC2: Staff Inventory Read → None gives Staff 403, applying on the next request", async () => {
+  it("Staff Inventory Read → None gives Staff 403, applying on the next request", async () => {
     expect((await staff("GET", "/api/inventory/items")).status).toBe(200);
     const saved = await admin("PUT", "/api/permissions", {
       matrix: edited(defaultMatrix, "staff", "inventory_bar", "none"),
@@ -114,7 +114,7 @@ describe("saving", () => {
     expect((await staff("GET", "/api/inventory/items")).status).toBe(200);
   });
 
-  it("AC3: the Admin column can't be changed (400), and nothing is saved", async () => {
+  it("the Admin column can't be changed (400), and nothing is saved", async () => {
     const response = await admin("PUT", "/api/permissions", {
       matrix: edited(defaultMatrix, "admin", "inventory_bar", "read"),
     });
@@ -179,7 +179,7 @@ describe("the in-memory copy", () => {
   });
 });
 
-// Which roles see each sidebar heading and tab (FLOW-284).
+// Which roles see each sidebar heading and tab.
 describe("navigation by role", () => {
   const hidden = { ...emptyNavHidden(), part_time_staff: ["sales.network", "sales.time-tracking"] };
   const partTime = signedInAs("part_time_staff");
@@ -190,7 +190,7 @@ describe("navigation by role", () => {
     expect(await response.json()).toEqual({ hidden: emptyNavHidden() });
   });
 
-  it("AC1, AC2: Admin hides Network (FLOW-340: Venues) and Time Tracking for Part-time Staff; the API still answers by area", async () => {
+  it("Admin hides Network (Venues) and Time Tracking for Part-time Staff; the API still answers by area", async () => {
     const saved = await admin("PUT", "/api/permissions/navigation", { hidden });
     expect(saved.status).toBe(200);
     expect((await saved.json()).hidden.part_time_staff).toEqual(["sales.network", "sales.time-tracking"]);
@@ -202,7 +202,7 @@ describe("navigation by role", () => {
     expect((await partTime("GET", "/api/venues")).status).toBe(200);
   });
 
-  it("AC4: keys must exist and only Admin saves; Admin's own list hides from Admin's normal view (FLOW-406)", async () => {
+  it("keys must exist and only Admin saves; Admin's own list hides from Admin's normal view", async () => {
     expect(
       (await admin("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), staff: ["sales.nowhere"] } })).status,
     ).toBe(400);

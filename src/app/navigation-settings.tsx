@@ -34,23 +34,23 @@ import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
 import { navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
 
-// FLOW-539: Settings › Navigation, where an Admin arranges the sidebar (it
-// replaces the editor's Menu panel, FLOW-466, now the sidebar is hidden while
-// editing, FLOW-538). A tree of headings and their tabs: drag (or the arrow
+// Settings › Navigation, where an Admin arranges the sidebar (it
+// replaces the editor's Menu panel, now the sidebar is hidden while
+// editing). A tree of headings and their tabs: drag (or the arrow
 // buttons and "Heading") to reorder tabs and move them under another heading,
 // drag headings into order; rename (blank = the default name), hide or show,
-// choose who sees each (the roles of the Visibility tab, FLOW-284/405) and its
+// choose who sees each (the roles of the Visibility tab) and its
 // icon (nav-icons.ts). A preview of the sidebar sits beside it. Save writes
-// the same documents the Menu panel did (FLOW-466): the arrangement, the
+// the same documents the Menu panel did: the arrangement, the
 // built-in names' wording and who sees what. Settings and the Dashboard can't
 // be hidden from Admin. Admin configuration chrome: its wording isn't wrapped
 // in <T> (like roles-permissions.tsx).
-// FLOW-671: hidden means one thing, the role lists live edit's "Who sees
+// Hidden means one thing, the role lists live edit's "Who sees
 // this" eye sets: Hide hides it from every role, Show shows it to every role,
 // and each row says who sees it. Rows refresh when either setting changes
 // elsewhere while nothing is unsaved; Save never writes over a change made
 // elsewhere since the page loaded, and runs the server's checks first.
-// FLOW-672: the Admin's own tabs can be deleted, and renaming one renames its
+// The Admin's own tabs can be deleted, and renaming one renames its
 // address, page and keys (sent with Save, POST .../navigation-layout/tabs).
 
 const NAV_MIME = "application/x-flowbase-nav";
@@ -63,7 +63,7 @@ type Draft = {
   // Built-in names by wording key (nav.<copyId>); "" goes back to the default.
   names: Record<string, string>;
   hidden: NavHidden;
-  // FLOW-672: the Admin's own tabs deleted or renamed since the last save, by
+  // The Admin's own tabs deleted or renamed since the last save, by
   // their saved ids.
   deletes: NavTabDelete[];
   renames: NavTabRename[];
@@ -75,7 +75,7 @@ const savedDraft = (): Draft => ({
   deletes: [],
   renames: [],
 });
-// What was saved, to tell whether it changed elsewhere (FLOW-671): the
+// What was saved, to tell whether it changed elsewhere: the
 // arrangement as the editor reads it and each role's non-empty list.
 const stampOf = (layout: NavLayoutDoc | null, hidden: NavHidden) =>
   JSON.stringify([
@@ -96,7 +96,7 @@ async function latestStamp() {
   return savedStamp();
 }
 const tabChangesResult = z.object({ layout: navLayoutSchema.nullable(), hidden: navHiddenSchema });
-// FLOW-672: a tab of the Admin's own removed before FLOW-671 (Hide used to
+// A tab of the Admin's own removed in the older form (Hide used to
 // set `removed`) is listed under Hidden tabs, with Show and Delete.
 const listed = (tab: MergedTab) => !(tab.custom && tab.removed);
 const tabKey = (tab: MergedTab) => `${tab.custom ? "c" : "b"}:${tab.from ?? ""}:${tab.id}`;
@@ -104,7 +104,7 @@ const codeGroup = (id: string) => navigationGroups.find((group) => group.copyId 
 // A built-in tab's code entry, wherever it sits now.
 const codeTab = (groupId: string, tab: MergedTab) => (tab.custom ? undefined : codeGroup(tab.from ?? groupId)?.tabs.find((each) => each.copyId === tab.id));
 
-// FLOW-671: the roles that see a heading or tab with these lists (the ones
+// The roles that see a heading or tab with these lists (the ones
 // live edit's eye sets). Roles that can't open it whatever the lists say don't
 // count; `adminAlways` keeps Admin (the Dashboard). `some` says whether the
 // lists hide it from any role that could open it.
@@ -179,7 +179,7 @@ export function NavigationSettings() {
   const setGroup = (id: string, change: (group: MergedGroup) => MergedGroup) => setGroups(groups.map((group) => (group.id === id ? change(group) : group)));
   const setTab = (groupId: string, key: string, change: (tab: MergedTab) => MergedTab) =>
     setGroup(groupId, (group) => ({ ...group, tabs: group.tabs.map((tab) => (tabKey(tab) === key ? change(tab) : tab)) }));
-  // FLOW-672: whether a tab of the Admin's own is saved under this id.
+  // Whether a tab of the Admin's own is saved under this id.
   const savedCustomTab = (groupId: string, id: string) =>
     base.groups.some((group) => group.id === groupId && group.tabs.some((tab) => tab.custom && tab.id === id));
   // The saved id of a custom tab now called `id` in the draft, or null when it is new.
@@ -195,7 +195,7 @@ export function NavigationSettings() {
         setGroup(group.id, (each) => ({ ...each, name: text }));
         return;
       }
-      // FLOW-672: a tab of the Admin's own takes the new name's id too: its
+      // A tab of the Admin's own takes the new name's id too: its
       // address, page and "Who sees this" key move with it on Save.
       const id = navSlug(text, []);
       update((current) => {
@@ -310,7 +310,7 @@ export function NavigationSettings() {
   const hiddenForEveryone = (group: MergedGroup, tab?: MergedTab) =>
     Boolean(tab ? tab.removed : group.removed) || seenBy(group, tab, draft.hidden).roles.length === 0;
   // Hide: off every role's list it can be on; Show: on every list again, and
-  // a tab removed before FLOW-671 comes back.
+  // a tab removed in the older form comes back.
   const setShown = (group: MergedGroup, tab: MergedTab | undefined, shown: boolean) => {
     const { key } = seenBy(group, tab, draft.hidden);
     update((current) => {
@@ -328,7 +328,7 @@ export function NavigationSettings() {
       return { ...current, hidden, groups };
     });
   };
-  // FLOW-672: a tab of the Admin's own goes, with its page, layout and who
+  // A tab of the Admin's own goes, with its page, layout and who
   // sees it, when Save is pressed.
   const deleteTab = async (group: MergedGroup, tab: MergedTab) => {
     const name = tabName(group, tab);
@@ -351,7 +351,7 @@ export function NavigationSettings() {
     });
     setMessage(`${groupName(group)} › ${name} is deleted when you save.`);
   };
-  // FLOW-671: a name a new or renamed tab can't take, because a tab already
+  // A name a new or renamed tab can't take, because a tab already
   // holds its key (built-in tabs wherever they sit) or its name under that heading.
   const tabNameProblem = (group: MergedGroup, name: string, self?: MergedTab) => {
     const text = name.trim();
@@ -391,19 +391,19 @@ export function NavigationSettings() {
     setMessage("");
     try {
       const doc = navDocOf(draft.groups);
-      // FLOW-671: the server's own check first, so its refusal is never the first sign.
+      // The server's own check first, so its refusal is never the first sign.
       const problem = navLayoutProblem(doc, builtinNavKeys(navigationGroups));
       if (problem) {
         setError(problem);
         return;
       }
-      // FLOW-671: never over a change saved elsewhere since this page loaded.
+      // Never over a change saved elsewhere since this page loaded.
       if ((await latestStamp()) !== loaded) {
         setStale(true);
         return;
       }
       let savedHidden = base.hidden;
-      // FLOW-672: deleted and renamed tabs of the Admin's own first: their
+      // Deleted and renamed tabs of the Admin's own first: their
       // pages and keys go or move, and the arrangement below names them as they are now.
       if (draft.deletes.length || draft.renames.length) {
         const result = await request(tabChangesResult, "/api/permissions/navigation-layout/tabs", "POST", { deletes: draft.deletes, renames: draft.renames });
@@ -445,7 +445,7 @@ export function NavigationSettings() {
     const nav = navGroupOf(group);
     const navTab: NavTab | undefined = tab ? nav.tabs[group.tabs.indexOf(tab)] : undefined;
     const lastVisibleTab = Boolean(tab && group.custom && !group.tabs.some((each) => each !== tab && !hiddenForEveryone(group, each)));
-    // FLOW-672: a heading of the Admin's own keeps at least one tab.
+    // A heading of the Admin's own keeps at least one tab.
     const lastTab = Boolean(tab && group.custom && !group.removed && !group.tabs.some((each) => each !== tab && !each.removed));
     const builtinTab = Boolean(tab && !tab.custom);
     return (
@@ -788,7 +788,7 @@ function IconPicker({ label, current, onPick, onClose }: { label: string; curren
 }
 
 // A name field that keeps the change until Enter or leaving it. `check` says
-// why a name can't be taken (FLOW-671/672): it shows under the field at once
+// why a name can't be taken: it shows under the field at once
 // and the name isn't taken.
 function NameInput({
   label,

@@ -1,6 +1,6 @@
 # Workspace conventions: Flowbase
 
-Read from the Linear workspace on 2026-12-11. Lines marked *(inferred)* come from the pattern in recent issues, not from a stated rule; confirm them with the user if they matter to the task. Look values up again before writing, since statuses and labels change.
+Read from the Linear workspace. Lines marked *(inferred)* come from the pattern in recent issues, not from a stated rule; confirm them with the user if they matter to the task. Look values up again before writing, since statuses and labels change.
 
 The developer (Art in chat, Sean in Linear) set the rules under "Flowbase rules" below. They win over SKILL.md and `publishing.md` wherever those differ. `docs/agents-workflow.md` §1 has the workspace, the developer's Linear user id and the history (every FLOW key from before the move to Linear came from Jira with the same key; Jira is a read-only archive, never write to it), and its §3 hard rules apply here too.
 
@@ -24,9 +24,9 @@ Labels are team-level; list them with the team set.
 
 Issues planned together form a batch named `batch-<short-name>` (2–4 lowercase words): usually 2–5 issues that touch the same area or depend on each other, small enough for one agent to implement as one Batch PR (`docs/agents-workflow.md` §5.1), ordered so blockers come first. An issue that fits no batch gets none of the below.
 
-- The title starts with the batch name: `batch-content-library: Content page: ...`
+- The title starts with the batch name: `batch-<short-name>: <title>`
 - The issue carries the `batch` label. A label named after each batch also exists, but recent issues do not carry it; ask before creating a new one. *(inferred)*
-- The description ends with a `## Batch` section: ``Batch: `batch-content-library`, 1 of 2.`` Agents implement a batch in this order.
+- The description ends with a `## Batch` section: ``Batch: `batch-<short-name>`, 1 of 2.`` Agents implement a batch in this order.
 - When you add an issue to an existing batch, update the `n of m` line on every issue in it.
 
 ## Titles
@@ -42,6 +42,7 @@ Objective, Requirements, Acceptance Criteria (numbered `AC1:`, `AC2:`, ...), Tec
 - **Dependencies** names the prerequisite issue and what it provides, in addition to the native "blocked by" relation.
 - Decisions settled in a question round are cited inline by question number and chosen option, for example "(Q7 A)". Keep doing this so a reader can trace a requirement to the answer behind it.
 - Refer to other issues by identifier (`FLOW-123`); Linear turns them into links.
+- Issue keys, AC and Q numbers belong in Linear, never in the code. Don't ask the implementer to cite them in comments, test names or docs (`docs/agents-workflow.md` §4.3, "No tracking history in the repository").
 - Write in plain product language, using the names people see in the app (README, UI labels, type names).
 - Rules already in `docs/agents-workflow.md` (branches, tests to run, changelog, PR format) are not repeated in issues.
 

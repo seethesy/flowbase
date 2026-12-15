@@ -52,13 +52,13 @@ import {
   type RecipeInput,
 } from "../../shared/recipes";
 
-// Client for the core records API (FLOW-53/54/55). Failures carry the API's
+// Client for the core records API. Failures carry the API's
 // message, its request reference, and any possible duplicates.
 export class ApiRequestError extends Error {
   readonly status: number;
   readonly code: string;
   readonly duplicates: { id: string; name: string }[];
-  // FLOW-717: the API's request reference on its own, for a no-access page's
+  // The API's request reference on its own, for a no-access page's
   // small support line (the message carries it too).
   readonly requestId: string | null;
   constructor(
@@ -99,8 +99,8 @@ async function send(path: string, method = "GET", body?: unknown) {
       error.success ? error.data.error.requestId : null,
     );
   }
-  // A save marks stale what other screens have cached of the areas it changed
-  // (FLOW-189, FLOW-304), as the API names them, so each such screen refetches
+  // A save marks stale what other screens have cached of the areas it changed,
+  // as the API names them, so each such screen refetches
   // the next time it opens. Without the header (an older Worker, or a write no
   // area covers) everything is marked stale. Screens on view reload what they
   // show themselves, as before.
@@ -120,7 +120,7 @@ export async function request<S extends z.ZodType>(
 }
 
 // A write that may answer 204 No Content instead of a body (e.g. dropping a
-// task the caller can no longer see, FLOW-346): null then.
+// task the caller can no longer see): null then.
 export async function requestOrNone<S extends z.ZodType>(
   schema: S,
   path: string,
@@ -131,7 +131,7 @@ export async function requestOrNone<S extends z.ZodType>(
   return response.status === 204 ? null : schema.parse(json);
 }
 
-// One page of a list (FLOW-179): the rows, and the cursor for the next page when
+// One page of a list: the rows, and the cursor for the next page when
 // the API says more rows exist.
 export type Page<T> = { rows: T[]; next: string | null };
 export async function requestPage<S extends z.ZodType>(
@@ -162,7 +162,7 @@ export async function allPages<T>(
   return rows;
 }
 
-// A list is sent as one parameter per value (FLOW-586 multi-select filters).
+// A list is sent as one parameter per value (multi-select filters).
 export const query = (params: Record<string, string | readonly string[] | boolean | undefined>) => {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params))
@@ -182,7 +182,7 @@ export const clientsApi = {
   get: (id: string) => request(clientSchema, at("clients", id)),
   create: (input: ClientInput) =>
     request(clientSchema, "/api/clients", "POST", input),
-  // Carries the updatedAt the form loaded; a stale copy answers 409 STALE (FLOW-186).
+  // Carries the updatedAt the form loaded; a stale copy answers 409 STALE.
   update: (id: string, input: ClientInput & Version) =>
     request(clientSchema, at("clients", id), "PUT", input),
   setArchived: (id: string, archived: boolean) =>
@@ -221,9 +221,9 @@ export const eventsApi = {
       to?: string;
       search?: string;
       statuses?: EventStatus[];
-      // Sales › Past Events (FLOW-340): before today, Past or Lost, newest first.
+      // Sales › Past Events: before today, Past or Lost, newest first.
       period?: EventPeriod;
-      // FLOW-399: only what the Events heading lists (Negotiation onward, and
+      // Only what the Events heading lists (Negotiation onward, and
       // Lost records that got that far).
       heading?: "events";
     } = {},
@@ -237,15 +237,15 @@ export const eventsApi = {
   },
   get: (id: string) => request(eventSchema, at("events", id)),
   hub: (id: string) => request(eventHubSchema, at("events", id, "hub")),
-  // FLOW-775: what turning Internal on would archive.
+  // What turning Internal on would archive.
   internalArchive: (id: string) => request(internalArchiveSchema, at("events", id, "internal-archive")),
-  // FLOW-483: which cards the event shows, for everyone who opens it.
+  // Which cards the event shows, for everyone who opens it.
   cards: (id: string) => request(eventCardStateSchema, at("events", id, "cards")),
   setCards: (id: string, cards: Record<string, boolean>) =>
     request(eventCardStateSchema, at("events", id, "cards"), "PUT", { cards }),
-  // The Event Details "Docs" card (FLOW-379).
+  // The Event Details "Docs" card.
   docs: (id: string) => request(eventDocsSchema, at("events", id, "docs")),
-  // FLOW-681: makes the missing document (once) and answers its link.
+  // Makes the missing document (once) and answers its link.
   ensureDoc: (id: string, type: CreatableEventDocType) =>
     request(eventDocLinkSchema, at("events", id, `docs/${type}/ensure`), "POST", {}),
   create: (input: EventInput) =>
@@ -261,7 +261,7 @@ export const eventsApi = {
     ),
   setStatus: (id: string, input: EventTransitionInput) =>
     request(eventSchema, at("events", id, "status"), "POST", input),
-  // FLOW-790: which of the event's files is its poster (null clears it).
+  // Which of the event's files is its poster (null clears it).
   setPoster: (id: string, attachmentId: string | null) =>
     request(eventSchema, at("events", id, "poster"), "PUT", { attachmentId }),
   statusHistory: (id: string, cursor?: string) =>
@@ -269,13 +269,13 @@ export const eventsApi = {
       eventStatusChangeSchema,
       `${at("events", id, "status-history")}${query({ cursor })}`,
     ),
-  // Who changed what (FLOW-161), newest first.
+  // Who changed what, newest first.
   history: (id: string, cursor?: string) =>
     requestPage(
       historyEntrySchema,
       `${at("events", id, "history")}${query({ cursor })}`,
     ),
-  // The Notes card's History (FLOW-813): versions of the notes, newest first.
+  // The Notes card's History: versions of the notes, newest first.
   notesHistory: (id: string, cursor?: string) =>
     requestPage(versionEntrySchema, `${at("events", id, "notes-history")}${query({ cursor })}`),
   notesVersion: (id: string, versionId: string) =>
@@ -284,12 +284,12 @@ export const eventsApi = {
     request(eventSchema, `${at("events", id, "notes-versions")}/${versionId}/restore`, "POST", input),
 };
 
-// Basic calendar (FLOW-63): events and the caller's task due dates between two
+// Basic calendar: events and the caller's task due dates between two
 // New York dates, inclusive.
 export const calendarApi = {
   get: (from: string, to: string) =>
     request(calendarSchema, `/api/calendar${query({ from, to })}`),
-  // Default views (FLOW-66): each role's, set by the Admin (FLOW-613).
+  // Default views: each role's, set by the Admin.
   views: () => request(calendarViewsSchema, "/api/calendar/views"),
   saveRole: (role: Role, filter: CalendarFilter | null) =>
     request(calendarViewsSchema, `/api/calendar/views/roles/${role}`, "PUT", { filter }),
@@ -299,13 +299,13 @@ export const inventoryApi = {
   list: (
     filter: {
       archived?: boolean;
-      // One of the three lists (FLOW-289).
+      // One of the three lists.
       list?: InventoryList;
       kind?: ItemKind;
       subtype?: string;
-      // Subtypes to leave out, comma-separated (FLOW-266: "bar,ingredient").
+      // Subtypes to leave out, comma-separated ("bar,ingredient").
       excludeSubtypes?: string;
-      // FLOW-586: each list filter matches any of its values.
+      // Each list filter matches any of its values.
       category?: string[];
       categoryId?: string[];
       typeId?: string[];
@@ -315,7 +315,7 @@ export const inventoryApi = {
       search?: string;
       tier?: string[];
       subcategory?: string[];
-      // Layout-added filters the viewer picked (FLOW-391).
+      // Layout-added filters the viewer picked.
       tableWhere?: string;
     } = {},
     cursor?: string,
@@ -367,7 +367,7 @@ export const inventoryChangesApi = {
     request(pendingInventoryChangeSchema.array(), `/api/inventory/items/pending?ids=${itemIds.join(",")}`),
 };
 
-// Count mode (FLOW-82).
+// Count mode.
 export const countsApi = {
   list: (filter: { status?: "open" | "completed" } = {}, cursor?: string) =>
     requestPage(
@@ -400,7 +400,7 @@ export const sectionsApi = {
     request(sectionSchema, "/api/inventory/sections", "POST", input),
   rename: (id: string, name: string) =>
     request(sectionSchema, at("inventory/sections", id), "PUT", { name }),
-  // Admin's order of one list (FLOW-289).
+  // Admin's order of one list.
   reorder: (kind: SectionKind, ids: string[]) =>
     request(sectionSchema.array(), "/api/inventory/sections/order", "POST", { kind, ids }),
   setArchived: (id: string, archived: boolean) =>
@@ -412,11 +412,11 @@ export const sectionsApi = {
     ),
 };
 
-// Recipe book (FLOW-93/94/95/98).
+// Recipe book.
 export const recipesApi = {
   clientList: (filter: { category?: string } = {}) =>
     request(clientRecipeSchema.array(), `/api/recipes/client${query(filter)}`),
-  // FLOW-301: store the client recipe book as a PDF on Kitchen › Menus.
+  // Store the client recipe book as a PDF on Kitchen › Menus.
   saveClientBook: (input: { category?: string; ids?: string[] } = {}) =>
     request(documentSchema, "/api/recipes/client-book", "POST", input),
   list: (

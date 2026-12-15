@@ -1,5 +1,5 @@
 // A write to an event or its tasks queues one production scan for the next cron
-// tick (FLOW-307). The key names the 5-minute bucket the edit fell in, and the job
+// tick. The key names the 5-minute bucket the edit fell in, and the job
 // waits for the bucket's end, so every edit before that tick shares one queued
 // scan. A late tick cannot run a bucket's job early and leave later edits in
 // the same bucket without a scan.

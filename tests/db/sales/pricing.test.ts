@@ -9,7 +9,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { PriceInput, PriceItem } from "../../../shared/pricing";
 
-// Sales › Pricing's price list (FLOW-329) against the CI Postgres service,
+// Sales › Pricing's price list against the CI Postgres service,
 // through the real API.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -46,7 +46,7 @@ afterAll(async () => {
   await client.end();
 });
 
-describe("price list (FLOW-329)", () => {
+describe("price list", () => {
   it("lets the Admin add, edit and archive prices, each audited", async () => {
     const created = await admin("/api/pricing", "POST", buffet);
     expect(created.status, JSON.stringify(created.json)).toBe(201);

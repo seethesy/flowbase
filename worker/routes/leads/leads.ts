@@ -45,10 +45,10 @@ import {
   mergeLeadDuplicate,
 } from "../../records/leads/lead-duplicates";
 
-// Leads API (FLOW-100/111), mounted at /api/leads. Every route needs a signed-in
-// user; leads the user can't see answer 404. POST / is manual entry (FLOW-101); every
+// Leads API, mounted at /api/leads. Every route needs a signed-in
+// user; leads the user can't see answer 404. POST / is manual entry; every
 // other source (collector, webhook, import) goes through createLead directly. Since
-// FLOW-375 every lead is an Events record and these routes read and write it; old
+// every lead is an Events record and these routes read and write it; old
 // lead ids still resolve. There is no conversion step (the convert and "Add
 // event" routes are gone).
 export function leadRoutes(options: {
@@ -95,7 +95,7 @@ export function leadRoutes(options: {
       ),
     );
   });
-  // Lead dashboard (FLOW-113): ?from=&to= are New York dates; the last 30 days by
+  // Lead dashboard: ?from=&to= are New York dates; the last 30 days by
   // default.
   routes.get("/dashboard", requirePermission("leads.read"), async (c) =>
     c.json(
@@ -110,7 +110,7 @@ export function leadRoutes(options: {
   routes.get("/owners", requirePermission("leads.read"), async (c) =>
     c.json(await record(c, (db) => listLeadOwners(db))),
   );
-  // Possible duplicates (FLOW-110): the queue, merge into the kept lead, dismiss.
+  // Possible duplicates: the queue, merge into the kept lead, dismiss.
   routes.get("/duplicates", requirePermission("leads.read"), async (c) =>
     sendPage(
       c,
@@ -136,7 +136,7 @@ export function leadRoutes(options: {
       );
     },
   );
-  // FLOW-417 A1: a client match links that client to the record.
+  // A client match links that client to the record.
   routes.post(
     "/duplicates/:id/link-client",
     requirePermission("leads.merge"),
@@ -163,12 +163,12 @@ export function leadRoutes(options: {
     const input = await parseBody(c, leadUpdateSchema);
     return c.json(await record(c, async (db, actor) => {
       const lead = await updateLead(db, actor, id, input);
-      // FLOW-491: a guest-count change reaches the Active proposal's Drinks lines.
+      // A guest-count change reaches the Active proposal's Drinks lines.
       await draftEventProposals(db, c.env ?? {}, id);
       return lead;
     }));
   });
-  // FLOW-436: dismiss one of the record's warnings for everyone; whoever may
+  // Dismiss one of the record's warnings for everyone; whoever may
   // update the lead may dismiss.
   routes.post("/:id/warnings/:kind/dismiss", requirePermission("leads.update"), async (c) => {
     const id = idParam(c, "Lead");
@@ -176,7 +176,7 @@ export function leadRoutes(options: {
     if (!kind.success) throw notFound("Warning");
     return c.json(await record(c, (db, actor) => dismissLeadWarning(db, actor, id, kind.data)));
   });
-  // Lead history (FLOW-185): read-only for anyone who can see the lead.
+  // Lead history: read-only for anyone who can see the lead.
   historyRoute(routes, record, { path: "/:id", what: "Lead", guard: requirePermission("leads.read"), read: leadHistory });
   routes.post("/:id/assign", requirePermission("leads.assign"), async (c) => {
     const id = idParam(c, "Lead");
@@ -193,7 +193,7 @@ export function leadRoutes(options: {
     return c.json(
       await record(c, async (db, actor) => {
         const lead = await changeLeadStatus(db, actor, id, input);
-        // FLOW-398: the proposal started at P Creation gets its draft now.
+        // The proposal started at P Creation gets its draft now.
         if (lead.status === "p_creation") await draftEventProposals(db, c.env ?? {}, lead.id);
         return lead;
       }),

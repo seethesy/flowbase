@@ -10,7 +10,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { scheduleApi } from "../../services/schedule";
 import { UnavailableDialog } from "./availability";
 
-// Staffing › Schedule's Availability view (FLOW-675), for Admin and Sales
+// Staffing › Schedule's Availability view, for Admin and Sales
 // Manager: people down the side, the week's days across, and whether each can
 // work: Available (green), Part of the day with their free hours (dashed green)
 // or Unavailable with a short reason (grey: their usual week or the entry's

@@ -84,7 +84,7 @@ export async function toItems(
 ): Promise<InventoryItem[]> {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
-  // Two queries per page whatever its size (FLOW-180): the kind-specific details
+  // Two queries per page whatever its size: the kind-specific details
   // in one left-joined row per item, and the stock it holds.
   const [details, stock, counted] = await Promise.all([
     db
@@ -187,7 +187,7 @@ export async function toItems(
         ),
       )
       .orderBy(asc(inventoryLocations.sortOrder), asc(inventoryLocations.name)),
-    // Last counted and by whom (FLOW-291): the newest count movement.
+    // Last counted and by whom: the newest count movement.
     db
       .selectDistinctOn([stockMovements.itemId], {
         itemId: stockMovements.itemId,
@@ -313,7 +313,7 @@ export async function toItems(
           : null,
       stock: levels,
       totalQuantity,
-      // At or below par counts (Ash, 2026-11-23); a par of 0 means nothing to keep.
+      // At or below par counts; a par of 0 means nothing to keep.
       belowPar: par === null ? null : par > 0 && totalQuantity <= par,
       lastCountedAt: lastCount?.at.toISOString() ?? null,
       lastCountedBy: lastCount?.by ?? null,
@@ -326,11 +326,11 @@ export async function toItems(
 
 export type ItemFilter = {
   archived?: boolean;
-  // One of the three lists (FLOW-289).
+  // One of the three lists.
   list?: InventoryList;
   kind?: InventoryItem["kind"];
   subtype?: string;
-  // FLOW-586: each list filter matches any of its values.
+  // Each list filter matches any of its values.
   category?: string[];
   categoryId?: string[];
   typeId?: string[];
@@ -339,9 +339,9 @@ export type ItemFilter = {
   belowPar?: boolean;
   search?: string;
   tier?: string[];
-  // Bar stock (FLOW-90).
+  // Bar stock.
   subcategory?: string[];
-  // Subtypes to leave out, e.g. bar and ingredient on the Inventory tab (FLOW-266).
+  // Subtypes to leave out, e.g. bar and ingredient on the Inventory tab.
   excludeSubtypes?: string[];
 };
 
@@ -359,7 +359,7 @@ export async function listItems(
     ],
     page,
   );
-  // Every filter runs in SQL (FLOW-180), so a page is exactly the next matching
+  // Every filter runs in SQL, so a page is exactly the next matching
   // rows. Each mirrors what the item shows: a section filter matches stock held
   // there or the storage section, below par compares total stock with par.
   const term = filter.search ? `%${filter.search}%` : undefined;
@@ -375,7 +375,7 @@ export async function listItems(
         filter.list ? inList(filter.list) : undefined,
         filter.kind ? eq(allInventoryItems.kind, filter.kind) : undefined,
         filter.subtype ? eq(allInventoryItems.subtype, filter.subtype) : undefined,
-        // FLOW-266: the Inventory tab leaves bar stock to the Bar tab and
+        // The Inventory tab leaves bar stock to the Bar tab and
         // ingredients to Kitchen. Items without a subtype stay.
         filter.excludeSubtypes?.length
           ? or(isNull(allInventoryItems.subtype), notInArray(allInventoryItems.subtype, filter.excludeSubtypes))
@@ -458,9 +458,8 @@ export async function getItemsByIds(db: DbLike, actor: Actor, ids: string[]) {
   return ids.map((id) => byId.get(id)).filter((item): item is InventoryItem => !!item);
 }
 
-// The item as an audit snapshot (FLOW-185): every field, whoever is writing.
+// The item as an audit snapshot: every field, whoever is writing.
 // Stock is left out; it changes only through movements, which the ledger audits
-// (FLOW-168).
 export async function itemSnapshot(db: DbLike, id: string) {
   const snapshot: Record<string, unknown> = { ...(await getItem(db, fullView, id)) };
   delete snapshot.stock;
@@ -470,7 +469,7 @@ export async function itemSnapshot(db: DbLike, id: string) {
 }
 
 // History hides what toItems hides from the caller: consumable costs from users
-// who can't see internal costs (F-01-04).
+// who can't see internal costs.
 export async function itemHistory(
   db: DbLike,
   actor: Actor,
@@ -519,7 +518,7 @@ const itemValues = (input: ItemInputParsed, actor: Actor) => ({
   description: input.description,
   unit: input.unit,
   group: input.group,
-  // Left out, a save keeps the stored value (FLOW-165).
+  // Left out, a save keeps the stored value.
   ...(input.subcategory !== undefined && { subcategory: input.subcategory }),
   ...(input.pullOwner !== undefined && { pullOwner: input.pullOwner }),
   ...(input.flags !== undefined && { flags: input.flags }),
@@ -550,7 +549,7 @@ async function validateClassification(tx: DbLike, input: ItemInputParsed): Promi
   return category.name;
 }
 
-// FLOW-728: outside Bar the old free-text category (still read by ratio
+// Outside Bar the old free-text category (still read by ratio
 // defaults and proposal rental hints) is no longer shown or edited, so it takes
 // the name of the Category the item is given: on create when none came with it
 // (an import's sheet category stays), and when the Category changes. Bar keeps
@@ -702,7 +701,7 @@ async function saveDetails(
       })
       .from(inventoryConsumableDetails)
       .where(eq(inventoryConsumableDetails.itemId, itemId));
-    // A directory vendor (FLOW-84) sets the preferred vendor's name.
+    // A directory vendor sets the preferred vendor's name.
     let preferredVendor = c.preferredVendor;
     if (c.preferredVendorId) {
       const vendor =
@@ -764,7 +763,7 @@ export async function createItem(
   const id = await db.transaction(async (tx) => {
     const categoryName = await validateClassification(tx, input);
     await validateComponents(tx, input);
-    // FLOW-289: the item goes into its list's table.
+    // The item goes into its list's table.
     const table = itemTableOf(input);
     const [row] = await tx
       .insert(table)
@@ -807,7 +806,7 @@ export async function updateItem(
   await requireUniqueCode(db, input.code, id);
   await db.transaction(async (tx) => {
     // Locked before anything is read: recordMovement takes the same lock, so a
-    // first stock movement and this save can't interleave (FLOW-198 AC4).
+    // first stock movement and this save can't interleave.
     const locked = await requireLockedItem(tx, id);
     requireVersion(locked.updatedAt, input.updatedAt, "item");
     if (input.unit !== locked.unit) await requireNoStockHistory(tx, locked);
@@ -849,7 +848,7 @@ export async function updateItem(
 
 // Stock movements are recorded in the item's unit and keep no unit of their own,
 // so once an item has any history its unit can't change: 10 lb would read as
-// 10 oz (FLOW-198). A zero balance doesn't erase history. No conversion.
+// 10 oz. A zero balance doesn't erase history. No conversion.
 async function requireNoStockHistory(
   tx: DbLike,
   item: { id: string; unit: string },

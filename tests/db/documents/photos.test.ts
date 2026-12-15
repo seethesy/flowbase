@@ -10,7 +10,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
 import type { Photo } from "../../../shared/photos";
 
-// Photo galleries (FLOW-271, FLOW-298) against the real schema and routes.
+// Photo galleries against the real schema and routes.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -64,7 +64,7 @@ beforeEach(async () => {
   stored.clear();
   await clearOwnPhotos();
   await db.execute(sql`delete from photo_folders where name like 'Synthetic folder%'`);
-  // FLOW-793: the salespeople rows reference the event, so they go first.
+  // The salespeople rows reference the event, so they go first.
   await db.execute(sql`delete from event_salespeople where event_id in (select id from events where title like 'Synthetic photo event%')`);
   await db.execute(sql`delete from events where title like 'Synthetic photo event%'`);
   // The tags migration 0070 seeds, in case another file cleared the lists.
@@ -83,7 +83,7 @@ beforeEach(async () => {
 afterAll(async () => {
   await clearOwnPhotos();
   await db.execute(sql`delete from photo_folders where name like 'Synthetic folder%'`);
-  // FLOW-793: the salespeople rows reference the event, so they go first.
+  // The salespeople rows reference the event, so they go first.
   await db.execute(sql`delete from event_salespeople where event_id in (select id from events where title like 'Synthetic photo event%')`);
   await db.execute(sql`delete from events where title like 'Synthetic photo event%'`);
   await client.end();
@@ -120,7 +120,7 @@ const gallery = async (caller: Caller, area: string) => {
   return own((await response.json()) as Photo[]);
 };
 
-it("creates Marketing folders and keeps old photos in Unsorted (FLOW-359)", async () => {
+it("creates Marketing folders and keeps old photos in Unsorted", async () => {
   const oldId = await upload(admin, { ...loose(), group: "marketing" });
   expect(typeof oldId).toBe("string");
   expect((await stan("POST", "/api/photos/folders", { name: "Synthetic folder" })).status).toBe(403);
@@ -140,7 +140,7 @@ it("creates Marketing folders and keeps old photos in Unsorted (FLOW-359)", asyn
 });
 const loose = () => ({ recordType: "document", recordId: crypto.randomUUID() });
 
-it("shows every photo the viewer can see in Marketing, with tags that persist (FLOW-271)", async () => {
+it("shows every photo the viewer can see in Marketing, with tags that persist", async () => {
   await upload(admin, { recordType: "event", recordId: eventA });
   await upload(admin, { recordType: "event", recordId: eventB });
   expect(typeof (await upload(sam, { ...loose(), group: "marketing" }))).toBe("string");
@@ -161,7 +161,7 @@ it("shows every photo the viewer can see in Marketing, with tags that persist (F
   const loosePhoto = all.find((photo) => photo.eventId === null)!;
   expect((await stan("PATCH", `/api/photos/${loosePhoto.id}`, { tags: ["Food"] })).status).toBe(403);
   expect((await stan("PATCH", `/api/photos/${photoA.id}`, { tags: ["Food"] })).status).toBe(404);
-  // FLOW-788: "Approved for marketing" is gone; the content library's status replaced it.
+  // "Approved for marketing" is gone; the content library's status replaced it.
   expect((await sam("PATCH", `/api/photos/${photoA.id}`, { approvedForMarketing: true })).status).toBe(400);
   const tagged = await sam("PATCH", `/api/photos/${photoA.id}`, { tags: ["Food", "Food", "Team"] });
   expect(tagged.status).toBe(200);
@@ -174,7 +174,7 @@ it("shows every photo the viewer can see in Marketing, with tags that persist (F
   expect(documents.map((document) => document.id)).toEqual(expect.arrayContaining(all.map((photo) => photo.id)));
 });
 
-it("deletes with Undo and checks who may delete (FLOW-271 AC3)", async () => {
+it("deletes with Undo and checks who may delete", async () => {
   await upload(sam, { ...loose(), group: "marketing" });
   const [photo] = await gallery(sam, "marketing");
   expect((await stan("POST", `/api/photos/${photo.id}/archive`)).status).toBe(403);
@@ -185,7 +185,7 @@ it("deletes with Undo and checks who may delete (FLOW-271 AC3)", async () => {
   expect((await gallery(sam, "marketing")).map((entry) => entry.id)).toEqual([photo.id]);
 });
 
-it("keeps Kitchen and Inventory photos in their own gallery, with label and date (FLOW-298)", async () => {
+it("keeps Kitchen and Inventory photos in their own gallery, with label and date", async () => {
   // Kitchen staff write the Kitchen area; part-time staff only read it.
   await upload(kim, { ...loose(), group: "kitchen", caption: "Walk-in", photoDate: "2026-11-01" });
   expect(await upload(pat, { ...loose(), group: "kitchen" })).toBe(403);

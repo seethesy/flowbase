@@ -15,17 +15,17 @@ it("reports the 70% and 90% thresholds, with no warning for a disabled cap", () 
   expect(crossedThresholds(100, 0)).toEqual([]);
 });
 
-it("labels the files bucket Supabase Storage and drops the R2 metric (FLOW-503)", () => {
+it("labels the files bucket Supabase Storage and drops the R2 metric", () => {
   expect(usageLabels.storage_bytes).toBe("Supabase Storage");
   expect(usageMetrics).not.toContain("r2_bytes");
   expect(Object.values(usageLabels).join(" ")).not.toMatch(/R2/);
 });
 
-it("defaults to the Supabase Pro plan's included Storage and database disk (FLOW-503 AC4)", () => {
+it("defaults to the Supabase Pro plan's included Storage and database disk", () => {
   const limits = businessDefaultsSchema.parse({}).freeTierLimits;
   expect(limits.storageBytes).toBe(100 * 1024 ** 3);
   expect(limits.supabaseBytes).toBe(8 * 1024 ** 3);
-  // A saved row from before FLOW-503 (r2Bytes, no storageBytes) still parses.
+  // An older saved row (r2Bytes, no storageBytes) still parses.
   const old = businessDefaultsSchema.parse({ freeTierLimits: { workerRequests: 1, dbQueries: 1, r2Bytes: 5, supabaseBytes: 7, githubMinutes: 1 } });
   expect(old.freeTierLimits).toMatchObject({ storageBytes: 100 * 1024 ** 3, supabaseBytes: 7 });
 });

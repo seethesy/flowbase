@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { localDate } from "./schema-primitives";
 
-// Attachments and photos (FLOW-42, ADR-28). The browser resizes photos to a
+// Attachments and photos (ADR-28). The browser resizes photos to a
 // thumbnail and a display size and uploads only those; documents upload as-is.
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"];
 export const DOCUMENT_TYPES = [
@@ -28,12 +28,12 @@ export const recordTypeSchema = z.enum([
   "event",
   "inventory_item",
   "recipe",
-  // Task attachments (FLOW-58).
+  // Task attachments.
   "task",
   "sop",
-  // A setup or layout area of a BEO (FLOW-146, 147): its photos and plans.
+  // A setup or layout area of a BEO (147): its photos and plans.
   "beo_area",
-  // A help guide's step screenshots (FLOW-800): Admins upload them; whoever
+  // A help guide's step screenshots: Admins upload them; whoever
   // reads the guide sees them. Kept out of the Documents library.
   "help_guide",
   // A file without a linked record follows the Documents area permission.
@@ -61,7 +61,7 @@ export const uploadRequestSchema = z
       .default(""),
     fileName: z.string().trim().min(1).max(200),
     caption: z.string().trim().max(500).default(""),
-    // A gallery photo's date (FLOW-298); left out, it is the upload date.
+    // A gallery photo's date; left out, it is the upload date.
     photoDate: localDate.optional(),
     photoFolderId: z.string().uuid().optional(),
     variants: z.array(variantInput).min(1).max(2),
@@ -126,7 +126,7 @@ export function fitWithin(width: number, height: number, max: number) {
   };
 }
 
-// The pre-upload check (FLOW-42 AC2): a message when the file can't be attached.
+// The pre-upload check: a message when the file can't be attached.
 export function checkFile(file: { type: string; size: number }) {
   if (IMAGE_TYPES.includes(file.type))
     return file.size > MAX_PHOTO_BYTES

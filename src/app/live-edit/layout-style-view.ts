@@ -6,12 +6,12 @@ import { buttonRadius, buttonSizePx, readableText } from "../../../shared/card-p
 import { textLook, type TextKind } from "../../../shared/text-style";
 
 // Four sides as a CSS shorthand. Padding and margin never outgrow a phone
-// screen: each side is at most 8% of the viewport width (FLOW-430).
+// screen: each side is at most 8% of the viewport width.
 const sides = (value: Sides, phoneCap: boolean) =>
   [value.top, value.right, value.bottom, value.left].map((px) => (phoneCap && px > 0 ? `min(${px}px, 8vw)` : `${px}px`)).join(" ");
 
 // CSS custom properties for a styled block or box. `text`: the kind of text
-// the element is (FLOW-525), so its S/M/L and Advanced look apply.
+// the element is, so its S/M/L and Advanced look apply.
 export function styleVars(style: BlockStyle | undefined, text?: TextKind): CSSProperties | undefined {
   if (!style) return undefined;
   const vars = {
@@ -20,13 +20,13 @@ export function styleVars(style: BlockStyle | undefined, text?: TextKind): CSSPr
     ...(style.background ? { "--layout-bg": style.background } : {}),
     ...(style.border && style.border !== "none" ? { "--layout-border": style.border } : {}),
     ...(style.accent ? { "--layout-accent": style.accent } : {}),
-    // FLOW-430: custom px spacing.
+    // Custom px spacing.
     ...(style.paddingPx ? { "--layout-pad": sides(style.paddingPx, true) } : {}),
     ...(style.margin ? { "--layout-margin": sides(style.margin, true) } : {}),
     ...(style.borderWidth ? { "--layout-border-width": sides(style.borderWidth, false) } : {}),
     ...(style.borderStyle ? { "--layout-border-style": style.borderStyle } : {}),
     ...(style.radiusPx !== undefined ? { "--layout-radius": `${style.radiusPx}px` } : {}),
-    // FLOW-547: the inner edges of a title band follow the card's padding.
+    // The inner edges of a title band follow the card's padding.
     ...(style.preset === "oreo" ? padEdges(style) : {}),
     ...(style.titleColor ? { "--layout-title": style.titleColor } : {}),
     ...(style.tableHeader ? { "--layout-table-header": style.tableHeader, "--layout-table-header-text": readableText(style.tableHeader) } : {}),
@@ -38,7 +38,7 @@ export function styleVars(style: BlockStyle | undefined, text?: TextKind): CSSPr
 
 const isHex = (value: string | undefined): value is string => Boolean(value && /^#[0-9a-f]{6}$/i.test(value));
 
-// Dark mode (FLOW-816): the Dark twin of each colour the Admin picked, named
+// Dark mode: the Dark twin of each colour the Admin picked, named
 // <variable>-dark. globals.css swaps each in while Dark is on; Light and paper
 // use the colours as picked.
 function darkVars(style: BlockStyle, vars: Record<string, string | undefined>): Record<string, string> {
@@ -66,7 +66,7 @@ function darkVars(style: BlockStyle, vars: Record<string, string | undefined>): 
   if (isHex(vars["--button-border"])) dark["--button-border-dark"] = darkAccent(vars["--button-border"]);
   return dark;
 }
-// FLOW-547: the card's padding per edge, so an Oreo title band reaches the edges.
+// The card's padding per edge, so an Oreo title band reaches the edges.
 function padEdges(style: BlockStyle) {
   const px = style.paddingPx ?? (style.padding ? { compact: 8, normal: 16, roomy: 28 }[style.padding] : undefined);
   if (px === undefined) return {};
@@ -75,7 +75,7 @@ function padEdges(style: BlockStyle) {
   return { "--layout-pad-top": side(edges.top), "--layout-pad-right": side(edges.right), "--layout-pad-left": side(edges.left) };
 }
 
-// A button's look (FLOW-460 colors; FLOW-547 shape, size and style). On an
+// A button's look (colors; shape, size and style). On an
 // organizer these are the defaults for the buttons inside it; a button's own
 // values win, since the nearest custom property does. Filled: the color is the
 // fill and the words get a readable color unless set; Outlined: the color is
@@ -111,7 +111,7 @@ function buttonVars(style: BlockStyle): Record<string, string> {
 }
 const unfilled = (style: BlockStyle | undefined) => style?.buttonVariant === "outlined" || style?.buttonVariant === "text";
 
-// A custom border (FLOW-430) is drawn from its widths, style and color.
+// A custom border is drawn from its widths, style and color.
 const customBorder = (style: BlockStyle | undefined) => Boolean(style?.borderWidth || style?.borderStyle);
 export const styleClass = (style: BlockStyle | undefined, text?: TextKind) =>
   [
@@ -125,15 +125,15 @@ export const styleClass = (style: BlockStyle | undefined, text?: TextKind) =>
     style?.paddingPx ? "layout-custom-padding" : style?.padding && `layout-padding-${style.padding}`,
     style?.margin && "layout-custom-margin",
     style?.titleHidden && "layout-title-hidden",
-    // A text's S/M/L is its own size (FLOW-525); a card's is its title's.
+    // A text's S/M/L is its own size; a card's is its title's.
     !text && style?.titleSize && `layout-title-${style.titleSize}`,
-    // FLOW-547: with a preset, the accent is the preset's color, not a stripe.
+    // With a preset, the accent is the preset's color, not a stripe.
     style?.accent && !style.preset && "layout-styled-accent",
     style?.preset && `layout-preset-${style.preset}`,
     style?.titleColor && "layout-styled-title",
     style?.tableHeader && "layout-table-header",
     style?.tableStripes && "layout-table-stripes",
-    // FLOW-526: a saved None also turns the card's default shadow off.
+    // A saved None also turns the card's default shadow off.
     style?.shadow && `layout-shadow-${style.shadow}`,
     (style?.buttonFill || unfilled(style)) && "layout-button-fill",
     (style?.buttonText || style?.buttonFill || unfilled(style)) && "layout-button-text",

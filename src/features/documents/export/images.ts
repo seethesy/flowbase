@@ -1,7 +1,7 @@
 import type { DocImage, DocImageType } from "./doc-model";
 import { fetchFile } from "./download";
 
-// FLOW-402: a picture for a Word file. Word takes PNG, JPEG, GIF and BMP; anything
+// A picture for a Word file. Word takes PNG, JPEG, GIF and BMP; anything
 // else (WebP, for example) is redrawn as PNG. Wide pictures are kept to the text
 // width by the writer.
 const types: Record<string, DocImageType> = { "image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/bmp": "bmp" };

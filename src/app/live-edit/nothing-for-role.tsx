@@ -4,7 +4,7 @@ import { firstVisiblePage } from "../navigation";
 import { usePermissions } from "../permissions";
 import { Button } from "../../components/ui/button";
 
-// FLOW-716: a page this role may open but whose every part is hidden from it
+// A page this role may open but whose every part is hidden from it
 // (or whose code shows nothing to it): says so, with a link to the role's
 // dashboard (its first page when the Admin hid the Dashboard from it), instead
 // of a blank page. Admins choose what each role sees in Settings › Navigation.

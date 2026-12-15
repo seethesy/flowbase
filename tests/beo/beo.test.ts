@@ -17,8 +17,8 @@ import {
 } from "../../shared/beo";
 import { projectBeo } from "../../shared/policy";
 
-// The BEO's pure parts: field flattening and diffing (FLOW-144), and the one
-// projection every surface uses (FLOW-148).
+// The BEO's pure parts: field flattening and diffing, and the one
+// projection every surface uses.
 const content: BeoContent = {
   header: { title: "Banquet event order", eventId: "e0000000-0000-4000-8000-000000000001", eventDate: "2026-11-14" },
   event: {
@@ -94,7 +94,7 @@ const actor = (role: Actor["role"], employmentType: EmploymentType): Actor => ({
 });
 
 describe("BEO sections", () => {
-  it("lists the ten sections in order (FLOW-143 AC1)", () => {
+  it("lists the ten sections in order", () => {
     expect(beoSections).toEqual([
       "header",
       "event",
@@ -109,12 +109,12 @@ describe("BEO sections", () => {
     ]);
   });
 
-  it("has no price, cost or payment field anywhere in the data (FLOW-143 AC2)", () => {
+  it("has no price, cost or payment field anywhere in the data", () => {
     expect(JSON.stringify(content)).not.toMatch(/price|cost|payment|amount/i);
     expect(beoFields(content).map((field) => field.key).join(" ")).not.toMatch(/price|cost|payment/i);
   });
 
-  it("marks open staff slots and TBD quantities in the fields (FLOW-143 AC3)", () => {
+  it("marks open staff slots and TBD quantities in the fields", () => {
     const fields = Object.fromEntries(beoFields(content).map((field) => [field.key, field.value]));
     expect(fields.staff_roster).toContain("Server: OPEN");
     expect(fields.menu).toContain("Short rib × TBD");
@@ -136,7 +136,7 @@ describe("change tracking", () => {
     expect(text).not.toContain("@");
   });
 
-  it("offers every BEO field, by its name, in the BEO key fields checklist (FLOW-745)", () => {
+  it("offers every BEO field, by its name, in the BEO key fields checklist", () => {
     expect(beoFieldChoices).toEqual(beoFields(content).map(({ key, label }) => ({ key, label })));
   });
 
@@ -151,8 +151,8 @@ describe("change tracking", () => {
   });
 });
 
-describe("projectBeo (FLOW-148 AC3)", () => {
-  // Everyone but Part-time Staff (FLOW-249); employment type no longer matters.
+describe("projectBeo", () => {
+  // Everyone but Part-time Staff; employment type no longer matters.
   const seesContacts = (role: Actor["role"]) => role !== "part_time_staff";
   const cases = roles.flatMap((role) =>
     (["full_time", "part_time"] as const).map(
@@ -181,8 +181,8 @@ describe("projectBeo (FLOW-148 AC3)", () => {
   });
 });
 
-// FLOW-361: the team's sample BEO layout.
-describe("BEO layout (FLOW-361)", () => {
+// The team's sample BEO layout.
+describe("BEO layout", () => {
   it("orders the parts as the sample BEO and maps each to the sections it marks", () => {
     expect(beoParts).toEqual(["header", "summary", "menu", "drinks", "staff", "schedule", "layout", "setup_decor", "pull_lists", "photos", "notes"]);
     expect(beoPartSections.summary).toEqual(["event", "summary"]);

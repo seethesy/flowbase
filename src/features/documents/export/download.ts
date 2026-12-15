@@ -1,4 +1,4 @@
-// FLOW-402: fetching a stored file (a signed storage link, as today) and saving a
+// Fetching a stored file (a signed storage link, as today) and saving a
 // made file under its download name.
 export async function fetchFile(url: string): Promise<Blob> {
   let response: Response;

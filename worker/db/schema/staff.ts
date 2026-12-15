@@ -9,10 +9,10 @@ import { listValues } from "./platform";
 import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 
 const activityRecordTypes = ["lead", "client", "proposal", "event", "beo", "task"] as const;
-// Automatic activity time tracking (FLOW-119): one row per stretch of active time on
+// Automatic activity time tracking: one row per stretch of active time on
 // one screen. The browser picks client_session_id and resends an open session with a
 // later end, so (user_id, client_session_id) is unique. user_id has no foreign key
-// until the users table exists (FLOW-37).
+// until the users table exists.
 export const activitySessions = pgTable(
   "activity_sessions",
   {
@@ -35,9 +35,9 @@ export const activitySessions = pgTable(
     oneOf("activity_sessions_record_type_check", table.recordType, activityRecordTypes),
   ],
 ).enableRLS();
-// Staff pay (FLOW-270): each person's normal pay, kept off users so it never
-// rides along on other queries. Linked to the staff member by full name (A4,
-// Ash 2026-11-23); renaming a staff member renames the row. Audit-logged.
+// Staff pay: each person's normal pay, kept off users so it never
+// rides along on other queries. Linked to the staff member by full
+// name; renaming a staff member renames the row. Audit-logged.
 export const staffPay = pgTable(
   "staff_pay",
   {
@@ -57,8 +57,8 @@ export const staffPay = pgTable(
     oneOf("staff_pay_rate_unit_check", table.rateUnit, rateUnitValues),
   ],
 ).enableRLS();
-// Pay for one event or one project that differs from the person's normal rate
-// (FLOW-270 A2). Exactly one of event_id and project is set. Audit-logged.
+// Pay for one event or one project that differs from the person's normal rate.
+// Exactly one of event_id and project is set. Audit-logged.
 export const staffPayExceptions = pgTable(
   "staff_pay_exceptions",
   {
@@ -79,7 +79,7 @@ export const staffPayExceptions = pgTable(
   ],
 ).enableRLS();
 
-// Unavailable entries (FLOW-619, FLOW-673): days, or part of each day, a
+// Unavailable entries: days, or part of each day, a
 // person can't work. Dates are New York days, from and to inclusive; start and
 // end times (HH:mm, New York) make it part of the day, either may be left out
 // ("until 4PM"), neither is all day. An entry counts at once. Time off requests
@@ -112,7 +112,7 @@ export const staffTimeOff = pgTable(
   ],
 ).enableRLS();
 
-// A person's usual week (FLOW-673): seven days, Monday first, each available
+// A person's usual week: seven days, Monday first, each available
 // all day, between two times, or not. No row: available every day.
 export const staffUsualWeeks = pgTable(
   "staff_usual_weeks",
@@ -126,7 +126,7 @@ export const staffUsualWeeks = pgTable(
   (table) => [uniqueIndex("staff_usual_weeks_user_idx").on(table.userId)],
 ).enableRLS();
 
-// Staff skills (FLOW-805): categories, the skills in them, and who has which.
+// Staff skills: categories, the skills in them, and who has which.
 // Names are unique among live rows (categories overall, skills overall), case
 // ignored. Archived skills stay on people who have them.
 export const skillCategories = pgTable(
@@ -169,7 +169,7 @@ export const staffSkills = pgTable(
     index("staff_skills_skill_idx").on(table.skillId),
   ],
 ).enableRLS();
-// A position's suggested skills (FLOW-806): the staffing person picker opens
+// A position's suggested skills: the staffing person picker opens
 // filtered to them for a role of that position. Keyed by the position's
 // staff_position list value, so renaming the position keeps them.
 export const positionSkills = pgTable(

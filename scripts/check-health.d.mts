@@ -1,4 +1,4 @@
-// Types for scripts/check-health.mjs (FLOW-173, FLOW-638), so tests can import it.
+// Types for scripts/check-health.mjs, so tests can import it.
 export const DEFAULT_URL: string;
 export function checkHealth(options?: {
   url?: string;

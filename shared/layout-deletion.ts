@@ -1,5 +1,5 @@
 import { cardOrganizerKind, type OrganizerKind } from "./organizers";
-// FLOW-580: the four organizers by name.
+// The four organizers by name.
 const organizerNames: Record<OrganizerKind, string> = { card: "Card", note: "Note", fields: "Fields", table: "Table" };
 import { layoutItemGone, type BoxGrid, type LayoutBox, type LayoutLifecycle, type StoredLayoutDoc } from "./layout";
 import { placeRestoredBox } from "./page-grid-edit";
@@ -18,9 +18,9 @@ export function layoutItems(doc: StoredLayoutDoc): DeletedItem[] {
   for (const [table, filters] of Object.entries(doc.tableFilters ?? {})) for (const filter of filters)
     items.push({ key: `table-filter/${table}/${filter.id}`, kind: "Filter", builtin: !filter.field, state: filter });
   for (const [key, state] of Object.entries(doc.headers ?? {})) items.push({ key: `header/${key}`, kind: "Header", builtin: true, state });
-  // FLOW-464: deleted wording (help text, empty states, a renamed block heading).
+  // Deleted wording (help text, empty states, a renamed block heading).
   for (const [key, state] of Object.entries(doc.texts ?? {})) items.push({ key: `text/${key}`, kind: "Text", builtin: true, state });
-  // FLOW-432: a button, toggle or filter in a row; FLOW-530: a part of a built-in card.
+  // A button, toggle or filter in a row; a part of a built-in card.
   for (const [row, config] of Object.entries(doc.rows ?? {})) for (const [id, state] of Object.entries(config.items ?? {}))
     items.push({ key: `row-item/${row}/${id}`, kind: row.endsWith(".parts") ? "Part" : "Button", builtin: true, state });
   for (const [card, config] of Object.entries(doc.fieldBoxes)) for (const box of config.boxes)
@@ -38,14 +38,14 @@ export function changeDeletedItem<D extends StoredLayoutDoc>(doc: D, key: string
       const block = next.blocks.find((block) => `block/${block.id}` === key);
       if (block?.kind === "builtin") delete block.hidden;
     }
-    // A restored box on a card grid (FLOW-390) returns to its last cell when
+    // A restored box on a card grid returns to its last cell when
     // that is still one free cell or merged area, else to the first empty
     // cell or a new row at the bottom.
     const [type, parent, id] = key.split("/");
     const block = type === "card-box" ? next.blocks.find((b) => b.id === parent) : undefined;
     const container = type === "field-box" ? next.fieldBoxes[parent]
       : block?.kind === "card" ? block.card.display : block?.kind === "builtin" ? block.data?.display : undefined;
-    // Only a version 5 grid (FLOW-454); an older one converts on read with the box at its hint.
+    // Only a version 5 grid; an older one converts on read with the box at its hint.
     if (container && "boxes" in container && container.grid && !("cols" in container.grid)) {
       const placed = placeRestoredBox({ grid: container.grid as BoxGrid["grid"], boxes: container.boxes as LayoutBox[] }, id);
       (container as { grid: BoxGrid["grid"] }).grid = placed.grid;

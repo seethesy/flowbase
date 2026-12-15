@@ -56,29 +56,29 @@ import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 import { filterCount, type FilterState } from "../../components/filter-row";
 import "./calendar.css";
 
-// The Events screen's Overview tab (FLOW-294; FLOW-265, FLOW-63, ADR-19). Only
+// The Events screen's Overview tab (ADR-19). Only
 // events at Negotiation or later (the API leaves out the rest). Confirmed events
 // (Closed, Finished) are filled chips in the status color; pending
 // ones (Negotiation, Closing) are a colored dot before the time and name. Month,
 // Week and Day on FullCalendar's free day and time grids; Schedule lists the
-// month's entries by day (FLOW-821). Below the calendar,
+// month's entries by day. Below the calendar,
 // the events table lists the events in the range it shows, with inline edits
-// (FLOW-261) and selection (FLOW-260). The API sends New York wall-clock times
+// and selection. The API sends New York wall-clock times
 // and the calendar runs in UTC, so they draw unchanged in any browser time zone.
 //
-// Filters (FLOW-66: status, event type, owner, staff, venue and layers, each a
+// Filters (status, event type, owner, staff, venue and layers, each a
 // searchable multi-select; OR within a filter, AND across), the view and the
 // date are kept in the address, so a reload or a shared link keeps them. With
 // no filter in the address the Admin's default for the viewer's role applies,
-// else the built-in one (personal saved views went with FLOW-613). The events
+// else the built-in one (there are no personal saved views). The events
 // table follows the same filters. Clicking an event, on the calendar or in the
-// table, opens its page (FLOW-614; Ctrl or middle-click a new tab). Hovering
-// or tabbing to an entry shows its full name and time (FLOW-437). The month
-// grid shows only the weeks holding a day of the month (FLOW-438), in 4:3 day
-// cells (FLOW-613). This week and Next week are two cards side by side above
-// the events table, listing the next 0–7 and 8–14 days (FLOW-613).
+// table, opens its page (Ctrl or middle-click a new tab). Hovering
+// or tabbing to an entry shows its full name and time. The month
+// grid shows only the weeks holding a day of the month, in 4:3 day
+// cells. This week and Next week are two cards side by side above
+// the events table, listing the next 0–7 and 8–14 days.
 
-// FLOW-821: Schedule is the month's entries listed by day (CalendarSchedule),
+// Schedule is the month's entries listed by day (CalendarSchedule),
 // not a FullCalendar view.
 const fullCalendarViews: Record<Exclude<CalendarView, "schedule">, string> = { month: "dayGridMonth", week: "timeGridWeek", day: "timeGridDay" };
 const plugins = [dayGridPlugin, timeGridPlugin];
@@ -87,7 +87,7 @@ const nowInNewYork = () => {
   const { date, time } = utcToBusinessTime(new Date());
   return `${date}T${time}:00`;
 };
-// The viewer's own Google events (FLOW-268), outlined in blue. Clicking one
+// The viewer's own Google events, outlined in blue. Clicking one
 // opens it in Google Calendar.
 function toGoogleEntries(events: GoogleEvent[]) {
   return events.map((event) => ({
@@ -101,8 +101,8 @@ function toGoogleEntries(events: GoogleEvent[]) {
   }));
 }
 
-// An event chip: time and name, in the status color (FLOW-251). A pending event
-// has no fill and a dot in its status color first (FLOW-294). Layer entries draw
+// An event chip: time and name, in the status color. A pending event
+// has no fill and a dot in its status color first. Layer entries draw
 // as FullCalendar does.
 function renderEntry(arg: EventContentArg) {
   if (!arg.event.extendedProps.eventId) return true;
@@ -118,7 +118,7 @@ function renderEntry(arg: EventContentArg) {
 
 // A filter's options from the values in view, keeping the chosen ones (a saved
 // view or a link may name one that isn't in this range).
-// The month grid's class for its cells' look (FLOW-821): chips, names on a
+// The month grid's class for its cells' look: chips, names on a
 // phone, or dots.
 const monthLooks = { chips: "", names: " calendar-month-names", dots: " calendar-month-small" } as const;
 
@@ -139,13 +139,13 @@ export function CalendarPage() {
   // Previous, Next and the toolbar's labels move Schedule by month.
   const step = view === "schedule" ? "month" : view;
   const range = calendarRange(view, date);
-  // FLOW-820: on a phone's month grid a tap anywhere in a day cell selects the
+  // On a phone's month grid a tap anywhere in a day cell selects the
   // day (kept as ?day=) and opens the day panel under the grid; the dots and
   // "+N" open nothing on their own. Changing month clears it.
   const phone = usePhone();
   const dayTaps = phone && view === "month";
   const selectedDay = selectedCalendarDay({ param: params.get("day"), date, today, grid: range.fetch });
-  // Default views (FLOW-66): with no filter in the address, the calendar shows
+  // Default views: with no filter in the address, the calendar shows
   // the Admin's default for the viewer's role, else the built-in one, without
   // writing it into the address. Changing any filter then writes
   // the whole set there, so the link reproduces what is shown.
@@ -162,7 +162,7 @@ export function CalendarPage() {
     setLayers(new Set(views.data.view.layers));
   }, [views.data]);
   const current: CalendarFilter = { ...filter, layers: calendarLayers.filter((layer) => layers.has(layer)) };
-  // My Google Calendar (FLOW-268): on by default once connected; "?gcal=0"
+  // My Google Calendar: on by default once connected; "?gcal=0"
   // keeps it off.
   const googleResult = params.get("google") ?? "";
   const [googleOn, setGoogleOn] = useState(() => googleResult === "connected" || params.get("gcal") !== "0");
@@ -182,10 +182,10 @@ export function CalendarPage() {
     );
   const setFilter = (key: Exclude<keyof CalendarFilter, "layers">, values: string[]) =>
     set({ ...calendarFilterToParams(current), [key]: values.join(",") });
-  // FLOW-586: Clear empties the filters (layers stay), written to the address
+  // Clear empties the filters (layers stay), written to the address
   // so the role's default view doesn't come back.
   const filterKeys = ["status", "type", "owner", "staff", "venue"] as const;
-  // FLOW-776: Internal events (shown by default) clears back to shown.
+  // Internal events (shown by default) clears back to shown.
   const filters: FilterState = {
     value: { ...Object.fromEntries(filterKeys.map((key) => [key, filter[key]])), internal: filter.internal ?? "shown" },
     empty: { ...Object.fromEntries(filterKeys.map((key) => [key, []])), internal: "shown" },
@@ -195,7 +195,7 @@ export function CalendarPage() {
       internal: value.internal === "hidden" ? "hidden" : "shown",
     } as CalendarFilter)),
   };
-  // The layers dropdown (FLOW-332): the calendar layers, and My Google Calendar
+  // The layers dropdown: the calendar layers, and My Google Calendar
   // when it is connected. Google keeps its own "?gcal=0" switch.
   const chooseLayers = (chosen: string[]) => {
     const next = new Set(calendarLayers.filter((layer) => chosen.includes(layer)));
@@ -228,7 +228,7 @@ export function CalendarPage() {
   const people = useResource(["lead-owners"], leadsApi.owners, { enabled: can("leads.read"), reference: true });
   const owners = useMemo(() => {
     const byId = new Map((people.data ?? []).map((person) => [person.id, person.name]));
-    // FLOW-793: every salesperson of each event (the single fields are the lead one).
+    // Every salesperson of each event (the single fields are the lead one).
     for (const event of calendar.data?.events ?? []) {
       for (const person of event.salespeople ?? []) if (!byId.has(person.id)) byId.set(person.id, person.name);
       if (event.salespersonId && event.salespersonName && !byId.has(event.salespersonId))
@@ -237,7 +237,7 @@ export function CalendarPage() {
     return [...byId].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name));
   }, [people.data, calendar.data]);
   const events = calendar.data?.events ?? [];
-  // FLOW-794: the Owner filter matches any of an event's salespeople.
+  // The Owner filter matches any of an event's salespeople.
   const shown = events.filter((event) => matchesCalendarFilter({ ...event, salespersonIds: event.salespeople?.map((person) => person.id) }, filter, userId));
   const googleShown = googleOn && googleConnected;
   const googleEvents = useResource(
@@ -262,7 +262,7 @@ export function CalendarPage() {
     filter.staff,
   );
 
-  // The month grid's 4:3 day cells (FLOW-613); Week keeps its taller cells.
+  // The month grid's 4:3 day cells; Week keeps its taller cells.
   const cells = useMonthCells(view, phone);
   const tooltip = useEntryTooltip();
 
@@ -274,7 +274,7 @@ export function CalendarPage() {
     if (api.view.type !== fullCalendarViews[view]) api.changeView(fullCalendarViews[view], date);
     else api.gotoDate(date);
   }, [date, view]);
-  // FLOW-722: Week and Day open at the earliest event in range, else 8 AM.
+  // Week and Day open at the earliest event in range, else 8 AM.
   const scrollTime = calendarScrollTime(entries, range.table);
   // The time grid is 640px tall at most, and no taller than the window below
   // its top, so the hour it opens at is on screen without scrolling the page.
@@ -303,7 +303,7 @@ export function CalendarPage() {
     });
     return () => cancelAnimationFrame(frame);
   }, [date, view, scrollTime, calendar.data]);
-  // FLOW-614: an event opens its page (Ctrl/Cmd-click a new tab; a
+  // An event opens its page (Ctrl/Cmd-click a new tab; a
   // middle-click follows the chip's own link).
   const open = (click: EventClickArg) => {
     click.jsEvent.preventDefault();
@@ -317,8 +317,8 @@ export function CalendarPage() {
       if (href) window.open(href, "_blank", "noopener");
     } else navigate(String(click.event.extendedProps.path));
   };
-  // The Admin's role defaults (FLOW-66); personal saved views went with FLOW-613.
-  // FLOW-722: they sit in a Saved views menu, one "Save as default for …" per role.
+  // The Admin's role defaults; there are no personal saved views.
+  // They sit in a Saved views menu, one "Save as default for …" per role.
   const roleDefaults = views.data?.roles ?? null;
   const viewControls = roleDefaults && (
       <div className="calendar-views" data-testid="calendar-views">
@@ -354,7 +354,7 @@ export function CalendarPage() {
     <>
       <EventsHeading tab="overview"><LayoutItem id="events-screen.calendar.new-event" name="New event"><NewEventButton /></LayoutItem></EventsHeading>
       <PageGrid pageKey="calendar.page" columns={pageColumns}>
-      {/* FLOW-586, FLOW-613: the filters and layers head the Calendar
+      {/* the filters and layers head the Calendar
           organizer, above the month toolbar; the Admin's role defaults sit on
           the right of its filter row. */}
       <Block id="calendar" name="Calendar" h={30}>
@@ -433,7 +433,7 @@ export function CalendarPage() {
           options={venueOptions}
           onValueChange={(next) => setFilter("venue", next)}
         />
-        {/* FLOW-776: internal events (FLOW-775) show unless hidden here. */}
+        {/* internal events show unless hidden here. */}
         <Dropdown
           variant="filter"
           aria-label="Internal events"
@@ -481,7 +481,7 @@ export function CalendarPage() {
       <GoogleReconnectNotice />
       {googleShown && googleEvents.error && <ErrorText message={googleEvents.error} />}
       <div className="calendar-toolbar">
-        {/* FLOW-432: the date controls and the view switch swap sides in live edit. */}
+        {/* the date controls and the view switch swap sides in live edit. */}
         <LayoutRow rowKey="calendar.toolbar">
         <LayoutItem id="calendar.toolbar.nav" name="Date navigation">
         <div className="calendar-toolbar-nav">
@@ -559,7 +559,7 @@ export function CalendarPage() {
       {dayTaps && selectedDay && (
         <CalendarDayPanel day={selectedDay} entries={entries} onClose={() => set({ day: DAY_CLOSED })} />
       )}
-      {/* The status legend under the month grid (FLOW-613). */}
+      {/* The status legend under the month grid. */}
       {view === "month" && (
         <p className="calendar-legend" data-testid="calendar-legend">
           {calendarStatusGroups.filter((group) => group !== "lost").map((group) => (
@@ -593,12 +593,12 @@ export function CalendarPage() {
 }
 
 // The calendar full width, This week and Next week side by side in one row,
-// then the events table (FLOW-613).
+// then the events table.
 const pageColumns: CodeColumns = { above: ["calendar"], columns: [["this-week"], ["next-week"]], below: ["events"] };
 
-// This week or Next week (FLOW-613): a card with its date range, its count
+// This week or Next week: a card with its date range, its count
 // and a Day, Time, Event, Status, Guests table of the calendar's events in it,
-// following the calendar's filters. A row opens the event's page (FLOW-614).
+// following the calendar's filters. A row opens the event's page.
 const weekTitles: Record<WeekRange, ReactNode> = {
   "this-week": <T id="calendar.week-card.this-week">This week</T>,
   "next-week": <T id="calendar.week-card.next-week">Next week</T>,
@@ -670,11 +670,11 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
   );
 }
 
-// The events table below the calendar (FLOW-294): the events in the range the
-// calendar shows, as FLOW-265's List view had them, in a fixed-height scroll with
-// a sticky header. It follows the calendar's filters (FLOW-66); the Staff filter
+// The events table below the calendar: the events in the range the
+// calendar shows, as the old List view had them, in a fixed-height scroll with
+// a sticky header. It follows the calendar's filters; the Staff filter
 // reads who works each event from the calendar's events, so it matches only
-// those (never a Lost event). A row opens the event's page (FLOW-614).
+// those (never a Lost event). A row opens the event's page.
 function CalendarList({
   from,
   to,
@@ -690,11 +690,11 @@ function CalendarList({
   staffOf: CalendarEvent[];
   owners: { id: string; name: string }[];
 }) {
-  // A calendar status filters by the pipeline statuses it groups (FLOW-354).
+  // A calendar status filters by the pipeline statuses it groups.
   const statuses = filter.status.length
     ? filter.status.flatMap((group) => [...calendarGroupStatuses[group]])
     : [...calendarListStatuses];
-  // FLOW-703: the Search box searches every event in the range on the server.
+  // The Search box searches every event in the range on the server.
   const { search, term } = usePagedSearch();
   const list = usePagedList(["events", "calendar-list", from, to, statuses.join(","), term], (cursor) =>
     eventsApi.list({ from, to, statuses, heading: "events", search: term }, cursor),
@@ -715,7 +715,7 @@ function CalendarList({
       userId,
     ),
   );
-  // FLOW-373: read-only; a row opens the event's page (FLOW-614).
+  // read-only; a row opens the event's page.
   return (
     <div className="calendar-events-table">
       <EventTable

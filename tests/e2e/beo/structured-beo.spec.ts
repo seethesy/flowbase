@@ -13,7 +13,7 @@ import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/r
 import { buildBeoDocument } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 
-// FLOW-521 and FLOW-615 as the seeded Admin on a BEO built from a structured
+// As the seeded Admin on a BEO built from a structured
 // proposal: the editor in the proposal editor's style (toolbar, colour key,
 // Sections rail, canvas); a newer proposal version shows "Proposal changed"
 // and Review changes lists and applies it while keeping the timeline and
@@ -70,11 +70,11 @@ async function storage(page: Page) {
     route.fulfill({ status: route.request().method() === "PUT" ? 200 : 404, headers: { "Access-Control-Allow-Origin": "*" } }));
 }
 
-// FLOW-612: the BEO page's Open BEO editor lands on /edit.
+// The BEO page's Open BEO editor lands on /edit.
 const beoPage = () => `/#/events/${fallGala().id}/beo/${ids.beo}/edit`;
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
-test("a newer proposal version shows Proposal changed; Review changes lists it and keeps the timeline and custom sections (FLOW-521 AC3, FLOW-615 AC2)", async ({ page }) => {
+test("a newer proposal version shows Proposal changed; Review changes lists it and keeps the timeline and custom sections", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(beoPage());
@@ -103,7 +103,7 @@ test("a newer proposal version shows Proposal changed; Review changes lists it a
   expect(row.sourceVersionId).toBe(ids.v2);
 });
 
-test("the editor has the toolbar, colour key, Sections rail and canvas; Download offers Word and PDF (FLOW-615 AC1)", async ({ page }) => {
+test("the editor has the toolbar, colour key, Sections rail and canvas; Download offers Word and PDF", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await storage(page);
@@ -125,13 +125,13 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(formats.getByRole("button", { name: "PDF" })).toBeVisible();
   await download.click();
 
-  // The Workspace Builder's editor open, the inspector docked (FLOW-546).
+  // The Workspace Builder's editor open, the inspector docked.
   await startEditing(page);
   await expectNoCrowding(toolbar);
   await expectNoCrowding(rail);
 });
 
-test("overriding Staff tags it Overridden; Use the proposal's takes the proposal's numbers at the next re-sync (FLOW-615 AC3)", async ({ page }) => {
+test("overriding Staff tags it Overridden; Use the proposal's takes the proposal's numbers at the next re-sync", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(beoPage());
@@ -150,7 +150,7 @@ test("overriding Staff tags it Overridden; Use the proposal's takes the proposal
   await expect(staff.getByRole("cell", { name: "Staff", exact: true })).toHaveCount(0);
 });
 
-test("a timeline row added in the BEO is on the event's timeline, the BEO's Schedule and the printed BEO (FLOW-615 AC4)", async ({ page }) => {
+test("a timeline row added in the BEO is on the event's timeline, the BEO's Schedule and the printed BEO", async ({ page }) => {
   await seed();
   await storage(page);
   await page.goto(beoPage());
@@ -181,7 +181,7 @@ test("a timeline row added in the BEO is on the event's timeline, the BEO's Sche
   await expect(page.getByText("Synthetic sparkler send-off").first()).toBeVisible();
 });
 
-test("a second person opening the editor sees it read-only with Take over (FLOW-615 AC5)", async ({ page }) => {
+test("a second person opening the editor sees it read-only with Take over", async ({ page }) => {
   await seed();
   await storage(page);
   // Someone else has had it open for a minute.
@@ -201,7 +201,7 @@ test("a second person opening the editor sees it read-only with Take over (FLOW-
   await expect(page.getByLabel("Components")).toBeEnabled();
 });
 
-test("a Components edit after approval is listed under Changed since approval (FLOW-521 AC4)", async ({ page }) => {
+test("a Components edit after approval is listed under Changed since approval", async ({ page }) => {
   await seed({ approved: true });
   await storage(page);
   await page.goto(beoPage());
@@ -212,10 +212,10 @@ test("a Components edit after approval is listed under Changed since approval (F
   await expect(panel).toBeVisible({ timeout: 30_000 });
 });
 
-// FLOW-682 AC2: a structured BEO's Print fetches its saved PDF (a signed
+// A structured BEO's Print fetches its saved PDF (a signed
 // storage link, another origin) and prints it from a blob: URL in a hidden
 // frame over the BEO page; no new tab or window.
-test("Print on a structured BEO's page prints its saved PDF in place (FLOW-682 AC2)", async ({ page, isMobile }) => {
+test("Print on a structured BEO's page prints its saved PDF in place", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await browserDb((db) => db.insert(s.attachments).values({

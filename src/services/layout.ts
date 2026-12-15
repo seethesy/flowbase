@@ -3,7 +3,7 @@ import { fieldRegistry, type SourceKey } from "../../shared/fields";
 import { savedLayoutSchema, type CardConfig, type LayoutDoc } from "../../shared/layout";
 import { request } from "./core";
 
-// Saved page layouts (FLOW-253) and custom card data (FLOW-256).
+// Saved page layouts and custom card data.
 const path = (pageKey: string) => `/api/layout/${encodeURIComponent(pageKey)}`;
 export const layoutApi = {
   get: (pageKey: string) => request(savedLayoutSchema, path(pageKey)),

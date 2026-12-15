@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOADING_DELAY_MS, LoadingIndicator, TopLoadingBar } from "../../src/components/shared/loading";
 import { LoadingSkeleton } from "../../src/components/shared";
 
-// FLOW-450 (Q1 D): the in-place spinner and the top bar show only after the
+// The in-place spinner and the top bar show only after the
 // delay, so a fast load doesn't flash, and the status is announced throughout.
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -12,8 +12,8 @@ afterEach(() => vi.useRealTimers());
 const withQueries = (children: React.ReactNode, client = new QueryClient()) =>
   <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 
-describe("the loading indicator (FLOW-450)", () => {
-  it("announces Loading… at once and shows the spinner only after the delay (AC2, AC3)", () => {
+describe("the loading indicator", () => {
+  it("announces Loading… at once and shows the spinner only after the delay", () => {
     render(<LoadingIndicator />);
     const status = screen.getByRole("status", { name: "Loading records" });
     expect(status).toHaveTextContent("Loading…");
@@ -31,7 +31,7 @@ describe("the loading indicator (FLOW-450)", () => {
     expect(screen.getByRole("status", { name: "Loading records" })).toHaveTextContent("Loading proposal…");
   });
 
-  it("never shows when the load ends before the delay (AC2)", () => {
+  it("never shows when the load ends before the delay", () => {
     const { unmount } = render(withQueries(<><TopLoadingBar /><LoadingIndicator /></>));
     act(() => { vi.advanceTimersByTime(LOADING_DELAY_MS / 2); });
     expect(document.querySelector(".loading-spinner")).toBeNull();

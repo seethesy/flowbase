@@ -9,26 +9,26 @@ import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// FLOW-676: every record name that opens its page is a record bubble (pale
+// Every record name that opens its page is a record bubble (pale
 // green, its type's icon); Status pills never become links.
 
 const admin = seedUsers[0];
 const today = utcToBusinessTime(new Date()).date;
 
-test("AC1: Sales › Leads shows the lead and its proposal as bubbles", async ({ page }) => {
+test("Sales › Leads shows the lead and its proposal as bubbles", async ({ page }) => {
   await seedLeads([lead({ name: "Synthetic Ada Park" })]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
   const bubble = page.locator('.record-bubble[data-record-kind="lead"]', { hasText: "Synthetic Ada Park" }).first();
   await expect(bubble).toBeVisible();
   await expect(page.getByRole("link", { name: "Synthetic Ada Park" }).first()).toHaveClass(/record-bubble/);
-  // AC3: the Status bubble stays plain text, not a link.
+  // The Status bubble stays plain text, not a link.
   await expect(page.locator("a .status-pill, a.status-pill")).toHaveCount(0);
   await startEditing(page);
   await expectNoCrowding(bubble.locator(".."));
 });
 
-test("AC1: Kitchen › Overview shows each event as a bubble", async ({ page }) => {
+test("Kitchen › Overview shows each event as a bubble", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), date: today, startTime: "18:00" }] });
   await browserDb(async (db) => {
     const [rib] = await db.insert(s.recipes).values({ name: "Synthetic short rib", category: "Mains" }).returning();
@@ -43,7 +43,7 @@ test("AC1: Kitchen › Overview shows each event as a bubble", async ({ page }) 
   await expect(page).toHaveURL(new RegExp(`/kitchen/events/${fallGala().id}`));
 });
 
-test("AC1: Tasks show the task and its event as bubbles", async ({ page }) => {
+test("Tasks show the task and its event as bubbles", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => createTask(db, null, taskInputSchema.parse({
     title: "Synthetic load truck", assigneeIds: [admin.id], managerIds: [], eventId: fallGala().id,
@@ -58,7 +58,7 @@ test("AC1: Tasks show the task and its event as bubbles", async ({ page }) => {
   await expectNoCrowding(task.locator(".."));
 });
 
-test("AC1: the dashboard's task and event names are bubbles", async ({ page }) => {
+test("the dashboard's task and event names are bubbles", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb((db) => createTask(db, null, taskInputSchema.parse({
     title: "Synthetic polish chafers", assigneeIds: [admin.id], managerIds: [], eventId: fallGala().id,

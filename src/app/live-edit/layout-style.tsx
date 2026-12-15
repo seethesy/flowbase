@@ -22,14 +22,14 @@ import { InspectorCheck } from "./inspector-tabs";
 export { Choice, SpacingField as SpacingControl, blockSpacing, boxSpacing, inlineSpacing, hasCustomSpacing } from "./inspector-controls";
 export type { SpacingDefaults } from "./inspector-controls";
 
-// The look of a block, box, heading or button: text and background colors (FLOW-253), border,
-// corners, padding, title bar, accent stripe and presets (FLOW-278). Colors:
-// the shared ColorField (FLOW-456: Flowbase colors, Your colors, a hex input
+// The look of a block, box, heading or button: text and background colors, border,
+// corners, padding, title bar, accent stripe and presets. Colors:
+// the shared ColorField (Flowbase colors, Your colors, a hex input
 // and Default). Text color reaches headings, labels, values and free text; links,
 // status pills and buttons keep their own colors (see .layout-styled in
 // globals.css). Edit chrome, so its wording isn't wrapped in <T>.
 
-// FLOW-547: the Style tab's presets are the four organizer presets in
+// The Style tab's presets are the four organizer presets in
 // shared/card-presets.ts (Soft, Outline, Stripe, Oreo). Saved looks from the
 // old list (Standard, Elevated, Minimal, Plain, Highlight, Warning) keep
 // rendering as they did; Standard shows as Soft, the rest as Custom.
@@ -40,7 +40,7 @@ export function cleanStyle(style: BlockStyle): BlockStyle | undefined {
   return Object.keys(next).length ? next : undefined;
 }
 
-// What the Style tab offers (FLOW-459/460): a card (presets, title bar,
+// What the Style tab offers: a card (presets, title bar,
 // shadow), a box in a card, an inline item (a heading or a filter bar), or a
 // button (its colors, then the look around it).
 export type { StyleKind } from "./element-kinds";
@@ -48,7 +48,7 @@ export type { StyleKind } from "./element-kinds";
 const contrastMessage = (ratio: number) =>
   `These colors are hard to read (${ratio.toFixed(1)}:1; needs ${MIN_CONTRAST}:1). Pick colors further apart to save.`;
 
-// FLOW-547: a button's shape, size, style and color, and on an organizer the
+// A button's shape, size, style and color, and on an organizer the
 // defaults for every button inside it. The words get a readable color
 // automatically, with an override; the words themselves are edited on the
 // canvas or in the Content tab.
@@ -94,7 +94,7 @@ const buttonPreview = (style: BlockStyle | undefined) =>
     style?.buttonVariant ? variantNames[style.buttonVariant] : "Filled",
   ].join(" · ");
 
-// One part of the Style tab (FLOW-547): a header with a small preview of its
+// One part of the Style tab: a header with a small preview of its
 // current values; only one part is open at a time.
 type SectionId = "card" | "title" | "text" | "buttons" | "table";
 function Section({ id, title, preview, colors = [], open, onToggle, children }: {
@@ -121,11 +121,11 @@ function Section({ id, title, preview, colors = [], open, onToggle, children }: 
     </section>
   );
 }
-// The Style tab's contents (FLOW-459, simplified in FLOW-547): an organizer's
+// The Style tab's contents : an organizer's
 // four presets and its accent color, then the card's parts in an accordion
 // (Card, Title, Text, Buttons, Table), one open at a time; the 4.5:1 guard.
 // Every change applies at once (Undo takes it back).
-// The inspector's names for style options, for the "Mixed" note (FLOW-467).
+// The inspector's names for style options, for the "Mixed" note.
 const styleOptionNames: Record<string, string> = {
   text: "Text color", background: "Background color", border: "Border", accent: "Accent color",
   radius: "Corners", radiusPx: "Corners", shadow: "Shadow", titleSize: "Title size", titleHidden: "Title bar", titleColor: "Title color",
@@ -139,7 +139,7 @@ const shadowNames = { none: "None", small: "Soft", large: "Lifted" } as const;
 const borderWidths = ["1", "2", "3"] as const;
 const evenWidth = (sides: BlockStyle["borderWidth"]) =>
   sides && sides.top === sides.right && sides.top === sides.bottom && sides.top === sides.left ? String(sides.top) : undefined;
-// FLOW-584: a preset chip's picture, drawn as the selected organizer kind (a
+// A preset chip's picture, drawn as the selected organizer kind (a
 // Card's title and lines, Fields' boxes, a Table's header and rows, a Note's
 // notes doc) in the look presetLook gives that kind.
 const previewParts: Record<OrganizerKind, ReactNode> = {
@@ -184,19 +184,19 @@ export function StylePanel({
   style: BlockStyle | undefined;
   onChange: (style: BlockStyle | undefined, reset?: StyleReset) => void;
   kind?: StyleKind;
-  // FLOW-534: false where the element's Layout tab has its spacing instead.
+  // False where the element's Layout tab has its spacing instead.
   spacing?: boolean;
-  // FLOW-467: with several elements selected, the options that differ show
+  // With several elements selected, the options that differ show
   // "Mixed"; changing one sets it for all.
   mixed?: ReadonlySet<string>;
-  // FLOW-547: a card that shows the presets and the Title and Buttons parts
+  // A card that shows the presets and the Title and Buttons parts
   // (not a text on the page), and a Rows table (the Table part).
   organizer?: boolean;
-  // FLOW-584: the organizer it is (a Note too), whose four previews the
+  // The organizer it is (a Note too), whose four previews the
   // presets show; absent on a card, Card's.
   organizerKind?: OrganizerKind | null;
   table?: boolean;
-  // FLOW-698: an organizer's header bar (its title) shown or hidden.
+  // An organizer's header bar (its title) shown or hidden.
   header?: { shown: boolean; onShown: (shown: boolean) => void };
 }) {
   const label = (text: string, ...keys: (keyof BlockStyle)[]) => (keys.some((key) => mixed?.has(key)) ? `${text} (Mixed)` : text);
@@ -313,7 +313,7 @@ export function StylePanel({
             open={open === "title"}
             onToggle={toggle}
           >
-            {/* Hiding the title is deleting its heading (FLOW-464), not a style. */}
+            {/* Hiding the title is deleting its heading, not a style. */}
             <SizePick
               label={label("Title size", "titleSize")}
               value={style?.titleSize}

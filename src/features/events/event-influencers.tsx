@@ -25,7 +25,7 @@ import { eventInfluencersApi, influencersApi } from "../../services/influencers"
 import { PlatformIcon } from "../home/influencers";
 import "../home/influencers.css";
 
-// The event page's Influencers card (FLOW-784): who was tagged on this event
+// The event page's Influencers card: who was tagged on this event
 // (posted, attended, hosted, partnered), a note, and the posts they made with
 // their numbers. marketing.read sees it; marketing.write tags, edits and
 // removes. Each influencer's page lists the event with these numbers.

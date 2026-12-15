@@ -32,10 +32,10 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 import "./tasks.css";
 import { T, useCopy, LabelT, Plural } from "../../app/copy";
 
-// One task (FLOW-58): where a task notification leads (FLOW-43). Anyone who can
+// One task: where a task notification leads. Anyone who can
 // see the task changes its status, claims it and comments. Whoever manages it
-// edits its details, reassigns it and changes its managers (FLOW-60). The lists
-// and dashboard are in task-lists.tsx. FLOW-609: the Option A record page, with
+// edits its details, reassigns it and changes its managers. The lists
+// and dashboard are in task-lists.tsx. The Option A record page, with
 // At a glance, card edit on Details and Notes, and no Priority or Checklist
 // (both stay stored).
 
@@ -45,7 +45,7 @@ const names = (people: { name: string }[]) =>
 function AssignmentHistory({ history }: { history: { data?: Awaited<ReturnType<typeof tasksApi.assignments>>; error?: string | null } }) {
   if (history.error) return <ErrorText message={history.error} />;
   if (!history.data) return <LoadingSkeleton />;
-  // Newest first (FLOW-346).
+  // Newest first.
   const entries = [...history.data].sort((a, b) => b.at.localeCompare(a.at));
   if (!entries.length) return <p className="task-empty"><T id="tasks.task-detail.no-assignments-yet">Nobody has been assigned yet.</T></p>;
   return <ul className="task-history" aria-label="Assignment history">{entries.map((entry) => <li key={entry.id}>
@@ -54,8 +54,8 @@ function AssignmentHistory({ history }: { history: { data?: Awaited<ReturnType<t
   </li>)}</ul>;
 }
 
-// A task status's bubble colour (FLOW-597): the header's Status dropdown, the
-// glance tile and Details use the same one (FLOW-609 AC3).
+// A task status's bubble colour: the header's Status dropdown, the
+// glance tile and Details use the same one.
 export const taskStatusTone: Record<TaskStatus, string> = {
   todo: "neutral",
   in_progress: "info",
@@ -148,9 +148,9 @@ const draftProblem = (draft: TaskDraft) =>
 const cardActions = (allowed: boolean, edit: Parameters<typeof CardEditActions>[0]["edit"], card: string, onSave: () => void) =>
   allowed ? <CardEditActions edit={edit} card={card} onSave={onSave} /> : undefined;
 
-// Details (FLOW-609): its Edit (for whoever manages the task) turns only this
-// card into a form with Status, Due, Assigned to, Managers and Event. FLOW-749:
-// read, it leaves out what the header (Status) and At a glance already show,
+// Details: its Edit (for whoever manages the task) turns only this
+// card into a form with Status, Due, Assigned to, Managers and Event.
+// Read, it leaves out what the header (Status) and At a glance already show,
 // so each fact is on the page once.
 function TaskDetailsCard({ task, edit, onSave }: {
   task: Task;
@@ -233,7 +233,7 @@ function TaskDetailsForm({ task, draft, set, onSubmit }: {
   </form>;
 }
 
-// More (FLOW-609): the linked SOP, and Delete task for whoever manages it.
+// More: the linked SOP, and Delete task for whoever manages it.
 function TaskMoreMenu({ task, onDelete }: { task: Task; onDelete: () => void }) {
   const choices = [
     ...(task.sopId ? [{ value: "sop", label: <T id="tasks.task-detail.open-sop">Open SOP</T>, text: "Open SOP" }] : []),
@@ -274,7 +274,7 @@ export function TaskDetail() {
   if (task.error) return <ErrorText message={task.error} />;
   if (!task.data) return <LoadingSkeleton />;
   const data = task.data;
-  // After Delete (FLOW-346): Undo, or back to the Tasks subtab.
+  // After Delete: Undo, or back to the Tasks subtab.
   if (archived) return <>
     <PageHeader pageKey="tasks.detail" title={data.title} />
     <section className="panel task-deleted">
@@ -304,7 +304,7 @@ export function TaskDetail() {
     if (!comment.trim()) return;
     void act(() => tasksApi.addComment(id, comment.trim()), () => setComment(""));
   };
-  // Delete task, from More (FLOW-738): it asks first, then offers Undo.
+  // Delete task, from More: it asks first, then offers Undo.
   const remove = async () => {
     try { await tasksApi.setArchived(id, true); setArchived(true); } catch (cause) { setError((cause as Error).message); }
   };
@@ -320,7 +320,7 @@ export function TaskDetail() {
       </TrailBackLink>
       <PageHeader pageKey="tasks.detail" title={data.title}>
         <LayoutItem id="tasks.detail.status" name="Status">
-          {/* FLOW-669: the new status shows at once; a failed save puts it back. */}
+          {/* the new status shows at once; a failed save puts it back. */}
           <TaskStatusSelect status={data.status} disabled={busy}
             onChange={(status) => {
               setError("");
@@ -333,7 +333,7 @@ export function TaskDetail() {
               }).catch((cause: unknown) => setError((cause as Error).message));
             }} />
         </LayoutItem>
-        {/* Claim (Pick up / Drop, as on the task tables, FLOW-346) next to Status. */}
+        {/* Claim (Pick up / Drop, as on the task tables) next to Status. */}
         <LayoutItem id="tasks.detail.claim" name="Claim">
           <ClaimButton task={data} busy={busy} onDone={(next) => { task.replace(next); history.reload(); }}
             onGone={() => navigate("/tasks", { replace: true })} onError={setError} />

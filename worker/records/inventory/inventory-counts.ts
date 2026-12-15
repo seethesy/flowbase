@@ -24,7 +24,7 @@ import { recordCount } from "./inventory-ledger";
 import { requireLiveSection } from "./inventory-sections";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 
-// ---- Count mode (FLOW-82) ----
+// ---- Count mode ----
 
 type CountRow = typeof stockCounts.$inferSelect;
 
@@ -139,7 +139,7 @@ export async function getCount(
           .where(
             and(
               inArray(allInventoryItems.id, ids),
-              // FLOW-291: Master and Bar items are counted at their location,
+              // Master and Bar items are counted at their location,
               // ingredients in kitchen storage. Services have no stock.
               ne(allInventoryItems.kind, "service"),
               isNull(allInventoryItems.archivedAt),
@@ -194,7 +194,7 @@ export async function getCount(
 }
 
 // A rental's count is a Master inventory change: without rentals.apply_directly it
-// goes through approval from the item page instead (FLOW-73/74).
+// goes through approval from the item page instead.
 const canCountInCountMode = (
   actor: Actor,
   item: { kind: InventoryItem["kind"]; subtype: string | null },

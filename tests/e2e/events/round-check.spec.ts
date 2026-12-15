@@ -5,8 +5,8 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
 import { seedUsers } from "../../../worker/db/seed";
 
-// FLOW-245: every checkbox is the 16px RoundCheck, never the browser's default.
-// FLOW-740: it is a rounded square, not a circle that reads as a radio, so
+// Every checkbox is the 16px RoundCheck, never the browser's default.
+// It is a rounded square, not a circle that reads as a radio, so
 // multi-selects (positions, delivery days, dishes, Email/SMS) look like one.
 // Smoke test on Profile, Leads and Tasks.
 async function expectRound(check: Locator) {
@@ -26,8 +26,8 @@ test("profile checkboxes are round and toggle from their label", async ({ page }
   await page.goto("/#/profile");
   await expect(page.getByRole("checkbox").first()).toBeVisible();
   await expectAllRound(page);
-  // The profile is read-only until Edit (FLOW-249); SMS consent is in the
-  // Staff profile card's edit (FLOW-608 card edit).
+  // The profile is read-only until Edit; SMS consent is in the
+  // Staff profile card's edit (card edit).
   await page.locator('[data-block-id="staff-positions"]').getByRole("button", { name: "Edit", exact: true }).click();
   const consent = page.getByRole("checkbox", { name: /Text me work updates/ });
   await expectRound(consent);
@@ -39,7 +39,7 @@ test("profile checkboxes are round and toggle from their label", async ({ page }
   await expect(consent).toBeChecked({ checked: before });
 });
 
-// FLOW-609 removed the Task page's checklist card: the Tasks dashboard's done
+// The Task page has no checklist card: the Tasks dashboard's done
 // circle is the task check now.
 test("task done checks are round checks", async ({ page }) => {
   await browserDb((db) =>

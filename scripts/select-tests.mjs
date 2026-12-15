@@ -1,11 +1,11 @@
-// FLOW-548: decides how much CI a run does, for every suite.
+// Decides how much CI a run does, for every suite.
 //
 // Three tiers:
 // - full: a push to `main` (the PR just merged) and a manual run run every
 //   suite: full Vitest, both DB shards, eight Playwright shards.
 // - affected: a normal PR push runs the tests that cover what the PR changes.
 //   Vitest runs `vitest related` on the changed files plus the test files
-//   `relatedTests` adds; Playwright runs the FLOW-315 selection (smoke plus the
+//   `relatedTests` adds; Playwright runs the selection (smoke plus the
 //   changed areas, scripts/select-e2e.mjs). Shared test or build config runs a
 //   suite in full: when in doubt, test everything.
 // - merge-sync: a push whose new commits are all merges (`main` merged into the
@@ -27,7 +27,7 @@ import { fullSuite, globToRegExp, listSpecs, readMap, selectSpecs, shardMatrix }
 export const DB_SHARDS = 2;
 
 // Changes no test can notice.
-// FLOW-796: changelog/unreleased/ entries are read only by a Release and by
+// changelog/unreleased/ entries are read only by a Release and by
 // tests/core/changelog.test.ts, which scans the folder.
 export const NO_TESTS = ["**/*.md", "docs/**", ".gitattributes", ".ignore", "changelog/**"];
 // Config every Vitest suite depends on: a change runs all of them in full.
@@ -45,7 +45,7 @@ export const VITEST_FULL = [
 // The schema, migrations and DB test harness: a change runs the DB suite in full.
 // So does shared/: the Worker imports it nearly everywhere, so `vitest related`
 // picks almost every DB file, and in one job, run twice, that passes the job's
-// 10 minutes (PR #192); the full mode splits them over two jobs.
+// 10 minutes; the full mode splits them over two jobs.
 export const DB_FULL = ["drizzle/**", "worker/db/**", "shared/**", "tests/db/global-setup.ts", "tests/db/test-database.ts"];
 // Only these can affect a DB test; a screen-only change runs none.
 export const DB_IRRELEVANT = ["src/**", "public/**", "index.html", "tests/e2e/**"];

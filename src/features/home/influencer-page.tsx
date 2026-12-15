@@ -32,9 +32,9 @@ import { centsLabel } from "../inventory/inventory-labels";
 import { ChannelChip, FavoriteStar, InfluencerForm } from "./influencers";
 import "./influencers.css";
 
-// An influencer's page (FLOW-782): who they are, their channels, the events
-// they were tagged on and what those did (FLOW-784), and what was done with
-// them (FLOW-809: emails drafted here show in Activity). marketing.read opens
+// An influencer's page: who they are, their channels, the events
+// they were tagged on and what those did, and what was done with
+// them (emails drafted here show in Activity). marketing.read opens
 // it; marketing.write edits, stars and archives; Email offers the Influencers
 // templates.
 
@@ -48,7 +48,7 @@ export function InfluencerPage() {
   const activity = useResource(["influencer-activity", id], () => influencersApi.activity(id));
   const [editing, setEditing] = useState(false);
   const [archiving, setArchiving] = useState(false);
-  // FLOW-784 AC4: the Events table filters by date range and what they did.
+  // The Events table filters by date range and what they did.
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [roles, setRoles] = useState<string[]>([]);
@@ -113,7 +113,7 @@ export function InfluencerPage() {
             {archivedBadge}
           </>}>
           <div className="page-actions">
-            {/* FLOW-809: the Influencers templates, filled with this influencer. */}
+            {/* the Influencers templates, filled with this influencer. */}
             <EmailButton influencerId={one.id} />
             {one.canEdit && !one.archivedAt && (
               <Button variant="outline" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden /><T id="influencer-page.edit">Edit</T></Button>

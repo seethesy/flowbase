@@ -3,15 +3,15 @@ import { test, expect } from "../auth-fixture";
 import { chairs, consumable } from "../fixtures";
 import { seedInventory } from "../database";
 
-// The Inventory screen's tabs (FLOW-266, FLOW-291) and the Order tab (FLOW-292).
+// The Inventory screen's tabs and the Order tab.
 const spirit = (options: Parameters<typeof consumable>[1] = {}) => consumable("Synthetic spirit", { subtype: "bar", category: "Liquor",
   bar: { brand: "Synthetic", subcategory: "Vodka", container: "bottle", housePick: false }, ...options });
 
-test("the tabs read Inventory | Bar Inventory | Order | Vendors | Photos, each under the Inventory heading (FLOW-291)", async ({ page }) => {
+test("the tabs read Inventory | Bar Inventory | Order | Vendors | Photos, each under the Inventory heading", async ({ page }) => {
   await page.goto("/#/inventory");
   await expect(page.getByRole("navigation", { name: "Inventory pages" }).getByRole("link"))
     .toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-  // Photos (FLOW-298) has its own "Inventory photos" heading, so it is not in the loop below.
+  // Photos has its own "Inventory photos" heading, so it is not in the loop below.
   for (const path of ["/inventory", "/inventory/bar", "/inventory/order", "/vendors"]) {
     await page.goto(`/#${path}`);
     await expect(page.getByRole("heading", { name: /^(Master inventory|Bar inventory|Order lists|Vendors)$/, level: 1 })).toBeVisible();
@@ -19,7 +19,7 @@ test("the tabs read Inventory | Bar Inventory | Order | Vendors | Photos, each u
   await expect(page.getByText("Stock & Supplies", { exact: false })).toHaveCount(0);
 });
 
-test("bar items appear only on the Bar Inventory tab, with no location (FLOW-289 AC2)", async ({ page }) => {
+test("bar items appear only on the Bar Inventory tab, with no location", async ({ page }) => {
   await seedInventory({ items: [chairs(), spirit()] });
   await page.goto("/#/inventory");
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toContainText("Rental");
@@ -31,7 +31,7 @@ test("bar items appear only on the Bar Inventory tab, with no location (FLOW-289
   await expect(page.getByRole("columnheader", { name: "Location" })).toHaveCount(0);
 });
 
-test("the Order tab lists order lists and what each list needs reordered (FLOW-292)", async ({ page }) => {
+test("the Order tab lists order lists and what each list needs reordered", async ({ page }) => {
   await seedInventory({ items: [
     chairs(),
     consumable("Synthetic napkins", { subtype: "supply", onHand: 2, details: { parLevel: 10 } }),

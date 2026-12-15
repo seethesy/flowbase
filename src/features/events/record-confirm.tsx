@@ -3,7 +3,7 @@ import { confirmDialog, promptDialog } from "../../components/shared/dialog";
 import { internalArchiveText, internalArchiveTotal } from "../../../shared/core-records";
 import { eventsApi } from "../../services/core";
 
-// FLOW-667: the questions Archive and Lost ask, the same on every screen that
+// The questions Archive and Lost ask, the same on every screen that
 // offers them (event page, Operations page, Events tables, lead inbox).
 
 // Archive: true to go ahead.
@@ -16,7 +16,7 @@ export const confirmArchive = (name: string) =>
   });
 
 // Lost: the optional reason ("" when left empty), or null for Cancel. No
-// reason is required anywhere (Art, 2026-12-07). `count` asks for several
+// reason is required anywhere. `count` asks for several
 // selected records at once.
 export const confirmLost = (target: { name: string } | { count: number }) =>
   promptDialog({
@@ -28,7 +28,7 @@ export const confirmLost = (target: { name: string } | { count: number }) =>
     cancelLabel: <T id="events.confirm-lost.cancel">Cancel</T>,
   });
 
-// FLOW-776: an internal event's Canceled asks to confirm, like Lost, with no
+// An internal event's Canceled asks to confirm, like Lost, with no
 // reason box. True to go ahead.
 export const confirmCanceled = (name: string) =>
   confirmDialog({
@@ -38,8 +38,8 @@ export const confirmCanceled = (name: string) =>
     cancelLabel: <T id="events.confirm-canceled.keep">Keep it</T>,
   });
 
-// FLOW-776: turning Internal on for an event with proposals, an invoice or
-// payments names what will be archived first (FLOW-775 archives them).
+// Turning Internal on for an event with proposals, an invoice or
+// payments names what will be archived first (the switch archives them).
 export const confirmMakeInternal = (archived: string) =>
   confirmDialog({
     title: <T id="events.confirm-internal.title">Make this an internal event?</T>,
@@ -48,7 +48,7 @@ export const confirmMakeInternal = (archived: string) =>
     cancelLabel: <T id="events.confirm-internal.cancel">Cancel</T>,
   });
 
-// FLOW-795: picking a real client for an internal event turns Internal off;
+// Picking a real client for an internal event turns Internal off;
 // on an existing event that asks first. True to go ahead.
 export const confirmClientEvent = () =>
   confirmDialog({

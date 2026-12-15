@@ -25,14 +25,14 @@ import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from 
 import { cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { syncOfflineBeos } from "../offline/sync";
 
-// Loads the roles and permissions matrix (FLOW-269) so `can` in the browser
-// answers like the API does, and which roles see each sidebar heading and tab
-// (FLOW-284), which comes with it. Resolves true when either changed. A failed
+// Loads the roles and permissions matrix so `can` in the browser
+// answers like the API does, and which roles see each sidebar heading and tab,
+// which comes with it. Resolves true when either changed. A failed
 // load keeps what is in force (the built-in rules and everything shown until the
 // first load succeeds).
 async function refreshPolicy(): Promise<boolean> {
   try {
-    // Which fields each record type offers (FLOW-387) loads alongside.
+    // Which fields each record type offers loads alongside.
     const [response, fields] = await Promise.all([
       authFetch("/api/permissions"),
       authFetch("/api/settings/fields").catch(() => null),
@@ -41,7 +41,7 @@ async function refreshPolicy(): Promise<boolean> {
     const body = (await response.json()) as { navHidden?: NavHidden; navLayout?: NavLayoutDoc | null; roles?: unknown };
     const before = JSON.stringify([policyMatrix(), navHidden(), storedRoles(), fieldAvailability(), savedNavigationLayout()]);
     if (fields?.ok) setFieldAvailability(normalizeFieldAvailability((await fields.json()) as Record<string, unknown>));
-    // The stored roles (FLOW-393) first: the matrix and sidebar setting are
+    // The stored roles first: the matrix and sidebar setting are
     // keyed by them, and a custom role acts as its based-on role.
     const roleList = roleInfoSchema.array().safeParse(body.roles);
     if (roleList.success) setRoles(roleList.data);
@@ -49,7 +49,7 @@ async function refreshPolicy(): Promise<boolean> {
     setPolicyMatrix(matrix);
     // No schema here: setNavHidden keeps only each role's string keys.
     if (body.navHidden && typeof body.navHidden === "object") setNavHidden(body.navHidden);
-    // The Admin's arrangement of headings and tabs (FLOW-405), checked on save.
+    // The Admin's arrangement of headings and tabs, checked on save.
     if (body.navLayout !== undefined) setNavLayout(body.navLayout && Array.isArray(body.navLayout.groups) ? body.navLayout : null);
     return JSON.stringify([policyMatrix(), navHidden(), storedRoles(), fieldAvailability(), savedNavigationLayout()]) !== before;
   } catch {
@@ -73,10 +73,10 @@ const restoreRoute = () => {
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  // Cached data belongs to the signed-in user (FLOW-189): drop it whenever
+  // Cached data belongs to the signed-in user: drop it whenever
   // the user changes, including sign-out and an expired session.
   useEffect(() => () => queryClient.clear(), [user?.id]);
-  // It also depends on what they may see (FLOW-206): when an Admin changes
+  // It also depends on what they may see: when an Admin changes
   // their role or employment type, empty every screen and load it again.
   const shownUser = useRef<User | null>(null);
   useEffect(() => {
@@ -95,7 +95,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [client, setClient] = useState<SupabaseClient | null>(null);
   // Open screens follow other users' changes while someone is signed in.
   useLiveUpdates(user ? client : null);
-  // Messages (FLOW-802): the signed-in person's own ping topic.
+  // Messages: the signed-in person's own ping topic.
   useMessagePings(user ? client : null, user?.id);
   useEffect(() => {
     let active = true;
@@ -151,7 +151,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
             setLoading(false);
             setError("");
             restoreRoute();
-            // Save this person's upcoming BEOs for reading offline (FLOW-150),
+            // Save this person's upcoming BEOs for reading offline,
             // each time Flowbase opens online. A failed sync leaves the last copy.
             void rememberProfile(profile);
             void syncOfflineBeos(profile.id).catch(() => undefined);
@@ -219,7 +219,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           }
         });
         // Another user's change may be to this user's own role or status:
-        // re-check the profile when users change (FLOW-206, FLOW-304), and the
+        // re-check the profile when users change, and the
         // roles and permissions matrix when settings change. A refresh that
         // names no areas (a poll, lost pings) re-checks both.
         // A refused account is signed out by authFetch; other failures keep
@@ -267,7 +267,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
         await loadUser();
       })
       .catch(async (err: unknown) => {
-        // No signal (FLOW-150): the person who signed in on this device reads
+        // No signal: the person who signed in on this device reads
         // their saved BEOs, read-only, without contacting the server.
         if (isNetworkError(err)) {
           const saved = await cachedProfile();
@@ -294,7 +294,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
     setLoading(true);
     setUser(null);
     setError("");
-    // Signing out removes every BEO saved for offline use (FLOW-150 AC3).
+    // Signing out removes every BEO saved for offline use.
     await clearOfflineData();
     const { error: signOutError } = (await client?.auth.signOut({
       scope: "local",

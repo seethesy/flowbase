@@ -26,7 +26,7 @@ export const inventoryFields: SourceDef = {
       filterable: true,
     },
     { key: "subtype", label: "Subtype", type: "text", sortable: true, filterable: true },
-    // FLOW-728: the old free-text category, named Category: Bar's own Bar
+    // The old free-text category, named Category: Bar's own Bar
     // category; elsewhere it follows the item's Category, and the Inventory and
     // Ingredients tables don't offer it (layoutTables hiddenFields).
     { key: "category", label: "Category", type: "text", sortable: true, filterable: true },
@@ -40,7 +40,7 @@ export const inventoryFields: SourceDef = {
     { key: "belowPar", label: "Below par", type: "boolean", filterable: true },
     { key: "active", label: "Active", type: "boolean", filterable: true },
     { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
-    // FLOW-607: At a glance facts the item page works out (no stored column).
+    // At a glance facts the item page works out (no stored column).
     { key: "freeThisMonth", label: "Free this month", type: "number" },
     { key: "outOnEvents", label: "Out on events", type: "number" },
     { key: "rentalPrice", label: "Rental price", type: "money" },

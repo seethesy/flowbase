@@ -16,7 +16,7 @@ import {
   setPreferences,
 } from "../../records/home/notifications";
 
-// The notification center and email preferences (FLOW-43), mounted at
+// The notification center and email preferences, mounted at
 // /api/notifications. Every route acts on the signed-in user's own data.
 export function notificationRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();

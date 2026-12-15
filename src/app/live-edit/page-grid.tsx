@@ -61,21 +61,21 @@ import { blockPartKind } from "../../../shared/layout-editability";
 import { blockOrganizerKind } from "./element-kinds";
 import type { OrganizerKind } from "../../../shared/organizers";
 
-// A page's arrangeable layout (FLOW-253). Each <Block> is one of the page's
+// A page's arrangeable layout. Each <Block> is one of the page's
 // built-in sections. With no saved layout and outside edit mode the page renders
 // its children exactly as before, with no wrapper. With a saved layout the
-// blocks sit on the page grid (FLOW-319/320, version 5 FLOW-454): each row has
+// blocks sit on the page grid (version 5): each row has
 // its own columns, shares of the content width, and its own minimum height in
-// px (FLOW-528), so rows adding up to more than the screen make the page
-// scroll. Each block fills its whole cell, merged area or stack row
-// (FLOW-461), empty cells keeping their space. In edit mode an Admin edits that
-// grid (FLOW-321, FLOW-458). The edit chrome's wording isn't wrapped in <T>.
+// px, so rows adding up to more than the screen make the page
+// scroll. Each block fills its whole cell, merged area or stack row,
+// empty cells keeping their space. In edit mode an Admin edits that
+// grid. The edit chrome's wording isn't wrapped in <T>.
 
 // Set inside a page grid's cell: a PageGrid there (an event tab's grid). Its
-// rows follow the same rule (FLOW-357 A1) and the outer cell scrolls; only its
+// rows follow the same rule and the outer cell scrolls; only its
 // edit toolbar sits differently.
 export const GridNesting = createContext(false);
-// FLOW-483: the blocks hidden on this page's record, for live edit's
+// The blocks hidden on this page's record, for live edit's
 // "Hidden on this event" badge (live edit still shows them).
 export const HiddenHere = createContext<ReadonlySet<string>>(new Set());
 const noneHidden: ReadonlySet<string> = new Set();
@@ -111,7 +111,7 @@ type BlockProps = {
   id: string;
   // The block's name in the edit chrome and the Hidden items tray.
   name: string;
-  // Height of its row in the code default grid, relative to the others (FLOW-319).
+  // Height of its row in the code default grid, relative to the others.
   // w is kept for existing call sites; the code default is one column.
   w?: number;
   h?: number;
@@ -130,11 +130,11 @@ export const blockName = (block: LayoutBlock, builtins: BuiltinBlock[]) =>
       ? cardTitle(block.card) || organizerTitleBase[cardOrganizerKind(block.card)]
       : variantNames[block.variant];
 
-// Whether a block shows to this role (FLOW-269): the card's visibleTo roles, and
+// Whether a block shows to this role: the card's visibleTo roles, and
 // the role must be able to read the card's source area. Edit mode shows every
 // block so an Admin can always reach them.
 export function blockVisible(pageKey: string, block: LayoutBlock, role: string | undefined): boolean {
-  // Previewing as a role (FLOW-455) applies the same rules for that role.
+  // Previewing as a role applies the same rules for that role.
   if (!role || block.kind === "text") return true;
   if (!cardShown(block.visibleTo, role)) return false;
   const matrix = policyMatrix();
@@ -142,7 +142,7 @@ export function blockVisible(pageKey: string, block: LayoutBlock, role: string |
     const card = dashboardCards.find((c) => c.key === block.id);
     return !card || levelOf(matrix, role, card.area) !== "none";
   }
-  // FLOW-580: a Card or Note organizer reads no list.
+  // A Card or Note organizer reads no list.
   if (block.kind === "card" && !block.card.organizer && block.card.source.type === "list") {
     const area = sourceArea[block.card.source.list];
     return !area || levelOf(matrix, role, area) !== "none";
@@ -150,7 +150,7 @@ export function blockVisible(pageKey: string, block: LayoutBlock, role: string |
   return true;
 }
 
-// FLOW-716: whether the viewer's role sees none of a page's parts: nothing is
+// Whether the viewer's role sees none of a page's parts: nothing is
 // left to show, and either a part was hidden from the role or the code left
 // the page's content out for the role (`withheld`). Parts the code didn't
 // render this time (still loading, another tab) don't count as hidden, so a
@@ -167,36 +167,36 @@ export function roleSeesNothing(
   return withheld || blocks.some((block) => !visible(block));
 }
 
-// A block's wrapper classes as everyone sees it (FLOW-278): "Hide on phone"
-// hides it below 900px and its cell stays empty (FLOW-319 A4).
-// FLOW-584: `kind`, the organizer it is, so its preset is drawn for that kind.
+// A block's wrapper classes as everyone sees it: "Hide on phone"
+// hides it below 900px and its cell stays empty.
+// `kind`, the organizer it is, so its preset is drawn for that kind.
 export function blockClass(block: LayoutBlock, kind?: OrganizerKind | null, defaults: PageDefaults = noDefaults) {
   return [styleClass(blockLook(block, defaults), blockTextKind(block)), kind && `layout-organizer-${kind}`, block.hidePhone && "layout-hide-phone"].filter(Boolean).join(" ");
 }
 const noDefaults: PageDefaults = {};
-// FLOW-593: an organizer's style as the page draws it, its Page defaults filling
+// An organizer's style as the page draws it, its Page defaults filling
 // what it leaves unset; a page's loose Divider keeps its own.
 export const blockLook = (block: LayoutBlock, defaults: PageDefaults) => (block.kind === "text" ? block.style : organizerStyle(block.style, defaults));
-// FLOW-593: the gap between organizers, from the Page defaults.
+// The gap between organizers, from the Page defaults.
 export const pageGap = (defaults: PageDefaults) => (defaults.between ? betweenPx[defaults.between] : GRID_GAP);
-// FLOW-593: the CSS a page's text, label and table defaults add, and the
+// The CSS a page's text, label and table defaults add, and the
 // marker that scopes it to the page's grid.
 export function PageDefaultsStyle({ pageKey, defaults }: { pageKey: string; defaults: PageDefaults }) {
   const css = [pageDefaultsCss(pageKey, defaults), pageTitleCss(defaults)].filter(Boolean).join("\n");
   return css ? <style data-page-defaults-for={pageKey}>{css}</style> : null;
 }
-// A text block's kind of text (FLOW-525), for its S/M/L sizes.
+// A text block's kind of text, for its S/M/L sizes.
 export const blockTextKind = (block: LayoutBlock) => (block.kind === "text" ? contentTextKind(block.variant) : undefined);
 
 function TextBlock({ pageKey, block }: { pageKey: string; block: Extract<LayoutBlock, { kind: "text" }> }) {
   if (block.variant === "heading") return <h2 className="layout-text-heading">{block.text}</h2>;
-  // FLOW-529: a Button opens a Flowbase page or a web link; a List shows its lines.
+  // A Button opens a Flowbase page or a web link; a List shows its lines.
   if (block.variant === "button") return <ContentButton text={block.text} link={block.link} />;
   if (block.variant === "list") return <ContentList text={block.text} listStyle={block.listStyle} />;
-  // FLOW-465: a Divider is a line across its cell.
+  // A Divider is a line across its cell.
   if (block.variant === "divider") return <hr className="layout-text-divider" />;
-  // FLOW-355: a Note is a notes doc, read and edited here in normal mode.
-  // FLOW-535: it folds like a card when the Admin lets people collapse it.
+  // A Note is a notes doc, read and edited here in normal mode.
+  // It folds like a card when the Admin lets people collapse it.
   if (block.variant === "note")
     return (
       <NotesFold label={noteLabel(block.noteTitle, block.text, "Note")} foldKey={`${block.id}.note`}>
@@ -216,23 +216,23 @@ export function PageGrid({
   withheld = false,
   children,
 }: {
-  // FLOW-716: the code left the page's content out because the viewer's role
+  // The code left the page's content out because the viewer's role
   // can't read it. With nothing else shown (no card the Admin added that the
   // role sees), the page says "Nothing here for your role".
   withheld?: boolean;
-  // FLOW-483: told the ids of the code's blocks this viewer could see here
+  // Told the ids of the code's blocks this viewer could see here
   // (role visibility and "Show only when" applied), e.g. for the event's Cards menu.
   onVisibleIds?: (ids: string[]) => void;
   pageKey: string;
-  // FLOW-483: block ids hidden on this record. View mode leaves them out (see
+  // Block ids hidden on this record. View mode leaves them out (see
   // hideHere); live edit shows them with a badge.
   hiddenHere?: ReadonlySet<string>;
   record?: PageLayout["record"];
-  // The code default in columns rather than one column (FLOW-472): shown on
+  // The code default in columns rather than one column: shown on
   // the grid even before a layout is saved, and where live edit starts.
   columns?: CodeColumns;
   // Every id a <Block> here can have, when the ids aren't literal (built from a
-  // list). The key manifest (FLOW-277, scripts/live-edit-keys.mjs) reads it.
+  // list). The key manifest (scripts/live-edit-keys.mjs) reads it.
   blockIds?: readonly string[];
   children: ReactNode;
 }) {
@@ -252,7 +252,7 @@ export function PageGrid({
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));
   const layout = usePageLayout(pageKey, builtins, record, columns);
   const { actor } = usePermissions();
-  // "Preview as…" a role (FLOW-455): the page as that role sees it.
+  // "Preview as…" a role: the page as that role sees it.
   const preview = useLiveEdit().previewRole;
   const role = preview ?? (actor ? roleKeyOf(actor) : undefined);
   const visibleKey = onVisibleIds
@@ -268,7 +268,7 @@ export function PageGrid({
   }, [visibleKey]);
   const nested = useContext(GridNesting);
   const doc = layout.doc ? withBuiltins(layout.doc, builtins) : codeDefault(builtins, columns);
-  // FLOW-716: a top-level page with nothing for this role says so (view mode
+  // A top-level page with nothing for this role says so (view mode
   // only: live edit shows every part, and "Preview as…" a role edits).
   if (!layout.editing && !nested) {
     const authored = doc.blocks.filter((block) => blockShown(block) && recordMeets(layout.record, block.showWhen, actor)
@@ -277,7 +277,7 @@ export function PageGrid({
       return <PageLayoutProvider value={layout}><NothingForRole /></PageLayoutProvider>;
   }
   // No saved layout: the page as its code lays it out, minus the cards this role
-  // can't read (FLOW-269).
+  // can't read.
   if (!layout.doc && !layout.editing && !columns)
     return (
       <PageLayoutProvider value={layout}>
@@ -303,13 +303,13 @@ export function PageGrid({
   );
 }
 
-// View mode (FLOW-320): no guides, labels or controls. A block the code didn't
+// View mode: no guides, labels or controls. A block the code didn't
 // render this time (another tab, a permission) or that this role can't see is
 // absent: a column, row or stack row holding only absent blocks collapses, the
-// others keep their shares and heights; tracks authored empty keep their space
-// (FLOW-320 A3). Each row is its height in px at least (FLOW-528) and
-// grows to fit its cards (FLOW-368); every card fills its cell, so a row that
-// grows stretches each card in it (FLOW-461).
+// others keep their shares and heights; tracks authored empty keep their space.
+// Each row is its height in px at least and
+// grows to fit its cards; every card fills its cell, so a row that
+// grows stretches each card in it.
 function GridView({
   pageKey,
   doc,
@@ -329,7 +329,7 @@ function GridView({
   builtins: BuiltinBlock[];
   actor: Actor | null;
 }) {
-  // FLOW-469: a block whose conditions the record doesn't meet is left out and
+  // A block whose conditions the record doesn't meet is left out and
   // its cell stays empty, like a hidden block. Re-checked whenever the page's
   // record changes (a status change, an Edit save).
   const authored = doc.blocks.filter((block) => blockShown(block) && recordMeets(record, block.showWhen, actor));
@@ -340,9 +340,9 @@ function GridView({
   );
   const view = viewGrid(doc.grid, shown, present);
   const frame = useGridFrame();
-  // FLOW-593: the page's own defaults over the app's.
+  // The page's own defaults over the app's.
   const defaults = usePageDefaults(doc.defaults);
-  // FLOW-422: a folded card is only as tall as its header, and a row whose
+  // A folded card is only as tall as its header, and a row whose
   // cards are all folded shrinks to them, so the cards below move up.
   const folds = useBlockFolds();
   const collapsed = (ref: LineRef) => lineFolded(view.items, ref, folds.folded);
@@ -350,7 +350,7 @@ function GridView({
   // observer lives in an effect (StrictMode-safe); every render it watches the
   // grid's blocks and notes the open ones' heights.
   const openHeights = useRef(new Map<string, number>());
-  // FLOW-535: how far each block moves up into space folded cards free above
+  // How far each block moves up into space folded cards free above
   // it (column-based collapse). Recomputed on fold, unfold or resize only, at
   // most once a frame; the grid's one ResizeObserver reports resizes.
   const [lifts, setLifts] = useState<ReadonlyMap<string, number>>(() => new Map());
@@ -367,7 +367,7 @@ function GridView({
     if (typeof ResizeObserver === "undefined") return;
     const watcher = new ResizeObserver((entries) => {
       for (const entry of entries) note(entry.target as HTMLElement);
-      // One placement per resize burst (AC5), on the next frame.
+      // One placement per resize burst, on the next frame.
       if (!frameRequest.current)
         frameRequest.current = requestAnimationFrame(() => {
           frameRequest.current = 0;
@@ -396,7 +396,7 @@ function GridView({
   });
   function note(element: HTMLElement) {
     const id = element.dataset.blockId;
-    // In layout px: the live-edit zoom draws the page scaled (FLOW-490).
+    // In layout px: the live-edit zoom draws the page scaled.
     if (id && !element.dataset.folded) openHeights.current.set(id, element.getBoundingClientRect().height / screenScale(element));
   }
   const reservedHeight = (ref: LineRef) => collapsed(ref) ? 0 : Math.max(0, ...view.items
@@ -417,15 +417,15 @@ function GridView({
       reservedHeight={reservedHeight}
       renderItem={(block, place) => {
         const folded = folds.folded.has(block.id);
-        // FLOW-422 with FLOW-461: a folded card beside an open one shrinks to
+        // A folded card beside an open one shrinks to
         // its header; the line's minimum height keeps the open neighbor's size.
         return (
         <div
           key={block.id}
           className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
-          // FLOW-461: the card fills its cell; "Fill the whole space" off keeps
-          // FLOW-389's rule (its row's set height at least, then its own
-          // content). Folded (FLOW-422): just its header.
+          // The card fills its cell; "Fill the whole space" off keeps
+          // the older rule (its row's set height at least, then its own
+          // content). Folded: just its header.
           style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, folded, pageFillDefault(pageKey)), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
           data-block-id={block.id}
           {...(headingDeleted(pageKey, doc, block) && { role: "region", "aria-label": blockName(block, builtins) })}
@@ -448,7 +448,7 @@ function GridView({
   );
 }
 
-// FLOW-535: measures the grid's rows, stack rows and blocks (screen px back
+// Measures the grid's rows, stack rows and blocks (screen px back
 // to layout px for the live-edit zoom, and as if no block had moved yet) and
 // works out each block's move up (liftOffsets).
 function measureLifts(
@@ -497,8 +497,8 @@ function measureLifts(
 const sameLifts = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>) =>
   a.size === b.size && [...a].every(([id, lift]) => b.get(id) === lift);
 
-// FLOW-464: a card whose heading the Admin deleted (its renamed block
-// heading, or a title bar hidden before FLOW-464) is a region named after its
+// A card whose heading the Admin deleted (its renamed block
+// heading, or a title bar hidden in the older form) is a region named after its
 // block, so a screen reader still announces it. A custom card without a title
 // names its own section (custom-card.tsx).
 function headingDeleted(pageKey: string, doc: LayoutDoc, block: LayoutBlock) {
@@ -507,7 +507,7 @@ function headingDeleted(pageKey: string, doc: LayoutDoc, block: LayoutBlock) {
   return Boolean(text && (text.deleted || text.removed));
 }
 
-// Each block's foldable cards report whether they are folded (FLOW-422); a
+// Each block's foldable cards report whether they are folded; a
 // block is folded when it has some and all of them are.
 export function useBlockFolds() {
   const [reports, setReports] = useState(() => new Map<string, Map<string, boolean>>());
@@ -537,7 +537,7 @@ export function useBlockFolds() {
   return { folded, reporter };
 }
 
-// Whether the page record meets an element's conditions (FLOW-469). With no
+// Whether the page record meets an element's conditions. With no
 // record (not a record page) conditions don't apply.
 export function recordMeets(record: PageLayout["record"], conditions: Condition[] | undefined, actor: Actor | null): boolean {
   if (!conditions?.length || !record) return true;
@@ -553,19 +553,19 @@ export function BlockContent({
 }: {
   pageKey: string;
   block: LayoutBlock;
-  // A built-in block's name, the folded label of a Notes block (FLOW-535).
+  // A built-in block's name, the folded label of a Notes block.
   builtinName?: string;
   content: Map<string, ReactNode>;
   record: PageLayout["record"];
 }) {
   if (block.kind === "builtin") {
-    // A built-in card whose values the Admin edited (FLOW-279) renders through
+    // A built-in card whose values the Admin edited renders through
     // the custom-card path, which asks only for fields the viewer may read.
     const edited = block.data ? builtinCard(pageKey, block.id, block.data) : null;
     if (!edited) {
-      // FLOW-530 to 532: what the page puts straight in a built-in card is its parts.
+      // What the page puts straight in a built-in card is its parts.
       const body = <LayoutBlockContext.Provider value={block.id}><BlockHeading blockId={block.id}><CardParts rowKey={`${block.id}.parts`}>{content.get(block.id)}</CardParts></BlockHeading></LayoutBlockContext.Provider>;
-      // FLOW-595 (FLOW-535 for Notes): every built-in organizer folds; one
+      // Every built-in organizer folds; one
       // with no card of its own that folds folds as a whole.
       const notes = blockPartKind(pageKey, block.id) === "notes";
       return <OrganizerFold label={builtinName ?? (notes ? "Notes" : block.id)} foldKey={`${block.id}.${notes ? "notes" : "block"}`}>{body}</OrganizerFold>;
@@ -576,9 +576,9 @@ export function BlockContent({
     const titleHidden = Boolean(block.style?.titleHidden);
     const card = <CustomCard card={block.card} cardId={block.id} pageKey={pageKey} organizer titleHidden={titleHidden} record={record ? { source: record.source, id: record.id } : null} />;
     if (!titleHidden) return card;
-    // FLOW-595: a hidden title (FLOW-582) leaves the card no heading for the
+    // A hidden title leaves the card no heading for the
     // arrow, so the organizer folds as a whole, labelled by its title (a
-    // Note's by its doc's title or first line, FLOW-535).
+    // Note's by its doc's title or first line).
     const note = block.card.organizer === "note" && block.card.display.type === "boxes"
       ? block.card.display.boxes.find((box) => box.kind === "note" && !layoutItemGone(box)) : undefined;
     const title = block.card.title || organizerTitleBase[cardOrganizerKind(block.card)];

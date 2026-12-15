@@ -18,14 +18,14 @@ import { auditLead, leadSnapshot } from "./lead-audit";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 import { clientSalespersonIdsSql } from "../sales/salespeople";
 
-// Lead duplicate detection and merge (FLOW-110). A new lead is matched against
+// Lead duplicate detection and merge. A new lead is matched against
 // earlier leads and clients by email or phone, then by name and event date (the
 // same source lead id is handled in createLead: it updates the existing lead). A
 // match is stored as an open duplicate until someone merges the leads or dismisses
 // it. A match the caller can't see is never described to them: a salesperson only
-// sees no indication that another salesperson's records exist (FLOW-38).
+// sees no indication that another salesperson's records exist.
 type DuplicateRow = typeof leadDuplicates.$inferSelect;
-// FLOW-811: every salesperson listed on the client counts as its salesperson.
+// Every salesperson listed on the client counts as its salesperson.
 type ClientRef = { id: string; name: string; assignedSalespersonId: string | null; salespeople: string[] };
 
 // pg_trgm similarity of two names: "Maya Ortiz" and "Maya Ortíz" match, "Maya
@@ -78,7 +78,7 @@ export async function recordLeadDuplicates(tx: DbLike, lead: LeadRow) {
       and(
         ne(events.id, lead.id),
         isNull(events.archivedAt),
-        // FLOW-775: an internal event is never a duplicate.
+        // An internal event is never a duplicate.
         eq(events.internal, false),
         or(...tests.map((test) => test.condition)),
       ),
@@ -168,7 +168,7 @@ export async function leadMatchesFor(
   actor: Actor,
   lead: LeadRow,
 ): Promise<{ duplicates: LeadMatch[]; assignedElsewhere: boolean }> {
-  // FLOW-775: an internal event has no duplicate warning.
+  // An internal event has no duplicate warning.
   if (lead.internal) return { duplicates: [], assignedElsewhere: false };
   const rows = await db
     .select()
@@ -324,8 +324,8 @@ async function resolvableDuplicate(db: DbLike, actor: Actor, id: string) {
   return { row, byId };
 }
 
-// The dismissal shows in the history of the lead the duplicate was found for
-// (FLOW-185), naming the duplicate record rather than what it matched.
+// The dismissal shows in the history of the lead the duplicate was found for,
+// naming the duplicate record rather than what it matched.
 export async function dismissLeadDuplicate(db: Db, actor: Actor, id: string) {
   const { row } = await resolvableDuplicate(db, actor, id);
   await db.transaction(async (tx) => {
@@ -345,7 +345,7 @@ export async function dismissLeadDuplicate(db: Db, actor: Actor, id: string) {
   });
 }
 
-// "Link client" on a client match (FLOW-417 A1): the record takes that client
+// "Link client" on a client match: the record takes that client
 // (and its matching contact as point of contact), and the match is settled. A
 // record that already has a client keeps it.
 export async function linkDuplicateClient(db: Db, actor: Actor, id: string): Promise<string> {
@@ -365,7 +365,7 @@ export async function linkDuplicateClient(db: Db, actor: Actor, id: string): Pro
 }
 
 // The fields a merge copies to the kept lead when it has none of its own, and
-// the record's column each is stored in (FLOW-375).
+// the record's column each is stored in.
 const fillColumn = {
   name: "contactName",
   email: "contactEmail",
@@ -408,7 +408,7 @@ export async function mergeLeadDuplicate(
       booked(keep) ? "Both leads were converted; they can't be merged." : "Keep the converted lead.",
     );
   // Two records for different clients aren't merged. A lead linked to its
-  // client at intake (FLOW-417) merges like any other; the kept record takes the
+  // client at intake merges like any other; the kept record takes the
   // client when it has none.
   if (other.clientId && keep.clientId && other.clientId !== keep.clientId)
     throw new ApiError(409, "INVALID_TRANSITION", "The two leads belong to different clients; they can't be merged.");
@@ -498,7 +498,7 @@ export async function mergeLeadDuplicate(
         .where(eq(leadDuplicates.id, dup.id));
     }
     // One row on each lead: the kept lead lists the merged one and any details it
-    // took; the merged lead is archived with a link to the kept one (FLOW-185).
+    // took; the merged lead is archived with a link to the kept one.
     await auditLead(tx, actor, keep.id, keptBefore);
     await auditLead(tx, actor, other.id, otherBefore, "archive");
     await emitDomainEvent(tx, {

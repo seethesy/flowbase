@@ -11,7 +11,7 @@ import {
   type Appearance,
 } from "../../shared/appearance";
 
-// How Flowbase looks for the person (FLOW-816, My settings › Appearance).
+// How Flowbase looks for the person (My settings › Appearance).
 // public/theme.js paints the remembered mode before the app loads; this module
 // takes over: it keeps data-theme on <html>, follows the device while Match my
 // device is on, and after sign-in applies the Appearance saved on their user.

@@ -6,8 +6,8 @@ import {
   timelineWhoLabel,
 } from "../../shared/event-timeline";
 
-// The event timeline's pure rules (FLOW-126): days in date order with entries in
-// start order (AC1), the outside-vendor "who" (AC2), and reading a proposal line.
+// The event timeline's pure rules: days in date order with entries in
+// start order, the outside-vendor "who", and reading a proposal line.
 
 const entry = (id: string, date: string, startsAt: string) => ({
   id,
@@ -16,7 +16,7 @@ const entry = (id: string, date: string, startsAt: string) => ({
 });
 
 describe("groupTimeline", () => {
-  it("shows two days in date order with entries in start order (AC1)", () => {
+  it("shows two days in date order with entries in start order", () => {
     const days = groupTimeline(
       [
         entry("c", "2026-11-14", "2026-11-14T21:00:00.000Z"),
@@ -65,7 +65,7 @@ describe("timelineEntryInputSchema", () => {
   };
   const vendorId = "11111111-1111-4111-8111-111111111111";
 
-  it("accepts an outside vendor as who, with no user (AC2)", () => {
+  it("accepts an outside vendor as who, with no user", () => {
     const parsed = timelineEntryInputSchema.parse({
       ...base,
       who: { type: "vendor", vendorId },

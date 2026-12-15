@@ -1,4 +1,4 @@
-// Types for scripts/verify.mjs (FLOW-553), so tests can import it.
+// Types for scripts/verify.mjs, so tests can import it.
 import type { TimingManifest } from "./e2e-shards.mjs";
 import type { AreaMap } from "./select-e2e.mjs";
 import type { Plan, TestSource } from "./select-tests.mjs";

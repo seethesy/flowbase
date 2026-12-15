@@ -8,7 +8,7 @@ import {
 import { formatBusinessDateTime } from "../../../shared/time";
 import { unitLabel, type Unit } from "../../../shared/units";
 
-// Display labels shared by the inventory screens (FLOW-193).
+// Display labels shared by the inventory screens.
 export const kindLabels: Record<ItemKind, string> = {
   rental: "Rental",
   consumable: "Consumable",
@@ -36,7 +36,7 @@ export function purchaseLabel(consumable: InventoryItem["consumable"]) {
 }
 export const variantLabel = (item: InventoryItem) =>
   [item.group, item.tier, item.color].filter(Boolean).join(" · ");
-// "Dec 11, 2026, 7:00 PM" (FLOW-433).
+// "Dec 11, 2026, 7:00 PM".
 export const dateTimeLabel = (iso: string) => formatBusinessDateTime(iso);
 // A signed change, e.g. "+12" or "−3".
 export const changeLabel = (quantity: number) =>

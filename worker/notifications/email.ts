@@ -1,9 +1,9 @@
 import type { Bindings } from "../bindings";
 
-// Outbound email for notifications (FLOW-43, ADR-12) behind a provider interface,
+// Outbound email for notifications (ADR-12) behind a provider interface,
 // so the provider can change without touching the notification code. The only
-// implementation is Resend's free transactional tier (FLOW-43 A1), set up in
-// FLOW-33: EMAIL_API_KEY is the Worker secret, EMAIL_FROM the verified sender.
+// implementation is Resend's free transactional tier, set up in
+// EMAIL_API_KEY is the Worker secret, EMAIL_FROM the verified sender.
 
 export type EmailMessage = {
   to: string;
