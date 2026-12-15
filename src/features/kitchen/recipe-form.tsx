@@ -63,21 +63,23 @@ function TagChoices({
       <legend>
         <T id={`recipes.tag-choices.${copySlug(label)}`}>{label}</T>
       </legend>
-      {options.map((option) => (
-        <label className="checkbox-filter" key={option.label}>
-          <RoundCheck
-            checked={value.includes(option.label)}
-            onChange={(e) =>
-              onChange(
-                e.target.checked
-                  ? [...value, option.label]
-                  : value.filter((other) => other !== option.label),
-              )
-            }
-          />
-          {option.archived ? <T id="recipes.tag-choices.archived" values={{ label: option.label }}>{"{label} (archived)"}</T> : option.label}
-        </label>
-      ))}
+      <div className="recipe-tag-choices">
+        {options.map((option) => (
+          <label className="checkbox-filter" key={option.label}>
+            <RoundCheck
+              checked={value.includes(option.label)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? [...value, option.label]
+                    : value.filter((other) => other !== option.label),
+                )
+              }
+            />
+            {option.archived ? <T id="recipes.tag-choices.archived" values={{ label: option.label }}>{"{label} (archived)"}</T> : option.label}
+          </label>
+        ))}
+      </div>
       {hints && hinted.length > 0 && (
         <ul className="muted">
           {hinted.map((option) => (

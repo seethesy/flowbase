@@ -189,7 +189,7 @@ export function InventoryDetail() {
         <RecordHeaderActions
           edit={edit.canEdit && <LayoutItem id="inventory.detail.edit" name="Edit"><PageEditActions edit={pageEdit} /></LayoutItem>}
           more={[
-          !edit.editing && actor && (can("inventory.write") || can("inventory.changes.request")) && (i.archivedAt
+          actor && (can("inventory.write") || can("inventory.changes.request")) && (i.archivedAt
             ? { id: "restore", kind: "restore", text: "Restore", label: <T id="inventory-detail.inventory-detail.restore">Restore</T>,
                 onSelect: async () => {
                   if (i.kind !== "consumable" && !can("rentals.apply_directly")) {
