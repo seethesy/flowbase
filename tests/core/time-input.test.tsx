@@ -41,10 +41,10 @@ describe("12-hour parts ↔ HH:mm", () => {
   });
 });
 
-function Harness({ initial = "", required = false, onSave = () => undefined }: { initial?: string; required?: boolean; onSave?: (value: string) => void }) {
+function Harness({ initial = "", required = false, compact = false, onSave = () => undefined }: { initial?: string; required?: boolean; compact?: boolean; onSave?: (value: string) => void }) {
   const [value, setValue] = useState(initial);
   return <form onSubmit={(event) => { event.preventDefault(); onSave(value); }} noValidate>
-    <TimeInput aria-label="Start time" value={value} required={required} onChange={(event) => setValue(event.target.value)} />
+    <TimeInput aria-label="Start time" value={value} required={required} compact={compact} onChange={(event) => setValue(event.target.value)} />
     <output data-testid="stored">{value}</output>
     <button type="submit">Save</button>
   </form>;
@@ -105,6 +105,25 @@ describe("TimeInput", () => {
     expect(hour()).toHaveAttribute("placeholder", "--");
     expect(screen.getByRole("button", { name: "AM" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  // FLOW-850 (R3): the compact group's clear is a small × inside it, there for
+  // a required time too, and only while the time has a value.
+  it("in compact form clears with a × inside the group, a required time too", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="18:00" required compact />);
+    const group = screen.getByRole("group", { name: "Start time" });
+    expect(group).toHaveClass("time-input--compact");
+    const clear = screen.getByRole("button", { name: "Clear Start time" });
+    expect(group).toContainElement(clear);
+    expect(clear).not.toHaveTextContent("Clear");
+    await user.click(clear);
+    expect(screen.getByTestId("stored")).toBeEmptyDOMElement();
+    expect(screen.queryByRole("button", { name: "Clear Start time" })).toBeNull();
+    cleanup();
+    // Without compact a required time has no clear.
+    render(<Harness initial="18:00" required />);
+    expect(screen.queryByRole("button", { name: "Clear Start time" })).toBeNull();
   });
 
   it("clears an optional time, and reads a whole time pasted into the hour box", async () => {

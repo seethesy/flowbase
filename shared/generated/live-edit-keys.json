@@ -1197,10 +1197,10 @@
     ],
     "event-preparation.event-pull-list-section.needs-a-check": [],
     "event-preparation.event-pull-list-section.no-lines-match": [],
-    "event-preparation.event-pull-list-section.no-pull-list-yet": [],
-    "event-preparation.event-pull-list-section.no-pull-list-yet-hint": [],
     "event-preparation.event-pull-list-section.nobody": [],
     "event-preparation.event-pull-list-section.nothing-to-pull": [],
+    "event-preparation.event-pull-list-section.nothing-to-pull-yet": [],
+    "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint": [],
     "event-preparation.event-pull-list-section.print": [],
     "event-preparation.event-pull-list-section.pull-date": [
       "date"

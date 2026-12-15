@@ -362,3 +362,30 @@ databaseTest("shows no pull list to a non-editor who pulls none (FLOW-492 AC2)",
   expect((await (await loaded).json()).lists).toEqual([]);
   await expect(page.locator("[data-pull-list]")).toHaveCount(0);
 });
+
+// FLOW-850 R8: a pull list card with no lines has nothing to check or print.
+test("an inquiry with no menu shows each empty pull list as Nothing to pull yet, with no Needs a check or Print (FLOW-850 AC5)", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "inquiry", bookedAt: null }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  for (const list of ["Rental", "Bar", "Misc"] as const) {
+    const each = card(page, list);
+    await each.scrollIntoViewIfNeeded();
+    await expect(each.getByText("Nothing to pull yet", { exact: true })).toBeVisible();
+    await expect(each.getByText("Lines appear when the event has a menu, drinks or rentals.")).toBeVisible();
+    await expect(each.getByText("Needs a check")).toHaveCount(0);
+    await expect(each.getByText(/Readiness check/)).toHaveCount(0);
+    await expect(each.getByRole("button", { name: "Print" })).toHaveCount(0);
+  }
+});
+
+test("a Rental list with lines and no schedule still shows Needs a check (FLOW-850 AC6)", async ({ page }) => {
+  await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
+  await openPullList(page);
+  const rental = card(page, "Rental");
+  await expect(rental.locator(".pull-item")).toHaveText(["Chiavari Chair"]);
+  await expect(rental.locator(".card-chip--warn")).toHaveText("Needs a check");
+  await expect(rental.getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
+  await expect(rental.getByRole("button", { name: "Print" })).toBeVisible();
+  // The empty Bar list beside it has nothing to check.
+  await expect(card(page, "Bar").getByText("Needs a check")).toHaveCount(0);
+});

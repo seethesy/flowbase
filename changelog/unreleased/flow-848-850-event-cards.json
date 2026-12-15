@@ -1,5 +1,9 @@
 [
   { "kind": "Improved", "text": "The Influencers card shows only on marketing events and events with someone tagged, with one tidy row per person; turn it on for any event under More › Cards.", "area": "Events", "keys": ["FLOW-848"] },
   { "kind": "Improved", "text": "More › Cards on an event lists Canva designs under Marketing, greyed until a design is tagged with the event.", "area": "Events", "keys": ["FLOW-848"] },
-  { "kind": "Improved", "text": "A new card added to a page whose layout was arranged joins at the bottom of the right column, marked New in the layout editor, instead of at the top.", "area": "Other", "keys": ["FLOW-849"] }
+  { "kind": "Improved", "text": "A new card added to a page whose layout was arranged joins at the bottom of the right column, marked New in the layout editor, instead of at the top.", "area": "Other", "keys": ["FLOW-849"] },
+  { "kind": "Improved", "text": "Editing an event's header now lays the date, times, venue, address, guests and salespeople across the whole header, with Cancel and Save changes beside the name and a small × to clear a time.", "area": "Events", "keys": ["FLOW-850"] },
+  { "kind": "Improved", "text": "Cards side by side on a record page keep their own height instead of stretching to match a taller neighbour, so short cards like Payments no longer leave a tall empty box.", "area": "Other", "keys": ["FLOW-850"] },
+  { "kind": "Fixed", "text": "When the line under an event's name wraps, a new line no longer starts with a stray dot.", "area": "Events", "keys": ["FLOW-850"] },
+  { "kind": "Fixed", "text": "An empty pull list card now says there is nothing to pull yet, without a Needs a check flag or a Print button.", "area": "Events", "keys": ["FLOW-850"] }
 ]
