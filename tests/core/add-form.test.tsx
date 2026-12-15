@@ -76,3 +76,17 @@ describe("picked bubbles", () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("a note beside the title", () => {
+  it("puts the form's note behind an ⓘ beside the title, and the dialog keeps the title as its name", () => {
+    render(
+      <FormDrawer add onClose={() => {}} title="New helper" titleHint="They never sign in." onSubmit={() => {}} saveLabel="Create helper" cancelLabel="Cancel">
+        <FormField label="Name"><input /></FormField>
+      </FormDrawer>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "New helper" });
+    const tip = within(dialog).getByRole("button", { name: "About New helper" });
+    expect(tip).toHaveAccessibleDescription("They never sign in.");
+    expect(tip.closest(".drawer-title")?.querySelector("h2")?.textContent).toBe("New helper");
+  });
+});

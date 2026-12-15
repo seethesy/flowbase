@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "Adding staff without an account and inviting staff mark the required fields and show what's missing under each field, with each form's note behind an ⓘ.", "area": "Staffing", "link": "/staff", "keys": ["FLOW-863"] }
+]

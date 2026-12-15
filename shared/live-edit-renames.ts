@@ -34,6 +34,10 @@ export const liveEditRenames: LiveEditRenames = {
     "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
+    // Add staff without an account is the add form "New staff member
+    // without an account", main button Create staff member.
+    "staff.add-staff-form.add-staff-without-account": "staff.add-staff-form.title",
+    "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
     // Settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.

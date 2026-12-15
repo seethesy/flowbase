@@ -1038,11 +1038,14 @@ export function DetailDrawer({
   card,
   failed,
   sheet,
+  titleHint,
 }: {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
+  // A note behind ⓘ beside the title (an add form has no line under it).
+  titleHint?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   // The drawer's own footer (Cancel, then the primary button on the
@@ -1128,7 +1131,9 @@ export function DetailDrawer({
           <div className="drawer-head" {...swipeDown}>
             {sheet === "bottom" && <span className="drawer-sheet-grip" aria-hidden="true" />}
             <div>
-              <Dialog.Title>{title}</Dialog.Title>
+              {titleHint
+                ? <div className="drawer-title"><Dialog.Title>{title}</Dialog.Title><HintTip field={title}>{titleHint}</HintTip></div>
+                : <Dialog.Title>{title}</Dialog.Title>}
               {description && <Dialog.Description>{description}</Dialog.Description>}
             </div>
             {sheet !== "bottom" && (
@@ -1186,12 +1191,15 @@ export function FormDrawer({
   className,
   noValidate = true,
   footerNote,
+  titleHint,
   children,
 }: {
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
   add?: boolean;
+  // A note behind ⓘ beside the title.
+  titleHint?: ReactNode;
   // The card's width; `wide` is lg.
   wide?: boolean;
   size?: FormCardSize;
@@ -1210,7 +1218,7 @@ export function FormDrawer({
 }) {
   const formId = useId();
   return (
-    <DetailDrawer open onClose={onClose} title={title} description={add ? undefined : description}
+    <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
       card={size ?? (wide ? "lg" : "md")} failed={error}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
         saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} />}>

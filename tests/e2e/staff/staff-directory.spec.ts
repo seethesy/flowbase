@@ -33,18 +33,121 @@ test("Invite staff sends an invite from the directory; More holds Add without an
   await expect(page.getByRole("button", { name: "Add staff without an account" })).toHaveCount(0);
   await page.getByRole("button", { name: "Invite staff" }).click();
   const drawer = page.getByRole("dialog", { name: "Invite staff" });
-  await drawer.getByLabel("Email").fill("new@example.com");
-  await drawer.getByLabel("Mobile number").fill("2025550199");
+  await drawer.getByLabel("Email", { exact: true }).fill("new@example.com");
+  await drawer.getByLabel("Mobile number", { exact: true }).fill("2025550199");
   await drawer.getByRole("button", { name: "Send invite" }).click();
   await expect(drawer.getByRole("status")).toHaveText("Invitation email sent. The account activates on first Google sign-in.");
   expect(sent).toMatchObject({ email: "new@example.com", role: "staff", mobile: "2025550199" });
   await page.keyboard.press("Escape");
   await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
-  await expect(page.getByRole("dialog", { name: "Add staff without an account" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "New staff member without an account" })).toBeVisible();
   await page.keyboard.press("Escape");
   // 1280×800 with the page editor open: the header's buttons don't crowd.
   await startEditing(page);
   await expectNoCrowding(page.getByRole("button", { name: "Invite staff" }).locator(".."));
+});
+
+// Add without an account is an add form: Name in the Required box, the
+// no-invite note behind the ⓘ beside the title, and a missing name shown under
+// the field after the first Create staff member.
+test("Add without an account asks for a name under the field and keeps its no-invite note behind ⓘ", async ({ page }) => {
+  const posted: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/staff")) posted.push(request.url());
+  });
+  await page.goto("/#/staff");
+  await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
+  const form = page.getByRole("dialog", { name: "New staff member without an account" });
+  const required = form.getByRole("region", { name: "Required" });
+  await expect(required.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  await expect(required.locator(".add-form__tag")).toHaveText(["Required"]);
+  await expect(form.getByRole("region", { name: "Optional" }).getByRole("textbox", { name: "Phone number", exact: true })).toBeVisible();
+  await expect(form.getByRole("group", { name: "Positions" })).toBeVisible();
+  // No line under the title; the note is the title's ⓘ.
+  await expect(form.locator(".drawer-head p")).toHaveCount(0);
+  const note = "No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.";
+  await expect(form.getByText(note)).toBeHidden();
+  const tip = form.getByRole("button", { name: "About New staff member without an account" });
+  await expect(tip).toHaveAccessibleDescription(note);
+  await tip.hover();
+  await expect(form.getByText(note)).toBeVisible();
+  // Nothing red before the first press.
+  await expect(form.getByText("Enter the staff member's name.")).toHaveCount(0);
+  await form.getByRole("button", { name: "Create staff member" }).click();
+  await expect(form.getByText("Enter the staff member's name.")).toBeVisible();
+  await expect(form.getByRole("textbox", { name: "Name", exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(form.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  await expect(form.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  expect(posted).toEqual([]);
+  await expect(form).toBeVisible();
+});
+
+test("Add without an account's Name and Phone number labels follow the copy editor", async ({ page }) => {
+  await browserDb((db) => db.insert(s.uiCopy).values([
+    { key: "staff.add-staff-form.name", text: "Full name" },
+    { key: "staff.add-staff-form.phone-number", text: "Cell" },
+  ]));
+  await page.goto("/#/staff");
+  await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
+  const form = page.getByRole("dialog", { name: "New staff member without an account" });
+  await expect(form.getByRole("textbox", { name: "Full name", exact: true })).toBeVisible();
+  await expect(form.getByRole("textbox", { name: "Cell", exact: true })).toBeVisible();
+});
+
+// Invite staff: Email (its note behind ⓘ), Role and Mobile number in the
+// Required box; an empty email shows its message under the field, never the
+// browser's own pop-up, and nothing is sent.
+test("Invite staff shows its required fields and an empty email's message under Email", async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/users", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.abort();
+  });
+  await page.goto("/#/staff");
+  await page.getByRole("button", { name: "Invite staff" }).click();
+  const form = page.getByRole("dialog", { name: "Invite staff" });
+  const required = form.getByRole("region", { name: "Required" });
+  await expect(required.locator(".add-field__label")).toHaveText([/^Email\s*Required/, /^Role\s*Required/, /^Mobile number\s*Required/]);
+  await expect(required.getByRole("combobox", { name: "Role" })).toBeVisible();
+  await expect(form.locator(".drawer-head p")).toHaveCount(0);
+  await expect(form.getByRole("button", { name: "About Email" }))
+    .toHaveAccessibleDescription("They get an email to sign in with Google. The account activates on first sign-in.");
+  // The browser never checks the fields itself.
+  await expect(form.locator("form")).toHaveAttribute("novalidate", "");
+  await expect(form.locator("[required]")).toHaveCount(0);
+  await form.getByLabel("Mobile number", { exact: true }).fill("2025550199");
+  await form.getByRole("button", { name: "Send invite" }).click();
+  await expect(required.getByText("Enter an email address.")).toBeVisible();
+  await expect(form.getByLabel("Email", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await expect(form.getByLabel("Email", { exact: true })).toBeFocused();
+  await expect(form.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  await form.getByLabel("Email", { exact: true }).fill("not-an-email");
+  await form.getByRole("button", { name: "Send invite" }).click();
+  await expect(required.getByText("Enter a valid email address.")).toBeVisible();
+  expect(sent).toEqual([]);
+});
+
+// Both forms at 1280×800: the Required box, its labels and the footer don't
+// crowd. (They are modal drawers, so the page editor can't be open behind
+// them; the directory's header with the editor open is checked above.)
+test("Invite staff and Add without an account don't crowd at 1280×800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staff");
+  await page.getByRole("button", { name: "Invite staff" }).click();
+  const invite = page.getByRole("dialog", { name: "Invite staff" });
+  await invite.getByRole("button", { name: "Send invite" }).click();
+  await expectNoCrowding(invite.getByRole("region", { name: "Required" }));
+  for (const label of await invite.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expectNoCrowding(invite.locator(".form-actions"));
+  await page.keyboard.press("Escape");
+  await expect(invite).toHaveCount(0);
+  await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
+  const add = page.getByRole("dialog", { name: "New staff member without an account" });
+  await expectNoCrowding(add.locator(".drawer-title"));
+  await expectNoCrowding(add.getByRole("region", { name: "Required" }));
+  await expectNoCrowding(add.locator(".form-actions"));
+  await expect(add.getByRole("button", { name: "Create staff member" })).toBeInViewport();
 });
 
 test("someone scheduled as a Server with no profile positions shows Server in Positions", async ({ page }) => {
