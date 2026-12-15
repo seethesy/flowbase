@@ -552,7 +552,16 @@ strong {
   color: var(--muted);
   min-width: 0;
 }
+/* Only the current page's crumb gives way: it is cut with an ellipsis when
+   the breadcrumb is still too long once its middle collapses to "…". */
+.breadcrumbs > .crumb:not(:last-child) {
+  flex-shrink: 0;
+}
 .breadcrumbs > .crumb:last-child {
+  overflow: hidden;
+}
+.breadcrumbs > .crumb:last-child > [aria-current="page"] {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -563,6 +572,8 @@ strong {
   display: flex;
   align-items: center;
   gap: 16px;
+  /* The breadcrumb gives way, never the search box. */
+  flex-shrink: 0;
 }
 .global-search-trigger {
   display: flex;

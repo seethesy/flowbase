@@ -14,7 +14,7 @@ Kitchen › Menus (`/kitchen/menus`, FLOW-267, FLOW-729; `MenusPage` in `src/fea
 
 ## Kitchen menu page
 
-An event's kitchen menu page (`/kitchen/events/:id`, FLOW-621; `src/features/kitchen/kitchen-event-menu.tsx`, API `GET /api/kitchen/events/:id`, `getKitchenEventMenu`) is read-only, for the same viewers as Kitchen › Overview (anyone who may open the event; 404 otherwise), with a back link to the overview.
+An event's kitchen menu page (`/kitchen/events/:id`; `src/features/kitchen/kitchen-event-menu.tsx`, API `GET /api/kitchen/events/:id`, `getKitchenEventMenu`) is read-only, for the same viewers as Kitchen › Overview (anyone who may open the event; 404 otherwise), with a back link to the overview. It sits under Kitchen › Overview (the tab's `also` prefix `/kitchen/events` in `src/app/navigation.ts`): Kitchen's tabs show with Overview current, and the breadcrumb reads "Workspace / Kitchen / <event name>", "Event menu" until the name loads; Kitchen links to the overview. Someone who may not read events, or whose role has Kitchen › Overview hidden, gets the "Not available" crumb. The print address `/print/kitchen/events/:id` has no breadcrumb.
 
 - **Header:** event name, weekday and date, venue; **Print** and **Print preview**.
 - **At a glance:** Food ready by, # Servings (servings count, else guest count), Sales manager.

@@ -10,8 +10,10 @@ const storageKey = "flowbase.navigation-trail";
 export const PENDING_TRAIL_MS = 10_000;
 const Context = createContext<TrailEntry[]>([]);
 
-export function collapseTrail<T>(entries: T[]): (T | null)[] {
-  return entries.length <= 5 ? entries : [...entries.slice(0, 2), null, ...entries.slice(-2)];
+// Longer than `most`: the first two and the last two, with null for the
+// collapsed middle ("…").
+export function collapseTrail<T>(entries: T[], most = 5): (T | null)[] {
+  return entries.length <= most ? entries : [...entries.slice(0, 2), null, ...entries.slice(-2)];
 }
 
 export function NavigationTrail({ children }: { children: ReactNode }) {
