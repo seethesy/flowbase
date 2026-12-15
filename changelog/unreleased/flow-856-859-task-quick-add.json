@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "New task is a quick add: type a title, and Manager, Assignee, Due, Event and Type start filled in as chips you can change.", "area": "Other", "link": "/tasks", "keys": ["FLOW-859"] },
+  { "kind": "Improved", "text": "A task can be due on a day with no time: it shows the date alone, stays due all that day and turns overdue the next morning.", "area": "Other", "link": "/tasks", "keys": ["FLOW-858"] },
+  { "kind": "Improved", "text": "Tasks no longer show a priority, and task screens say Assignee and Manager. The Tasks page's manager filter reads Any manager.", "area": "Other", "link": "/tasks", "keys": ["FLOW-858"] },
+  { "kind": "Improved", "text": "New event is tidier: hints sit behind an ⓘ, a chosen client or venue shows as a bubble with ×, and missing fields are flagged only after you press Create event.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-856"] },
+  { "kind": "Improved", "text": "People pickers show only each person's name, without a No account note.", "area": "Staffing", "keys": ["FLOW-857"] }
+]

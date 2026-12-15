@@ -21,7 +21,7 @@ test("creates, links, and opens an SOP from a task", async ({ page }) => {
   await form.getByLabel("Title").fill("Load the truck");
   // The New task form has no SOP field.
   await expect(form.getByLabel("SOP")).toHaveCount(0);
-  await form.getByRole("button", { name: "Add task" }).click();
+  await form.getByRole("button", { name: "Create task" }).click();
   await page.getByRole("link", { name: "Load the truck" }).click();
   // The task page has no Linked SOP picker any more, so the link is
   // stored directly; the page's More menu offers Open SOP.

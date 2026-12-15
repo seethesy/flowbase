@@ -1575,35 +1575,17 @@
     "events.marketing-switch.label": [],
     "events.navigation.operations": [],
     "events.new-event.address-hint": [],
-    "events.new-event.all-filled": [],
     "events.new-event.banner": [
       "fields"
-    ],
-    "events.new-event.banner-count.one": [
-      "count"
-    ],
-    "events.new-event.banner-count.other": [
-      "count"
     ],
     "events.new-event.client.placeholder": [],
     "events.new-event.create": [],
     "events.new-event.date": [],
     "events.new-event.date-missing": [],
-    "events.new-event.description": [],
     "events.new-event.end-time": [],
-    "events.new-event.fill-in.one": [
-      "count"
-    ],
-    "events.new-event.fill-in.other": [
-      "count"
-    ],
     "events.new-event.later": [],
     "events.new-event.later-internal": [],
     "events.new-event.no-client": [],
-    "events.new-event.no-venue": [],
-    "events.new-event.optional-heading": [],
-    "events.new-event.required": [],
-    "events.new-event.required-heading": [],
     "events.new-event.salespeople-hint": [],
     "events.new-event.start-time": [],
     "events.new-event.start-time-missing": [],
@@ -4447,6 +4429,28 @@
     ],
     "settings.system.web": [],
     "settings.templates.title": [],
+    "shared.add-form.all-filled": [],
+    "shared.add-form.banner-count.one": [
+      "count"
+    ],
+    "shared.add-form.banner-count.other": [
+      "count"
+    ],
+    "shared.add-form.fill-in.one": [
+      "count"
+    ],
+    "shared.add-form.fill-in.other": [
+      "count"
+    ],
+    "shared.add-form.hint-label": [
+      "field"
+    ],
+    "shared.add-form.optional-heading": [],
+    "shared.add-form.remove": [
+      "name"
+    ],
+    "shared.add-form.required": [],
+    "shared.add-form.required-heading": [],
     "shared.confirmation-dialog.cancel": [],
     "shared.confirmation-dialog.confirm": [],
     "shared.data-table.cancel": [],
@@ -4517,7 +4521,6 @@
     "shared.nothing-for-role.dashboard": [],
     "shared.nothing-for-role.description": [],
     "shared.nothing-for-role.title": [],
-    "shared.people-picker.no-account": [],
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.editing": [],
@@ -5123,23 +5126,32 @@
       "title"
     ],
     "task-lists.event-tasks-section.who-is-building-the-balloon": [],
-    "task-lists.new-task-drawer.add-a-task-for-yourself": [],
-    "task-lists.new-task-drawer.add-task": [],
+    "task-lists.new-task-drawer.add-a-time": [],
+    "task-lists.new-task-drawer.add-notes": [],
     "task-lists.new-task-drawer.assign-to": [],
-    "task-lists.new-task-drawer.assign-to-me": [],
+    "task-lists.new-task-drawer.banner": [
+      "fields"
+    ],
     "task-lists.new-task-drawer.cancel": [],
-    "task-lists.new-task-drawer.due-date": [],
-    "task-lists.new-task-drawer.due-time": [],
+    "task-lists.new-task-drawer.create-task": [],
+    "task-lists.new-task-drawer.due": [],
+    "task-lists.new-task-drawer.due-none": [],
+    "task-lists.new-task-drawer.due-today": [],
+    "task-lists.new-task-drawer.due-tomorrow": [],
     "task-lists.new-task-drawer.event": [],
+    "task-lists.new-task-drawer.event.placeholder": [],
+    "task-lists.new-task-drawer.manager-is-you": [],
+    "task-lists.new-task-drawer.manager-missing": [],
     "task-lists.new-task-drawer.mark-needs-approval": [],
+    "task-lists.new-task-drawer.needs-approval-hint": [],
     "task-lists.new-task-drawer.new-task": [],
+    "task-lists.new-task-drawer.no-due-date": [],
     "task-lists.new-task-drawer.notes": [],
     "task-lists.new-task-drawer.overseer": [],
-    "task-lists.new-task-drawer.pick-one-or-more-people": [],
-    "task-lists.new-task-drawer.priority": [],
+    "task-lists.new-task-drawer.pick-a-date": [],
     "task-lists.new-task-drawer.title": [],
+    "task-lists.new-task-drawer.title-missing": [],
     "task-lists.new-task-drawer.type": [],
-    "task-lists.new-task-drawer.when-you-assign-someone-else": [],
     "task-lists.phone-card.due": [
       "date"
     ],
@@ -5149,8 +5161,9 @@
     "task-lists.task-actions.drop": [],
     "task-lists.task-actions.pick-up": [],
     "task-lists.task-dashboard-page.all-tasks-card": [],
+    "task-lists.task-dashboard-page.any-manager": [],
     "task-lists.task-dashboard-page.every-task-coming-up-has": [],
-    "task-lists.task-dashboard-page.manager": [],
+    "task-lists.task-dashboard-page.manager-hint": [],
     "task-lists.task-dashboard-page.my-tasks": [],
     "task-lists.task-dashboard-page.needs-approval": [],
     "task-lists.task-dashboard-page.needs-delegation": [],
@@ -5628,7 +5641,6 @@
     "labels.search-result-type.",
     "labels.section-kind.",
     "labels.shift-kind.",
-    "labels.task-priority.",
     "labels.task-status.",
     "labels.task-type.",
     "labels.time-activity.",
