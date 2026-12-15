@@ -16,5 +16,14 @@
     "keys": [
       "FLOW-851"
     ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Marketing › Events fits its page: filters on one row, buttons on the next, a tidier table without Canva designs by default, and one card per event on a phone.",
+    "area": "Marketing",
+    "link": "/marketing/events",
+    "keys": [
+      "FLOW-852"
+    ]
   }
 ]

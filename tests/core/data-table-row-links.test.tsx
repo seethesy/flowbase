@@ -107,3 +107,23 @@ describe("useBackState (FLOW-614)", () => {
     expect((window.history.state as { key: string }).key).toBe(key);
   });
 });
+
+// FLOW-852: a column with meta.grow takes the spare width, so the table fits
+// its card (table-fit); without one the table is as before.
+describe("DataTable with a growing column (FLOW-852)", () => {
+  it("marks the table to fit and the column to grow", () => {
+    const grown: ColumnDef<Row, unknown>[] = [{ accessorKey: "name", header: "Name", meta: { grow: true } }, { accessorKey: "size", header: "Size" }];
+    const router = createMemoryRouter([{ path: "/", element: <TestAuth><DataTable data={rows} columns={grown} /></TestAuth> }]);
+    render(<RouterProvider router={router} />);
+    expect(screen.getByRole("table")).toHaveClass("table-fit");
+    expect(screen.getByRole("columnheader", { name: /Name/ })).toHaveAttribute("data-grow", "true");
+    expect(screen.getByRole("cell", { name: "Alpha" })).toHaveAttribute("data-grow", "true");
+    expect(screen.getByRole("columnheader", { name: /Size/ })).not.toHaveAttribute("data-grow");
+  });
+
+  it("leaves a table with no growing column as it was", () => {
+    const router = createMemoryRouter([{ path: "/", element: <TestAuth><DataTable data={rows} columns={columns} /></TestAuth> }]);
+    render(<RouterProvider router={router} />);
+    expect(screen.getByRole("table")).not.toHaveClass("table-fit");
+  });
+});

@@ -2770,6 +2770,12 @@
     "marketing-area.seo.title": [],
     "marketing-area.socials.title": [],
     "marketing-area.website.title": [],
+    "marketing-events.card.guests.one": [
+      "count"
+    ],
+    "marketing-events.card.guests.other": [
+      "count"
+    ],
     "marketing-events.count": [
       "count"
     ],

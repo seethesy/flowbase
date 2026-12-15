@@ -139,6 +139,10 @@ declare module "@tanstack/react-table" {
     // FLOW-768: the wording key of a header given as text, when it isn't
     // <copyKey>.column.<header> (a Table organizer's field labels).
     headerCopyId?: string;
+    // FLOW-852: the column takes the table's spare width and cuts its text
+    // with "…", so the table fits its card (table-fit); columns added past
+    // the card's width scroll inside it.
+    grow?: boolean;
   }
 }
 
@@ -362,6 +366,7 @@ export function FilterBar({
   actionsOf,
   views = true,
   actions,
+  twoRows = false,
 }: {
   table?: string;
   children: ReactNode;
@@ -369,6 +374,10 @@ export function FilterBar({
   actionsOf?: string;
   views?: boolean;
   actions?: ReactNode;
+  // FLOW-852: the filters, the count and Clear (only once a filter is set) on
+  // the first row; Saved views, the table's actions and then `actions` (the
+  // page's main button) at the right of the second.
+  twoRows?: boolean;
 }) {
   const blockId = useLayoutBlockId();
   const bar = table
@@ -377,9 +386,9 @@ export function FilterBar({
   const key = actionsOf ?? table;
   return (
     // data-block: the organizer (page block) it sits in, the AC1 check.
-    <div className="filter-row" data-filter-row={key} data-block={blockId ?? undefined}>
+    <div className={twoRows ? "filter-row filter-row--two-rows" : "filter-row"} data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
-      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} />
+      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} twoRows={twoRows} />
     </div>
   );
 }
@@ -807,6 +816,7 @@ function DataTableView<Row>({
   if (pageIndex > pageCount - 1 && !paging?.hasMore) setPageIndex(pageCount - 1);
   const more = Boolean(paging?.hasMore);
   const pageRows = table.getRowModel().rows;
+  const fits = table.getVisibleLeafColumns().some((column) => column.columnDef.meta?.grow);
   const numericColumns = new Set(table.getVisibleLeafColumns().filter((column) => {
     const meta = column.columnDef.meta;
     if (meta?.numeric !== undefined) return meta.numeric;
@@ -878,7 +888,7 @@ function DataTableView<Row>({
           })}
         </ul>
       ) : <TableScroll>
-        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first"].filter(Boolean).join(" ") || undefined}>
+        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {
@@ -907,6 +917,7 @@ function DataTableView<Row>({
                     data-numeric={numericColumns.has(h.column.id) || undefined}
                     data-align={alignOf(meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(h.column.id))}
                     data-actions={h.column.id === "actions" || undefined}
+                    data-grow={meta?.grow || undefined}
                   >
                     {columnHeader ? columnHeader(h.column.id, content) : content}
                     {onResize && <ColumnResizeHandle
@@ -932,6 +943,7 @@ function DataTableView<Row>({
               >
                 {row.getVisibleCells().map((cell, i) => (
                   <td key={cell.id} data-numeric={numericColumns.has(cell.column.id) || undefined} data-actions={cell.column.id === "actions" || undefined}
+                    data-grow={cell.column.columnDef.meta?.grow || undefined}
                     data-align={alignOf(cell.column.columnDef.meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(cell.column.id))}
                     data-long-text={cell.column.columnDef.meta?.longText}
                     title={cellTitle(cell)}

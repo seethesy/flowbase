@@ -587,7 +587,7 @@ in cards.
   proposals, invoices, the Sales tracker, documents, the ingredient and bar
   lists, staff, SOPs, Settings history and deleted records, Kitchen); Leads draws its own table and keeps
   its one box. The text is never saved, in the URL or a saved view.
-- **Filter row** (FLOW-586, `src/components/filter-row.tsx`): a table's
+- **Filter row** (`src/components/filter-row.tsx`): a table's
   filters sit in one row inside its organizer (the `<Block>` that holds the
   table), never beside it, so they move, fold and style with it; folding the
   block hides the row (`.page-grid-block[data-folded] .filter-row`).
@@ -596,18 +596,22 @@ in cards.
   filters), then on the right the page's `actions`, **Saved views** and the
   `DataTable`'s Columns and Export CSV (`TableActions` portals them into the
   row named by `actionsOf`, default `table`). It wraps on narrow widths and
-  carries `data-block` (its block's id). Filters that pick values are
+  carries `data-block` (its block's id). `twoRows` (Marketing › Events) puts
+  the filters, the count and Clear (shown only while a filter is set) on the
+  first row and the actions on a second row at the right: Saved views, the
+  table's Columns and Export CSV, then the page's `actions` last, its main
+  button at the right end; on a phone that button takes the row's whole
+  width. Filters that pick values are
   `MultiFilter`s: "Status" with none, "Status · 2" with two (`filterCount`);
   list APIs take repeated params (`?status=a&status=b`, `queryList` in
   `worker/hono.ts`). Saved views are kept per person and table in
   `localStorage` (`flowbase.saved-views.<user>.<table>`); Tasks and the Events
   calendar keep their server-side views (`views={false}`, passed as
   `actions`); Team tasks and the Sales tracker show theirs in the same
-  `SavedViewsMenu` (FLOW-735). Date windows, Mine/Everyone and free-text inputs
+  `SavedViewsMenu`. Date windows, Mine/Everyone and free-text inputs
   stay single: a date is a `DateFilter` pill ("From" in the pill, never an
-  uppercase form label) and a text filter a fixed-width `filter-search-pill`
-  (FLOW-735).
-- **Tables fit their page** (FLOW-732/733/734, `src/components/shared/table-scroll.tsx`):
+  uppercase form label) and a text filter a fixed-width `filter-search-pill`.
+- **Tables fit their page** (`src/components/shared/table-scroll.tsx`):
   a plain-text cell stays on one line, cut with an ellipsis (full text on
   hover), and a stored date, instant or 24-hour time shows in the shared
   format (`formatStoredValue`, `shared/time.ts`); an empty editable choice
@@ -617,7 +621,10 @@ in cards.
   empty={{ title, description }}`, else "Nothing here yet"); "No records
   found / Try adjusting your search or filters" shows only while its filter
   row has a filter set (`useTableFiltering`) or the Admin's added filters
-  narrow it.
+  narrow it. A table with a `meta.grow` column (Marketing › Events' Event)
+  fits its card: that column takes the spare width and cuts its text with
+  "…", cells are a little tighter (`table-fit`), and only columns an Admin
+  adds past the card's width scroll inside it.
 
 ## Page headers (FLOW-587, FLOW-588)
 

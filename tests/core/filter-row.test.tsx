@@ -14,8 +14,9 @@ const statuses = [
   { value: "lost", label: "Lost" },
 ];
 
-// A table's filters: a search box and a Status filter, with its filter row end.
-function Row({ table }: { table: string }) {
+// A table's filters: a search box and a Status filter, with its filter row end
+// (FLOW-852: on two rows, with the page's own button).
+function Row({ table, twoRows = false }: { table: string; twoRows?: boolean }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<string[]>([]);
   const filters = useFilterSet({ search: [search, setSearch, ""], status: [status, setStatus, []] });
@@ -23,7 +24,7 @@ function Row({ table }: { table: string }) {
     <div className="filter-row" data-testid={table}>
       <input aria-label={`Search ${table}`} value={search} onChange={(event) => setSearch(event.target.value)} />
       <MultiFilter label="Status" options={statuses} value={status} onChange={setStatus} />
-      <FilterRowEnd table={table} state={filters} />
+      <FilterRowEnd table={table} state={filters} twoRows={twoRows} actions={twoRows ? <button type="button">New event</button> : undefined} />
       <output aria-label={`Shown on ${table}`}>{status.join(",") || "all"}</output>
     </div>
   );
@@ -62,6 +63,22 @@ describe("Clear", () => {
     expect(screen.getByRole("textbox", { name: "Search events.table" })).toHaveValue("");
     expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(/^Status$/);
     expect(clear).toBeDisabled();
+  });
+
+  it("on a two-row bar shows only while a filter is set, and the page's button comes after Saved views (FLOW-852)", async () => {
+    const user = userEvent.setup();
+    render(<TestAuth><Row table="marketing.events-table" twoRows /></TestAuth>);
+    expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
+    const actions = screen.getByTestId("marketing.events-table").querySelector(".filter-row-actions")!;
+    const order = [...actions.querySelectorAll("[aria-label='Saved views'], button")].map((element) => element.getAttribute("aria-label") ?? element.textContent);
+    expect(order.indexOf("Saved views")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("New event")).toBeGreaterThan(order.indexOf("Saved views"));
+    await user.click(screen.getByRole("combobox", { name: "Status" }));
+    await user.click(screen.getByRole("option", { name: "Lost" }));
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Clear all filters" }));
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(/^Status$/);
+    expect(screen.queryByRole("button", { name: "Clear all filters" })).toBeNull();
   });
 
   it("counts a filter as set only when it differs from its empty value", () => {
