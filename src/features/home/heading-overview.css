@@ -1,5 +1,5 @@
-/* A Marketing tab's note, on Marketing › Notes' Tab notes
-  : the tab's name and Edit, then the text or the editor. */
+/* A Marketing tab's note, on Marketing › Notes' Tab notes:
+   the tab's name and Edit, then the text or the editor. */
 .tab-notes { display: grid; gap: 16px; }
 .tab-note { display: grid; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--border); scroll-margin-top: 96px; }
 .tab-note:last-child { padding-bottom: 0; border-bottom: 0; }

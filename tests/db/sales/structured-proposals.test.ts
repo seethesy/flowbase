@@ -193,7 +193,7 @@ describe("structured proposals", () => {
     expect(fresh.document.templateVersion).toBe(1);
   });
 
-  it("saves as a new version with its files, keeps the earlier one and reports the template version (of the template)", async () => {
+  it("saves as a new version with its files, keeps the earlier one and reports the template version", async () => {
     await templates();
     const proposal = await newProposal(await newEvent());
     const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});

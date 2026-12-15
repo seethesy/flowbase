@@ -255,8 +255,8 @@ const dollars = (cents: number | null) =>
 // There is deliberately no password field: portal passwords stay out of
 // Flowbase.
 type VendorContactRow = Row<VendorContactInput>;
-// A vendor's contacts as inputs: the create drawer and the page's Edit
-//. null: hidden from this user, left alone. `field` (the page's
+// A vendor's contacts as inputs: the create drawer and the page's Edit.
+// null: hidden from this user, left alone. `field` (the page's
 // Edit) marks each input so Save changes can point at it.
 function VendorContactRows({
   contacts,

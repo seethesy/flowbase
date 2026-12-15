@@ -60,8 +60,8 @@ const withOverview = (groupId: string, to: string, tabs: NavTab[], opens?: Actio
   ...tabs,
 ];
 
-// Marketing › Analytics is listed only once it holds something (
-// setMarketingAnalyticsFilled below).
+// Marketing › Analytics is listed only once it holds something
+// (setMarketingAnalyticsFilled below).
 export const MARKETING_ANALYTICS_PATH = "/marketing/analytics";
 let marketingAnalyticsFilled = false;
 

@@ -220,8 +220,8 @@ const refreshDesigns = () => queryClient.invalidateQueries({ queryKey: ["marketi
 
 // The designs as preview tiles with the title under each; a tile opens its
 // Canva link in a new tab. marketing.write adds, edits and removes them. On an
-// event's page (`eventId`): that event's designs. On Marketing › Overview
-//, the one place a tab's designs show: every design, with a chip
+// event's page (`eventId`): that event's designs. On Marketing › Overview,
+// the one place a tab's designs show: every design, with a chip
 // per tab that has designs (?designs=<tab> chooses one, a tab header's link),
 // each tile labelled with its tab, and Add design starting on the chosen tab.
 export function CanvaDesignsCard({ eventId }: { eventId?: string }) {

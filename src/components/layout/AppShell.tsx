@@ -100,8 +100,8 @@ function useHiddenClass(group: NavGroup, tab?: NavTab) {
   return roles.some((role) => navHiddenBy(setting, role, group.copyId, tab?.copyId)) ? " nav-is-hidden" : "";
 }
 
-// The breadcrumb says where the page lives, the same however it was reached
-//: Workspace / heading / tab / record. The page's back link, not the
+// The breadcrumb says where the page lives, the same however it was
+// reached: Workspace / heading / tab / record. The page's back link, not the
 // breadcrumb, names the page someone came from (the navigation trail).
 export function Breadcrumbs() {
   useNavigationVersion();

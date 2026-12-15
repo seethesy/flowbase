@@ -294,8 +294,7 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Heavy Cream", level: 1 }),
   ).toBeVisible();
-  // The preferred vendor is edited in the Purchasing card, in the page's Edit
-  //.
+  // The preferred vendor is edited in the Purchasing card, in the page's Edit.
   await editItem(page);
   await page.getByLabel("Preferred vendor", { exact: true }).fill("Sysco");
   await saveItem(page);

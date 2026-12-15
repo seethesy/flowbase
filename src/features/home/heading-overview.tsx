@@ -63,7 +63,7 @@ export function MarketingOverview() {
         {marketing && <Block id="open-orders" name="Open orders" h={12}><OpenOrdersCard /></Block>}
         {marketing && <Block id="tagged-unposted" name="Tagged, not posted yet" h={12}><TaggedNotPostedCard /></Block>}
         {can("auth.read") && <Block id="content-review" name="Content to review" h={12}><ContentToReviewCard /></Block>}
-        {/* Canva designs; Every tab's, with a chip per tab. */}
+        {/* Canva designs: every tab's, with a chip per tab. */}
         <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard /></Block>
       </PageGrid>
     </>
@@ -215,8 +215,8 @@ export function MarketingWebsite() {
 // Marketing analytics: one page, shown on Marketing › Analytics
 // and as the Marketing analytics view of Sales › Analytics, so a
 // card the Admin adds shows in both places. It starts empty and is listed in
-// either place only once an Admin adds something (
-// marketing-analytics.ts); its notes text and Canva designs stay stored, on
+// either place only once an Admin adds something
+// (marketing-analytics.ts); its notes text and Canva designs stay stored, on
 // Marketing › Notes and Overview.
 export function MarketingAnalytics() {
   return (
