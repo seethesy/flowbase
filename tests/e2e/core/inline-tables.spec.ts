@@ -108,7 +108,7 @@ test("task list opens the task from its title, which is renamed on the Task deta
   await page.getByRole("button", { name: "New task" }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Pack crates");
-  await drawer.getByRole("button", { name: "Add task" }).click();
+  await drawer.getByRole("button", { name: "Create task" }).click();
   const row = page.getByRole("region", { name: "Tasks" }).getByRole("row", { name: /Pack crates/ });
   await expect(row.getByRole("button", { name: "Rename Pack crates" })).toHaveCount(0);
   // The title opens the Task details page; no input appears.
@@ -210,15 +210,16 @@ test("Inventory, Ingredient and Bar tables save the remaining item fields inline
   await expect(await cellOf(page, /Synthetic spirit/, "Distributor")).toHaveText("Synthetic distributor");
 });
 
-test("All tasks saves a task's priority and position in place", async ({ page }) => {
+test("All tasks saves a task's position in place", async ({ page }) => {
   await page.goto("/#/tasks/all");
   await page.getByRole("button", { name: "New task" }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Title").fill("Stack chairs");
-  await drawer.getByRole("button", { name: "Add task" }).click();
+  await drawer.getByRole("textbox", { name: "Title" }).fill("Stack chairs");
+  await drawer.getByRole("button", { name: "Create task" }).click();
   await expect(drawer).toHaveCount(0);
-  // All tasks is the task table: Priority and Position edit in place.
-  await pickInline(page, (await cellOf(page, /Stack chairs/, "Priority")).getByRole("button"), "High", "/api/tasks/");
+  // All tasks is the task table: Position edits in place, and there is no
+  // Priority column.
+  await expect(page.getByRole("columnheader", { name: /Priority/ })).toHaveCount(0);
   const saved = page.waitForResponse((response) =>
     response.url().includes("/api/tasks/") && response.request().method() === "PATCH",
   );
@@ -227,7 +228,6 @@ test("All tasks saves a task's priority and position in place", async ({ page })
   await page.locator("tbody tr input.table-edit-input").press("Enter");
   expect((await saved).ok()).toBeTruthy();
   await page.reload();
-  await expect(await cellOf(page, /Stack chairs/, "Priority")).toHaveText("High");
   await expect(await cellOf(page, /Stack chairs/, "Position")).toHaveText("Server");
 });
 
@@ -286,7 +286,7 @@ test("an event's Tasks section changes a task's status in place", async ({ page 
   await page.getByRole("button", { name: "Add task", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Fold napkins");
-  await drawer.getByRole("button", { name: "Add task" }).click();
+  await drawer.getByRole("button", { name: "Create task" }).click();
   await expect(drawer).toHaveCount(0);
   // The Tasks card is the shared task table.
   const tasks = page.getByRole("region", { name: "Event tasks" });

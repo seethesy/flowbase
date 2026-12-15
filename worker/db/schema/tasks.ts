@@ -50,6 +50,10 @@ export const tasks = pgTable(
       .notNull()
       .default("normal"),
     dueAt: timestamptz("due_at"),
+    // False for a due date with no time: due_at is then the last instant
+    // of that day in New York, so buckets and sorting read it as the end of
+    // the day; screens show the date alone.
+    dueHasTime: boolean("due_has_time").notNull().default(true),
     eventId: uuid("event_id"),
     clientId: uuid("client_id"),
     inventoryItemId: uuid("inventory_item_id"),

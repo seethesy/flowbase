@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { layoutDocSaveSchema, layoutKeySchema, layoutProblems, type LayoutDoc } from "../../../shared/layout";
+import { layoutDocSaveSchema, layoutKeySchema, layoutProblems, withoutRemovedFields, type LayoutDoc } from "../../../shared/layout";
 import { liveEditRenames, renameLayoutDoc } from "../../../shared/live-edit-renames";
 import type { LiveEditManifest } from "../../../shared/live-edit-orphans";
 import manifestJson from "../../../shared/generated/live-edit-keys.json";
@@ -51,13 +51,14 @@ export function layoutRoutes(options: { withDb?: RunWithDb }) {
     if (!key.success || key.data === NAV_LAYOUT_KEY || key.data === PALETTE_KEY) throw new ApiError(400, "INVALID_KEY", "Invalid page key.");
     return key.data;
   };
-  // Renamed block and field-card ids read under their new ids; the
-  // page's next Save stores them that way. A version 1 row reads as version 2.
+  // Renamed block and field-card ids read under their new ids, and
+  // removed fields drop out; the page's next Save stores them that way. A
+  // version 1 row reads as version 2.
   routes.get("/:pageKey", requirePermission("auth.read"), async (c) => {
     const key = pageKey(c);
     const saved = await record(c, (db, actor) => getLayout(db, key).then((layout) => ({ layout, manageSettings: can(actor, "settings.manage") })));
     if (!saved.layout) return c.json(null);
-    const layout = withoutDroppedBuiltins(key, withRemovedClosed(key, renameLayoutDoc(key, saved.layout.layout, liveEditRenames)));
+    const layout = withoutRemovedFields(key, withoutDroppedBuiltins(key, withRemovedClosed(key, renameLayoutDoc(key, saved.layout.layout, liveEditRenames))));
     const visible = key.startsWith("settings.") && !saved.manageSettings ? { ...layout, fieldBoxes: {} } : layout;
     return c.json({ ...saved.layout, layout: visible });
   });

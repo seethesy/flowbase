@@ -223,7 +223,7 @@ test("the task page's glance, removed fields, status bubble and Details in the p
   const taskId = await seedTask({ title: "Synthetic linen count", status: "in_progress", dueAt, assigneeIds: [worker.id], eventId: fallGala().id });
   await openRecord(page, `/#/tasks/${taskId}`, "Synthetic linen count", { pageEdit: true });
 
-  // Status, Due, Assigned to, Event and Managers; status as its bubble.
+  // Status, Due, Assignee, Event and Manager; status as its bubble.
   await expectGlance(page, ["status", "dueAt", "assignees", "eventTitle", "overseer"]);
   await expect(glance(page).locator('[data-glance="status"] .status-pill')).toHaveText("In progress");
   await expect(glance(page).locator('[data-glance="assignees"]')).toContainText(worker.name);
@@ -240,14 +240,14 @@ test("the task page's glance, removed fields, status bubble and Details in the p
   const details = block(page, "details");
   await expect(heading(page).getByRole("combobox", { name: "Status", exact: true }).locator(".status-pill")).toHaveText("In progress");
   await expect(details.locator(".status-pill")).toHaveCount(0);
-  for (const label of ["Status", "Due", "Assigned to", "Managers", "Event"])
+  for (const label of ["Status", "Due", "Assignee", "Manager", "Event"])
     await expect(details.locator("dt", { hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
 
   // The header's Edit turns Details and Notes into
   // inputs at once (no card has its own Edit); Save changes stores them.
   for (const card of ["details", "notes"]) await expect(editButton(block(page, card))).toHaveCount(0);
   await editRecord(page, "tasks.detail");
-  await expect(details.getByRole("combobox", { name: "Assigned to", exact: true })).toBeVisible();
+  await expect(details.getByRole("combobox", { name: "Assignee", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Task notes" })).toBeVisible();
   await heading(page).getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
   await saveRecord(page, "tasks.detail");

@@ -869,7 +869,7 @@ export const builtinCards: Record<string, CardConfig> = {
     filters: [{ field: "assignees", op: "is_me" }, { field: "status", op: "is_not", value: "done" }],
     sort: { field: "dueAt", dir: "asc" },
     limit: 10,
-    display: { type: "table", columns: [{ key: "title" }, { key: "dueAt" }, { key: "priority" }, { key: "eventTitle" }] },
+    display: { type: "table", columns: [{ key: "title" }, { key: "dueAt" }, { key: "eventTitle" }] },
   },
   "dashboard.home/all-tasks": {
     title: "All Tasks",
@@ -921,6 +921,47 @@ export function builtinCard(pageKey: string, blockId: string, data: BuiltinData 
   const base = builtinCards[builtinCardKey(pageKey, blockId)];
   if (!base) return null;
   return data ? { ...base, filters: data.filters, sort: data.sort, limit: data.limit, display: data.display } : base;
+}
+
+// Fields taken out of the field registry for good. A saved layout that
+// still names one reads without it: its filters, sort, table columns and At a
+// glance drop the field, so the page shows and its next Save passes.
+export const removedFields: Partial<Record<SourceKey, readonly string[]>> = { tasks: ["priority"] };
+
+type CardParts = { filters: { field: string }[]; sort?: { field: string }; display: CardConfig["display"] };
+function withoutFields<C extends CardParts>(card: C, gone: readonly string[]): C {
+  const columns = card.display.type === "table" ? card.display.columns.filter((column) => !gone.includes(column.key)) : null;
+  return {
+    ...card,
+    filters: card.filters.filter((filter) => !gone.includes(filter.field)),
+    sort: card.sort && gone.includes(card.sort.field) ? undefined : card.sort,
+    display: columns?.length ? { ...card.display, columns } : card.display,
+  };
+}
+export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glance">>(pageKey: string, doc: D): D {
+  const recordSource = recordPages[pageKey]?.source ?? null;
+  const goneIn = (source: SourceKey | null) => (source && removedFields[source]) || [];
+  const listSource = (card: CardConfig): SourceKey | null => {
+    if (card.source.type === "list") return card.source.list;
+    if (card.source.type === "record") return recordSource;
+    const relation = card.source.relation;
+    return recordSource ? fieldRegistry[recordSource].relations?.find((each) => each.key === relation)?.source ?? null : null;
+  };
+  const blocks = doc.blocks.map((block) => {
+    if (block.kind === "card") {
+      const gone = goneIn(listSource(block.card));
+      return gone.length ? { ...block, card: withoutFields(block.card, gone) } : block;
+    }
+    if (block.kind === "builtin" && block.data) {
+      const base = builtinCards[builtinCardKey(pageKey, block.id)];
+      const gone = base ? goneIn(listSource(base)) : [];
+      return gone.length ? { ...block, data: withoutFields(block.data, gone) } : block;
+    }
+    return block;
+  });
+  const glanceGone = goneIn(recordSource ?? glancePages[pageKey] ?? null);
+  const glance = doc.glance && glanceGone.length ? doc.glance.filter((field) => !glanceGone.includes(field)) : doc.glance;
+  return { ...doc, blocks, glance };
 }
 
 // ---- Contrast: shared/contrast.ts -------------------------------------------

@@ -125,6 +125,23 @@ it("saves a valid layout and resets with 204", async () => {
   expect(vi.mocked(resetLayout).mock.calls[0][2]).toBe("leads.detail");
 });
 
+// A saved layout that names a field the app no longer has (a task's
+// priority) loads without it, and saving what was read back is accepted.
+it("reads a saved task layout without a removed field, and saves it back", async () => {
+  vi.mocked(getLayout).mockResolvedValue({
+    pageKey: "tasks.detail",
+    layout: { ...layout, blocks: [{ kind: "builtin", id: "details", x: 0, y: 0, w: 1, h: 1 }], glance: ["status", "priority", "dueAt"] } as never,
+    updatedAt: "2026-12-01T00:00:00.000Z",
+    updatedBy: userId,
+  });
+  const response = await send("/api/layout/tasks.detail");
+  expect(response.status).toBe(200);
+  const read = (await response.json()).layout;
+  expect(read.glance).toEqual(["status", "dueAt"]);
+  const saved = await send("/api/layout/tasks.detail", "PUT", read);
+  expect(saved.status).toBe(200);
+});
+
 it("rejects low contrast, unknown fields and bad keys with nothing saved", async () => {
   const lowContrast = { ...layout, blocks: [{ ...layout.blocks[0], style: { text: "#eeeeee" } }] };
   const unknownField = {

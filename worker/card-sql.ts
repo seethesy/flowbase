@@ -106,7 +106,6 @@ const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
     title: tasks.title,
     type: tasks.type,
     status: tasks.status,
-    priority: tasks.priority,
     dueAt: tasks.dueAt,
     completedAt: tasks.completedAt,
     createdAt: tasks.createdAt,

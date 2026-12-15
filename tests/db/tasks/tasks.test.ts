@@ -252,6 +252,27 @@ describe("service API", () => {
     expect(audit.changes.assigneeIds.after).toEqual([people.casey, people.pat].sort());
   });
 
+  it("stores the default priority when a caller leaves it out", async () => {
+    const task = await newTask({ title: "Fold napkins" });
+    expect(task.priority).toBe("normal");
+    const [row] = await db.select().from(schema.tasks).where(eq(schema.tasks.id, task.id));
+    expect(row.priority).toBe("normal");
+  });
+
+  it("saves a due date with no time as the end of that day in New York, and reads it back", async () => {
+    // 2026-11-13 in New York ends at 05:00 UTC the next day (EST).
+    const task = await newTask({ title: "Confirm rentals", dueAt: "2026-11-13T15:00:00.000Z", dueHasTime: false });
+    expect(task).toMatchObject({ dueAt: "2026-11-14T04:59:59.999Z", dueHasTime: false });
+    // A due with a time keeps it; a new dueAt alone has a time again.
+    const timed = await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { dueAt: "2026-11-13T15:00:00.000Z" });
+    expect(timed).toMatchObject({ dueAt: "2026-11-13T15:00:00.000Z", dueHasTime: true });
+    // dueHasTime alone turns the current due into a date-only one.
+    const dateOnly = await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { dueHasTime: false });
+    expect(dateOnly).toMatchObject({ dueAt: "2026-11-14T04:59:59.999Z", dueHasTime: false });
+    // Existing and API-created tasks have a time unless told otherwise.
+    expect((await newTask({ title: "Count chairs", dueAt: "2026-11-13T15:00:00.000Z" })).dueHasTime).toBe(true);
+  });
+
   it("rejects assignees who aren't active staff", async () => {
     const response = await admin.call("POST", "/api/tasks", {
       title: "Load truck 2",

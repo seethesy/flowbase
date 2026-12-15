@@ -18,10 +18,12 @@ const taskQueries = { predicate: (query: Query) => query.queryKey[0] === "tasks"
 function expected(change: TaskUpdate): Partial<TaskSummary> {
   const shown: Partial<TaskSummary> = {};
   if (change.status !== undefined) shown.status = change.status;
-  if (change.priority !== undefined) shown.priority = change.priority;
   if (change.type !== undefined) shown.type = change.type;
   if (change.title !== undefined) shown.title = change.title;
-  if (change.dueAt !== undefined) shown.dueAt = change.dueAt;
+  if (change.dueAt !== undefined) {
+    shown.dueAt = change.dueAt;
+    shown.dueHasTime = change.dueHasTime ?? true;
+  }
   if (change.position !== undefined) shown.position = change.position || null;
   return shown;
 }
