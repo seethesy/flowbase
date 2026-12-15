@@ -26,6 +26,8 @@ export const recipes = pgTable(
     description: text("description").notNull().default(""),
     steps: jsonb("steps").$type<string[]>().notNull().default([]),
     finishingNote: text("finishing_note").notNull().default(""),
+    // FLOW-841: starts as the dish's (or drink's) note on every new BEO line.
+    beoNote: text("beo_note").notNull().default(""),
     yieldServings: quantity("yield_servings"),
     portionSize: text("portion_size").notNull().default(""),
     allergens: jsonb("allergens").$type<string[]>().notNull().default([]),

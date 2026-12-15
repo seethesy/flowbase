@@ -6,6 +6,7 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import * as s from "../../../worker/db/schema";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { paragraphsDoc, richTextPlain } from "../../../shared/rich-text-plain";
 import { editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -42,13 +43,13 @@ async function seed() {
     await db.insert(s.eventDrinks).values({ eventId: fallGala().id, value: { packages: [
       { packageId: soft.id, quantities: {}, removed: [] }, { packageId: bar.id, quantities: {}, removed: [] },
     ], extras: [] } });
-    return rib;
+    return { rib, soft, cola };
   });
 }
 
 test("the overview lists upcoming events and opens one's kitchen menu page (FLOW-621 AC1-AC3, AC6)", async ({ page, isMobile }) => {
   test.skip(isMobile, "The same pages on phones; one viewport is enough.");
-  const rib = await seed();
+  const { rib } = await seed();
   await page.goto("/#/kitchen/overview");
   // AC1: four columns, upcoming events only, today's first and marked.
   await expect(page.getByRole("columnheader")).toHaveText(["Event", "Date", "Food ready by", "Sales manager"]);
@@ -183,4 +184,39 @@ test("the kitchen menu page with the editor open at 1280×800 is uncrowded (FLOW
   await expect(editorBar(page)).toBeVisible();
   await expect(page.getByPlaceholder("Search events")).toBeVisible();
   await expectNoCrowding(page.locator(".kitchen-overview-search"));
+});
+
+// FLOW-841: the BEO's notes on the kitchen sheet: each dish's and drink's in
+// italics under it and the group's kitchen note under the group, on the page
+// and its printout; with no BEO made in the BEO editor, the recipe's BEO note.
+test("the kitchen menu shows the recipe's BEO note, then the BEO's notes, on the page and the printout (FLOW-841 AC6, AC7)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const { rib, soft, cola } = await seed();
+  await browserDb((db) => db.update(s.recipes).set({ beoNote: "Synthetic: sear hard" }).where(eq(s.recipes.id, rib.id)));
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  const menu = page.getByRole("table", { name: "Menu" });
+  const dish = menu.getByRole("row", { name: /Synthetic short rib/ });
+  // AC7: no BEO yet: the recipe's note.
+  await expect(dish.locator(".kitchen-event-beo-note")).toHaveText("Synthetic: sear hard");
+  await expect(dish.locator(".kitchen-event-beo-note")).toHaveCSS("font-style", "italic");
+  await expect(menu.locator(".kitchen-event-group-note")).toHaveCount(0);
+
+  // AC6: a BEO made in the BEO editor: its notes.
+  await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id, snapshot: {}, document: structuredDocumentSchema.parse({
+    documentType: "beo",
+    templateId: "f0000000-0000-4000-8000-0000000008c1", templateVersionId: "f0000000-0000-4000-8000-0000000008c2", templateVersion: 1,
+    catering: { menuItems: [{ id: "m1", recipeId: rib.id, name: "Synthetic short rib", group: "Mains" }] },
+    drinks: [{ id: `drinks-${soft.id}`, name: "Synthetic sodas", lines: ["Synthetic cola"], lineRefs: [`bar:${cola.id}`], priceCents: 0, packageId: soft.id }],
+    beo: { lineNotes: { "menu:m1": "Synthetic: plate the jus last", [`drink:drinks-${soft.id}:bar:${cola.id}`]: "Synthetic: over ice" }, kitchenNotes: { Mains: "Synthetic: fire at 7" } },
+  }) }));
+  await page.reload();
+  await expect(dish.locator(".kitchen-event-beo-note")).toHaveText("Synthetic: plate the jus last");
+  await expect(menu.locator(".kitchen-event-group-note")).toHaveText("Kitchen note for Mains: Synthetic: fire at 7");
+  await expect(page.getByRole("table", { name: "Drinks (non-alcoholic)" }).getByRole("row", { name: /Synthetic cola/ }).locator(".kitchen-event-beo-note"))
+    .toHaveText("Synthetic: over ice");
+  await page.goto(`/#/print/kitchen/events/${fallGala().id}`);
+  const printed = page.locator(".kitchen-event-document").getByRole("table", { name: "Menu" });
+  await expect(printed.getByRole("row", { name: /Synthetic short rib/ }).locator(".kitchen-event-beo-note")).toHaveText("Synthetic: plate the jus last");
+  await expect(printed.locator(".kitchen-event-group-note")).toHaveText("Kitchen note for Mains: Synthetic: fire at 7");
 });

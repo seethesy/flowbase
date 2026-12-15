@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { consumableDetailsInputSchema } from "../../../shared/inventory";
@@ -9,6 +10,7 @@ import { recipeInputSchema } from "../../../shared/recipes";
 import { consumable } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import * as s from "../../../worker/db/schema";
 
 // The Tuscan Chicken ingredients in the catalog, with no unit costs yet.
 const tuscanCatalogItems = () =>
@@ -282,4 +284,36 @@ test("a recipe with no ingredient costs reads Not costed; Associated items' butt
   expect(inner.x).toBeGreaterThanOrEqual(outer.x);
   expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
   await expectNoCrowding(card.locator(".associated-items-actions"));
+});
+
+// FLOW-841 AC1: the Dish card's BEO note, under Description, edited with the
+// card and kept apart from the Finishing note; the card in Edit isn't crowded
+// at 1280×800 with the editor open.
+test("a recipe's BEO note saves on its Dish card, apart from the Finishing note (FLOW-841 AC1)", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The editor is desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const lime = consumable("Synthetic lime");
+  await seedInventory({ items: [lime] });
+  const admin = seedUsers[0];
+  const drink = await browserDb((db) => createRecipe(db, { userId: admin.id, role: admin.role }, recipeInputSchema.parse({
+    name: "Synthetic mule", category: "Drinks", description: "Ginger and lime",
+    lines: [{ itemId: lime.id, quantity: 1, unit: "each", prepNote: "" }], finishingNote: "Lime wheel",
+  })));
+  await page.goto(`/#/recipes/${drink.id}`);
+  const dishBlock = page.locator('[data-block-id="dish"]');
+  await dishBlock.getByRole("button", { name: "Edit", exact: true }).click();
+  const dishForm = dishBlock.locator('form[aria-label="Edit recipe"]');
+  const note = dishForm.getByRole("textbox", { name: "BEO note" });
+  await expect(dishForm.getByText("Starts as this dish's note on every new BEO. For example how to make or plate it.")).toBeVisible();
+  // Under Description.
+  expect((await note.boundingBox())!.y).toBeGreaterThan((await dishForm.getByText("Description", { exact: true }).boundingBox())!.y);
+  await startEditing(page);
+  await expectNoCrowding(dishForm);
+  await note.fill("Shake hard, double strain");
+  await dishForm.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dishForm).toHaveCount(0);
+  await expect(dishBlock).toContainText("BEO note");
+  await expect(dishBlock).toContainText("Shake hard, double strain");
+  const [stored] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote, finishingNote: s.recipes.finishingNote }).from(s.recipes).where(eq(s.recipes.id, drink.id)));
+  expect(stored).toEqual({ beoNote: "Shake hard, double strain", finishingNote: "Lime wheel" });
 });

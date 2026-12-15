@@ -1,0 +1,1 @@
+ALTER TABLE "recipes" ADD COLUMN "beo_note" text DEFAULT '' NOT NULL;

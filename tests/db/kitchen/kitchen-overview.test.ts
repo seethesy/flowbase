@@ -9,6 +9,8 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { KitchenEventMenu, KitchenEventMenus, KitchenOverview } from "../../../shared/kitchen-overview";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
+import { defaultMatrix, type Matrix } from "../../../shared/role-permissions";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
 // Kitchen › Overview (FLOW-293, FLOW-404, FLOW-621) through the real API and
@@ -168,13 +170,81 @@ describe("FLOW-293, FLOW-621: Kitchen › Overview", () => {
     });
     expect(page.dishes).toEqual([{
       id: expect.any(String), recipeId: rib.id, name: "Short rib", category: "Mains", display: "plated",
-      allergens: ["Milk"], dietaryTags: [], notes: "Sauce on the side",
+      allergens: ["Milk"], dietaryTags: [], notes: "Sauce on the side", beoNote: "",
     }]);
 
     // AC3: none entered.
     const other = await eventWithMenu("Picnic", 5);
     expect((await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${other.event.id}`)).eventNotes).toBeNull();
     await admin("GET", "/api/kitchen/events/00000000-0000-4000-8000-000000000000", undefined, 404);
+  });
+
+  // FLOW-841: the notes of the event's BEO on the kitchen sheet; with no BEO
+  // made in the BEO editor, each recipe's BEO note.
+  const notedDishes = async () => {
+    const rib = (await db.insert(schema.recipes).values({ name: "Short rib", category: "Mains", beoNote: "Sear hard" }).returning())[0];
+    const tart = (await db.insert(schema.recipes).values({ name: "Pear tart", category: "Desserts", beoNote: "Dust with sugar" }).returning())[0];
+    const { event, menu } = await eventWithMenu("Noted gala", 4);
+    await db.insert(schema.kitchenMenuLines).values([
+      { menuId: menu.id, recipeId: rib.id, course: "Mains" },
+      { menuId: menu.id, recipeId: tart.id, course: "Mains" },
+    ]);
+    return { rib, tart, event };
+  };
+  const beoDocument = (ribId: string, tartId: string) => structuredDocumentSchema.parse({
+    documentType: "beo",
+    templateId: "f2930000-0000-4000-8000-0000000000a1",
+    templateVersionId: "f2930000-0000-4000-8000-0000000000a2",
+    templateVersion: 1,
+    catering: { menuItems: [
+      { id: "m1", recipeId: ribId, name: "Short rib", group: "Entrées" },
+      { id: "m2", recipeId: tartId, name: "Pear tart", group: "Desserts" },
+    ] },
+    beo: {
+      // The tart's note was cleared on the BEO: no recipe note fills it.
+      lineNotes: { "menu:m1": "Plate the jus last" },
+      kitchenNotes: { Desserts: "Plate at 9", "Entrées": "Fire at 7", Other: "  " },
+      timeline: [{ id: "t1", time: "18:00", what: "Synthetic doors open", who: "Captain" }],
+    },
+  });
+
+  it("FLOW-841 AC6: with no BEO made in the BEO editor, the sheet shows each recipe's BEO note", async () => {
+    const { event } = await notedDishes();
+    const page = await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`);
+    expect(page.dishes.map((dish) => [dish.name, dish.beoNote])).toEqual([["Short rib", "Sear hard"], ["Pear tart", "Dust with sugar"]]);
+    expect(page.kitchenNotes).toEqual([]);
+  });
+
+  it("FLOW-841 AC6: with a BEO, the sheet shows its line notes and each group's kitchen note in menu order", async () => {
+    const { rib, tart, event } = await notedDishes();
+    await db.insert(schema.beos).values({ eventId: event.id, document: beoDocument(rib.id, tart.id) });
+    const page = await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`);
+    expect(page.dishes.map((dish) => [dish.name, dish.beoNote])).toEqual([["Short rib", "Plate the jus last"], ["Pear tart", ""]]);
+    expect(page.kitchenNotes).toEqual([
+      { group: "Entrées", note: "Fire at 7", recipeIds: [rib.id] },
+      { group: "Desserts", note: "Plate at 9", recipeIds: [tart.id] },
+    ]);
+    // A deleted BEO is no BEO: the recipes' notes again.
+    await db.update(schema.beos).set({ archivedAt: new Date() }).where(eq(schema.beos.eventId, event.id));
+    expect((await admin<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`)).dishes[0].beoNote).toBe("Sear hard");
+  });
+
+  it("FLOW-841 AC9: a role that reads the kitchen menu but not BEOs sees the notes on the sheet and nothing else of the BEO", async () => {
+    const { rib, tart, event } = await notedDishes();
+    await db.insert(schema.beos).values({ eventId: event.id, document: beoDocument(rib.id, tart.id) });
+    const matrix: Matrix = { ...defaultMatrix, kitchen_staff: { ...defaultMatrix.kitchen_staff, events: "read", beos: "none" } };
+    await admin("PUT", "/api/permissions", { matrix });
+    try {
+      const cook = as("cook");
+      await cook("GET", `/api/events/${event.id}/beo`, undefined, 403);
+      await cook("GET", `/api/events/${event.id}/beo/structured`, undefined, 403);
+      const page = await cook<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`);
+      expect(page.dishes[0].beoNote).toBe("Plate the jus last");
+      expect(page.kitchenNotes.map((note) => note.note)).toEqual(["Fire at 7", "Plate at 9"]);
+      expect(JSON.stringify(page)).not.toContain("Synthetic doors open");
+    } finally {
+      await admin("PUT", "/api/permissions", { matrix: defaultMatrix });
+    }
   });
 
   it("FLOW-621: Display saves on a kitchen line without marking a generated line edited, and only the listed values", async () => {

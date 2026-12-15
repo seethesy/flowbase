@@ -207,7 +207,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
   }));
   const proposalChanged = data.proposalChanged;
   const dropped = reviewing && resynced ? droppedLineNotes(document, resynced) : [];
-  const recipeNotes: Record<string, string> = {};
+  const recipeNotes = data.recipeNotes;
   return (
     <div className="structured-editor structured-beo">
       <PageGrid pageKey="beo.structured">

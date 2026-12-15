@@ -1,6 +1,6 @@
 {
-  "id": "563f25ba-7618-447a-a939-e9e5c5fa9bc3",
-  "prevId": "c299a1e3-e2d3-41cb-ae91-e484ebf9d688",
+  "id": "2b213c15-84d4-4e8b-812d-072ab5ae1f31",
+  "prevId": "563f25ba-7618-447a-a939-e9e5c5fa9bc3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -17715,6 +17715,13 @@
         },
         "finishing_note": {
           "name": "finishing_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "beo_note": {
+          "name": "beo_note",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

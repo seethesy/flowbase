@@ -262,6 +262,9 @@ export const structuredBeoSchema = z.object({
   // The last saved PDF (Documents), a short-lived link.
   savedPdf: z.object({ attachmentId: id, fileName: z.string(), url: z.string().nullable(), versionNumber: z.number().int() }).nullable(),
   canEdit: z.boolean(),
+  // FLOW-841: the BEO note of each recipe on the BEO's lines, by recipe id,
+  // for a line with no note ("Use recipe note").
+  recipeNotes: z.record(z.string(), z.string()).default({}),
 });
 export type StructuredBeo = z.infer<typeof structuredBeoSchema>;
 

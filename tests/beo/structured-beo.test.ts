@@ -232,6 +232,108 @@ describe("FLOW-840 line notes", () => {
   });
 });
 
+// FLOW-841: a line that is a recipe with a BEO note starts with a copy of it
+// when it first arrives on the BEO; afterwards the note is the BEO's.
+describe("FLOW-841 starting notes and printing", () => {
+  const recipe = { rib: "5c5c0000-0000-4000-8000-0000000000b1", tart: "5c5c0000-0000-4000-8000-0000000000b2", lemonade: "5c5c0000-0000-4000-8000-0000000000b3", salad: "5c5c0000-0000-4000-8000-0000000000b4" };
+  const barCola = "5c5c0000-0000-4000-8000-0000000000c1";
+  const recipeNotes = { [recipe.rib]: "Plate the jus last\nWarm plates", [recipe.tart]: "", [recipe.lemonade]: "Mint sprig", [recipe.salad]: "Dress at the pass" };
+  const menu = (items: [string, string | null, string][]) => items.map(([id, recipeId, name]) => ({ id, recipeId, name, group: "Entrées" }));
+  const doc = (items = menu([["m0", recipe.rib, "Synthetic short rib"], ["m1", recipe.tart, "Synthetic tart"]])) =>
+    proposalDoc({ catering: { perGuestCents: null, menuItems: items, customItems: [{ id: "cocoa", name: "Synthetic cocoa bar", priceCents: null, details: "" }] } });
+  const softDrinks = {
+    ...drinks[0], id: "drinks-soft", name: "Synthetic soft drinks", lines: ["Synthetic lemonade", "Synthetic cola", "Synthetic iced tea"],
+    lineRefs: [`menu:${recipe.lemonade}`, `bar:${barCola}`, "custom:0"],
+  };
+  const noted = (document = doc(), version = { id: ids.v1, number: 1 }): BeoBuildInput => ({ ...input(document, version), drinks: [softDrinks], recipeNotes });
+
+  it("starts a new BEO's dishes and recipe-book drinks with their recipe's BEO note, nothing else (AC2)", () => {
+    const built = buildBeoDocument(noted());
+    expect(built.beo?.lineNotes).toEqual({
+      "menu:m0": "Plate the jus last\nWarm plates",
+      [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig",
+    });
+  });
+
+  it("gives a dish arriving in a re-sync its recipe's note, and a cleared note stays cleared (AC4)", () => {
+    const built = buildBeoDocument(noted());
+    // The planner edits the rib's note and clears the lemonade's.
+    const edited: StructuredDocument = { ...built, beo: { ...built.beo!, lineNotes: { "menu:m0": "Sauce on the side" } } };
+    const next = resyncBeoDocument(edited, noted(doc(menu([["m0", recipe.rib, "Synthetic short rib"], ["m1", recipe.tart, "Synthetic tart"], ["m2", recipe.salad, "Synthetic salad"]])), { id: ids.v2, number: 2 }));
+    expect(next.beo?.lineNotes).toEqual({ "menu:m0": "Sauce on the side", "menu:m2": "Dress at the pass" });
+  });
+
+  it("leaves the recipe's note alone when the BEO's copy changes (AC3)", () => {
+    const notes = { ...recipeNotes };
+    const built = buildBeoDocument({ ...noted(), recipeNotes: notes });
+    built.beo!.lineNotes["menu:m0"] = "Changed on the BEO";
+    expect(notes[recipe.rib]).toBe("Plate the jus last\nWarm plates");
+  });
+
+  const printed = (document: StructuredDocument) => buildProposalModel({
+    template: BEO_TEMPLATE, document, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+  });
+  const paragraphWith = (model: DocModel, line: string) =>
+    model.body.find((block): block is Extract<DocModel["body"][number], { kind: "paragraph" }> => block.kind === "paragraph" && plainText([block]).startsWith(line));
+  const withLineNotes = (lineNotes: Record<string, string>) => {
+    const built = buildBeoDocument({ ...noted(), recipeNotes: {} });
+    return { ...built, beo: { ...built.beo!, lineNotes } };
+  };
+
+  it("prints a line's note in italics right under it, its line breaks kept; a line with none prints as before (AC5)", () => {
+    const model = printed(withLineNotes({ "menu:m0": "Plate the jus last\nWarm plates", [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig" }));
+    const rib = paragraphWith(model, "Synthetic short rib")!;
+    expect(rib.list).toEqual({ type: "bullet", level: 0 });
+    expect(rib.content).toEqual([
+      { kind: "text", text: "Synthetic short rib" },
+      { kind: "lineBreak" },
+      { kind: "text", text: "Plate the jus last", italic: true },
+      { kind: "lineBreak" },
+      { kind: "text", text: "Warm plates", italic: true },
+    ]);
+    expect(paragraphWith(model, "Synthetic tart")!.content).toEqual([{ kind: "text", text: "Synthetic tart" }]);
+    expect(paragraphWith(model, "Synthetic lemonade")!.content.slice(1)).toEqual([{ kind: "lineBreak" }, { kind: "text", text: "Mint sprig", italic: true }]);
+    expect(paragraphWith(model, "Synthetic cola")!.content).toEqual([{ kind: "text", text: "Synthetic cola" }]);
+    // Without notes every line prints as before: no extra paragraph or line.
+    const plain = printed(withLineNotes({}));
+    expect(paragraphWith(plain, "Synthetic short rib")!.content).toEqual([{ kind: "text", text: "Synthetic short rib" }]);
+    expect(plain.body.length).toBe(model.body.length);
+  });
+
+  it("prints a staff or setup line's note in italics under the line's first cell", () => {
+    const model = printed(withLineNotes({ "staff:s1": "Black aprons", "setup:rental-0": "Ivory only" }));
+    const cells = model.body.flatMap((block) => (block.kind === "table" ? block.rows.map((row) => row.cells[0].blocks) : []));
+    const staff = cells.find((blocks) => plainText(blocks).startsWith("Synthetic server"))!;
+    expect(staff[0].kind === "paragraph" && staff[0].content).toEqual([{ kind: "text", text: "Synthetic server" }, { kind: "lineBreak" }, { kind: "text", text: "Black aprons", italic: true }]);
+    expect(plainText(cells.find((blocks) => plainText(blocks).startsWith("Synthetic rental 1"))!)).toContain("Ivory only");
+  });
+
+  it("lines the note up with its line's text in the PDF, and Word has it in italics (AC5)", async () => {
+    const model = printed(withLineNotes({ "menu:m0": "Plate the jus last" }));
+    const { layout } = await prepare(model, nodeFonts);
+    const items = layout.pages.flatMap((page) => page.items.filter((item): item is TextItem => item.kind === "text"));
+    const ribLine = items.find((item) => item.text === "Synthetic short rib")!;
+    const note = items.find((item) => item.text === "Plate the jus last")!;
+    expect(note.face).toBe("body-italic");
+    expect(note.x).toBe(ribLine.x);
+    expect(note.y).toBeGreaterThan(ribLine.y);
+    const zip = await JSZip.loadAsync(await writeDocxBytes(model));
+    const xml = await zip.file("word/document.xml")!.async("string");
+    expect(xml).toMatch(/<w:i\/>(?:(?!<\/w:r>).)*Plate the jus last/s);
+  });
+
+  it("never prints a recipe's note on the proposal (AC8)", () => {
+    const built = buildBeoDocument(noted());
+    const proposal: PublishedTemplate = { ...BEO_TEMPLATE, documentType: "proposal", content: baseProposalContent() };
+    const model = buildProposalModel({
+      template: proposal, document: { ...built, documentType: "proposal", beo: null }, values: { ...SAMPLE_VALUES, guestCount: "45" }, title: SAMPLE_VALUES.eventTitle, guestCount: 45, images: {},
+    });
+    const text = JSON.stringify(model.body);
+    expect(text).not.toContain("Plate the jus last");
+    expect(text).not.toContain("Mint sprig");
+  });
+});
+
 describe("FLOW-521 changes since approval", () => {
   it("lists a timeline edit as a Timeline change (AC4)", () => {
     const before = buildBeoDocument(input());

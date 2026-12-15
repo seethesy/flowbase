@@ -197,6 +197,8 @@ describe("Recipes importer (FLOW-99)", () => {
       name: salad.name, category: salad.category, subcategory: salad.subcategory, otherCategories: salad.otherCategories,
       description: salad.description, steps: salad.steps, finishingNote: salad.finishingNote,
       allergens: salad.allergens, allergenNote: salad.allergenNote, dietaryTags: ["Vegan"], yield: { servings: 40, portionSize: "1 cup" },
+      // FLOW-841: the file has no BEO note; the import leaves it alone.
+      beoNote: "Dress at the pass",
       lines: salad.lines.map((line) => ({ id: line.id, itemId: line.itemId, quantity: 2, unit: "cup", prepNote: line.prepNote })),
     });
     const before = { recipes: await db.select().from(recipes), lines: await db.select().from(recipeLines), ingredients: await db.select().from(kitchenIngredients) };
@@ -205,7 +207,7 @@ describe("Recipes importer (FLOW-99)", () => {
     const { log } = await runImport(again);
     expect(log).toMatchObject({ created: 0, updated: 0, skipped: 9, failed: 0 });
     expect({ recipes: await db.select().from(recipes), lines: await db.select().from(recipeLines), ingredients: await db.select().from(kitchenIngredients) }).toEqual(before);
-    expect(await recipeNamed("Invented Garden Salad")).toMatchObject({ yield: { servings: 40, portionSize: "1 cup" }, dietaryTags: ["Vegan"] });
+    expect(await recipeNamed("Invented Garden Salad")).toMatchObject({ yield: { servings: 40, portionSize: "1 cup" }, dietaryTags: ["Vegan"], beoNote: "Dress at the pass" });
   });
 
   // FLOW-426 AC2: a dish imported before the change has the stopgap lines in its

@@ -1,3 +1,4 @@
 [
-  { "kind": "New", "text": "In the BEO editor every dish, custom item, drink, staff line and setup line can carry its own note, and each menu group's kitchen note sits right under its dishes.", "area": "Documents", "keys": ["FLOW-840"] }
+  { "kind": "New", "text": "In the BEO editor every dish, custom item, drink, staff line and setup line can carry its own note, and each menu group's kitchen note sits right under its dishes.", "area": "Documents", "keys": ["FLOW-840"] },
+  { "kind": "New", "text": "Recipes have a BEO note that a dish or drink starts with on every new BEO; notes print in italics under their lines on the BEO and show on the kitchen's event menu, never on the proposal.", "area": "Kitchen", "keys": ["FLOW-841"] }
 ]

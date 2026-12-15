@@ -29,3 +29,6 @@
 .item-fact--wide { grid-column: 1 / -1; }
 .item-fact-line { display: block; }
 @container (max-width: 420px) { .item-facts-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* FLOW-841: a recipe's BEO note keeps its line breaks. */
+.recipe-beo-note { white-space: pre-wrap; }

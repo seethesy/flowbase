@@ -177,6 +177,22 @@ describe("recipe record (FLOW-93)", () => {
     });
   });
 
+  // FLOW-841: the dish's BEO note, saved with the card, apart from the
+  // finishing note; a save that leaves it out keeps it.
+  it("FLOW-841 AC1: saves the BEO note, keeps it when a save leaves it out and clears it", async () => {
+    const recipe = await createRecipe(tuscanChicken(ids, { beoNote: "Plate on slate\nSauce last", finishingNote: "Basil" }));
+    expect(recipe).toMatchObject({ beoNote: "Plate on slate\nSauce last", finishingNote: "Basil" });
+    expect(await getRecipe(recipe.id)).toMatchObject({ beoNote: "Plate on slate\nSauce last" });
+    const kept = await admin.send<Recipe>("PUT", `/api/recipes/${recipe.id}`, tuscanChicken(ids, { finishingNote: "Basil" }));
+    expect(kept.beoNote).toBe("Plate on slate\nSauce last");
+    const changed = await admin.send<Recipe>("PUT", `/api/recipes/${recipe.id}`, tuscanChicken(ids, { beoNote: "Two per guest", finishingNote: "Basil" }));
+    expect(changed).toMatchObject({ beoNote: "Two per guest", finishingNote: "Basil" });
+    const [change] = await admin.send<HistoryEntry[]>("GET", `/api/recipes/${recipe.id}/history`);
+    expect(change.changes.beoNote).toEqual({ before: "Plate on slate\nSauce last", after: "Two per guest" });
+    expect((await admin.send<Recipe>("PUT", `/api/recipes/${recipe.id}`, tuscanChicken(ids, { beoNote: "" }))).beoNote).toBe("");
+    expect((await admin.call("POST", "/api/recipes", tuscanChicken(ids, { name: "Too long", beoNote: "x".repeat(1001) }))).status).toBe(400);
+  });
+
   it("flags a duplicate name in the same category, not in another", async () => {
     const first = await createRecipe(tuscanChicken(ids));
     const second = await createRecipe(tuscanChicken(ids, { name: "tuscan chicken" }));

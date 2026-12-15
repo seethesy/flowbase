@@ -28,7 +28,7 @@ const ids = {
   beo: "f0000000-0000-4000-8000-0000000005b1",
 };
 const file = { key: "proposal/synthetic/proposal.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 };
-const menu = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `m${index}`, recipeId: null, name: `Synthetic dish ${index + 1}`, group: index < 4 ? "Appetizers" : "Entrées" }));
+const dishes = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `m${index}`, recipeId: null as string | null, name: `Synthetic dish ${index + 1}`, group: index < 4 ? "Appetizers" : "Entrées" }));
 
 // FLOW-840: a custom item, a drink package, a staff line and a setup line
 // on the BEO besides the dishes.
@@ -39,10 +39,23 @@ const otherLines: Pick<StructuredDocument, "drinks" | "staffing" | "rentals"> & 
   rentals: [{ id: "rental-synthetic", itemId: null, item: "Synthetic linen", details: "Ivory", category: "", unitPriceCents: 0, quantity: 10, source: "manual", generatedQuantity: null, associatedFrom: [] }],
 };
 
-async function seed({ approved = false, lines = false } = {}) {
+// FLOW-841: a drink from the recipe book and a dish, each recipe with a BEO note.
+const recipes = {
+  mule: { id: "f0000000-0000-4000-8000-0000000008a1", name: "Synthetic mule", category: "Drinks", beoNote: "Shake hard, double strain" },
+  rib: { id: "f0000000-0000-4000-8000-0000000008a2", name: "Synthetic dish 1", category: "Mains", beoNote: "Synthetic: sear hard" },
+};
+const muleDrinks: StructuredDocument["drinks"] = [{
+  id: "drinks-mule", name: "Synthetic cocktails", alcoholic: false, lines: ["Synthetic mule"], lineRefs: [`menu:${recipes.mule.id}`],
+  priceCents: 0, packageId: null, custom: true, pricing: null, barHours: 0,
+}];
+
+async function seed({ approved = false, lines = false, withRecipes = false } = {}) {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 55, endTime: "22:00" }] });
   await browserDb(async (db) => {
     await ensureBaseTemplates(db);
+    if (withRecipes) await db.insert(s.recipes).values(Object.values(recipes));
+    // The first dish is the rib recipe.
+    const menu = (count: number) => dishes(count).map((item) => (withRecipes && item.id === "m0" ? { ...item, recipeId: recipes.rib.id } : item));
     const proposalTemplate = await defaultPublishedTemplate(db, "proposal");
     const beoTemplate = await defaultPublishedTemplate(db, "beo");
     const version = (guests: string, dishes: number): StructuredDocument => structuredDocumentSchema.parse({
@@ -60,7 +73,10 @@ async function seed({ approved = false, lines = false } = {}) {
     const built = buildBeoDocument({
       template: beoTemplate,
       version: { proposalId: ids.proposal, versionId: ids.v1, versionNumber: 1, document: version("45", 8) },
-      values: { guestCount: "45" }, drinks: [], rentals: [], transportation: "", components: "",
+      values: { guestCount: "45" }, drinks: withRecipes ? muleDrinks : [], rentals: [], transportation: "", components: "",
+      // FLOW-841 AC2: the drink starts with its recipe's note (the BEO was
+      // built before the rib's recipe had one).
+      ...(withRecipes && { recipeNotes: { [recipes.mule.id]: recipes.mule.beoNote } }),
     });
     const document: StructuredDocument = {
       ...built,
@@ -360,4 +376,55 @@ test("a line with a note and a line without are not crowded at 1280×800 with th
   await expectNoCrowding(without);
   await expectNoCrowding(section(page, "Staff"));
   await expectNoCrowding(section(page, "Drinks"));
+});
+
+// FLOW-841: a line starts with its recipe's BEO note and prints it in
+// italics right under it.
+const previewText = (page: Page, text: string) => page.locator("svg.document-preview-page text").filter({ hasText: new RegExp(`^${text}$`) });
+const yOf = async (locator: ReturnType<typeof previewText>) => Number(await locator.first().getAttribute("y"));
+
+test("a new BEO's recipe drink has the recipe's note; the preview prints it in italics under the drink and nothing under a dish with none (FLOW-841 AC2, AC5)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ withRecipes: true });
+  await storage(page);
+  await page.goto(beoPage());
+  const drinks = section(page, "Drinks");
+  const mule = drinks.locator(".structured-beo-line").filter({ hasText: "Synthetic mule" });
+  await expect(mule.getByText("Shake hard, double strain")).toHaveCSS("font-style", "italic");
+  expect((await storedBeo()).beo?.lineNotes).toEqual({ [`drink:drinks-mule:menu:${recipes.mule.id}`]: "Shake hard, double strain" });
+
+  await page.getByRole("button", { name: "Preview" }).click();
+  const note = previewText(page, "Shake hard, double strain");
+  await expect(note.first()).toBeVisible();
+  await expect(note.first()).toHaveAttribute("font-style", "italic");
+  // Directly under the drink, lined up with its text.
+  const drink = previewText(page, "Synthetic mule");
+  expect(await yOf(note)).toBeGreaterThan(await yOf(drink));
+  expect(await note.first().getAttribute("x")).toBe(await drink.first().getAttribute("x"));
+  // Dishes with no note: no empty line between them.
+  const [first, second, third] = await Promise.all(["Synthetic dish 2", "Synthetic dish 3", "Synthetic dish 4"].map((name) => yOf(previewText(page, name))));
+  expect(Math.abs((second - first) - (third - second))).toBeLessThan(0.5);
+});
+
+test("a dish with no note whose recipe has one offers Use recipe note, which copies it in (FLOW-841)", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seed({ withRecipes: true });
+  await storage(page);
+  await page.goto(beoPage());
+  const menu = section(page, "Menu");
+  await menu.getByRole("button", { name: "Add note to Synthetic dish 1", exact: true }).click();
+  await menu.getByRole("button", { name: "Use recipe note" }).click();
+  const box = menu.getByRole("textbox", { name: "Note for Synthetic dish 1" });
+  await expect(box).toHaveValue("Synthetic: sear hard");
+  await box.blur();
+  // A dish whose recipe has no note offers nothing to copy.
+  await menu.getByRole("button", { name: "Add note to Synthetic dish 2", exact: true }).click();
+  await expect(menu.getByRole("button", { name: "Use recipe note" })).toHaveCount(0);
+  await menu.getByRole("textbox", { name: "Note for Synthetic dish 2" }).press("Escape");
+  await page.getByRole("button", { name: "Save as new version" }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  expect((await storedBeo()).beo?.lineNotes).toMatchObject({ "menu:m0": "Synthetic: sear hard" });
+  // The recipe's own note is unchanged (AC3).
+  const [row] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote }).from(s.recipes).where(eq(s.recipes.id, recipes.rib.id)));
+  expect(row.beoNote).toBe("Synthetic: sear hard");
 });
