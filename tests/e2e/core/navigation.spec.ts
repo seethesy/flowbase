@@ -156,8 +156,9 @@ test("Settings › Templates reads Workspace / Settings / Templates from a propo
   await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
   await expect(crumbs).not.toContainText(longTitle.slice(0, 20));
   const fromEditor = await crumbText(crumbs);
-  // From the sidebar: the same breadcrumb.
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  // From the sidebar: the same breadcrumb. (The breadcrumb's own Settings
+  // crumb is a link too.)
+  await page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("tab", { name: "Templates" }).click();
   await expect(page).toHaveURL(/#\/settings\?view=templates$/);
   await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*\/\s*Templates\s*$/);
@@ -193,9 +194,10 @@ test("a record page's breadcrumb is the same from its list and from a link on an
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const crumbs = crumbsOf(page);
   const clientCrumbs = /^\s*Workspace\s*\/\s*Sales\s*\/\s*Network\s*\/\s*Juniper & Co\.\s*$/;
-  // The client from its list, Sales › Network.
+  // The client from its list, Sales › Network: the row opens it (its name
+  // is not a link of its own).
   await page.goto("/#/sales/network");
-  await page.locator("#main-content").getByRole("link", { name: "Juniper & Co.", exact: true }).first().click();
+  await page.locator("#main-content").getByRole("row", { name: /Juniper & Co\./ }).getByText("Juniper & Co.", { exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(crumbs).toHaveText(clientCrumbs);
   const fromList = await crumbText(crumbs);
