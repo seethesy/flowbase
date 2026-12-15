@@ -277,13 +277,17 @@ test("FLOW-610 AC1/AC3: the invoice header, glance and columns; Send is unavaila
   await seedInvoice();
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114");
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
-  await expect(action("status").locator(".status-pill")).toHaveText("Pending");
-  await expect(action("view-pdf").getByRole("button", { name: "View PDF" })).toBeVisible();
+  // The status beside the number; View PDF and Send under More.
+  await expect(heading(page).locator(".record-title-line .status-pill")).toHaveText("Pending");
   await expect(action("mark-paid").getByRole("button", { name: "Mark paid" })).toBeEnabled();
+  await heading(page).getByRole("combobox", { name: "More", exact: true }).click();
+  const options = page.getByRole("listbox", { name: "More" }).getByRole("option");
+  await expect(options).toHaveText(["View PDF", "Send"]);
   // AC3: Send is disabled and says why on hover.
-  await expect(action("send").getByRole("button", { name: "Send", exact: true })).toBeDisabled();
-  await expect(action("send").locator(".invoice-send")).toHaveAttribute("title", /Sending is unavailable/);
-  await expectGlance(page, ["client", "event", "eventDate", "total", "balanceDue", "status"]);
+  await expect(options.last()).toHaveAttribute("aria-disabled", "true");
+  await expect(options.last()).toHaveAttribute("title", /Sending is unavailable/);
+  await page.keyboard.press("Escape");
+  await expectGlance(page, ["client", "event", "eventDate", "total", "balanceDue", "sent"]);
   await expect(tile(page, "total")).toContainText("$1,000.00");
   // The wide column (Line items, Fees, Payment instructions) left of the rail
   // (Client, Event, Payments recorded, History), each in order.

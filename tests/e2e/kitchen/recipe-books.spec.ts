@@ -52,7 +52,7 @@ test("browses by category, ingredient, allergen and dietary tag and prints a kit
   // A row click opens the recipe's page (FLOW-614); its Kitchen card prints it.
   await (await cellUnder(page.getByRole("row", { name: /Tuscan Chicken/ }), "Updated")).click();
   await expect(page).toHaveURL(new RegExp(`#/recipes/${dish.id}$`));
-  await page.getByRole("link", { name: "Kitchen card" }).click();
+  await choose(page.locator('[data-page-header="recipes.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Kitchen card" });
   await expect(page).toHaveURL(new RegExp(`/print/recipes/${dish.id}`));
   await expect(page.locator(".print-document")).toContainText("Sear until golden.");
   await expect(page.locator(".print-document")).toContainText("Chicken Breast — 10 each");

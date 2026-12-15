@@ -6,6 +6,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { choose } from "../dropdown";
 import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
 import { PDFDocument } from "pdf-lib";
 import * as s from "../../../worker/db/schema";
@@ -70,7 +71,7 @@ async function storage(page: Page) {
     route.fulfill({ status: route.request().method() === "PUT" ? 200 : 404, headers: { "Access-Control-Allow-Origin": "*" } }));
 }
 
-// FLOW-612: the BEO page's Open BEO editor lands on /edit.
+// The BEO page's Edit (the BEO editor) lands on /edit.
 const beoPage = () => `/#/events/${fallGala().id}/beo/${ids.beo}/edit`;
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 
@@ -231,7 +232,8 @@ test("Print on a structured BEO's page prints its saved PDF in place (FLOW-682 A
   await stubPdfFramePrint(page);
   const opened = watchNewPages(page);
   await page.goto(`/#/events/${fallGala().id}/beo/${ids.beo}`);
-  await page.locator("#main-content").getByRole("button", { name: "Print", exact: true }).click();
+  // The header's More › Print.
+  await choose(page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print" });
   await expectPdfPrinted(page);
   await expect(page).toHaveURL(new RegExp(`/events/${fallGala().id}/beo/${ids.beo}$`));
   expect(opened).toEqual([]);

@@ -6,6 +6,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, Section } from "../../components/shared";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { GlanceTiles, RecordPageLayout } from "../../app/live-edit/record-page";
 import { orderListsApi } from "../../services/order-lists";
 import { isPlaced, outstanding, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
@@ -114,10 +115,17 @@ export function OrderListDetail() {
   return <div className="order-list-page">
     <TrailBackLink to="/inventory/order"><T id="order-lists.order-list-detail.order-lists">← Order lists</T></TrailBackLink>
     <PageHeader pageKey="inventory.order-detail" title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order list {from} – {to}"}</T>} subtitle={<T id="order-lists.order-list-detail.lines" values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }}>{"{statusLabel} · {linesCount} lines"}</T>}>
-      {editing && <Button variant="outline" onClick={() => void save()}><T id="order-lists.order-list-detail.save-edits">Save edits</T></Button>}
-      {editing && data.status !== "approved" && <Button onClick={() => void submit()}><T id="order-lists.order-list-detail.submit-for-approval">Submit for approval</T></Button>}
-      {cancellable && <Button variant="outline" onClick={() => void cancelList()}><T id="order-lists.order-list-detail.cancel-list">Cancel list</T></Button>}
-      <Button variant="outline" onClick={() => window.print()}><T id="order-lists.order-list-detail.print-list">Print list</T></Button>
+      {/* The record header rule: Submit for approval as the main action, Save
+          edits in Edit's place, and More (Print list, then Cancel list last). */}
+      <RecordHeaderActions
+        main={editing && data.status !== "approved" && <Button onClick={() => void submit()}><T id="order-lists.order-list-detail.submit-for-approval">Submit for approval</T></Button>}
+        edit={editing && <Button variant="outline" onClick={() => void save()}><T id="order-lists.order-list-detail.save-edits">Save edits</T></Button>}
+        more={[
+          { id: "print", text: "Print list", label: <T id="order-lists.order-list-detail.print-list">Print list</T>, onSelect: () => window.print() },
+          cancellable && { id: "cancel", kind: "destructive", text: "Cancel list", label: <T id="order-lists.order-list-detail.cancel-list">Cancel list</T>,
+            onSelect: () => void cancelList() },
+        ]}
+      />
     </PageHeader>
     <ErrorText message={error} />
     {message && <p role="status">{message}</p>}

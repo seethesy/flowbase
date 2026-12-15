@@ -3,9 +3,9 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { CardEditActions, useRecordEdit } from "../../components/shared/record-edit";
+import { RecordHeaderActions, type MoreItems } from "../../components/shared/record-header";
 import { AtAGlance, UnlessInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
-import { LayoutItem } from "../../app/live-edit/layout-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { formatPhone } from "../../../shared/phone";
 
@@ -397,26 +397,24 @@ export function StaffProfile({
     what: "staff member",
   });
   const [notice, setNotice] = useState("");
+  const staffMore = useStaffMore();
   if (member.error) return <ErrorText message={member.error} />;
   if (!member.data) return <LoadingSkeleton />;
   const data = member.data;
   const reload = async () => member.replace(await staffApi.get(data.id));
-  // FLOW-608: the header holds only the Status dropdown and More.
+  // FLOW-608: the status beside the name; the record header rule puts the
+  // rest under More (Message, then Deactivate last).
   return (
     <>
       {heading && (
         <PageHeader pageKey="staff.detail" title={data.name}
           titleAside={<StaffStatus member={data} manage={manage && !own} onChanged={reload} onError={edit.setError} />}>
-          {!own && data.hasAccount && data.status === "active" && (
-            <LayoutItem id="staff.detail.message" name="Message">
-              <MessageButton userId={data.id} onError={edit.setError} />
-            </LayoutItem>
-          )}
-          {manage && !own && data.hasAccount && (data.status === "active" || data.status === "pending") && (
-            <LayoutItem id="staff.detail.more" name="More">
-              <StaffMoreMenu member={data} onDone={async (message) => { setNotice(message); edit.setError(""); await reload(); }} onError={edit.setError} />
-            </LayoutItem>
-          )}
+          <RecordHeaderActions more={staffMore(data, {
+            message: !own && data.hasAccount && data.status === "active",
+            account: manage && !own && data.hasAccount,
+            onDone: async (message) => { setNotice(message); edit.setError(""); await reload(); },
+            onError: edit.setError,
+          })} />
         </PageHeader>
       )}
       <ErrorText message={edit.error} />
@@ -425,24 +423,6 @@ export function StaffProfile({
         onSave={() => void edit.submit((draft) => staffDraftProblem(data, draft, manage))} onChanged={member.replace} />
     </>
   );
-}
-
-// FLOW-803: opens (or starts) the direct chat with this person.
-function MessageButton({ userId, onError }: { userId: string; onError: (message: string) => void }) {
-  const navigate = useNavigate();
-  const [opening, setOpening] = useState(false);
-  const open = async () => {
-    setOpening(true);
-    try {
-      const conversation = await messagesApi.openDirect(userId);
-      navigate(`/messages/${conversation.id}`);
-    } catch (e) {
-      onError((e as Error).message);
-    } finally {
-      setOpening(false);
-    }
-  };
-  return <Button variant="outline" disabled={opening} onClick={() => void open()}><T id="staff.detail.message">Message</T></Button>;
 }
 
 const staffStatusOf = (member: StaffMember): "pending" | "active" | "deactivated" =>
@@ -483,16 +463,30 @@ function StaffStatus({ member, manage, onChanged, onError }: {
     }} />;
 }
 
-// More (FLOW-608): Deactivate an active account, Resend an invite.
-function StaffMoreMenu({ member, onDone, onError }: { member: StaffMember; onDone: (message: string) => Promise<void>; onError: (message: string) => void }) {
+// The header's More: Message opens (or starts) the direct chat with this
+// person (FLOW-803); Resend invite for an invited account and Deactivate, last,
+// for an active one (FLOW-608), for whoever manages users.
+function useStaffMore() {
+  const navigate = useNavigate();
+  const [opening, setOpening] = useState(false);
   const resendSent = useCopy("staff.more.invite-sent", "Invitation email sent.");
   const deactivated = useCopy("staff.more.deactivated", "Account deactivated.");
   const signInLinkSent = useCopy("staff.more.sign-in-link-sent", "They already have a sign-in. We sent them a sign-in link.");
-  const choices = member.status === "pending"
-    ? [{ value: "resend", label: <T id="staff.more.resend-invite">Resend invite</T>, text: "Resend invite" }]
-    : [{ value: "deactivate", label: <T id="staff.more.deactivate">Deactivate</T>, text: "Deactivate" }];
-  return <Dropdown aria-label="More" value="" summary={<T id="staff.more.title">More</T>} options={choices}
-    onValueChange={async (action) => {
+  return (member: StaffMember, { message, account, onDone, onError }: {
+    message: boolean; account: boolean; onDone: (message: string) => Promise<void>; onError: (message: string) => void;
+  }): MoreItems => {
+    const openChat = async () => {
+      setOpening(true);
+      try {
+        const conversation = await messagesApi.openDirect(member.id);
+        navigate(`/messages/${conversation.id}`);
+      } catch (e) {
+        onError((e as Error).message);
+      } finally {
+        setOpening(false);
+      }
+    };
+    const act = async (action: "resend" | "deactivate") => {
       onError("");
       try {
         const sent = await request(userDeliverySchema, `/api/admin/users/${member.id}/${action}`, "POST", {});
@@ -500,7 +494,16 @@ function StaffMoreMenu({ member, onDone, onError }: { member: StaffMember; onDon
       } catch (cause) {
         onError((cause as Error).message);
       }
-    }} />;
+    };
+    return [
+      message && { id: "message", kind: "navigate", text: "Message", label: <T id="staff.detail.message">Message</T>,
+        disabled: opening, onSelect: openChat },
+      account && member.status === "pending" && { id: "resend", text: "Resend invite",
+        label: <T id="staff.more.resend-invite">Resend invite</T>, onSelect: () => act("resend") },
+      account && member.status === "active" && { id: "deactivate", kind: "destructive", text: "Deactivate",
+        label: <T id="staff.more.deactivate">Deactivate</T>, onSelect: () => act("deactivate") },
+    ];
+  };
 }
 
 type Draft = {

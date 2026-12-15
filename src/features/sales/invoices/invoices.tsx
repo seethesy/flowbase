@@ -2,7 +2,7 @@ import { Dialog, discardChanges } from "../../../components/shared/dialog";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, ExternalLink, Info, Mail, Pencil, Phone, Plus, Send as SendIcon, Trash2 } from "lucide-react";
+import { Check, Info, Mail, Pencil, Phone, Plus, Trash2 } from "lucide-react";
 import { invoiceStatuses, type Invoice, type InvoiceContent } from "../../../../shared/invoices";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod, formatCents } from "../../../../shared/payments";
 import { personPoc } from "../../../../shared/core-records";
@@ -16,6 +16,9 @@ import { InvoiceStatus } from "./invoice-status";
 import { LabelT, Plural, T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { LayoutItem } from "../../../app/live-edit/layout-row";
+import { TrailBackLink } from "../../../app/navigation-trail";
+import { RecordHeaderActions } from "../../../components/shared/record-header";
+import { EventDocsMenu } from "../../events/event-docs";
 import { GlanceTiles, RecordPageLayout } from "../../../app/live-edit/record-page";
 import { Button, DataTable, ErrorText, FilterBar, FormField, LoadingSkeleton, PageHeader, SearchInput, Section, RecordBubble } from "../../../components/shared";
 import { useFilterSet } from "../../../components/filter-row";
@@ -199,24 +202,25 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
   const linkToClient = clientId ? <RecordBubble kind="client" id={clientId}>{invoice.clientName}</RecordBubble> : invoice.clientName;
   const linkToEvent = <RecordBubble kind="event" id={invoice.eventId}>{invoice.eventTitle}</RecordBubble>;
   return <>
-    <PageHeader pageKey="sales.invoice" title={invoice.number}>
-      <LayoutItem id="sales.invoice.status" name="Status"><InvoiceStatus status={invoice.status} /></LayoutItem>
-      <LayoutItem id="sales.invoice.view-pdf" name="View PDF">
-        <Button variant="outline" onClick={() => { setError(""); openInvoicePdf(invoice).catch((cause: Error) => setError(cause.message)); }}>
-          <ExternalLink size={14} /><T id="invoices.view-pdf">View PDF</T></Button>
-      </LayoutItem>
-      {/* FLOW-544/545 connect delivery; until then Send says why on hover. */}
-      <LayoutItem id="sales.invoice.send" name="Send">
-        <span className="invoice-send" title={sendReason} data-copy-id="invoices.send-unavailable">
-          <Button variant="outline" disabled aria-describedby="invoice-send-reason"><SendIcon size={14} />
-            {invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T>}</Button>
-          <span id="invoice-send-reason" className="sr-only">{sendReason}</span>
-        </span>
-      </LayoutItem>
-      {invoice.status !== "paid" && <LayoutItem id="sales.invoice.mark-paid" name="Mark paid">
-        <Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => setPaying(true)}>
-          <Check size={14} /><T id="invoices.mark-paid">Mark paid</T></Button>
-      </LayoutItem>}
+    {/* The back row the other records have; it also takes Collapse. */}
+    <TrailBackLink to="/sales/invoices"><T id="invoices.back">← Invoices</T></TrailBackLink>
+    {/* The record header rule: the status beside the number, Mark paid as the
+        main action, Documents (the event's, this invoice marked) and More. */}
+    <PageHeader pageKey="sales.invoice" title={invoice.number} titleAside={<InvoiceStatus status={invoice.status} />}>
+      <RecordHeaderActions
+        main={invoice.status !== "paid" && <LayoutItem id="sales.invoice.mark-paid" name="Mark paid">
+          <Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => setPaying(true)}>
+            <Check size={14} /><T id="invoices.mark-paid">Mark paid</T></Button>
+        </LayoutItem>}
+        documents={<EventDocsMenu eventId={invoice.eventId} current="invoice" />}
+        more={[
+          { id: "view-pdf", text: "View PDF", label: <T id="invoices.view-pdf">View PDF</T>,
+            onSelect: () => { setError(""); openInvoicePdf(invoice).catch((cause: Error) => setError(cause.message)); } },
+          // FLOW-544/545 connect delivery; until then Send is greyed out and says why.
+          { id: "send", text: invoice.status === "sent" ? "Resend" : "Send", disabled: true, hint: sendReason, onSelect: () => undefined,
+            label: invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T> },
+        ]}
+      />
     </PageHeader>
     <ErrorText message={error} />
     <RecordPageLayout pageKey="sales.invoice">
@@ -232,8 +236,9 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
           // draft's while a card is being edited.
           { key: "balanceDue", label: <T id="invoices.glance.balance-due">Balance due</T>, value: formatCents(part ? figures.balanceDue : invoice.balanceDue),
             subline: invoice.paidToDate > 0 ? <T id="invoices.glance.after-paid" values={{ amount: formatCents(invoice.paidToDate) }}>{"after {amount} paid"}</T> : null },
-          { key: "status", label: <T id="invoices.glance.status">Status</T>, value: <InvoiceStatus status={invoice.status} />,
-            subline: invoice.sentAt ? <T id="invoices.glance.sent-on" values={{ date: formatBusinessWeekdayDate(invoice.sentAt) }}>{"Sent {date}"}</T> : <T id="invoices.glance.not-sent">Not sent yet</T> },
+          // The status shows once, beside the number; the glance says when it went out.
+          { key: "sent", label: <T id="invoices.glance.sent">Sent</T>,
+            value: invoice.sentAt ? formatBusinessWeekdayDate(invoice.sentAt) : <T id="invoices.glance.not-sent">Not sent yet</T> },
         ]} />
       </Block>
       {/* The block keeps its id ("document") so a saved arrangement keeps its place. */}

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Archive, CalendarDays, Mail, Pencil, RotateCcw, StickyNote } from "lucide-react";
+import { CalendarDays, Mail, Pencil, StickyNote } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { T } from "../../app/copy";
-import { Allowed } from "../../app/permissions";
+import { usePermissions } from "../../app/permissions";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { useResource } from "../../app/useResource";
 import {
   Button,
@@ -27,7 +28,7 @@ import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time
 import { eventStatusLabels, type EventStatus } from "../../../shared/core-records";
 import { formatFollowers, influencerRoleLabels, influencerRoles, rolesLabel, type InfluencerActivity, type InfluencerEvent } from "../../../shared/influencers";
 import { influencersApi } from "../../services/influencers";
-import { EmailButton } from "../common/email-draft";
+import { EmailDraftCard, emailPermission } from "../common/email-draft";
 import { centsLabel } from "../inventory/inventory-labels";
 import { ChannelChip, FavoriteStar, InfluencerForm } from "./influencers";
 import "./influencers.css";
@@ -48,6 +49,8 @@ export function InfluencerPage() {
   const activity = useResource(["influencer-activity", id], () => influencersApi.activity(id));
   const [editing, setEditing] = useState(false);
   const [archiving, setArchiving] = useState(false);
+  const [emailing, setEmailing] = useState(false);
+  const { can } = usePermissions();
   // FLOW-784 AC4: the Events table filters by date range and what they did.
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -112,23 +115,24 @@ export function InfluencerPage() {
             <FavoriteStar large influencer={one} onChanged={influencer.replace} />
             {archivedBadge}
           </>}>
-          <div className="page-actions">
-            {/* FLOW-809: the Influencers templates, filled with this influencer. */}
-            <EmailButton influencerId={one.id} />
-            {one.canEdit && !one.archivedAt && (
+          {/* The record header rule: Edit (its dialog until page-wide Edit),
+              then More: Email, and Archive (Restore once archived) last. */}
+          <RecordHeaderActions
+            edit={one.canEdit && !one.archivedAt && (
               <Button variant="outline" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden /><T id="influencer-page.edit">Edit</T></Button>
             )}
-            <Allowed action="marketing.write">
-              {one.archivedAt ? (
-                <Button variant="outline" onClick={async () => {
-                  await influencersApi.setArchived(one.id, false);
-                  influencer.reload();
-                }}><RotateCcw size={14} aria-hidden /><T id="influencer-page.restore">Restore</T></Button>
-              ) : (
-                <Button variant="outline" onClick={() => setArchiving(true)}><Archive size={14} aria-hidden /><T id="influencer-page.archive">Archive</T></Button>
-              )}
-            </Allowed>
-          </div>
+            more={[
+              // FLOW-809: the Influencers templates, filled with this influencer.
+              can(emailPermission({ influencerId: one.id })) && { id: "email", text: "Email", label: <T id="email-draft.open">Email</T>,
+                onSelect: () => setEmailing(true) },
+              can("marketing.write") && (one.archivedAt
+                ? { id: "restore", kind: "restore", text: "Restore", label: <T id="influencer-page.restore">Restore</T>,
+                    onSelect: async () => { await influencersApi.setArchived(one.id, false); influencer.reload(); } }
+                : { id: "archive", kind: "destructive", text: "Archive", label: <T id="influencer-page.archive">Archive</T>,
+                    onSelect: () => setArchiving(true) }),
+            ]}
+            moreExtra={emailing && <EmailDraftCard target={{ influencerId: one.id }} onClose={() => setEmailing(false)} />}
+          />
         </PageHeader>
       </div>
       <PageGrid pageKey="marketing.influencer"

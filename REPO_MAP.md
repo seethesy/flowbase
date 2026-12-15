@@ -88,7 +88,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Notifications fan-out | `worker/notifications/fanout.ts`, `shared/notifications.ts` | [Notifications](docs/features/notifications.md) |
 | File storage (presigned uploads) | `worker/attachments/`, `src/services/attachments.ts` | [Attachments](docs/features/attachments.md) |
 | Text search | `shared/text-search.ts`, `worker/records/core/text-search.ts` | [Global search](docs/features/global-search.md) |
-| Page grid, blocks, page headers | `src/app/live-edit/page-grid.tsx`, `src/app/live-edit/page-header.tsx` | [Page layouts](docs/page-layouts.md) |
+| Page grid, blocks, page headers (record header rule: main action, Edit, Documents, More) | `src/app/live-edit/page-grid.tsx`, `src/app/live-edit/page-header.tsx`, `src/components/shared/record-header.tsx` | [Page layouts](docs/page-layouts.md) |
 | Screen wording (`T`, `Plural`, `useCopy`) | `src/app/copy.tsx`, `shared/live-edit-renames.ts` | [Live text editing](docs/live-text-editing.md) |
 | Tables (`DataTable`: search, paging, selection, columns, CSV) | `src/components/shared/index.tsx`, `src/components/shared/table-search.ts` | [Page layouts › Tables](docs/page-layouts.md#tables), [List export](docs/features/list-export.md) |
 | Drawers and forms (`FormDrawer`, `DetailDrawer`, `ErrorText`) | `src/components/shared/index.tsx`, `src/components/shared/error-text.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement), [Page layouts](docs/page-layouts.md) |

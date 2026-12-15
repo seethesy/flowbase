@@ -29,7 +29,7 @@ describe("FLOW-738 row Delete buttons", () => {
   it("puts Delete task in More only, and Clear history under the Deleted records table", () => {
     const task = source("src/features/tasks/tasks.tsx");
     expect(task).not.toMatch(/task-delete-footer/);
-    expect(task).toMatch(/value: "delete", label: <T id="tasks.task-detail.delete">Delete task<\/T>/);
+    expect(task).toMatch(/id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete task<\/T>/);
     const history = source("src/features/settings/archived.tsx");
     expect(history.indexOf('copyKey="settings.deleted-records"')).toBeLessThan(history.indexOf('id="settings.deleted-records.clear"'));
   });

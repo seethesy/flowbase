@@ -10,7 +10,7 @@ import { TimeInput, focusInvalidTime } from "../../components/shared/time-input"
 import { formatPhone } from "../../../shared/phone";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { contactRoleLabels, eventStatusSchema, type Client, type FlowEvent } from "../../../shared/core-records";
 import { type HubSection } from "../../../shared/event-hub";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
@@ -33,7 +33,8 @@ import { EventDrinksSection } from "./event-drinks";
 import { pullListCards, pullListKeys, pullListLabels } from "../../../shared/pull-list";
 import { EventProposalsSection } from "./event-proposals";
 import { EventDocsMenu, EventDocsRow } from "./event-docs";
-import { EmailButton } from "../common/email-draft";
+import { EmailDraftCard, emailPermission } from "../common/email-draft";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { fieldAvailable } from "../../../shared/field-availability";
@@ -63,7 +64,7 @@ import { can as roleCan, eventScope } from "../../../shared/policy";
 import { staffApi } from "../../services/staff";
 import { eventStaffApi } from "../../services/event-staff";
 import { formatBusinessWeekdayDate } from "../../../shared/time";
-import { Calendar, Clock, Image as ImageIcon, MapPin, Pencil, Users } from "lucide-react";
+import { Calendar, Clock, MapPin, Pencil, Users } from "lucide-react";
 import { eventAlbumId } from "../../../shared/content";
 import { actorFor } from "../../../shared/access";
 
@@ -192,6 +193,9 @@ export function EventDetail() {
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   // FLOW-694: the Cards menu, opened from More.
   const [cardsOpen, setCardsOpen] = useState(false);
+  // More › Email's draft card (FLOW-807).
+  const [emailing, setEmailing] = useState(false);
+  const navigate = useNavigate();
   // Edit mode (FLOW-335, FLOW-694): one Edit for the page turns the name, the
   // line under it, Event details and Notes into one form, saved together.
   // Null when not editing.
@@ -697,6 +701,15 @@ export function EventDetail() {
   const counts = cards.data ? cardCounts(cards.data, visibleIds) : null;
   const showCards = Boolean(cards.data?.canEdit && counts?.cards.length);
   const canArchive = canEdit && can("events.write");
+  const archive = async (archived: boolean) => {
+    setStatusError("");
+    try {
+      if (archived && !(await confirmArchive(e.title))) return;
+      setEvent(await eventsApi.setArchived(e.id, archived));
+    } catch (cause) {
+      setStatusError((cause as Error).message);
+    }
+  };
   return (
     <>
       {back}
@@ -716,57 +729,45 @@ export function EventDetail() {
             onChange={(next) => setDraft((current) => (current ? { ...current, internal: next, ...(next && { clientId: "", pocContactId: null }) } : current))} />}
           {/* FLOW-790: lists the event on Marketing › Events and shows its Poster card. */}
           {draft && <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />}</>}>
-        {/* FLOW-720: Operations is a link on the title row, not the back row. */}
-        <LayoutItem id="events.detail.operations" name="Operations">
-          <Link className="page-header-link" to={`/events/${id}/operations`}><T id="events.navigation.operations">Operations</T></Link>
-        </LayoutItem>
-        {/* FLOW-694: one Edit for the page, left of Documents; Cancel and Save
-            changes take its place while editing. */}
-        {canEdit && <LayoutItem id="events.detail.edit" name="Edit">
-          {editing ? (
-            <span className="page-actions">
-              <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
-              <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
-            </span>
-          ) : (
-            <Button onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
-          )}
-        </LayoutItem>}
-        <LayoutItem id="events.docs.menu" name="Documents"><EventDocsMenu eventId={e.id} /></LayoutItem>
-        {/* FLOW-789: this event's album in the content library. */}
-        {!editing && <LayoutItem id="events.detail.content-album" name="Photos and videos">
-          <Button variant="outline" asChild>
-            <Link to={`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`}><ImageIcon size={14} aria-hidden /><T id="events.event-detail.photos-and-videos">Photos and videos</T></Link>
-          </Button>
-        </LayoutItem>}
-        {/* FLOW-807: draft an email to the client from a template. */}
-        {!editing && !internal && can("clients.read") && <LayoutItem id="events.detail.email" name="Email"><EmailButton eventId={e.id} /></LayoutItem>}
-        {/* FLOW-667: Archive (Restore once archived) is back on the event page.
-            FLOW-694: the Cards menu is in More too. */}
-        {(canArchive || showCards) && <LayoutItem id="events.detail.more" name="More">
-          <span className="event-more">
-            <Dropdown aria-label="More" value="" summary={<T id="events.event-detail.more">More</T>}
-              options={[
-                ...(showCards && counts ? [{ value: "cards", text: `Cards · ${counts.shown.length} of ${counts.cards.length}`,
-                  label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.cards.length }}>{"Cards · {shown} of {total}"}</T> }] : []),
-                ...(canArchive ? [e.archivedAt
-                  ? { value: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore" }
-                  : { value: "archive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive" }] : []),
-              ]}
-              onValueChange={(choice) => void (async () => {
-                setStatusError("");
-                if (choice === "cards") return setCardsOpen(true);
-                try {
-                  if (choice === "archive" && await confirmArchive(e.title)) setEvent(await eventsApi.setArchived(e.id, true));
-                  if (choice === "restore") setEvent(await eventsApi.setArchived(e.id, false));
-                } catch (cause) {
-                  setStatusError((cause as Error).message);
-                }
-              })()} />
+        {/* The record header rule: Edit, Documents and More (Operations, Photos
+            and videos, Email, Cards, then Archive or Restore). FLOW-694: one
+            Edit for the page; Cancel and Save changes take its place while
+            editing, and Documents and More stay. */}
+        <RecordHeaderActions
+          edit={canEdit && <LayoutItem id="events.detail.edit" name="Edit">
+            {editing ? (
+              <span className="page-actions">
+                <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
+                <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
+              </span>
+            ) : (
+              <Button onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+            )}
+          </LayoutItem>}
+          documents={<EventDocsMenu eventId={e.id} />}
+          more={[
+            { id: "operations", kind: "navigate", label: <T id="events.navigation.operations">Operations</T>, text: "Operations",
+              onSelect: () => navigate(`/events/${id}/operations`) },
+            // FLOW-789: this event's album in the content library.
+            !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
+              text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`) },
+            // FLOW-807: draft an email to the client from a template.
+            !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
+              text: "Email", onSelect: () => setEmailing(true) },
+            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.cards.length}`,
+              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.cards.length }}>{"Cards · {shown} of {total}"}</T>,
+              onSelect: () => setCardsOpen(true) },
+            // FLOW-667: Archive (Restore once archived).
+            canArchive && (e.archivedAt
+              ? { id: "restore", kind: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore", onSelect: () => archive(false) }
+              : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
+          ]}
+          moreExtra={<>
             {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds}
               onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
-          </span>
-        </LayoutItem>}
+            {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
+          </>}
+        />
       </PageHeader>
 
       </div>

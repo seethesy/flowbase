@@ -30,11 +30,14 @@ import "./email-draft.css";
 // the influencer's activity. The picker lists the person's own templates
 // (My templates) first, then the company's.
 
+// Who may draft one: a Clients template needs Clients read, an Influencers one
+// Marketing read. A record page's More › Email checks the same.
+export const emailPermission = (target: EmailTarget) => (emailAudienceOf(target) === "clients" ? "clients.read" : "marketing.read");
+
 export function EmailButton(target: EmailTarget) {
   const { can } = usePermissions();
   const [open, setOpen] = useState(false);
-  const audience = emailAudienceOf(target);
-  if (!can(audience === "clients" ? "clients.read" : "marketing.read")) return null;
+  if (!can(emailPermission(target))) return null;
   return <>
     <Button variant="outline" onClick={() => setOpen(true)}><Mail size={14} aria-hidden /><T id="email-draft.open">Email</T></Button>
     {open && <EmailDraftCard target={target} onClose={() => setOpen(false)} />}
@@ -55,7 +58,7 @@ export function FilledPreview({ text }: { text: string }) {
     : <span key={index}>{part.text}</span>)}</>;
 }
 
-function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClose: () => void }) {
+export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClose: () => void }) {
   const { can } = usePermissions();
   const client = useQueryClient();
   const audience = emailAudienceOf(target);

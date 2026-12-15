@@ -225,10 +225,9 @@
     "beo-page.glance.was-at-approval": [
       "count"
     ],
-    "beo-page.header.open-proposal": [],
+    "beo-page.header.edit": [],
     "beo-page.more.download-pdf": [],
     "beo-page.more.download-word": [],
-    "beo-page.more.more": [],
     "beo-page.title": [
       "event"
     ],
@@ -1304,7 +1303,6 @@
       "proposalStageLabels"
     ],
     "event-proposals.proposal-drawer.current": [],
-    "event-proposals.proposal-drawer.edit-document": [],
     "event-proposals.proposal-drawer.i-confirm-the-pdf-shows": [],
     "event-proposals.proposal-drawer.lost": [
       "lostReason"
@@ -1510,7 +1508,6 @@
       "count"
     ],
     "events.event-detail.internal-event": [],
-    "events.event-detail.more": [],
     "events.event-detail.no-access": [],
     "events.event-detail.no-client": [],
     "events.event-detail.no-date-yet": [],
@@ -1606,7 +1603,7 @@
     "events.new-event.title-missing": [],
     "events.new-event.venue.placeholder": [],
     "events.operations.back": [],
-    "events.operations.edit-lead": [],
+    "events.operations.edit": [],
     "events.operations.lead": [],
     "events.operations.lead-summary": [],
     "events.operations.no-access": [],
@@ -2455,6 +2452,7 @@
     "invoices.adjustments": [],
     "invoices.all-statuses": [],
     "invoices.amount": [],
+    "invoices.back": [],
     "invoices.cancel": [],
     "invoices.client": [],
     "invoices.date": [],
@@ -2483,10 +2481,7 @@
       "count"
     ],
     "invoices.glance.not-sent": [],
-    "invoices.glance.sent-on": [
-      "date"
-    ],
-    "invoices.glance.status": [],
+    "invoices.glance.sent": [],
     "invoices.glance.today": [],
     "invoices.glance.total": [],
     "invoices.history": [],
@@ -3465,7 +3460,6 @@
     "proposal-editor.word.read-only": [],
     "proposal-more.approve": [],
     "proposal-more.awaiting-approval": [],
-    "proposal-more.more": [],
     "proposal-more.request-approval": [],
     "proposal-more.review.description": [],
     "proposal-more.review.title": [],
@@ -3516,7 +3510,7 @@
     "proposal-page.glance.version": [
       "number"
     ],
-    "proposal-page.header.open-beo": [],
+    "proposal-page.header.edit": [],
     "proposal-page.header.print": [],
     "proposal-page.lines.actions": [],
     "proposal-page.lines.add": [],
@@ -4467,6 +4461,7 @@
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.save": [],
+    "shared.record-header.more": [],
     "shared.row-delete.confirm": [],
     "shared.row-delete.label": [
       "name"
@@ -4571,7 +4566,6 @@
     "staff.more.invite-sent": [],
     "staff.more.resend-invite": [],
     "staff.more.sign-in-link-sent": [],
-    "staff.more.title": [],
     "staff.proposal-bio.bio": [],
     "staff.proposal-bio.hint": [],
     "staff.proposal-bio.live": [],
@@ -5109,7 +5103,6 @@
     "tasks.task-detail.managers-others.other": [
       "count"
     ],
-    "tasks.task-detail.more": [],
     "tasks.task-detail.no-assignments-yet": [],
     "tasks.task-detail.no-description": [],
     "tasks.task-detail.no-notes": [],

@@ -10,7 +10,7 @@ import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, Archive, RotateCcw, ExternalLink } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   isPartnerType,
@@ -49,6 +49,7 @@ import {
   InfoItem,
 } from "../../components/shared";
 import { CardEditActions, useRecordEdit } from "../../components/shared/record-edit";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance, UnlessInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { centsLabel, kindLabels, subtypeLabel } from "./inventory-labels";
@@ -711,26 +712,15 @@ export function VendorDetail() {
           <span className="badge neutral"><LabelT id="labels.vendor-type" value={v.type}>{vendorTypeLabels[v.type]}</LabelT></span>
           {v.archivedAt && <span className="badge error"><T id="vendors.vendor-detail.archived">Archived</T></span>}
         </>}>
-        <div className="page-actions">
-          {canWrite && (
-            edit.editing ? null : v.archivedAt ? (
-              <Button
-                variant="outline"
-                onClick={async () =>
-                  vendor.replace(await vendorsApi.setArchived(v.id, false))
-                }
-              >
-                <RotateCcw size={14} />
-                <T id="vendors.vendor-detail.restore">Restore</T>
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => setArchive(true)}>
-                <Archive size={14} />
-                <T id="vendors.vendor-detail.archive">Archive</T>
-              </Button>
-            )
-          )}
-        </div></PageHeader>
+        {/* The record header rule: Archive (Restore once archived) under More. */}
+        <RecordHeaderActions more={[
+          canWrite && !edit.editing && (v.archivedAt
+            ? { id: "restore", kind: "restore", text: "Restore", label: <T id="vendors.vendor-detail.restore">Restore</T>,
+                onSelect: async () => vendor.replace(await vendorsApi.setArchived(v.id, false)) }
+            : { id: "archive", kind: "destructive", text: "Archive", label: <T id="vendors.vendor-detail.archive">Archive</T>,
+                onSelect: () => setArchive(true) }),
+        ]} />
+      </PageHeader>
       </div>
       <ErrorText message={edit.error} />
       <RecordPageLayout pageKey="vendors.detail">

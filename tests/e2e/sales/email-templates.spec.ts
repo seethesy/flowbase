@@ -14,6 +14,8 @@ import * as s from "../../../worker/db/schema";
 
 const seed = () => seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: signedInUser.id }] });
 const header = (page: import("@playwright/test").Page) => page.locator("[data-page-header]").first();
+// FLOW-825: Email is in the event header's More menu.
+const more = (page: import("@playwright/test").Page) => header(page).getByRole("combobox", { name: "More", exact: true });
 
 // window.open is replaced so the test reads the Gmail address without leaving.
 async function captureOpens(page: import("@playwright/test").Page) {
@@ -29,7 +31,7 @@ test("AC1, AC2, AC4: Email › Proposal sent fills the event, highlights the emp
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await captureOpens(page);
-  await header(page).getByRole("button", { name: "Email", exact: true }).click();
+  await choose(more(page), { label: "Email" });
   const card = page.getByRole("dialog", { name: "Draft an email" });
   await expect(card).toHaveClass(/form-card/);
   await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
@@ -67,7 +69,7 @@ test("Copy puts the subject and message on the clipboard", async ({ page }) => {
   await seed();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/#/events/${fallGala().id}`);
-  await header(page).getByRole("button", { name: "Email", exact: true }).click();
+  await choose(more(page), { label: "Email" });
   const card = page.getByRole("dialog", { name: "Draft an email" });
   await choose(card.getByRole("combobox", { name: "Template" }), "Follow-up after inquiry");
   await card.getByRole("button", { name: "Copy", exact: true }).click();
@@ -98,7 +100,7 @@ test("Settings › Templates: a new email template with a field from the menu, t
   await expect(section.getByText("Tasting invite")).toBeVisible();
 
   await page.goto(`/#/events/${fallGala().id}`);
-  await header(page).getByRole("button", { name: "Email", exact: true }).click();
+  await choose(more(page), { label: "Email" });
   const draft = page.getByRole("dialog", { name: "Draft an email" });
   await choose(draft.getByRole("combobox", { name: "Template" }), "Tasting invite");
   await expect(draft.getByRole("region", { name: "Preview" })).toContainText("A tasting for Fall gala");
@@ -125,15 +127,14 @@ databaseTest("a Sales Manager gets Settings › Templates with only the email te
   await expect(page.locator('[data-block-id="builder"]')).toHaveCount(0);
 });
 
-test("1280×800 with the editor open: the event header's Email button doesn't crowd", async ({ page }) => {
+test("1280×800 with the editor open: the event header's More, which holds Email, doesn't crowd", async ({ page }) => {
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await startEditing(page);
-  const email = header(page).getByRole("button", { name: "Email", exact: true });
-  await expect(email).toBeVisible();
-  await expectNoCrowding(email.locator("xpath=ancestor::*[@data-header-action][1]/.."));
+  await expect(more(page)).toBeVisible();
+  await expectNoCrowding(more(page).locator("xpath=ancestor::*[@data-header-action][1]/.."));
 });
 
 // Your fields: the sign-off is whoever drafts, not the event's salesperson.
@@ -143,7 +144,7 @@ databaseTest("Your fields: a Sales Manager drafts Proposal sent and it signs off
   await mockBrowserAuth(page, { userId: manager.id });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  await header(page).getByRole("button", { name: "Email", exact: true }).click();
+  await choose(more(page), { label: "Email" });
   const card = page.getByRole("dialog", { name: "Draft an email" });
   await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
   const preview = card.getByRole("region", { name: "Preview" });
@@ -201,7 +202,7 @@ databaseTest("a Salesperson makes a personal template in Settings › Templates 
   await expectNoCrowding(mine.getByRole("listitem").filter({ hasText: "My proposal note" }));
 
   await page.goto(`/#/events/${fallGala().id}`);
-  await header(page).getByRole("button", { name: "Email", exact: true }).click();
+  await choose(more(page), { label: "Email" });
   const draft = page.getByRole("dialog", { name: "Draft an email" });
   const picker = draft.getByRole("combobox", { name: "Template" });
   await picker.click();
