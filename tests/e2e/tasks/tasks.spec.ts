@@ -128,7 +128,8 @@ test("New task starts with you as manager, no assignee, due today, and the saved
   await expect(drawer.locator(".task-quick__title .add-form__tag")).toHaveText("Required");
   const manager = drawer.getByRole("combobox", { name: "Manager", exact: true });
   await expect.poll(async () => manager.getAttribute("data-value")).toBe(admin.id);
-  await expect(manager).toContainText(admin.name);
+  // The signed-in Admin's account is named Test Admin.
+  await expect(manager).toContainText("Test Admin");
   await expect(drawer.getByRole("combobox", { name: "Assignee", exact: true })).toHaveAttribute("data-value", "");
   const due = drawer.getByRole("combobox", { name: "Due", exact: true });
   await expect(due).toHaveAttribute("data-value", "today");
@@ -283,7 +284,7 @@ test("New task shows Title and Manager errors after the first press, and saves s
   await expect(drawer).toBeHidden();
   await page.getByRole("link", { name: "Book the tent" }).click();
   const managers = page.locator('[data-glance="overseer"] .field-value');
-  await expect(managers).toContainText(admin.name);
+  await expect(managers).toContainText("Test Admin");
   await expect(managers).toContainText(secondAdmin.name);
 });
 
