@@ -1,7 +1,7 @@
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
-import { boxOf, edit, namedBlock, save, viewBlock } from "../settings/page-grid-helpers";
+import { boxOf, edit, eventColumnsDoc, namedBlock, putLayout, save, viewBlock, viewGrid } from "../settings/page-grid-helpers";
 
 // FLOW-429: Event details, Notes and the Venue are three cards,
 // each its own block: placed, folded and saved on its own.
@@ -101,4 +101,51 @@ test("folding one Inventory card leaves the others as they were (AC3)", async ({
   await expect(card(page, "Consumable needs").getByRole("button", { name: "Unfold Consumable needs" })).toHaveAttribute("aria-expanded", "false");
   for (const name of ["Equipment holds", "Vendor rental requests"])
     await expect(card(page, name).getByRole("button", { name: `Fold ${name}` })).toHaveAttribute("aria-expanded", "true");
+});
+
+// FLOW-849: a card a saved layout never placed joins it at the foot of the
+// right column, and nothing above it moves. The event page saved in its two
+// columns without Influencers, opened on a marketing event (which shows it).
+// Every card of the page's grid, in page coordinates, at one moment.
+const placedBoxes = (page: import("@playwright/test").Page) =>
+  viewGrid(page, KEY).evaluate((grid) => Object.fromEntries(
+    [...grid.querySelectorAll(":scope > .grid-line > [data-block-id], :scope > .grid-line > .grid-stack > .grid-subrow > [data-block-id]")].map((element) => {
+      const box = element.getBoundingClientRect();
+      return [element.getAttribute("data-block-id")!, { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height }];
+    }),
+  ));
+
+test("FLOW-849 AC1, AC2: a new card joins a saved two-column layout last in the right column; nothing above the fold moves", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  // Before the card existed: the same layout with Influencers placed but hidden.
+  expect((await putLayout(page, KEY, eventColumnsDoc({ hide: ["influencers"] }))).status).toBe(200);
+  await page.reload();
+  await settled(page);
+  await expect(viewBlock(page, KEY, "staff")).toBeVisible();
+  await expect(viewBlock(page, KEY, "influencers")).toHaveCount(0);
+  const before = await placedBoxes(page);
+
+  expect((await putLayout(page, KEY, eventColumnsDoc({ leave: ["influencers"] }))).status).toBe(200);
+  await page.reload();
+  await settled(page);
+  const influencers = viewBlock(page, KEY, "influencers");
+  await expect(influencers).toBeVisible();
+  await expect(influencers).toContainText("No influencers tagged");
+  const after = await placedBoxes(page);
+  // AC1: in the right column (Client's), under every other card there.
+  const joined = after.influencers;
+  expect(Math.abs(joined.x - after.client.x)).toBeLessThanOrEqual(1);
+  for (const [id, box] of Object.entries(after))
+    if (id !== "influencers" && Math.abs(box.x - joined.x) <= 1) expect(joined.y, `under ${id}`).toBeGreaterThanOrEqual(box.y + box.height - 1);
+  // The right column's last sub-row holds it.
+  await expect(viewGrid(page, KEY).locator(":scope > .grid-line > .grid-stack").last().locator(":scope > .grid-subrow").last().locator('[data-block-id="influencers"]')).toHaveCount(1);
+  // AC2: every card that started above the fold (800px) is where it was.
+  const aboveFold = Object.entries(before).filter(([, box]) => box.y < 800);
+  expect(aboveFold.length).toBeGreaterThan(2);
+  for (const [id, box] of aboveFold) {
+    expect(Math.abs(after[id].x - box.x), `${id} x`).toBeLessThanOrEqual(1);
+    expect(Math.abs(after[id].y - box.y), `${id} y`).toBeLessThanOrEqual(1);
+  }
 });

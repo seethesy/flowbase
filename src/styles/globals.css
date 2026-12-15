@@ -5933,6 +5933,14 @@ html:has(body.workspace-dock) {
 .layout-locked-tag {
   font-weight: 700;
 }
+/* FLOW-849: a built-in that joined the saved layout since its last save. */
+.layout-new-tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--editor);
+  color: var(--on-fill);
+  font-weight: 700;
+}
 .layout-block-badge {
   position: absolute;
   top: 2px;

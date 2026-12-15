@@ -590,6 +590,12 @@ export default function PageGridEditor({
 
   // FLOW-534 Q2: Settings pages' cards don't fill their cell unless set to.
   const fillDefault = pageFillDefault(layout.pageKey);
+  // FLOW-849: built-ins the saved layout never placed joined it on this read
+  // (withCodeBlocks); each shows a "New" chip until the layout is saved.
+  const savedBuiltins = layout.saved?.blocks.length
+    ? new Set(layout.saved.blocks.filter((block) => block.kind === "builtin").map((block) => block.id))
+    : null;
+  const joinedHere = (block: LayoutBlock) => block.kind === "builtin" && savedBuiltins !== null && !savedBuiltins.has(block.id);
   // FLOW-533: a block's organizer (its boxes and their source), and saving them.
   const organizerFor = (block: LayoutBlock) => {
     const card = block.kind === "card" ? block.card : block.kind === "builtin" ? builtinCard(layout.pageKey, block.id, block.data) : null;
@@ -1028,6 +1034,7 @@ export default function PageGridEditor({
               <span className="layout-block-tag" aria-hidden="true">
                 {name}
                 {block.locked && <span className="layout-locked-tag">Locked</span>}
+                {joinedHere(block) && <span className="layout-new-tag" title="Added to this page since the layout was saved">New</span>}
               </span>
               <ConditionalTag source={conditionSource} conditions={block.showWhen} />
               {hiddenHere.has(block.id) && (

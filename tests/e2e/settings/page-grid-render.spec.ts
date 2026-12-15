@@ -89,7 +89,8 @@ for (const viewport of [
 test("rows with different columns save and render exactly: 40/30/30 above 45/55, on a phone too (FLOW-454 AC1)", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const doc = rowsDoc([row([4000, 3000, 3000], 4000), row([4500, 5500], 3000)], [
-    // Row 2's second cell stays empty (an empty cell keeps its column).
+    // Row 2's second cell is left empty; the event's other cards join it
+    // (FLOW-849: the right column of the lowest row of columns).
     builtin("event-details", 0, 0), builtin("client", 1, 0), builtin("event-notes", 2, 0), builtin("venue", 0, 1),
   ]);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
@@ -113,8 +114,9 @@ test("a v4 block merged across two rows renders beside a stack of the two others
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   // Version 4: Event details spans rows 1–2 on the left; Client and Notes sit
-  // on the right, one above the other.
-  const v4 = gridDoc([6000, 4000], [3000, 3000], [builtin("event-details", 0, 0, 1, 2), builtin("client", 1, 0), builtin("event-notes", 1, 1)],
+  // on the right, one above the other. The event's other cards join the empty
+  // third row's right column (FLOW-849), not the stack under Notes.
+  const v4 = gridDoc([6000, 4000], [3000, 3000, 1000], [builtin("event-details", 0, 0, 1, 2), builtin("client", 1, 0), builtin("event-notes", 1, 1)],
     [{ x: 0, y: 0, w: 1, h: 2 }]);
   await seed(page, v4, `/#/events/${fallGala().id}`, "events.detail");
   const [saved] = await browserDb((db) => db.select().from(uiLayout).where(eq(uiLayout.pageKey, "events.detail")));
@@ -177,7 +179,7 @@ test("a track whose only blocks are absent collapses; the other rows keep their 
   const screen = await screenHeight(page);
   // The hidden block's row collapses; 40% and 40% hold. The page's other cards
   // (At a glance, Events, Communications), missing from the saved layout, take
-  // rows of their own.
+  // rows of their own at the bottom (FLOW-849).
   const m = await measure(grid);
   expect(m.rows).toHaveLength(5);
   for (const id of ["client-facts", "contacts"])
@@ -213,10 +215,10 @@ test("a client page's grid spans the full content width, in view and edit mode (
   await edit(page);
   const frame = await measure(editGrid(page, "clients.detail"));
   expect(Math.abs(frame.box.width - (await contentWidth(page)))).toBeLessThanOrEqual(1);
-  // At a glance (FLOW-607) in a row of its own above the authored rows, then
-  // the page's other cards in rows of their own.
+  // The authored rows, then the page's other cards (At a glance included) in
+  // rows of their own at the bottom (FLOW-849: a one-column layout).
   expect(frame.rows).toHaveLength(6);
-  expectRowsAtLeast(frame.rows.slice(1, 4), [30, 30, 30], await screenHeight(page), "edit");
+  expectRowsAtLeast(frame.rows.slice(0, 3), [30, 30, 30], await screenHeight(page), "edit");
 });
 
 test("lead and event pages' grids span the full content width (FLOW-358 AC2)", async ({ page }) => {
@@ -265,8 +267,10 @@ test.describe("cards fill their whole cell (FLOW-461)", () => {
   const PAGE = "events.detail";
   const card = (page: import("@playwright/test").Page, id: string) => viewBlock(page, PAGE, id).locator("section.panel").first();
   // Event details (many fields) beside Client (a couple of lines) in one 20% row.
+  // FLOW-849: the event's other cards join the right column of the lowest row
+  // of columns, the empty last row here, so Client's cell stays as authored.
   const sideBySide = (extra: Partial<import("../../../shared/layout").LayoutBlock> = {}) =>
-    rowsDoc([row([6000, 4000], 2000), row([10000], 4000)], [builtin("event-details", 0, 0), builtin("client", 1, 0, 1, 1, extra), builtin("event-notes", 0, 1)]);
+    rowsDoc([row([6000, 4000], 2000), row([10000], 4000), row([5000, 5000], 1000)], [builtin("event-details", 0, 0), builtin("client", 1, 0, 1, 1, extra), builtin("event-notes", 0, 1)]);
   test.beforeEach(async ({ page }) => {
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await page.setViewportSize({ width: 1440, height: 900 });

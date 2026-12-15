@@ -197,10 +197,20 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors, FLOW-456) and
   (`locked: true`) can't be moved, swapped away, merged over, stacked or
   deleted until unlocked.
 - **Code default** (edit mode with no saved layout): one column, a row per
-  built-in block, heights from `h`. A built-in added to the code after a save
-  goes into a new full-width row above the next built-in in code order; one
-  the code dropped isn't returned by `GET /api/layout` and its cell stays
-  empty.
+  built-in block, heights from `h`. A built-in the saved layout never placed
+  (added to the code after the save, or shown only on some records) joins it
+  on every read (`withCodeBlocks` in `shared/page-grid.ts`), as tall as its
+  `h`: at the foot of the right-most column of the main row of columns, the
+  lowest row with two or more cells or merged areas (a new sub-row of that
+  column's stack; an empty cell takes it; a cell holding one element becomes
+  a stack with the new one under it). With no such row, or when that column
+  is merged across rows or holds free elements, it takes a new full-width row
+  at the bottom. Several join in code order; nothing already placed moves or
+  changes size. At the row limit (40 rows, or 40 sub-rows in that stack) it
+  joins hidden. A removed or hidden built-in stays as it is. In the editor a
+  joined card has a "New" chip in its name tag until the layout is next
+  saved. One the code dropped isn't returned by `GET /api/layout` and its
+  cell stays empty.
 
 ### View mode
 
