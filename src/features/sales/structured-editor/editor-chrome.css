@@ -128,3 +128,86 @@ button.doc-chip:focus-visible { outline: 2px solid var(--primary); outline-offse
 .doc-summary--inline .doc-summary-line { justify-content: flex-start; gap: 6px; }
 .doc-summary--inline .doc-summary-line--total { border-top: 0; padding-top: 0; margin-top: 0; }
 @media (max-width: 720px) { .doc-summary--inline { grid-template-columns: 1fr; } }
+
+/* --- Phone (FLOW-846, FLOW-847): at 640 px and under, both editors are one
+   column (PhoneHeader, PhoneChips, PhoneRow, RowSheet, PhoneBar in
+   editor-chrome.tsx). Wider screens keep everything above as it is. */
+.doc-phone-head { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.doc-phone-label { color: var(--muted); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.doc-phone-title { margin: 0; font-size: 1.375rem; line-height: 1.25; overflow-wrap: anywhere; }
+.doc-phone-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); color: var(--muted); font-size: 0.875rem; }
+
+/* The section chips: a strip that scrolls sideways, stuck to the top. */
+.doc-phone-chips { position: sticky; top: 0; z-index: var(--z-page-bar); padding: var(--space-2) 0; background: var(--background); border-bottom: 1px solid var(--border); min-width: 0; }
+.doc-phone-chip-strip { display: flex; gap: var(--space-2); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.doc-phone-chip-strip::-webkit-scrollbar { display: none; }
+.doc-phone-chip { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid var(--border-dark); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+.doc-phone-chip[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-fill); }
+.doc-phone-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* The bottom bar, fixed above the home indicator; the page keeps room for it
+   under its last row (--doc-phone-bar is the bar's height, set by PhoneBar). */
+.doc-phone-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-page-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 16px var(--popover-shadow-soft); }
+.doc-phone-bar-start { display: flex; flex-direction: column; min-width: 0; color: var(--muted); font-size: 0.75rem; line-height: 1.3; }
+.doc-phone-bar-start strong { color: var(--text); font-size: 1.0625rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc-phone-bar-actions { display: flex; flex: none; gap: var(--space-2); }
+.doc-phone-bar-actions .btn { min-height: 44px; padding-inline: 16px; font-size: 0.875rem; }
+.app-main:has(.doc-phone-bar) { padding-bottom: var(--doc-phone-bar, 72px); }
+
+/* Rows: the name with what goes under it, the price or course, then "⋯". */
+.doc-phone-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
+.doc-phone-rows-head { display: flex; justify-content: space-between; gap: var(--space-3); padding: 6px 10px; border-radius: 6px; background: var(--soft); color: var(--muted); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.doc-phone-rows-head > span + span { margin-right: 44px; }
+.doc-phone-row { display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 2px 0 2px 10px; border-bottom: 1px solid var(--border); min-width: 0; }
+.doc-phone-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+.doc-phone-row-name { font-size: 0.9375rem; overflow-wrap: anywhere; }
+.doc-phone-row-under { color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
+.doc-phone-row-end { flex: 0 1 auto; max-width: 45%; text-align: right; font-size: 0.875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.doc-phone-more { flex: none; display: inline-grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.doc-phone-more:hover { background: var(--soft); color: var(--text); }
+.doc-phone-more:focus-visible, .doc-phone-add:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* A group's heading over its rows (a course, a drink package), tinted. */
+.doc-phone-group { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 32px; margin: 0; padding: 4px 10px; border-radius: 6px; background: var(--soft); color: var(--primary-text-strong); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+/* A line's note under its name: pressed to edit it; "+ Add note" where it has none. */
+.doc-phone-note, .doc-phone-add-note { display: flex; align-items: center; gap: var(--space-1); width: 100%; min-height: 44px; padding: 0; border: 0; background: none; text-align: left; font-size: 0.8125rem; }
+.doc-phone-note { font-style: italic; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.doc-phone-add-note { color: var(--primary-text); font-weight: 500; }
+/* "+ Add a custom item": a full-width dashed button under its list. */
+.doc-phone-add { display: inline-flex; align-items: center; gap: 6px; width: 100%; min-height: 44px; padding: 0 14px; border: 1.5px dashed var(--border-dark); border-radius: 8px; background: none; color: var(--muted); font-size: 0.875rem; text-align: left; }
+.doc-phone-add:disabled { opacity: 0.5; }
+/* A section's text as it reads; pressed to open its editor. */
+.doc-phone-rich { display: block; width: 100%; min-height: 44px; padding: var(--space-2) 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); text-align: left; font: inherit; }
+.doc-phone-rich:disabled { cursor: default; }
+.doc-phone-rich:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* A section's total at its end. */
+.doc-phone-total { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin: 0; padding: 10px; border-radius: 7px; background: var(--soft); font-size: 0.9375rem; }
+.doc-phone-total strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* A row's sheet (portaled, so outside the editor): labelled full-width
+   fields; text at 16 px, so a phone doesn't zoom in on them. */
+.doc-sheet-field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); color: var(--muted); font-size: 0.875rem; }
+.doc-sheet-field > :is(input, textarea, .fb-select) { width: 100%; min-height: 44px; color: var(--text); font-size: 1rem; }
+.doc-sheet-field > textarea { min-height: 88px; }
+.doc-sheet-note { margin: 0 0 var(--space-3); color: var(--muted); font-size: 0.8125rem; }
+.doc-sheet-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: flex; flex-direction: column; }
+.doc-sheet-list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 44px; border-bottom: 1px solid var(--border); }
+.doc-sheet-list .btn-icon { width: 44px; min-height: 44px; }
+/* A full sheet's search: the matches listed in the sheet, not over it. */
+.drawer-sheet--full .search-add { max-width: none; }
+.drawer-sheet--full .search-add input { min-height: 44px; font-size: 1rem; }
+.drawer-sheet--full .search-add-list { position: static; max-height: none; margin-top: var(--space-2); box-shadow: none; }
+.drawer-sheet--full .search-add-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 44px; }
+
+@media (max-width: 640px) {
+  .structured-editor { gap: var(--space-2); }
+  .doc-card { padding: var(--space-3) var(--space-3) var(--space-3) 16px; }
+  .doc-card-head h3 { font-size: 0.9375rem; }
+  /* Every control a finger taps is at least 44 px tall. */
+  .structured-editor :is(button, .btn, input:not([type="checkbox"], [type="radio"], [type="file"]), select, .fb-select, textarea, summary) { min-height: 44px; }
+  .structured-editor :is(.btn-icon, .doc-handle) { width: 44px; min-height: 44px; }
+  .structured-editor .doc-card .time-input__period > button { min-height: 44px; }
+  /* A text action at a card's top right (Override) is a button there. */
+  .doc-card-aside .doc-text-button { display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid var(--border-dark); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 0.875rem; }
+  .doc-chip.price-lock { min-height: 44px; padding-inline: 12px; }
+  .doc-strip { padding: 10px; font-size: 0.875rem; }
+}

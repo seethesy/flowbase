@@ -74,7 +74,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/sales/`: clients, communications, contracts, invoice-documents, invoices, payments, pricing, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-mapping, proposal-structured, proposals, sales-overview, sales, salespeople, venues
 - Tables: `worker/db/schema/sales.ts`
 - Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (20), `tests/db/sales/` (15), `tests/e2e/sales/` (25)
+- Tests: `tests/sales/` (21), `tests/db/sales/` (15), `tests/e2e/sales/` (25)
 
 ### settings
 

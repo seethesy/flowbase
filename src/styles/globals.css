@@ -1914,6 +1914,55 @@ tbody tr.table-row-openable {
     border-radius: 0;
   }
 }
+/* FLOW-846: a phone sheet (DetailDrawer `sheet`). A bottom sheet rises from
+   the bottom edge, rounded at the top, with a grip over its title and its
+   buttons two to a row under the fields; a full sheet takes the whole screen.
+   Both stay clear of the phone's home indicator. */
+.drawer.drawer-sheet {
+  left: 0;
+  width: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  outline: none;
+}
+.drawer.drawer-sheet--bottom {
+  top: auto;
+  max-height: 90dvh;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 40px var(--drawer-shadow);
+  transition: transform 0.15s ease-out;
+}
+.drawer-sheet--bottom .drawer-head {
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 20px var(--space-1);
+  border-bottom: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.drawer-sheet-grip {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: var(--space-2);
+  border-radius: 999px;
+  background: var(--border-dark);
+}
+.drawer-sheet .drawer-head h2 { font-size: 1.0625rem; }
+.drawer-sheet .drawer-head p { font-size: 0.875rem; margin-top: 2px; }
+.drawer-sheet--bottom .drawer-body { padding: var(--space-2) 20px var(--space-3); }
+.drawer-sheet--bottom .drawer-body:empty { display: none; }
+.drawer-sheet--bottom .drawer-foot.form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) 20px var(--space-4);
+}
+.drawer-sheet--bottom .drawer-foot > .btn { min-height: 44px; justify-content: center; }
+.drawer-sheet--bottom .drawer-foot > :only-child { grid-column: 1 / -1; }
+.drawer.drawer-sheet--full { top: 0; bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer.drawer-sheet--bottom { transition: none; }
+}
 .form-field {
   display: flex;
   flex-direction: column;

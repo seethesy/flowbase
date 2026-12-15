@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { EDIT_LOCK_RENEW_SECONDS, type ProposalEditLock } from "../../../../shared/proposals";
 import type { CustomSection } from "../../../../shared/structured-document";
+import { formatCents } from "../../../../shared/proposal-pricing";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T } from "../../../app/copy";
-import { Button, ConfirmationDialog, ErrorText } from "../../../components/shared";
+import { Button, ConfirmationDialog, DetailDrawer, ErrorText } from "../../../components/shared";
 import "./editor-chrome.css";
 
 // FLOW-615: the document editors' shared frame. The proposal editor (FLOW-517)
@@ -248,6 +249,237 @@ export function SectionsRail({ items, sections, editable, onSections, footer }: 
       </ol>
       {footer}
     </nav>
+  );
+}
+
+// --- Phone layout (FLOW-846, FLOW-847) ----------------------------------------------------
+
+// At 640 px and under (usePhone) both editors are one column: a header with the
+// document's name, a sticky row of section chips in place of the Sections
+// rail, rows that open a sheet from the bottom of the screen, and a bar fixed
+// to the bottom with Preview and Save version. The desktop layout is untouched.
+
+// The header: a small label ("Proposal · Editing"), the document's name, then
+// its chips (the version it came from, unsaved changes, the status).
+export function PhoneHeader({ label, title, children }: { label: ReactNode; title: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="doc-phone-head">
+      <p className="doc-phone-label">{label}</p>
+      <h1 className="doc-phone-title">{title}</h1>
+      {children && <div className="doc-phone-meta">{children}</div>}
+    </header>
+  );
+}
+
+// A chip names the element it scrolls to (its id).
+export type PhoneChip = { id: string; label: ReactNode };
+
+// The sections as a row of chips that scrolls sideways in its own strip and
+// stays at the top while the page scrolls. A tap brings the section to the
+// top, under the chips; the chip of the section on screen is filled.
+export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
+  const bar = useRef<HTMLElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState("");
+  // A tapped chip stays filled while the page scrolls to its section (also a
+  // last section the page can't bring all the way up), until the person scrolls.
+  const tapped = useRef("");
+  const ids = chips.map((chip) => chip.id).join("\n");
+  useEffect(() => {
+    const targets = ids ? ids.split("\n") : [];
+    let frame = 0;
+    // The section on screen: the last one whose top has reached the chips.
+    const check = () => {
+      frame = 0;
+      if (tapped.current) return setActive(tapped.current);
+      const bottom = bar.current?.getBoundingClientRect().bottom ?? 0;
+      let current = targets[0] ?? "";
+      for (const id of targets) {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= bottom + 24) current = id;
+      }
+      setActive(current);
+    };
+    const later = () => { if (!frame) frame = requestAnimationFrame(check); };
+    const release = () => { tapped.current = ""; };
+    check();
+    document.addEventListener("scroll", later, { capture: true, passive: true });
+    window.addEventListener("resize", later);
+    for (const name of ["wheel", "touchstart", "keydown"] as const) window.addEventListener(name, release, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("scroll", later, { capture: true });
+      window.removeEventListener("resize", later);
+      for (const name of ["wheel", "touchstart", "keydown"] as const) window.removeEventListener(name, release);
+    };
+  }, [ids]);
+  // The filled chip is kept in view in the strip.
+  useEffect(() => {
+    const list = strip.current;
+    const chip = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !chip) return;
+    const [outer, inner] = [list.getBoundingClientRect(), chip.getBoundingClientRect()];
+    if (inner.left < outer.left || inner.right > outer.right) list.scrollBy({ left: inner.left - outer.left - (outer.width - inner.width) / 2 });
+  }, [active]);
+  const go = (id: string) => {
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.style.scrollMarginTop = `${(bar.current?.offsetHeight ?? 0) + 8}px`;
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tapped.current = id;
+    target.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" });
+    setActive(id);
+  };
+  return (
+    <nav ref={bar} className="doc-phone-chips" aria-label="Sections">
+      <div ref={strip} className="doc-phone-chip-strip">
+        {chips.map((chip) => (
+          <button key={chip.id} type="button" className="doc-phone-chip" aria-current={active === chip.id ? "true" : undefined} onClick={() => go(chip.id)}>
+            {chip.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+// The bar fixed to the bottom of the screen: the total or the draft's state on
+// the left, Preview and Save version on the right. It stays above the home
+// indicator, and the page gets room under its last row for it (its height, in
+// --doc-phone-bar, editor-chrome.css).
+export function PhoneBar({ start, children }: { start: ReactNode; children: ReactNode }) {
+  const [bar, setBar] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!bar) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty("--doc-phone-bar", `${Math.ceil(bar.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(bar);
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty("--doc-phone-bar");
+    };
+  }, [bar]);
+  return (
+    <div ref={setBar} className="doc-phone-bar" role="region" aria-label="Bottom bar">
+      <div className="doc-phone-bar-start">{start}</div>
+      <div className="doc-phone-bar-actions">{children}</div>
+    </div>
+  );
+}
+
+// Column headings over a list of phone rows.
+export function PhoneRowsHead({ start, end }: { start: ReactNode; end?: ReactNode }) {
+  return (
+    <div className="doc-phone-rows-head" aria-hidden="true">
+      <span>{start}</span>
+      {end && <span>{end}</span>}
+    </div>
+  );
+}
+
+// One row on a phone: the name (and what goes under it) on the left, the
+// price or course on the right and "⋯" at the end, which opens its sheet.
+// With no `onOpen` (read-only) there is no "⋯".
+export function PhoneRow({ name, label, under, end, onOpen }: {
+  name: ReactNode;
+  // The row's name in words, for "More for …".
+  label: string;
+  under?: ReactNode;
+  end?: ReactNode;
+  onOpen?: () => void;
+}) {
+  return (
+    <li className="doc-phone-row">
+      <span className="doc-phone-row-main">
+        <span className="doc-phone-row-name">{name}</span>
+        {under}
+      </span>
+      {end !== undefined && end !== null && end !== false && <span className="doc-phone-row-end">{end}</span>}
+      {onOpen && (
+        <button type="button" className="doc-phone-more" aria-label={`More for ${label}`} onClick={onOpen}>
+          <MoreHorizontal size={18} aria-hidden />
+        </button>
+      )}
+    </li>
+  );
+}
+
+// A full-width dashed button under a list: "+ Add a custom item".
+export function PhoneAdd({ disabled, onClick, children }: { disabled?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="doc-phone-add" disabled={disabled} onClick={onClick}>
+      <Plus size={16} aria-hidden />{children}
+    </button>
+  );
+}
+
+// A section's total, in a tinted row at its end ("Food total").
+export function PhoneTotal({ label, name, cents }: { label: ReactNode; name: string; cents: number }) {
+  return (
+    <p className="doc-phone-total">
+      <span>{label}</span>
+      <strong aria-label={name}>{formatCents(cents)}</strong>
+    </p>
+  );
+}
+
+// The sheet a row's "⋯" opens: its name and where it comes from, its fields
+// as full-width inputs, then its buttons (SheetActions). Esc, a swipe down and
+// Done close it; changes are already in the draft.
+export function RowSheet({ title, description, onClose, actions, children }: {
+  title: ReactNode;
+  description?: ReactNode;
+  onClose: () => void;
+  actions: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <DetailDrawer open sheet="bottom" onClose={onClose} title={title} description={description} footer={actions}>
+      {children}
+    </DetailDrawer>
+  );
+}
+
+// A labelled field in a sheet: the label over a full-width input.
+export function SheetField({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <label className="doc-sheet-field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+// A sheet's buttons: Move up and Move down, Remove, then Done. Without `move`
+// or `onRemove` those are left out; Done alone takes the whole row.
+export function SheetActions({ move, onRemove, removeLabel, onDone, editable = true }: {
+  move?: { index: number; count: number; onMove: (by: number) => void };
+  onRemove?: () => void;
+  removeLabel?: ReactNode;
+  onDone: () => void;
+  editable?: boolean;
+}) {
+  return (
+    <>
+      {move && (
+        <>
+          <Button variant="outline" disabled={!editable || move.index <= 0} onClick={() => move.onMove(-1)}>
+            <ArrowUp size={16} aria-hidden /><T id="structured-editor.sheet.move-up">Move up</T>
+          </Button>
+          <Button variant="outline" disabled={!editable || move.index >= move.count - 1} onClick={() => move.onMove(1)}>
+            <ArrowDown size={16} aria-hidden /><T id="structured-editor.sheet.move-down">Move down</T>
+          </Button>
+        </>
+      )}
+      {onRemove && (
+        <Button variant="destructive-outline" disabled={!editable} onClick={onRemove}>
+          {removeLabel ?? <T id="structured-editor.sheet.remove">Remove</T>}
+        </Button>
+      )}
+      <Button onClick={onDone}><T id="structured-editor.sheet.done">Done</T></Button>
+    </>
   );
 }
 
