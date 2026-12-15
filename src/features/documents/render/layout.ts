@@ -219,13 +219,13 @@ class Flow {
 
   // --- Tables -------------------------------------------------------------------
 
-  table(block: DocTable) {
+  // Each row's cells, laid out in their columns, and the row's height.
+  tableRows(block: DocTable) {
     const columns = Math.max(1, ...block.rows.map((row) => row.cells.reduce((sum, one) => sum + (one.colSpan ?? 1), 0)));
     const shares = block.widths?.length === columns ? block.widths : Array.from({ length: columns }, () => 1);
     const total = shares.reduce((sum, share) => sum + share, 0);
     const widths = shares.map((share) => (share / total) * this.width);
-    this.y += 4;
-    for (const row of block.rows) {
+    return block.rows.map((row) => {
       let column = 0;
       const placed = row.cells.map((one) => {
         const span = one.colSpan ?? 1;
@@ -237,7 +237,13 @@ class Flow {
         const height = paragraphs.reduce((sum, entry) => sum + entry.lines.reduce((lineSum, line) => lineSum + line.height, 0), 0) + 2 * CELL_PAD;
         return { one, x, w, paragraphs, height };
       });
-      const height = Math.max(this.settings.fontSize * LINE + 2 * CELL_PAD, ...placed.map((entry) => entry.height));
+      return { placed, height: Math.max(this.settings.fontSize * LINE + 2 * CELL_PAD, ...placed.map((entry) => entry.height)) };
+    });
+  }
+
+  table(block: DocTable) {
+    this.y += 4;
+    for (const { placed, height } of this.tableRows(block)) {
       if (!this.fits(height)) this.newPage();
       const top = this.y;
       for (const { one, x, w, paragraphs } of placed) {
@@ -279,7 +285,60 @@ class Flow {
     else if (block.kind === "rule") this.rule(block);
     else this.paragraph(block);
   }
+
+  // --- FLOW-836: the body, with page breaks and blocks kept together ------------
+
+  // A page break waits for something to follow it, and is skipped when the
+  // page is still empty: no blank page between two breaks or at the end.
+  private breakPending = false;
+
+  body(blocks: DocBlock[]) {
+    blocks.forEach((block, index) => {
+      if (block.kind === "pageBreak") {
+        if (this.y > this.box.top + 0.01) this.breakPending = true;
+        return;
+      }
+      if (this.breakPending) {
+        this.breakPending = false;
+        this.newPage();
+      }
+      if (keepsWithNext(block) && !keepsWithNext(blocks[index - 1])) this.keepChain(blocks, index);
+      this.block(block);
+    });
+  }
+
+  // Blocks kept with the next one go to a new page together when they don't
+  // fit in the space left but would fit on an empty page.
+  private keepChain(blocks: DocBlock[], start: number) {
+    let height = 0;
+    for (let at = start; at < blocks.length; at++) {
+      const one = blocks[at];
+      if (one.kind === "pageBreak") break;
+      const last = !keepsWithNext(one);
+      height += this.measure(one, last);
+      if (last) break;
+    }
+    if (!this.fits(height) && this.y > this.box.top + 0.01 && height <= this.box.bottom - this.box.top) this.newPage();
+  }
+
+  // The height a block takes; for the last block of a kept chain only its
+  // start: a table's heading rows and first row.
+  measure(block: DocBlock, start = false): number {
+    if (block.kind === "pageBreak") return 0;
+    if (block.kind === "rule") return (block.spaceBefore ?? 6) + block.width + (block.spaceAfter ?? 6);
+    if (block.kind === "table") {
+      const rows = this.tableRows(block).map((row) => row.height);
+      const heading = block.rows.findIndex((row) => !row.cells.every((one) => one.header));
+      const shown = start ? rows.slice(0, (heading < 0 ? rows.length : heading) + 1) : rows;
+      return 4 + shown.reduce((sum, height) => sum + height, 0) + (start ? 0 : 6);
+    }
+    const indent = block.list ? LIST_INDENT * (block.list.level + 1) : 0;
+    const lines = this.lines(block, this.width - indent);
+    return (block.spaceBefore ?? (block.heading ? 6 : 0)) + lines.reduce((sum, line) => sum + line.height, 0) + 3;
+  }
 }
+
+const keepsWithNext = (block: DocBlock | undefined) => block?.kind === "paragraph" && Boolean(block.keepWithNext);
 
 const cellParagraph = (inside: DocParagraph, one: DocCell): DocParagraph =>
   one.header ? { ...inside, content: inside.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) } : inside;
@@ -304,7 +363,7 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
   const headerHeight = model.header.length ? scratch.y - scratch.box.top + 6 : 0;
 
   const flow = new Flow(metrics, settings, headerHeight, Boolean(model.headerFirstPageOnly));
-  for (const block of model.body) flow.block(block);
+  flow.body(model.body);
   flow.flushStrong();
 
   // Header, watermark and page number on every page (the header on page 1

@@ -1,13 +1,15 @@
+import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
-import { baseProposalContent, type MenuLayout, type TemplateContent } from "../../shared/document-template";
+import { baseProposalContent, rich, type MenuLayout, type TemplateContent } from "../../shared/document-template";
 import type { StructuredDocumentInput } from "../../shared/structured-document";
 import { plainText, type DocBlock, type DocParagraph, type DocRun } from "../../src/features/documents/export/doc-model";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
-import { layoutText } from "../../src/features/documents/render/layout";
-import { renderPdf } from "../../src/features/documents/render/pdf";
+import { layoutDocument, layoutText } from "../../src/features/documents/render/layout";
+import { prepare, renderPdf } from "../../src/features/documents/render/pdf";
 import { buildProposalModel, money, type RenderInput } from "../../src/features/documents/render/proposal-model";
 import { nodeFonts, sampleInput } from "../fixtures/proposals/structured-sample";
+import { LOGO_PNG } from "../fixtures/proposals/synthetic-proposal-template";
 
 // FLOW-835: the proposal's menu and drinks in the house format. The template's
 // Style chooses Centred list or Grouped by course; custom items and drinks
@@ -132,7 +134,12 @@ describe("FLOW-835 drinks", () => {
   it("prints a package with no price by name only, and the block heading when there are no drinks", () => {
     const unpriced = { ...drinks[0], priceCents: 0, pricing: { mode: "per_guest" as const, priceCents: null } };
     expect(texts(menuAndDrinks(modelOf("centred", { drinks: [unpriced] }).body))).toContain("Mocktail pair");
-    expect(texts(menuAndDrinks(modelOf("centred", { drinks: [] }).body))).toContain("DRINKS");
+    // A template that always shows the Drinks block keeps its heading; the
+    // base template's optional block is left out (see the FLOW-836 tests).
+    const input = house("centred", { drinks: [] });
+    const content = input.template.content;
+    const shown = { ...content, blocks: content.blocks.map((block) => (block.kind === "priced" && block.section === "drinks" ? { ...block, optional: false } : block)) };
+    expect(texts(menuAndDrinks(buildProposalModel({ ...input, template: { content: shown } }).body))).toContain("DRINKS");
   });
 
   it("AC6: with prices hidden no formula or dollar amount prints in the menu or drinks; names and drink lists still do", () => {
@@ -190,5 +197,106 @@ describe("FLOW-835 preview, PDF and Word agree", () => {
     expect(before).toContain("Non-alcoholic drinks");
     expect(before).toContain("Mocktail pair $450.00");
     expect(before.some((line) => line.startsWith("Menu "))).toBe(false);
+  });
+});
+
+describe("FLOW-836 base proposal template in the house layout", () => {
+  const photo = { kind: "image" as const, data: LOGO_PNG, type: "png" as const, width: 400, height: 100, alt: "Photo" };
+  const full = (change: Partial<StructuredDocumentInput> = {}): RenderInput => {
+    const input = sampleInput({
+      customSections: [{ id: "cs1", title: "Late-night snacks", content: rich.doc(rich.p("Sliders at ten.")), lines: [{ id: "l1", name: "Sliders", amountCents: 9000 }] }],
+      photos: [{ id: "p1", attachmentId: "5a5a0000-0000-4000-8000-0000000000aa", caption: "Table setting" }],
+      ...change,
+    });
+    return { ...input, images: { ...input.images, photos: new Map([["p1", photo]]) }, template: { content: baseProposalContent() } };
+  };
+  // Each page's text without the repeating header (three lines) and the page number.
+  const pagesOf = async (input: RenderInput) => {
+    const { layout } = await prepare(buildProposalModel(input), nodeFonts);
+    return layoutText(layout).map((page) => page.slice(3, -1));
+  };
+  const pageWith = (pages: string[][], line: string) => pages.findIndex((page) => page.includes(line));
+
+  it("AC1, AC2: a cover page alone on page 1; About and Team, the menu, Staffing, the breakdown and the Contract each start a page", async () => {
+    const pages = await pagesOf(full());
+    expect(pages).toHaveLength(6);
+    expect(pages[0][0]).toBe("Juniper Winter Gala");
+    expect(pages[0]).toContain("Robin Example");
+    expect(pages[0]).toContain("SCHEDULE");
+    expect(pages[0].at(-1)).toBe(" Dessert and dancing");
+    for (const heading of ["ABOUT OUR COMPANY", "CATERING QUOTE $2,275", "STAFFING", "ESTIMATED BREAKDOWN", "CONTRACT"])
+      expect(pages.find((page) => page.includes(heading))?.[0]).toBe(heading);
+    expect(pageWith(pages, "THE TEAM")).toBe(pageWith(pages, "ABOUT OUR COMPANY"));
+    expect(pageWith(pages, "RENTALS")).toBe(pageWith(pages, "STAFFING"));
+    expect(pageWith(pages, "PHOTOS")).toBe(pageWith(pages, "STAFFING"));
+  });
+
+  it("AC1: the logo banner opens the cover page", async () => {
+    const { layout } = await prepare(buildProposalModel(full()), nodeFonts);
+    expect(layout.pages[0].items.some((item) => item.kind === "image" && item.image.alt === "Logo")).toBe(true);
+  });
+
+  it("AC3: no drinks, rentals or photos print no heading and leave no blank page", async () => {
+    const pages = await pagesOf(full({ drinks: [], rentals: [], photos: [], customSections: [] }));
+    const all = pages.flat();
+    for (const heading of ["DRINKS", "NON-ALCOHOLIC DRINKS", "RENTALS", "PHOTOS"]) expect(all).not.toContain(heading);
+    expect(pages.every((page) => page.length > 0)).toBe(true);
+    expect(pages.map((page) => page[0])).toEqual(["Juniper Winter Gala", "ABOUT OUR COMPANY", "CATERING QUOTE $2,275", "STAFFING", "ESTIMATED BREAKDOWN", "CONTRACT"]);
+  });
+
+  it("skips a page break with nothing since the last one or nothing after it", async () => {
+    // No staffing, rentals, custom sections or photos: the two breaks around them make one.
+    const pages = await pagesOf(full({ staffing: [], rentals: [], photos: [], customSections: [] }));
+    expect(pages.every((page) => page.length > 0)).toBe(true);
+    expect(pages.map((page) => page[0])).toEqual(["Juniper Winter Gala", "ABOUT OUR COMPANY", "CATERING QUOTE $2,275", "ESTIMATED BREAKDOWN", "CONTRACT"]);
+    // A template ending in a page break: no blank last page.
+    const input = full();
+    const content = { ...input.template.content, blocks: [...input.template.content.blocks, { id: "trailing", kind: "page_break" as const }] };
+    const model = buildProposalModel({ ...input, template: { content } });
+    expect(model.body.at(-1)?.kind).not.toBe("pageBreak");
+    expect(await pagesOf({ ...input, template: { content } })).toHaveLength(6);
+  });
+
+  it("AC4: the Contract ends with a client and a company signature line, each with a date line and the name beneath", async () => {
+    const pages = await pagesOf(full());
+    const last = pages.at(-1)!;
+    expect(last.slice(-4)).toEqual([
+      `Client signature ${"_".repeat(32)}   Date ${"_".repeat(14)}`, "Robin Example",
+      `Company signature ${"_".repeat(32)}   Date ${"_".repeat(14)}`, "Sam Sample",
+    ]);
+    // Without the option the Contract ends with its wording.
+    const input = full();
+    const content = { ...input.template.content, blocks: input.template.content.blocks.map((block) => (block.id === "contract" ? { ...block, signatureLines: false } : block)) };
+    expect((await pagesOf({ ...input, template: { content } })).flat().some((line) => line.includes("signature"))).toBe(false);
+  });
+
+  it("AC4: the signature lines stay on one page with the Contract's last paragraph, however long the Contract", async () => {
+    const input = full();
+    const { fonts } = await prepare(buildProposalModel(input), nodeFonts);
+    const kept = new Set<number>();
+    for (let filler = 0; filler <= 40; filler++) {
+      const blocks = input.template.content.blocks.map((block) => block.id === "contract" && block.kind === "locked"
+        ? { ...block, content: rich.doc(...Array.from({ length: filler }, (_, at) => rich.p(`Term ${at + 1}: placeholder wording for this clause.`)), rich.p("Last paragraph of the terms.")) }
+        : block);
+      const model = buildProposalModel({ ...input, template: { content: { ...input.template.content, blocks } } });
+      const pages = layoutText(layoutDocument(model, fonts.metrics));
+      const on = (start: string) => pages.findLastIndex((page) => page.some((line) => line.startsWith(start)));
+      const page = on("Last paragraph of the terms.");
+      expect([on("Client signature"), on("Robin Example"), on("Company signature")]).toEqual([page, page, page]);
+      expect(pages[page].at(-2)).toBe("Sam Sample");
+      kept.add(pages.length);
+    }
+    // The Contract ran over more than one page length.
+    expect(kept.size).toBeGreaterThan(1);
+  }, 20_000);
+
+  it("AC4: keeps the Contract's last paragraph and the signature lines together in Word too", async () => {
+    const model = buildProposalModel(full());
+    const from = paragraphs(model.body).findIndex((one) => plainText([one]).startsWith("Replace this with your terms"));
+    expect(paragraphs(model.body).slice(from).map((one) => Boolean(one.keepWithNext))).toEqual([true, true, true, true, false]);
+    const xml = strFromU8(unzipSync(await writeDocxBytes(model))["word/document.xml"]);
+    const kept = xml.split("<w:p>").filter((one) => one.includes("<w:keepNext/>"));
+    expect(kept.some((one) => one.includes("Client signature"))).toBe(true);
+    expect(kept.some((one) => one.includes("Replace this with your terms"))).toBe(true);
   });
 });

@@ -90,6 +90,8 @@ function writeParagraph(block: DocParagraph, numbering: Numbering) {
     heading: block.heading ? headings[block.heading - 1] : undefined,
     alignment: block.align ? alignments[block.align] : undefined,
     spacing: block.spaceBefore ? { before: Math.round(block.spaceBefore * 20) } : undefined,
+    // FLOW-836/837: Word's "keep with next" and "keep lines together".
+    ...(block.keepWithNext && { keepNext: true, keepLines: true }),
     numbering: block.list
       ? {
           reference: block.list.type === "bullet" ? "flowbase-bullets" : block.list.type === "arrow" ? "flowbase-arrows" : "flowbase-numbers",

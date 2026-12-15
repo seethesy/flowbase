@@ -151,6 +151,9 @@ const lockedBlock = z.object({
   // Printed at the top of every page (right aligned, small) instead of in the
   // body; on a BEO at the top of page 1 only (FLOW-683).
   repeat: z.boolean().default(false),
+  // FLOW-836: ends with the client's and the company's signature and date
+  // lines (the contract), kept on one page with the last paragraph.
+  signatureLines: z.boolean().optional(),
 }).superRefine((block, ctx) => {
   for (const label of unknownTokens(block.content))
     ctx.addIssue({ code: "custom", path: ["content"], message: `Unknown field {${label}}. Use Insert field to pick one.` });
@@ -373,8 +376,17 @@ export type PublishedTemplate = z.infer<typeof publishedTemplateSchema>;
 export const BASE_PROPOSAL_NAME = "Base default proposal";
 export const BASE_BEO_NAME = "Base default BEO";
 
+// FLOW-836: the house layout. A cover page (logo banner, title, event
+// details, schedule); About Our Company and The Team; the Catering quote as a
+// Centred list, then Drinks; Staffing and Rentals from a new page, then Custom
+// sections and Photos; the Estimated breakdown and the Contract, each from a
+// new page, the Contract ending with signature lines. Sections that can be
+// empty print only when filled, and a page break with nothing before or after
+// it is skipped. A migration wrote this to an unedited live template's
+// draft, keeping its style and its About, Team and Contract wording.
 export function baseProposalContent(): TemplateContent {
   return templateContentSchema.parse({
+    style: { menuLayout: "centred" },
     blocks: [
       {
         id: "header", kind: "locked", name: "Header", repeat: true,
@@ -390,6 +402,7 @@ export function baseProposalContent(): TemplateContent {
         groupBreaks: ["email"],
         schedule: true,
       },
+      { id: "break-cover", kind: "page_break" },
       {
         id: "about", kind: "locked", name: "About Our Company",
         content: rich.doc(
@@ -398,12 +411,15 @@ export function baseProposalContent(): TemplateContent {
         ),
       },
       { id: "team", kind: "team", heading: "THE TEAM" },
+      { id: "break-team", kind: "page_break" },
       { id: "catering", kind: "priced", section: "catering_quote", heading: "CATERING QUOTE", aliases: ["FOOD", "MENU"] },
-      { id: "drinks", kind: "priced", section: "drinks", heading: "DRINKS" },
-      { id: "staffing", kind: "priced", section: "staffing", heading: "STAFFING" },
-      { id: "rentals", kind: "priced", section: "rentals", heading: "RENTALS", aliases: ["SET UP", "RENTALS"] },
+      { id: "drinks", kind: "priced", section: "drinks", heading: "DRINKS", optional: true },
+      { id: "break-menu", kind: "page_break" },
+      { id: "staffing", kind: "priced", section: "staffing", heading: "STAFFING", optional: true },
+      { id: "rentals", kind: "priced", section: "rentals", heading: "RENTALS", aliases: ["SET UP", "RENTALS"], optional: true },
       { id: "custom", kind: "custom", name: "Custom sections" },
       { id: "photos", kind: "photos", heading: "PHOTOS", maxPhotos: 12, perRow: 2 },
+      { id: "break-breakdown", kind: "page_break" },
       {
         id: "breakdown", kind: "breakdown", heading: "ESTIMATED BREAKDOWN",
         adjustments: [
@@ -412,8 +428,9 @@ export function baseProposalContent(): TemplateContent {
           { id: "meal-tax", label: "Meal tax", type: "tax", mode: "percent", amount: 4, appliesTo: ["catering_quote", "drinks", "staffing"] },
         ],
       },
+      { id: "break-contract", kind: "page_break" },
       {
-        id: "contract", kind: "locked", name: "Contract",
+        id: "contract", kind: "locked", name: "Contract", signatureLines: true,
         content: rich.doc(
           rich.h(2, "CONTRACT", "center"),
           rich.p("This agreement is between the caterer and {clientName} for {eventTitle} on {date} at {location} for {guestCount} guests."),

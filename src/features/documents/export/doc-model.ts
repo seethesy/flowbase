@@ -37,6 +37,9 @@ export type DocParagraph = {
   list?: { type: "bullet" | "number" | "arrow"; level: number };
   // Extra space above, in points (a gap between groups).
   spaceBefore?: number;
+  // FLOW-836/837: printed on the same page as the block after it (a heading
+  // and its first line, a line and its details, the signature lines).
+  keepWithNext?: boolean;
   content: DocInline[];
 };
 // Merged cells as in HTML: a cell spans columns and rows, and the cells it covers

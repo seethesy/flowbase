@@ -434,6 +434,10 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
           {documentType === "beo"
             ? <p className="muted template-header-note"><T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T></p>
             : <label className="template-check"><RoundCheck checked={block.repeat} onChange={(event) => onChange({ ...block, repeat: event.target.checked })} /> <T id="templates.settings.repeat">Print at the top of every page (page header)</T></label>}
+          {/* FLOW-836: the contract ends with the client's and the company's signature and date lines. */}
+          {documentType === "proposal" && !block.repeat && (
+            <label className="template-check"><RoundCheck checked={Boolean(block.signatureLines)} onChange={(event) => onChange({ ...block, signatureLines: event.target.checked })} /> <T id="templates.settings.signature-lines">Signature lines</T></label>
+          )}
           <RichField key={block.id} label={`Text of ${block.name || "locked text"}`} value={block.content} tokens onChange={(content) => onChange({ ...block, content })} />
           <details>
             <summary><T id="templates.settings.as-printed">How it reads</T></summary>

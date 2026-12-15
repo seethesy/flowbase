@@ -21,7 +21,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/documents/`: attachments, content, documents, photos
 - `worker/records/documents/`: content, documents, photos
 - Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
-- Tests: `tests/documents/` (12), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
+- Tests: `tests/documents/` (13), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
 
 ### events
 
@@ -82,7 +82,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/settings/`: admin, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
 - `worker/records/settings/`: archive, connections, copy, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`
-- Tests: `tests/settings/` (87), `tests/db/settings/` (27), `tests/e2e/settings/` (72)
+- Tests: `tests/settings/` (87), `tests/db/settings/` (28), `tests/e2e/settings/` (72)
 
 ### staff
 

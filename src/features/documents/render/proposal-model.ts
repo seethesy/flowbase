@@ -146,6 +146,11 @@ class Builder {
   para(content: DocInline[] | string, options: Omit<DocParagraph, "kind" | "content"> = {}) {
     this.body.push(paragraph(content, options));
   }
+  // FLOW-836: a page break only when something printed since the last one.
+  pageBreak() {
+    const last = this.body.at(-1);
+    if (last && last.kind !== "pageBreak") this.body.push({ kind: "pageBreak" });
+  }
 
   // Tables: header row with black borders, bold centered; body cells light grey
   // borders, centered; category rows light yellow; total rows darker yellow, bold.
@@ -189,6 +194,20 @@ class Builder {
       this.body.push(one.kind === "paragraph" && one.heading && one.heading <= 2
         ? { ...one, heading: 2, align: one.align ?? "center", spaceBefore: 10, content: one.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) }
         : one);
+    if (block.signatureLines && !this.beo) this.signatures();
+  }
+
+  // FLOW-836: the contract's last lines: a signature and a date line for the
+  // client (their name beneath) and for the company (the salesperson's name
+  // beneath). They stay on one page with the contract's last paragraph.
+  signatures() {
+    const last = this.body.at(-1);
+    if (last?.kind === "paragraph") this.body[this.body.length - 1] = { ...last, keepWithNext: true };
+    const sides = [["Client signature", this.values.clientName], ["Company signature", this.values.salesperson]] as const;
+    sides.forEach(([label, name], index) => {
+      this.para([text(`${label} `), text("_".repeat(32)), text("   Date "), text("_".repeat(14))], { spaceBefore: 26, keepWithNext: true });
+      this.para([text((name ?? "").trim(), { size: 9 })], index < sides.length - 1 ? { keepWithNext: true } : {});
+    });
   }
 
   fields(block: BlockOf<"fields">) {
@@ -217,7 +236,9 @@ class Builder {
     this.section(block.heading);
     for (const member of members) {
       const title = member.title.trim();
-      this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], { spaceBefore: 6 });
+      // FLOW-836: the house format underlines the name and title, the bio beneath.
+      if (this.house) this.para([text(title ? `${member.name.trim()} – ${title}` : member.name.trim(), { underline: true })], { spaceBefore: 6 });
+      else this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], { spaceBefore: 6 });
       if (member.bio.trim()) this.para(member.bio.trim());
     }
   }
@@ -571,10 +592,12 @@ export function buildProposalModel(input: RenderInput): DocModel {
       case "custom": builder.custom(); break;
       case "photos": builder.photos(block); break;
       case "breakdown": builder.breakdown(block); break;
-      case "page_break": builder.body.push({ kind: "pageBreak" }); break;
+      case "page_break": builder.pageBreak(); break;
     }
   }
   open();
+  // FLOW-836: no page break at the end (nothing follows it).
+  while (builder.body.at(-1)?.kind === "pageBreak") builder.body.pop();
   const inch = (value: number) => Math.round(value * PT_PER_IN * 10) / 10;
   return {
     header: builder.header,
