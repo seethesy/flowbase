@@ -8,7 +8,6 @@
 }
 .invoice-send-notice { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--muted); font-size: 12px; }
 /* FLOW-610: the Invoice page's cards. */
-.invoice-send { display: inline-flex; }
 .invoice-lines td, .invoice-adjustments td { vertical-align: middle; }
 .invoice-lines input, .invoice-adjustments input { width: 100%; min-width: 0; }
 .invoice-lines td.numeric input, .invoice-adjustments td.numeric input { max-width: 120px; text-align: right; }

@@ -1050,6 +1050,16 @@ export const liveEditRenames: LiveEditRenames = {
       // the Operations page's Edit lead is its Edit.
       "events.event-detail.more",
       "events.operations.edit-lead",
+      // FLOW-826: the proposal, BEO and invoice pages take the same header:
+      // Documents replaces Open BEO and Open proposal, Edit is Edit, and the
+      // invoice's status shows once, beside its number.
+      "beo-page.header.open-proposal",
+      "beo-page.more.more",
+      "event-proposals.proposal-drawer.edit-document",
+      "invoices.glance.sent-on",
+      "invoices.glance.status",
+      "proposal-more.more",
+      "proposal-page.header.open-beo",
     ],
     blocks: [
       // FLOW-779: Movies and Other Events are Marketing › Events.

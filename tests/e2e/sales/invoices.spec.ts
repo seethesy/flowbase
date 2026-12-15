@@ -166,3 +166,53 @@ test("opens the generated PDF from Documents and shows invoice status", async ({
   await page.goto(`/#/documents/${id}`);
   await expect(page.getByLabel("Document PDF").locator("canvas").first()).toBeVisible();
 });
+
+// FLOW-826 AC4/AC5: the invoice page's header by the record header rule: the
+// status once, beside the number; Mark paid, Documents and More (View PDF,
+// Send greyed out); the back row with Collapse at its right end.
+test("FLOW-826 AC4, AC5: the invoice header shows Mark paid, Documents and More, the status once and a back row", async ({ page }) => {
+  await seedInvoice();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/sales/invoices/${id}`);
+  const header = page.locator('[data-page-header="sales.invoice"]');
+  await expect(header.getByRole("heading", { name: "INV-1114", level: 1 })).toBeVisible();
+  const actions = () => header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
+  expect(await actions()).toEqual(["sales.invoice.mark-paid", "events.docs.menu", "record-header.more"]);
+  await expect(header.getByRole("button", { name: "Mark paid", exact: true })).toBeEnabled();
+  // AC5: the status shows once, beside the number, and not again in the glance.
+  await expect(header.locator(".record-title-line .status-pill")).toHaveText("Pending");
+  await expect(page.locator('[data-glance="status"]')).toHaveCount(0);
+  await expect(page.locator('[data-glance="sent"]')).toContainText("Not sent yet");
+  // The back row, with Collapse moved onto it.
+  const back = page.locator("#main-content .page-top-row").first();
+  await expect(back.getByRole("link", { name: "← Invoices" })).toHaveAttribute("href", "#/sales/invoices");
+  await expect(back.getByRole("button", { name: "Collapse", exact: true })).toBeVisible();
+  // More: View PDF, then Send greyed out with why on hover.
+  await header.getByRole("combobox", { name: "More", exact: true }).click();
+  const options = page.getByRole("listbox", { name: "More" }).getByRole("option");
+  await expect(options).toHaveText(["View PDF", "Send"]);
+  await expect(options.last()).toHaveAttribute("aria-disabled", "true");
+  await expect(options.last()).toHaveAttribute("title", /Sending is unavailable/);
+  await page.keyboard.press("Escape");
+  // Documents marks this invoice; choosing it stays here.
+  const docs = header.getByRole("combobox", { name: "Documents", exact: true });
+  await docs.click();
+  const current = page.getByRole("listbox", { name: "Documents" }).locator('[role="option"][data-value="invoice"]');
+  await expect(current).toHaveAttribute("aria-selected", "true");
+  await current.click();
+  await expect(page).toHaveURL(new RegExp(`#/sales/invoices/${id}$`));
+  // 1280×800 with the editor open: the header doesn't crowd.
+  await startEditing(page);
+  await expectNoCrowding(header.locator(".page-header-right"));
+  await expectNoCrowding(back);
+  await cancelEditing(page);
+  // A paid invoice has no Mark paid; Documents and More stay.
+  await browserDb(async (db) => {
+    await db.insert(payments).values({ eventId: fallGala().id, method: "zelle", amountCents: 100000, receivedOn: "2026-11-01" });
+    await db.update(invoices).set({ status: "paid", balanceDue: 0, paidAt: new Date() }).where(eq(invoices.id, id));
+  });
+  await page.reload();
+  await expect(header.locator(".record-title-line .status-pill")).toHaveText("Paid");
+  await expect(header.getByRole("button", { name: "Mark paid", exact: true })).toHaveCount(0);
+  expect(await actions()).toEqual(["events.docs.menu", "record-header.more"]);
+});

@@ -41,13 +41,13 @@ async function storage(page: Page) {
 }
 const documentBox = (page: Page) => page.getByRole("textbox", { name: "Proposal document" });
 
-test("Edit document on a Word version shows it read-only, with no Save as new version (AC1)", async ({ page }) => {
+test("Edit (FLOW-826, was Edit document) on a Word version shows it read-only, with no Save as new version (AC1)", async ({ page }) => {
   await seedProposal();
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
   await expect(page.getByTestId("proposal-approval")).toHaveText("Approved");
-  await main.getByRole("link", { name: "Edit document" }).click();
+  await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
 
   const doc = documentBox(page);
