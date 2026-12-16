@@ -1,27 +1,13 @@
 import { Hono } from "hono";
-import { layoutDocSaveSchema, layoutKeySchema, layoutProblems, type LayoutDoc } from "../../../shared/layout";
-import { liveEditRenames, renameLayoutDoc } from "../../../shared/live-edit-renames";
-import type { LiveEditManifest } from "../../../shared/live-edit-orphans";
-import manifestJson from "../../../shared/generated/live-edit-keys.json";
+import { layoutDocSaveSchema, layoutKeySchema, layoutProblems } from "../../../shared/layout";
 import { requirePermission } from "../../auth";
 import { ApiError, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { getLayout, resetLayout, saveLayout } from "../../records/settings/layout";
+import { layoutAsRead } from "../../records/settings/layout-read";
 import { NAV_LAYOUT_KEY } from "../../../shared/navigation-layout";
 import { PALETTE_KEY } from "../../../shared/layout-palette";
 import { unchanged } from "../../realtime";
 import { can } from "../../../shared/policy";
-
-// Every layout block id the code has, built by scripts/live-edit-keys.mjs.
-const manifest = manifestJson as LiveEditManifest;
-
-// A built-in block the code no longer has leaves its cell empty: it
-// isn't sent, so the page grid never waits for it. The orphan report still
-// lists it from the saved row.
-function withoutDroppedBuiltins(pageKey: string, doc: LayoutDoc): LayoutDoc {
-  const known = manifest.layout[pageKey]?.blocks;
-  if (!known) return doc;
-  return { ...doc, blocks: doc.blocks.filter((block) => block.kind !== "builtin" || known.includes(block.id)) };
-}
 
 // Saved page layouts. Everyone signed in (auth.read) reads a page's
 // layout; only layout.edit (Admin) saves or resets it.
@@ -35,13 +21,14 @@ export function layoutRoutes(options: { withDb?: RunWithDb }) {
     if (!key.success || key.data === NAV_LAYOUT_KEY || key.data === PALETTE_KEY) throw new ApiError(400, "INVALID_KEY", "Invalid page key.");
     return key.data;
   };
-  // Renamed block and field-card ids read under their new ids; the
-  // page's next Save stores them that way. A version 1 row reads as version 2.
+  // Renamed block and field-card ids read under their new ids, and
+  // removed fields drop out; the page's next Save stores them that way. A
+  // version 1 row reads as version 2.
   routes.get("/:pageKey", requirePermission("auth.read"), async (c) => {
     const key = pageKey(c);
     const saved = await record(c, (db, actor) => getLayout(db, key).then((layout) => ({ layout, manageSettings: can(actor, "settings.manage") })));
     if (!saved.layout) return c.json(null);
-    const layout = withoutDroppedBuiltins(key, renameLayoutDoc(key, saved.layout.layout, liveEditRenames));
+    const layout = layoutAsRead(key, saved.layout.layout);
     const visible = key.startsWith("settings.") && !saved.manageSettings ? { ...layout, fieldBoxes: {} } : layout;
     return c.json({ ...saved.layout, layout: visible });
   });

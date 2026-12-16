@@ -45,11 +45,12 @@ export function instantLabels(iso: string): { date: string; time: string } | nul
 export const dateTimeSortKey = (date: string | null | undefined, time?: string | null) =>
   date ? `${date}T${time ?? ""}` : "";
 
-// A task's due date and time: an open task past its due says
-// "Overdue" above them, in the warning colour, wherever tasks are listed.
-export function DueCell({ dueAt, overdue }: { dueAt: string; overdue: boolean }) {
+// A task's due date and time (the date alone for a due with no time): an
+// open task past its due says "Overdue" above them, in the warning colour,
+// wherever tasks are listed.
+export function DueCell({ dueAt, overdue, hasTime = true }: { dueAt: string; overdue: boolean; hasTime?: boolean }) {
   const parts = instantLabels(dueAt);
-  const cell = parts ? <DateTimeCell date={parts.date} time={parts.time} /> : <>{dueAt}</>;
+  const cell = parts ? <DateTimeCell date={parts.date} time={hasTime ? parts.time : undefined} /> : <>{dueAt}</>;
   if (!overdue) return cell;
   return <span className="due-cell--overdue"><span className="due-cell__flag"><T id="fields.value.overdue">Overdue</T></span>{cell}</span>;
 }

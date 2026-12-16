@@ -2,6 +2,7 @@ import { choose } from "../dropdown";
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId, seedUsers } from "../../../worker/db/seed";
 import { browserDb } from "../database";
+import { block, editRecord, saveRecord } from "../record-page";
 import { clients, events } from "../../../worker/db/schema";
 import {
   addLocalDays,
@@ -79,12 +80,10 @@ for (const role of ["admin", "salesperson"] as const) {
     await expect(
       page.getByRole("heading", { name: "The Glasshouse", level: 1 }),
     ).toBeVisible();
-    // Card edit: Venue facts' own Edit turns only that card into a form.
-    const venueFacts = page.locator('[data-block-id="venue-facts"]');
-    await venueFacts.getByRole("button", { name: "Edit", exact: true }).first().click();
-    await venueFacts.getByLabel("Parking notes", { exact: true }).fill(`Verified by ${role}`);
-    await venueFacts.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(venueFacts.getByRole("button", { name: "Edit", exact: true }).first()).toBeVisible();
+    // The page's Edit in the header, then Save changes.
+    await editRecord(page, "venues.detail");
+    await block(page, "venue-facts").getByLabel("Parking notes", { exact: true }).fill(`Verified by ${role}`);
+    await saveRecord(page, "venues.detail");
     await page.reload();
     await expect(
       page.getByText(`Verified by ${role}`, { exact: true }),

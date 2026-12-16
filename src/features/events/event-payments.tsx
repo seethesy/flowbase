@@ -1,6 +1,6 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import {
@@ -24,6 +24,13 @@ import {
   Section,
   ErrorText,
   FormDrawer,
+  AddField,
+  MissingBanner,
+  OptionalGroup,
+  RequiredGroup,
+  RequiredStatus,
+  useRequiredFields,
+  created,
 } from "../../components/shared";
 import { paymentsApi } from "../../services/payments";
 import { date } from "./event-format";
@@ -302,8 +309,8 @@ export function EventPaymentsSection({ event }: { event: FlowEvent }) {
           defaultMethod={event.paymentMethod}
           onClose={() => setPayForm(false)}
           onSave={async (input) => {
-            payments.replace(await paymentsApi.record(event.id, input));
-            setPayForm(false);
+            const result = await paymentsApi.record(event.id, input);
+            return () => { payments.replace(result); setPayForm(false); };
           }}
         />
       )}
@@ -393,6 +400,10 @@ function ScheduleItemDrawer({
   );
 }
 
+// Record payment, an add form that keeps its own verb: Amount and Date
+// received (today) in the Required box; Method (the event's payment method),
+// Reference (the card-number warning behind its ⓘ) and Note optional.
+type PaymentRequired = "amount" | "receivedOn";
 function PaymentDrawer({
   today,
   defaultMethod,
@@ -403,7 +414,8 @@ function PaymentDrawer({
   // The event's payment method, pre-selected (still changeable).
   defaultMethod?: PaymentMethod | null;
   onClose: () => void;
-  onSave: (input: PaymentInput) => Promise<void>;
+  // Records the payment; the returned function shows it and closes the form.
+  onSave: (input: PaymentInput) => Promise<() => void>;
 }) {
   const [method, setMethod] = useState<PaymentMethod>(defaultMethod ?? "card");
   const [amount, setAmount] = useState("");
@@ -411,76 +423,114 @@ function PaymentDrawer({
   const [reference, setReference] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const id = useId();
+  const cents = dollarsToCents(amount);
+  // An amount counts once it is more than $0.
+  const required = useRequiredFields<PaymentRequired>({ amount: cents !== null && cents > 0, receivedOn: Boolean(receivedOn) });
+  const { missing, shows } = required;
+  const errorOf: Record<PaymentRequired, ReactNode> = {
+    amount: <T id="event-payments.payment-drawer.amount-missing">Enter an amount greater than $0.</T>,
+    receivedOn: <T id="event-payments.payment-drawer.date-missing">Enter the date received.</T>,
+  };
+  const nameOf: Record<PaymentRequired, string> = { amount: "Amount", receivedOn: "Date received" };
+  const errorProps = (key: PaymentRequired) => ({ error: shows(key) ? errorOf[key] : undefined, errorId: `${id}-${key}-error` });
+  const invalid = (key: PaymentRequired) => ({ "aria-invalid": shows(key) || undefined, "aria-describedby": shows(key) ? `${id}-${key}-error` : undefined });
   return (
     <FormDrawer
+      add
       onClose={onClose}
+      className="payment-form"
       title={<T id="event-payments.payment-drawer.record-payment">Record payment</T>}
-      description={<T id="event-payments.payment-drawer.never-enter-a-card-number">Never enter a card number. Use the last 4 digits or a confirmation code as the reference.</T>}
       onSubmit={async () => {
-        const cents = dollarsToCents(amount);
-        if (cents === null || cents <= 0)
-          return setError("Enter an amount greater than $0.");
-        if (!receivedOn) return setError("Enter the date received.");
+        if (!required.attempt() || cents === null) return document.getElementById(`${id}-${missing[0] ?? "amount"}`)?.focus();
         try {
           setError("");
-          await onSave({
+          const done = await onSave({
             method,
             amountCents: cents,
             receivedOn,
             reference: reference.trim(),
             note: note.trim(),
           });
+          // A payment has no page of its own: the toast has no Open.
+          return created({
+            lead: <T id="event-payments.payment-drawer.payment-recorded">Payment recorded</T>,
+            name: formatCents(cents),
+            done,
+          });
         } catch (err) {
           setError((err as Error).message);
         }
       }}
       error={error}
+      // Nothing red until the first Record payment.
+      footerNote={<RequiredStatus missing={missing.length} tried={required.tried} />}
       saveLabel={<T id="event-payments.payment-drawer.record-payment">Record payment</T>}
       cancelLabel={<T id="event-payments.payment-drawer.cancel">Cancel</T>}
     >
-      <div className="form-grid">
-        <FormField label={<T id="event-payments.payment-drawer.method">Method</T>}>
-          <Dropdown
-            value={method}
-            onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-          >
-            {paymentMethods.map((m) => (
-              <option key={m} value={m}>
-                {paymentMethodLabels[m]}
-              </option>
-            ))}
-          </Dropdown>
-        </FormField>
-        <FormField label={<T id="event-payments.payment-drawer.amount">Amount ($)</T>}>
-          <input
-            inputMode="decimal"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+      <RequiredGroup>
+        <div className="payment-form__row">
+          <AddField label={<T id="event-payments.payment-drawer.amount">Amount ($)</T>} htmlFor={`${id}-amount`} required {...errorProps("amount")}>
+            <input
+              id={`${id}-amount`}
+              inputMode="decimal"
+              aria-required="true"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              {...invalid("amount")}
+            />
+          </AddField>
+          <AddField label={<T id="event-payments.payment-drawer.date-received">Date received</T>} htmlFor={`${id}-receivedOn`} required {...errorProps("receivedOn")}>
+            <input
+              id={`${id}-receivedOn`}
+              type="date"
+              aria-required="true"
+              value={receivedOn}
+              onChange={(e) => setReceivedOn(e.target.value)}
+              {...invalid("receivedOn")}
+            />
+          </AddField>
+        </div>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={missing.length}>
+        <T id="event-payments.payment-drawer.banner" values={{ fields: missing.map((key) => nameOf[key]).join(" and ") }}>{"Fill in {fields} to record the payment."}</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        <div className="payment-form__row">
+          <AddField label={<T id="event-payments.payment-drawer.method">Method</T>} htmlFor={`${id}-method`}>
+            <Dropdown
+              id={`${id}-method`}
+              value={method}
+              onChange={(e) => setMethod(e.target.value as PaymentMethod)}
+            >
+              {paymentMethods.map((m) => (
+                <option key={m} value={m}>
+                  {paymentMethodLabels[m]}
+                </option>
+              ))}
+            </Dropdown>
+          </AddField>
+          {/* Never a card number: the last 4 digits or a confirmation code. */}
+          <AddField label={<T id="event-payments.payment-drawer.reference">Reference</T>} htmlFor={`${id}-reference`}
+            hint={<T id="event-payments.payment-drawer.never-enter-a-card-number">Never enter a card number. Use the last 4 digits or a confirmation code as the reference.</T>}>
+            <input
+              id={`${id}-reference`}
+              value={reference}
+              maxLength={100}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </AddField>
+        </div>
+        <AddField label={<T id="event-payments.payment-drawer.note">Note</T>} htmlFor={`${id}-note`}>
+          <textarea
+            id={`${id}-note`}
+            rows={2}
+            value={note}
+            maxLength={500}
+            onChange={(e) => setNote(e.target.value)}
           />
-        </FormField>
-        <FormField label={<T id="event-payments.payment-drawer.date-received">Date received</T>}>
-          <input
-            type="date"
-            value={receivedOn}
-            onChange={(e) => setReceivedOn(e.target.value)}
-          />
-        </FormField>
-        <FormField label={<T id="event-payments.payment-drawer.reference">Reference</T>}>
-          <input
-            value={reference}
-            maxLength={100}
-            onChange={(e) => setReference(e.target.value)}
-          />
-        </FormField>
-      </div>
-      <FormField label={<T id="event-payments.payment-drawer.note">Note</T>}>
-        <textarea
-          rows={2}
-          value={note}
-          maxLength={500}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </FormField>
+        </AddField>
+      </OptionalGroup>
     </FormDrawer>
   );
 }

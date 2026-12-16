@@ -1,10 +1,13 @@
 import { Hono } from "hono";
 import { and, desc, eq, gte, isNull, ne, sql } from "drizzle-orm";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { recordRunner, type AppEnv, type RunWithDb } from "../../hono";
+import { parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { eventShifts, eventStaffSlots, events, orderLists, kitchenMenus } from "../../db/schema";
 import { visibleEvents } from "../../records/events/events";
 import { homeDashboard } from "../../records/home/home-dashboard";
+import { getDashboardLayout, resetDashboardLayout, saveDashboardLayout } from "../../records/home/dashboard-layout";
+import { dashboardLayoutSchema } from "../../../shared/dashboard-layout";
+import { unchanged } from "../../realtime";
 
 export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
@@ -12,6 +15,18 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
   routes.use("*", requireActor(options.resolveActor));
   routes.get("/dashboard", requirePermission("tasks.read"), async (c) =>
     c.json(await record(c, (db, actor) => homeDashboard(db, actor))));
+  // The signed-in person's own Dashboard arrangement. Everyone signed in
+  // has one; nobody reads or changes anyone else's.
+  routes.get("/dashboard-layout", requirePermission("auth.read"), async (c) =>
+    c.json(await record(c, (db, actor) => getDashboardLayout(db, actor))));
+  routes.put("/dashboard-layout", requirePermission("auth.read"), async (c) => {
+    const layout = await parseBody(c, dashboardLayoutSchema);
+    return c.json(await record(c, (db, actor) => saveDashboardLayout(db, actor, layout)));
+  });
+  routes.delete("/dashboard-layout", requirePermission("auth.read"), async (c) => {
+    if (!(await record(c, (db, actor) => resetDashboardLayout(db, actor)))) unchanged(c);
+    return c.body(null, 204);
+  });
   routes.get("/working-staff", requirePermission("tasks.read"), async (c) =>
     c.json((await record(c, (db, actor) => homeDashboard(db, actor))).workingStaff));
   routes.get("/my-shifts", requirePermission("events.read"), async (c) => c.json(await record(c, async (db, actor) => {

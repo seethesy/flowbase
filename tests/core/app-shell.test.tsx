@@ -1,10 +1,12 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, expect, it } from "vitest";
+import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import { TestAuth } from "../auth-provider";
-import { AppShell } from "../../src/components/layout/AppShell";
+import { AppShell, Breadcrumbs } from "../../src/components/layout/AppShell";
+import { juniper } from "../e2e/fixtures";
+import { TrailBackLink } from "../../src/app/navigation-trail";
 
 // Sidebar headings, tabs and collapse edge, and the header.
 beforeEach(() => window.localStorage.clear());
@@ -122,6 +124,56 @@ it("closes the profile menu on an outside click, Escape and navigation", async (
   await user.keyboard("{Enter}");
   expect(screen.getByText("Profile screen")).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument());
+});
+
+// The breadcrumb says where the page lives, however it was reached;
+// the back link, not the breadcrumb, names the page someone came from.
+function Open({ to, children }: { to: string; children: string }) {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => navigate(to)}>{children}</button>;
+}
+it("keeps the breadcrumb on where the page lives after clicking through, and the back link on the page before", async () => {
+  const user = userEvent.setup();
+  const event = "0d0c3a4e-2222-4222-8333-944455556666";
+  const client = "0d0c3a4e-1111-4222-8333-944455556666";
+  render(
+    <TestAuth role="admin">
+      <MemoryRouter initialEntries={["/sales/network"]}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="/sales/network" element={<><h1>Network</h1><Open to={`/events/${event}`}>Open the gala</Open></>} />
+            <Route path="/events/:id" element={<><TrailBackLink to="/events/overview">← All events</TrailBackLink><h1>Synthetic gala</h1><Open to={`/clients/${client}`}>Open the client</Open></>} />
+            <Route path="/clients/:id" element={<><TrailBackLink to="/sales/network">← All clients</TrailBackLink><h1>Synthetic client</h1></>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </TestAuth>,
+  );
+  const crumbs = () => screen.getByRole("navigation", { name: "Breadcrumb" });
+  await user.click(screen.getByRole("button", { name: "Open the gala" }));
+  expect(within(crumbs()).getAllByRole("link").map((link) => link.textContent)).toEqual(["Workspace", "Events"]);
+  expect(screen.getByRole("link", { name: "← Network" })).toHaveAttribute("href", "/sales/network");
+  await user.click(screen.getByRole("button", { name: "Open the client" }));
+  // The same crumbs as a direct visit: no visited page in them.
+  expect(within(crumbs()).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+    ["Workspace", "/"], ["Sales", "/sales/overview"], ["Network", "/sales/network"],
+  ]);
+  expect(crumbs()).not.toHaveTextContent("Synthetic gala");
+  expect(within(crumbs()).getByText("Client")).toHaveAttribute("aria-current", "page");
+  // The back link names the event and returns to it.
+  await user.click(screen.getByRole("link", { name: "← Synthetic gala" }));
+  expect(screen.getByRole("heading", { name: "Synthetic gala" })).toBeInTheDocument();
+});
+
+it("shows a record's name in its crumb, cut to 40 characters with the whole name on hover", async () => {
+  const long = "Synthetic Juniper and Northwind catering company of Arlington";
+  vi.mocked(fetch).mockImplementation(async () => Response.json({ ...juniper(), name: long }));
+  render(<MemoryRouter initialEntries={[`/clients/${juniper().id}`]}><Breadcrumbs /></MemoryRouter>);
+  const crumbs = screen.getByRole("navigation", { name: "Breadcrumb" });
+  // The record's kind until its name loads.
+  expect(within(crumbs).getByText("Client")).toHaveAttribute("aria-current", "page");
+  const name = await within(crumbs).findByText("Synthetic Juniper and Northwind catering…");
+  expect(name).toHaveAttribute("title", long);
 });
 
 it("links every breadcrumb segment but the last", () => {

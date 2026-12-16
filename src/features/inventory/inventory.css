@@ -29,3 +29,8 @@
 .item-fact--wide { grid-column: 1 / -1; }
 .item-fact-line { display: block; }
 @container (max-width: 420px) { .item-facts-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* A recipe's BEO note keeps its line breaks. */
+.recipe-beo-note { white-space: pre-wrap; }
+/* A recipe's allergen and dietary tag checks wrap with room between them. */
+.recipe-tag-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 8px; }

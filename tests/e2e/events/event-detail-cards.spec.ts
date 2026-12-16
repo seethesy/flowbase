@@ -1,7 +1,9 @@
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
-import { boxOf, edit, namedBlock, save, viewBlock } from "../settings/page-grid-helpers";
+import { boxOf, edit, editBlock, eventColumnsDoc, namedBlock, px, putLayout, save, viewBlock, viewGrid } from "../settings/page-grid-helpers";
+import { cancelEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
 
 // Event details, Notes and the Venue are three cards,
 // each its own block: placed, folded and saved on its own.
@@ -101,4 +103,105 @@ test("folding one Inventory card leaves the others as they were", async ({ page 
   await expect(card(page, "Consumable needs").getByRole("button", { name: "Unfold Consumable needs" })).toHaveAttribute("aria-expanded", "false");
   for (const name of ["Equipment holds", "Vendor rental requests"])
     await expect(card(page, name).getByRole("button", { name: `Fold ${name}` })).toHaveAttribute("aria-expanded", "true");
+});
+
+// A card a saved layout never placed joins it at the foot of the
+// right column, and nothing above it moves. The event page saved in its two
+// columns without Influencers, opened on a marketing event (which shows it).
+// Every card of the page's grid, in page coordinates, at one moment.
+const placedBoxes = (page: import("@playwright/test").Page) =>
+  viewGrid(page, KEY).evaluate((grid) => Object.fromEntries(
+    [...grid.querySelectorAll(":scope > .grid-line > [data-block-id], :scope > .grid-line > .grid-stack > .grid-subrow > [data-block-id]")].map((element) => {
+      const box = element.getBoundingClientRect();
+      return [element.getAttribute("data-block-id")!, { x: box.x + window.scrollX, y: box.y + window.scrollY, width: box.width, height: box.height }];
+    }),
+  ));
+
+test("a new card joins a saved two-column layout last in the right column; nothing above the fold moves", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  // Before the card existed: the same layout with Influencers placed but hidden.
+  expect((await putLayout(page, KEY, eventColumnsDoc({ hide: ["influencers"] }))).status).toBe(200);
+  await page.reload();
+  await settled(page);
+  await expect(viewBlock(page, KEY, "staff")).toBeVisible();
+  await expect(viewBlock(page, KEY, "influencers")).toHaveCount(0);
+  const before = await placedBoxes(page);
+
+  expect((await putLayout(page, KEY, eventColumnsDoc({ leave: ["influencers"] }))).status).toBe(200);
+  await page.reload();
+  await settled(page);
+  const influencers = viewBlock(page, KEY, "influencers");
+  await expect(influencers).toBeVisible();
+  await expect(influencers).toContainText("No influencers tagged");
+  const after = await placedBoxes(page);
+  // In the right column (Client's), under every other card there.
+  const joined = after.influencers;
+  expect(Math.abs(joined.x - after.client.x)).toBeLessThanOrEqual(1);
+  for (const [id, box] of Object.entries(after))
+    if (id !== "influencers" && Math.abs(box.x - joined.x) <= 1) expect(joined.y, `under ${id}`).toBeGreaterThanOrEqual(box.y + box.height - 1);
+  // The right column's last sub-row holds it.
+  await expect(viewGrid(page, KEY).locator(":scope > .grid-line > .grid-stack").last().locator(":scope > .grid-subrow").last().locator('[data-block-id="influencers"]')).toHaveCount(1);
+  // Every card that started above the fold (800px) is where it was.
+  const aboveFold = Object.entries(before).filter(([, box]) => box.y < 800);
+  expect(aboveFold.length).toBeGreaterThan(2);
+  for (const [id, box] of aboveFold) {
+    expect(Math.abs(after[id].x - box.x), `${id} x`).toBeLessThanOrEqual(1);
+    expect(Math.abs(after[id].y - box.y), `${id} y`).toBeLessThanOrEqual(1);
+  }
+});
+
+// On a record page a card in a column is as tall as its own
+// content, its line's set height at least, and isn't stretched to match the
+// other column; the columns start level. With or without a saved layout.
+// The top of each column's first card, at one moment.
+const columnTops = (page: import("@playwright/test").Page) =>
+  viewGrid(page, KEY).evaluate((grid) =>
+    [...grid.querySelectorAll(":scope > .grid-line > .grid-stack")].map((stack) => stack.querySelector("[data-block-id]")!.getBoundingClientRect().y));
+
+test("with no saved layout Payments is as tall as its content, and the columns start level", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await settled(page);
+  const payments = viewBlock(page, KEY, "payments");
+  await expect(payments.getByText("No payments recorded.")).toBeVisible();
+  // The other cards finish loading after Payments shows; measure together.
+  await expect(async () => {
+    const tops = await columnTops(page);
+    expect(tops).toHaveLength(2);
+    expect(Math.abs(tops[0] - tops[1])).toBeLessThanOrEqual(1);
+    expect((await boxOf(payments)).height).toBeLessThanOrEqual(320);
+  }).toPass({ timeout: 10_000 });
+  // The card itself, not only its block, stops under its content.
+  expect((await boxOf(card(page, "Payments"))).height).toBeLessThanOrEqual(320);
+});
+
+test("a height set by hand in a saved layout is kept; the editor at 1280×800 isn't crowded", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  // The page saved in its two columns, Payments' line set to 50% (450 px),
+  // taller than its content.
+  expect((await putLayout(page, KEY, eventColumnsDoc({ heights: { payments: 5000 } }))).status).toBe(200);
+  await page.reload();
+  await settled(page);
+  const payments = viewBlock(page, KEY, "payments");
+  await expect(payments.getByText("No payments recorded.")).toBeVisible();
+  await expect(async () => {
+    const tops = await columnTops(page);
+    expect(tops).toHaveLength(2);
+    expect(Math.abs(tops[0] - tops[1])).toBeLessThanOrEqual(1);
+    // Payments keeps the height set for it, its card covering the whole line.
+    const block = await boxOf(payments);
+    expect(block.height).toBeGreaterThanOrEqual(px(5000) - 1);
+    expect(Math.abs((await boxOf(card(page, "Payments"))).height - block.height)).toBeLessThanOrEqual(2);
+  }).toPass({ timeout: 10_000 });
+  // The editor open on the same page: nothing in the Payments frame is crowded.
+  await edit(page);
+  const frame = editBlock(page, KEY, "payments");
+  await expect(frame).toBeVisible();
+  await expectNoCrowding(frame);
+  await cancelEditing(page);
 });

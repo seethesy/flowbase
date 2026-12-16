@@ -86,7 +86,7 @@ export function FieldValue({ source, field, row }: { source: SourceKey; field: s
       // A time whose date is the record's Date shows the time only.
       if (def.timeOnly) return <>{formatBusinessInstant(String(value)) || stamp(String(value))}</>;
       // An open task past its due says Overdue (the dashboard's task cards).
-      if (source === "tasks" && field === "dueAt") return <DueCell dueAt={String(value)} overdue={isOverdue(row.status, String(value))} />;
+      if (source === "tasks" && field === "dueAt") return <DueCell dueAt={String(value)} overdue={isOverdue(row.status, String(value))} hasTime={row.dueHasTime !== false} />;
       // The date with the time beneath it.
       const parts = instantLabels(String(value));
       return parts ? <DateTimeCell date={parts.date} time={parts.time} /> : <>{stamp(String(value))}</>;

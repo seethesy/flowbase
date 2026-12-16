@@ -266,3 +266,51 @@ test("the calendar's week cards stack on a phone and their ranges don't overlap"
   await expectNoCrowding(thisWeek);
   await expectNoCrowding(nextWeek);
 });
+
+// Marketing › Events on a phone: one card per event (poster,
+// name, date and time, venue and guests, the status at the top right), New
+// event full width above the list, and no sideways scroll.
+test("Marketing › Events shows each event as a card on a phone, with no sideways scroll", async ({ page }) => {
+  const night = {
+    ...fallGala(), id: "e0000000-0000-4000-8000-0000000008a1", title: "Movie night: Casablanca",
+    date: "2027-03-20", startTime: "19:00", endTime: "23:00", startsAt: "2027-03-20T23:00:00.000Z", endsAt: "2027-03-21T03:00:00.000Z",
+    client: null, pocContactId: null, internal: true, marketing: true,
+  };
+  const tasting = {
+    ...fallGala(), id: "e0000000-0000-4000-8000-0000000008a2", title: "Spring tasting",
+    date: "2027-04-17", startTime: "18:00", startsAt: "2027-04-17T22:00:00.000Z", status: "pitching" as const, marketing: true,
+  };
+  await seedRecords({ clients: [juniper()], events: [night, tasting] });
+  await page.setViewportSize(phone);
+  await page.goto("/#/marketing/events");
+  const card = (name: string) => page.locator(".table-phone-card").filter({ hasText: name });
+  await expect(card(night.title)).toBeVisible();
+  await expect(page.locator("table").filter({ hasText: night.title })).toHaveCount(0);
+  for (const [event, when, status] of [[night, ["Mar 20, 2027", "7:00 PM – 11:00 PM"], "Scheduled"], [tasting, ["Apr 17, 2027", "6:00 PM"], "Pitching"]] as const) {
+    const each = card(event.title);
+    for (const text of [event.title, ...when, "100 Garden Way, Arlington, VA", "120 guests"]) await expect(each).toContainText(text);
+    await expect(each.locator(".status-pill")).toHaveText(status);
+    // Date and time share a line; the status sits at the top right, the poster at the left.
+    const frame = await box(each);
+    const date = await box(each.getByText(when[0], { exact: true }));
+    const time = await box(each.getByText(when[1], { exact: true }));
+    expect(Math.abs(date.y - time.y)).toBeLessThan(4);
+    const pill = await box(each.locator(".status-pill"));
+    expect(pill.x + pill.width).toBeLessThanOrEqual(frame.x + frame.width);
+    expect(pill.y).toBeLessThan(date.y);
+    expect((await box(each.locator(".marketing-poster"))).x).toBeLessThan(date.x);
+  }
+  // New event: a button as wide as the bar, above the list.
+  const button = await box(page.getByRole("button", { name: "New event" }));
+  const list = await box(page.locator(".table-phone-cards"));
+  expect(button.y + button.height).toBeLessThanOrEqual(list.y);
+  const barWidth = await page.locator('.filter-row[data-filter-row="marketing.events-table"]').evaluate((bar) => {
+    const style = getComputedStyle(bar);
+    return bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+  expect(button.width).toBeGreaterThanOrEqual(barWidth - 1);
+  await expectScreenWide(page);
+  // A tap on the card opens the event.
+  await card(tasting.title).locator(".phone-card-meta").first().click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${tasting.id}$`));
+});

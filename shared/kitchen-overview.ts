@@ -70,6 +70,9 @@ export const kitchenEventDishSchema = z.object({
   allergens: z.array(z.string()),
   dietaryTags: z.array(z.string()),
   notes: z.string(),
+  // The dish's note on the event's BEO (the recipe's BEO note while
+  // the event has no BEO made in the BEO editor); empty for none.
+  beoNote: z.string().default(""),
 });
 export type KitchenEventDish = z.infer<typeof kitchenEventDishSchema>;
 export const kitchenEventDrinkSchema = z.object({
@@ -77,6 +80,8 @@ export const kitchenEventDrinkSchema = z.object({
   // "24 bottles"; empty for a drink with no amount (a drink menu item or a
   // custom drink name).
   amount: z.string(),
+  // The drink's note, as a dish's.
+  beoNote: z.string().default(""),
 });
 export type KitchenEventDrink = z.infer<typeof kitchenEventDrinkSchema>;
 export const kitchenEventMenuSchema = z.object({
@@ -95,6 +100,11 @@ export const kitchenEventMenuSchema = z.object({
   dishes: z.array(kitchenEventDishSchema),
   // Non-alcoholic drinks only.
   drinks: z.array(kitchenEventDrinkSchema),
+  // Each menu group's kitchen note on the event's BEO, in the
+  // BEO's menu order; only notes with text.
+  // The recipes of the group's dishes on the BEO place the note after the
+  // group's last dish on the sheet.
+  kitchenNotes: z.array(z.object({ group: z.string(), note: z.string(), recipeIds: z.array(z.string()).default([]) })).default([]),
 });
 export type KitchenEventMenu = z.infer<typeof kitchenEventMenuSchema>;
 
@@ -104,21 +114,37 @@ export type KitchenEventMenu = z.infer<typeof kitchenEventMenuSchema>;
 // out.
 type DrinkPackageForKitchen = {
   type: DrinkType;
+  packageId?: string;
   // A primary's shortfall is what no stock covers: still served, so counted.
-  rows: readonly { itemName: string; quantity: number; unit: string; shortfall: number }[];
-  menuItems: readonly { name: string }[];
+  rows: readonly { itemId?: string; itemName: string; quantity: number; unit: string; shortfall: number; backupNumber?: number | null }[];
+  menuItems: readonly { recipeId?: string; name: string }[];
   customDrinks: readonly string[];
 };
-export function kitchenDrinks(packages: readonly DrinkPackageForKitchen[]): KitchenEventDrink[] {
+// What a kitchen drink is, to find its note: a bar item, a drink
+// menu item (a recipe) or a custom drink by name.
+export type KitchenDrinkLine = { kind: "bar"; itemId: string } | { kind: "menu"; recipeId: string } | { kind: "custom"; name: string };
+export function kitchenDrinks(
+  packages: readonly DrinkPackageForKitchen[],
+  noteOf: (packageId: string, line: KitchenDrinkLine) => string = () => "",
+): KitchenEventDrink[] {
   return packages
     .filter((pack) => pack.type === "non_alcoholic")
-    .flatMap((pack) => [
-      ...pack.rows
-        .map((row) => ({ name: row.itemName, quantity: row.quantity + row.shortfall, unit: row.unit }))
-        .filter((row) => row.quantity > 0)
-        .map((row) => ({ name: row.name, amount: [row.quantity, row.unit in units ? unitLabel(row.unit as Unit) : row.unit].filter(Boolean).join(" ") })),
-      ...[...pack.menuItems.map((item) => item.name), ...pack.customDrinks].map((name) => ({ name, amount: "" })),
-    ]);
+    .flatMap((pack) => {
+      const note = (line: KitchenDrinkLine) => (pack.packageId ? noteOf(pack.packageId, line) : "");
+      return [
+        ...pack.rows
+          .map((row) => ({ row, quantity: row.quantity + row.shortfall }))
+          .filter(({ quantity }) => quantity > 0)
+          .map(({ row, quantity }) => ({
+            name: row.itemName,
+            amount: [quantity, row.unit in units ? unitLabel(row.unit as Unit) : row.unit].filter(Boolean).join(" "),
+            // A backup in use has no note of its own.
+            beoNote: row.itemId && !row.backupNumber ? note({ kind: "bar", itemId: row.itemId }) : "",
+          })),
+        ...pack.menuItems.map((item) => ({ name: item.name, amount: "", beoNote: item.recipeId ? note({ kind: "menu", recipeId: item.recipeId }) : "" })),
+        ...pack.customDrinks.map((name) => ({ name, amount: "", beoNote: note({ kind: "custom", name }) })),
+      ];
+    });
 }
 
 // PATCH /api/kitchen/lines/:id: any of Who, Progress and Notes.

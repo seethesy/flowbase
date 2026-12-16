@@ -686,6 +686,23 @@ describe("events", () => {
     expect((await admin.call("GET", "/api/area-notes/sales.network")).status).toBe(404);
   });
 
+  it("lists every tab note with text, in the tabs' order, for Marketing › Notes", async () => {
+    // The signed-in Admin as a user row, so the note can name who saved it.
+    await db.insert(schema.users).values({ id: people.admin, email: "admin@records-notes.example", name: "Avery Admin", role: "admin", mobile: "2025550704", status: "active" }).onConflictDoNothing();
+    expect(await admin.get("/api/area-notes")).toEqual([]);
+    await admin.call("PUT", "/api/area-notes/marketing.orders", { body: "Synthetic: reorder flyers." });
+    await admin.call("PUT", "/api/area-notes/marketing.events", { body: "Synthetic: movie night popcorn." });
+    // Blank text is saved trimmed (empty) and not listed.
+    await admin.call("PUT", "/api/area-notes/marketing.seo", { body: "   " });
+    const listed = await admin.get<{ key: string; body: string; updatedByName: string | null }[]>("/api/area-notes");
+    expect(listed.map((note) => [note.key, note.body])).toEqual([
+      ["marketing.events", "Synthetic: movie night popcorn."],
+      ["marketing.orders", "Synthetic: reorder flyers."],
+    ]);
+    expect(listed[0].updatedByName).not.toBeNull();
+    expect(await admin.get("/api/area-notes/marketing.seo")).toMatchObject({ body: "" });
+  });
+
   it("filters exactly the requested New York dates across daylight saving", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     for (const [title, date, startTime] of [

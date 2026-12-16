@@ -99,7 +99,7 @@ const notificationsOf = (who: keyof typeof people) =>
 const titlesOf = async (who: keyof typeof people) =>
   (await notificationsOf(who)).map((n) => n.title).sort();
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_views, task_template_items, task_templates, task_comments, task_checklist_items, task_assignees, task_managers, tasks, sop_versions, sops, notifications, notification_preferences, settings, event_staff_slots, event_shifts, lead_duplicates, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, users`;
+const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_views, task_template_items, task_templates, task_comments, task_checklist_items, task_assignees, task_managers, tasks, sop_versions, sops, notifications, notification_preferences, settings, event_staff_slots, event_shifts, lead_duplicates, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -331,6 +331,17 @@ describe("communal task list", () => {
     expect(titles(second)).toEqual([later.title, none.title]);
   });
 
+  it("sort=due puts a date-only due after the same day's timed tasks", async () => {
+    const date = addLocalDays(today(), 3);
+    const dateOnly = await newTask({ title: "Write the run sheet", dueAt: at(3, "09:00"), dueHasTime: false });
+    const evening = await newTask({ title: "Load the van", dueAt: at(3, "21:00") });
+    const morning = await newTask({ title: "Pick up flowers", dueAt: at(3, "08:00") });
+    const next = await newTask({ title: "Return linens", dueAt: at(4, "07:00") });
+    expect(utcToBusinessTime(new Date(dateOnly.dueAt!)).date).toBe(date);
+    const titles = (await list(admin, "?sort=due")).map((task) => task.title);
+    expect(titles).toEqual([morning, evening, dateOnly, next].map((task) => task.title));
+  });
+
   it("saves views per user", async () => {
     const view = await casey.send<TaskView>("POST", "/api/tasks/views", {
       name: "My production",
@@ -359,7 +370,7 @@ describe("communal task list", () => {
 });
 
 describe("All tasks search", () => {
-  it("searches the task, its event, people, status, priority and type, case and accent insensitive", async () => {
+  it("searches the task, its event, people, status and type, case and accent insensitive, but not priority", async () => {
     const event = await newEvent("Zoë's Garden Party", addLocalDays(today(), 5));
     const chairs = await newTask({ title: "Stack chairs", assigneeIds: [people.casey] });
     const linens = await newTask({ title: "Iron linens", eventId: event.id });
@@ -370,7 +381,7 @@ describe("All tasks search", () => {
     expect(ids(await list(admin, "?search=creme%20brulee"))).toEqual([dessert.id]);
     expect(ids(await list(admin, "?search=casey"))).toEqual([chairs.id]);
     expect(ids(await list(admin, "?search=manag"))).toEqual([deposit.id]);
-    expect(ids(await list(admin, "?search=urgent"))).toEqual([dessert.id]);
+    expect(await list(admin, "?search=urgent")).toEqual([]);
     expect(ids(await list(admin, "?search=50%25"))).toEqual([deposit.id]);
     expect(await list(admin, "?search=nothing%20like%20this")).toEqual([]);
     // With the other filters, and never part of a saved view.

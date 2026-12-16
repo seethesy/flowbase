@@ -4,7 +4,8 @@ import { CardParts, FilterRow, LayoutRow, splitHeadingActions, useInPartsCard } 
 import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
 import { LoadingIndicator, TableRefreshBar } from "./loading";
-import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { EmptyState, type EmptyAction } from "./empty-state";
+import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { discardChanges } from "./dialog";
@@ -16,10 +17,11 @@ import {
   ChevronDown,
   ChevronRight,
   FileText,
-  Inbox,
   ArrowUpRight,
   Download,
   Info,
+  Check,
+  type LucideIcon,
 } from "lucide-react";
 import {
   createTable,
@@ -52,10 +54,14 @@ export { AutoGrowTextarea, autoGrowHeight } from "./auto-grow-textarea";
 export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, type RecordKind } from "./record-bubble";
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";
+import { finishCreate, isCreated, useJustCreated } from "./created";
+export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate, isCreated, markCreated, useJustCreated, type Created } from "./created";
+export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from "./toast";
 export { ErrorText };
+import { AddFormScope, HintTip, useInAddForm } from "./add-form";
+export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
 export { NoAccess, RecordLoadError } from "./no-access";
 export { InfoItem, UnsavedLeaveGuard } from "./record-edit";
-export { EmptyBox } from "./empty-box";
 export { EmailText } from "./email-text";
 export { UploadDropZone, UploadField } from "./upload-drop-zone";
 import { Dialog as AppDialog } from "./dialog";
@@ -80,8 +86,8 @@ import { foldText, TABLE_SEARCH_DELAY_MS, TABLE_SEARCH_MIN_ROWS, textMatches, va
 export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
 import { layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
-import { LayoutFilterBar, useTableFilterValues } from "../table-filters";
-import { FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
+import { LayoutFilterBar, setPickedFor, useTableFilterValues } from "../table-filters";
+import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
 import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
@@ -139,6 +145,10 @@ declare module "@tanstack/react-table" {
     // The wording key of a header given as text, when it isn't
     // <copyKey>.column.<header> (a Table organizer's field labels).
     headerCopyId?: string;
+    // The column takes the table's spare width and cuts its text
+    // with "…", so the table fits its card (table-fit); columns added past
+    // the card's width scroll inside it.
+    grow?: boolean;
   }
 }
 
@@ -362,6 +372,7 @@ export function FilterBar({
   actionsOf,
   views = true,
   actions,
+  twoRows = false,
 }: {
   table?: string;
   children: ReactNode;
@@ -369,6 +380,10 @@ export function FilterBar({
   actionsOf?: string;
   views?: boolean;
   actions?: ReactNode;
+  // The filters, the count and Clear (only once a filter is set) on
+  // the first row; Saved views, the table's actions and then `actions` (the
+  // page's main button) at the right of the second.
+  twoRows?: boolean;
 }) {
   const blockId = useLayoutBlockId();
   const bar = table
@@ -377,9 +392,9 @@ export function FilterBar({
   const key = actionsOf ?? table;
   return (
     // data-block: the organizer (page block) it sits in, for the organizer check.
-    <div className="filter-row" data-filter-row={key} data-block={blockId ?? undefined}>
+    <div className={twoRows ? "filter-row filter-row--two-rows" : "filter-row"} data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
-      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} />
+      <FilterRowEnd table={key} picks={table} state={state} views={views} actions={actions} twoRows={twoRows} />
     </div>
   );
 }
@@ -409,29 +424,10 @@ export function Select({
   );
 }
 export { PageHeader } from "../../app/live-edit/page-header";
-export function EmptyState({
-  title = <T id="shared.empty-state.title">No records found</T>,
-  description = <T id="shared.empty-state.description">Try adjusting your search or filters.</T>,
-  action,
-}: {
-  title?: ReactNode;
-  // null: the title alone.
-  description?: ReactNode;
-  // How to add the first one (a button or a link).
-  action?: ReactNode;
-}) {
-  return (
-    <div className="empty">
-      <Inbox size={32} />
-      <h3>{title}</h3>
-      {description != null && <p>{description}</p>}
-      {action && <div className="empty-action">{action}</div>}
-    </div>
-  );
-}
+export { EmptyState, type EmptyAction };
 // What an empty table says while no filter or search is set: what
-// it holds and how to add the first one.
-export type TableEmpty = { title: ReactNode; description?: ReactNode; action?: ReactNode };
+// it holds (one line), its icon and how to add the first one.
+export type TableEmpty = { title: ReactNode; icon?: LucideIcon; action?: EmptyAction };
 // The app's loading indicator (shared/loading.tsx): a spinner and
 // "Loading…" in place after 200 ms, with the top bar running.
 export function LoadingSkeleton({ label, compact }: { label?: ReactNode; compact?: boolean } = {}) {
@@ -576,15 +572,15 @@ function useTableSearch<Row>({ search, data, paging }: DataTableProps<Row>) {
     <SearchInput className="table-search" value={value} onChange={onChange} clearOnEscape
       placeholder={placeholder} copyId="shared.data-table.search.placeholder" />
   ) : null;
-  return { box, query: server || !value ? "" : query, searching: value.trim() !== "" };
+  return { box, query: server || !value ? "" : query, searching: value.trim() !== "", clear: () => onChange("") };
 }
 const isTableEmpty = (value: unknown): value is TableEmpty =>
   typeof value === "object" && value !== null && !isValidElement(value) && "title" in value;
 // Nothing filtered, so the table says what belongs in it, never
 // "Try adjusting your filters".
 export function tableEmpty(empty: ReactNode | TableEmpty | undefined): TableEmpty {
-  if (isTableEmpty(empty)) return { description: null, ...empty };
-  return { title: empty ?? <T id="shared.data-table.nothing-yet">Nothing here yet</T>, description: null };
+  if (isTableEmpty(empty)) return empty;
+  return { title: empty ?? <T id="shared.data-table.nothing-yet">Nothing here yet.</T> };
 }
 export function DataTable<Row>(input: DataTableProps<Row>) {
   const layout = usePageLayoutContext();
@@ -601,6 +597,13 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
   const filterValues = useTableFilterValues(layout ? tableKey : undefined);
   const filtered = useTableFiltering(tableKey) || filterValues.length > 0;
   const filterSource = layoutTables[tableKey]?.source;
+  // An empty table's Clear filters: the filter row's filters, the
+  // Admin's added filters and the Search box.
+  const clearFilters = () => {
+    clearTableFilters(tableKey);
+    if (filterValues.length) setPickedFor(tableKey, []);
+    search.clear();
+  };
   const props: DataTableProps<Row> = filterValues.length && filterSource
     ? { ...input, data: filterRows(actor, filterSource, input.data as unknown as Record<string, unknown>[], filterValues) as unknown as Row[] }
     : input;
@@ -617,7 +620,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
     });
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
     const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize}
-      searchQuery={search.query} searching={search.searching} filtered={filtered} />;
+      searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />;
     // A page table's header bar, here too when nothing is saved.
     // The Search box sits in it, or in a bar of its own.
     return (
@@ -634,7 +637,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
               defaultPageSize={options?.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
-              searchQuery={search.query} searching={search.searching} filtered={filtered} />
+              searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />
           )}
         </LayoutColumns>
       </Suspense>
@@ -703,6 +706,7 @@ function DataTableView<Row>({
   searchQuery = "",
   searching = false,
   filtered = false,
+  onClearFilters,
   phoneCard,
   columnHeader,
 }: DataTableProps<Row> & {
@@ -713,6 +717,8 @@ function DataTableView<Row>({
   searching?: boolean;
   // A filter is set on the table (its filter row's or the Admin's).
   filtered?: boolean;
+  // Clears the table's filters and its Search box.
+  onClearFilters?: () => void;
   // A drag handle on each header sets that column's width.
   onResize?: (key: string, width: number) => void;
   // The Admin's rows per page default (a person's own choice wins)
@@ -807,6 +813,7 @@ function DataTableView<Row>({
   if (pageIndex > pageCount - 1 && !paging?.hasMore) setPageIndex(pageCount - 1);
   const more = Boolean(paging?.hasMore);
   const pageRows = table.getRowModel().rows;
+  const fits = table.getVisibleLeafColumns().some((column) => column.columnDef.meta?.grow);
   const numericColumns = new Set(table.getVisibleLeafColumns().filter((column) => {
     const meta = column.columnDef.meta;
     if (meta?.numeric !== undefined) return meta.numeric;
@@ -814,6 +821,13 @@ function DataTableView<Row>({
     return typeof pageRows.find((row) => row.getValue(column.id) != null)?.getValue(column.id) === "number";
   }).map((column) => column.id));
   const pageIds = selection ? pageRows.map((row) => selection.rowId(row.original)) : [];
+  // A row this person just created drops in and glows (./created.ts).
+  const justCreated = useJustCreated();
+  const createdClass = (row: Row) => {
+    if (!justCreated.size) return "";
+    const id = selection ? selection.rowId(row) : (row as { id?: unknown }).id;
+    return typeof id === "string" && justCreated.has(id) ? "table-row--created" : "";
+  };
   const selecting = useTableSelection(selection && rowHref ? { ...selection, ctrlOpens: true } : selection, pageIds);
   const exportCsv = async (name: string) => {
     if (!exportAll) return downloadCsv(csvFileName(name), tableCsv(table, actor));
@@ -869,7 +883,7 @@ function DataTableView<Row>({
             <li key={row.id} tabIndex={onRow ? 0 : undefined}
               {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
                 : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
-              className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? ""].filter(Boolean).join(" ")}>
+              className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ")}>
               {cards(row.original)}
             </li>
           )).flatMap((card, index) => {
@@ -878,7 +892,7 @@ function DataTableView<Row>({
           })}
         </ul>
       ) : <TableScroll>
-        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first"].filter(Boolean).join(" ") || undefined}>
+        <table className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {
@@ -907,6 +921,7 @@ function DataTableView<Row>({
                     data-numeric={numericColumns.has(h.column.id) || undefined}
                     data-align={alignOf(meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(h.column.id))}
                     data-actions={h.column.id === "actions" || undefined}
+                    data-grow={meta?.grow || undefined}
                   >
                     {columnHeader ? columnHeader(h.column.id, content) : content}
                     {onResize && <ColumnResizeHandle
@@ -928,10 +943,11 @@ function DataTableView<Row>({
                    control in a cell (or in a dropdown menu it opened). */
                 {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
                   : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
-                className={[selecting.rowProps(index).className, onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? ""].filter(Boolean).join(" ") || undefined}
+                className={[selecting.rowProps(index).className, onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ") || undefined}
               >
                 {row.getVisibleCells().map((cell, i) => (
                   <td key={cell.id} data-numeric={numericColumns.has(cell.column.id) || undefined} data-actions={cell.column.id === "actions" || undefined}
+                    data-grow={cell.column.columnDef.meta?.grow || undefined}
                     data-align={alignOf(cell.column.columnDef.meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(cell.column.id))}
                     data-long-text={cell.column.columnDef.meta?.longText}
                     title={cellTitle(cell)}
@@ -986,9 +1002,10 @@ function DataTableView<Row>({
       </TableScroll>}
       </TableRowIdContext.Provider>
       </TableRemoveContext.Provider>
-      {!total && (searching
-        ? <EmptyState title={<T id="shared.data-table.no-match">No rows match</T>} description={<T id="shared.data-table.no-match-description">Clear the search to see every row.</T>} />
-        : filtered ? <EmptyState />
+      {!total && (searching || filtered
+        ? <EmptyState icon={Search}
+          title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
+          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
       {!allRows && <TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
@@ -1010,6 +1027,9 @@ export type FormCardSize = "md" | "lg" | "xl";
 // either; a card that was typed in asks first ("Discard your unsaved
 // changes?"). Submitting its form counts as saved; `failed` (the save's error)
 // makes the card ask again. Cancel and a successful save close at once.
+// With `sheet` it is a phone sheet: "bottom" rises from the bottom
+// of the screen with a grip in place of the ✕ (a swipe down on its head closes
+// it, as Esc does); "full" takes the whole screen.
 export function DetailDrawer({
   open,
   onClose,
@@ -1020,11 +1040,15 @@ export function DetailDrawer({
   footer,
   card,
   failed,
+  sheet,
+  titleHint,
 }: {
   open: boolean;
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
+  // A note behind ⓘ beside the title (an add form has no line under it).
+  titleHint?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   // The drawer's own footer (Cancel, then the primary button on the
@@ -1032,10 +1056,13 @@ export function DetailDrawer({
   footer?: ReactNode;
   card?: FormCardSize;
   failed?: ReactNode;
+  sheet?: "bottom" | "full";
 }) {
   const previousFocus = useRef<HTMLElement | null>(
     document.activeElement as HTMLElement,
   );
+  const content = useRef<HTMLDivElement>(null);
+  const swipe = useRef<{ pointer: number; from: number; by: number } | null>(null);
   const dirty = useRef(false);
   const dirtyAtSubmit = useRef(false);
   const asking = useRef(false);
@@ -1052,11 +1079,36 @@ export function DetailDrawer({
     });
   };
   const typed = () => { dirty.current = true; };
+  // A bottom sheet follows a finger dragging its head down, and closes when
+  // let go far enough down; otherwise it springs back.
+  const follow = (by: number) => { if (content.current) content.current.style.transform = by ? `translateY(${by}px)` : ""; };
+  const swipeDown = sheet === "bottom" ? {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0) return;
+      swipe.current = { pointer: event.pointerId, from: event.clientY, by: 0 };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      const drag = swipe.current;
+      if (!drag || drag.pointer !== event.pointerId) return;
+      drag.by = Math.max(0, event.clientY - drag.from);
+      follow(drag.by);
+    },
+    onPointerUp: () => {
+      const by = swipe.current?.by ?? 0;
+      swipe.current = null;
+      follow(0);
+      if (by > 72) requestClose();
+    },
+    onPointerCancel: () => { swipe.current = null; follow(0); },
+  } : {};
+  const kind = sheet ? `drawer drawer-sheet drawer-sheet--${sheet}` : card ? `drawer form-card form-card-${card}` : `drawer ${wide ? "wide" : ""}`;
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && requestClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className={card ? "dialog-overlay form-card-scrim" : "dialog-overlay"} />
         <Dialog.Content
+          ref={content}
           onOpenAutoFocus={(event) => {
             // React autoFocus fields may focus before Radix emits this event.
             // Retain the render-time opener when focus is already in the drawer.
@@ -1070,7 +1122,7 @@ export function DetailDrawer({
             e.preventDefault();
             previousFocus.current?.focus();
           }}
-          className={card ? `drawer form-card form-card-${card}` : `drawer ${wide ? "wide" : ""}`}
+          className={kind}
           {...(card ? {
             onInput: typed,
             onChange: typed,
@@ -1079,14 +1131,19 @@ export function DetailDrawer({
           // A drawer that passes no description shows none.
           {...(description ? {} : { "aria-describedby": undefined })}
         >
-          <div className="drawer-head">
+          <div className="drawer-head" {...swipeDown}>
+            {sheet === "bottom" && <span className="drawer-sheet-grip" aria-hidden="true" />}
             <div>
-              <Dialog.Title>{title}</Dialog.Title>
+              {titleHint
+                ? <div className="drawer-title"><Dialog.Title>{title}</Dialog.Title><HintTip field={title}>{titleHint}</HintTip></div>
+                : <Dialog.Title>{title}</Dialog.Title>}
               {description && <Dialog.Description>{description}</Dialog.Description>}
             </div>
-            <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
-              <X size={20} />
-            </Button>
+            {sheet !== "bottom" && (
+              <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
+                <X size={20} />
+              </Button>
+            )}
           </div>
           <div className="drawer-body">{children}</div>
           {footer && <div className="drawer-foot form-actions">{footer}</div>}
@@ -1098,18 +1155,29 @@ export function DetailDrawer({
 // A drawer footer's contents: a note on the left, Cancel, then the
 // primary button that submits the form `form` (its id). For DetailDrawer's
 // `footer` when a drawer can't use FormDrawer.
-export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled }: {
+// `added`: the record was just created, so the primary button shows a green
+// check with "Added" (keeping its width) until the form closes.
+export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled, added = false }: {
   form: string;
   note?: ReactNode;
   onCancel: () => void;
   cancelLabel: ReactNode;
   saveLabel: ReactNode;
   saveDisabled?: boolean;
+  added?: boolean;
 }) {
+  const primary = useRef<HTMLButtonElement>(null);
+  const [width, setWidth] = useState<number>();
+  useLayoutEffect(() => {
+    if (added && primary.current) setWidth(primary.current.getBoundingClientRect().width);
+  }, [added]);
   return <>
     {note && <span className="form-actions__note">{note}</span>}
-    <Button variant="outline" type="button" onClick={onCancel}>{cancelLabel}</Button>
-    <Button type="submit" form={form} disabled={saveDisabled}>{saveLabel}</Button>
+    <Button variant="outline" type="button" onClick={onCancel} disabled={added}>{cancelLabel}</Button>
+    <Button ref={primary} type="submit" form={form} disabled={saveDisabled && !added} aria-disabled={added || undefined}
+      className={added ? "btn-added" : undefined} style={added && width ? { minWidth: width } : undefined}>
+      {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></> : saveLabel}
+    </Button>
   </>;
 }
 // A create/edit form, a centered card since the card, a form whose submit calls
@@ -1118,10 +1186,13 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
 // Every create drawer shares one footer, pinned to the drawer's
 // bottom: an optional note on the left, then Cancel, then the primary button.
 // The buttons sit outside the <form> and submit it through its id.
+// `add` makes it an add form ("New <record>"): no line under the title, and
+// its fields' hints sit behind ⓘ (./add-form.tsx).
 export function FormDrawer({
   onClose,
   title,
   description,
+  add = false,
   wide,
   size,
   onSubmit,
@@ -1134,11 +1205,15 @@ export function FormDrawer({
   className,
   noValidate = true,
   footerNote,
+  titleHint,
   children,
 }: {
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
+  add?: boolean;
+  // A note behind ⓘ beside the title.
+  titleHint?: ReactNode;
   // The card's width; `wide` is lg.
   wide?: boolean;
   size?: FormCardSize;
@@ -1156,23 +1231,31 @@ export function FormDrawer({
   children: ReactNode;
 }) {
   const formId = useId();
+  // An add form whose onSubmit returns created(...): the check on the
+  // button, then the form closes and the record is announced (./created.ts).
+  const [added, setAdded] = useState(false);
+  const submit = async (form: HTMLFormElement) => {
+    if (added) return;
+    const result = await onSubmit(form);
+    if (isCreated(result)) finishCreate(result, setAdded);
+  };
   return (
-    <DetailDrawer open onClose={onClose} title={title} description={description}
+    <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
       card={size ?? (wide ? "lg" : "md")} failed={error}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
-        saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} />}>
+        saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} added={added} />}>
       <form
         id={formId}
         className={className}
         noValidate={noValidate}
         onSubmit={(e) => {
           e.preventDefault();
-          void onSubmit(e.currentTarget);
+          void submit(e.currentTarget);
         }}
       >
         {before}
         <ErrorText message={error} />
-        {children}
+        {add ? <AddFormScope>{children}</AddFormScope> : children}
       </form>
     </DetailDrawer>
   );
@@ -1238,6 +1321,18 @@ export function FormField({
   children: ReactNode;
   hint?: ReactNode;
 }) {
+  // In an add form the hint sits behind ⓘ beside the label, outside the
+  // <label> so the field's name stays the label alone.
+  if (useInAddForm() && hint)
+    return (
+      <div className="form-field form-field--tipped">
+        <label>
+          <span>{label}</span>
+          {children}
+        </label>
+        <HintTip field={label}>{hint}</HintTip>
+      </div>
+    );
   return (
     <label className="form-field">
       <span>{label}</span>
@@ -1335,12 +1430,15 @@ export function Section({
   action,
   collapsible: collapsibleProp,
   defaultOpen: defaultOpenProp,
+  titleAside,
 }: {
   title: ReactNode;
   children: ReactNode;
   action?: ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  // After the title in its heading, e.g. a count (Marketing › Overview's cards).
+  titleAside?: ReactNode;
 }) {
   const blockId = useLayoutBlockId();
   const titleProps = isValidElement<{ id?: string; children?: ReactNode }>(title) ? title.props : null;
@@ -1357,7 +1455,7 @@ export function Section({
   return (
     <section className={folded && !keepSpace ? "panel panel--folded" : "panel"}>
       <LayoutHeader headerKey={headerKey} name={`${label} header`}>
-        <div className="section-heading"><h2>{title}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
+        <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
       {/* a built-in card's parts are layout items.
           a table in it takes the heading as its name. */}

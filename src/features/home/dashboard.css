@@ -10,7 +10,6 @@
 .dashboard-card header a { color: var(--primary-text); white-space: nowrap; }
 /* Cards grow to fit their rows. */
 .dashboard-card__scroll { overflow-x: auto; }
-.dashboard-card__empty { margin: 12px 0 4px; color: var(--muted); font-size: 12px; }
 .dashboard-card table { width: 100%; border-collapse: collapse; text-align: left; }
 .dashboard-card th, .dashboard-card td { padding: 8px; white-space: nowrap; }
 .dashboard-card tbody a:hover, .dashboard-task-list a:hover { color: var(--primary-text); text-decoration: underline; }
@@ -32,3 +31,43 @@
 /* My Leads marks a record with a warning like the Leads table does. */
 .dashboard-leads tr.lead-needs-review td { background-color: var(--lead-review-bg); }
 .dashboard-leads .lead-warning-cell { width: 32px; padding-right: 0; }
+/* A person's own Dashboard: 1 to 3 columns of cards, each card as
+   wide as its column. On a phone the columns stack in order: the first
+   column's cards, then the second's, then the third's. */
+.dashboard-cards:has(> .dashboard-customize, > .dashboard-columns) { display: block; }
+.page-grid.dashboard-columns { display: grid; grid-template-columns: repeat(var(--dashboard-columns, 2), minmax(0, 1fr)); gap: 16px; align-items: start; }
+.dashboard-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 760px) { .page-grid.dashboard-columns { grid-template-columns: minmax(0, 1fr); } }
+/* Customize: the columns choice and Done above the columns, each card
+   with a drag handle and Hide over its dimmed, unclickable content, and the
+   Hidden cards list below. */
+.dashboard-customize { display: flex; flex-direction: column; gap: 16px; }
+.dashboard-customize-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.dashboard-column-count { display: flex; align-items: center; gap: 8px; }
+.dashboard-column-count__label { font-weight: 600; }
+.dashboard-customize-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dashboard-columns.is-customizing .dashboard-column { min-height: 120px; padding: 6px; border-radius: var(--radius); }
+.dashboard-columns.is-customizing .dashboard-column.is-over { background: var(--primary-soft); }
+.dashboard-column-empty { margin: 0; padding: 32px 12px; border: 1px dashed var(--border-dark); border-radius: var(--radius); color: var(--muted); text-align: center; }
+.dashboard-customize-card { gap: 8px; }
+.dashboard-card-tools { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.dashboard-card-tools__name { flex: 1; min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-card-tools__phone { display: none; gap: 6px; }
+.dashboard-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--muted); cursor: grab; touch-action: none; }
+.dashboard-drag-handle:focus-visible, .dashboard-customize-card.is-lifted .dashboard-drag-handle { outline: 3px solid var(--focus-ring); outline-offset: 3px; color: var(--primary-text); }
+.dashboard-customize-card.is-lifted .dashboard-card-tools { border-color: var(--primary); box-shadow: var(--shadow-card); }
+.dashboard-customize-card__content { opacity: .45; pointer-events: none; user-select: none; }
+/* The dragged card's place: where it will land. */
+.dashboard-customize-card.is-placeholder { border: 2px dashed var(--primary); border-radius: var(--radius); background: var(--primary-soft); }
+.dashboard-customize-card.is-placeholder > * { visibility: hidden; }
+.dashboard-drag-ghost { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--primary); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); font-weight: 600; cursor: grabbing; }
+.dashboard-hidden-cards { padding: 18px; }
+.dashboard-hidden-cards h2 { margin: 0 0 var(--space-3); font-size: 16px; }
+.dashboard-hidden-cards ul { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dashboard-hidden-cards li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dashboard-hidden-cards p { margin: 0; }
+/* On a phone: Hide, Show and up and down moves, no columns choice. */
+@media (max-width: 760px) {
+  .dashboard-column-count { display: none; }
+  .dashboard-card-tools__phone { display: inline-flex; }
+}

@@ -2,7 +2,7 @@ import { discardChanges } from "../../components/shared/dialog";
 import { focusInvalidTime } from "../../components/shared/time-input";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { FilePenLine, FileText, Pencil, Printer, Upload } from "lucide-react";
+import { FilePenLine, Pencil, Upload } from "lucide-react";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import {
   proposalStageLabels,
@@ -47,7 +47,9 @@ import { countOf, draftOf, type EventDraft } from "../events/event-form";
 import { ProposalDownloadMenu } from "./proposal-download";
 import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { ProposalStatusControl } from "./proposal-status";
-import { ProposalMoreMenu } from "./proposal-more";
+import { useProposalMore } from "./proposal-more";
+import { RecordHeaderActions } from "../../components/shared/record-header";
+import { EventDocsMenu } from "../events/event-docs";
 import { ChangeLogCard, DocumentCard, DocumentClientCard, DocumentEventCard, clientKindText, useClientSummary } from "./document-page";
 import { PrintBusy, usePdfPrint } from "../../components/print/print-document";
 import {
@@ -65,7 +67,7 @@ import "./proposal-page.css";
 
 // A proposal's own page (/proposals/:id), laid out as
 // Option A, like the Event page: the header (Status bubble, Active
-// proposal or Make active, Print, Edit document, More), At a glance, the
+// proposal or Make active, Edit, Documents, More), At a glance, the
 // Document preview and Proposal details, and a rail of Event, Client, Versions
 // and the Change log. The Review, Stage history and Stage and booking cards
 // are gone: their actions live in the Status dropdown and More.
@@ -148,6 +150,7 @@ export function ProposalPage() {
   const versionInput = useRef<HTMLInputElement>(null);
   const showPdf = useCallback(() => setWantPdf(true), []);
   const pageLayout = usePageLayout("proposals.detail", [], null);
+  const proposalMore = useProposalMore();
   if (draftFor !== id) {
     setDraftFor(id);
     setDraft(null);
@@ -275,14 +278,17 @@ export function ProposalPage() {
   const addendum = addendums.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
   const beoView = beo.data;
   const beoUrl = docs.data?.beo.url ?? null;
-  // Edit document: the document editor for a version it
-  // can edit, or for no version yet, where it starts from the
-  // default template; else the page's own Edit mode.
+  // The header's Edit (the former Edit document): the document editor
+  // for a version it can edit, or for no
+  // version yet, where it starts from the default template; else the page's
+  // own Edit mode.
   const editDocument = canWrite && mayUpload
     ? (!currentVersion || currentVersion.docx || currentVersion.structured
-      ? <Button variant="outline" asChild><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="event-proposals.proposal-drawer.edit-document">Edit document</T></Link></Button>
-      : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()}><FilePenLine size={14} aria-hidden /><T id="event-proposals.proposal-drawer.edit-document">Edit document</T></Button>)
+      ? <Button variant="outline" asChild><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Link></Button>
+      : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Button>)
     : null;
+  const more = proposalMore(p, { eventTitle, run, onChanged: reloadAll, onDeleted: leave, setError,
+    print: { busy: printBusy, start: () => { setWantPdf(true); setPrinting(true); } } });
   const statusDate = p.history[0]?.at;
   // The Proposal details card's Edit: the page's Edit mode.
   const factsAction = canWrite && (
@@ -316,20 +322,15 @@ export function ProposalPage() {
           {p.approvalStatus && <span className="badge neutral" data-testid="proposal-approval">{p.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : p.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : p.approvalStatus}</span>}
         </span>
       }>
-        {beoAllowed && beoUrl && (
-          <LayoutItem id="proposal-page.open-beo" name="Open BEO">
-            <Button variant="outline" asChild><Link to={beoUrl}><FileText size={14} aria-hidden /><T id="proposal-page.header.open-beo">Open BEO</T></Link></Button>
-          </LayoutItem>
-        )}
-        <LayoutItem id="proposal-page.print" name="Print">
-          <Button variant="outline" disabled={!currentVersion || printBusy} aria-busy={printBusy || undefined} onClick={() => { setWantPdf(true); setPrinting(true); }}>
-            {printBusy ? <PrintBusy /> : <Printer size={14} aria-hidden />}<T id="proposal-page.header.print">Print</T>
-          </Button>
-        </LayoutItem>
-        {editDocument && <LayoutItem id="proposal-page.edit-document" name="Edit document">{editDocument}</LayoutItem>}
-        <LayoutItem id="proposal-page.more" name="More">
-          <ProposalMoreMenu proposal={p} eventTitle={eventTitle} run={run} onChanged={reloadAll} onDeleted={leave} setError={setError} />
-        </LayoutItem>
+        {/* The record header rule: Edit, Documents (the event's, this proposal
+            marked when it is the active one) and More; the spinner beside
+            More while Print waits for the PDF. */}
+        <RecordHeaderActions
+          edit={editDocument && <LayoutItem id="proposal-page.edit-document" name="Edit">{editDocument}</LayoutItem>}
+          documents={<EventDocsMenu eventId={p.eventId} current={p.active ? "proposal" : undefined} />}
+          more={more.items}
+          moreExtra={<>{printBusy && <PrintBusy />}{more.extra}</>}
+        />
       </PageHeader>
       <ErrorText message={error} />
       <ErrorText message={pdfPrint.error} />

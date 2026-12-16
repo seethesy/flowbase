@@ -329,6 +329,8 @@
         "shared/changelog.ts",
         "shared/changelog.json",
         "shared/home-dashboard.ts",
+        "shared/dashboard-layout.ts",
+        "src/services/dashboard-layout.ts",
         "shared/messages.ts",
         "shared/notifications.ts",
         "shared/operational-reports.ts",

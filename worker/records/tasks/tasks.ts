@@ -22,8 +22,8 @@ import {
   dueBucket,
   dueBounds,
   NEEDS_DELEGATION_DAYS,
+  storedDueAt,
   taskFilterValues,
-  taskPriorityLabels,
   taskStatusLabels,
   taskTypeLabels,
   type ChecklistItemUpdate,
@@ -111,12 +111,11 @@ function dueIn(bucket: TaskDueBucket, now: Date): SQL | undefined {
 
 // All tasks' Search box, over what its table shows by default: the
 // task, its event (only one the viewer may open), assignees, managers, status,
-// priority, type and position. It only narrows what the viewer sees anyway.
+// type and position. It only narrows what the viewer sees anyway.
 function searchWhere(actor: Actor, search: string) {
   const person = (table: typeof taskAssignees | typeof taskManagers) =>
     sql`exists (select 1 from ${table} inner join ${users} on ${users.id} = ${table.userId} where ${table.taskId} = ${tasks.id} and ${table.archivedAt} is null and ${contains(users.name, search)})`;
   const statuses = labelMatches(taskStatusLabels, search);
-  const priorities = labelMatches(taskPriorityLabels, search);
   const types = labelMatches(taskTypeLabels, search);
   return or(
     contains(tasks.title, search),
@@ -125,7 +124,6 @@ function searchWhere(actor: Actor, search: string) {
     person(taskAssignees),
     person(taskManagers),
     statuses.length ? inArray(tasks.status, statuses) : undefined,
-    priorities.length ? inArray(tasks.priority, priorities) : undefined,
     types.length ? inArray(tasks.type, types) : undefined,
   );
 }
@@ -311,6 +309,7 @@ function snapshotOf(
     status: row.status,
     priority: row.priority,
     dueAt: row.dueAt?.toISOString() ?? null,
+    dueHasTime: row.dueHasTime,
     assigneeIds: [...assigneeIds].sort(),
     managerIds: [...managerIds].sort(),
     eventId: row.eventId,
@@ -384,7 +383,7 @@ async function emitCompleted(db: DbLike, actor: Actor | null, taskId: string) {
 export async function createTask(
   db: DbLike,
   actor: Actor | null,
-  input: Omit<NewTask, "sopId" | "notes" | "needsApproval"> & { sopId?: string | null; notes?: string; needsApproval?: boolean },
+  input: Omit<NewTask, "sopId" | "notes" | "needsApproval" | "dueHasTime"> & { sopId?: string | null; notes?: string; needsApproval?: boolean; dueHasTime?: boolean },
   { templateItemId = null }: { templateItemId?: string | null } = {},
 ): Promise<string> {
   const managerIds = input.managerIds ?? (input.overseerId ? [input.overseerId] : await defaultManagerIds(db));
@@ -406,7 +405,8 @@ export async function createTask(
       status: input.status,
       priority: input.priority,
       needsApproval: input.needsApproval ?? false,
-      dueAt: input.dueAt ? new Date(input.dueAt) : null,
+      dueAt: storedDueAt(input.dueAt ?? null, input.dueHasTime ?? true),
+      dueHasTime: input.dueAt ? input.dueHasTime ?? true : true,
       eventId: input.eventId,
       clientId: input.clientId,
       inventoryItemId: input.inventoryItemId,
@@ -467,6 +467,7 @@ const managedFields: (keyof TaskUpdate)[] = [
   "priority",
   "needsApproval",
   "dueAt",
+  "dueHasTime",
   "assigneeIds",
   "overseerId",
   "managerIds",
@@ -547,8 +548,15 @@ export async function updateTask(
     .set({
       // Drizzle leaves undefined fields unchanged.
       ...fields,
+      // A new due has a time unless the patch says otherwise; dueHasTime
+      // alone turns the current due into a date-only one or back.
       ...(patch.dueAt !== undefined && {
-        dueAt: patch.dueAt ? new Date(patch.dueAt) : null,
+        dueAt: storedDueAt(patch.dueAt, patch.dueHasTime ?? true),
+        dueHasTime: patch.dueAt ? patch.dueHasTime ?? true : true,
+      }),
+      ...(patch.dueAt === undefined && patch.dueHasTime !== undefined && row.dueAt && {
+        dueAt: storedDueAt(row.dueAt.toISOString(), patch.dueHasTime),
+        dueHasTime: patch.dueHasTime,
       }),
       ...(status !== undefined && completion(row, status, by, now)),
       ...(status !== undefined && status !== row.status && { statusChangedAt: now }),
@@ -947,6 +955,7 @@ async function toSummaries(
       priority: row.priority,
       needsApproval: row.needsApproval,
       dueAt: row.dueAt?.toISOString() ?? null,
+      dueHasTime: row.dueHasTime,
       assignees: (assignedBy.get(row.id) ?? []).map((a) => person(a.userId)!),
       overseer: (managersBy.get(row.id) ?? []).map((m) => person(m.userId)!),
       managers: (managersBy.get(row.id) ?? []).map((m) => person(m.userId)!),

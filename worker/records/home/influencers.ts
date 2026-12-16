@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, notExists, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
 import {
@@ -9,6 +9,8 @@ import {
   platformOfSource,
   profileUrl,
   socialLeadSources,
+  UNPOSTED_DAYS,
+  UNPOSTED_ROWS,
   type EventInfluencer,
   type EventInfluencerInput,
   type EventInfluencerPatch,
@@ -21,9 +23,11 @@ import {
   type InfluencerPost,
   type InfluencerPostInput,
   type SocialLead,
+  type UnpostedTags,
 } from "../../../shared/influencers";
 import { influencerChannelInputSchema } from "../../../shared/influencers";
 import { can } from "../../../shared/policy";
+import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/time";
 import { canSeeField, canSeePayments } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
@@ -410,6 +414,26 @@ export async function removeInfluencerPost(db: Db, actor: Actor, eventId: string
   return listEventInfluencers(db, actor, eventId);
 }
 
+// Marketing › Overview's "Tagged, not posted yet": live tags of live
+// influencers on events the viewer can open, dated UNPOSTED_DAYS ago or later
+// (business days), with no live post. Most recent event first.
+export async function listUnpostedTags(db: DbLike, actor: Actor, now = new Date()): Promise<UnpostedTags> {
+  const since = businessTimeToUtc(addLocalDays(businessToday(now), -UNPOSTED_DAYS), "00:00");
+  const posted = db.select({ id: influencerPosts.id }).from(influencerPosts)
+    .where(and(eq(influencerPosts.eventInfluencerId, eventInfluencers.id), live(influencerPosts)));
+  const rows = await db
+    .select({ linkId: eventInfluencers.id, influencerId: influencers.id, name: influencers.name, eventId: events.id, eventTitle: events.title, startsAt: events.startsAt })
+    .from(eventInfluencers)
+    .innerJoin(influencers, and(eq(influencers.id, eventInfluencers.influencerId), live(influencers)))
+    .innerJoin(events, and(eq(events.id, eventInfluencers.eventId), isNull(events.archivedAt), visibleEvents(actor), gte(events.startsAt, since)))
+    .where(and(live(eventInfluencers), notExists(posted)))
+    .orderBy(desc(events.startsAt), asc(influencers.name), asc(eventInfluencers.id));
+  return {
+    count: rows.length,
+    rows: rows.slice(0, UNPOSTED_ROWS).map((row) => ({ ...row, startsAt: row.startsAt.toISOString() })),
+  };
+}
+
 // The influencer page's Events table: one row per tagged event the viewer can
 // open. Revenue is the event's invoice total, for those who may see its
 // financials; Tickets sold stays "—" until ticket sales are linked.
@@ -445,6 +469,7 @@ export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string)
       postCount: own.length,
       views: sum("views"),
       linkClicks: sum("linkClicks"),
+      lastPostedOn: own.reduce<string | null>((latest, post) => (post.postedOn && (!latest || post.postedOn > latest) ? post.postedOn : latest), null),
     };
   });
 }

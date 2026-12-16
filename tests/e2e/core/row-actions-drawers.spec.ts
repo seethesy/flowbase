@@ -79,10 +79,10 @@ test("proposal, event proposal and Deleted records rows show an outlined red Del
 test("the create drawers share one footer, Cancel then the primary button", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const drawers: { path: string; open: string; title: string; primary: string }[] = [
-    { path: "/leads", open: "New lead", title: "New lead", primary: "Save lead" },
+    { path: "/leads", open: "New lead", title: "New lead", primary: "Create lead" },
     { path: "/events/overview", open: "New event", title: "New event", primary: "Create event" },
-    { path: "/sales/network", open: "New client", title: "New client", primary: "Save client" },
-    { path: "/proposals", open: "New proposal", title: "New proposal", primary: "Save proposal" },
+    { path: "/sales/network", open: "New client", title: "New client", primary: "Create client" },
+    { path: "/proposals", open: "New proposal", title: "New proposal", primary: "Create proposal" },
     { path: "/beos", open: "New BEO", title: "New BEO", primary: "Create BEO" },
     { path: "/inventory/order", open: "New order list", title: "New order list", primary: "Build list" },
   ];
@@ -97,13 +97,14 @@ test("the create drawers share one footer, Cancel then the primary button", asyn
   }
 });
 
-test("New lead shows its required message only after Save", async ({ page }) => {
+test("New lead shows its required message only after Create lead", async ({ page }) => {
   await page.goto("/#/leads");
   await page.getByRole("button", { name: "New lead", exact: true }).first().click();
   const drawer = page.getByRole("dialog", { name: "New lead" });
   await expect(drawer.getByRole("alert")).toHaveCount(0);
-  await drawer.getByRole("button", { name: "Save lead" }).click();
-  await expect(drawer.getByRole("alert")).toHaveText("Enter the lead's name.");
+  await expect(drawer.locator(".add-field__error")).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Create lead" }).click();
+  await expect(drawer.locator(".add-field__error")).toHaveText(["Enter the lead's name."]);
 });
 
 test("Start stock count asks Count which locations? instead of repeating its label", async ({ page }) => {

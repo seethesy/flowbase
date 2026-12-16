@@ -4,6 +4,7 @@ import {
   checkMediaFile,
   contentAlbumSchema,
   contentItemSchema,
+  contentReviewSchema,
   isVideoType,
   type ContentMove,
   type ContentStatus,
@@ -15,6 +16,8 @@ import { query, request } from "./core";
 // The content library.
 export const contentApi = {
   albums: () => request(contentAlbumSchema.array(), "/api/content/albums"),
+  // Marketing › Overview's "Content to review": the New items.
+  review: () => request(contentReviewSchema, "/api/content/review"),
   items: (album: string, status?: ContentStatus | "") =>
     request(contentItemSchema.array(), `/api/content/items${query({ album, status: status || undefined })}`),
   setStatus: (change: ContentStatusChange) => request(contentItemSchema.array(), "/api/content/status", "POST", change),

@@ -34,6 +34,32 @@ export const builtin = (id: string, x: number, y: number, w = 1, h = 1, extra: P
 export const stacked = (id: string, y: number, at: number, sub: number, x = 0, w = 1, extra: Partial<LayoutBlock> = {}) =>
   builtin(id, x, y, w, 1, { at, sub, ...extra });
 
+// The event page saved in its two columns: At a glance across the
+// top, then a stack per column, as the code default draws them. `leave` are
+// cards the layout never placed; `hide` are placed but hidden (no cell, as
+// the editor's Hide leaves them).
+export const eventLeftColumn = ["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"];
+export const eventRightColumn = ["client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"];
+// `heights`: a card's sub-row height set by hand, in basis points of the
+// 900 px screen (the left column's default is 2000, the right's 1500).
+export function eventColumnsDoc({ leave = [], hide = [], heights = {} }: { leave?: string[]; hide?: string[]; heights?: Record<string, number> } = {}): LayoutDocV5 {
+  const left = eventLeftColumn.filter((id) => !leave.includes(id) && !hide.includes(id));
+  const right = eventRightColumn.filter((id) => !leave.includes(id) && !hide.includes(id));
+  const blocks = [
+    builtin("at-a-glance", 0, 0),
+    ...left.map((id, sub) => stacked(id, 1, 0, sub)),
+    ...right.map((id, sub) => stacked(id, 1, 1, sub)),
+    ...hide.map((id) => builtin(id, 0, 0, 1, 1, { hidden: true })),
+  ];
+  return rowsDoc([
+    row([10000], 1000),
+    row([6667, 3333], 9000, { stacks: [
+      { x: 0, w: 1, rows: left.map((id) => stackRow([10000], heights[id] ?? 2000)) },
+      { x: 1, w: 1, rows: right.map((id) => stackRow([10000], heights[id] ?? 1500)) },
+    ] }),
+  ], blocks);
+}
+
 // PUT /api/layout/:pageKey as the signed-in browser user.
 export async function putLayout(page: Page, pageKey: string, doc: unknown, { asIs = false } = {}) {
   // PUT takes versions 5 and 6; a version 4 seed goes as version 5

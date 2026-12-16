@@ -22,7 +22,7 @@ Gotchas:
 
 ## Standards baseline
 
-- Design tokens: `src/styles/tokens.css`. Shared UI building blocks: the table in `docs/agents-workflow.md` §4.3 (`Dialog`, `ColorField`, `SizePick`, `expectNoCrowding`, …); a one-off where a building block exists is a consistency finding.
+- Design standards: `docs/design-standards.md` (how screens should look and behave; a screen that breaks it is a consistency finding). Design tokens: `src/styles/tokens.css`. Shared UI building blocks: the table in `docs/agents-workflow.md` §4.3 (`Dialog`, `ColorField`, `SizePick`, `expectNoCrowding`, …); a one-off where a building block exists is a consistency finding.
 - Page layouts and live editing: `docs/page-layouts.md`, `docs/live-text-editing.md`; feature rules in `docs/features/<area>.md`.
 - Viewports: 1280×800 with the editor open (the size every UI change is checked at, §4.3), 1440 wide, and phone at 390 (the phone layout switches at 640px, `src/components/shared/use-phone.ts`).
 - Roles: check each role the scope touches; a page showing a role nothing it may use is a finding.

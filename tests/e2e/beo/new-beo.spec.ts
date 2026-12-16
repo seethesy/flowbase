@@ -1,4 +1,6 @@
 import { choose } from "../dropdown";
+import { expectNoCrowding } from "../no-crowding";
+import { cancelEditing, startEditing } from "../live-edit";
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
@@ -7,7 +9,8 @@ import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 
 // New BEO on the BEOs tab for an event without one creates the BEO
-// and opens it; an event that has one is listed but can't be picked.
+// and opens it; an event that has one is listed but can't be picked. The
+// chosen event shows as its bubble.
 test("New BEO creates the event's BEO and opens it; an event with a BEO can't be picked", async ({ page }) => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
   const open = { ...fallGala(), date };
@@ -27,12 +30,66 @@ test("New BEO creates the event's BEO and opens it; an event with a BEO can't be
   await expect(options.filter({ hasText: "(already has a BEO)" })).toBeVisible();
   await choose(picker, open.id);
   await expect(drawer.getByRole("searchbox")).toHaveCount(0);
+  await expect(drawer.locator(".picked-bubble .record-bubble")).toHaveText("Fall gala");
+  await expect(picker).toHaveCount(0);
   await drawer.getByRole("button", { name: "Create BEO" }).click();
 
   await expect(page).toHaveURL(new RegExp(`#/events/${open.id}/beo/`));
   await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
   const rows = await browserDb((db) => db.select().from(s.beos));
   expect(rows.map((row) => row.eventId).sort()).toEqual([open.id, done.id].sort());
+});
+
+// No line under the title: Event is in the Required box with its tag,
+// and the one-BEO note sits behind its ⓘ.
+test("New BEO has Event in the Required box and its note behind ⓘ", async ({ page }) => {
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "New BEO" }).click();
+  const drawer = page.getByRole("dialog", { name: "New BEO" });
+  const note = "Builds the BEO from the event's menu, staff and timeline. An event has one BEO.";
+  await expect(drawer).not.toHaveAttribute("aria-describedby");
+  await expect(drawer.getByText(note)).toBeHidden();
+  await expect(drawer.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Event\s*Required/]);
+  await expect(drawer.getByText("Event *")).toHaveCount(0);
+  await expect(drawer.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create BEO"]);
+  const tip = drawer.getByRole("button", { name: "About Event" });
+  await expect(tip).toHaveAccessibleDescription(note);
+  await tip.hover();
+  await expect(drawer.getByText(note)).toBeVisible();
+});
+
+test("Create BEO with no event shows the message under Event and creates nothing", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "New BEO" }).click();
+  const drawer = page.getByRole("dialog", { name: "New BEO" });
+  await expect(drawer.locator(".add-field__error")).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Create BEO" }).click();
+  await expect(drawer.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Choose an event."]);
+  await expect(drawer.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  await expect(drawer.getByRole("combobox", { name: "Event" })).toBeFocused();
+  await expect(drawer).toBeVisible();
+  expect(await browserDb((db) => db.select().from(s.beos))).toHaveLength(0);
+});
+
+// The form is a modal card, so the page editor can't be open behind it: the
+// New BEO button is checked with the editor open, the form at the same size
+// without it.
+test("New BEO at 1280×800: the button with the editor open, and the form's Required box", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/beos");
+  const opener = page.getByRole("button", { name: "New BEO" });
+  await expect(opener).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(opener.locator(".."));
+  await cancelEditing(page);
+  await opener.click();
+  const drawer = page.getByRole("dialog", { name: "New BEO" });
+  const required = drawer.getByRole("region", { name: "Required" });
+  await expect(required).toBeVisible();
+  await expectNoCrowding(required);
+  await expectNoCrowding(drawer.locator(".add-field__label"));
+  await expect(drawer.getByRole("button", { name: "Create BEO" })).toBeInViewport();
 });
 
 databaseTest("a role without events.write sees no New BEO button", async ({ page }) => {

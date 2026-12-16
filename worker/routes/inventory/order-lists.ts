@@ -2,11 +2,11 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { id } from "../../../shared/schema-primitives";
 import { orderListInputSchema, orderListLinesSchema, orderListNotesSchema, receiveInputSchema,
-  recordOrderInputSchema } from "../../../shared/order-lists";
+  recordOrderInputSchema, suggestedLinesInputSchema } from "../../../shared/order-lists";
 import { requirePermission } from "../../auth";
 import { idParam, notFound, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { addToDraftOrderList, cancelOrder, cancelOrderList, createOrderList, getOrderList, listOrderLists, receiveOrder,
-  recordOrder, submitOrderList, updateOrderList, updateOrderListNotes } from "../../records/inventory/order-lists";
+  recordOrder, submitOrderList, suggestedOrderLines, updateOrderList, updateOrderListNotes } from "../../records/inventory/order-lists";
 
 export function orderListRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
@@ -25,6 +25,11 @@ export function orderListRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/draft/lines", requirePermission("order_lists.write"), async (c) => {
     const { itemIds, listId } = await parseBody(c, z.object({ itemIds: z.array(id).min(1).max(200), listId: id.optional() }));
     return c.json(await record(c, (db, actor) => addToDraftOrderList(db, actor, itemIds, listId)));
+  });
+  // The order list page's Add items: the lines to add, unsaved.
+  routes.post("/suggested-lines", requirePermission("order_lists.write"), async (c) => {
+    const { itemIds } = await parseBody(c, suggestedLinesInputSchema);
+    return c.json(await record(c, (db, actor) => suggestedOrderLines(db, actor, itemIds)));
   });
   routes.get("/:id", requirePermission("order_lists.write"), async (c) => c.json(await record(c, (db, actor) => getOrderList(db, actor, idParam(c, "Order list")))));
   routes.put("/:id", requirePermission("order_lists.write"), async (c) => {

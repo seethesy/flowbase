@@ -1,11 +1,12 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { fallGala, juniper, lead } from "../fixtures";
-import { seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import type { Locator } from "@playwright/test";
-import { boxOf, builtin, edit, editBlock, gridDoc, openGridPanel, putLayout, save, screenHeight, selectBlock, viewBlock, type Box } from "./page-grid-helpers";
-import { editorBar, select, inspector, inspectorTab } from "../live-edit";
+import { boxOf, builtin, edit, editBlock, eventColumnsDoc, gridDoc, openGridPanel, putLayout, save, screenHeight, selectBlock, viewBlock, type Box } from "./page-grid-helpers";
+import { uiLayout } from "../../../worker/db/schema";
+import { editorBar, phoneToggle, select, inspector, inspectorTab } from "../live-edit";
 import { answerDialog } from "../dialog";
 import { expectNoCrowding } from "../no-crowding";
 import { defaultBoxGrid } from "../../../shared/page-grid";
@@ -57,8 +58,10 @@ const v3Boxes = [
   { id: "field-7", kind: "field", field: "dressCode", x: 0, y: 110, w: 12, h: 20 },
 ];
 // Event details (tall) beside Notes (short) in one 10% row; the rest below.
+// The page's other cards join the right column of the lowest row of
+// columns, so an empty second row takes them and the first stays as authored.
 const sideBySide = (fieldBoxes: unknown) => ({
-  ...gridDoc([6000, 4000], [1000], [builtin("event-details", 0, 0), builtin("event-notes", 1, 0)]),
+  ...gridDoc([6000, 4000], [1000, 1000], [builtin("event-details", 0, 0), builtin("event-notes", 1, 0)]),
   fieldBoxes: { "event-facts": { boxes: fieldBoxes } },
 });
 
@@ -73,7 +76,7 @@ async function seedLead(page: Page, doc: unknown, overrides = {}) {
 }
 
 for (const width of [1280, 1920])
-  test(`a card fills its row, and boxes never overlap, clip or sit under controls at ${width}px`, async ({ page }) => {
+  test(`a card keeps its own height in a column, and boxes never overlap, clip or sit under controls at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await seedLead(page, sideBySide(v3Boxes));
 
@@ -82,11 +85,12 @@ for (const width of [1280, 1920])
     const viewBoxes = card.locator("[data-box-id]");
     await expect(viewBoxes).toHaveCount(v3Boxes.length);
 
-    // Notes is as tall as Event details beside it, measured at
-    // one moment.
+    // Notes beside Event details keeps its own height (at least
+    // the row's), level with Event details at the top, measured at one moment.
     const facts = viewBlock(page, LEAD_KEY, "event-details");
     const notes = viewBlock(page, LEAD_KEY, "event-notes");
-    await expect.poll(async () => Math.abs((await notes.evaluate((e) => e.getBoundingClientRect().height)) - (await facts.evaluate((e) => e.getBoundingClientRect().height)))).toBeLessThanOrEqual(1);
+    await expect.poll(async () => (await facts.evaluate((e) => e.getBoundingClientRect().height)) - (await notes.evaluate((e) => e.getBoundingClientRect().height))).toBeGreaterThan(20);
+    expect(Math.abs((await boxOf(notes)).y - (await boxOf(facts)).y)).toBeLessThanOrEqual(1);
     expect((await boxOf(notes)).height).toBeGreaterThanOrEqual((await screenHeight(page)) * 0.1 - 1);
 
     // View mode: every converted box shows, none overlaps, no value is cut off.
@@ -331,4 +335,35 @@ test("Event details: one press selects a field box, the Content tab adds Guests 
   await expect(card.locator("[data-box-id]")).toHaveCount(4);
   // The three saved boxes keep their ids and order; Guests joined after them.
   expect((await order()).slice(0, 3)).toEqual(saved);
+});
+
+// A card that joined a saved layout (here Influencers, which the
+// layout never placed) carries a "New" chip in the editor until the layout is
+// saved; the editor open at 1280×800 doesn't crowd it.
+test("a card new to the saved layout shows a New chip in the editor until Save", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  expect((await putLayout(page, LEAD_KEY, eventColumnsDoc({ leave: ["influencers"] }))).status).toBe(200);
+  await page.reload();
+  await expect(viewBlock(page, LEAD_KEY, "influencers")).toBeVisible();
+  // View mode has no chip.
+  await expect(page.locator(".layout-new-tag")).toHaveCount(0);
+  await edit(page);
+  const joined = editBlock(page, LEAD_KEY, "influencers");
+  await expect(joined.locator(".layout-new-tag")).toHaveText("New");
+  // Only the new card has one.
+  await expect(page.locator(".layout-new-tag")).toHaveCount(1);
+  await expect(editBlock(page, LEAD_KEY, "client").locator(".layout-new-tag")).toHaveCount(0);
+  await joined.scrollIntoViewIfNeeded();
+  await expectNoCrowding(joined.locator(".layout-block-tag"));
+  await expectNoCrowding(joined);
+  // Any change saves the layout with the card's place; the chip is gone.
+  await (await phoneToggle(page, "Influencers")).click();
+  await save(page);
+  const stored = await browserDb(async (db) => (await db.select().from(uiLayout))[0]?.layout as { blocks: { id: string }[] });
+  expect(stored.blocks.map((block) => block.id)).toContain("influencers");
+  await edit(page);
+  await expect(editBlock(page, LEAD_KEY, "influencers")).toBeVisible();
+  await expect(page.locator(".layout-new-tag")).toHaveCount(0);
 });

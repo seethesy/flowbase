@@ -104,6 +104,12 @@ export function useTableFiltering(table: string | undefined): boolean {
   );
   return table ? filtering.has(table) : false;
 }
+// Each filter row's Clear, by its table, so the table's own empty
+// look can offer "Clear filters" too.
+const clearers = new Map<string, () => void>();
+export function clearTableFilters(table: string) {
+  clearers.get(table)?.();
+}
 
 // A table's Columns editor and Export CSV: in its filter row's actions when it
 // has one, else a toolbar above the table. `inline`: else in place,
@@ -120,6 +126,7 @@ export function FilterRowEnd({
   state,
   views = true,
   actions,
+  twoRows = false,
 }: {
   // The table the row filters: its saved views and actions.
   table?: string;
@@ -130,6 +137,9 @@ export function FilterRowEnd({
   views?: boolean;
   // The page's own actions for this table (e.g. Tasks' saved views).
   actions?: ReactNode;
+  // FilterBar twoRows: Clear only while a filter is set, and the
+  // page's actions last, after Saved views and the table's own.
+  twoRows?: boolean;
 }) {
   usePickedVersion();
   const picks = picksTable ? pickedFor(picksTable).filter(filterValueActive) : [];
@@ -146,19 +156,35 @@ export function FilterRowEnd({
     if (state) state.apply(state.empty);
     if (picksTable) setPickedFor(picksTable, []);
   };
+  useEffect(() => {
+    if (!table) return;
+    clearers.set(table, clear);
+    return () => {
+      if (clearers.get(table) === clear) clearers.delete(table);
+    };
+  });
   const clearLabel = useCopy("shared.filter-row.clear-all", "Clear all filters");
+  const savedViews = views && table && state ? <SavedViews table={table} picks={picksTable} state={state} /> : null;
   return (
     <>
-      {(state || picksTable) && (
+      {(state || picksTable) && (!twoRows || active) && (
         <button type="button" className="filter-row-clear" disabled={!active} aria-label={clearLabel} onClick={clear}>
           <T id="shared.filter-row.clear">Clear</T>
         </button>
       )}
-      <span className="filter-row-actions">
-        {actions}
-        {views && table && state && <SavedViews table={table} picks={picksTable} state={state} />}
-        <span className="filter-row-slot" ref={slot} />
-      </span>
+      {twoRows ? (
+        <span className="filter-row-actions">
+          {savedViews}
+          <span className="filter-row-slot" ref={slot} />
+          {actions && <span className="filter-row-primary">{actions}</span>}
+        </span>
+      ) : (
+        <span className="filter-row-actions">
+          {actions}
+          {savedViews}
+          <span className="filter-row-slot" ref={slot} />
+        </span>
+      )}
     </>
   );
 }

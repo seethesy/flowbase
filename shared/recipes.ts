@@ -91,6 +91,10 @@ export const recipeInputSchema = z.object({
   steps: z.array(z.string().trim().min(1).max(2000)).max(100).default([]),
   // e.g. "garnish with microgreens".
   finishingNote: text(1000).default(""),
+  // Starts as the line's note when the dish (or drink) is added to a
+  // BEO, e.g. how to make or plate it. Left out, the stored note stays (the
+  // recipe import has no column for it).
+  beoNote: text(1000).optional(),
   // Optional; a dish with no yield can't be scaled.
   yield: yieldSchema.nullable().default(null),
   // Set by hand on the dish.
@@ -206,6 +210,8 @@ export const recipeSchema = z.object({
   lines: z.array(recipeLineSchema),
   steps: z.array(z.string()),
   finishingNote: z.string(),
+  // Never in the client projection below.
+  beoNote: z.string().default(""),
   yield: z.object({ servings: z.number(), portionSize: z.string() }).nullable(),
   allergens: z.array(z.string()),
   allergenNote: z.string(),

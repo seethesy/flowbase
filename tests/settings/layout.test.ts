@@ -209,18 +209,19 @@ describe("block placement", () => {
     });
   });
 
-  it("adds a built-in new in code as a row above the next built-in in code order, or at the bottom", () => {
+  it("adds a built-in new in code as a full-width row at the bottom of a one-column layout", () => {
     const saved = { ...emptyLayout(), grid: { rows: [newRow([10000], 450), newRow([10000], 450)] }, blocks: [
       { kind: "builtin" as const, id: "old", x: 0, y: 0, w: 1, h: 1 },
       { kind: "builtin" as const, id: "b", x: 0, y: 1, w: 1, h: 1 },
     ] };
     const merged = withBuiltins(saved, builtins);
-    // A new row of A's code height (h 4: 90 px); the others keep theirs.
-    expect(merged.grid.rows.map((row) => row.height)).toEqual([450, 90, 450]);
+    // A new row of A's code height (h 4: 90 px) at the bottom, even though A
+    // comes before B in code; the others keep their place and height.
+    expect(merged.grid.rows.map((row) => row.height)).toEqual([450, 450, 90]);
     expect(merged.blocks).toEqual([
       { kind: "builtin", id: "old", x: 0, y: 0, w: 1, h: 1 },
-      { kind: "builtin", id: "b", x: 0, y: 2, w: 1, h: 1 },
-      { kind: "builtin", id: "a", x: 0, y: 1, w: 1, h: 1 },
+      { kind: "builtin", id: "b", x: 0, y: 1, w: 1, h: 1 },
+      { kind: "builtin", id: "a", x: 0, y: 2, w: 1, h: 1 },
     ]);
     const bottom = withBuiltins({ ...saved, blocks: [{ kind: "builtin", id: "a", x: 0, y: 0, w: 1, h: 1 }] }, builtins);
     expect(bottom.blocks.find((block) => block.id === "b")).toMatchObject({ x: 0, y: 2 });

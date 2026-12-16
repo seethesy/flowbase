@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { systemStatusSchema } from "../../../../shared/system-health";
 import { SystemStatusCard } from "./system-status";
 import { useState, type ReactNode } from "react";
@@ -9,7 +10,7 @@ import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import type { CodeColumns } from "../../../app/live-edit/layout-state";
 import { useResource } from "../../../app/useResource";
 import { T } from "../../../app/copy";
-import { Button, ErrorText, LoadingSkeleton, Section } from "../../../components/shared";
+import { Button, ErrorText, LoadingSkeleton, Section, EmptyState } from "../../../components/shared";
 import { request } from "../../../services/core";
 import { connectionSecrets, type Connection, type ConnectionService } from "../../../../shared/connections";
 import { formatBusinessDateTime } from "../../../../shared/time";
@@ -152,7 +153,7 @@ function SystemStatusPage() {
       <Section title={<T id="operations.operations-page.failed-ingest-receipts">Failed ingest receipts</T>}>
         <ErrorText message={receipts.error} />
         {!receipts.data && !receipts.error && <LoadingSkeleton />}
-        {receipts.data?.length === 0 && <p className="settings-empty"><T id="operations.operations-page.none">None.</T></p>}
+        {receipts.data?.length === 0 && <EmptyState compact icon={Check} title={<T id="operations.operations-page.none">None.</T>} />}
         <ul>{receipts.data?.map((item) => <li key={item.id}>{item.id} · {item.source ?? <T id="operations.operations-page.ingest">ingest</T>}{item.lastError && ` · ${item.lastError}`}</li>)}</ul>
       </Section>
     </Block>

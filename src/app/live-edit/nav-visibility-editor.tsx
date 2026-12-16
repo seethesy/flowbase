@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Eye } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { activeRoleKeys, actorFor } from "../../../shared/access";
 
 // A stored role key, custom roles too.
@@ -134,9 +134,8 @@ export function HiddenPage({ first }: { first: string | null }) {
   const fits = useEditorFits();
   return (
     <section className="panel hidden-page">
-      <EmptyState
+      <EmptyState icon={EyeOff} heading
         title={<T id="app-shell.hidden-page.title">Not available for your role</T>}
-        description={<T id="app-shell.hidden-page.description">Your Admin has hidden this page for your role.</T>}
       />
       {first && (
         <p className="hidden-page-link">

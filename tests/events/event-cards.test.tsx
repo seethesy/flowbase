@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   defaultHiddenEventCards,
@@ -11,7 +12,7 @@ import { businessDefaultsSchema } from "../../shared/settings";
 import { hideHere, newRow, viewGrid } from "../../shared/page-grid";
 import type { LayoutBlock } from "../../shared/layout";
 import { TestAuth } from "../auth-provider";
-import { EventCardsMenu } from "../../src/features/events/event-cards-menu";
+import { cardCounts, EventCardsMenu } from "../../src/features/events/event-cards-menu";
 
 // Each event shows or hides its own cards; Settings sets defaults.
 describe("which cards an event shows", () => {
@@ -76,5 +77,37 @@ describe("the Cards menu", () => {
   it("is not shown without Events write", () => {
     render(<TestAuth><EventCardsMenu eventId="e1" state={{ ...state, canEdit: false }} visibleIds={["kitchen-menu"]} onChange={vi.fn()} /></TestAuth>);
     expect(screen.queryByRole("combobox", { name: "Cards" })).toBeNull();
+  });
+});
+
+// Canva designs is in the Cards list under Marketing; on an event with
+// no design tagged it is greyed with why, can't be ticked and isn't counted.
+describe("Canva designs in the Cards menu", () => {
+  const state = { choices: {}, hidden: ["drinks"], canEdit: true };
+
+  it("lists Canva designs and Influencers under Marketing", () => {
+    expect(eventCards.filter((card) => card.group === "Marketing").map((card) => card.name)).toEqual(["Canva designs", "Influencers"]);
+  });
+
+  it("greys Canva designs with the hint when the event has no design, and leaves it out of the count", async () => {
+    const onChange = vi.fn();
+    render(<TestAuth><EventCardsMenu eventId="e1" state={state} visibleIds={["kitchen-menu", "influencers"]} unavailable={["canva-designs"]} onChange={onChange} /></TestAuth>);
+    const menu = screen.getByRole("combobox", { name: "Cards" });
+    expect(menu).toHaveTextContent("Cards · 2 of 2");
+    const user = userEvent.setup();
+    await user.click(menu);
+    const canva = screen.getByRole("option", { name: /Canva designs/ });
+    expect(canva).toHaveAttribute("aria-disabled", "true");
+    expect(canva).toHaveAttribute("aria-selected", "false");
+    expect(canva).toHaveTextContent("Shows when a design is tagged with this event");
+    expect(canva).toHaveAttribute("title", "Shows when a design is tagged with this event");
+    await user.click(canva);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("counts Canva designs like any card once a design is tagged", () => {
+    const counts = cardCounts({ ...state, hidden: ["canva-designs"] }, ["canva-designs", "influencers"]);
+    expect(counts.available.map((card) => card.id)).toEqual(["canva-designs", "influencers"]);
+    expect(counts.shown).toEqual(["influencers"]);
   });
 });

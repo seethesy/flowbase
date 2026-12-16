@@ -18,7 +18,9 @@ test("the client's name opens the client's page", async ({ page }) => {
   await card(page, "Client").getByRole("link", { name: "Juniper & Co." }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Fall gala");
+  // The back link names the event; the breadcrumb says where the client lives.
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Juniper & Co.");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Fall gala");
   await page.reload();
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   await page.goBack();
@@ -40,6 +42,39 @@ test("the line under the event's name has its date, time, address and guests; Ev
   await expect(basics).toContainText("120 guests");
   await expect(card(page, "Event details")).not.toContainText("Date & time");
   await expect(card(page, "Event details")).not.toContainText("100 Garden Way");
+});
+
+// A dot only between two parts on the same line. Each part's dot
+// sits just before it; a part that starts a line has its dot clipped away, so
+// nothing is drawn (or hit) there and the part lines up with the title.
+test("at 900 wide the line under the name wraps and no line of it starts with a dot", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "23:00", address: "100 Garden Way, Synthetic Heights Office Park, Arlington, VA 22201" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const basics = page.locator(".record-heading").getByRole("list", { name: "Event basics" });
+  await expect(basics).toContainText("120 guests");
+  const title = (await page.locator(".record-heading h1").first().boundingBox())!;
+  const parts = await basics.evaluate((list) => [...list.children].map((li, index, all) => {
+    const box = li.getBoundingClientRect();
+    const previous = index ? all[index - 1].getBoundingClientRect() : null;
+    // Where the part's dot is drawn: the start of the part, half a dot in.
+    const dot = { x: box.left + 12, y: box.top + box.height / 2 };
+    const hit = document.elementFromPoint(dot.x, dot.y);
+    const content = li.firstElementChild?.getBoundingClientRect() ?? box;
+    return {
+      text: li.textContent ?? "",
+      startsLine: !previous || box.top >= previous.bottom - 1,
+      dotShown: hit !== null && li.contains(hit),
+      contentLeft: content.left,
+    };
+  }));
+  // The line wrapped: at least two of its parts start a line.
+  expect(parts.filter((part) => part.startsLine).length, JSON.stringify(parts)).toBeGreaterThanOrEqual(2);
+  for (const part of parts) {
+    // No dot at the start of a line; one between parts on the same line.
+    expect(part.dotShown, part.text).toBe(!part.startsLine);
+    if (part.startsLine) expect(Math.abs(part.contentLeft - title.x), part.text).toBeLessThanOrEqual(2);
+  }
 });
 
 test("the status changes in the dropdown under the title; the Status card is gone", async ({ page }) => {

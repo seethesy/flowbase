@@ -154,11 +154,12 @@ it("warns about a possible duplicate and creates the client only when confirmed"
   const user = userEvent.setup();
   mount(<ClientForm onClose={() => {}} onSaved={onSaved} />);
   const dialog = screen.getByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Save client" }));
-  expect(within(dialog).getByRole("alert")).toHaveTextContent(
-    "Name is required",
-  );
-  await user.type(within(dialog).getByLabelText("Name *"), "Juniper Events");
+  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  // The message sits under Name; only the shared banner is at the top.
+  expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription("Give the client a name.");
+  expect(within(dialog).getByRole("alert")).toHaveTextContent("1 required field is empty.");
+  expect(posts).toHaveLength(0);
+  await user.type(within(dialog).getByLabelText("Name"), "Juniper Events");
   await user.type(
     within(dialog).getByLabelText("Contact name *"),
     "Olivia Bennett",
@@ -167,7 +168,7 @@ it("warns about a possible duplicate and creates the client only when confirmed"
     within(dialog).getByLabelText("Email"),
     "olivia@juniper.example",
   );
-  await user.click(within(dialog).getByRole("button", { name: "Save client" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
   const warning = await within(dialog).findByRole("alert");
   expect(warning).toHaveTextContent("already exists");
   expect(
@@ -190,6 +191,26 @@ it("warns about a possible duplicate and creates the client only when confirmed"
       },
     ],
   });
+});
+
+it("creates a client from its name alone, leaving the blank contact row out", async () => {
+  const posts: Record<string, unknown>[] = [];
+  mockApi({
+    "GET /api/leads/owners": () => Response.json([]),
+    "POST /api/clients": (init) => {
+      const body = bodyOf(init);
+      posts.push(body);
+      return Response.json(client({ name: String(body.name), contacts: [] }), { status: 201 });
+    },
+  });
+  const onSaved = vi.fn();
+  const user = userEvent.setup();
+  mount(<ClientForm onClose={() => {}} onSaved={onSaved} />);
+  const dialog = screen.getByRole("dialog");
+  await user.type(within(dialog).getByLabelText("Name"), "Solo Events");
+  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(posts).toEqual([expect.objectContaining({ name: "Solo Events", kind: "organization", contacts: [] })]);
 });
 
 it("leaves hidden contact details out of an edit so the API keeps them", async () => {
@@ -332,7 +353,7 @@ it("reports a stale client save and loads the current version", async () => {
   const user = userEvent.setup();
   mount(<ClientForm client={client()} onClose={() => {}} onSaved={onSaved} />);
   const dialog = screen.getByRole("dialog");
-  const name = within(dialog).getByLabelText("Name *");
+  const name = within(dialog).getByLabelText("Name");
   await user.clear(name);
   await user.type(name, "Juniper Events");
   await user.click(within(dialog).getByRole("button", { name: "Save client" }));
@@ -344,7 +365,7 @@ it("reports a stale client save and loads the current version", async () => {
   expect(puts[0]).toMatchObject({ name: "Juniper Events", updatedAt: now });
   expect(onSaved).not.toHaveBeenCalled();
   // The form now holds the current version, with the contact someone else added.
-  expect(within(reloaded).getByLabelText("Name *")).toHaveValue("Juniper Holdings");
+  expect(within(reloaded).getByLabelText("Name")).toHaveValue("Juniper Holdings");
   expect(within(reloaded).getAllByLabelText("Contact name *")).toHaveLength(2);
   await user.click(within(reloaded).getByRole("button", { name: "Save client" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(current));
@@ -388,6 +409,6 @@ it("reports a stale venue save and loads the current version", async () => {
   );
   expect(sent[0]).toMatchObject({ updatedAt: now });
   expect(
-    within(screen.getByRole("dialog")).getByLabelText("Name *"),
+    within(screen.getByRole("dialog")).getByLabelText("Name"),
   ).toHaveValue("Glasshouse Gardens");
 });

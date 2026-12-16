@@ -47,13 +47,13 @@ test("New lead asks before Esc closes it once something was typed, and focus goe
   await expect(opener).toBeFocused();
 
   await opener.click();
-  await card.getByLabel("Name *").fill("Synthetic Gala");
+  await card.getByLabel("Name", { exact: true }).fill("Synthetic Gala");
   await page.keyboard.press("Escape");
   const ask = page.getByRole("alertdialog", { name: "Discard your unsaved changes?" });
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "Keep editing" }).click();
   await expect(card).toBeVisible();
-  await expect(card.getByLabel("Name *")).toHaveValue("Synthetic Gala");
+  await expect(card.getByLabel("Name", { exact: true })).toHaveValue("Synthetic Gala");
   // Tab stays inside the card.
   for (let i = 0; i < 25; i++) await page.keyboard.press("Tab");
   expect(await card.evaluate((element) => element.contains(document.activeElement))).toBe(true);
@@ -92,7 +92,7 @@ test("at 390px wide the card fills the screen with Save visible", async ({ page 
   expect(box.x).toBeLessThanOrEqual(1);
   expect(box.width).toBeGreaterThanOrEqual(389);
   expect(box.height).toBeGreaterThanOrEqual(843);
-  const save = card.getByRole("button", { name: "Save lead" });
+  const save = card.getByRole("button", { name: "Create lead" });
   await expect(save).toBeInViewport();
 });
 
@@ -102,4 +102,22 @@ test("1280×800 with the editor open: Leads' New lead button doesn't crowd, and 
   await startEditing(page);
   const opener = page.getByRole("button", { name: "New lead", exact: true }).first();
   await expectNoCrowding(opener.locator(".."));
+});
+
+// An add form's ⓘ hint works from the keyboard: Tab reaches it, its hint
+// is its description, and Escape closes the tip, not the form.
+test("an add form's ⓘ opens with Tab and closes with Escape while the form stays open", async ({ page }) => {
+  await page.goto("/#/events/overview");
+  await page.getByRole("button", { name: "New event" }).click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  const hint = form.getByText("Leave empty to use the venue's address.");
+  await form.getByRole("combobox", { name: "Address" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  const tip = form.getByRole("button", { name: "About Address" });
+  await expect(tip).toBeFocused();
+  await expect(tip).toHaveAccessibleDescription("Leave empty to use the venue's address.");
+  await expect(hint).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(hint).toBeHidden();
+  await expect(form).toBeVisible();
 });

@@ -13,15 +13,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from "@dnd-kit/core";
-import {
-  Plus,
-  LayoutGrid,
-  List,
-  CalendarDays,
-  GripVertical,
-  MoreHorizontal,
-  Flag,
-} from "lucide-react";
+import { CalendarDays, FileText, Flag, GripVertical, LayoutGrid, List, MoreHorizontal, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useDemo } from "../../app/store";
 import { stages, employees } from "../../data/mock/fixtures";
@@ -452,9 +444,8 @@ export function Proposals() {
                         />
                       ))}
                     {!rows.some((c) => c.stage === s) && (
-                      <EmptyState
+                      <EmptyState icon={FileText}
                         title={<T id="proposals.proposals.no-proposals">No proposals</T>}
-                        description={<T id="proposals.proposals.this-stage-is-ready-for">This stage is ready for its next opportunity.</T>}
                       />
                     )}
                   </KanbanColumn>

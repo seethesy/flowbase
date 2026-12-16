@@ -1,4 +1,4 @@
-import { taskPriorityLabels, taskStatusLabels, taskTypeLabels } from "../tasks";
+import { taskStatusLabels, taskTypeLabels } from "../tasks";
 import { type SourceDef } from "./types";
 
 export const taskFields: SourceDef = {
@@ -27,16 +27,8 @@ export const taskFields: SourceDef = {
       sortable: true,
       filterable: true,
     },
-    {
-      key: "priority",
-      label: "Priority",
-      type: "status",
-      options: { labels: taskPriorityLabels, copyId: "labels.task-priority" },
-      sortable: true,
-      filterable: true,
-    },
     { key: "dueAt", label: "Due", type: "datetime", sortable: true, filterable: true },
-    { key: "assignees", label: "Assignees", type: "person", filterable: true },
+    { key: "assignees", label: "Assignee", type: "person", filterable: true },
     { key: "overseer", label: "Manager", type: "person", sortable: true, filterable: true },
     { key: "creator", label: "Created by", type: "person", sortable: true, filterable: true },
     {

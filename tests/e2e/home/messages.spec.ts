@@ -8,6 +8,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { choose } from "../dropdown";
 
 // Messages: the server, the Messages page with the
 // emoji picker, and Admin-only announcements. The browser tests run
@@ -243,15 +244,15 @@ test("the Messages page at 1280×800 with the editor open", async ({ page }) => 
   await expectNoCrowding(page.getByRole("region", { name: staff.name }).locator(".messages-conversation-head"));
 });
 
-// The staff page's Message button opens (or finds) the direct chat.
+// The staff page's More › Message opens (or finds) the direct chat.
 test("Message on a staff page opens the direct chat with that person", async ({ page }) => {
   await page.goto(`/#/staff/${staff.id}`);
-  await page.getByRole("button", { name: "Message", exact: true }).click();
+  await choose(page.locator('[data-page-header="staff.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Message" });
   await expect(page).toHaveURL(/#\/messages\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("region", { name: staff.name })).toBeVisible();
   const url = page.url();
   // The same two people land in the same chat again.
   await page.goto(`/#/staff/${staff.id}`);
-  await page.getByRole("button", { name: "Message", exact: true }).click();
+  await choose(page.locator('[data-page-header="staff.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Message" });
   await expect(page).toHaveURL(url);
 });

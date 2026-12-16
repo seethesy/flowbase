@@ -6,7 +6,8 @@ import manifest from "../../shared/generated/live-edit-keys.json";
 
 // The Event page's Details block is three blocks: Event details,
 // Notes and the Communication log. A layout saved before keeps Event details
-// where Details was; the other two get their own rows next to it.
+// where Details was; the other two join like any new card: a
+// one-column layout gets a row each at the bottom.
 const builtin = (id: string, y: number): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }) as LayoutBlock;
 const saved: LayoutDoc = {
   ...emptyLayout(),
@@ -27,9 +28,10 @@ describe("the Event page's Details cards", () => {
     expect(at("details")).toBeUndefined();
     expect(at("event-details")).toMatchObject({ x: 0, y: 1 });
     for (const id of ["event-notes", "communication-log"]) expect(at(id) && blockShown(at(id)!)).toBe(true);
-    // Each its own place, between Event details and Client, in code order.
+    // Each its own row at the bottom, in code order; the saved cards keep their places.
     const order = [...merged.blocks].sort((a, b) => a.y - b.y).map((block) => block.id);
-    expect(order).toEqual(["lead-contact", "event-details", "event-notes", "communication-log", "client"]);
+    expect(order).toEqual(["lead-contact", "event-details", "client", "event-notes", "communication-log"]);
+    expect(at("client")).toMatchObject({ x: 0, y: 2 });
   });
 
   it("lists each card as its own block and no block named details", () => {

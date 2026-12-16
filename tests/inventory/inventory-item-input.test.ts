@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { itemInputSchema } from "../../shared/inventory";
+import { chairs } from "../e2e/fixtures";
 import {
   buildItemInput,
   initialItemFields,
@@ -124,5 +125,30 @@ describe("buildItemInput", () => {
     }));
     expect(input.consumable).toMatchObject({ storageSectionId: null });
     expect(input.bar).toEqual({ brand: "House red", subcategory: "", container: null, housePick: true });
+  });
+});
+
+// An older Master item with a name but no Item and no Subitem: the item page's
+// Edit opens with Item from the name, so Name is filled and an untouched save
+// keeps the name.
+describe("initialItemFields", () => {
+  const stored = { ...chairs(), name: "Linen napkins · sage", item: "", subitem: "" };
+
+  it("starts Item from the name when Item and Subitem are both empty", () => {
+    expect(initialItemFields(stored)).toMatchObject({ name: "Linen napkins · sage", item: "Linen napkins · sage", subitem: "" });
+  });
+
+  it("keeps an item's own Item and Subitem", () => {
+    const fields = initialItemFields({ ...chairs(), name: "Chafing dish – 8 qt", item: "Chafing dish", subitem: "8 qt" });
+    expect(fields).toMatchObject({ name: "Chafing dish – 8 qt", item: "Chafing dish", subitem: "8 qt" });
+  });
+
+  it("sends the stored name as Item when nothing was touched", () => {
+    const input = buildItemInput({
+      kind: stored.kind, subtype: stored.subtype ?? "equipment", fields: { ...initialItemFields(stored), description: "Folded in thirds" },
+      categoryId: "", typeId: "", active: true, quoted: false, includes: [], addons: [], housePick: false,
+      allergens: [], rentalCostsVisible: true, costHidden: false,
+    });
+    expect(input).toMatchObject({ name: "Linen napkins · sage", item: "Linen napkins · sage", subitem: "", description: "Folded in thirds" });
   });
 });

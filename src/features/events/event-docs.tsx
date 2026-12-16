@@ -25,8 +25,10 @@ export function docMenuState(type: EventDocType, link: EventDocLink | undefined)
   return isCreatable(type) && link.creatable ? "create" : "none";
 }
 
-// The Documents menu in the event (and lead) page header.
-export function EventDocsMenu({ eventId }: { eventId: string }) {
+// The Documents menu in the event (and lead) page header,
+// also on the event's proposal, BEO and invoice pages. `current`: the document
+// whose page this is, marked as chosen; choosing it does nothing.
+export function EventDocsMenu({ eventId, current }: { eventId: string; current?: EventDocType }) {
   const docs = useResource(["event-docs", eventId], () => eventsApi.docs(eventId));
   const navigate = useNavigate();
   const [creating, setCreating] = useState<CreatableEventDocType | null>(null);
@@ -62,7 +64,7 @@ export function EventDocsMenu({ eventId }: { eventId: string }) {
   const firstNone = ordered.find((row) => row.state === "none");
   const stateOf = (link: EventDocLink | undefined) =>
     [link?.version, link?.at ? formatBusinessDate(link.at) : null].filter(Boolean).join(" · ");
-  return <span className="event-docs-menu"><Dropdown aria-label="Documents" value="" disabled={creating !== null}
+  return <span className="event-docs-menu"><Dropdown aria-label="Documents" value={current ?? ""} disabled={creating !== null}
     summary={creating
       ? <span className="event-docs-creating" role="status"><span className="loading-spinner event-doc-spinner" aria-hidden="true" /><T id="events.docs.creating">Creating…</T></span>
       : <T id="events.docs.title">Documents</T>}

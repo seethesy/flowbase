@@ -32,3 +32,16 @@ it("an unregistered header button, heading action or filter fails", () => {
     "<Dropdown> in <FilterBar> needs a <LayoutItem id> or a <T id> inside it.",
   ]);
 });
+
+it("checks the main action and Edit a page passes to the record header rule; Documents and More get their ids there", () => {
+  const missing = scan(`
+    export function Fixture() {
+      return <PageHeader title="X">
+        <RecordHeaderActions main={ready && <Button onClick={pay}>Pay</Button>} edit={<RecordEditActions editing={false} />}
+          documents={<EventDocsMenu eventId="e" />} more={[]} />
+      </PageHeader>;
+    }`);
+  expect(missing.map((line) => line.replace(/^.*?: /, ""))).toEqual([
+    "<Button> in <RecordHeaderActions main> needs a <LayoutItem id> or a <T id> inside it.",
+  ]);
+});

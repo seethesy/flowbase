@@ -1,0 +1,48 @@
+/* Marketing › Overview's four cards: a count beside each title, a
+   few rows, and a footer link to the tab with the rest. */
+.marketing-card__count {
+  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px;
+  background: var(--count-chip-bg); color: var(--count-chip-fg);
+  font-size: 11px; font-weight: 600; vertical-align: middle;
+}
+.marketing-card { display: grid; gap: 10px; min-width: 0; }
+.marketing-card__body { min-width: 0; }
+.marketing-card__rows { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.marketing-card__row {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 8px 0; border-bottom: 1px solid var(--border);
+}
+.marketing-card__row:last-child { border-bottom: 0; }
+.marketing-card__row .marketing-poster { flex: none; width: 40px; height: 40px; }
+.marketing-card__main { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.marketing-card__main > * { min-width: 0; max-width: 100%; }
+.marketing-card__name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.marketing-card__meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0;
+  color: var(--muted); font-size: 0.8125rem;
+}
+.marketing-card__row > :last-child:not(.marketing-card__main) { flex: none; }
+.marketing-card__footer { margin: 0; font-size: 0.875rem; }
+
+/* Content to review: up to six thumbnails in one row, two rows on a phone. */
+.marketing-review {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px;
+  margin: 0; padding: 0; list-style: none;
+}
+.marketing-review__tile {
+  position: relative; display: block; overflow: hidden; aspect-ratio: 1;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2);
+}
+.marketing-review__tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.marketing-review__placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: var(--muted); }
+.marketing-review__play {
+  position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center;
+  width: 20px; height: 20px; border-radius: 999px; background: var(--surface); color: var(--text);
+}
+
+/* On a phone the cards stack in one column, whatever the saved layout. */
+@media (max-width: 640px) {
+  .page-grid[data-page-layout="marketing.overview"] > .grid-row { grid-template-columns: minmax(0, 1fr) !important; }
+  .page-grid[data-page-layout="marketing.overview"] > .grid-row > :is(.grid-stack, .page-grid-block, .grid-free-area) { grid-column: 1 / -1 !important; }
+  .marketing-review { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

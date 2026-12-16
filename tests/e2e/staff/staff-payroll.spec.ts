@@ -42,10 +42,10 @@ test("an Admin adds a staff member without an account: no email and a blank role
   // Add without an account sits in Invite staff's More menu.
   await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name").fill("Robin Runner");
-  await drawer.getByLabel("Phone number").fill("2025550142");
+  await drawer.getByLabel("Name", { exact: true }).fill("Robin Runner");
+  await drawer.getByLabel("Phone number", { exact: true }).fill("2025550142");
   const created = page.waitForResponse((response) => response.url().endsWith("/api/staff") && response.request().method() === "POST");
-  await drawer.getByRole("button", { name: "Add staff" }).click();
+  await drawer.getByRole("button", { name: "Create staff member" }).click();
   expect((await created).status()).toBe(201);
   await expect(page.getByRole("heading", { name: "Robin Runner" })).toBeVisible();
   await expect(page.getByText("No Flowbase account").first()).toBeVisible();

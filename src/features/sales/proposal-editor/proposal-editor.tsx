@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { FilePlus2 } from "lucide-react";
+import { FilePlus2, FileText } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { proposalPath, proposalUploadRefusal, uploadableProposalStages, type ProposalVersion } from "../../../../shared/proposals";
 import { useResource } from "../../../app/useResource";
@@ -8,6 +8,7 @@ import { usePermissions } from "../../../app/permissions";
 import { T } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader } from "../../../components/shared";
+import { usePhone } from "../../../components/shared/use-phone";
 import { proposalsApi } from "../../../services/proposals";
 import { readDocx } from "../../documents/export/docx-reader";
 import { fetchFile } from "../../documents/export/download";
@@ -26,6 +27,9 @@ export function ProposalEditorPage() {
   const { id = "" } = useParams();
   const [params] = useSearchParams();
   const { actor, can } = usePermissions();
+  // On a phone the structured editor's own header names the
+  // proposal, and the top bar's back arrow leads back to it.
+  const phone = usePhone();
   const detail = useResource(["proposal", id], () => proposalsApi.get(id));
   const version = detail.data?.versions.find((one) => one.current);
   // A proposal with no version yet starts from the default template,
@@ -34,17 +38,19 @@ export function ProposalEditorPage() {
   if (fresh || version?.structured)
     return (
       <>
-        <PageHeader pageKey="proposals.editor"
-          title={detail.data ? <T id="proposal-editor.page.title" values={{ title: detail.data.title }}>{"Edit {title}"}</T> : <T id="proposal-editor.page.loading-title">Edit proposal</T>}
-          subtitle={fresh
-            ? <T id="structured-editor.page.subtitle-new">From the default proposal template. Saving makes a new version.</T>
-            : version ? <T id="proposal-editor.page.subtitle" values={{ number: version.number }}>{"From version {number}. Saving makes a new version."}</T> : undefined}>
-          {detail.data && (
-            <Button variant="outline" asChild>
-              <Link to={proposalPath(id)}><T id="proposal-editor.page.back">Back to the proposal</T></Link>
-            </Button>
-          )}
-        </PageHeader>
+        {!phone && (
+          <PageHeader pageKey="proposals.editor"
+            title={detail.data ? <T id="proposal-editor.page.title" values={{ title: detail.data.title }}>{"Edit {title}"}</T> : <T id="proposal-editor.page.loading-title">Edit proposal</T>}
+            subtitle={fresh
+              ? <T id="structured-editor.page.subtitle-new">From the default proposal template. Saving makes a new version.</T>
+              : version ? <T id="proposal-editor.page.subtitle" values={{ number: version.number }}>{"From version {number}. Saving makes a new version."}</T> : undefined}>
+            {detail.data && (
+              <Button variant="outline" asChild>
+                <Link to={proposalPath(id)}><T id="proposal-editor.page.back">Back to the proposal</T></Link>
+              </Button>
+            )}
+          </PageHeader>
+        )}
         <PageGrid pageKey="proposals.editor">
           <Block id="document" name="Document" h={30}>
             {detail.error ? <ErrorText message={detail.error} />
@@ -75,8 +81,7 @@ export function ProposalEditorPage() {
           {detail.error ? <ErrorText message={detail.error} />
             : !detail.data || !version ? <LoadingSkeleton />
             // A PDF-only version has no Word file to show here.
-            : !version.docx ? <EmptyState title={<T id="proposal-editor.page.pdf-only">This version is a PDF</T>}
-                description={<T id="proposal-editor.page.pdf-only-hint">Only a Word (.docx) version can be edited in Flowbase. Upload a .docx version to edit it here.</T>} />
+            : !version.docx ? <EmptyState icon={FileText} title={<T id="proposal-editor.page.pdf-only">This version is a PDF. Upload a Word (.docx) version to edit it here.</T>} />
             : <WordVersionView key={version.id} proposalId={id} docx={version.docx} mayStart={mayStart} />}
         </Block>
       </PageGrid>
