@@ -261,6 +261,9 @@ export function EventDetail() {
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
   if (tab && ["timeline", "trucks", "closeout", "files", "history", "activity", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"].includes(tab))
     return <Navigate to={`/events/${id}/operations?${params}`} replace />;
+  // An address that names a lead (an old link to a record that is a lead)
+  // opens the lead's page.
+  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}

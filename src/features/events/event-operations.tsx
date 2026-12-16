@@ -31,7 +31,8 @@ import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { EventNotesBody } from "./event-notes";
 import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
 import type { PaymentMethod } from "../../../shared/payments";
-import { useEventLeadCards } from "./event-lead";
+import { useLeadCards } from "../leads/lead-cards";
+import { leadsApi } from "../../services/leads";
 import { useUnsentCheck } from "./unsent-check";
 import "./event-detail.css";
 
@@ -100,8 +101,14 @@ export function EventOperationsPage() {
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
   }, [tab, loaded]);
-  // A lead is this record, so its lead cards are here.
-  const lead = useEventLeadCards(id, hub.data ? `${hub.data.event.updatedAt}:${hub.data.event.status}` : "", () => hub.reload(), editing);
+  // The cards of the event's lead, for those who may see leads.
+  const leadId = hub.data?.event.leadId ?? "";
+  const leadRecord = useResource(["leads", leadId], () => leadsApi.get(leadId), { enabled: Boolean(leadId) && permissions.can("leads.read") });
+  const lead = useLeadCards(leadRecord.data, {
+    onSaved: (next) => { leadRecord.replace(next); hub.reload(); },
+    reload: leadRecord.reload,
+    pageEditing: editing,
+  });
   const back = (
     <TrailBackLink to="/production">
       <T id="events.operations.back">← Production</T>
@@ -111,6 +118,8 @@ export function EventOperationsPage() {
   // the proposal's own page.
   const legacyProposal = legacyProposalRedirect(`?${params.toString()}`);
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
+  // An address that names a lead opens the lead's page.
+  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/production" trail={back}

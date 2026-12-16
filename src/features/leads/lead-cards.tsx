@@ -13,100 +13,44 @@ import {
   leadChannelLabels,
   leadChannelSchema,
   leadDuplicateReasonLabels,
+  leadEventTypeOptions,
   type Lead,
   type LeadChannel,
-  type LeadUpdateInput,
 } from "../../../shared/leads";
-import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
+import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { leadsApi } from "../../services/leads";
-import { useResource } from "../../app/useResource";
+import { useBusinessSettings } from "../../services/settings";
+import { TimeInput } from "../../components/shared/time-input";
 import { handleLabel } from "../../../shared/influencers";
 import { Button, Section, InfoItem, ErrorText, FormField, RecordBubble } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useListLabels } from "../common/list-fields";
-import { SummaryLine } from "../leads/lead-inbox";
-import { businessDate, duration } from "../leads/lead-shared";
-import { SalespeopleNames, SalespeoplePicker } from "./event-salesperson";
-import { RecordWarnings } from "./record-warnings";
-import { EmailButton } from "../common/email-draft";
-import { LayoutItem } from "../../app/live-edit/layout-row";
+import { SummaryLine } from "./lead-inbox";
+import { businessDate, duration } from "./lead-shared";
+import { leadChanges, leadDraft, type LeadDraft } from "./lead-edit";
+import { SalespeopleNames, SalespeoplePicker } from "../events/event-salesperson";
+import { RecordWarnings } from "../events/record-warnings";
 import { T, LabelT } from "../../app/copy";
 import type { JSONContent } from "@tiptap/core";
 import { RichTextEditor } from "../../components/rich-text/RichTextEditor";
 import { RichTextView } from "../../components/rich-text/RichTextView";
 import { emptyRichText } from "../../components/rich-text/extensions";
-import { LeadSourceBubble, originLabel } from "../leads/lead-source-bubble";
-import "../leads/leads.css";
+import { LeadSourceBubble, originLabel } from "./lead-source-bubble";
+import "./leads.css";
 
-// A lead is an Events record, so what the lead page showed
-// lives on the Event page as cards: who inquired, where the inquiry came from,
-// possible duplicates (with Merge), the salesperson, the lead's notes and its
-// raw source payload. The event's own fields (name, date, guests, location,
-// type) are the Event details card; the status is the page's status.
+// The lead page's cards: what the person asked for (the inquiry), who they
+// are, where the inquiry came from, possible duplicates (with Merge), the
+// salespeople, the lead's notes and its source payload. The status is the
+// page's status.
 
-// The lead cards' Edit mode: the lead fields the cards show, as typed. Saved
-// together through PUT /api/leads/:id; only what changed is sent.
-type LeadDraft = {
-  name: string;
-  email: string;
-  phone: string;
-  budget: string;
-  message: string;
-  source: string;
-  // The person's handle on a social source.
-  socialHandle: string;
-  channel: LeadChannel;
-  // "YYYY-MM-DDTHH:mm", New York time.
-  received: string;
-  sourceLeadId: string;
-  sourceLeadUrl: string;
-  lostReason: string;
-  notes: JSONContent | null;
-};
-export const leadDraft = (lead: Lead): LeadDraft => {
-  const received = utcToBusinessTime(new Date(lead.receivedAt));
-  return {
-    name: lead.name,
-    email: lead.email ?? "",
-    phone: lead.phone ?? "",
-    budget: lead.budget ?? "",
-    message: lead.message,
-    source: lead.source,
-    socialHandle: lead.socialHandle ?? "",
-    channel: lead.channel,
-    received: `${received.date}T${received.time}`,
-    sourceLeadId: lead.sourceLeadId,
-    sourceLeadUrl: lead.sourceLeadUrl,
-    lostReason: lead.lostReason,
-    notes: lead.notes ?? null,
-  };
-};
-export function leadChanges(before: LeadDraft, after: LeadDraft, status: Lead["status"]): LeadUpdateInput {
-  const changed = (key: keyof LeadDraft) => JSON.stringify(before[key]) !== JSON.stringify(after[key]);
-  const input: LeadUpdateInput = {};
-  for (const key of ["name", "email", "phone", "message", "source", "socialHandle", "sourceLeadId", "sourceLeadUrl"] as const)
-    if (changed(key)) input[key] = after[key].trim();
-  if (changed("channel")) input.channel = after.channel;
-  // Any text, as typed.
-  if (changed("budget")) input.budget = after.budget.trim();
-  if (changed("received") && after.received) {
-    const [date, time] = after.received.split("T");
-    input.receivedAt = businessTimeToUtc(date, time).toISOString();
-  }
-  // A Lost record's reason; moving to Lost takes it with the status.
-  if (changed("lostReason") && status === "lost") input.lostReason = after.lostReason.trim();
-  if (changed("notes")) input.notes = after.notes;
-  return input;
-}
-
-// The lead cards, for the Event page to place in its grid. Null for a viewer
-// without lead access (the API answers 403 there too); a card with nothing to
-// show (no duplicates, no raw payload) is null. The cards have no
-// Edit button of their own; the page's Edit (pageEditing) turns their fields
-// into inputs too, and the page's Save calls edit.save. warnings is the
-// record's warning badge, for beside the page title.
+// The lead cards, for a page to place in its grid. Null until the lead has
+// loaded; a card with nothing to show (no duplicates, no source payload) is
+// null. The cards have no Edit button of their own; the page's Edit
+// (pageEditing) turns their fields into inputs, and the page's Save calls
+// edit.save. warnings is the lead's warning badge, for beside the page title.
 export type LeadCards = {
   duplicates: ReactNode | null;
+  inquiry: ReactNode;
   contact: ReactNode;
   source: ReactNode;
   assignment: ReactNode;
@@ -115,12 +59,16 @@ export type LeadCards = {
   warnings: ReactNode | null;
   edit: { dirty: boolean; save: () => Promise<void> };
 };
-export function useEventLeadCards(eventId: string, version: string, onChanged: () => void, pageEditing = false): LeadCards | null {
+export function useLeadCards(l: Lead | undefined, { onSaved, reload, pageEditing = false }: {
+  // The lead as a save, a merge or an assignment left it.
+  onSaved: (lead: Lead) => void;
+  // Something about the lead changed without an answer to show (a dismissed duplicate).
+  reload: () => void;
+  pageEditing?: boolean;
+}): LeadCards | null {
   const permissions = usePermissions();
-  const allowed = permissions.can("leads.read");
   const navigate = useNavigate();
-  // keepPrevious: a reload after a save keeps the cards (and an open draft) up.
-  const lead = useResource(["leads", eventId, version], () => leadsApi.get(eventId), { enabled: allowed, keepPrevious: true });
+  const eventTypeList = useBusinessSettings().lists.event_type;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [assigning, setAssigning] = useState(false);
@@ -129,33 +77,30 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
   const [notes, setNotes] = useState<JSONContent>(emptyRichText);
   const listedSources = useListLabels("lead_source");
   const canUpdate = permissions.can("leads.update");
-  const l = lead.data;
   // The page's Edit opens and closes the lead's draft.
-  const wantDraft = pageEditing && canUpdate && Boolean(l && l.id === eventId);
+  const wantDraft = pageEditing && canUpdate && Boolean(l);
   const [draftOpen, setDraftOpen] = useState(false);
   if (draftOpen !== wantDraft) {
     setDraftOpen(wantDraft);
     setDraft(wantDraft && l ? leadDraft(l) : null);
     setError("");
   }
-  if (!allowed || !l || l.id !== eventId) return null;
+  if (!l) return null;
   const editing = draft !== null;
   const original = leadDraft(l);
   const dirty = editing && JSON.stringify(draft) !== JSON.stringify(original);
   const set = <K extends keyof LeadDraft>(key: K, value: LeadDraft[K]) =>
     setDraft((current) => (current ? { ...current, [key]: value } : current));
-  const field = (key: "name" | "email" | "phone" | "sourceLeadId" | "socialHandle", label: string, type = "text") => (
+  const field = (key: "name" | "email" | "phone" | "sourceLeadId" | "socialHandle" | "eventName" | "location", label: string, type = "text") => (
     <input aria-label={label} type={type} value={draft?.[key] ?? ""} onChange={(event) => set(key, event.target.value)} />
   );
   // Contact details the viewer may not see come back empty (null): not editable.
   const contactHidden = (l.email as string | null) === null || (l.phone as string | null) === null;
-  // Fields the Admin made unavailable for Events don't show and have no input.
+  // Fields the Admin made unavailable for leads don't show and have no input.
   const avail = (key: string) => fieldAvailable("leads", key);
   const sources = [...new Set([...(listedSources.length ? listedSources : defaultLeadSources), l.source, ...(draft ? [draft.source] : [])])];
-  const saved = (next: Lead) => {
-    lead.replace(next);
-    onChanged();
-  };
+  const saved = onSaved;
+  const eventTypes = leadEventTypeOptions(eventTypeList, draft?.eventType ?? l.eventType);
   // Saves what changed; the page's Save calls it and leaves Edit only when it
   // succeeds (a failure shows here and is thrown back to the page).
   const saveEditing = async () => {
@@ -178,9 +123,9 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
     setError("");
     try {
       const kept = await run();
-      if (kept && kept.id !== l.id) navigate(`/events/${kept.id}`);
+      if (kept && kept.id !== l.id) navigate(`/leads/${kept.id}`);
       else if (kept) saved(kept);
-      else lead.reload();
+      else reload();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -201,7 +146,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
                   </p>
                   {match.lead ? (
                     <p>
-                      <RecordBubble kind="lead" id={match.lead.id} to={`/events/${match.lead.id}`}>
+                      <RecordBubble kind="lead" id={match.lead.id}>
                         {match.lead.name || <T id="lead-detail.lead-detail.unnamed-lead">Unnamed lead</T>}
                       </RecordBubble>{" "}
                       <small><SummaryLine lead={match.lead} /></small>
@@ -240,11 +185,39 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
             </ul>
           </Section>
       ),
+      inquiry: (
+        <Section title={<T id="lead-detail.inquiry.title">Inquiry</T>}>
+          {/* A failed save shows here and keeps Edit open. */}
+          <ErrorText message={error} />
+          <div className="info-grid">
+            {avail("eventName") && <InfoItem label={<T id="lead-detail.inquiry.event-name">Event name</T>} editing={editing} input={field("eventName", "Event name")}>{l.eventName || "—"}</InfoItem>}
+            {/* Picked from the Event types list only; nothing is typed. */}
+            {avail("eventType") && <InfoItem label={<T id="lead-detail.inquiry.event-type">Event type</T>} editing={editing}
+              input={<Dropdown aria-label="Event type" variant="field" value={draft?.eventType ?? ""}
+                options={[{ value: "", label: <T id="lead-detail.inquiry.event-type-none">Not set</T>, text: "Not set" },
+                  ...eventTypes.map((type) => ({ value: type, label: type, text: type }))]}
+                onValueChange={(value) => set("eventType", value)} />}>{l.eventType || "—"}</InfoItem>}
+            {avail("eventDate") && <InfoItem label={<T id="lead-detail.inquiry.requested-date">Requested date</T>} editing={editing}
+              input={<input aria-label="Requested date" type="date" value={draft?.eventDate ?? ""} onChange={(event) => set("eventDate", event.target.value)} />}>
+              {l.eventDate ? formatBusinessDate(l.eventDate) : "—"}</InfoItem>}
+            <InfoItem label={<T id="lead-detail.inquiry.start-time">Start time</T>} editing={editing}
+              input={<TimeInput aria-label="Start time" value={draft?.eventTime ?? ""} onChange={(event) => set("eventTime", event.target.value)} />}>
+              {l.eventTime ? formatBusinessTime(l.eventTime) : "—"}</InfoItem>
+            {avail("guestCount") && <InfoItem label={<T id="lead-detail.inquiry.guests">Guests</T>} editing={editing}
+              input={<input aria-label="Guests" type="number" min={0} value={draft?.guestCount ?? ""} onChange={(event) => set("guestCount", event.target.value)} />}>
+              {l.guestCount ?? "—"}</InfoItem>}
+            {avail("location") && <InfoItem label={<T id="lead-detail.inquiry.location">Location</T>} editing={editing} input={field("location", "Location")}>{l.location || "—"}</InfoItem>}
+            {avail("budget") && <InfoItem label={<T id="lead-detail.lead-detail.budget">Budget</T>} editing={editing}
+              input={<input aria-label="Budget" maxLength={BUDGET_MAX} value={draft?.budget ?? ""} onChange={(event) => set("budget", event.target.value)} />}>{l.budget || "—"}</InfoItem>}
+            {avail("message") && <InfoItem wide label={<T id="lead-detail.lead-detail.message">Message</T>} editing={editing}
+              input={<textarea aria-label="Message" rows={4} value={draft?.message ?? ""} onChange={(event) => set("message", event.target.value)} />}>
+              {l.message || <T id="lead-detail.lead-detail.no-message">No message.</T>}</InfoItem>}
+          </div>
+        </Section>
+      ),
       contact: (
         <>
-        {/* Email drafts from a Clients template. */}
-        <Section title={<T id="lead-detail.lead-detail.contact">Lead contact</T>} action={editing ? undefined : <LayoutItem id="lead-detail.contact.email" name="Email"><EmailButton eventId={eventId} /></LayoutItem>}>
-          <ErrorText message={error} />
+        <Section title={<T id="lead-detail.lead-detail.contact">Contact</T>}>
           {l.assignedElsewhere && (
             <p role="note" className="demo-callout">
               <TriangleAlert size={14} /> {assignedElsewhereMessage}
@@ -256,18 +229,13 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
             <InfoItem label={<T id="lead-detail.lead-detail.name">Name</T>} editing={editing} input={field("name", "Name")}>{l.name || "—"}</InfoItem>
             {avail("email") && <InfoItem label={<T id="lead-detail.lead-detail.email">Email</T>} editing={editing} input={contactHidden ? undefined : field("email", "Email", "email")}>{l.email || "—"}</InfoItem>}
             {avail("phone") && <InfoItem label={<T id="lead-detail.lead-detail.phone">Phone</T>} editing={editing} input={contactHidden ? undefined : field("phone", "Phone", "tel")}>{formatPhone(l.phone) || "—"}</InfoItem>}
-            {avail("budget") && <InfoItem label={<T id="lead-detail.lead-detail.budget">Budget</T>} editing={editing}
-              input={<input aria-label="Budget" maxLength={BUDGET_MAX} value={draft?.budget ?? ""} onChange={(event) => set("budget", event.target.value)} />}>{l.budget || "—"}</InfoItem>}
-            {avail("message") && <InfoItem wide label={<T id="lead-detail.lead-detail.message">Message</T>} editing={editing}
-              input={<textarea aria-label="Message" rows={4} value={draft?.message ?? ""} onChange={(event) => set("message", event.target.value)} />}>
-              {l.message || <T id="lead-detail.lead-detail.no-message">No message.</T>}</InfoItem>}
           </div>
         </Section>
         </>
       ),
       source: (
         <>
-        <Section title={<T id="lead-detail.lead-detail.source-card">Lead source</T>}>
+        <Section title={<T id="lead-detail.lead-detail.source-card">Source</T>}>
           <div className="info-grid">
             {avail("source") && <InfoItem label={<T id="lead-detail.lead-detail.source">Source</T>} editing={editing}
               input={<Dropdown aria-label="Source" variant="field" value={draft?.source ?? l.source}
@@ -347,10 +315,9 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
       ),
       assignment: (
         <>
-        <Section title={<T id="lead-detail.lead-detail.assignment">Salespeople</T>}>
-          {/* the people's names as bubbles, never their ids, and
-              the same Salespeople picker as the event page's Edit; each change
-              saves at once. */}
+        <Section title={<T id="lead-detail.lead-detail.assignment">Salesperson</T>}>
+          {/* the people's names as bubbles, never their ids; each change
+              in the Salespeople picker saves at once. */}
           <p className="lead-salesperson">
             <T id="lead-detail.lead-detail.salespeople">{"Salespeople: "}</T>
             <SalespeopleNames people={l.salespeople} />
@@ -369,7 +336,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
       ),
       notes: (
         <>
-        <Section title={<T id="lead-detail.notes.title">Lead notes</T>}>
+        <Section title={<T id="lead-detail.notes.title">Notes</T>}>
           {draft ? <RichTextEditor label="Lead notes" value={draft.notes ?? emptyRichText} onChange={(value) => set("notes", value)} />
           : editingNotes ? <form onSubmit={async (event) => {
             event.preventDefault(); setBusy(true); setError("");
@@ -387,7 +354,7 @@ export function useEventLeadCards(eventId: string, version: string, onChanged: (
         </>
       ),
       payload: l.rawPayload === null || l.rawPayload === undefined ? null : (
-          <Section title={<T id="lead-detail.lead-detail.raw-payload">Raw payload</T>}>
+          <Section title={<T id="lead-detail.lead-detail.raw-payload">Source payload</T>}>
             <pre className="muted">{JSON.stringify(l.rawPayload, null, 2)}</pre>
           </Section>
       ),

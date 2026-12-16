@@ -6,6 +6,7 @@ import { FilePlus2, FileText, Plus } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { StatusPill } from "../../components/ui/status-pill";
 import { proposalPath, uploadableProposalStages, type Proposal } from "../../../shared/proposals";
+import { formatCents } from "../../../shared/proposal-pricing";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
@@ -140,18 +141,30 @@ function EventProposalPlan({ proposal }: { proposal: Proposal }) {
   </section>;
 }
 
-function ProposalRow({
+// A priced proposal's total (its current version's), once it has loaded; an
+// uploaded version has none.
+function ProposalTotal({ proposal }: { proposal: Proposal }) {
+  const detail = useResource(["proposal", proposal.id], () => proposalsApi.get(proposal.id), { enabled: proposal.currentVersion !== null });
+  const total = detail.data?.pricing?.totalCents;
+  if (total === undefined) return null;
+  return <span className="proposal-row-total" aria-label="Total">{formatCents(total)}</span>;
+}
+
+export function ProposalRow({
   proposal,
   onOpen,
   onDeleted,
   onActivated,
+  readOnly = false,
 }: {
   proposal: Proposal;
   onOpen: () => void;
   onDeleted: () => void;
   onActivated: () => void;
+  // Status and total only: no Make active, New from template or Delete.
+  readOnly?: boolean;
 }) {
-  const canWrite = usePermissions().can("proposals.write");
+  const canWrite = usePermissions().can("proposals.write") && !readOnly;
   return (
     // No Open button; the row (or its title) opens the proposal.
     <li className="proposal-row proposal-row--openable" aria-label={proposal.title}
@@ -166,13 +179,14 @@ function ProposalRow({
             : <T id="event-proposals.proposal-row.no-version-yet">No version yet</T>}
         </small>
       </span>
-      {/* the event's Active proposal. */}
+      {/* the lead's Active proposal. */}
       {proposal.active && <ActiveProposalBadge />}
       <StatusPill status={proposal.stage} />
+      <ProposalTotal proposal={proposal} />
       {/* a generated draft not ready to send, in grey. */}
       {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
       {proposal.approvalStatus && <span className="badge neutral">{proposal.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : proposal.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : proposal.approvalStatus}</span>}
-      <MakeActiveButton proposal={proposal} onChanged={onActivated} />
+      {!readOnly && <MakeActiveButton proposal={proposal} onChanged={onActivated} />}
       {/* a new version from the default proposal template. */}
       {canWrite && (uploadableProposalStages as readonly string[]).includes(proposal.stage) && (
         <Button variant="ghost" asChild>
@@ -182,12 +196,12 @@ function ProposalRow({
         </Button>
       )}
       {/* the Admin and the record's salesperson. */}
-      <DeleteProposalButton proposal={proposal} onDeleted={onDeleted} />
+      {!readOnly && <DeleteProposalButton proposal={proposal} onDeleted={onDeleted} />}
     </li>
   );
 }
 
-function ProposalForm({
+export function ProposalForm({
   heading,
   title,
   notes = "",

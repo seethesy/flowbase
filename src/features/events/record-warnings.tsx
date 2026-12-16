@@ -149,7 +149,7 @@ function Cause({ lead, warning, cause }: { lead: Lead; warning: LeadWarning; cau
   if (match?.lead)
     return (
       <T id="events.record-warnings.looks-like-the-lead-from" values={{
-        name: <RecordBubble kind="lead" id={match.lead.id} to={`/events/${match.lead.id}`}>{match.lead.name || <T id="lead-detail.lead-detail.unnamed-lead">Unnamed lead</T>}</RecordBubble>,
+        name: <RecordBubble kind="lead" id={match.lead.id}>{match.lead.name || <T id="lead-detail.lead-detail.unnamed-lead">Unnamed lead</T>}</RecordBubble>,
         received: businessDate(match.lead.receivedAt),
       }}>{"Looks like the lead from {name} received {received}"}</T>
     );

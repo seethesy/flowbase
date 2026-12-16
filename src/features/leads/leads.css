@@ -145,3 +145,24 @@ button.warning-triangle { cursor: pointer; }
 @media (max-width: 520px) {
   .new-lead-form .new-lead__row { grid-template-columns: minmax(0, 1fr); }
 }
+/* The lead's event, under the lead page's header. */
+.lead-event-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.lead-event-banner-name {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

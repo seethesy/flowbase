@@ -124,23 +124,3 @@ test("Event details, Notes, Client and Proposals start open; the other cards sta
   await card(page, "Venue").getByRole("button", { name: "Unfold Venue" }).click();
   await expect(card(page, "Venue").getByRole("button", { name: "Fold Venue" })).toHaveAttribute("aria-expanded", "true");
 });
-
-test("moving to P Sent before the proposal is sent asks first: Dismiss keeps the status, Already Sent moves it", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pitching" }] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
-  await expect(status).toHaveAttribute("data-value", "pitching");
-  const choosePSent = async () => {
-    await status.click();
-    await page.getByRole("listbox").last().getByRole("option", { name: "P Sent", exact: true }).click();
-  };
-  await choosePSent();
-  const alert = page.getByRole("alertdialog");
-  await expect(alert).toHaveText(/The proposal for this event has not been sent\. Proceed\?/);
-  await alert.getByRole("button", { name: "Dismiss" }).click();
-  await expect(alert).toHaveCount(0);
-  await expect(status).toHaveAttribute("data-value", "pitching");
-  await choosePSent();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
-  await expect(status).toHaveAttribute("data-value", "p_sent");
-});

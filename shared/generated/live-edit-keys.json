@@ -2663,13 +2663,43 @@
     "lead-dashboard.lead-dashboard-page.unknown-user": [],
     "lead-dashboard.lead-dashboard-page.which-lead-sources-are-worth": [],
     "lead-dashboard.lead-dashboard-page.your-leads-by-source-channel": [],
+    "lead-detail.event-banner.canceled": [],
+    "lead-detail.event-banner.event": [
+      "name"
+    ],
+    "lead-detail.event-banner.open": [],
+    "lead-detail.history.arrived-as": [
+      "status"
+    ],
+    "lead-detail.history.automatic": [],
+    "lead-detail.history.changed": [],
+    "lead-detail.history.changes": [],
+    "lead-detail.history.flowbase": [],
+    "lead-detail.history.no": [],
+    "lead-detail.history.none": [],
+    "lead-detail.history.older-changes": [],
+    "lead-detail.history.older-status-changes": [],
+    "lead-detail.history.someone": [],
+    "lead-detail.history.status-history": [],
+    "lead-detail.history.title": [],
+    "lead-detail.history.yes": [],
+    "lead-detail.inquiry.event-name": [],
+    "lead-detail.inquiry.event-type": [],
+    "lead-detail.inquiry.event-type-none": [],
+    "lead-detail.inquiry.guests": [],
+    "lead-detail.inquiry.location": [],
+    "lead-detail.inquiry.requested-date": [],
+    "lead-detail.inquiry.start-time": [],
+    "lead-detail.inquiry.title": [],
     "lead-detail.lead-detail.all-leads": [],
+    "lead-detail.lead-detail.archived": [],
     "lead-detail.lead-detail.assign-to": [],
     "lead-detail.lead-detail.assignment": [],
     "lead-detail.lead-detail.budget": [],
     "lead-detail.lead-detail.channel": [],
     "lead-detail.lead-detail.client": [],
     "lead-detail.lead-detail.contact": [],
+    "lead-detail.lead-detail.editing": [],
     "lead-detail.lead-detail.email": [],
     "lead-detail.lead-detail.first-response": [],
     "lead-detail.lead-detail.link-client": [],
@@ -2681,6 +2711,7 @@
     ],
     "lead-detail.lead-detail.message": [],
     "lead-detail.lead-detail.name": [],
+    "lead-detail.lead-detail.no-access": [],
     "lead-detail.lead-detail.no-message": [],
     "lead-detail.lead-detail.not-a-duplicate": [],
     "lead-detail.lead-detail.not-yet": [],
@@ -2710,6 +2741,12 @@
     "lead-detail.notes.empty": [],
     "lead-detail.notes.save": [],
     "lead-detail.notes.title": [],
+    "lead-detail.proposal.back": [],
+    "lead-detail.proposal.new": [],
+    "lead-detail.proposal.no-access": [],
+    "lead-detail.proposal.none": [],
+    "lead-detail.proposal.open": [],
+    "lead-detail.proposal.title": [],
     "lead-entry.new-lead-form.banner": [
       "fields"
     ],
@@ -2785,6 +2822,7 @@
     "leads.payment.paid": [],
     "leads.payment.received": [],
     "leads.payment.title": [],
+    "leads.status-change.event-created": [],
     "list-fields.list-checkboxes.archived": [
       "label"
     ],
@@ -5770,6 +5808,8 @@
     "labels.venue-contact-role.",
     "labels.weekday.",
     "lead-dashboard.lead-dashboard-page.",
+    "lead-detail.history.action.",
+    "lead-detail.history.field.",
     "leads.inbox.column.",
     "marketing.events-table.",
     "marketing.influencer.events.",
@@ -6206,6 +6246,21 @@
         "by-source",
         "by-status",
         "totals"
+      ],
+      "fieldCards": []
+    },
+    "leads.detail": {
+      "blocks": [
+        "communication-log",
+        "contact",
+        "duplicates",
+        "history",
+        "inquiry",
+        "notes",
+        "payload",
+        "proposal",
+        "salesperson",
+        "source"
       ],
       "fieldCards": []
     },

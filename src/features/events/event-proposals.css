@@ -82,3 +82,8 @@
 .proposal-row--openable { cursor: pointer; }
 .proposal-row-open { padding: 0; text-align: left; }
 
+/* A priced proposal's total, beside its status. */
+.proposal-row-total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}

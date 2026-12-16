@@ -204,6 +204,13 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("kitchen.photos", "controls", ["filters"]),
   ...parts("kitchen.photos", "photos", ["gallery"]),
   ...parts("leads.contracts", "no-source", ["list"]),
+  // The lead page: the lead's own cards, its proposals, and its conversations
+  // and history.
+  ...parts("leads.detail", "record", ["inquiry", "contact", "source", "payload"]),
+  ...parts("leads.detail", "form", ["salesperson"]),
+  ...parts("leads.detail", "notes", ["notes"]),
+  ...parts("leads.detail", "mixed", ["duplicates", "proposal"]),
+  ...parts("leads.detail", "history", ["communication-log", "history"]),
   ...parts("leads.dashboard", "report", ["totals"]),
   // Sales › Overview's tiles and Needs action.
   ...parts("sales.overview", "report", ["sales-tiles", "needs-action"]),
