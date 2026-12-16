@@ -18,6 +18,7 @@ import { runDueJobs } from "../../../worker/jobs/queue";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3, mapStore } from "../../worker/fake-s3";
 import { leadOfEvent } from "../lead-of-event";
+import type { Lead } from "../../../shared/leads";
 
 // The BEO core (144, 148) through the real API, jobs and database.
 const url = process.env.DATABASE_URL;
@@ -720,9 +721,8 @@ describe("setup photos on the day", () => {
 
 describe("a lead's BEO link", () => {
   it("lists the BEO of the lead's event with its version and status, on the lead page and in the Leads table", async () => {
-    // A lead is its event's own record: the event is the lead.
     const event = await seed();
-    const lead = { id: event.id };
+    const lead = { id: await leadOfEvent(db, event.id) };
     expect(await admin.send("GET", `/api/leads/${lead.id}/beos`)).toEqual([]);
 
     const beo = await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});
@@ -1022,7 +1022,7 @@ describe("importing a BEO from a file", () => {
     });
     expect(result.created).toBe(true);
     const event = await sam.send<FlowEvent>("GET", `/api/events/${result.eventId}`);
-    expect(event).toMatchObject({ title: "Sample Harbor Reunion", date: later, startTime: "17:00", guestCount: 64, address: "12 Example Lane", status: "closed" });
+    expect(event).toMatchObject({ title: "Sample Harbor Reunion", date: later, startTime: "17:00", guestCount: 64, address: "12 Example Lane", status: "preparation" });
     expect((await getBeo(sam, event)).content.runOfShow.rows).toHaveLength(2);
     expect((await casey.call("POST", "/api/beos/import", { newEvent: { title: "X", date: later, startTime: "17:00" }, ...values })).status).toBe(403);
     expect((await sam.call("POST", "/api/beos/import", { fileName: "beo.docx" })).status).toBe(400);
@@ -1035,21 +1035,21 @@ describe("importing a BEO from a file", () => {
 describe("creating the record a file is for", () => {
   const values = { runOfShow: [], setupDetails: "", additionalNotes: "Menu\nInvented roast", fileName: "synthetic-beo.pdf" };
   type Result = { eventId: string; beoId: string; created: boolean };
-  type Lead = { eventId: string; clientId: string | null; linked: boolean };
+  type Imported = { leadId: string; clientId: string | null; linked: boolean };
   const client = async (name: string, email: string, phone = "") => {
     const [row] = await db.insert(schema.clients).values({ name, kind: "person" }).returning();
     await db.insert(schema.clientContacts).values({ clientId: row.id, name, role: "primary_poc", email, phone, phoneDigits: phone.replace(/\D/g, "") });
     return row;
   };
 
-  it("creates a BEO's event at Closed with a new client from the file", async () => {
+  it("creates a BEO's event in Preparation with a new client from the file", async () => {
     const result = await sam.send<Result>("POST", "/api/beos/import", {
       newEvent: { title: "Sample Cedar Anniversary", date: later, startTime: "15:00", endTime: "21:00", guestCount: 65, address: "88 Example Pier",
-        status: "closed", client: { name: "Cedar Sample Family", email: "cedar@example.test" } },
+        status: "preparation", client: { name: "Cedar Sample Family", email: "cedar@example.test" } },
       ...values,
     });
     const event = await sam.send<FlowEvent>("GET", `/api/events/${result.eventId}`);
-    expect(event).toMatchObject({ status: "closed", guestCount: 65, endTime: "21:00" });
+    expect(event).toMatchObject({ status: "preparation", guestCount: 65, endTime: "21:00" });
     const [made] = await db.select().from(schema.clients).where(eq(schema.clients.id, event.client!.id));
     expect(made.name).toBe("Cedar Sample Family");
     expect(await db.select().from(schema.beos).where(eq(schema.beos.eventId, result.eventId))).toHaveLength(1);
@@ -1057,30 +1057,33 @@ describe("creating the record a file is for", () => {
 
   it("links a new lead to the client whose contact has the file's email, and needs a title and date", async () => {
     const existing = await client("Testwell Household", "morgan@example.test");
-    const result = await admin.send<Lead>("POST", "/api/imports/leads", {
+    const result = await admin.send<Imported>("POST", "/api/imports/leads", {
       title: "Sample Winter Holiday Party", date: later, startTime: "19:00", endTime: "23:00", guestCount: 45,
       address: "250 Sample Boulevard", eventType: "Holiday Party", status: "closed",
       client: { name: "Morgan Testwell", phone: "555-010-0147", email: "MORGAN@example.test" },
     }, 201);
     expect(result).toMatchObject({ clientId: existing.id, linked: true });
-    const event = await admin.send<FlowEvent>("GET", `/api/events/${result.eventId}`);
-    expect(event).toMatchObject({ title: "Sample Winter Holiday Party", status: "closed", guestCount: 45, eventType: "Holiday Party", startTime: "19:00" });
+    const lead = await admin.send<Lead>("GET", `/api/leads/${result.leadId}`);
+    expect(lead).toMatchObject({ eventName: "Sample Winter Holiday Party", status: "closed", guestCount: 45, eventType: "Holiday Party", clientId: existing.id });
+    // Imported at Closed, the lead has its event, in Preparation, with the same client.
+    const event = await admin.send<FlowEvent>("GET", `/api/events/${lead.event!.id}`);
+    expect(event).toMatchObject({ title: "Sample Winter Holiday Party", status: "preparation", guestCount: 45, startTime: "19:00" });
+    expect(event.client?.id).toBe(existing.id);
     expect(await db.select().from(schema.clients)).toHaveLength(1);
     expect((await admin.call("POST", "/api/imports/leads", { title: "Sample", status: "closed" })).status).toBe(400);
     expect((await sam.call("POST", "/api/imports/leads", { title: "Sample", date: later, status: "closed" })).status).toBe(403);
   });
 
-  it("makes the client when nothing matches, and keeps noon with a note when the file gave no start time", async () => {
-    const result = await admin.send<Lead>("POST", "/api/imports/leads", {
+  it("makes the client when nothing matches, and no event for a lead imported before Closing", async () => {
+    const result = await admin.send<Imported>("POST", "/api/imports/leads", {
       title: "Sample Spring Shower", date: later, status: "p_creation", client: { name: "Riley Example", phone: "555-010-0199" },
     }, 201);
     expect(result.linked).toBe(false);
-    const event = await admin.send<FlowEvent>("GET", `/api/events/${result.eventId}`);
-    expect(event).toMatchObject({ startTime: "12:00", timeNote: "Start time not in the imported file", status: "p_creation" });
+    const lead = await admin.send<Lead>("GET", `/api/leads/${result.leadId}`);
+    expect(lead).toMatchObject({ status: "p_creation", event: null, clientId: result.clientId });
     const [made] = await db.select().from(schema.clients).where(eq(schema.clients.id, result.clientId!));
     expect(made.name).toBe("Riley Example");
-    // An imported BEO's event is in Preparation and came from no lead.
-    expect((await db.select().from(schema.events).where(eq(schema.events.id, result.eventId)))[0]).toMatchObject({ status: "preparation", leadId: null });
+    expect(await db.select().from(schema.events)).toHaveLength(0);
   });
 });
 

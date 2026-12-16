@@ -188,7 +188,7 @@ const runJobs = async () => {
 // preparation steps.
 const close = async (eventId: string, who = sam) => {
   await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, eventId));
-  await who.send("POST", `/api/events/${eventId}/status`, { status: "closed" });
+  await who.send("POST", `/api/events/${eventId}/status`, { status: "preparation" });
 };
 const planned = async () => {
   const world = await seed();
@@ -309,7 +309,7 @@ describe("preparation steps", () => {
       ["calendar", "pending"],
     ]);
     const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
-    expect(row.status).toBe("closed");
+    expect(row.status).toBe("preparation");
     const queued = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"));
     expect(queued).toHaveLength(7);
     // Start planning is gone.
@@ -320,8 +320,8 @@ describe("preparation steps", () => {
     const { event } = await seed("pending");
     await close(event.id);
     await runJobs();
-    await sam.send("POST", `/api/events/${event.id}/status`, { status: "negotiation" });
-    await sam.send("POST", `/api/events/${event.id}/status`, { status: "closed" });
+    await sam.send("POST", `/api/events/${event.id}/status`, { status: "pending" });
+    await sam.send("POST", `/api/events/${event.id}/status`, { status: "preparation" });
     await runJobs();
     expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"))).toHaveLength(7);
     expect((await db.select().from(schema.beos).where(eq(schema.beos.eventId, event.id)))).toHaveLength(1);
@@ -336,9 +336,9 @@ describe("preparation steps", () => {
 
   it("runs the steps once for an event created Closed from New event", async () => {
     const created = await sam.send<FlowEvent>("POST", "/api/events", {
-      title: "Sample garden lunch", date: "2027-04-16", startTime: "11:30", status: "closed",
+      title: "Sample garden lunch", date: "2027-04-16", startTime: "11:30", status: "preparation",
     }, 201);
-    expect(created.status).toBe("closed");
+    expect(created.status).toBe("preparation");
     const progress = await admin.send<PlanningProgress>("GET", `/api/events/${created.id}/planning`);
     expect(progress).toMatchObject({ started: true, startedBy: people.sam });
     expect(progress.steps).toHaveLength(7);

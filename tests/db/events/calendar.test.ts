@@ -156,7 +156,7 @@ describe("calendar", () => {
       {
         id: gala.id,
         title: "Fall gala",
-        status: "negotiation",
+        status: "pending",
         start: "2026-09-17T17:00",
         end: "2026-09-17T22:00",
         clientName: "Juniper & Co.",
@@ -624,10 +624,10 @@ describe("calendar default views", () => {
 });
 
 describe("the side panel for a row of the events table", () => {
-  it("answers any event the viewer may open, Lost ones too, and no other", async () => {
+  it("answers any event the viewer may open, Canceled ones too, and no other", async () => {
     const { gala, brunch } = await seed();
     await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, brunch.id));
-    expect(await sue.get<CalendarEvent>(`/api/calendar/events/${brunch.id}`)).toMatchObject({ id: brunch.id, status: "lost", beoId: null });
+    expect(await sue.get<CalendarEvent>(`/api/calendar/events/${brunch.id}`)).toMatchObject({ id: brunch.id, status: "canceled", beoId: null });
     expect((await sue.call("GET", `/api/calendar/events/${gala.id}`)).status).toBe(404);
     expect((await sam.get<CalendarEvent>(`/api/calendar/events/${gala.id}`)).id).toBe(gala.id);
   });
