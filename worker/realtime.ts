@@ -59,7 +59,10 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],
   // Drink packages feed events' Drinks cards.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],
-  // A proposal's stage takes its lead along, and with it the lead's event.
+  // A proposal's stage takes its lead along, and with it the lead's event:
+  // moving or signing a proposal can make that event (with the client, the BEO
+  // and the event's tasks), as the lead's own status change does.
+  [/^\/api\/proposals\/[^/]+\/(stage|import-stage|contracts)(\/|$)/, ["proposals", "leads", "clients", "events", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/proposals(\/|$)/, ["proposals", "leads", "events", "sales"]],
   [/^\/api\/approvals(\/|$)/, ["approvals", "proposals", "events"]],
   [/^\/api\/sales(\/|$)/, ["sales"]],

@@ -145,10 +145,12 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
   const leadIds = rows.flatMap((row) => (row.leadId ? [row.leadId] : []));
-  // What an event shows of its lead: source, received time, first response and lost reason.
+  // What an event shows of its lead: source, received time, first response and
+  // lost reason. A deleted lead (the one archived when its event was made
+  // internal) is not shown or linked.
   const leadById = indexBy(leadIds.length
     ? await db.select({ id: leads.id, source: leads.source, receivedAt: leads.receivedAt, firstRespondedAt: leads.firstRespondedAt, lostReason: leads.lostReason })
-      .from(leads).where(inArray(leads.id, leadIds))
+      .from(leads).where(and(inArray(leads.id, leadIds), isNull(leads.archivedAt)))
     : [], (lead) => lead.id);
   const clientIds = [...new Set(rows.map((row) => row.clientId).filter((id): id is string => !!id))];
   const venueIds = [
@@ -188,7 +190,7 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt?.toISOString() ?? null,
       client: row.clientId ? clientById.get(row.clientId) ?? { id: row.clientId, name: "" } : null,
-      leadId: row.leadId,
+      leadId: lead ? row.leadId : null,
       pocContactId: row.pocContactId,
       venue: (row.venueId && venueById.get(row.venueId)) || null,
       address: row.address,
@@ -343,7 +345,7 @@ export async function getEvent(db: Db, actor: Actor, id: string): Promise<FlowEv
     throw notFound("Event");
   }
   const [event] = await toEvents(db, [row]);
-  const [lead] = row.leadId ? await db.select().from(leads).where(eq(leads.id, row.leadId)) : [];
+  const lead = await liveLeadOf(db, row);
   return {
     ...event,
     lead: lead ? serializeFields(actor, "lead", {
@@ -825,6 +827,14 @@ export async function setEventArchived(
   return getEvent(db, actor, id);
 }
 
+// The event's lead, unless that lead is deleted (an event that was internal
+// keeps the id of the lead archived with its sales records).
+async function liveLeadOf(db: DbLike, event: Pick<EventRow, "leadId">) {
+  if (!event.leadId) return null;
+  const [lead] = await db.select().from(leads).where(and(eq(leads.id, event.leadId), isNull(leads.archivedAt)));
+  return lead ?? null;
+}
+
 // Status changes. Every change, automatic or manual, records who, when and
 // why in event_status_history, writes the audit row and emits exactly one domain
 // event, event.<new status>, all in one transaction.
@@ -846,6 +856,15 @@ async function changeStatus(
   // An internal event moves only among its three statuses.
   if (current.internal && !isInternalStatus(to))
     throw new ApiError(400, "INVALID_REQUEST", internalStatusMessage);
+  // The event of a lead is canceled, and brought back, by its lead alone.
+  if (!change.fromLead && !current.internal && (from === "canceled" || to === "canceled") && (await liveLeadOf(tx, current))) {
+    throw new ApiError(409, "INVALID_TRANSITION", from === "canceled"
+      ? "This event was canceled by its lead. Move the lead to Closing or Closed to bring the event back."
+      : from === "finished"
+        // A Finished event stays Finished when its lead moves.
+        ? "This event follows its lead. To cancel it, move it back to Preparation first, then move the lead back before Closing or mark the lead Lost."
+        : "This event follows its lead. To cancel it, move the lead back before Closing or mark the lead Lost.");
+  }
   const before = await eventSnapshot(tx, current.id);
   await tx
     .update(events)
@@ -925,8 +944,13 @@ export async function eventChangedEffects(tx: DbLike, actor: Actor, id: string, 
   await requestEventRecompute(tx, id);
 }
 
-// Locked so two changes to the same event can't both succeed.
+// Locked so two changes to the same event can't both succeed. An event's lead
+// is locked first: a change that starts on the lead locks the lead and then
+// its event, so every change takes the pair in that one order and two people
+// moving it at once wait for each other instead of deadlocking.
 export async function lockEvent(tx: DbLike, id: string) {
+  const [link] = await tx.select({ leadId: events.leadId }).from(events).where(eq(events.id, id));
+  if (link?.leadId) await tx.select({ id: leads.id }).from(leads).where(eq(leads.id, link.leadId)).for("update");
   const [row] = await tx
     .select()
     .from(events)
@@ -960,7 +984,8 @@ const sameStatus = (status: EventStatus) =>
     `The event is already ${eventStatusDetailLabels[status]}.`,
   );
 
-// A person changing the status (any status, at any time). Admin, or the
+// A person changing the status (any status, at any time; an event that has a
+// lead is moved to or out of Canceled by its lead alone). Admin, or the
 // salesperson assigned to the event.
 export async function overrideEventStatus(
   db: Db,

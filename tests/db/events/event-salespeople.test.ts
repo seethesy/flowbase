@@ -219,6 +219,57 @@ describe("the API carries the list", () => {
   });
 });
 
+describe("a lead and its event share one list", () => {
+  const closing = async (leadId: string) => {
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/status`, { status: "closing", reason: "", override: true });
+    const [event] = await db.select().from(events).where(eq(events.leadId, leadId));
+    return event;
+  };
+  const historyOf = async (entityId: string) =>
+    (await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, entityId))).map((row) => row.changes.assignedSalespersonId?.after);
+
+  it("writes an assignment of the lead to its event, so the event opens for whoever has the lead", async () => {
+    const leadId = await newLead([people.jamie]);
+    const event = await closing(leadId);
+    expect(await listOf(event.id)).toEqual([people.jamie]);
+
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/assign`, { salespeopleIds: [people.jenna] });
+    expect(await listOf(event.id)).toEqual([people.jenna]);
+    expect(await columnOf(event.id)).toBe(people.jenna);
+    expect((await jamie.call("GET", `/api/events/${event.id}`)).status).toBe(404);
+    expect((await jenna.get<FlowEvent>(`/api/events/${event.id}`)).salespeople?.map((person) => person.id)).toEqual([people.jenna]);
+    expect(await historyOf(event.id)).toContain(people.jenna);
+
+    // Several leads at once, from a list.
+    await admin.send<Lead[]>("POST", "/api/leads/assign", { leadIds: [leadId], salespeopleIds: [people.jamie, people.jenna] });
+    expect(await listOf(event.id)).toEqual([people.jamie, people.jenna]);
+    expect(await columnOf(event.id)).toBe(people.jamie);
+  });
+
+  it("writes the same to an event its lead canceled", async () => {
+    const leadId = await newLead([people.jamie]);
+    const event = await closing(leadId);
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/status`, { status: "negotiation", reason: "", override: true });
+    expect((await db.select().from(events).where(eq(events.id, event.id)))[0].status).toBe("canceled");
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/assign`, { salespeopleIds: [people.jenna] });
+    expect(await listOf(event.id)).toEqual([people.jenna]);
+    expect((await jamie.call("GET", `/api/events/${event.id}`)).status).toBe(404);
+    expect((await jenna.get<FlowEvent>(`/api/events/${event.id}`)).id).toBe(event.id);
+  });
+
+  it("writes the salespeople saved on the event to its lead", async () => {
+    const leadId = await newLead([people.jamie]);
+    const event = await closing(leadId);
+    const saved = await saveEvent(await admin.get<FlowEvent>(`/api/events/${event.id}`), { salespeopleIds: [people.jenna, people.marco] });
+    expect(ids(saved.salespeople)).toEqual([people.jenna, people.marco]);
+    expect(await leadListOf(leadId)).toEqual([people.jenna, people.marco]);
+    expect(await leadColumnOf(leadId)).toBe(people.jenna);
+    expect((await jamie.call("GET", `/api/leads/${leadId}`)).status).toBe(404);
+    expect((await jenna.get<Lead>(`/api/leads/${leadId}`)).id).toBe(leadId);
+    expect(await historyOf(leadId)).toContain(people.jenna);
+  });
+});
+
 describe("who may be a salesperson", () => {
   it("offers Admin, Sales Manager, Salesperson and Marketing, and a custom role based on one of them", async () => {
     // The API refuses a new role based on Admin, so an "Owner" role is stored

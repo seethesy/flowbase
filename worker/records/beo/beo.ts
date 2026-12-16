@@ -425,15 +425,18 @@ export async function createBeo(db: Db, actor: Actor, eventId: string): Promise<
 }
 
 // Used by the planning job and the explicit BEO action. A retry preserves the
-// existing draft, its edits and approval history.
-export async function ensureBeoDraft(tx: DbLike, userId: string, eventId: string) {
+// existing draft, its edits and approval history. `userId` owns the draft;
+// null when no person stands behind it (the system booked an event that has
+// no salesperson), and the draft is then nobody's.
+export async function ensureBeoDraft(tx: DbLike, userId: string | null, eventId: string) {
   if (await findBeo(tx, eventId, true)) return false;
-  const actor: Actor = { userId, role: "admin" };
+  // Assembly only reads, as an Admin; the id is used for nothing.
+  const actor: Actor = { userId: userId ?? "00000000-0000-0000-0000-000000000000", role: "admin" };
   const [row] = await tx.insert(beos)
     .values({ eventId, status: "working_on", snapshot: {}, createdBy: userId, updatedBy: userId })
     .returning();
   const event = await getEvent(asDb(tx), actor, eventId);
-  await seedParts(tx, actor, row, event.areas.map((area) => area.name));
+  await seedParts(tx, { userId }, row, event.areas.map((area) => area.name));
   const fields = beoFields(await assembleBeo(tx, actor, eventId, row));
   await tx.update(beos).set({ snapshot: snapshotOfFields(fields) }).where(eq(beos.id, row.id));
   return true;

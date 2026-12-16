@@ -53,14 +53,14 @@ const runners: Partial<
     return `${created} production tasks created.`;
   },
   beo_draft: async (tx, eventId) => {
-    // The person who closed the event owns the draft; when the system closed it,
-    // the event's salesperson.
+    // The person who booked the event owns the draft; when the system booked
+    // it, the event's salesperson, else whoever made the event. An event with
+    // none of them still gets its draft, which nobody owns.
     const [run] = await tx.select({ startedBy: eventPlanning.startedBy })
       .from(eventPlanning).where(eq(eventPlanning.eventId, eventId));
     const [event] = await tx.select({ salesperson: events.assignedSalespersonId, createdBy: events.createdBy })
       .from(events).where(eq(events.id, eventId));
     const owner = run?.startedBy ?? event?.salesperson ?? event?.createdBy ?? null;
-    if (!owner) throw new Error("The event has no salesperson to own its BEO draft.");
     const created = await ensureBeoDraft(tx, owner, eventId);
     return created ? "BEO draft created." : "BEO draft already exists.";
   },

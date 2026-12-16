@@ -14,6 +14,8 @@ import type { Lead } from "../../../shared/leads";
 import type { ProposalDetail } from "../../../shared/proposals";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import { createImportedLead } from "../../../worker/records/settings/import-leads";
+import { createLead } from "../../../worker/records/leads/leads";
+import { changeLeadStatusTx } from "../../../worker/records/leads/lead-status";
 import { importLeadInputSchema } from "../../../shared/import-file-match";
 
 // A lead reaching Closing or Closed makes its event and BEO, once; the two then
@@ -288,6 +290,19 @@ describe("a change made through the proposal", () => {
     expect((await admin.send<FlowEvent>("GET", `/api/events/${event.id}`)).guestCount).toBe(95);
   });
 
+  it("saves the lead and its event together: a change the event can't take changes neither", async () => {
+    const lead = await newLead();
+    await move(lead, "closing", { override: true });
+    const [event] = await eventsOf(lead.id);
+    // 2:30 AM doesn't exist on the event's date (the clocks go forward).
+    const refused = await sam.call("PUT", `/api/leads/${lead.id}`, { guestCount: 95, eventTime: "02:30", throughProposal: true });
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error.message).toContain("doesn't exist");
+    const [stored] = await db.select().from(schema.leads).where(eq(schema.leads.id, lead.id));
+    expect(stored).toMatchObject({ guestCount: 80, startTime: null });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ guestCount: event.guestCount, startsAt: event.startsAt });
+  });
+
   it("leaves a Canceled event as it is, also once the lead brings it back", async () => {
     const lead = await newLead();
     await move(lead, "closing", { override: true });
@@ -329,6 +344,179 @@ describe("other ways a lead reaches Closing or Closed", () => {
     const [event] = await eventsOf(result.leadId);
     expect(event).toMatchObject({ status: "preparation", title: "Imported reunion", clientId: result.clientId });
     expect(await beosOf(event.id)).toHaveLength(1);
+  });
+});
+
+describe("the BEO and what the proposal holds, whoever moved the lead", () => {
+  // A lead nobody is behind: it arrived by itself and has no salesperson.
+  const arrived = async () => {
+    const { id } = await createLead(db, {
+      channel: "webhook", source: "Bark", sourceLeadId: "arrived-1", name: "Riley Example", email: "riley@example.test", phone: "", eventDate: "2027-06-12",
+    });
+    await db.update(schema.leads).set({ startTime: "18:00", endTime: "22:00" }).where(eq(schema.leads.id, id));
+    return { id };
+  };
+  // Its proposal, with a confirmed mapping that asks for two servers, made by nobody either.
+  const staffedProposal = async (leadId: string) => {
+    const proposal = await admin.send<ProposalDetail>("POST", "/api/proposals", { leadId, title: "Garden dinner" }, 201);
+    const [version] = await db.insert(schema.proposalVersions).values({
+      proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
+      docx: { key: `p/${proposal.id}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
+    }).returning();
+    await db.update(schema.proposals).set({ currentVersionId: version.id, createdBy: null }).where(eq(schema.proposals.id, proposal.id));
+    const data: ProposalMapping = {
+      versionId: version.id, totalCents: null, fields: {}, lines: [], staffing: [{ position: "Server", count: 2, notes: "", sourceBlockId: null }],
+      timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
+    };
+    await db.insert(schema.proposalMappings).values({ proposalId: proposal.id, versionId: version.id, data });
+    return proposal;
+  };
+  const slotsOf = (eventId: string) =>
+    db.select({ position: schema.eventStaffSlots.position }).from(schema.eventStaffSlots)
+      .innerJoin(schema.eventShifts, eq(schema.eventShifts.id, schema.eventStaffSlots.shiftId))
+      .where(eq(schema.eventShifts.eventId, eventId));
+
+  it("makes them, as the person who moved the proposal, for a lead with no salesperson that nobody added", async () => {
+    const lead = await arrived();
+    const proposal = await staffedProposal(lead.id);
+    await admin.send<ProposalDetail>("POST", `/api/proposals/${proposal.id}/stage`, { stage: "negotiation", reason: "" });
+    await admin.send<ProposalDetail>("POST", `/api/proposals/${proposal.id}/stage`, { stage: "closing", reason: "" });
+    const [event] = await eventsOf(lead.id);
+    expect(event).toMatchObject({ status: "pending", assignedSalespersonId: null });
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ sourceProposalId: proposal.id, createdBy: people.admin })]);
+    expect((await slotsOf(event.id)).map((slot) => slot.position)).toEqual(["Server", "Server"]);
+  });
+
+  it("makes the BEO as nobody's draft when no person stands behind the move, and the Preparation step drafts one the same way", async () => {
+    const lead = await arrived();
+    await db.transaction((tx) => changeLeadStatusTx(tx, lead.id, { to: "closed", reason: "", manual: false, actor: null }));
+    const [event] = await eventsOf(lead.id);
+    expect(event).toMatchObject({ status: "preparation", assignedSalespersonId: null, createdBy: null });
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ status: "working_on", createdBy: null })]);
+
+    // The step that drafts the BEO, for an event that has none and nobody to own it.
+    await db.delete(schema.beoAreas);
+    await db.delete(schema.beoChecklistItems);
+    await db.delete(schema.beoRunOfShow);
+    await db.delete(schema.beos).where(eq(schema.beos.eventId, event.id));
+    await runJobs();
+    const [step] = await db.select().from(schema.eventPlanningSteps)
+      .where(and(eq(schema.eventPlanningSteps.eventId, event.id), eq(schema.eventPlanningSteps.step, "beo_draft")));
+    expect(step).toMatchObject({ status: "done", detail: "BEO draft created." });
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ status: "working_on", createdBy: null })]);
+  });
+});
+
+describe("an event that comes back from Canceled", () => {
+  // A lead before Closing whose record already holds an event: Canceled, never booked, no BEO.
+  const withCanceledEvent = async () => {
+    const lead = await newLead();
+    const [event] = await db.insert(schema.events).values({
+      title: "Fall gala", startsAt: new Date("2027-03-14T22:00:00.000Z"), status: "canceled", leadId: lead.id, assignedSalespersonId: people.sam,
+    }).returning();
+    await db.update(schema.leads).set({ eventId: event.id }).where(eq(schema.leads.id, lead.id));
+    return { lead, event };
+  };
+
+  it("gets the BEO it never had, from the proposal, and no second one after that", async () => {
+    const { lead, event } = await withCanceledEvent();
+    const { proposal, version } = await sentProposal(lead);
+    expect(await beosOf(event.id)).toEqual([]);
+    const closing = await move(lead, "closing");
+    expect(closing.eventCreated).toBeNull();
+    expect(closing.event).toMatchObject({ id: event.id, status: "pending" });
+    const [beo] = await beosOf(event.id);
+    expect(beo).toMatchObject({ status: "working_on", sourceProposalId: proposal.id, sourceVersionId: version.id });
+    await move(lead, "negotiation");
+    await move(lead, "closed");
+    expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
+  });
+
+  it("keeps the BEO it has, a deleted one too, and gets no other", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const [beo] = await beosOf(event.id);
+    await move(lead, "negotiation");
+    await db.update(schema.beos).set({ archivedAt: new Date() }).where(eq(schema.beos.id, beo.id));
+    await move(lead, "closing");
+    expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
+  });
+});
+
+describe("a lead's event is canceled, and brought back, by its lead", () => {
+  const changeEvent = (eventId: string, status: string) =>
+    admin.call("POST", `/api/events/${eventId}/status`, { status, reason: "Changed on the event" });
+
+  it("refuses to cancel the event of a lead on the event, and to bring a canceled one back there", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const cancel = await changeEvent(event.id, "canceled");
+    expect(cancel.status).toBe(409);
+    expect((await cancel.json()).error).toMatchObject({
+      code: "INVALID_TRANSITION",
+      message: "This event follows its lead. To cancel it, move the lead back before Closing or mark the lead Lost.",
+    });
+    expect((await eventsOf(lead.id))[0].status).toBe("pending");
+    // A Finished event stays Finished when its lead moves, so it goes back to Preparation first.
+    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "finished", reason: "" });
+    const finished = await changeEvent(event.id, "canceled");
+    expect(finished.status).toBe(409);
+    expect((await finished.json()).error.message).toBe(
+      "This event follows its lead. To cancel it, move it back to Preparation first, then move the lead back before Closing or mark the lead Lost.",
+    );
+    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "preparation", reason: "" });
+
+    await move(lead, "negotiation");
+    for (const status of ["pending", "preparation", "finished"]) {
+      const back = await changeEvent(event.id, status);
+      expect(back.status, status).toBe(409);
+      expect((await back.json()).error).toMatchObject({
+        code: "INVALID_TRANSITION",
+        message: "This event was canceled by its lead. Move the lead to Closing or Closed to bring the event back.",
+      });
+    }
+    expect((await eventsOf(lead.id))[0].status).toBe("canceled");
+    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).status).toBe("negotiation");
+    // The lead does both.
+    expect((await move(lead, "closed")).event).toMatchObject({ id: event.id, status: "preparation" });
+  });
+
+  it("leaves an event with no lead to be canceled and brought back on the event", async () => {
+    const event = await sam.send<FlowEvent>("POST", "/api/events", { title: "Walk-in tasting", date: "2027-04-02", startTime: "18:00" }, 201);
+    expect((await changeEvent(event.id, "canceled")).status).toBe(200);
+    expect((await changeEvent(event.id, "pending")).status).toBe(200);
+    expect((await admin.send<FlowEvent>("GET", `/api/events/${event.id}`)).status).toBe("pending");
+  });
+});
+
+describe("two people changing a lead and its event at once", () => {
+  it("takes the lead before the event when the change starts on the event, as a change of the lead does", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const other = postgres(url, { max: 1 });
+    try {
+      let pending: Promise<Response> | undefined;
+      await other.begin(async (held) => {
+        // Someone's change of the lead is under way: it holds the lead.
+        await held`select id from leads where id = ${lead.id} for update`;
+        pending = Promise.resolve(admin.call("POST", `/api/events/${event.id}/status`, { status: "preparation", reason: "" }));
+        // The event's change waits for the lead...
+        for (let tries = 0; tries < 100; tries++) {
+          const [{ waiting }] = await held`select count(*)::int as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+          if (waiting) break;
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        // ...without holding the event, which the lead's change can still take.
+        await held`select id from events where id = ${event.id} for update nowait`;
+      });
+      expect((await pending!).status).toBe(200);
+      expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).status).toBe("closed");
+    } finally {
+      await other.end();
+    }
   });
 });
 

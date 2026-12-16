@@ -171,6 +171,22 @@ describe("Event owners importer", () => {
     expect((await dryRun(rows)).filter((plan) => plan.action !== "error").every((plan) => plan.action === "skip")).toBe(true);
   });
 
+  it("writes the owner to the event's lead too, and tells them as an assignment does", async () => {
+    const leadId = await leadOfEvent(db, event.gala);
+    await runImport(decide(sheetRows(), ids.orsolya));
+    expect(await ownerOf(event.gala)).toBe(ids.pell);
+    expect((await db.select({ owner: leads.assignedSalespersonId }).from(leads).where(eq(leads.id, leadId)))[0].owner).toBe(ids.pell);
+    expect((await db.select({ userId: schema.leadSalespeople.userId }).from(schema.leadSalespeople).where(eq(schema.leadSalespeople.leadId, leadId)))
+      .map((row) => row.userId)).toEqual([ids.pell]);
+    // The lead's history has the change, and only the event that has a lead notifies.
+    const history = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, leadId));
+    expect(history.some((row) => row.changes.assignedSalespersonId?.after === ids.pell)).toBe(true);
+    const assigned = await db.select().from(jobs).where(eq(jobs.type, "event:lead.assigned"));
+    expect(assigned.map((job) => job.payload)).toEqual([
+      expect.objectContaining({ entityId: leadId, assignedSalespersonId: ids.pell, previousSalespersonId: ids.wrenna, salespeopleIds: [ids.pell] }),
+    ]);
+  });
+
   it("a two-name row with no choice is not imported, and the other choice imports that user", async () => {
     const row = sheetRows().filter((candidate) => candidate.rowNumber === 2);
     const { results } = await runImport(row);

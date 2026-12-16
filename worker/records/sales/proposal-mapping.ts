@@ -5,7 +5,7 @@ import { diffProposalMappings, unmatchedLines, type ProposalMapping } from "../.
 import type { Db, DbLike } from "../../db/client";
 import { liveEventOfLead } from "./proposal-lead";
 import { writeAudit } from "../../audit/log";
-import { eventShifts, eventStaffSlots, events, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, approvalRequests, proposals, recipes } from "../../db/schema";
+import { eventShifts, eventStaffSlots, events, leads, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, approvalRequests, proposals, recipes } from "../../db/schema";
 import { syncLinkedAssociatedItems } from "../events/linked-inventory";
 import { ApiError } from "../../hono";
 import { findVisibleProposal } from "./proposals";
@@ -107,6 +107,12 @@ export async function saveProposalMapping(db: Db, actor: Actor, proposalId: stri
     // The event side (planning, staffing slots, linked inventory) follows once
     // the lead has an event; until then the mapping waits on the proposal.
     const eventId = await liveEventOfLead(tx, current.leadId);
+    // Staffing lines become slots on the event-day shift, which needs the
+    // event's end time: without an event yet, the lead's.
+    if (!eventId && data.staffing.length) {
+      const [lead] = await tx.select({ endTime: leads.endTime }).from(leads).where(eq(leads.id, current.leadId));
+      if (!lead?.endTime) throw new ApiError(400, "EVENT_TIME_REQUIRED", "Set the event end time before mapping staffing slots.");
+    }
     if (eventId && row && JSON.stringify(row.data.lines) !== JSON.stringify(data.lines))
       await markPlanningStale(tx, actor, eventId, "Proposal menu, rentals or services changed");
     await writeAudit(tx, actor, { entityType: "proposal", entityId: proposalId, action: "update", before: { mapping: row?.data ?? null }, after: { mapping: data } });
