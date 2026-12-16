@@ -150,7 +150,7 @@ test("Leads show as cards with the lead's name, event, date, owner and status on
   await expectScreenWide(page);
   // A tap on the card opens the lead.
   await card("Robin Example").locator(".phone-card-meta").click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${open.id}$`));
+  await expect(page).toHaveURL(new RegExp(`#/leads/${open.id}$`));
   // Wider than a phone, the table is back.
   await page.setViewportSize(desktop);
   await page.goto("/#/leads");

@@ -1,9 +1,10 @@
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
-import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
-import { fallGala, juniper, lead } from "../fixtures";
-import { invoices, proposals } from "../../../worker/db/schema";
+import { browserDb, seedRecords, leadIdOf } from "../database";
+import { fallGala, juniper } from "../fixtures";
+import { eq } from "drizzle-orm";
+import { invoices, leads, proposals } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -221,24 +222,25 @@ test("a record page's breadcrumb is the same from its list and from a link on an
   expect(await crumbText(crumbs)).toBe(direct);
 });
 
-test("after opening an event from a lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
+test("after opening an event from its lead's page, the event's back link names the lead and returns to it", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.setViewportSize({ width: 1280, height: 800 });
-  const ada = lead({ name: "Synthetic Ada Park", source: "Bark", sourceLeadId: "bark-855" });
-  const other = lead({ name: "Synthetic Ada P.", source: "Thumbtack", sourceLeadId: "tt-855", email: ada.email });
-  await seedLeads([ada, other], [{ leadId: other.id, matchedLeadId: ada.id, reason: "email" }]);
-  // The lead's page lists the other record it may duplicate; that opens its event page.
-  await page.goto(`/#/events/${ada.id}/operations`);
-  const leadName = (await page.locator("#main-content h1").first().innerText()).trim();
-  expect(leadName).not.toBe("");
-  await page.locator("section", { hasText: "Possible duplicates" }).getByRole("link", { name: "Synthetic Ada P." }).click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${other.id}$`));
+  // A Pending event and the lead it was made from, the lead under its own name.
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
+  const leadId = leadIdOf(fallGala().id);
+  const leadName = "Synthetic Ada Park";
+  await browserDb((db) => db.update(leads).set({ name: leadName }).where(eq(leads.id, leadId)));
+  await page.goto(`/#/leads/${leadId}`);
+  await expect(page.getByRole("heading", { name: leadName, level: 1 })).toBeVisible();
+  // The lead's page names its event; Open event goes to the event page.
+  await page.locator(".lead-event-banner").getByRole("link", { name: "Open event" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
   const back = page.locator("#main-content .back-link").first();
-  await expect(back).toHaveText(`← ${leadName}`);
+  await expect(back).toHaveText(new RegExp(`^← ${leadName}`));
   // The breadcrumb still says where the event lives.
   await expect(crumbsOf(page)).not.toContainText(leadName);
   await back.click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${ada.id}/operations$`));
+  await expect(page).toHaveURL(new RegExp(`#/leads/${leadId}$`));
 });
 
 test("at 1280×800 the proposal editor's breadcrumb fits on one line, clear of the search box", async ({ page, isMobile }) => {
