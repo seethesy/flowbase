@@ -65,7 +65,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (11), `tests/db/leads/` (9), `tests/e2e/leads/` (10)
+- Tests: `tests/leads/` (11), `tests/db/leads/` (10), `tests/e2e/leads/` (10)
 
 ### sales
 
