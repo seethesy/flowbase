@@ -277,7 +277,7 @@ describe("production schedules", () => {
       sourceBlockId: null, catalogId: offering.id, notTracked: false,
     }] } }).where(eq(schema.proposalMappings.proposalId, proposal.id));
     await admin.send("POST", "/api/tasks/templates", {
-      name: "Large Balloon Arch build", matchCatalogId: offering.id,
+      name: "Large Balloon Arch build", matchCatalogId: offering.id, autoAdd: "all",
       items: [{ title: "Build balloon arch", type: "production", offsetDays: -2, time: "09:00" }],
     }, 201);
     await close(event.id);

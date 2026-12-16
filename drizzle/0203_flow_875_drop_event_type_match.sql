@@ -1,0 +1,1 @@
+ALTER TABLE "task_templates" DROP COLUMN "match_event_type";
