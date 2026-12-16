@@ -5,6 +5,7 @@ import { pictureUrls } from "../../../worker/attachments/records";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
@@ -172,7 +173,10 @@ const newEvent = async () => {
   const juniper = await sam.send<Client>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] }, 201);
   return sam.send<FlowEvent>("POST", "/api/events", { title: "Winter gala", date: "2026-12-05", startTime: "19:00", endTime: "23:00", guestCount: 45, clientId: juniper.id }, 201);
 };
-const newProposal = (event: FlowEvent) => sam.send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
+const newProposal = async (event: FlowEvent) => {
+  await leadOfEvent(db, event.id);
+  return sam.send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
+};
 
 const files = { docx: { fileName: "Winter gala - Proposal.docx", contentType: DOCX_TYPE, size: 2048 }, pdf: { fileName: "Winter gala - Proposal.pdf", contentType: PDF_TYPE, size: 4096 } };
 const saveVersion = async (proposalId: string, document: StructuredContext["document"]) => {
@@ -414,6 +418,7 @@ describe("personal proposal templates", () => {
     expect((await sue.send<TemplateSummary[]>("GET", "/api/document-templates")).map((one) => one.id)).not.toContain(copy.id);
     const suesClient = await sue.send<Client>("POST", "/api/clients", { name: "Synthetic Sue Co.", kind: "organization", contacts: [] }, 201);
     const suesEvent = await sue.send<FlowEvent>("POST", "/api/events", { title: "Sue's launch", date: "2026-12-06", startTime: "18:00", endTime: "21:00", guestCount: 20, clientId: suesClient.id }, 201);
+    await leadOfEvent(db, suesEvent.id);
     const suesProposal = await sue.send<ProposalDetail>("POST", "/api/proposals", { eventId: suesEvent.id, title: "Launch" }, 201);
     const choices = await sue.send<{ id: string }[]>("GET", `/api/proposals/${suesProposal.id}/structured/templates`);
     expect(choices.map((one) => one.id)).not.toContain(copy.id);

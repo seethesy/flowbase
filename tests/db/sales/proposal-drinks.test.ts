@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { BeoView } from "../../../shared/beo";
@@ -91,6 +92,7 @@ async function world() {
   const event = await send<FlowEvent>("POST", "/api/events", {
     title: "Synthetic gala", clientId, date: "2026-12-12", startTime: "17:00", endTime: "22:00", guestCount: 120,
   }, 201);
+  await leadOfEvent(db, event.id);
   const proposal = await send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala proposal" }, 201);
   const [red] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic house red", unit: "each" });
   await db.insert(schema.inventoryStock).values({ itemId: red.id, sectionId: (await shelf()).id, quantity: 40 });
