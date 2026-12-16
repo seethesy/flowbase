@@ -1,5 +1,5 @@
 import { eq, isNotNull } from "drizzle-orm";
-import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { databaseTest, test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { addLocalDays, businessToday } from "../../../shared/time";
@@ -70,7 +70,7 @@ test("setting These event types: Wedding asks to add its tasks to the 2 booked w
   // Each wedding's tasks go to its salespeople.
   await choose(prep.getByRole("combobox", { name: "Assignee for Order flowers" }), "salespeople");
   await prep.getByRole("button", { name: "Save" }).click();
-  const ask = page.getByRole("dialog");
+  const ask = page.getByRole("alertdialog");
   await expect(ask).toContainText("Add these tasks to the 2 upcoming booked events that match?");
   await expect(ask).toContainText("4 tasks will be added.");
   await ask.getByRole("button", { name: "Add to 2 events" }).click();
@@ -93,14 +93,15 @@ test("Not now saves the choice without adding tasks", async ({ page }) => {
   await prep.getByRole("radio", { name: "These event types" }).click();
   await choose(prep.getByRole("combobox", { name: "Event types for Wedding prep" }), ["Wedding"]);
   await prep.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Not now" }).click();
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Not now" }).click();
+  await expect(page.getByRole("alertdialog")).toBeHidden();
   await expect.poll(async () => (await browserDb((db) =>
     db.select({ autoAdd: s.taskTemplates.autoAdd }).from(s.taskTemplates).where(eq(s.taskTemplates.name, "Wedding prep"))))[0]?.autoAdd).toBe("types");
   expect(await templateTasks()).toEqual([]);
 });
 
-test("someone who can't change task templates sees the page read-only", async ({ page }) => {
+// Signs in once, as the Sales Manager, after the permissions change.
+databaseTest("someone who can't change task templates sees the page read-only", async ({ page }) => {
   await seedTemplates();
   const manager = seedUsers.find((user) => user.role === "sales_manager")!;
   await browserDb(async (db) => {

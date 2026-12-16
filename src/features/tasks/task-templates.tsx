@@ -285,10 +285,11 @@ export function TaskTemplates() {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const [editing, setEditingState] = useState<TaskTemplate | "new" | null>(null);
   // ?edit=<id> and ?new=1 (Settings › Events › Automatic tasks' Edit
-  // template and New template) open the editor; closing it clears them.
+  // template and New template) open the editor, over one already open;
+  // closing it clears them.
   const [params, setParams] = useSearchParams();
   const asked = params.get("new") ? "new" : templates.data?.find((template) => template.id === params.get("edit")) ?? null;
-  const open = editing ?? asked;
+  const open = asked ?? editing;
   const setEditing = (next: TaskTemplate | "new" | null) => {
     setEditingState(next);
     if (!next && (params.has("edit") || params.has("new"))) setParams((now) => {
@@ -375,6 +376,7 @@ export function TaskTemplates() {
       </PageGrid>
       {open && (
         <TemplateEditor
+          key={open === "new" ? "new" : open.id}
           template={open === "new" ? null : open}
           onClose={() => setEditing(null)}
           onSaved={templates.reload}
