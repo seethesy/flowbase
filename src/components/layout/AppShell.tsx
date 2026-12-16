@@ -61,6 +61,7 @@ import {
 } from "../../app/navigation";
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
 import { useSavedAppearance } from "../../app/appearance";
+import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
@@ -564,6 +565,8 @@ export function AppShell() {
   // The editor's Page menu opens a record page on the last one viewed.
   useEffect(() => rememberRecord(location.pathname), [location.pathname]);
   const pageName = usePageName();
+  // The first-load entrance plays once the shell has rendered.
+  useLayoutEffect(() => entranceReady("shell"), []);
   return (
     <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
       <a className="skip-link" href="#main-content">
