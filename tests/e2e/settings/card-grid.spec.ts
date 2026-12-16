@@ -1,7 +1,7 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
-import { fallGala, juniper, lead } from "../fixtures";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { fallGala, juniper } from "../fixtures";
+import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import type { Locator } from "@playwright/test";
 import { boxOf, builtin, edit, editBlock, eventColumnsDoc, gridDoc, openGridPanel, putLayout, save, screenHeight, selectBlock, viewBlock, type Box } from "./page-grid-helpers";
@@ -24,12 +24,10 @@ import { cancelEvent, editEvent, saveEvent } from "../event-page";
 // - record-list cards have a pencil; a built-in card
 //   lists its parts.
 
-// Sees every lead, without layout.edit.
+// Sees every event, without layout.edit.
 const manager = seedUsers.find((user) => user.role === "sales_manager")!;
-// A lead is an Events record and opens the Event page,
-// so its cards are the Event page's. The Event details card is on
-// the event page only (the ops page has none).
-const LEAD_KEY = "events.detail";
+// The Event details card is on the event page only (the ops page has none).
+const PAGE_KEY = "events.detail";
 
 const intersects = (a: Box, b: Box) =>
   a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
@@ -45,7 +43,7 @@ const rects = (locator: Locator): Promise<(Box & { name: string })[]> =>
     return { x: box.x, y: box.y, width: box.width, height: box.height, name: `${element.className} ${element.getAttribute("aria-label") ?? ""} ${frame}` };
   }));
 
-// Version 3 boxes like the reported lead page: pixel tops and heights on 12
+// Version 3 boxes like a reported record page: pixel tops and heights on 12
 // columns, some overlapping and too short for their values. A version 4
 // layout may still carry them; they convert on save and read.
 const v3Boxes = [
@@ -65,11 +63,13 @@ const sideBySide = (fieldBoxes: unknown) => ({
   fieldBoxes: { "event-facts": { boxes: fieldBoxes } },
 });
 
-async function seedLead(page: Page, doc: unknown, overrides = {}) {
-  const record = lead({ name: "Synthetic Couple Wedding", location: "Barn at Synthetic Farms, Long Road, VA", eventName: "Synthetic Couple Wedding", ...overrides });
-  await seedLeads([record]);
+// An event with a long name and address, opened on its page with `doc` saved
+// as the page's layout.
+async function seedEvent(page: Page, doc: unknown) {
+  const record = { ...fallGala(), title: "Synthetic Couple Wedding", address: "Barn at Synthetic Farms, Long Road, VA" };
+  await seedRecords({ clients: [juniper()], events: [record] });
   await page.goto(`/#/events/${record.id}`);
-  const result = await putLayout(page, LEAD_KEY, doc);
+  const result = await putLayout(page, PAGE_KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
   await page.reload();
   return record;
@@ -78,7 +78,7 @@ async function seedLead(page: Page, doc: unknown, overrides = {}) {
 for (const width of [1280, 1920])
   test(`a card keeps its own height in a column, and boxes never overlap, clip or sit under controls at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await seedLead(page, sideBySide(v3Boxes));
+    await seedEvent(page, sideBySide(v3Boxes));
 
     // Both cards loaded first: the page is still filling in until then.
     const card = page.locator('[data-field-card="event-facts"]');
@@ -87,8 +87,8 @@ for (const width of [1280, 1920])
 
     // Notes beside Event details keeps its own height (at least
     // the row's), level with Event details at the top, measured at one moment.
-    const facts = viewBlock(page, LEAD_KEY, "event-details");
-    const notes = viewBlock(page, LEAD_KEY, "event-notes");
+    const facts = viewBlock(page, PAGE_KEY, "event-details");
+    const notes = viewBlock(page, PAGE_KEY, "event-notes");
     await expect.poll(async () => (await facts.evaluate((e) => e.getBoundingClientRect().height)) - (await notes.evaluate((e) => e.getBoundingClientRect().height))).toBeGreaterThan(20);
     expect(Math.abs((await boxOf(notes)).y - (await boxOf(facts)).y)).toBeLessThanOrEqual(1);
     expect((await boxOf(notes)).height).toBeGreaterThanOrEqual((await screenHeight(page)) * 0.1 - 1);
@@ -127,7 +127,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   await page.setViewportSize({ width: 1440, height: 900 });
   // The event page's card, given the ops card's old opening boxes
   // (the name first) so the moves below have the same start.
-  const record = await seedLead(page, { ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]),
+  const record = await seedEvent(page, { ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]),
     fieldBoxes: { "event-facts": defaultBoxGrid(["title", "eventType", "date", "guestCount", "serviceType", "dressCode"]) } });
   await edit(page);
   const editor = page.getByRole("group", { name: "Fields of event-facts", exact: true });
@@ -144,16 +144,16 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   // Row 2 keeps its two columns.
   await expect(panel.getByRole("textbox", { name: "Row 2, column 3 width (%)" })).toHaveCount(0);
 
-  // Channel (not on the card yet) is added from the card's Content
+  // Servings (not on the card yet) is added from the card's Content
   // tab, at once, into its first empty cell: row 1's new one. The card's own
   // toolbar has no Add menus.
   await expect(toolbar.getByRole("combobox", { name: "Add field" })).toHaveCount(0);
-  await select(page, editBlock(page, LEAD_KEY, "event-details"), "Event details");
+  await select(page, editBlock(page, PAGE_KEY, "event-details"), "Event details");
   const content = await inspectorTab(page, "Content");
   await content.getByRole("button", { name: "+ Add a field" }).click();
-  await content.getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Channel", exact: true }).click();
-  const channel = editor.locator(".layout-card-box-frame").filter({ hasText: "Channel" });
-  await expect(channel).toHaveAttribute("aria-label", /^Channel, row 1, column 3/);
+  await content.getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Servings", exact: true }).click();
+  const servings = editor.locator(".layout-card-box-frame").filter({ hasText: "Servings" });
+  await expect(servings).toHaveAttribute("aria-label", /^Servings, row 1, column 3/);
 
   // Move the title ("Event") one cell right with the keyboard: it swaps with the box there.
   // By its label: focused, it is selected and its mini toolbar adds text.
@@ -177,7 +177,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   await other.setViewportSize({ width: 1440, height: 900 });
   await other.goto(`/#/events/${record.id}`);
   const card = other.locator('[data-field-card="event-facts"] .layout-boxes').first();
-  await expect(card.locator("[data-box-id]").filter({ hasText: "Channel" })).toBeVisible();
+  await expect(card.locator("[data-box-id]").filter({ hasText: "Servings" })).toBeVisible();
   // The viewer's card re-renders as its permissions and layout settle; read the
   // columns once the saved row is drawn (on main it raced: one column, "none").
   const columns = () => card.locator("> .grid-row").first().evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").map(parseFloat));
@@ -192,7 +192,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
 
 test("a phone keeps the card's columns", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await seedLead(page, {
+  await seedEvent(page, {
     ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]),
     fieldBoxes: { "event-facts": { grid: { cols: [5000, 5000], rows: [600], regions: [] }, boxes: [
       { id: "field-1", kind: "field", field: "title", x: 0, y: 0, w: 1, h: 1 },
@@ -260,9 +260,6 @@ test("event Edit mode: a field moved into a This record card is edited there, a 
   await expect(facts.getByText("Synthetic black tie")).toBeVisible();
 });
 
-// The lead page's own Edit mode (lead) was retired with the page:
-// the event Edit mode test above covers the Event page.
-
 
 test("record-list cards have a pencil and save their setup; a built-in card lists its parts", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -293,7 +290,7 @@ test("record-list cards have a pencil and save their setup; a built-in card list
 test("Event details: one press selects a field box, the Content tab adds Guests into the first empty cell, saved boxes stay put", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   // Three fields two to a row: row 2, column 2 is empty.
-  await seedLead(page, { ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]), fieldBoxes: { "event-facts": defaultBoxGrid(["title", "eventType", "serviceType"]) } });
+  await seedEvent(page, { ...gridDoc([10000], [3000], [builtin("event-details", 0, 0)]), fieldBoxes: { "event-facts": defaultBoxGrid(["title", "eventType", "serviceType"]) } });
   const card = page.locator('[data-field-card="event-facts"]');
   // The saved boxes show as saved, in their cells.
   const order = () => card.locator("[data-box-id]").evaluateAll((elements) => elements.map((element) => element.getAttribute("data-box-id")));
@@ -303,7 +300,7 @@ test("Event details: one press selects a field box, the Content tab adds Guests 
   await edit(page);
   const editor = page.getByRole("group", { name: "Fields of event-facts", exact: true });
   await expect(editor.getByRole("combobox", { name: /Add field|Add text/ })).toHaveCount(0);
-  const block = editBlock(page, LEAD_KEY, "event-details");
+  const block = editBlock(page, PAGE_KEY, "event-details");
   // The card's header selects the card; its Content tab lists its fields.
   await block.getByRole("heading", { name: "Event details" }).first().click();
   await expect(page.getByRole("toolbar", { name: "Event details tools" })).toBeVisible();
@@ -344,17 +341,17 @@ test("a card new to the saved layout shows a New chip in the editor until Save",
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), marketing: true }] });
   await page.goto(`/#/events/${fallGala().id}`);
-  expect((await putLayout(page, LEAD_KEY, eventColumnsDoc({ leave: ["influencers"] }))).status).toBe(200);
+  expect((await putLayout(page, PAGE_KEY, eventColumnsDoc({ leave: ["influencers"] }))).status).toBe(200);
   await page.reload();
-  await expect(viewBlock(page, LEAD_KEY, "influencers")).toBeVisible();
+  await expect(viewBlock(page, PAGE_KEY, "influencers")).toBeVisible();
   // View mode has no chip.
   await expect(page.locator(".layout-new-tag")).toHaveCount(0);
   await edit(page);
-  const joined = editBlock(page, LEAD_KEY, "influencers");
+  const joined = editBlock(page, PAGE_KEY, "influencers");
   await expect(joined.locator(".layout-new-tag")).toHaveText("New");
   // Only the new card has one.
   await expect(page.locator(".layout-new-tag")).toHaveCount(1);
-  await expect(editBlock(page, LEAD_KEY, "client").locator(".layout-new-tag")).toHaveCount(0);
+  await expect(editBlock(page, PAGE_KEY, "client").locator(".layout-new-tag")).toHaveCount(0);
   await joined.scrollIntoViewIfNeeded();
   await expectNoCrowding(joined.locator(".layout-block-tag"));
   await expectNoCrowding(joined);
@@ -364,6 +361,6 @@ test("a card new to the saved layout shows a New chip in the editor until Save",
   const stored = await browserDb(async (db) => (await db.select().from(uiLayout))[0]?.layout as { blocks: { id: string }[] });
   expect(stored.blocks.map((block) => block.id)).toContain("influencers");
   await edit(page);
-  await expect(editBlock(page, LEAD_KEY, "influencers")).toBeVisible();
+  await expect(editBlock(page, PAGE_KEY, "influencers")).toBeVisible();
   await expect(page.locator(".layout-new-tag")).toHaveCount(0);
 });

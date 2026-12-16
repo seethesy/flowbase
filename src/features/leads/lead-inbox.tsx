@@ -1,8 +1,7 @@
 import { useDeletable } from "../../app/live-edit/deletable";
-import { useUnsentCheck } from "../events/unsent-check";
 import { formatPhone } from "../../../shared/phone";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { Allowed } from "../../app/permissions";
+import { Allowed, usePermissions } from "../../app/permissions";
 import { Fragment, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { formatBusinessDate } from "../../../shared/time";
 import { formatCents } from "../../../shared/payments";
@@ -48,7 +47,7 @@ import { rowLinkProps } from "../../components/shared/row-link";
 import { useListLabels } from "../common/list-fields";
 import "./leads.css";
 import { NewLeadForm } from "./lead-entry";
-import { confirmLost } from "../events/record-confirm";
+import { overridesLeadStatus, useLeadStatusChange } from "./lead-status-change";
 import { WarningTriangle } from "../events/record-warnings";
 import {
   AssignForm,
@@ -95,6 +94,9 @@ export function LeadEventLink({ event }: { event: LeadEvent | null | undefined }
   </span>;
 }
 
+// The columns Sales › Pipeline shows first, in order.
+const pipelineFirstColumns = ["eventName", "name", "eventDate", "source", "salespeople", "proposalTotal", "status", "event"];
+
 // The shared leads table. Each row is a lead and opens the lead's page. Each
 // heading lists its own lead statuses: `statuses` are
 // the ones its status filter offers, `shownByDefault` the ones listed while the
@@ -105,6 +107,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const searchPlaceholder = useCopy("leads.inbox.search-placeholder", "Search leads");
   const navigate = useNavigate();
   const phone = usePhone();
+  const { actor } = usePermissions();
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
   const source = params.get("sources") ?? "";
@@ -135,7 +138,6 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const [pageNumber, setPageNumber] = useState(1);
   useEffect(() => { setPageNumber(1); }, [status, source, owner, search, sort, direction]);
   const [error, setError] = useState("");
-  const unsent = useUnsentCheck();
   const term = useDebounced(search.trim());
   const owners = useResource(["lead-owners"], leadsApi.owners);
   const listed = status || shownByDefault.join(",");
@@ -165,22 +167,13 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     }
     setParam(key, values.length === all.length ? "" : values.length ? values.join(",") : "none");
   };
-  const changeStatus = async (lead: Lead, next: Lead["status"]) => {
-    if (next === "lost") {
-      // It asks to confirm; the reason is optional.
-      const reason = await confirmLost({ name: leadTitle(lead) });
-      if (reason === null) return;
-      try { await leadsApi.setStatus(lead.id, { status: next, reason }); leads.reload(); }
-      catch (cause) { setError((cause as Error).message); }
-      return;
-    }
-    // Asks first when the proposal isn't sent or signed.
-    // Closing asks for an optional payment method.
-    await unsent.check(lead.id, next, async ({ paymentMethod }) => {
-      try { await leadsApi.setStatus(lead.id, { status: next, paymentMethod }); leads.reload(); }
-      catch (cause) { setError((cause as Error).message); }
-    });
-  };
+  // A row's or the selection's status change is the lead page's: Lost asks to
+  // confirm, Closing asks for a payment method, a move that makes the lead's
+  // event says "Event created", and whoever may set any status on a lead
+  // (Admin, its salespeople) does so here too.
+  const statusChange = useLeadStatusChange({ onSaved: () => leads.reload(), onError: setError });
+  const changeStatus = (lead: Lead, next: Lead["status"]) =>
+    statusChange.change(lead, next, { override: overridesLeadStatus(actor, lead) });
   // selection: drag, Shift+click and Ctrl/Cmd+click select rows instead
   // of opening them. Finished isn't offered (the event moves
   // there on its own), nor Closed (it follows Closing).
@@ -193,10 +186,12 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
       <Dropdown variant="dark" aria-label="Change selected status" value="" onChange={async (event) => {
         const next = event.target.value as Lead["status"];
         if (!next) return;
-        const reason = next === "lost" ? await confirmLost({ count: ids.length }) : "";
-        if (reason === null) return;
-        try { await Promise.all(ids.map((id) => leadsApi.setStatus(id, { status: next, reason }))); clear(); leads.reload(); }
-        catch (cause) { setError((cause as Error).message); }
+        const picked = data.filter((lead) => ids.includes(lead.id));
+        const saved = await statusChange.changeMany(picked, next, { override: (lead) => overridesLeadStatus(actor, lead) });
+        if (!saved) return;
+        // Leads that couldn't move stay selected, under the reason.
+        if (saved.length === picked.length) clear();
+        leads.reload();
       }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed")
         .map((value) => <option key={value} value={value}>{leadStatusLabels[value]}</option>)}</Dropdown>
     </>,
@@ -210,7 +205,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   // The table's code columns remain configurable while row
   // selection and navigation use the same behavior for every visible column.
   // `slug` ends a heading's wording key when it isn't the heading's own words.
-  const leadColumns: { key: string; heading: string; slug?: string; cell: (lead: Lead) => ReactNode }[] = [
+  const everyColumn: { key: string; heading: string; slug?: string; cell: (lead: Lead) => ReactNode }[] = [
     { key: "status", heading: "Status", cell: (lead) => <StatusSelect label={`Status for ${leadTitle(lead)}`} value={lead.status} onChange={(value) => void changeStatus(lead, value as Lead["status"])} /> },
     { key: "receivedAt", heading: "Created", cell: (lead) => businessDate(lead.receivedAt) },
     { key: "updatedAt", heading: "Last updated", cell: (lead) => businessDate(lead.updatedAt) },
@@ -241,6 +236,12 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "proposalTotal", heading: "Proposal total", cell: (lead) => lead.proposalTotalCents == null ? "—" : formatCents(lead.proposalTotalCents) },
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo-version" values={{ version: lead.latestBeo.version }}>{"BEO v{version}"}</T></RecordBubble> : "—" },
   ];
+  // Sales › Pipeline opens with the columns a salesperson reads first; the
+  // rest follow in the order Leads › Overview shows them. A table whose
+  // columns were saved keeps its saved order.
+  const leadColumns = heading === "sales"
+    ? [...pipelineFirstColumns.flatMap((key) => everyColumn.filter((column) => column.key === key)), ...everyColumn.filter((column) => !pipelineFirstColumns.includes(column.key))]
+    : everyColumn;
   const table = <>
       <FilterBar table="leads.inbox.table" state={filters}>
         <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />
@@ -263,7 +264,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         <span className="result-count"><T id="leads.inbox.lead-count" values={{ count: data.length }}>{"{count} leads"}</T></span>
       </FilterBar>
       <ErrorText message={error} />
-      {unsent.alert}
+      {statusChange.alert}
       {selection.bar}
       {leads.error ? <ErrorText message={leads.error} /> : leads.loading && !leads.data ? <LoadingSkeleton /> : phone ?
         // On a phone each lead is a card: name, event, date, owner and status.

@@ -41,6 +41,11 @@ test("Past Events splits past events into Past and Lost, newest first", async ({
   await page.getByRole("option", { name: "Lost", exact: true }).click();
   await expect(page).toHaveURL(/#\/sales\/past-events\?view=lost$/);
   await expect(titles).toHaveText(["Marked lost", "Never closed"]);
+  // An event its lead canceled shows the Canceled pill and no status picker
+  // (the lead brings it back); a Pending one keeps its picker.
+  await expect(page.locator("tbody tr").filter({ hasText: "Marked lost" }).locator(".status-pill")).toHaveText("Canceled");
+  await expect(page.getByRole("combobox", { name: "Status for Marked lost" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Status for Never closed" })).toBeVisible();
 });
 
 test("Network has Clients, Venues, Corporate and Industry", async ({ page }) => {

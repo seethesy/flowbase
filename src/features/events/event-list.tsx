@@ -1,10 +1,8 @@
 import { usePermissions } from "../../app/permissions";
-import { useUnsentCheck } from "./unsent-check";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
 import { eventStatusLabelFor, eventStatusLabels, eventStatusSchema, internalStatusLabels, isInternalStatus, type EventInput, type FlowEvent } from "../../../shared/core-records";
-import type { PaymentMethod } from "../../../shared/payments";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { DataTable, DateTimeCell, dateTimeSortKey, RecordBubble, type TablePaging, type TableSearch, type TableSelection, ErrorText } from "../../components/shared";
@@ -95,7 +93,6 @@ export function EventTable({
   const navigate = useNavigate();
   const { actor, can } = usePermissions();
   const [statusError, setStatusError] = useState("");
-  const unsent = useUnsentCheck();
   const clientOptions = useResource(["clients", "event-table-options"], () => allPages((cursor) => clientsApi.list({}, cursor)), { reference: true });
   const venueOptions = useResource(["venues", "event-table-options"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true });
   const edit = async (event: FlowEvent, change: EventFieldChange) => {
@@ -172,26 +169,26 @@ export function EventTable({
       header: "Status",
       accessorFn: (event) => eventStatusLabelFor(event),
       // The status pill dropdown, for whoever may change it by hand
-      // (Admin or the event's salesperson, as on the event page).
-      cell: ({ row }) => actor && mayOverrideStatus(actor, row.original)
-        ? <StatusSelect label={`Status for ${row.original.title}`} value={row.original.status} includeEventStages
-          internal={Boolean(row.original.internal)}
-          options={statusOptionsFor(row.original)}
-          onChange={async (value) => {
-            const status = eventStatusSchema.parse(value);
-            // Canceled asks to confirm first.
-            const reason = await askStatusReason(row.original, status);
-            if (reason === null) return;
-            const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {
-              try { await eventsApi.setStatus(row.original.id, { status, reason, paymentMethod }); onSaved?.(); }
+      // (Admin or the event's salesperson, as on the event page). An event
+      // its lead canceled shows the pill only: the lead brings it back.
+      cell: ({ row }) => {
+        const event = row.original;
+        const canceledByLead = event.status === "canceled" && !event.internal && Boolean(event.leadId);
+        return actor && mayOverrideStatus(actor, event) && !canceledByLead
+          ? <StatusSelect label={`Status for ${event.title}`} value={event.status} includeEventStages
+            internal={Boolean(event.internal)}
+            options={statusOptionsFor(event)}
+            onChange={async (value) => {
+              const status = eventStatusSchema.parse(value);
+              // An internal event's Canceled asks to confirm first.
+              const reason = await askStatusReason(event, status);
+              if (reason === null) return;
+              setStatusError("");
+              try { await eventsApi.setStatus(event.id, { status, reason }); onSaved?.(); }
               catch (cause) { setStatusError((cause as Error).message); }
-            };
-            // Asks first when the proposal isn't sent or signed.
-            // Closing asks for an optional payment method.
-            if (row.original.internal) await save({});
-            else await unsent.check(row.original.id, status, save);
-          }} />
-        : <StatusPill status={row.original.status} internal={Boolean(row.original.internal)} />,
+            }} />
+          : <StatusPill status={event.status} internal={Boolean(event.internal)} />;
+      },
     },
     archiveColumn,
   ];
@@ -258,7 +255,6 @@ export function EventTable({
   return (
     <>
     {statusError && <p role="alert" className="table-edit-error">{statusError}</p>}
-    {unsent.alert}
     <DataTable copyKey="events.event-table"
       data={events}
       columns={columns}

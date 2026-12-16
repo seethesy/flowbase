@@ -148,6 +148,13 @@ function listWhere(actor: Actor, filter: TaskListFilter, now: Date) {
         ? undefined
         : ne(tasks.status, "done"),
     filter.eventId ? inArray(tasks.eventId, taskFilterValues(filter.eventId)) : undefined,
+    // A lead's tasks, only for a lead the viewer may open (as the lead itself).
+    filter.leadId
+      ? and(
+          inArray(tasks.leadId, taskFilterValues(filter.leadId)),
+          sql`exists (select 1 from ${leads} where ${leads.id} = ${tasks.leadId} and ${visibleLeads(actor) ?? sql`true`})`,
+        )
+      : undefined,
     // Any of the chosen assignees, or nobody when Unassigned is chosen too.
     filter.assigneeId || filter.unassigned
       ? or(...taskFilterValues(filter.assigneeId).map(assignedTo), filter.unassigned ? unassigned : undefined)

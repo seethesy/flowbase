@@ -1,6 +1,6 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
-import { browserDb, seedLeads } from "../database";
-import { lead } from "../fixtures";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import { fallGala, juniper, lead } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
 import { uiLayout, events, auditLog } from "../../../worker/db/schema";
 import type { LayoutDocV1 } from "../../../shared/layout";
@@ -36,12 +36,12 @@ async function saved(pageKey: string) {
 }
 for (const entry of [
   { key: "dashboard.home", path: "/#/", id: "my-tasks", name: "My Tasks" },
-  // A lead's cards are on the Event page.
-  { key: "events.operations", path: "lead", id: "lead-notes", name: "Lead notes" },
+  // A lead's cards are on the lead's own page.
+  { key: "leads.detail", path: "lead", id: "source", name: "Source" },
   { key: "staff.list", path: "/#/staff", id: "list", name: "List" },
 ]) test(`delete, restore, permanently remove, reset and cancel on ${entry.key}`, async ({ page, browser }) => {
   const record = lead({ name: "Lifecycle record" }); await seedLeads([record]);
-  const path = entry.path === "lead" ? `/#/events/${record.id}/operations` : entry.path;
+  const path = entry.path === "lead" ? `/#/leads/${record.id}` : entry.path;
   // Saved before the page grid (version 1); it reads as a page grid.
   const doc: LayoutDocV1 = { version: 1, tables: {}, fieldBoxes: {}, blocks: [
     { kind: "builtin", id: entry.id, x: 0, y: 0, w: 6, h: 12, style: { background: "#ffffff" }, visibleTo: ["admin", "sales_manager"] },
@@ -60,8 +60,7 @@ for (const entry of [
   expect((await saved(entry.key)).blocks.find((b) => b.id === entry.id)?.deleted).toBeUndefined();
   await edit(page);
   for (const name of [entry.name, "Note", "Lifecycle custom"]) await remove(page, name);
-  // The Deleted panel lists them with who deleted them and when;
-  // this page first, then the Event page's sections with grids of their own.
+  // The Deleted panel lists them with who deleted them and when.
   const panel = await openPanel(page, "Deleted");
   const tray = panel.getByRole("list", { name: "Deleted on this page" });
   await expect(tray.getByText(/Deleted by/)).toHaveCount(3);
@@ -104,10 +103,10 @@ for (const entry of [
   for (const action of ["delete", "restore", "permanent-delete"]) expect(changes).toContain(action);
 });
 
-test("independent table, section header and optional field deletion preserves lead data", async ({ page }) => {
-  const record = lead({ name: "Unchanged lead", phone: "555-0100" }); await seedLeads([record]);
+test("independent table, section header and optional field deletion preserves event data", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const before = await browserDb((db) => db.select().from(events));
-  await page.goto(`/#/events/${record.id}`); await edit(page);
+  await page.goto(`/#/events/${fallGala().id}`); await edit(page);
   // Guests is in the line under the name, so an Event details box.
   await remove(page, "Service type");
   await save(page);

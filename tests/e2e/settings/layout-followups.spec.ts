@@ -6,8 +6,7 @@ import { startEditing, saveAndExit, tableSettings } from "../live-edit";
 import { choose } from "../dropdown";
 
 // Against the real Worker and database: Leads columns (add Guests, hide
-// and reorder, drag a width), and a field added to the lead page's boxes showing
-// up as an input in Edit mode.
+// and reorder, drag a width) and the table's Rows per page default.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 
 test("adds Guests, hides Source and resizes a column on Leads, for everyone", async ({ page, browser }) => {
@@ -45,10 +44,6 @@ test("adds Guests, hides Source and resizes a column on Leads, for everyone", as
   await expect(other.getByRole("row").filter({ hasText: "Maya Ortiz" }).getByRole("cell", { name: "80", exact: true })).toBeVisible();
   await context.close();
 });
-
-// The lead page and its field-box layout (on leads.detail) were
-// retired by a lead opens the Event page, whose lead cards edit the
-// lead fields (tests/e2e/leads/leads.spec.ts).
 
 test("the Leads inbox's Rows per page default comes from its table inspector", async ({ page, browser }) => {
   await seedLeads(Array.from({ length: 12 }, (_, index) => lead({ name: `Inbox lead ${String(index + 1).padStart(2, "0")}`, assignedSalespersonId: salesperson.id })));
