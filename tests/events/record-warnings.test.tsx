@@ -105,7 +105,7 @@ describe("the record's warning badge", () => {
     const dialog = screen.getByRole("dialog", { name: "Warnings" });
     expect(within(dialog).getByText("No email or phone")).toBeVisible();
     expect(within(dialog).getByText(/Looks like the lead from/)).toHaveTextContent("Looks like the lead from Jane Doe received");
-    expect(within(dialog).getByRole("link", { name: "Jane Doe" })).toHaveAttribute("href", `/events/${other}`);
+    expect(within(dialog).getByRole("link", { name: "Jane Doe" })).toHaveAttribute("href", `/leads/${other}`);
     expect(within(dialog).getAllByRole("button", { name: "Dismiss" })).toHaveLength(2);
   });
 

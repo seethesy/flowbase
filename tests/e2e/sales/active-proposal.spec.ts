@@ -1,7 +1,7 @@
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { leadIdOf, seedRecords } from "../database";
 
 // As the seeded Admin on the real Worker and database: a PDF proposal
 // uploaded from Documents is a real proposal, listed in Leads › Proposals and in
@@ -46,8 +46,8 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await listed.getByText("Fall gala").click();
   await expect(page).toHaveURL(firstUrl);
 
-  // A second proposal on the event; no warning, and the new one is Active.
-  await page.goto(`/#/events/${fallGala().id}`);
+  // A second proposal on the lead; no warning, and the new one is Active.
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
   await form.getByLabel("Title *").fill("Buffet option");
@@ -64,7 +64,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await page.goto(firstUrl);
   await page.getByRole("button", { name: "Make Gala menu the active proposal" }).click();
   await expect(page.getByRole("button", { name: "Make Gala menu the active proposal" })).toHaveCount(0);
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   const cards = page.locator(".proposal-row");
   await expect(cards.filter({ hasText: "Gala menu" }).getByText("Active", { exact: true })).toBeVisible();
   await expect(cards.filter({ hasText: "Buffet option" }).getByRole("button", { name: "Make Buffet option the active proposal" })).toBeVisible();

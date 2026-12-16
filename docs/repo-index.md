@@ -25,12 +25,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### events
 
-- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-activity, event-cards-menu, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-form, event-format, event-glance, event-influencers, event-lead, event-list, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-salesperson, event-staff, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, quick-client, readiness-questions, record-confirm, record-warnings, unsent-check
+- `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-activity, event-cards-menu, event-closeout, event-detail, event-docs, event-drinks-custom, event-drinks, event-form, event-format, event-glance, event-influencers, event-lead, event-list, event-notes, event-operations, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-salesperson, event-staff, event-status, event-timeline, event-trucks, events-heading, google-reconnect-notice, internal-event, new-event, poster-card, production, quick-client, readiness-questions, record-confirm, record-warnings, unsent-check
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
 - `worker/records/events/`: calendar-views, calendar, closeout, drinks, event-cards, event-docs, event-staff, event-timeline, events, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-hub.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (28), `tests/db/events/` (19), `tests/e2e/events/` (36)
+- Tests: `tests/events/` (28), `tests/db/events/` (19), `tests/e2e/events/` (35)
 
 ### home
 
@@ -60,12 +60,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### leads
 
-- `src/features/leads/`: financial-lists, lead-client, lead-dashboard, lead-entry, lead-inbox, lead-redirect, lead-shared, lead-sort, lead-source-bubble, leads
+- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-history, lead-inbox, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
 - `worker/routes/leads/`: ingest, leads
 - `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (11), `tests/db/leads/` (10), `tests/e2e/leads/` (9)
+- Tests: `tests/leads/` (13), `tests/db/leads/` (10), `tests/e2e/leads/` (11)
 
 ### sales
 
@@ -82,7 +82,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/settings/`: admin, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
 - `worker/records/settings/`: archive, connections, copy, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`
-- Tests: `tests/settings/` (88), `tests/db/settings/` (29), `tests/e2e/settings/` (73)
+- Tests: `tests/settings/` (89), `tests/db/settings/` (29), `tests/e2e/settings/` (73)
 
 ### staff
 
@@ -204,7 +204,8 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/leads/contracts` | `ContractsPage` | `src/features/leads/financial-lists.tsx` | leads |
 | `/leads/payment` | `PaymentPage` | `src/features/leads/financial-lists.tsx` | leads |
 | `/leads/dashboard` | `LeadDashboardPage` | `src/features/leads/lead-dashboard.tsx` | leads |
-| `/leads/:id` | `LeadRedirect` | `src/features/leads/leads.tsx` | leads |
+| `/leads/:id` | `LeadDetail` | `src/features/leads/leads.tsx` | leads |
+| `/leads/:id/proposal` | `LeadProposalRedirect` | `src/features/leads/leads.tsx` | leads |
 | `/clients/:id` | `ClientDetail` | `src/features/sales/clients.tsx` | sales |
 | `/proposals` | `ProposalLibrary` | `src/features/sales/proposal-library.tsx` | sales |
 | `/proposals/:id/edit` | `ProposalEditorPage` | `src/features/sales/proposal-editor/proposal-editor.tsx` | sales |

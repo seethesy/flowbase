@@ -8,13 +8,16 @@ import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../.
 import { proposalPath } from "../../../shared/proposals";
 import { paymentsApi } from "../../services/payments";
 import { proposalsApi } from "../../services/proposals";
+import { leadsApi } from "../../services/leads";
+import { primaryProposal } from "../../../shared/proposals";
 
-// A person may move a record to P Sent or Closed at
-// any time.
+// A person may move a lead to P Sent or Closed at any time.
 // When no proposal has been sent on record (P Sent or Closed), or no payment
-// has been recorded (Closed), a small alert asks first: "Yes, send" opens the
-// primary proposal (the Active one, else the most recently created) or, for a payment, the
-// event page; "Already Sent" makes the move; "Dismiss" leaves the status.
+// has been recorded on the lead's event (Closed), a small alert asks first:
+// "Yes, send" opens the primary proposal (the Active one, else the most
+// recently created) or, for a payment, the lead's event (the lead itself
+// while it has none); "Already Sent" makes the move; "Dismiss" leaves the
+// status.
 // A move to Closing first asks "Move to Closing?" with one optional
 // Payment method; Confirm makes the move with it, Cancel leaves the status.
 
@@ -22,24 +25,26 @@ export type UnsentKind = "proposal" | "payment";
 // What the confirmation adds to the status change.
 export type StatusExtras = { paymentMethod?: PaymentMethod | null };
 type Proceed = (extras: StatusExtras) => void;
-type Pending = { kind: UnsentKind; eventId: string; proposalId: string | null; proceed: Proceed };
+type Pending = { kind: UnsentKind; leadId: string; eventId: string | null; proposalId: string | null; proceed: Proceed };
 
 // What hasn't happened yet for a move to `to`, or null when nothing is missing
 // (or the check can't be made: it never blocks the move).
-export async function unsentFor(eventId: string, to: string): Promise<{ kind: UnsentKind; proposalId: string | null } | null> {
+export async function unsentFor(leadId: string, to: string): Promise<{ kind: UnsentKind; proposalId: string | null; eventId: string | null } | null> {
   if (to !== "p_sent" && to !== "closed") return null;
   try {
-    const list = await proposalsApi.list(eventId);
-    const primary = list.find((proposal) => proposal.active) ?? [...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
-    const proposalId = primary?.id ?? null;
+    const list = await proposalsApi.listForLead(leadId);
+    const proposalId = primaryProposal(list)?.id ?? null;
     // P Sent and Closed both ask when no proposal has been sent on record.
     const details = await Promise.all(list.map((proposal) => proposalsApi.get(proposal.id)));
     const sent = details.some((proposal) => Boolean(proposal.sentAt));
-    if (!sent) return { kind: "proposal", proposalId };
+    if (!sent) return { kind: "proposal", proposalId, eventId: null };
     if (to === "p_sent") return null;
-    // Closed also asks when no payment has been recorded.
-    const paid = (await paymentsApi.get(eventId)).payments.length > 0;
-    return paid ? null : { kind: "payment", proposalId };
+    // Closed also asks when no payment has been recorded on the lead's event
+    // (a lead with no event yet has none).
+    const event = (await leadsApi.get(leadId)).event;
+    const eventId = event && !event.canceled ? event.id : null;
+    const paid = eventId ? (await paymentsApi.get(eventId)).payments.length > 0 : false;
+    return paid ? null : { kind: "payment", proposalId, eventId };
   } catch {
     return null;
   }
@@ -73,18 +78,18 @@ export function ClosingConfirm({ onConfirm, onCancel }: { onConfirm: (paymentMet
   );
 }
 
-export function useUnsentCheck(): { check: (eventId: string, to: string, proceed: Proceed) => Promise<void>; alert: ReactNode } {
+export function useUnsentCheck(): { check: (leadId: string, to: string, proceed: Proceed) => Promise<void>; alert: ReactNode } {
   const [pending, setPending] = useState<Pending | null>(null);
   const [closing, setClosing] = useState<Proceed | null>(null);
   const navigate = useNavigate();
-  const check = async (eventId: string, to: string, proceed: Proceed) => {
+  const check = async (leadId: string, to: string, proceed: Proceed) => {
     if (to === "closing") {
       setClosing(() => proceed);
       return;
     }
-    const missing = await unsentFor(eventId, to);
+    const missing = await unsentFor(leadId, to);
     if (!missing) proceed({});
-    else setPending({ ...missing, eventId, proceed });
+    else setPending({ ...missing, leadId, proceed });
   };
   const confirmClosing = closing && (
     <ClosingConfirm
@@ -103,9 +108,9 @@ export function useUnsentCheck(): { check: (eventId: string, to: string, proceed
       role="alertdialog"
       size="sm"
       title={pending.kind === "proposal" ? (
-        <T id="events.unsent-alert.proposal">The proposal for this event has not been sent. Proceed?</T>
+        <T id="events.unsent-alert.proposal">The proposal for this lead has not been sent. Proceed?</T>
       ) : (
-        <T id="events.unsent-alert.payment">The payment for this event has not been sent. Proceed?</T>
+        <T id="events.unsent-alert.payment">The payment for this lead has not been sent. Proceed?</T>
       )}
       actions={<>
         <Button variant="ghost" onClick={() => setPending(null)}>
@@ -123,9 +128,9 @@ export function useUnsentCheck(): { check: (eventId: string, to: string, proceed
         </Button>
         <Button
           onClick={() => {
-            const { eventId, proposalId, kind } = pending;
+            const { leadId, eventId, proposalId, kind } = pending;
             setPending(null);
-            navigate(kind === "proposal" && proposalId ? proposalPath(proposalId) : `/events/${eventId}`);
+            navigate(kind === "proposal" && proposalId ? proposalPath(proposalId) : eventId ? `/events/${eventId}` : `/leads/${leadId}`);
           }}
         >
           <T id="events.unsent-alert.send">Yes, send</T>

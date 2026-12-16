@@ -88,18 +88,18 @@ databaseTest("a Salesperson sees their salesperson read-only in Edit", async ({ 
   await expect(eventBasics(page)).toContainText("Jordan Ellis");
 });
 
-test("the Operations lead section names the salesperson and assigns with the picker", async ({ page }) => {
+test("the lead page's Salesperson card names the salesperson and assigns with the picker", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await nameSalesperson();
-  await page.goto(`/#/events/${maya.id}/operations`);
-  const section = page.locator("section", { has: page.getByRole("heading", { name: "Salespeople", exact: true }) }).first();
+  await page.goto(`/#/leads/${maya.id}`);
+  const section = page.locator("section", { has: page.getByRole("heading", { name: "Salesperson", exact: true }) }).first();
   await expect(section.locator(".lead-salesperson")).toContainText("Unassigned");
   await pickSalespeople(section, ["Jordan Ellis"]);
   await expect(section.locator(".lead-salesperson")).toContainText("Jordan Ellis");
   await expect(section).not.toContainText(salesperson.id);
   await expect(section.getByText("Assign to (user ID)")).toHaveCount(0);
-  await expect.poll(async () => (await eventRow(maya.id)).assignedSalespersonId).toBe(salesperson.id);
+  await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].assignedSalespersonId).toBe(salesperson.id);
 });
 
 test("More › Archive on the event page asks first, archives, then offers Restore", async ({ page }) => {
@@ -150,32 +150,34 @@ test("the Admin adds the Archive column to Events › Overview; a row's Archive 
   await expect.poll(async () => (await eventRow()).archivedAt).toBeNull();
 });
 
-test("Lost from the event page and the Operations page asks first; no reason is needed", async ({ page }) => {
+test("Lost from the lead page asks first; no reason is needed, and a typed one is kept", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  const second = { ...fallGala(), id: "e0000000-0000-4000-8000-000000000667", title: "Spring social", status: "pitching" as const };
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pitching" }, second] });
-  // Event page: Cancel keeps the status; an empty reason saves Lost.
-  await page.goto(`/#/events/${fallGala().id}`);
-  const status = page.locator("#main-content").getByRole("combobox", { name: "Event status" });
+  const maya = lead({ name: "Maya Ortiz", status: "pitching" });
+  const noah = lead({ name: "Noah Kim", status: "pitching" });
+  await seedLeads([maya, noah]);
+  const leadRow = async (id: string) => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, id))))[0];
+  // Cancel keeps the status; an empty reason saves Lost.
+  await page.goto(`/#/leads/${maya.id}`);
+  const status = page.locator("#main-content").getByRole("combobox", { name: "Lead status" });
   await choose(status, { label: "Lost" });
-  const ask = page.getByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
+  const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
   await expect(ask.getByRole("textbox", { name: "Reason (optional)" })).toBeVisible();
   await expectNoCrowding(ask);
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);
-  expect((await eventRow()).status).toBe("pitching");
+  expect((await leadRow(maya.id)).status).toBe("pitching");
   await choose(status, { label: "Lost" });
   await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "lost");
-  await expect.poll(async () => (await eventRow()).status).toBe("lost");
-  // Operations page: a typed reason is kept.
-  await page.goto(`/#/events/${second.id}/operations`);
-  await choose(page.getByRole("combobox", { name: "Event status" }), { label: "Lost" });
-  const opsAsk = page.getByRole("alertdialog", { name: "Mark Spring social as Lost?" });
-  await opsAsk.getByRole("textbox", { name: "Reason (optional)" }).fill("Chose a smaller venue");
-  await opsAsk.getByRole("button", { name: "Mark lost", exact: true }).click();
+  await expect.poll(async () => (await leadRow(maya.id)).status).toBe("lost");
+  // A typed reason is kept.
+  await page.goto(`/#/leads/${noah.id}`);
+  await choose(page.locator("#main-content").getByRole("combobox", { name: "Lead status" }), { label: "Lost" });
+  const second = page.getByRole("alertdialog", { name: "Mark Noah Kim as Lost?" });
+  await second.getByRole("textbox", { name: "Reason (optional)" }).fill("Chose a smaller venue");
+  await second.getByRole("button", { name: "Mark lost", exact: true }).click();
   await expect.poll(async () => {
-    const saved = await eventRow(second.id);
+    const saved = await leadRow(noah.id);
     return [saved.status, saved.lostReason];
   }).toEqual(["lost", "Chose a smaller venue"]);
 });

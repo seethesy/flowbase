@@ -65,7 +65,7 @@ test("New event: choosing Internal as the event type shows Internal as the clien
 
   await expect(page.getByRole("heading", { name: "Staff holiday meal", level: 1 })).toBeVisible();
   const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Staff holiday meal")));
-  expect(row).toMatchObject({ internal: true, eventType: "Internal", status: "closed", clientId: null });
+  expect(row).toMatchObject({ internal: true, eventType: "Internal", status: "preparation", clientId: null });
 });
 
 test("New event: another type after Internal makes Client a picker again, empty", async ({ page }) => {
@@ -107,7 +107,7 @@ test("an internal event's page: Internal event name, the tag, its three statuses
   await choose(status, "Canceled");
   await answerDialog(page, "Mark canceled");
   await expect(status).toContainText("Canceled");
-  expect((await eventRow(training().id)).status).toBe("lost");
+  expect((await eventRow(training().id)).status).toBe("canceled");
 
   await startEditing(page);
   await expectNoCrowding(meta);
@@ -145,7 +145,9 @@ test("Edit: Event type Internal on a client event with a proposal asks, names it
   await expect(page.locator(".eyebrow").first()).toHaveText("Internal event");
   await expect(page.locator(".record-heading-meta").getByText("Internal", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toHaveCount(0);
-  expect(await eventRow(gala().id)).toMatchObject({ internal: true, eventType: "Internal", clientId: null, status: "closed" });
+  // Its lead is archived with the proposal, so the page has no Lead card.
+  await expect(page.locator('[data-block-id="lead"]')).toHaveCount(0);
+  expect(await eventRow(gala().id)).toMatchObject({ internal: true, eventType: "Internal", clientId: null, status: "preparation" });
   const [proposal] = await browserDb((db) => db.select().from(s.proposals).where(eq(s.proposals.leadId, leadIdOf(gala().id))));
   expect(proposal.archivedAt).not.toBeNull();
 });
@@ -191,7 +193,7 @@ test("the calendar and its table tag internal events, and Internal events hidden
 });
 
 test("an internal event stays off Leads and Pipeline", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...gala(), status: "negotiation" }, { ...training(), status: "closed" }] });
+  await seedRecords({ clients: [juniper()], events: [{ ...gala(), status: "negotiation" }, training()] });
   await page.goto("/#/sales/pipeline");
   await expect(page.getByRole("row").filter({ hasText: "Fall gala" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Server training" })).toHaveCount(0);

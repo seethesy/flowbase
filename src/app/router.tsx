@@ -27,8 +27,11 @@ const LeadInbox = lazy(() =>
 );
 const ContractsPage = lazy(() => import("../features/leads/financial-lists").then((module) => ({ default: module.ContractsPage })));
 const PaymentPage = lazy(() => import("../features/leads/financial-lists").then((module) => ({ default: module.PaymentPage })));
-const LeadRedirect = lazy(() =>
-  import("../features/leads/leads").then((module) => ({ default: module.LeadRedirect })),
+const LeadDetail = lazy(() =>
+  import("../features/leads/leads").then((module) => ({ default: module.LeadDetail })),
+);
+const LeadProposalRedirect = lazy(() =>
+  import("../features/leads/leads").then((module) => ({ default: module.LeadProposalRedirect })),
 );
 const LeadDashboardPage = lazy(() =>
   import("../features/leads/lead-dashboard").then((module) => ({ default: module.LeadDashboardPage })),
@@ -246,7 +249,9 @@ export const getRouter = () =>
         { path: "/leads/contracts", element: <ContractsPage /> },
         { path: "/leads/payment", element: <PaymentPage /> },
         { path: "/leads/dashboard", element: <LeadDashboardPage /> },
-        { path: "/leads/:id", element: <LeadRedirect /> },
+        { path: "/leads/:id", element: <LeadDetail /> },
+        // The lead's proposal, opened in the proposal editor.
+        { path: "/leads/:id/proposal", element: <LeadProposalRedirect /> },
         { path: "/clients/:id", element: <ClientDetail /> },
         { path: "/proposals", element: <ProposalLibrary /> },
         // Edit the proposal's current .docx and save it as a new version.

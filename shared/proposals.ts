@@ -44,6 +44,13 @@ export const uploadableProposalStages = pipelineStatuses.filter((stage) => stage
 
 // Every proposal opens its own page.
 export const proposalPath = (id: string) => `/proposals/${encodeURIComponent(id)}`;
+// The proposal editor's page.
+export const proposalEditorPath = (id: string) => `${proposalPath(id)}/edit`;
+// A lead's primary proposal, the one its page opens: the Active one, else the
+// most recently created; null when the lead has none.
+export function primaryProposal<T extends { active: boolean; createdAt: string }>(list: readonly T[]): T | null {
+  return list.find((proposal) => proposal.active) ?? [...list].sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0] ?? null;
+}
 // An old link (/events/<eventId>?proposal=<id>, from the old proposal drawer)
 // lands on the proposal's page: its path, or null when the address names none.
 export function legacyProposalRedirect(search: string): string | null {

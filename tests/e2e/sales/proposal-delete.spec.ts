@@ -29,7 +29,7 @@ test("deletes a proposal from Leads › Proposals and restores it from Settings 
 
   // The row's Delete is outlined red (red text and border, no fill).
   await expect(table.getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" })).toHaveClass(/btn-danger-outline/);
   await page.goto("/#/proposals");
   await table.getByRole("button", { name: "Delete Gala proposal" }).click();

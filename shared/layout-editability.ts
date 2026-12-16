@@ -156,19 +156,14 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("events.closeout", "form", ["finish"]),
   ...parts("events.closeout", "planning", ["pull-list"]),
   ...parts("events.closeout", "no-source", ["sub-rentals"]),
-  ...parts("events.detail", "record", ["client", "event-notes", "venue", "at-a-glance"]),
+  ...parts("events.detail", "record", ["client", "event-notes", "venue", "at-a-glance", "lead"]),
   ...parts("events.detail", "planning", ["drinks", "production", "rental-pull-list", "bar-pull-list", "misc-pull-list", "staff"]),
   ...parts("events.detail", "no-source", ["kitchen-menu", "payments", "canva-designs", "poster", "influencers"]),
   ...parts("events.operations", "beo", ["beo"]),
-  ...parts("events.operations", "record", ["event-notes", "closeout", "lead-contact", "lead-source", "lead-payload"]),
-  // The Staffing tile counts the event's slots; the folded Lead card
-  // holds the lead cards once the event is booked.
+  ...parts("events.operations", "record", ["event-notes", "closeout"]),
+  // The Staffing tile counts the event's slots.
   ...parts("events.operations", "planning", ["staffing"]),
-  ...parts("events.operations", "mixed", ["lead"]),
-  ...parts("events.operations", "form", ["lead-assignment"]),
-  ...parts("events.operations", "notes", ["lead-notes"]),
   ...parts("events.operations", "history", ["communication-log", "history"]),
-  ...parts("events.operations", "mixed", ["lead-duplicates"]),
   ...parts("events.operations", "files", ["files"]),
   ...parts("events.operations", "planning", ["equipment-holds", "rental-requests", "consumable-needs", "timeline", "trucks"]),
   ...parts("events.payments", "no-source", ["received", "schedule", "suggestions"]),
@@ -204,6 +199,13 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("kitchen.photos", "controls", ["filters"]),
   ...parts("kitchen.photos", "photos", ["gallery"]),
   ...parts("leads.contracts", "no-source", ["list"]),
+  // The lead page: the lead's own cards, its proposals, and its conversations
+  // and history.
+  ...parts("leads.detail", "record", ["inquiry", "contact", "source", "payload"]),
+  ...parts("leads.detail", "form", ["salesperson"]),
+  ...parts("leads.detail", "notes", ["notes"]),
+  ...parts("leads.detail", "mixed", ["duplicates", "proposal"]),
+  ...parts("leads.detail", "history", ["communication-log", "history"]),
   ...parts("leads.dashboard", "report", ["totals"]),
   // Sales › Overview's tiles and Needs action.
   ...parts("sales.overview", "report", ["sales-tiles", "needs-action"]),
