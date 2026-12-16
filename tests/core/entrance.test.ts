@@ -70,20 +70,36 @@ describe("page transitions", () => {
     expect(startsPageTransition("/tasks", null)).toBe(false);
   });
 
-  it("swap the page in one synchronous render, Back and Forward included", () => {
+  it("crossfades a page change in one synchronous render, and a later navigation wins", () => {
     let listener: ((state: unknown, options: Record<string, unknown>) => void) | undefined;
     const router = {
       state: { location: { pathname: "/tasks" } },
       navigate: vi.fn(),
       subscribe: (fn: typeof listener) => { listener = fn; return () => {}; },
     };
-    crossfadePageChanges(router as unknown as Parameters<typeof crossfadePageChanges>[0]);
-    const seen: Record<string, unknown>[] = [];
-    router.subscribe((_state, options) => seen.push(options));
-    const opts = { currentLocation: {}, nextLocation: {} };
-    listener!({}, { viewTransitionOpts: opts });
-    listener!({}, { deletedFetchers: [] });
-    expect(seen[0]).toMatchObject({ viewTransitionOpts: opts, flushSync: true });
-    expect(seen[1]).not.toHaveProperty("flushSync");
+    const swaps: (() => void)[] = [];
+    vi.stubGlobal("document", { startViewTransition: (swap: () => void) => { swaps.push(swap); } });
+    try {
+      crossfadePageChanges(router as unknown as Parameters<typeof crossfadePageChanges>[0]);
+      const seen: [unknown, Record<string, unknown>][] = [];
+      router.subscribe((state, options) => seen.push([state, options]));
+      const opts = { currentLocation: {}, nextLocation: {} };
+      const recipe = { page: "recipe" }, event = { page: "event" }, tasks = { page: "tasks" };
+
+      // A crossfade renders the new page synchronously inside the transition.
+      listener!(recipe, { viewTransitionOpts: opts, deletedFetchers: [] });
+      expect(seen).toHaveLength(0);
+      swaps.shift()!();
+      expect(seen[0]).toEqual([recipe, { deletedFetchers: [], flushSync: true }]);
+
+      // A navigation that lands before the crossfade's frame wins.
+      listener!(tasks, { viewTransitionOpts: opts, deletedFetchers: [] });
+      listener!(event, { deletedFetchers: [] });
+      swaps.shift()!();
+      expect(seen.map(([state]) => state)).toEqual([recipe, event]);
+      expect(seen[1][1]).not.toHaveProperty("flushSync");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -25,6 +25,8 @@ test("an empty All tasks card shows the clipboard, No tasks yet. and New task, a
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/tasks");
   const card = page.getByRole("region", { name: "All Tasks" });
+  // The card's cell in the page grid: its size is the card's.
+  const cell = page.locator(".page-grid-block").filter({ has: card }).last();
   const look = empty(card);
   await expect(look.locator(".empty-state__icon svg.lucide-clipboard-list")).toBeVisible();
   await expect(look.locator(".empty-state__text")).toHaveText("No tasks yet.");
@@ -32,7 +34,7 @@ test("an empty All tasks card shows the clipboard, No tasks yet. and New task, a
   const add = look.getByRole("button", { name: "New task", exact: true });
   await expect(add).toHaveClass(/btn-outline/);
   await expectCentred(card, look);
-  const emptyHeight = await height(card);
+  const emptyHeight = await height(cell);
 
   // The empty card's own New task adds the first one; the card keeps its size.
   await add.click();
@@ -41,7 +43,7 @@ test("an empty All tasks card shows the clipboard, No tasks yet. and New task, a
   await form.getByRole("button", { name: "Create task" }).click();
   await expect(card.locator("tbody tr")).toHaveCount(1);
   await expect(empty(card)).toHaveCount(0);
-  expect(await height(card)).toBe(emptyHeight);
+  expect(await height(cell)).toBe(emptyHeight);
 });
 
 test("Needs approval shows the check and no button", async ({ page }) => {
