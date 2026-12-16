@@ -13,6 +13,7 @@ import type { StructuredDocument } from "../../../shared/structured-document";
 import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 import { trigram } from "./common";
 import { events } from "./events";
+import { leads } from "./leads";
 import { attachments } from "./platform";
 
 // Values of enum-like text columns that have no shared name elsewhere; each
@@ -138,16 +139,17 @@ export const venueContacts = pgTable(
     oneOf("venue_contacts_role_check", table.role, venueContactRoles),
   ],
 ).enableRLS();
-// Proposals: one or more per event, each tracked through its own stages
-// while it is written in Google Docs. current_version_id points at the version
-// marked current; null before the first upload.
+// Proposals: one or more per lead, each tracked through its own stages.
+// current_version_id points at the version marked current; null before the
+// first upload. client_id and assigned_salesperson_id follow the lead
+// (the proposals_follow_lead and leads_sync_proposals triggers).
 export const proposals = pgTable(
   "proposals",
   {
     ...baseColumns(),
-    eventId: uuid("event_id")
+    leadId: uuid("lead_id")
       .notNull()
-      .references(() => events.id),
+      .references((): AnyPgColumn => leads.id),
     clientId: uuid("client_id").references(() => clients.id),
     title: text("title").notNull(),
     assignedSalespersonId: uuid("assigned_salesperson_id"),
@@ -161,12 +163,12 @@ export const proposals = pgTable(
     ),
     sentAt: timestamptz("sent_at"),
     sentMethod: text("sent_method"),
-    // The event's Active proposal; at most one live one per event.
+    // The lead's Active proposal; at most one live one per lead.
     active: boolean("active").notNull().default(false),
   },
   (table) => [
-    index("proposals_event_idx").on(table.eventId),
-    uniqueIndex("proposals_active_event_idx").on(table.eventId).where(sql`${table.active} and ${table.archivedAt} is null`),
+    index("proposals_lead_idx").on(table.leadId),
+    uniqueIndex("proposals_active_lead_idx").on(table.leadId).where(sql`${table.active} and ${table.archivedAt} is null`),
     index("proposals_salesperson_idx").on(table.assignedSalespersonId),
     oneOf("proposals_stage_check", table.stage, proposalStages),
   ],

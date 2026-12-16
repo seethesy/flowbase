@@ -55,6 +55,8 @@ export const tasks = pgTable(
     // the day; screens show the date alone.
     dueHasTime: boolean("due_has_time").notNull().default(true),
     eventId: uuid("event_id"),
+    // The lead a follow-up was logged on (a plain id, like the other links).
+    leadId: uuid("lead_id"),
     clientId: uuid("client_id"),
     inventoryItemId: uuid("inventory_item_id"),
     // No BEO table yet; the id is stored as given.
@@ -76,6 +78,7 @@ export const tasks = pgTable(
       .on(table.eventId, table.templateItemId)
       .where(sql`${table.templateItemId} is not null`),
     index("tasks_event_idx").on(table.eventId),
+    index("tasks_lead_idx").on(table.leadId),
     index("tasks_created_by_idx").on(table.createdBy),
     oneOf("tasks_type_check", table.type, taskTypes),
     oneOf("tasks_status_check", table.status, taskStatuses),
