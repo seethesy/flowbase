@@ -16,10 +16,11 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 
 const header = (page: Page) => page.locator(".fixed-page-header");
 const invoiceId = "e5400000-0000-4000-8000-000000000731";
-// An event at Closing two weeks out: on the Events overview table and in Leads.
+// A Pending event two weeks out, with its lead at Closing: on the Events
+// overview table (opened on its month) and in Leads.
 const upcoming = () => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 14);
-  return { ...fallGala(), id: "e0000000-0000-4000-8000-000000000731", title: "Winter social", status: "closing" as const,
+  return { ...fallGala(), id: "e0000000-0000-4000-8000-000000000731", title: "Winter social", status: "pending" as const,
     date, startTime: "12:00", startsAt: businessTimeToUtc(date, "12:00").toISOString() };
 };
 const box = async (locator: Locator) => (await locator.boundingBox())!;
@@ -76,7 +77,7 @@ test("the six tables show their last column or a fade, and the pager is one line
       template: baseInvoiceContent(), company: { name: "Example Catering", address: "100 Example Way", logo: null },
       eventTitle: "Fall gala", eventDate: "2026-11-14", clientName: "Juniper Example", recipient: "juniper@example.com" });
   });
-  for (const path of ["/leads", "/tasks/all", "/staff", "/inventory", "/events/overview", "/sales/invoices"]) {
+  for (const path of ["/leads", "/tasks/all", "/staff", "/inventory", `/events/overview?date=${upcoming().date}`, "/sales/invoices"]) {
     await page.goto(`/#${path}`);
     await expect(page.locator("tbody tr").first(), path).toBeVisible();
     const scroll = page.locator(".table-scroll").filter({ has: page.locator("tbody tr") }).first();

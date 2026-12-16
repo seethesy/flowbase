@@ -271,7 +271,8 @@ test("Ingredients save how an item is bought inline", async ({ page }) => {
 test("event table changes an event's status with the pill dropdown", async ({ page }) => {
   const event = { ...fallGala(), date: utcToBusinessTime(new Date()).date };
   await seedRecords({ clients: [juniper()], events: [event] });
-  // A client's Events card (the calendar's table is read-only).
+  // A client's Events card (the calendar's table is read-only). The seeded
+  // event has the lead it was made from, so its picker offers Pending.
   await page.goto(`/#/clients/${juniper().id}`);
   await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Pending", `/api/events/${event.id}/status`, "POST");
   await page.reload();
