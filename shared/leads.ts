@@ -4,7 +4,7 @@ import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
 import type { ListValue } from "./settings.ts";
-import { eventStatusLabels, eventStatusSchema, eventStatuses, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
+import { eventStatusLabels, eventStatusSchema, eventStatuses, isInternalEventType, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
 
 // Leads (inbox, triage and status, conversion), shared by
 // the API and the app. Every lead source (collector, webhook, manual entry, import)
@@ -58,11 +58,8 @@ export const defaultLeadSources = [
 ] as const;
 export const socialLeadSources = ["Instagram", "Facebook", "TikTok", "LinkedIn"] as const;
 export type SocialLeadSource = (typeof socialLeadSources)[number];
-// The Event types list's Internal value (any case) is the type of an
-// internal event. A lead is always a client event, so New lead never offers it.
-export const internalEventType = "Internal";
-export const isInternalEventType = (label: string) =>
-  label.trim().toLowerCase() === internalEventType.toLowerCase();
+// A lead is always a client event, so New lead never offers the Internal type.
+export { internalEventType, isInternalEventType } from "./core-records.ts";
 
 // New lead's Event type choices: the Event types list's active values in
 // order, without Internal, and then a type the lead already holds that the

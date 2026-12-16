@@ -3,6 +3,7 @@ import type { Actor } from "../../../shared/access";
 import {
   defaultBusinessDefaults,
   defaultCompanyProfile,
+  isBuiltInListValue,
   listKeys,
   listLabels,
   settingSchemas,
@@ -42,7 +43,17 @@ const toListValue = (row: typeof listValues.$inferSelect): ListValue => ({
   label: row.label,
   sortOrder: row.sortOrder,
   archived: row.archivedAt !== null,
+  // An archived copy of a built-in name is an ordinary value.
+  builtIn: row.archivedAt === null && isBuiltInListValue(row),
 });
+// A list in its display order: by sort order, with a built-in value last.
+const lastBuiltIn = <T extends { listKey: ListKey; label: string }>(rows: T[]) =>
+  [...rows.filter((row) => !isBuiltInListValue(row)), ...rows.filter((row) => isBuiltInListValue(row))];
+// A built-in value keeps its name and stays in its list.
+function refuseBuiltIn(value: ListValue, change: "renamed" | "archived") {
+  if (value.builtIn)
+    throw new ApiError(400, "INVALID_REQUEST", `"${value.label}" is built in: it can't be ${change}.`);
+}
 
 export async function getSettings(db: DbLike): Promise<BusinessSettings> {
   const rows = await db.select().from(settings);
@@ -54,7 +65,7 @@ export async function getSettings(db: DbLike): Promise<BusinessSettings> {
   const lists = Object.fromEntries(
     listKeys.map((key) => [key, [] as ListValue[]]),
   ) as Record<ListKey, ListValue[]>;
-  for (const row of values) lists[row.listKey].push(toListValue(row));
+  for (const row of lastBuiltIn(values)) lists[row.listKey].push(toListValue(row));
   return {
     company: parseSetting("company", stored.get("company")),
     defaults: parseSetting("defaults", stored.get("defaults")),
@@ -223,6 +234,7 @@ export async function renameListValue(
 ): Promise<ListValue> {
   return saving(db.transaction(async (tx) => {
     const before = await listValueSnapshot(tx, id);
+    refuseBuiltIn(before, "renamed");
     if (!before.archived) await assertUniqueLabel(tx, before.listKey, label, id);
     await tx
       .update(listValues)
@@ -262,10 +274,10 @@ export async function orderListValues(
         "INVALID_REQUEST",
         `Every value must belong to ${listLabels[key]}, once.`,
       );
-    const ordered = [
+    const ordered = lastBuiltIn([
       ...ids,
       ...rows.map((row) => row.id).filter((id) => !ids.includes(id)),
-    ];
+    ].map((id) => rows.find((row) => row.id === id)!)).map((row) => row.id);
     for (const [sortOrder, id] of ordered.entries()) {
       const row = rows.find((candidate) => candidate.id === id)!;
       if (row.sortOrder === sortOrder) continue;
@@ -293,6 +305,7 @@ export async function setListValueArchived(
   archived: boolean,
 ): Promise<ListValue> {
   const current = await listValueSnapshot(db, id);
+  if (archived) refuseBuiltIn(current, "archived");
   if (!archived && current.archived)
     await assertUniqueLabel(db, current.listKey, current.label, id);
   await saving(setArchived(db, actor, id, archived, {

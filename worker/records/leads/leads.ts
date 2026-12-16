@@ -36,6 +36,7 @@ import {
   type LeadWarning,
   type LeadWarningKind,
 } from "../../../shared/leads";
+import { clientEventType, isInternalEventType } from "../../../shared/core-records";
 import { listHistoryPage, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { approvalRequests, beos, clients, events, eventStatusHistory, proposals, users } from "../../db/schema";
@@ -157,7 +158,8 @@ function updatedFromSource(lead: ParsedIntake, current: LeadRow) {
     ...(lead.eventDate && leadDateValues(lead.eventDate, current.receivedAt, current)),
     guestCount: given(lead.guestCount),
     address: given(lead.location),
-    eventType: given(lead.eventType),
+    // A lead is a client event: an Internal type from the source reads as none.
+    eventType: given(clientEventType(lead.eventType)),
     // A title made from the person's name (or the placeholder) follows a name the
     // source now gives (Thumbtack leads first arrived without one).
     title:
@@ -233,7 +235,7 @@ export async function createLead(
         contactPhoneDigits: phoneDigits(lead.phone),
         guestCount: lead.guestCount,
         address: lead.location,
-        eventType: lead.eventType,
+        eventType: clientEventType(lead.eventType),
         notes: lead.notes,
         budget: intakeBudget(lead),
         message: lead.message,
@@ -665,6 +667,9 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     if (input.lostReason !== undefined) {
       if (row.status !== "lost") throw new ApiError(400, "INVALID_REQUEST", "Only a lost lead has a lost reason.");
     }
+    // Internal is an internal event's type, made on the event page; a lead is a client event.
+    if (input.eventType && isInternalEventType(input.eventType))
+      throw new ApiError(400, "INVALID_REQUEST", "A lead can't be internal: choose another event type.");
     const before = await leadSnapshot(tx, recordId);
     const { eventTime, receivedAt, eventDate, eventName, name, email, phone, location, ...same } = input;
     // The date and time are the record's start: a new date keeps the

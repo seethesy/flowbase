@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { eq, sql } from "drizzle-orm";
+import { readFileSync } from "node:fs";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -11,11 +12,14 @@ import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, InternalArchive } from "../../../shared/core-records";
 import type { HistoryEntry } from "../../../shared/audit";
 import type { Lead } from "../../../shared/leads";
+import type { BusinessSettings, ListValue } from "../../../shared/settings";
+import type { SheetEvent } from "../../../shared/schedule";
 
-// Internal events: no client and no sales side, three statuses
-// (Scheduled, Done, Canceled stored as Closed, Finished, Lost), off Leads,
-// Pipeline and Sales and never flagged. Turning Internal on archives the
-// event's sales records after the app's confirm.
+// Internal events: an event is internal exactly when its type is the built-in
+// Internal. No client and no sales side, three statuses (Scheduled, Done,
+// Canceled stored as Closed, Finished, Lost), off Leads, Pipeline and Sales and
+// never flagged. Changing the type to Internal archives the event's sales
+// records after the app's confirm.
 const url = process.env.DATABASE_URL;
 if (!url)
   throw new Error(
@@ -54,10 +58,12 @@ const save = async (id: string, changes: Record<string, unknown>) => {
     endTime: event.endTime,
     clientId: event.client?.id ?? null,
     pocContactId: event.pocContactId,
+    eventType: event.eventType,
     ...changes,
     updatedAt: event.updatedAt,
   });
 };
+const internal = { eventType: "Internal" };
 const leadIds = async (query = "") => (await json<Lead[]>("GET", `/api/leads${query}`)).map((lead) => lead.id);
 
 beforeAll(async () => {
@@ -82,15 +88,29 @@ afterAll(async () => {
 
 describe("creating an internal event", () => {
   it("starts at Scheduled with no client, and refuses one", async () => {
-    const event = await newEvent({ internal: true, status: "inquiry" });
-    expect(event).toMatchObject({ internal: true, status: "closed", client: null });
+    const event = await newEvent({ ...internal, status: "inquiry" });
+    expect(event).toMatchObject({ internal: true, eventType: "Internal", status: "closed", client: null });
     const owner = await newClient();
-    const refused = await call("POST", "/api/events", { title: "Staff meal", date: "2026-12-12", startTime: "12:00", internal: true, clientId: owner.id });
+    const refused = await call("POST", "/api/events", { title: "Staff meal", date: "2026-12-12", startTime: "12:00", ...internal, clientId: owner.id });
     expect(refused.status).toBe(400);
   });
 
+  it("takes the type in any case, spelled as the built-in value", async () => {
+    expect(await newEvent({ eventType: " internal " })).toMatchObject({ internal: true, eventType: "Internal" });
+  });
+
+  it("refuses internal on its own when it disagrees with the type", async () => {
+    const at = { title: "Staff meal", date: "2026-12-12", startTime: "12:00" };
+    expect((await call("POST", "/api/events", { ...at, internal: true })).status).toBe(400);
+    expect((await call("POST", "/api/events", { ...at, internal: true, eventType: "Wedding" })).status).toBe(400);
+    expect((await call("POST", "/api/events", { ...at, internal: false, eventType: "Internal" })).status).toBe(400);
+    // Agreeing with the type is accepted.
+    expect((await newEvent({ internal: true, eventType: "Internal" })).internal).toBe(true);
+    expect((await newEvent({ internal: false, eventType: "Wedding" })).internal).toBe(false);
+  });
+
   it("made Done, makes no client or invoice", async () => {
-    const event = await newEvent({ internal: true, status: "finished" });
+    const event = await newEvent({ ...internal, status: "finished" });
     expect(event.status).toBe("finished");
     expect(await db.select().from(schema.invoices).where(eq(schema.invoices.eventId, event.id))).toEqual([]);
     expect((await getEvent(event.id)).client).toBeNull();
@@ -99,7 +119,7 @@ describe("creating an internal event", () => {
 
 describe("internal statuses", () => {
   it("moves only between Scheduled, Done and Canceled", async () => {
-    const event = await newEvent({ internal: true });
+    const event = await newEvent(internal);
     expect((await call("POST", `/api/events/${event.id}/status`, { status: "negotiation" })).status).toBe(400);
     expect((await json<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "finished" }, 200)).status).toBe("finished");
     expect((await json<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "lost", reason: "Rained out" }, 200)).status).toBe("lost");
@@ -120,7 +140,7 @@ describe("off Leads, Pipeline and Sales", () => {
     });
     expect(await leadIds("?needsReview=true")).toEqual([lead.id]);
     const plain = await newEvent({ title: "Plain party", status: "closed" });
-    expect((await save(lead.id, { internal: true })).status).toBe(200);
+    expect((await save(lead.id, internal)).status).toBe(200);
     expect(await leadIds()).toEqual([plain.id]);
     // The internal one left the filter; the plain event was added in the app,
     // so it isn't flagged although it has no email or phone.
@@ -130,7 +150,7 @@ describe("off Leads, Pipeline and Sales", () => {
   });
 });
 
-describe("turning Internal on", () => {
+describe("changing the type to Internal", () => {
   it("clears the client, moves to Scheduled and archives the sales records, in History", async () => {
     const owner = await newClient();
     const event = await newEvent({ title: "Juniper party", clientId: owner.id, status: "negotiation" });
@@ -139,7 +159,7 @@ describe("turning Internal on", () => {
     const preview = await json<InternalArchive>("GET", `/api/events/${event.id}/internal-archive`);
     expect(preview).toEqual({ proposals: 0, invoices: 0, paymentScheduleItems: 1, payments: 1 });
 
-    const response = await save(event.id, { internal: true });
+    const response = await save(event.id, internal);
     expect(response.status).toBe(200);
     const saved = (await response.json()) as FlowEvent;
     expect(saved.internalArchived).toEqual(preview);
@@ -153,6 +173,7 @@ describe("turning Internal on", () => {
     const history = await json<HistoryEntry[]>("GET", `/api/events/${event.id}/history`);
     const made = history.find((entry) => entry.changes.internal);
     expect(made?.changes.internal).toEqual({ before: false, after: true });
+    expect(made?.changes.eventType).toEqual({ before: "", after: "Internal" });
     expect(made?.changes.salesRecordsArchived?.after).toBe("1 scheduled payment and 1 payment");
     // Refuses payments and a client from now on.
     expect((await call("POST", `/api/events/${event.id}/payments`, { method: "check", amountCents: 100, receivedOn: "2026-11-02", reference: "" })).status).toBe(400);
@@ -160,7 +181,122 @@ describe("turning Internal on", () => {
   });
 
   it("refuses a proposal for an internal event", async () => {
-    const event = await newEvent({ internal: true });
+    const event = await newEvent(internal);
     expect((await call("POST", "/api/proposals", { eventId: event.id, title: "Training" })).status).toBe(400);
+  });
+});
+
+describe("the built-in Internal event type", () => {
+  const migration = readFileSync("drizzle/0200_flow_873_internal_event_type.sql", "utf8");
+  const eventTypes = async () => (await json<BusinessSettings>("GET", "/api/settings")).lists.event_type;
+
+  it("is listed last, marked built in, and can't be renamed or archived", async () => {
+    await client.unsafe(migration);
+    const added = await json<ListValue>("POST", "/api/settings/lists/event_type", { label: "Gala" });
+    const types = await eventTypes();
+    const builtIn = types.at(-1)!;
+    expect(builtIn).toMatchObject({ label: "Internal", builtIn: true, archived: false });
+    expect(types.filter((value) => value.builtIn)).toHaveLength(1);
+    expect(types.find((value) => value.id === added.id)?.builtIn).toBe(false);
+    expect((await call("PATCH", `/api/settings/values/${builtIn.id}`, { label: "Staff" })).status).toBe(400);
+    expect((await call("POST", `/api/settings/values/${builtIn.id}/archive`)).status).toBe(400);
+    // Reordering keeps it last.
+    await json("PUT", "/api/settings/lists/event_type/order", { ids: [builtIn.id, added.id] }, 200);
+    expect((await eventTypes()).at(-1)?.id).toBe(builtIn.id);
+    // A second Internal can't be added.
+    expect((await call("POST", "/api/settings/lists/event_type", { label: "internal" })).status).toBe(409);
+    await json("POST", `/api/settings/values/${added.id}/archive`, undefined, 200);
+  });
+});
+
+describe("changing the type", () => {
+  it("to Internal archives a proposal and clears the client, in History", async () => {
+    const owner = await newClient();
+    const event = await newEvent({ title: "Juniper party", clientId: owner.id, status: "negotiation", eventType: "Wedding" });
+    await json("POST", "/api/proposals", { eventId: event.id, title: "Juniper party" });
+    expect((await json<InternalArchive>("GET", `/api/events/${event.id}/internal-archive`)).proposals).toBe(1);
+    expect((await save(event.id, internal)).status).toBe(200);
+    expect(await getEvent(event.id)).toMatchObject({ internal: true, eventType: "Internal", client: null, status: "closed" });
+    const [proposal] = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id));
+    expect(proposal.archivedAt).not.toBeNull();
+    const history = await json<HistoryEntry[]>("GET", `/api/events/${event.id}/history`);
+    const made = history.find((entry) => entry.changes.eventType);
+    expect(made?.changes.eventType).toEqual({ before: "Wedding", after: "Internal" });
+    expect(made?.changes.salesRecordsArchived?.after).toBe("1 proposal");
+  });
+
+  it("from Internal to another type makes a client event, with or without a client", async () => {
+    const owner = await newClient();
+    const withClient = await newEvent(internal);
+    expect((await save(withClient.id, { eventType: "Wedding", clientId: owner.id })).status).toBe(200);
+    expect(await getEvent(withClient.id)).toMatchObject({ internal: false, eventType: "Wedding", client: { id: owner.id } });
+    const without = await newEvent(internal);
+    expect((await save(without.id, { eventType: "Wedding" })).status).toBe(200);
+    expect(await getEvent(without.id)).toMatchObject({ internal: false, eventType: "Wedding", client: null });
+    // While it stays Internal, naming a client is refused.
+    const still = await newEvent(internal);
+    expect((await save(still.id, { clientId: owner.id })).status).toBe(400);
+  });
+
+  it("isn't open to a lead", async () => {
+    const lead = await createLead(db, {
+      channel: "webhook", source: "Bark", sourceLeadId: "bark-873-1", name: "Person 2",
+      email: "person2@example.com", phone: "", eventDate: null, eventType: "Internal",
+    });
+    // An Internal type from a source reads as none.
+    expect((await json<Lead>("GET", `/api/leads/${lead.id}`)).eventType).toBe("");
+    expect((await call("PUT", `/api/leads/${lead.id}`, { eventType: "Internal" })).status).toBe(400);
+  });
+});
+
+describe("the Staffing sheet's Internal check", () => {
+  it("adds an event of type Internal, and checking or clearing it changes the type", async () => {
+    const shift = await json<SheetEvent>("POST", "/api/schedule/sheet/events", { title: "Prep day", date: "2026-12-14", internal: true });
+    expect(shift).toMatchObject({ internal: true, status: "closed" });
+    expect((await getEvent(shift.id)).eventType).toBe("Internal");
+    const plain = await json<SheetEvent>("POST", "/api/schedule/sheet/events", { title: "Corporate lunch", date: "2026-12-14" });
+    expect((await getEvent(plain.id)).eventType).toBe("");
+    await json("PATCH", `/api/schedule/sheet/events/${plain.id}`, { internal: true }, 200);
+    expect(await getEvent(plain.id)).toMatchObject({ internal: true, eventType: "Internal" });
+    await json("PATCH", `/api/schedule/sheet/events/${plain.id}`, { internal: false }, 200);
+    expect(await getEvent(plain.id)).toMatchObject({ internal: false, eventType: "" });
+  });
+});
+
+describe("moving existing events to the Internal type", () => {
+  const migration = readFileSync("drizzle/0200_flow_873_internal_event_type.sql", "utf8");
+  const seed = (title: string, values: Partial<typeof schema.events.$inferInsert>) =>
+    db.insert(schema.events).values({
+      title, startsAt: new Date("2026-12-12T14:00:00Z"), status: "closed", ...values,
+    }).returning({ id: schema.events.id }).then(([row]) => row.id);
+  const typeHistory = (id: string) =>
+    db.select({ changes: schema.auditLog.changes, by: schema.auditLog.createdBy }).from(schema.auditLog)
+      .where(and(eq(schema.auditLog.entityType, "event"), eq(schema.auditLog.entityId, id)));
+
+  it("gives internal events the Internal type, clears it from client events, and runs twice safely", async () => {
+    const owner = await newClient();
+    const training = await seed("Staff training", { internal: true, eventType: "Corporate" });
+    const meal = await seed("Staff meal", { internal: true, eventType: "" });
+    const typed = await seed("Pickup run", { internal: true, eventType: "Internal" });
+    const party = await seed("Juniper party", { internal: false, eventType: "internal", clientId: owner.id, status: "negotiation" });
+    await db.insert(schema.paymentScheduleItems).values({ eventId: party, kind: "balance", label: "Balance", amountCents: 50_000, dueDate: "2026-12-01" });
+
+    await client.unsafe(migration);
+    await client.unsafe(migration);
+
+    expect(await getEvent(training)).toMatchObject({ internal: true, eventType: "Internal" });
+    expect(await typeHistory(training)).toEqual([{ changes: { eventType: { before: "Corporate", after: "Internal" } }, by: null }]);
+    expect(await getEvent(meal)).toMatchObject({ internal: true, eventType: "Internal" });
+    expect(await typeHistory(meal)).toEqual([{ changes: { eventType: { before: "", after: "Internal" } }, by: null }]);
+    expect(await typeHistory(typed)).toEqual([]);
+    // The client event stays one, with its client and sales records.
+    expect(await getEvent(party)).toMatchObject({ internal: false, eventType: "", client: { id: owner.id }, status: "negotiation" });
+    expect(await typeHistory(party)).toEqual([{ changes: { eventType: { before: "internal", after: "" } }, by: null }]);
+    const [item] = await db.select().from(schema.paymentScheduleItems).where(eq(schema.paymentScheduleItems.eventId, party));
+    expect(item.archivedAt).toBeNull();
+    // One built-in value, however often it ran.
+    const values = await db.select().from(schema.listValues)
+      .where(and(eq(schema.listValues.listKey, "event_type"), sql`lower(${schema.listValues.label}) = 'internal'`, sql`${schema.listValues.archivedAt} is null`));
+    expect(values.map((value) => value.label)).toEqual(["Internal"]);
   });
 });

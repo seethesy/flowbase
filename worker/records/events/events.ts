@@ -25,8 +25,10 @@ import {
   eventStatusDetailLabels,
   eventStatusLabels,
   internalArchiveText,
+  internalEventType,
   internalStatusFor,
   internalStatusLabels,
+  isInternalEventType,
   isInternalStatus,
   pastEventStatuses,
   type InternalArchive,
@@ -522,6 +524,17 @@ function refuseInternalInput(input: Pick<EventInput, "clientId" | "pocContactId"
   if (input.clientId || input.pocContactId)
     throw new ApiError(400, "INVALID_REQUEST", "An internal event has no client.");
 }
+// The event type decides: an event is internal exactly when its type is
+// Internal. `internal` on its own is refused when it disagrees with the type.
+// Answers the input with the built-in type's own spelling, and whether it is internal.
+function typedInput<T extends Pick<EventInput, "eventType" | "internal">>(input: T): { input: T; internal: boolean } {
+  const internal = isInternalEventType(input.eventType ?? "");
+  if (input.internal !== undefined && input.internal !== internal)
+    throw new ApiError(400, "INVALID_REQUEST", input.internal
+      ? `Choose ${internalEventType} as the event type to make an event internal.`
+      : `An event of type ${internalEventType} is internal: choose another type to make it a client event.`);
+  return { input: internal ? { ...input, eventType: internalEventType } : input, internal };
+}
 
 const eventValues = (input: EventInput, actor: Actor) => ({
   title: input.title,
@@ -571,7 +584,8 @@ export async function insertEvent(
   input: EventInput,
   channel: "app" | "import" = "app",
 ): Promise<string> {
-  const internal = input.internal ?? false;
+  let internal: boolean;
+  ({ input, internal } = typedInput(input));
   if (internal) refuseInternalInput(input);
   // An internal event starts at Scheduled (stored as Closed) unless it
   // is made Done or Canceled; the default Inquiry is not one of its statuses.
@@ -655,9 +669,11 @@ export async function updateEvent(
     // save commits.
     const current = await lockVisibleEvent(tx, actor, id);
     requireVersion(current.updatedAt, input.updatedAt, "event");
-    // An internal event has no client. The save that turns Internal
-    // on clears it; once internal, naming one is refused.
-    const internal = input.internal ?? current.internal;
+    // An internal event has no client. The save that changes the type to
+    // Internal clears it; once internal, naming one is refused. The save that
+    // changes it to another type may name one.
+    let internal: boolean;
+    ({ input, internal } = typedInput(input));
     if (internal && current.internal) refuseInternalInput(input);
     if (internal) input = { ...input, clientId: null, pocContactId: null };
     const resolved = await resolveReferences(tx, actor, input, current);
