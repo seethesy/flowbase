@@ -349,7 +349,11 @@ export function drinkGroups<Pack extends { alcoholic: boolean }>(drinks: readonl
 export const structuredContextSchema = z.object({
   proposalId: id,
   proposalTitle: z.string(),
-  eventId: id,
+  // The proposal's lead; for a BEO, the lead its event was made from (null for
+  // an event made without one).
+  leadId: id.nullable(),
+  // The lead's event, while it has one that isn't Canceled; the BEO's event.
+  eventId: id.nullable(),
   eventTitle: z.string(),
   // Null for a fresh document not saved yet (New from template).
   versionId: id.nullable(),

@@ -26,7 +26,7 @@ One task model for every module (`shared/tasks.ts`; service in `worker/records/t
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/tasks?type=&status=&assigneeId=&overseerId=&eventId=&due=&unassigned=true&mine=true&includeDone=true` | Tasks the caller can see, newest first, paged; done tasks only with `status=done` or `includeDone=true`; 403 without `mine=true` for part-time staff |
+| `GET /api/tasks?type=&status=&assigneeId=&overseerId=&eventId=&leadId=&due=&unassigned=true&mine=true&includeDone=true` | Tasks the caller can see, newest first, paged; done tasks only with `status=done` or `includeDone=true`; `leadId=` lists a lead's tasks, and only for someone who may open that lead (`visibleLeads`; the field registry's Leads source reads its Tasks relation this way); 403 without `mine=true` for part-time staff |
 | `GET /api/tasks/dashboard` | The caller's dashboard sections |
 | `POST /api/tasks/<id>/claim` | Add the caller to the assignees (409 once done) |
 | `POST /api/tasks/<id>/drop`, `GET /api/tasks/<id>/assignments` | Leave a task; read every assignee addition and removal with actor and time |

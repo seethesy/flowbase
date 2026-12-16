@@ -25,6 +25,8 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3 } from "../../worker/fake-s3";
+import { leadOfEvent, proposalsOfRecord } from "../lead-of-event";
+import type { Lead } from "../../../shared/leads";
 
 // Proposals through the real API and database: the record and its stages
 // and immutable file versions.
@@ -94,7 +96,7 @@ const sam = signedInAs(people.sam, "salesperson");
 const sue = signedInAs(people.sue, "salesperson");
 const kit = signedInAs(people.kit, "kitchen_staff");
 
-const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -113,18 +115,25 @@ const newEvent = async (title = "Fall gala") => {
     kind: "organization",
     contacts: [],
   });
-  return sam.send<FlowEvent>("POST", "/api/events", {
+  const event = await sam.send<FlowEvent>("POST", "/api/events", {
     title,
     date: "2026-11-14",
     startTime: "18:00",
     clientId: juniper.id,
+    status: "pending",
   });
+  // The event of a lead at Closing: proposals belong to the lead.
+  await leadOfEvent(db, event.id);
+  return event;
 };
 const newProposal = (event: FlowEvent, title = "Gala dinner", as = sam) =>
   as.send<ProposalDetail>("POST", "/api/proposals", {
     eventId: event.id,
     title,
   });
+// The lead of a test's event: its proposals and its details are the lead's.
+const leadOf = async (event: { id: string }) =>
+  (await db.select().from(schema.leads).where(eq(schema.leads.eventId, event.id)))[0];
 const move = (proposal: { id: string }, stage: string, reason?: string, as = sam) =>
   as.call("POST", `/api/proposals/${proposal.id}/stage`, { stage, reason });
 const jobTypes = async () =>
@@ -224,25 +233,26 @@ describe("proposal record and stages", () => {
     expect((await move(proposal, "closing")).status).toBe(409);
   });
 
-  it("does not move the event when its proposals are lost", async () => {
+  it("does not move the lead or its event when its proposals are lost", async () => {
     const event = await newEvent();
     const first = await newProposal(event, "Plated");
     const second = await newProposal(event, "Buffet");
     await move(first, "lost", "Too expensive");
     expect(
       (await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).status,
-    ).toBe("inquiry");
+    ).toBe("pending");
     await move(second, "lost", "Date fell through");
     expect(
       (await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).status,
-    ).toBe("inquiry");
+    ).toBe("pending");
     const history = await sam.send<unknown[]>(
       "GET",
       `/api/events/${event.id}/status-history`,
     );
     // Only the creation entry: losing proposals never moved the event.
-    expect(history).toEqual([expect.objectContaining({ from: null, to: "inquiry" })]);
-    expect(await jobTypes()).not.toContain("event:event.lost");
+    expect(history).toEqual([expect.objectContaining({ from: null, to: "pending" })]);
+    expect((await leadOf(event)).status).toBe("closing");
+    expect(await jobTypes()).not.toContain("event:event.canceled");
   });
 
   it("leaves an event that is already Lost or Finished alone", async () => {
@@ -367,7 +377,9 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect(submitted.approval?.status).toBe("pending");
     await approve(submitted.approval!.id);
     await sendProposal(proposal.id);
-    expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).status).toBe("p_sent");
+    // A sent proposal never pulls a lead at Closing, or its event, back.
+    expect((await leadOf(event)).status).toBe("closing");
+    expect((await sam.send<FlowEvent>("GET", `/api/events/${event.id}`)).status).toBe("pending");
     const [hold] = await db.select().from(schema.reservations);
     expect(hold).toMatchObject({ eventId: event.id, itemId: item.id, quantity: 20, status: "tentative" });
     const contract = { signedAt: "2026-11-02T12:00:00.000Z", clientSigner: "Client", salespersonSigner: "Sam", cardOnFile: true, cardLast4: "1234", attachmentId: null, noFullCardNumberConfirmed: false };
@@ -378,7 +390,8 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect((await kit.call("GET", "/api/proposals/contracts/all")).status).toBe(403);
     expect(await sue.send<unknown[]>("GET", "/api/proposals/contracts/all")).toEqual([]);
     const booked = await sam.send<FlowEvent>("GET", `/api/events/${event.id}`);
-    expect(booked.status).toBe("closed");
+    expect(booked.status).toBe("preparation");
+    expect((await leadOf(event)).status).toBe("closed");
     expect(booked.bookedAt).toBe(contract.signedAt);
     const second = await upload(proposal, { docx: docx("Revised.docx") });
     expect(second.stage).toBe("closed");
@@ -398,6 +411,30 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect((await jobTypes()).filter((type) => type === "event:addendum.reminder")).toHaveLength(1);
     const [confirmed] = await db.select().from(schema.reservations);
     expect(confirmed.status).toBe("confirmed");
+  });
+
+  it("signs nothing when the lead has no event to hold the contract: the proposal stays as it was", async () => {
+    const event = await newEvent();
+    const proposal = await newProposal(event);
+    const [item] = await insertItems(db, { name: "Chairs", kind: "rental", category: "Furniture" });
+    const first = await upload(proposal, { docx: docx() });
+    await setMapping(proposal.id, mapping(first.versions[0].id, "100", item.id));
+    await approve((await submit(proposal.id)).approval!.id);
+    await sendProposal(proposal.id);
+    // A lost lead (its event Canceled) whose proposal is still out with the client.
+    const lead = await leadOf(event);
+    expect((await admin.call("POST", `/api/leads/${lead.id}/status`, { status: "lost", reason: "Went elsewhere", override: true })).status).toBe(200);
+    await db.update(schema.proposals).set({ stage: "p_sent" }).where(eq(schema.proposals.id, proposal.id));
+    const contract = { signedAt: "2026-11-02T12:00:00.000Z", clientSigner: "Client", salespersonSigner: "Sam", cardOnFile: false, cardLast4: null, attachmentId: null, noFullCardNumberConfirmed: false };
+    const refused = await sam.call("POST", `/api/proposals/${proposal.id}/contracts`, contract);
+    expect(refused.status, await refused.clone().text()).toBe(409);
+    expect((await refused.json()).error.code).toBe("NO_EVENT");
+    const [stored] = await db.select().from(schema.proposals).where(eq(schema.proposals.id, proposal.id));
+    expect(stored.stage).toBe("p_sent");
+    expect(await db.select().from(schema.contracts)).toEqual([]);
+    expect((await db.select().from(schema.proposalStageHistory).where(eq(schema.proposalStageHistory.proposalId, proposal.id)))
+      .filter((row) => row.toStage === "closed")).toEqual([]);
+    expect((await leadOf(event)).status).toBe("lost");
   });
 
   it("returns a rejected version to revisions and notifies its salesperson with the comment", async () => {
@@ -597,6 +634,31 @@ describe("proposal review and mapping", () => {
   });
 });
 
+describe("staffing mapped before the lead has its event", () => {
+  it("asks for the event end time first, and makes the slots with the event", async () => {
+    const lead = await sam.send<Lead>("POST", "/api/leads", {
+      name: "Jordan Example", email: "jordan@example.test", source: "Phone", eventName: "Fall gala", eventDate: "2026-11-14",
+    });
+    const proposal = await upload(await sam.send<ProposalDetail>("POST", "/api/proposals", { leadId: lead.id, title: "Gala dinner" }), { docx: docx() });
+    const mapping = {
+      versionId: proposal.versions[0].id, totalCents: 100_000, fields: {}, lines: [],
+      staffing: [{ position: "Server", count: 2, sourceBlockId: null }], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
+    };
+    const path = `/api/proposals/${proposal.id}/mapping`;
+    const refused = await sam.call("PUT", path, mapping);
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toMatchObject({ code: "EVENT_TIME_REQUIRED", message: "Set the event end time before mapping staffing slots." });
+    expect(await db.select().from(schema.proposalMappings)).toEqual([]);
+    // Without staffing it saves; with an end time on the lead, staffing does too.
+    expect((await sam.call("PUT", path, { ...mapping, staffing: [] })).status).toBe(200);
+    await db.update(schema.leads).set({ startTime: "18:00", endTime: "22:00" }).where(eq(schema.leads.id, lead.id));
+    expect((await sam.call("PUT", path, mapping)).status).toBe(200);
+    expect(await db.select().from(schema.eventStaffSlots)).toEqual([]);
+    expect((await admin.call("POST", `/api/leads/${lead.id}/status`, { status: "closing", reason: "", override: true })).status).toBe(200);
+    expect((await db.select().from(schema.eventStaffSlots)).map((slot) => slot.position)).toEqual(["Server", "Server"]);
+  });
+});
+
 describe("Proposals library", () => {
   const files = (as = sam) => as.send<ProposalLibraryFile[]>("GET", "/api/proposals/files");
   const age = (versionId: string, completedAt: string) =>
@@ -635,7 +697,7 @@ describe("Proposals library", () => {
     expect(byId.get(never.id)).toMatchObject({ versionId: null, versionNumber: null, uploadedAt: null, docx: null, pdf: null });
     expect(listed.filter((row) => row.uploadedAt).map((row) => row.proposalId)).toEqual([dinner.id, cocktails.id]);
     // No event details beyond the name.
-    expect(Object.keys(listed[0].event).sort()).toEqual(["id", "name"]);
+    expect(Object.keys(listed[0].lead).sort()).toEqual(["id", "name"]);
     expect(new URL(byId.get(dinner.id)!.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
     // An archived proposal leaves the library.
     await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.id, cocktails.id));
@@ -740,8 +802,8 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     const juniper = event.client!.id;
     const [contact] = await db.insert(schema.clientContacts).values({ clientId: juniper, name: "Olivia Park", role: "primary_poc",
       phone: "555-0100", email: "olivia@juniper.example" }).returning();
-    await db.update(schema.events).set({ pocContactId: contact.id, address: "1 Synthetic Way", guestCount: 120,
-      endsAt: new Date("2026-11-15T03:00:00.000Z") }).where(eq(schema.events.id, event.id));
+    await db.update(schema.leads).set({ pocContactId: contact.id, location: "1 Synthetic Way", guestCount: 120,
+      endTime: "22:00" }).where(eq(schema.leads.eventId, event.id));
     const [second] = await library();
     expect(second).toMatchObject({ versionNumber: 2, unfinished: true });
     const [, latest] = await db.select().from(schema.proposalVersions)
@@ -770,7 +832,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     const proposal = await newProposal(event);
     await uploadTemplate();
     expect((await library())[0]).toMatchObject({ proposalId: proposal.id, versionNumber: 1, unfinished: true });
-    await db.update(schema.events).set({ guestCount: 150 }).where(eq(schema.events.id, event.id));
+    await db.update(schema.leads).set({ guestCount: 150 }).where(eq(schema.leads.eventId, event.id));
     expect((await library())[0]).toMatchObject({ versionNumber: 2 });
     const versions = await db.select().from(schema.proposalVersions)
       .where(eq(schema.proposalVersions.proposalId, proposal.id)).orderBy(schema.proposalVersions.number);
@@ -782,8 +844,8 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     const event = await newEvent();
     const [contact] = await db.insert(schema.clientContacts).values({ clientId: event.client!.id, name: "Olivia Park", role: "primary_poc",
       phone: "555-0100", email: "olivia@juniper.example" }).returning();
-    await db.update(schema.events).set({ pocContactId: contact.id, address: "1 Synthetic Way", guestCount: 120,
-      endsAt: new Date("2026-11-15T03:00:00.000Z") }).where(eq(schema.events.id, event.id));
+    await db.update(schema.leads).set({ pocContactId: contact.id, location: "1 Synthetic Way", guestCount: 120,
+      endTime: "22:00" }).where(eq(schema.leads.eventId, event.id));
     const proposal = await newProposal(event);
     await uploadTemplate();
     objects.set(templateKey, zipSync({ "word/document.xml": strToU8(templateXml.replace("Option A: [Menu option]", "Option A: Buffet")) }));
@@ -791,15 +853,15 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     expect(await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).toMatchObject({ unfinished: false, currentVersion: 1 });
   });
 
-  // An event reaching P
-  // Creation starts with one proposal drafted from the template.
-  it("moving an event to P Creation drafts its one proposal from the template, shown Unfinished", async () => {
+  // A lead reaching P Creation starts with one proposal drafted from the template.
+  it("moving a lead to P Creation drafts its one proposal from the template, shown Unfinished", async () => {
     await uploadTemplate();
-    const event = await newEvent();
-    // Created at Inquiry, a lead stage: no proposal yet.
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toHaveLength(0);
-    await sam.send("POST", `/api/events/${event.id}/status`, { status: "p_creation" }, 200);
-    const made = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id));
+    const lead = await sam.send<Lead>("POST", "/api/leads", { source: "Phone", name: "Juniper Example", eventName: "Fall gala", eventDate: "2026-11-14" }, 201);
+    // At Inquiry: no proposal yet.
+    const ofLead = () => db.select().from(schema.proposals).where(eq(schema.proposals.leadId, lead.id));
+    expect(await ofLead()).toHaveLength(0);
+    await sam.send("POST", `/api/leads/${lead.id}/status`, { status: "p_creation" }, 200);
+    const made = await ofLead();
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({ title: "Fall gala", stage: "p_creation" });
     const detail = await sam.send<ProposalDetail>("GET", `/api/proposals/${made[0].id}`);
@@ -812,7 +874,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
   // No template, no proposal; the Admin's page asks for one.
   it("makes no proposal without a template and reports the template missing", async () => {
     const event = await newEvent();
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toEqual([]);
+    expect(await db.select().from(schema.proposals).where(proposalsOfRecord(event.id))).toEqual([]);
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: false });
     await uploadTemplate();
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: true });
@@ -876,7 +938,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     expect(text).toContain("Sales tax (10%)");
     expect(text).toContain("$192.50");
     // A later change to the record's details redrafts it with the same lines.
-    await db.update(schema.events).set({ guestCount: 140 }).where(eq(schema.events.id, event.id));
+    await db.update(schema.leads).set({ guestCount: 140 }).where(eq(schema.leads.eventId, event.id));
     await library();
     const after = await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`);
     expect(after.currentVersion).toBe(3);
@@ -914,7 +976,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
 describe("Active proposal", () => {
   const active = async (eventId: string) =>
     (await db.select({ id: schema.proposals.id }).from(schema.proposals)
-      .where(sql`${schema.proposals.eventId} = ${eventId} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
+      .where(sql`${proposalsOfRecord(eventId)} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
       .map((row) => row.id);
 
   it("makes the first proposal Active and each new one Active", async () => {
@@ -943,7 +1005,8 @@ describe("Active proposal", () => {
     expect(await active(event.id)).toEqual([plated.id]);
     // An app page, never a file download.
     expect(await docs()).toBe(`/proposals/${plated.id}`);
-    const status = await admin.call("POST", `/api/events/${event.id}/status`, { status: "negotiation", reason: "" });
+    // A person moving the lead moves its Active proposal.
+    const status = await admin.call("POST", `/api/leads/${(await leadOf(event)).id}/status`, { status: "negotiation", reason: "" });
     expect(status.status, await status.clone().text()).toBe(200);
     expect((await sam.send<ProposalDetail>("GET", `/api/proposals/${plated.id}`)).stage).toBe("negotiation");
     expect((await sam.send<ProposalDetail>("GET", `/api/proposals/${buffet.id}`)).stage).not.toBe("negotiation");
@@ -989,14 +1052,19 @@ describe("Active proposal", () => {
 });
 
 describe("Payment method at Closing", () => {
-  it("saves the method with the event's move to Closing, and none leaves it empty", async () => {
-    const event = await newEvent();
-    const moved = await sam.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "closing", paymentMethod: "zelle" }, 200);
-    expect(moved).toMatchObject({ status: "closing", paymentMethod: "zelle" });
-    const other = await newEvent("Spring brunch");
-    const plain = await sam.send<FlowEvent>("POST", `/api/events/${other.id}/status`, { status: "closing" }, 200);
-    expect(plain.paymentMethod).toBeNull();
-    const bad = await sam.call("POST", `/api/events/${other.id}/status`, { status: "negotiation", paymentMethod: "bitcoin" });
+  it("saves the method on the event with the lead's move to Closing, and none leaves it empty", async () => {
+    const closing = async (event: FlowEvent, paymentMethod?: string) => {
+      const lead = await leadOf(event);
+      await sam.send("POST", `/api/leads/${lead.id}/status`, { status: "negotiation" }, 200);
+      const moved = await sam.send<Lead>("POST", `/api/leads/${lead.id}/status`, { status: "closing", ...(paymentMethod && { paymentMethod }) }, 200);
+      expect(moved.status).toBe("closing");
+      return { lead, event: await sam.send<FlowEvent>("GET", `/api/events/${event.id}`) };
+    };
+    const first = await closing(await newEvent(), "zelle");
+    expect(first.event).toMatchObject({ status: "pending", paymentMethod: "zelle" });
+    const other = await closing(await newEvent("Spring brunch"));
+    expect(other.event.paymentMethod).toBeNull();
+    const bad = await sam.call("POST", `/api/leads/${other.lead.id}/status`, { status: "negotiation", paymentMethod: "bitcoin" });
     expect(bad.status).toBe(400);
   });
 
@@ -1023,7 +1091,7 @@ describe("bulk-imported proposals", () => {
   const importStage = (proposal: { id: string }, stage: string, as = admin) =>
     as.call("POST", `/api/proposals/${proposal.id}/import-stage`, { stage });
 
-  it("takes the event's status as its stage, or the row's choice, without moving the event", async () => {
+  it("takes the row's choice as its stage, without moving the lead or its event", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event, "Imported proposal", admin);
     await upload(proposal, { docx: docx(), pdf: pdf() });
@@ -1032,9 +1100,10 @@ describe("bulk-imported proposals", () => {
     const imported = (await response.json()) as ProposalDetail;
     expect(imported).toMatchObject({ stage: "closed", currentVersion: 1 });
     expect(imported.history[0]).toMatchObject({ from: "p_creation", to: "closed", manual: false, reason: "Imported" });
-    // History is imported as it was: the record's status stays where it is.
+    // History is imported as it was: the lead's status and its event's stay where they are.
     const [row] = await db.select({ status: schema.events.status }).from(schema.events).where(eq(schema.events.id, event.id));
-    expect(row.status).toBe("inquiry");
+    expect(row.status).toBe("pending");
+    expect((await leadOf(event)).status).toBe("closing");
     // The same stage again changes nothing; Lost needs no reason here.
     expect((await importStage(proposal, "closed")).status).toBe(200);
     expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).history).toHaveLength(2);

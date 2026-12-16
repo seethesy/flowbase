@@ -4,7 +4,7 @@ import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { beos, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";
@@ -24,7 +24,7 @@ const template = Buffer.from(syntheticProposalTemplate());
 async function seedProposal(stage: "negotiation" | "lost" = "negotiation") {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage,
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage,
       ...(stage === "lost" && { lostReason: "Went elsewhere" }) });
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
@@ -122,7 +122,7 @@ async function seedOptionA({ stage = "negotiation" as "negotiation" | "closing",
   await seedProposal();
   await browserDb(async (db) => {
     await db.update(proposals).set({ active: true, stage }).where(eq(proposals.id, gala.proposal));
-    await db.insert(proposals).values({ id: second, eventId: fallGala().id, clientId: juniper().id, title: "Buffet proposal", stage: "p_creation" });
+    await db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal", stage: "p_creation" });
     if (beo) {
       await db.insert(proposalVersions).values({ id: v3, proposalId: gala.proposal, number: 3, status: "ready", completedAt: new Date(),
         docx: { key: "proposal/gala/v3/proposal.docx", fileName: "Gala v3.docx", contentType: DOCX_TYPE, size: template.length } });
@@ -259,10 +259,10 @@ test("the header shows Edit, Documents and More; Documents opens the BEO, whose 
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
 });
 
-test("moving the event to Closing asks only for a payment method, shown on the event and pre-selected for a payment", async ({ page }) => {
+test("moving a lead to Closing asks only for a payment method, shown on its event and pre-selected for a payment", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "negotiation" }] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+  await page.goto(`/#/leads/${fallGala().id}`);
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
   const chooseClosing = async () => {
     await status.click();
     await page.getByRole("listbox").last().getByRole("option", { name: "Closing", exact: true }).click();
@@ -278,9 +278,9 @@ test("moving the event to Closing asks only for a payment method, shown on the e
   await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(status).toHaveAttribute("data-value", "closing");
-  // The payment method is among the full event facts on Operations.
-  // The payment method is in the event page's Event details.
-  await page.goto(`/#/events/${fallGala().id}`);
+  // The payment method is in the Event details of the event the move made.
+  await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
+  await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
   await expect(page.locator("section.panel", { has: page.getByRole("heading", { name: "Event details", exact: true }) }).first()).toContainText("Zelle");
   // Recording a payment pre-selects it.
   await page.getByRole("button", { name: "Record payment" }).first().click();
@@ -358,7 +358,7 @@ test("Print prints the proposal's PDF in place, spinning while it is fetched", a
 test("Edit on a proposal with no version opens the editor from the default template", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
-  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "p_creation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "p_creation" }));
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
   await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();

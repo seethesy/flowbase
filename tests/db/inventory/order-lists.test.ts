@@ -78,7 +78,7 @@ it("builds a purchase line from shortages in the selected event date range", asy
     purchaseUnit: "case", packCount: 12, preferredVendorId: vendor.id });
   const [clientRow] = await db.insert(schema.clients).values({ name: "Gala client", kind: "organization" }).returning();
   const [event] = await db.insert(schema.events).values({ clientId: clientRow.id, title: "Fall gala",
-    startsAt: new Date("2026-11-14T23:00:00.000Z"), status: "closed" }).returning();
+    startsAt: new Date("2026-11-14T23:00:00.000Z"), status: "preparation" }).returning();
   await db.insert(schema.consumableAllocations).values({ eventId: event.id, itemId: item.id,
     required: 10, allocated: 0, shortage: 10, projectedStock: 0,
     orderBy: "2026-11-10", computedAt: new Date() });

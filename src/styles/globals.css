@@ -108,7 +108,12 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .status-pill--closing { --status-bg: var(--status-closing-bg); --status-fg: var(--status-closing-fg); }
 .status-pill--closed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .status-pill--lost { --status-bg: var(--status-lost-bg); --status-fg: var(--status-lost-fg); }
-.status-pill--finished { --status-bg: var(--status-finished-bg); --status-fg: var(--text); }
+/* An event's statuses: muted pastels for Pending, Preparation and Finished;
+   Canceled is the neutral pill. */
+.status-pill--pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); }
+.status-pill--preparation { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); }
+.status-pill--finished { --status-bg: var(--status-finished-bg); --status-fg: var(--status-finished-fg); }
+.status-pill--canceled { --status-bg: var(--tone-neutral-bg); --status-fg: var(--tone-neutral-fg); }
 /* Kitchen › Overview Progress. */
 .status-pill--progress-not_started { --status-bg: var(--progress-not_started-bg); --status-fg: var(--progress-not_started-fg); }
 .status-pill--progress-in_progress { --status-bg: var(--progress-in_progress-bg); --status-fg: var(--progress-in_progress-fg); }

@@ -1,12 +1,10 @@
-import { setDateTime } from "../time-input";
 import { choose, optionTexts } from "../dropdown";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { chairs, juniper, lead } from "../fixtures";
 import { browserDb, seedInventory, seedLeads, seedRecords } from "../database";
 import { eq } from "drizzle-orm";
-import { events, listValues } from "../../../worker/db/schema";
-import { answerDialog } from "../dialog";
+import { leads, listValues } from "../../../worker/db/schema";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { pickSalespeople } from "../salespeople-picker";
@@ -140,83 +138,6 @@ test("the owner filter has the same shape as Statuses and Sources and no label t
   await expect(leadRow(page, "Maya Ortiz")).toBeVisible();
 });
 
-// A lead opens the Event page, whose lead cards hold what the
-// lead page showed. The ops header Edit (no event Edit on ops) turns their
-// stored fields into inputs in place, saved with the page's Save; calculated
-// values stay text.
-const card = (page: import("@playwright/test").Page, name: string) =>
-  page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
-
-test("edits a field in each lead card on the Event page and keeps it after a reload", async ({ page }) => {
-  const seeded = lead({ name: "Maya Ortiz", source: "Bark", budget: "$12,000", message: "Plated dinner." });
-  await seedLeads([seeded]);
-  await page.goto(`/#/events/${seeded.id}/operations`);
-  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
-  // First response is calculated: text, no input.
-  await expect(card(page, "Lead source").locator("[data-readonly]", { hasText: "First response" })).toBeVisible();
-  await expect(card(page, "Lead source").locator("[data-readonly]", { hasText: "First response" }).locator("input")).toHaveCount(0);
-
-  await card(page, "Lead contact").getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
-  // Any text.
-  await card(page, "Lead contact").getByRole("textbox", { name: "Budget" }).fill("$15–20k");
-  await card(page, "Lead contact").getByRole("textbox", { name: "Message" }).fill("Buffet for 60.");
-  await choose(card(page, "Lead source").getByRole("combobox", { name: "Source" }), { label: "Referral" });
-  await choose(card(page, "Lead source").getByRole("combobox", { name: "Channel" }), { label: "Manual" });
-  await setDateTime(card(page, "Lead source"), "Received", "2026-10-05T09:30");
-  await card(page, "Lead source").getByRole("textbox", { name: "Source lead", exact: true }).fill("ref-7");
-  await card(page, "Lead notes").getByRole("textbox", { name: "Lead notes" }).fill("Call back Friday.");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-
-  await page.reload();
-  await expect(card(page, "Lead contact")).toContainText("maya.o@example.com");
-  await expect(card(page, "Lead contact")).toContainText("$15–20k");
-  await expect(card(page, "Lead contact")).toContainText("Buffet for 60.");
-  await expect(card(page, "Lead source")).toContainText("Referral");
-  await expect(card(page, "Lead source")).toContainText("Manual");
-  await expect(card(page, "Lead source")).toContainText("Oct 5, 2026");
-  await expect(card(page, "Lead source")).toContainText("ref-7");
-  await expect(card(page, "Lead notes")).toContainText("Call back Friday.");
-});
-
-// A lead from a site's email carries its link on the site.
-test("the Lead source card opens the lead on its site in a new tab, and shows nothing without a link", async ({ page, isMobile }) => {
-  test.skip(isMobile, "The editor is desktop.");
-  const linked = lead({ name: "Sam Example", source: "Bark", sourceLeadId: "7f3a9c21", sourceLeadUrl: "https://www.bark.com/sellers/leads/7f3a9c21/" });
-  const unlinked = lead({ name: "Casey Example", source: "Eventective", sourceLeadUrl: "" });
-  await seedLeads([linked, unlinked]);
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto(`/#/events/${linked.id}/operations`);
-  const open = card(page, "Lead source").getByRole("link", { name: "Open on Bark ↗" });
-  await expect(open).toHaveAttribute("href", "https://www.bark.com/sellers/leads/7f3a9c21/");
-  await expect(open).toHaveAttribute("target", "_blank");
-  await expect(card(page, "Lead source")).toContainText("7f3a9c21");
-  // With the editor open the link stays visible and nothing in the card crowds.
-  await startEditing(page);
-  await expect(card(page, "Lead source").getByText("Open on Bark ↗")).toBeVisible();
-  await expectNoCrowding(card(page, "Lead source").locator(".info-grid"));
-  await cancelEditing(page);
-
-  await page.goto(`/#/events/${unlinked.id}/operations`);
-  await expect(card(page, "Lead source")).toContainText("Eventective");
-  await expect(card(page, "Lead source").getByText(/Open on/)).toHaveCount(0);
-});
-
-test("Cancel on the lead cards discards the changes", async ({ page }) => {
-  const seeded = lead({ name: "Maya Ortiz", source: "Bark" });
-  await seedLeads([seeded]);
-  await page.goto(`/#/events/${seeded.id}/operations`);
-  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
-  await card(page, "Lead contact").getByRole("textbox", { name: "Name", exact: true }).fill("Someone else");
-  await choose(page.getByRole("combobox", { name: "Channel" }), { label: "Import" });
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await answerDialog(page, "Discard");
-  await expect(card(page, "Lead contact")).toContainText("Maya Ortiz");
-  await expect(page.getByText("Someone else")).toHaveCount(0);
-  await page.reload();
-  await expect(card(page, "Lead source")).toContainText("Webhook");
-});
-
 test("bulk assigns selected unassigned leads", async ({ page }) => {
   await seedLeads([maya(), noah(), priya()]);
   await page.goto("/#/leads");
@@ -232,85 +153,6 @@ test("bulk assigns selected unassigned leads", async ({ page }) => {
   await page.getByRole("button", { name: "Assign selected" }).click();
   await expect(leadRow(page, "Maya Ortiz")).toHaveCount(0);
   await expect(leadRow(page, "Noah Kim")).toHaveCount(0);
-});
-
-test("edits lead details and keeps a lost reason on the Event page", async ({ page }) => {
-  // Each fixture call takes a new id, so keep the seeded one.
-  const seeded = maya();
-  await seedLeads([seeded]);
-  await page.goto(`/#/events/${seeded.id}/operations`);
-  await expect(page.getByRole("heading", { name: "Maya Ortiz", level: 1 })).toBeVisible();
-  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
-  await card(page, "Lead contact").getByLabel("Phone").fill("2025550199");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("(202) 555-0199")).toBeVisible();
-  await page.getByRole("combobox", { name: "Event status" }).click();
-  await page.getByRole("option", { name: "Pitching" }).click();
-  await expect(page.getByRole("combobox", { name: "Event status" })).toContainText("Pitching");
-  await page.getByRole("combobox", { name: "Event status" }).click();
-  await page.getByRole("option", { name: "Lost" }).click();
-  // A confirm dialog with an optional reason, not the browser's prompt.
-  const lost = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
-  await lost.getByRole("textbox", { name: "Reason (optional)" }).fill("Booked another caterer");
-  await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
-  await expect(card(page, "Lead source")).toContainText("Booked another caterer");
-});
-
-test("an old lead link opens the Event page, with no Convert step", async ({ page }) => {
-  const target = lead({ name: "Maya Ortiz", status: "p_creation", eventType: "Wedding" });
-  await seedLeads([target]);
-  await page.goto(`/#/leads/${target.id}`);
-  await expect(page).toHaveURL(new RegExp(`#/events/${target.id}$`));
-  await expect(page.getByRole("heading", { name: "Maya Ortiz", level: 1 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Linked events" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Convert/ })).toHaveCount(0);
-});
-
-test("possible duplicates can be merged from the Event page", async ({ page }) => {
-  const bark = lead({ name: "Maya Ortiz", source: "Bark", sourceLeadId: "bark-77" });
-  const thumbtack = lead({ name: "Maya O.", source: "Thumbtack", sourceLeadId: "tt-88", email: bark.email });
-  await seedLeads([bark, thumbtack], [{ leadId: thumbtack.id, matchedLeadId: bark.id, reason: "email" }]);
-  await page.goto(`/#/events/${bark.id}/operations`);
-  const section = page.locator("section", { hasText: "Possible duplicates" });
-  await expect(section.getByRole("link", { name: "Maya O." })).toBeVisible();
-  await section.getByRole("button", { name: "Merge into this lead" }).click();
-  await expect(page.getByText("Possible duplicates")).toHaveCount(0);
-  const links = page.getByRole("list", { name: "Source links" });
-  await expect(links.getByText("bark-77")).toBeVisible();
-  await expect(links.getByText("tt-88")).toBeVisible();
-});
-
-test("logging a call with a follow-up shows it in the lead's log and creates a task", async ({
-  page,
-}) => {
-  await seedLeads([maya()]);
-  await page.goto("/#/leads");
-  // The client name links to the record's Event page.
-  await page.getByRole("link", { name: "Maya Ortiz", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Maya Ortiz", level: 1 }),
-  ).toBeVisible();
-  // Operations is in the event header's More.
-  await choose(page.locator('[data-page-header="events.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Operations" });
-  await expect(page.getByText("Nothing logged yet.")).toBeVisible();
-
-  // The form opens from "Log a conversation".
-  await page.getByRole("button", { name: "Log a conversation" }).click();
-  await page.getByRole("button", { name: "Log conversation" }).click();
-  await expect(page.getByRole("alert")).toContainText("Enter a summary.");
-  await page.getByLabel("Summary *").fill("Wants a tasting before booking.");
-  await page.getByLabel("Next follow-up").fill("2030-06-14");
-  await page.getByRole("button", { name: "Log conversation" }).click();
-
-  const entry = page.locator(".communication-log li");
-  await expect(entry).toHaveCount(1);
-  await expect(entry).toContainText("Call");
-  await expect(entry).toContainText("Wants a tasting before booking.");
-  await expect(entry).toContainText("Follow-up Jun 14, 2030 · open");
-  await entry.getByRole("link", { name: "View task" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Follow up: Maya Ortiz", level: 1 }),
-  ).toBeVisible();
 });
 
 test("a row click opens the lead, only Status edits in the table, and selecting doesn't navigate", async ({ page }) => {
@@ -343,17 +185,16 @@ test("a row click opens the lead, only Status edits in the table, and selecting 
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/#\/leads$/);
 
-  // A plain click anywhere else on the row opens the record's Event page.
+  // A plain click anywhere else on the row opens the lead's page.
   await cell("Maya Ortiz").click();
-  await expect(page).toHaveURL(/#\/events\/[0-9a-f-]+$/);
-  await expect(page.getByRole("heading", { name: "Maya Ortiz", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/#\/leads\/[0-9a-f-]+$/);
 });
 
-// The Client column shows the event's client as a bubble, else
-// the contact, else nothing; Event shows "Inquiry" or the event type instead of
+// The Client column shows the lead's client as a bubble, else
+// the contact, else nothing; Lead shows "Inquiry" or the event type instead of
 // repeating the person's name. Warnings are a yellow row and a triangle at the
 // far left, never words. Checked at 1280 with the editor open.
-test("Leads and Sales overview show the event's client, a warning triangle instead of badges, and Inquiry for no event name", async ({ page }) => {
+test("the lead tables show the lead's client, a warning triangle instead of badges, and Inquiry for no event name", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await seedLeads([
     lead({ name: "", email: "", phone: "", status: "negotiation", convertedClientId: juniper().id, eventName: "Juniper gala", needsReview: true }),
@@ -425,8 +266,8 @@ test("New lead asks for Source and Name, groups the rest under Contact and Event
 
 // Event type is picked from Settings › Lists › Event types, never typed,
 // and leaves out Internal (a lead is always a client event). The type is
-// saved on the lead's event.
-test("New lead's Event type offers the Event types list without Internal, and the lead's event keeps the chosen type", async ({ page }) => {
+// saved on the lead.
+test("New lead's Event type offers the Event types list without Internal, and the lead keeps the chosen type", async ({ page }) => {
   // The list already holds the built-in Internal, last.
   await browserDb((db) => db.insert(listValues).values([
     { listKey: "event_type", label: "Barn dance", sortOrder: 10 },
@@ -444,11 +285,12 @@ test("New lead's Event type offers the Event types list without Internal, and th
   await form.getByRole("button", { name: "Create lead" }).click();
   await expect(form).toHaveCount(0);
 
-  const [row] = await browserDb((db) => db.select().from(events).where(eq(events.title, "Synthetic Hollis")));
+  const [row] = await browserDb((db) => db.select().from(leads).where(eq(leads.name, "Synthetic Hollis")));
   expect(row.eventType).toBe("Barn dance");
-  expect(row.internal).toBe(false);
-  await page.goto(`/#/events/${row.id}`);
-  await expect(page.locator('[data-block-id="event-details"]')).toContainText("Barn dance");
+  expect(row.status).toBe("inquiry");
+  expect(row.eventId).toBeNull();
+  // With no event name the Lead column shows the chosen type.
+  await expect(leadRow(page, "Synthetic Hollis").getByRole("cell", { name: "Barn dance", exact: true })).toBeVisible();
 });
 
 // At 1280×800: with the page editor open the New lead button doesn't

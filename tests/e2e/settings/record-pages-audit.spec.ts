@@ -173,7 +173,7 @@ test("the Schedule's Staffing Parts list names every part in words", async ({ pa
   const gala = "c4100000-0000-4000-8000-000000000751";
   const on = (days: number, time: string) => businessTimeToUtc(addLocalDays(today(), days), time);
   await browserDb(async (db) => {
-    await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on(3, "17:00"), status: "closed" });
+    await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on(3, "17:00"), status: "preparation" });
     const [shift] = await db.insert(s.eventShifts).values({ eventId: gala, kind: "event_day", startsAt: on(3, "16:00"), endsAt: on(3, "23:00") })
       .returning({ id: s.eventShifts.id });
     await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service", assigneeId: null });

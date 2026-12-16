@@ -81,7 +81,8 @@ const hours = (seconds: number) => (seconds / 3600).toFixed(2);
 // viewer can see.
 const recordPath = (row: Pick<RecordRow, "recordId" | "recordType" | "what" | "activity">) => {
   if (!row.recordId || row.what === activityLabels[row.activity]) return null;
-  if (row.recordType === "event" || row.recordType === "lead") return `/events/${row.recordId}`;
+  if (row.recordType === "event") return `/events/${row.recordId}`;
+  if (row.recordType === "lead") return `/leads/${row.recordId}`;
   if (row.recordType === "proposal") return proposalPath(row.recordId);
   if (row.recordType === "task") return `/tasks/${row.recordId}`;
   if (row.recordType === "client") return `/clients/${row.recordId}`;
@@ -89,7 +90,7 @@ const recordPath = (row: Pick<RecordRow, "recordId" | "recordType" | "what" | "a
 };
 // The record bubble a By record row shows, for a record with a page.
 const recordKind = (type: RecordRow["recordType"]): Exclude<RecordKind, "beo"> | null =>
-  type === "event" || type === "lead" ? "event" : type === "proposal" || type === "task" || type === "client" ? type : null;
+  type === "event" || type === "lead" || type === "proposal" || type === "task" || type === "client" ? type : null;
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 // Each kind of work's colour in the Split bars and the colour key (tokens.css).
 const kindColor = (activity: ActivityType) => `var(--time-${activity.replace(/_/g, "-")})`;
@@ -145,7 +146,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       cell: ({ row }) => {
         const path = recordPath(row.original);
         const kind = recordKind(row.original.recordType);
-        return path && kind ? <RecordBubble kind={row.original.recordType === "lead" ? "lead" : kind} id={row.original.recordId!} to={path}>{row.original.what}</RecordBubble> : row.original.what;
+        return path && kind ? <RecordBubble kind={kind} id={row.original.recordId!} to={path}>{row.original.what}</RecordBubble> : row.original.what;
       },
     },
     {

@@ -11,28 +11,38 @@ const met = (row: Record<string, unknown>, condition: Condition, today?: string)
 const docWith = (block: Record<string, unknown>): LayoutDoc =>
   layoutDocSchema.parse({ ...emptyLayout(), blocks: [{ kind: "builtin", id: "payments", x: 0, y: 0, w: 1, h: 1, ...block }] });
 
-describe("pipeline status", () => {
-  const atOrAfterClosing: Condition = { field: "status", op: "at_or_after", value: "closing" };
-  it("orders the pipeline Inquiry → … → Closed, Finished, with Lost apart", () => {
-    expect(pipelineOrder(fieldDef("events", "status")!)).toEqual([
-      "inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing", "closed", "finished",
-    ]);
+describe("event status", () => {
+  const atOrAfterPreparation: Condition = { field: "status", op: "at_or_after", value: "preparation" };
+  it("orders the statuses Pending, Preparation, Finished, with Canceled apart", () => {
+    expect(pipelineOrder(fieldDef("events", "status")!)).toEqual(["pending", "preparation", "finished"]);
     expect(conditionKind(fieldDef("events", "status")!)).toBe("pipeline");
   });
-  it("hides Payments on a Negotiation event, shows it at Closing and still at Closed", () => {
-    expect(met(event({ status: "negotiation" }), atOrAfterClosing)).toBe(false);
-    expect(met(event({ status: "closing" }), atOrAfterClosing)).toBe(true);
-    expect(met(event({ status: "closed" }), atOrAfterClosing)).toBe(true);
-    expect(met(event({ status: "finished" }), atOrAfterClosing)).toBe(true);
+  it("hides Payments on a Pending event, shows it in Preparation and still at Finished", () => {
+    expect(met(event({ status: "pending" }), atOrAfterPreparation)).toBe(false);
+    expect(met(event({ status: "preparation" }), atOrAfterPreparation)).toBe(true);
+    expect(met(event({ status: "finished" }), atOrAfterPreparation)).toBe(true);
   });
-  it("leaves Lost out of at or after and before", () => {
-    expect(met(event({ status: "lost" }), atOrAfterClosing)).toBe(false);
-    expect(met(event({ status: "lost" }), { field: "status", op: "before", value: "closing" })).toBe(false);
-    expect(met(event({ status: "pitching" }), { field: "status", op: "before", value: "closing" })).toBe(true);
+  it("leaves Canceled out of at or after and before", () => {
+    expect(met(event({ status: "canceled" }), atOrAfterPreparation)).toBe(false);
+    expect(met(event({ status: "canceled" }), { field: "status", op: "before", value: "preparation" })).toBe(false);
+    expect(met(event({ status: "pending" }), { field: "status", op: "before", value: "preparation" })).toBe(true);
   });
   it("is and is not", () => {
-    expect(met(event({ status: "closing" }), { field: "status", op: "is", value: "closing" })).toBe(true);
-    expect(met(event({ status: "closing" }), { field: "status", op: "is_not", value: "closing" })).toBe(false);
+    expect(met(event({ status: "pending" }), { field: "status", op: "is", value: "pending" })).toBe(true);
+    expect(met(event({ status: "pending" }), { field: "status", op: "is_not", value: "pending" })).toBe(false);
+  });
+  // A rule saved while events carried the lead's statuses keeps its meaning.
+  it("reads a saved rule's lead status as the event status it became", () => {
+    const atOrAfterClosing: Condition = { field: "status", op: "at_or_after", value: "closing" };
+    expect(met(event({ status: "pending" }), atOrAfterClosing)).toBe(true);
+    expect(met(event({ status: "canceled" }), atOrAfterClosing)).toBe(false);
+    expect(met(event({ status: "pending" }), { field: "status", op: "at_or_after", value: "closed" })).toBe(false);
+    expect(met(event({ status: "preparation" }), { field: "status", op: "is", value: "closed" })).toBe(true);
+    expect(met(event({ status: "canceled" }), { field: "status", op: "any_of", value: ["lost", "closing"] })).toBe(true);
+    // Every event is past the statuses before Closing.
+    expect(met(event({ status: "pending" }), { field: "status", op: "at_or_after", value: "p_sent" })).toBe(true);
+    expect(met(event({ status: "pending" }), { field: "status", op: "before", value: "negotiation" })).toBe(false);
+    expect(met(event({ status: "pending" }), { field: "status", op: "is", value: "inquiry" })).toBe(false);
   });
 });
 
@@ -75,14 +85,14 @@ describe("other field types", () => {
 describe("combining and reading rules", () => {
   it("needs every condition to hold", () => {
     const rule: Condition[] = [
-      { field: "status", op: "at_or_after", value: "p_sent" },
+      { field: "status", op: "at_or_after", value: "preparation" },
       { field: "guestCount", op: "gt", value: 100 },
     ];
-    expect(conditionsMet("events", event({ status: "negotiation", guestCount: 150 }), rule)).toBe(true);
-    expect(conditionsMet("events", event({ status: "negotiation", guestCount: 80 }), rule)).toBe(false);
-    expect(conditionsMet("events", event({ status: "pitching", guestCount: 150 }), rule)).toBe(false);
+    expect(conditionsMet("events", event({ status: "finished", guestCount: 150 }), rule)).toBe(true);
+    expect(conditionsMet("events", event({ status: "finished", guestCount: 80 }), rule)).toBe(false);
+    expect(conditionsMet("events", event({ status: "pending", guestCount: 150 }), rule)).toBe(false);
     expect(conditionsMet("events", event({}), [])).toBe(true);
-    expect(conditionsText("events", rule)).toBe("Status is at or after P Sent and Guests > 100");
+    expect(conditionsText("events", rule)).toBe("Status is at or after Preparation and Guests > 100");
   });
   it("counts a field the viewer can't read as empty", () => {
     const partTime: Actor = { userId: "74000000-0000-4000-8000-000000000002", role: "part_time_staff" };
@@ -99,9 +109,11 @@ describe("combining and reading rules", () => {
 
 describe("saving", () => {
   it("accepts a valid rule on a record page and keeps it through parsing", () => {
-    const doc = docWith({ showWhen: [{ field: "status", op: "at_or_after", value: "closing" }] });
+    const doc = docWith({ showWhen: [{ field: "status", op: "at_or_after", value: "preparation" }] });
     expect(layoutProblems("events.detail", doc)).toEqual([]);
-    expect(doc.blocks[0].showWhen).toEqual([{ field: "status", op: "at_or_after", value: "closing" }]);
+    expect(doc.blocks[0].showWhen).toEqual([{ field: "status", op: "at_or_after", value: "preparation" }]);
+    // A rule saved with a status events no longer carry still saves.
+    expect(layoutProblems("events.detail", docWith({ showWhen: [{ field: "status", op: "at_or_after", value: "closing" }] }))).toEqual([]);
   });
   it("refuses an unknown field or an operator that doesn't fit, naming the path", () => {
     expect(layoutProblems("events.detail", docWith({ showWhen: [{ field: "nope", op: "is", value: "x" }] }))).toEqual([

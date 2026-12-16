@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { seedUsers } from "../../../worker/db/seed";
@@ -23,7 +23,7 @@ async function storage(page: Page) {
 
 test("a salesperson copies the default proposal template, publishes it and starts a proposal from it", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: seller().id }] });
-  await browserDb((db) => db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" }));
   await mockBrowserAuth(page, { userId: seller().id });
   await storage(page);
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -91,7 +91,7 @@ test("a salesperson copies the default proposal template, publishes it and start
 
 test("with only the default template, New from template starts at once", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" }));
   await mockBrowserAuth(page);
   await page.goto(`/#/proposals/${proposalId}/edit?new=template`);
   await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");

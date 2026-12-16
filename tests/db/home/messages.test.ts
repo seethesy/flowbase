@@ -233,7 +233,7 @@ describe("groups", () => {
   it("a Working <date> pick holds everyone scheduled that day", async () => {
     const [clientRow] = await db.insert(schema.clients).values({ name: "Juniper", kind: "organization" }).returning();
     const [event] = await db.insert(schema.events).values({
-      title: "Gala", clientId: clientRow.id, startsAt: new Date("2026-12-13T22:00:00Z"), endsAt: new Date("2026-12-14T03:00:00Z"), status: "closed",
+      title: "Gala", clientId: clientRow.id, startsAt: new Date("2026-12-13T22:00:00Z"), endsAt: new Date("2026-12-14T03:00:00Z"), status: "preparation",
     } as typeof schema.events.$inferInsert).returning();
     const [shift] = await db.insert(schema.eventShifts).values({ eventId: event.id, kind: "event_day", startsAt: new Date("2026-12-13T20:30:00Z"), endsAt: new Date("2026-12-14T03:00:00Z") }).returning();
     await db.insert(schema.eventStaffSlots).values([

@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { events, jobs, leadDuplicates } from "../../../worker/db/schema";
+import { jobs, leadDuplicates, leads } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { createLead } from "../../../worker/records/leads/leads";
 import type { RunWithDb } from "../../../worker/hono";
@@ -99,7 +99,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {
@@ -124,8 +124,7 @@ describe("matching", () => {
     const first = await seed(intake({ guestCount: null }));
     const again = await createLead(db, intake({ guestCount: 120, rawPayload: { v: 2 } }));
     expect(again).toEqual({ id: first, created: false });
-    // A lead is an Events record.
-    const rows = await db.select().from(events);
+    const rows = await db.select().from(leads);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ guestCount: 120, rawPayload: { v: 2 } });
     expect(await openDuplicates()).toEqual([]);
@@ -238,8 +237,8 @@ describe("merge", () => {
     expect(merged?.mergedAt).toBeTruthy();
     // Details only the merged lead had move to the kept one.
     expect(kept).toMatchObject({ guestCount: 80, eventDate: "2026-11-14", phone: "(202) 555-0142" });
-    const [archived] = await db.select().from(events).where(eq(events.id, bark));
-    expect(archived).toMatchObject({ mergedIntoEventId: tt, rawPayload: { site: "bark" } });
+    const [archived] = await db.select().from(leads).where(eq(leads.id, bark));
+    expect(archived).toMatchObject({ mergedIntoLeadId: tt, rawPayload: { site: "bark" } });
     expect(archived.archivedAt).not.toBeNull();
     expect((await admin.call("GET", `/api/leads/${bark}`)).status).toBe(404);
     expect((await admin.get<Lead[]>("/api/leads")).map((lead) => lead.id)).toEqual([tt]);
@@ -272,9 +271,9 @@ describe("merge", () => {
       .values({ name: "Converted client", kind: "person" })
       .returning({ id: schema.clients.id });
     await db
-      .update(events)
+      .update(leads)
       .set({ status: "closed", clientId: client.id })
-      .where(eq(events.id, converted));
+      .where(eq(leads.id, converted));
     const [duplicate] = await admin.get<LeadDuplicate[]>("/api/leads/duplicates");
     const refused = await admin.call("POST", `/api/leads/duplicates/${duplicate.id}/merge`, {
       keepLeadId: fresh,

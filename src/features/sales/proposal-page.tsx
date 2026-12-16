@@ -12,7 +12,6 @@ import {
   type ProposalStage,
 } from "../../../shared/proposals";
 import { formatCents, pricedFromMapping } from "../../../shared/proposal-pricing";
-import type { FlowEvent } from "../../../shared/core-records";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { TrailBackLink } from "../../app/navigation-trail";
@@ -43,7 +42,9 @@ import { beoApi } from "../../services/beo";
 import { useUploadError } from "../common/upload-error";
 import { GenerateBeoButton } from "../beo/generate-from-proposal";
 import { BeoStatusPill } from "../beo/beo-status";
-import { countOf, draftOf, type EventDraft } from "../events/event-form";
+import type { EventDraft } from "../events/event-form";
+import { leadsApi } from "../../services/leads";
+import { leadDraftOf, leadInputOf } from "./lead-draft";
 import { ProposalDownloadMenu } from "./proposal-download";
 import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { ProposalStatusControl } from "./proposal-status";
@@ -91,7 +92,6 @@ type EditDraft = {
   lines: LineDraft[];
   percentRows: PercentDraft[];
 };
-const eventDraftOf = (event: FlowEvent): EventDraft => draftOf(event);
 
 export function ProposalPage() {
   const { id = "" } = useParams();
@@ -103,9 +103,12 @@ export function ProposalPage() {
     // Download links expire; renew them before they do.
     expiresAt: (data) => data.urlsExpireAt,
   });
+  // The proposal's lead, and the lead's event once it has one.
+  const leadId = detail.data?.leadId ?? "";
+  const lead = useResource(["lead", leadId], () => leadsApi.get(leadId), { enabled: Boolean(leadId) && can("leads.read") });
   const eventId = detail.data?.eventId ?? "";
   const event = useResource(["event", eventId], () => eventsApi.get(eventId), { enabled: Boolean(eventId) });
-  const eventTitle = event.data?.title ?? detail.data?.title ?? "Proposal";
+  const eventTitle = event.data?.title ?? (lead.data?.eventName || lead.data?.name) ?? detail.data?.title ?? "Proposal";
   const currentVersion = detail.data?.versions.find((version) => version.current);
   // The Document preview loads once it scrolls into view, or for Print.
   const [wantPdf, setWantPdf] = useState(false);
@@ -119,7 +122,7 @@ export function ProposalPage() {
   const addendums = useResource(["proposal-addendums", eventId], () => proposalsApi.addendums(eventId), { enabled: Boolean(eventId) });
   const beoAllowed = Boolean(docs.data?.beo.allowed);
   const beo = useResource(["event-beo", eventId], () => beoApi.get(eventId), { enabled: Boolean(eventId) && beoAllowed });
-  const client = useClientSummary(event.data?.client?.id);
+  const client = useClientSummary(detail.data?.clientId ?? event.data?.client?.id);
   const [error, setError] = useState("");
   // Print waits for the PDF, then opens the print dialog over this
   // page; the button spins meanwhile.
@@ -185,18 +188,18 @@ export function ProposalPage() {
   const startEditing = async () => {
     setEditError("");
     try {
-      // The record's details as they are now (they follow the event).
+      // The lead's details as they are now.
       const [current, mapping] = await Promise.all([
-        eventsApi.get(p.eventId),
+        leadsApi.get(p.leadId),
         p.pricing ? Promise.resolve(null) : proposalsApi.mapping(p.id).then((found) => found ?? proposalsApi.previousMapping(p.id)).catch(() => null),
       ]);
       const next: EditDraft = {
         facts: { title: p.title, notes: p.notes },
-        event: eventDraftOf(current),
+        event: leadDraftOf(current),
         lines: lineDraftsOf(p.pricing?.lines ?? pricedFromMapping(mapping?.lines ?? [])),
         percentRows: percentDraftsOf(p.pricing?.percentRows ?? []),
       };
-      event.replace(current);
+      lead.replace(current);
       setBase(next);
       setDraft(next);
     } catch (cause) {
@@ -222,8 +225,8 @@ export function ProposalPage() {
     if (priced.error) return setEditError(priced.error);
     const percents = percentRowsOf(draft.percentRows);
     if (percents.error) return setEditError(percents.error);
-    if (draft.event && (!draft.event.title.trim() || !draft.event.date || !draft.event.startTime))
-      return setEditError("The event's name, date and start time are required.");
+    if (draft.event && !draft.event.title.trim())
+      return setEditError("The event's name is required.");
     // Refused before anything is saved.
     if (newVersion && !mayUpload) return setEditError(proposalUploadRefusal(p.stage));
     // An uploaded or hand-edited version is replaced only once confirmed.
@@ -232,16 +235,7 @@ export function ProposalPage() {
     setEditError("");
     try {
       if (changed("facts")) detail.replace(await proposalsApi.update(p.id, { title: draft.facts.title.trim(), notes: draft.facts.notes }));
-      if (changed("event") && draft.event && event.data) {
-        const saved = await eventsApi.update(p.eventId, {
-          ...draft.event,
-          clientId: draft.event.clientId || null,
-          guestCount: countOf(draft.event.guestCount),
-          servingsCount: countOf(draft.event.servingsCount),
-          updatedAt: event.data.updatedAt,
-        });
-        event.replace(saved);
-      }
+      if (changed("event") && draft.event) lead.replace(await leadsApi.update(p.leadId, leadInputOf(draft.event)));
       if (newVersion)
         detail.replace(await proposalsApi.generate(p.id, { lines: priced.lines, percentRows: percents.rows, confirmReplace: replaceConfirmed }));
       else detail.reload();
@@ -260,7 +254,7 @@ export function ProposalPage() {
     // Back to where the person came from, else the record.
     const fromInside = (location.state as { navigationTrail?: unknown[] } | null)?.navigationTrail?.length;
     if (fromInside || window.history.length > 1) navigate(-1);
-    else navigate(`/events/${p.eventId}`, { replace: true });
+    else navigate(p.eventId ? `/events/${p.eventId}` : `/leads/${p.leadId}`, { replace: true });
   };
 
   const inputs: Partial<Record<string, ReactNode | null>> = draft
@@ -272,7 +266,7 @@ export function ProposalPage() {
   const editor = draft ? recordFieldEditor({ source: "proposals", inputs }) : null;
 
 
-  const reloadAll = () => { detail.reload(); event.reload(); contracts.reload(); addendums.reload(); beo.reload(); };
+  const reloadAll = () => { detail.reload(); lead.reload(); event.reload(); contracts.reload(); addendums.reload(); beo.reload(); };
   const e = event.data;
   const contract = contracts.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.signedAt) - Date.parse(a.signedAt))[0];
   const addendum = addendums.data?.filter((each) => each.proposalId === p.id).sort((a, b) => Date.parse(b.sentAt) - Date.parse(a.sentAt))[0];
@@ -307,7 +301,7 @@ export function ProposalPage() {
   ) : beoView ? <T id="proposal-page.glance.no-beo">No BEO yet</T> : "—";
   const beoSubline = !beoAllowed ? null : beoView?.exists
     ? (beoView.source?.version ? <T id="proposal-page.glance.built-from" values={{ version: beoView.source.version }}>{"built from v{version}"}</T> : null)
-    : beoView && <GenerateBeoButton proposal={p} onNeedsReview={() => setError("Review the current version first: More › Request approval.")} />;
+    : beoView && p.eventId && <GenerateBeoButton proposal={{ id: p.id, eventId: p.eventId, stage: p.stage }} onNeedsReview={() => setError("Review the current version first: More › Request approval.")} />;
 
   return (
     <>
@@ -327,7 +321,7 @@ export function ProposalPage() {
             More while Print waits for the PDF. */}
         <RecordHeaderActions
           edit={editDocument && <LayoutItem id="proposal-page.edit-document" name="Edit">{editDocument}</LayoutItem>}
-          documents={<EventDocsMenu eventId={p.eventId} current={p.active ? "proposal" : undefined} />}
+          documents={p.eventId && <EventDocsMenu eventId={p.eventId} current={p.active ? "proposal" : undefined} />}
           more={more.items}
           moreExtra={<>{printBusy && <PrintBusy />}{more.extra}</>}
         />
@@ -354,17 +348,18 @@ export function ProposalPage() {
             {/* Event, Client, Total, Version; BEO.
                 Status only as the header's bubble (an Admin can still add it). */}
             <AtAGlance source="proposals" row={p as unknown as Record<string, unknown>} values={{
-              event: e ? <RecordBubble kind="event" id={e.id}>{e.title}</RecordBubble> : "—",
+              event: e ? <RecordBubble kind="event" id={e.id}>{e.title}</RecordBubble>
+                : lead.data ? <RecordBubble kind="lead" id={lead.data.id}>{lead.data.eventName || lead.data.name}</RecordBubble> : "—",
               client: e?.client ? <RecordBubble kind="client" id={e.client.id}>{e.client.name}</RecordBubble> : "—",
               stage: <StatusPill status={p.stage} />,
               total: p.pricing ? formatCents(p.pricing.totalCents) : "—",
               currentVersion: p.currentVersion ? <T id="proposal-page.glance.version" values={{ number: p.currentVersion }}>{"v{number}"}</T> : <T id="event-proposals.proposal-drawer.none-yet">None yet</T>,
               ...(beoTile !== null ? { beo: beoTile } : {}),
             }} sublines={{
-              event: e ? formatBusinessDate(e.date) : null,
+              event: e ? formatBusinessDate(e.date) : lead.data?.eventDate ? formatBusinessDate(lead.data.eventDate) : null,
               client: client.client.data ? clientKindText(client.client.data.kind) : null,
               stage: statusDate ? <T id="proposal-page.glance.since" values={{ date: formatBusinessDate(statusDate) }}>{"since {date}"}</T> : null,
-              total: e?.guestCount != null ? <T id="proposal-page.glance.guests" values={{ count: e.guestCount }}>{"{count} guests"}</T> : null,
+              total: (e?.guestCount ?? lead.data?.guestCount) != null ? <T id="proposal-page.glance.guests" values={{ count: (e?.guestCount ?? lead.data?.guestCount)! }}>{"{count} guests"}</T> : null,
               currentVersion: addendum
                 ? <T id="proposal-page.glance.addendum-sent" values={{ date: formatBusinessDate(addendum.sentAt) }}>{"Addendum sent {date}"}</T>
                 : p.active ? <T id="proposal-page.glance.active">★ Active proposal</T> : null,
@@ -374,8 +369,8 @@ export function ProposalPage() {
           <Block id="document" name="Document" h={30}>
             {editing && draft ? (
               <div className="proposal-edit-fields">
-                {draft.event && event.data ? (
-                  <EventDetailsEditor event={event.data} draft={draft.event}
+                {draft.event ? (
+                  <EventDetailsEditor draft={draft.event}
                     onChange={(next) => setDraft({ ...draft, event: next })}
                     venues={venues.data ?? []} />
                 ) : <LoadingSkeleton />}

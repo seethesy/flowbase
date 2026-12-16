@@ -144,7 +144,7 @@ function ContractForm({ proposal: p, onClose, onSaved }: { proposal: ProposalDet
         setError("");
         setBusy(true);
         try {
-          const attachment = contractFile ? await uploadAttachment(contractFile, { recordType: "event", recordId: p.eventId, group: "contract" }) : null;
+          const attachment = contractFile ? await uploadAttachment(contractFile, { recordType: "lead", recordId: p.leadId, group: "contract" }) : null;
           await proposalsApi.recordContract(p.id, {
             signedAt: new Date(`${contractDate}T12:00:00Z`).toISOString(), clientSigner, salespersonSigner,
             cardOnFile, cardLast4: cardLast4 || null, attachmentId: attachment?.id ?? null,

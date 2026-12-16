@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { mockAttachmentsApi } from "../mock-api";
 import { documentTemplateVersions, drinkPackages, eventDrinks, events, proposalEditLocks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
@@ -18,7 +18,7 @@ const gala = { proposal: "f0000000-0000-4000-8000-000000000517" };
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
   });
 }
 
@@ -203,7 +203,7 @@ async function seedHouseProposal() {
         customItems: [{ id: "c1", name: "Synthetic Cocoa Bar", priceCents: 25_000, details: "Synthetic marshmallows and peppermint" }],
       },
     });
-    await db.insert(proposals).values({ id: house.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: house.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
     await db.insert(proposalVersions).values({
       id: house.version, proposalId: house.proposal, number: 1, status: "ready", completedAt: new Date("2026-11-01T12:00:00Z"),
       pdf: { key: "proposal/synthetic/proposal.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 },

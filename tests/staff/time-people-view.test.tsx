@@ -12,6 +12,7 @@ import type { TimeReport } from "../../shared/time-tracking";
 const ana = "77100000-0000-4000-8000-000000000001";
 const ben = "77100000-0000-4000-8000-000000000002";
 const gala = "77100000-0000-4000-8000-0000000000e1";
+const inquiry = "77100000-0000-4000-8000-0000000000d1";
 const report: TimeReport = {
   scope: "all",
   effort: [{ eventId: gala, title: "Synthetic gala", date: "2026-12-01", clientName: "", bookedTotalCents: null, seconds: 3600, people: 1 }],
@@ -24,6 +25,7 @@ const report: TimeReport = {
   byDate: [],
   byRecord: [
     { userId: ana, recordType: "event", recordId: gala, activity: "event_planning", what: "Synthetic gala", seconds: 3600 },
+    { userId: ana, recordType: "lead", recordId: inquiry, activity: "lead_follow_up", what: "Synthetic inquiry", seconds: 900 },
     { userId: ana, recordType: null, recordId: null, activity: "general", what: "General", seconds: 1800 },
     { userId: ben, recordType: null, recordId: null, activity: "kitchen", what: "Kitchen", seconds: 600 },
   ],
@@ -67,7 +69,9 @@ it("one row per person; a row opens on its splits", async () => {
   expect(split.textContent).toContain("Event prep");
   expect(split.textContent).toContain("67%");
   fireEvent.click(within(split).getByRole("button", { name: "By record" }));
-  expect(within(split).getByRole("link", { name: /Synthetic gala/ })).toBeTruthy();
+  // An event opens the event page, a lead the lead's page.
+  expect(within(split).getByRole("link", { name: /Synthetic gala/ }).getAttribute("href")).toBe(`/events/${gala}`);
+  expect(within(split).getByRole("link", { name: /Synthetic inquiry/ }).getAttribute("href")).toBe(`/leads/${inquiry}`);
   fireEvent.click(open);
   expect(screen.queryByTestId("time-person-split")).toBeNull();
 });

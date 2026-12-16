@@ -91,6 +91,8 @@ export const taskInputSchema = z.object({
   overseerId: id.nullable().default(null),
   managerIds: uniqueIds(20, "List each manager once.").optional(),
   eventId: id.nullable().default(null),
+  // A task about a lead (a follow-up after a logged conversation).
+  leadId: id.nullable().default(null),
   clientId: id.nullable().default(null),
   inventoryItemId: id.nullable().default(null),
   beoId: id.nullable().default(null),
@@ -119,6 +121,7 @@ export const taskUpdateSchema = z
     overseerId: id.nullable(),
     managerIds: uniqueIds(20, "List each manager once."),
     eventId: id.nullable(),
+    leadId: id.nullable().optional(),
     clientId: id.nullable(),
     inventoryItemId: id.nullable(),
     beoId: id.nullable(),
@@ -235,6 +238,8 @@ export const taskFilterSchema = z.object({
   assigneeId: anyOf(id).optional(),
   overseerId: anyOf(id).optional(),
   eventId: anyOf(id).optional(),
+  // The tasks linked to these leads.
+  leadId: anyOf(id).optional(),
   due: taskDueBucketSchema.optional(),
   // Tasks with nobody assigned.
   unassigned: z.enum(["true"]).optional(),
@@ -314,6 +319,9 @@ export const taskSummarySchema = z.object({
   eventId: id.nullable(),
   // Null when the event is gone or the viewer can't open it.
   eventTitle: z.string().nullable(),
+  // The lead the task is about, and its name when the viewer can open it.
+  leadId: id.nullable().optional(),
+  leadTitle: z.string().nullable().optional(),
   // The event's business date, when it has one (glance sub-line).
   eventDate: z.string().nullable(),
   clientId: id.nullable(),

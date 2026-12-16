@@ -88,7 +88,6 @@ describe("social leads", () => {
     expect(closedValue("inquiry")).toBe("no");
     expect(closedValue("negotiation")).toBe("no");
     expect(closedValue("closed")).toBe("yes");
-    expect(closedValue("finished")).toBe("yes");
     expect(closedValue("lost")).toBe("lost");
   });
 

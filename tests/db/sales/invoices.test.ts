@@ -18,6 +18,7 @@ import { recordPayment, archivePayment } from "../../../worker/records/sales/pay
 import { registerInvoiceDocuments } from "../../../worker/records/sales/invoice-documents";
 import { JobRegistry } from "../../../worker/jobs/queue";
 import type { Bindings } from "../../../worker/bindings";
+import { leadOfEvent } from "../lead-of-event";
 
 const client = postgres(process.env.DATABASE_URL!, { max: 1 });
 const db = drizzle(client, { schema });
@@ -29,8 +30,8 @@ beforeEach(async () => {
 });
 afterAll(async () => { await db.execute(sql`truncate events, users, document_templates, settings, jobs, attachments cascade`); await client.end(); });
 async function event(structured = true) {
-  const [row] = await db.insert(schema.events).values({ title: "Example gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "closed", contactName: "Alex Example", contactEmail: "alex@example.com", paymentMethod: "zelle", guestCount: 10 }).returning();
-  const [proposal] = await db.insert(schema.proposals).values({ eventId: row.id, title: "Example quote", active: true }).returning();
+  const [row] = await db.insert(schema.events).values({ title: "Example gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation", contactName: "Alex Example", contactEmail: "alex@example.com", paymentMethod: "zelle", guestCount: 10 }).returning();
+  const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, row.id), title: "Example quote", active: true }).returning();
   const template = await defaultPublishedTemplate(db, "proposal");
   const document = structured ? structuredDocumentSchema.parse({ templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number, values: { guestCount: "10" }, catering: { perGuestCents: 10000, menuItems: [{ id: "menu", name: "Garden salad" }] }, adjustments: [{ id: "fee", label: "Service charge", type: "fee", mode: "percent", amount: 10, appliesTo: "all" }] }) : null;
   const [version] = await db.insert(schema.proposalVersions).values({ proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(), docx: { key: "synthetic.docx", fileName: "synthetic.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 }, document }).returning();
@@ -54,7 +55,7 @@ it("creates from closeout with proposal totals and deposit, and queues a PDF", a
 it("manual finish and re-finish create only one; dates collide with numbered suffixes; imported Word needs lines", async () => {
   const first = await event(); const second = await event(false);
   await overrideEventStatus(db, actor, first.id, { status: "finished", reason: "Complete" });
-  await overrideEventStatus(db, actor, first.id, { status: "closed", reason: "Reopen" });
+  await overrideEventStatus(db, actor, first.id, { status: "preparation", reason: "Reopen" });
   await overrideEventStatus(db, actor, first.id, { status: "finished", reason: "Complete" });
   await overrideEventStatus(db, actor, second.id, { status: "finished", reason: "Complete" });
   const rows = await listInvoices(db, actor);
@@ -109,8 +110,8 @@ it("permanently deleting an event also removes its invoice", async () => {
 it("prints one row per section and per fee, the company email and phone, and the payments", async () => {
   const { company } = await getSettings(db);
   await updateSetting(db, actor, "company", { ...company, name: "Example Catering", email: "office@example-catering.test", phone: "(555) 010-0100", invoicePaymentText: { ...company.invoicePaymentText, zelle: "Zelle to pay@example-catering.test" } });
-  const [row] = await db.insert(schema.events).values({ title: "Example gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "closed", contactName: "Alex Example", contactEmail: "alex@example.com", contactPhone: "(555) 010-0142", address: "100 Example Hall Rd", assignedSalespersonId: actor.userId, paymentMethod: "zelle", guestCount: 10 }).returning();
-  const [proposal] = await db.insert(schema.proposals).values({ eventId: row.id, title: "Example quote", active: true }).returning();
+  const [row] = await db.insert(schema.events).values({ title: "Example gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation", contactName: "Alex Example", contactEmail: "alex@example.com", contactPhone: "(555) 010-0142", address: "100 Example Hall Rd", assignedSalespersonId: actor.userId, paymentMethod: "zelle", guestCount: 10 }).returning();
+  const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, row.id), title: "Example quote", active: true }).returning();
   const template = await defaultPublishedTemplate(db, "proposal");
   const document = structuredDocumentSchema.parse({
     templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number, values: { guestCount: "10" },

@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { proposalEditLocks, proposals, users } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { takeProposalEditLock } from "../../../worker/records/sales/proposal-edit-locks";
@@ -58,6 +59,7 @@ afterAll(async () => {
 const setup = async () => {
   const juniper = await sam<Client>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] }, 201);
   const event = await sam<FlowEvent>("POST", "/api/events", { title: "Fall gala", date: "2026-11-14", startTime: "18:00", clientId: juniper.id }, 201);
+  await leadOfEvent(db, event.id);
   return sam<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
 };
 const lockPath = (id: string) => `/api/proposals/${id}/edit-lock`;

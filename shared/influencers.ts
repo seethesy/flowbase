@@ -324,14 +324,13 @@ export const platformOfSource = (source: string): InfluencerPlatform | null => {
   }
 };
 
-// The Closed column: Yes once the event is Closed or later, Lost when lost,
-// otherwise No.
+// The Closed column: Yes once the lead is Closed, Lost when lost, otherwise No.
 export const closedValues = ["yes", "no", "lost"] as const;
 export type ClosedValue = (typeof closedValues)[number];
 export const closedLabels: Record<ClosedValue, string> = { yes: "Yes", no: "No", lost: "Lost" };
 export function closedValue(status: string): ClosedValue {
   if (status === "lost") return "lost";
-  return status === "closed" || status === "finished" ? "yes" : "no";
+  return status === "closed" ? "yes" : "no";
 }
 
 export const socialLeadSchema = z.object({

@@ -15,7 +15,7 @@ import { maxEntries, monthCellLook, monthCells } from "../../src/features/events
 // The phone month grid's day selection and day panel rows, the
 // Schedule view and the phone's names in month cells.
 
-const event = (id: string, title: string, start: string, status: "closed" | "negotiation" | "finished" = "closed") => ({
+const event = (id: string, title: string, start: string, status: "preparation" | "pending" | "finished" = "preparation") => ({
   id,
   title,
   status,
@@ -37,7 +37,7 @@ const event = (id: string, title: string, start: string, status: "closed" | "neg
 const calendar: Calendar = {
   events: [
     event("e1", "Evening gala", "2026-09-17T17:00"),
-    event("e2", "Breakfast meeting with the whole planning committee", "2026-09-17T08:30", "negotiation"),
+    event("e2", "Breakfast meeting with the whole planning committee", "2026-09-17T08:30", "pending"),
     event("e3", "Wrap party", "2026-09-17T12:00", "finished"),
     event("e4", "Other day", "2026-09-18T12:00"),
   ],

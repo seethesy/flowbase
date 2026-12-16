@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Actor } from "./access";
 import { canReadField, fieldDef, type FieldDef, type SourceKey } from "./fields";
+import { pipelineLabels } from "./pipeline";
 
 // Conditional visibility. On a record page, a block or a box can
 // carry `showWhen`: conditions on the page record's own fields, combined with
@@ -53,8 +54,22 @@ export type ConditionKind = "pipeline" | "choice" | "yes-no" | "number" | "date"
 // A pipeline status: a status field labelled with the pipeline statuses
 // (Inquiry → … → Closed, Finished; Lost apart).
 const isPipeline = (def: FieldDef) => def.type === "status" && def.options?.copyId === "labels.pipeline-status";
-// The pipeline in order, Lost left out (it is neither at or after nor before anything).
-export const pipelineOrder = (def: FieldDef): string[] => Object.keys(def.options?.labels ?? {}).filter((value) => value !== "lost");
+// The statuses in order, Lost and Canceled left out (they are neither at or after nor before anything).
+export const pipelineOrder = (def: FieldDef): string[] =>
+  Object.keys(def.options?.labels ?? {}).filter((value) => value !== "lost" && value !== "canceled");
+
+// A rule saved on an event page while events carried the lead's statuses still
+// holds: Closing reads as Pending, Closed as Preparation and Lost as Canceled,
+// and every event is past the statuses before Closing (null here).
+export const retiredEventStatuses: Record<string, string | null> = {
+  inquiry: null, pitching: null, p_creation: null, p_sent: null, negotiation: null,
+  closing: "pending", closed: "preparation", lost: "canceled",
+};
+const BEFORE_EVENTS = Symbol("before every event status");
+const eventStatusNow = (source: SourceKey, field: string, value: unknown): unknown =>
+  source === "events" && field === "status" && typeof value === "string" && Object.hasOwn(retiredEventStatuses, value)
+    ? retiredEventStatuses[value] ?? BEFORE_EVENTS
+    : value;
 
 export function conditionKind(def: FieldDef): ConditionKind {
   if (isPipeline(def)) return "pipeline";
@@ -126,11 +141,13 @@ export function conditionProblem(source: SourceKey, condition: Condition): { pat
     return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? null : { path: "value", message: "Use a date such as 2026-12-31." };
   if (kind === "pipeline" || kind === "choice") {
     const options = Object.keys(def.options?.labels ?? {});
-    const known = (each: unknown) => typeof each === "string" && (!options.length || options.includes(each));
+    // A saved rule may still name a status events no longer carry; it keeps working (retiredEventStatuses).
+    const retired = (each: string) => source === "events" && condition.field === "status" && Object.hasOwn(retiredEventStatuses, each);
+    const known = (each: unknown) => typeof each === "string" && (!options.length || options.includes(each) || retired(each));
     if (op === "any_of")
       return Array.isArray(value) && value.length > 0 && value.every(known) ? null : { path: "value", message: "Pick one or more values." };
-    if ((op === "at_or_after" || op === "before") && value === "lost")
-      return { path: "value", message: "Lost isn't on the pipeline's order." };
+    if ((op === "at_or_after" || op === "before") && (value === "lost" || value === "canceled"))
+      return { path: "value", message: `${value === "lost" ? "Lost" : "Canceled"} isn't on the statuses' order.` };
     return known(value) ? null : { path: "value", message: "Pick a value." };
   }
   return typeof value === "string" ? null : { path: "value", message: "Use some text." };
@@ -163,7 +180,10 @@ export function conditionMet(
   const readable = !options.actor || canReadField(options.actor, source, condition.field, row ?? undefined);
   const cell = readable && row ? row[condition.field] : undefined;
   const kind = conditionKind(def);
-  const { op, value } = condition;
+  const { op } = condition;
+  const value = Array.isArray(condition.value)
+    ? condition.value.map((each) => eventStatusNow(source, condition.field, each))
+    : eventStatusNow(source, condition.field, condition.value);
   if (op === "is_empty") return isEmpty(cell);
   if (op === "is_set") return !isEmpty(cell);
   if (op === "is_yes") return cell === true;
@@ -175,6 +195,7 @@ export function conditionMet(
     if (op === "any_of") return current !== null && Array.isArray(value) && value.includes(current);
     const order = pipelineOrder(def);
     const at = current === null ? -1 : order.indexOf(current);
+    if (value === BEFORE_EVENTS) return op === "at_or_after" && at >= 0;
     const target = typeof value === "string" ? order.indexOf(value) : -1;
     if (at < 0 || target < 0) return false;
     return op === "at_or_after" ? at >= target : op === "before" ? at < target : false;
@@ -227,7 +248,9 @@ export function conditionsText(source: SourceKey, conditions: readonly Condition
       const def = fieldDef(source, condition.field);
       if (!def) return `${condition.field} (unknown field)`;
       const kind = conditionKind(def);
-      const label = (value: string) => def.options?.labels[value] ?? value;
+      // A status events no longer carry reads as the lead's word for it.
+      const label = (value: string) => def.options?.labels[value]
+        ?? (source === "events" && condition.field === "status" ? (pipelineLabels as Record<string, string>)[value] : undefined) ?? value;
       const value = condition.value;
       const shown = valueless(condition.op)
         ? ""

@@ -5,15 +5,16 @@ import {
   leadOwnerSchema,
   leadBeoSchema,
   leadSchema,
+  leadStatusChangeEntrySchema,
   type LeadManualInput,
   type LeadStatusChange,
   type LeadUpdateInput,
   type LeadWarningKind,
 } from "../../shared/leads";
+import { historyEntrySchema } from "../../shared/audit";
 import { at, query, request, requestPage } from "./core";
 
-// Client for the leads API (and duplicates). Every lead is an
-// Events record; its page is the Event page.
+// Client for the leads API (and duplicates). A lead's page is /leads/:id.
 type LeadFilter = {
   status?: string;
   // The heading whose statuses the list keeps to.
@@ -35,6 +36,12 @@ export const leadsApi = {
     request(leadSchema, "/api/leads", "POST", input),
   get: (id: string) => request(leadSchema, at("leads", id)),
   update: (id: string, input: LeadUpdateInput) => request(leadSchema, at("leads", id), "PUT", input),
+  // The lead's status changes, newest first.
+  statusChanges: (id: string, cursor?: string) =>
+    requestPage(leadStatusChangeEntrySchema, `${at("leads", id, "status-changes")}${query({ cursor })}`),
+  // Who changed what on the lead, newest first.
+  history: (id: string, cursor?: string) =>
+    requestPage(historyEntrySchema, `${at("leads", id, "history")}${query({ cursor })}`),
   // The BEO of each of the lead's events, newest first.
   beos: (id: string) => request(leadBeoSchema.array(), at("leads", id, "beos")),
   // The whole list of salespeople, in order (the first is the lead

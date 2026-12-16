@@ -1,6 +1,6 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { invoices, proposals, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -172,7 +172,7 @@ test.describe("one table look", () => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
-      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     });
     await page.goto("/#/sales/analytics");
     const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / record" }) });
@@ -234,7 +234,7 @@ test.describe("one table look", () => {
 test.describe("one look per element", () => {
   test("an event's status is the same bubble in its header, At a glance, the Events table and the calendar's legend, uncrowded with the editor open", async ({ page }) => {
     await page.setViewportSize(desktop);
-    const event = { ...fallGala(), status: "negotiation" as const };
+    const event = { ...fallGala(), status: "pending" as const };
     await seedRecords({ clients: [juniper()], events: [event] });
     // The event page's At a glance shows Status (not a default tile).
     await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["status", "date"] } }));
@@ -247,12 +247,12 @@ test.describe("one look per element", () => {
       });
     await page.goto(`/#/events/${event.id}`);
     const header = page.locator(".record-heading-meta .status-pill").first();
-    await expect(header).toContainText("Negotiation");
+    await expect(header).toContainText("Pending");
     const headerShape = await bubbleShape(header);
     expect(headerShape).toMatch(/ 6px$/);
     // Its At a glance tile.
     const tile = page.locator(".at-a-glance .glance-tile .status-pill").first();
-    await expect(tile).toContainText("Negotiation");
+    await expect(tile).toContainText("Pending");
     expect(await bubbleShape(tile)).toBe(headerShape);
     expect(await tile.evaluate((element) => getComputedStyle(element).backgroundColor))
       .toBe(await header.evaluate((element) => getComputedStyle(element).backgroundColor));
@@ -364,7 +364,7 @@ test.describe("rows and card heads wrap inside the card", () => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
-      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
+      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
     });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await startEditing(page);

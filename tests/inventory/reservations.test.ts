@@ -31,11 +31,11 @@ describe("hold windows and status", () => {
     ).toEqual({ start: "2026-12-04", end: "2026-12-09" });
   });
 
-  it("holds tentatively until Closed, then confirms, and releases a lost event", () => {
-    expect(holdStatusForEvent("p_creation")).toBe("tentative");
-    expect(holdStatusForEvent("closing")).toBe("tentative");
-    expect(holdStatusForEvent("closed")).toBe("confirmed");
-    expect(holdStatusForEvent("lost")).toBe("released");
+  it("holds tentatively while Pending, then confirms, and releases a canceled event", () => {
+    expect(holdStatusForEvent("pending")).toBe("tentative");
+    expect(holdStatusForEvent("preparation")).toBe("confirmed");
+    expect(holdStatusForEvent("finished")).toBe("confirmed");
+    expect(holdStatusForEvent("canceled")).toBe("released");
   });
 
   it("computes availability with and without tentative holds", () => {

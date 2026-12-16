@@ -16,20 +16,17 @@ async function unfold(block: Locator) {
   if (await button.count()) await button.first().click();
 }
 
-// There is no Planning. Booking the event (Closed) queues the steps that
-// Start planning ran: the BEO draft, the pull list, the kitchen menu and the calendar.
-test("booking the event runs the preparation steps and creates a BEO", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(s.events).set({ status: "negotiation" }).where(eq(s.events.id, fallGala().id)));
+// There is no Planning. Moving a Pending event to Preparation queues the steps
+// that Start planning ran: the BEO draft, the pull list, the kitchen menu and the calendar.
+test("moving the event to Preparation runs the preparation steps and creates a BEO", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByText(/planning/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start planning" })).toHaveCount(0);
   const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
   await status.click();
-  await page.getByRole("listbox").last().getByRole("option", { name: "Closed", exact: true }).click();
-  // No proposal was sent on record, so the move asks first.
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
-  await expect(status).toHaveAttribute("data-value", "closed");
+  await page.getByRole("listbox").last().getByRole("option", { name: "Preparation", exact: true }).click();
+  await expect(status).toHaveAttribute("data-value", "preparation");
   await browserDb(async (db) => {
     const registry = createJobRegistry();
     await runDueJobs(db, registry, { maxAttempts: 1 });

@@ -9,12 +9,12 @@ import { seedUsers } from "../../../worker/db/seed";
 import { clients, events } from "../../../worker/db/schema";
 
 // New event on Events › Overview, hidden from roles that can't create
-// events. A lead and its event are one record, so there is no
-// lead to pick.
+// events. An event made here has no lead, and the form has no status field.
 
 // A Required box (Title, Date, Start time) and an Optional group
-// (Event type, Client, End time, Venue, Address); a new event starts Closed.
-test("New event creates a Closed event from the required fields, picking the client by a contact's name", async ({ page }) => {
+// (Event type, Client, End time, Venue, Address); a new event starts at
+// Preparation.
+test("New event creates an event in Preparation from the required fields, picking the client by a contact's name", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
@@ -53,9 +53,10 @@ test("New event creates a Closed event from the required fields, picking the cli
   await form.getByRole("button", { name: "Create event" }).click();
 
   await expect(page.getByRole("heading", { name: "Walk-in luncheon", level: 1 })).toBeVisible();
+  await expect(page.locator(".record-heading-meta .status-pill").first()).toHaveText("Preparation");
   const [row] = await browserDb((db) => db.select().from(events).where(eq(events.title, "Walk-in luncheon")));
   expect(row.leadId).toBeNull();
-  expect(row.status).toBe("closed");
+  expect(row.status).toBe("preparation");
   expect(row.clientId).toBe(juniper().id);
   expect(utcToBusinessTime(row.startsAt).time).toBe("19:30");
 });

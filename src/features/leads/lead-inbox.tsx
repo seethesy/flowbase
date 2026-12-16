@@ -1,14 +1,14 @@
 import { useDeletable } from "../../app/live-edit/deletable";
-import { useUnsentCheck } from "../events/unsent-check";
 import { formatPhone } from "../../../shared/phone";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { Allowed } from "../../app/permissions";
+import { Allowed, usePermissions } from "../../app/permissions";
 import { Fragment, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
-import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
+import { formatBusinessDate } from "../../../shared/time";
+import { formatCents } from "../../../shared/payments";
 import { usePageSize } from "../../components/shared/page-size";
 import { TablePager } from "../../components/shared/table-pager";
 import { useResource } from "../../app/useResource";
-import { StatusSelect } from "../../components/ui/status-pill";
+import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   leadsHeadingDefaultStatuses,
@@ -16,6 +16,7 @@ import {
   leadStatusLabels,
   leadStatusSchema,
   type Lead,
+  type LeadEvent,
   type LeadStatus,
   type LeadSummary,
 } from "../../../shared/leads";
@@ -46,7 +47,7 @@ import { rowLinkProps } from "../../components/shared/row-link";
 import { useListLabels } from "../common/list-fields";
 import "./leads.css";
 import { NewLeadForm } from "./lead-entry";
-import { confirmLost } from "../events/record-confirm";
+import { overridesLeadStatus, useLeadStatusChange } from "./lead-status-change";
 import { WarningTriangle } from "../events/record-warnings";
 import {
   AssignForm,
@@ -54,7 +55,7 @@ import {
   LeadStatusBadge,
   leadTitle,
 } from "./lead-shared";
-import { leadClientName, leadEventLabel, leadHasWarnings } from "./lead-client";
+import { leadClientName, leadHasWarnings, leadLabel } from "./lead-client";
 import { T, useCopy, LabelT } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -82,9 +83,22 @@ export function SummaryLine({ lead }: { lead: LeadSummary }) {
   );
 }
 
-// The shared pipeline table. Each row is an Events record and opens
-// the Event page. Each
-// heading's Overview lists its own pipeline stages: `statuses` are
+// A lead's event in the lead tables and cards: its record bubble, which opens
+// the event, with the event's status pill (Canceled for the event of a lead
+// that moved back or was lost). Nothing before the lead has an event.
+export function LeadEventLink({ event }: { event: LeadEvent | null | undefined }) {
+  if (!event) return null;
+  return <span className="lead-event">
+    <RecordBubble kind="event" id={event.id} draggable={false}>{event.name}</RecordBubble>
+    <StatusPill status={event.status} />
+  </span>;
+}
+
+// The columns Sales › Pipeline shows first, in order.
+const pipelineFirstColumns = ["eventName", "name", "eventDate", "source", "salespeople", "proposalTotal", "status", "event"];
+
+// The shared leads table. Each row is a lead and opens the lead's page. Each
+// heading lists its own lead statuses: `statuses` are
 // the ones its status filter offers, `shownByDefault` the ones listed while the
 // filter is empty. The table goes in a page Block; `overlays` (drawers, the undo
 // toast) go outside the page grid.
@@ -93,6 +107,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const searchPlaceholder = useCopy("leads.inbox.search-placeholder", "Search leads");
   const navigate = useNavigate();
   const phone = usePhone();
+  const { actor } = usePermissions();
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
   const source = params.get("sources") ?? "";
@@ -123,7 +138,6 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const [pageNumber, setPageNumber] = useState(1);
   useEffect(() => { setPageNumber(1); }, [status, source, owner, search, sort, direction]);
   const [error, setError] = useState("");
-  const unsent = useUnsentCheck();
   const term = useDebounced(search.trim());
   const owners = useResource(["lead-owners"], leadsApi.owners);
   const listed = status || shownByDefault.join(",");
@@ -153,22 +167,13 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     }
     setParam(key, values.length === all.length ? "" : values.length ? values.join(",") : "none");
   };
-  const changeStatus = async (lead: Lead, next: Lead["status"]) => {
-    if (next === "lost") {
-      // It asks to confirm; the reason is optional.
-      const reason = await confirmLost({ name: leadTitle(lead) });
-      if (reason === null) return;
-      try { await leadsApi.setStatus(lead.id, { status: next, reason }); leads.reload(); }
-      catch (cause) { setError((cause as Error).message); }
-      return;
-    }
-    // Asks first when the proposal isn't sent or signed.
-    // Closing asks for an optional payment method.
-    await unsent.check(lead.id, next, async ({ paymentMethod }) => {
-      try { await leadsApi.setStatus(lead.id, { status: next, paymentMethod }); leads.reload(); }
-      catch (cause) { setError((cause as Error).message); }
-    });
-  };
+  // A row's or the selection's status change is the lead page's: Lost asks to
+  // confirm, Closing asks for a payment method, a move that makes the lead's
+  // event says "Event created", and whoever may set any status on a lead
+  // (Admin, its salespeople) does so here too.
+  const statusChange = useLeadStatusChange({ onSaved: () => leads.reload(), onError: setError });
+  const changeStatus = (lead: Lead, next: Lead["status"]) =>
+    statusChange.change(lead, next, { override: overridesLeadStatus(actor, lead) });
   // selection: drag, Shift+click and Ctrl/Cmd+click select rows instead
   // of opening them. Finished isn't offered (the event moves
   // there on its own), nor Closed (it follows Closing).
@@ -181,11 +186,13 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
       <Dropdown variant="dark" aria-label="Change selected status" value="" onChange={async (event) => {
         const next = event.target.value as Lead["status"];
         if (!next) return;
-        const reason = next === "lost" ? await confirmLost({ count: ids.length }) : "";
-        if (reason === null) return;
-        try { await Promise.all(ids.map((id) => leadsApi.setStatus(id, { status: next, reason }))); clear(); leads.reload(); }
-        catch (cause) { setError((cause as Error).message); }
-      }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed" && value !== "finished")
+        const picked = data.filter((lead) => ids.includes(lead.id));
+        const saved = await statusChange.changeMany(picked, next, { override: (lead) => overridesLeadStatus(actor, lead) });
+        if (!saved) return;
+        // Leads that couldn't move stay selected, under the reason.
+        if (saved.length === picked.length) clear();
+        leads.reload();
+      }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed")
         .map((value) => <option key={value} value={value}>{leadStatusLabels[value]}</option>)}</Dropdown>
     </>,
   }, shown.map((lead) => lead.id));
@@ -193,11 +200,12 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   // row's controls, including a dropdown menu they opened.
   const openRow = (lead: Lead, event: MouseEvent<HTMLTableRowElement>) => {
     if (fromRowControl(event) || (event.target as HTMLElement).closest(".lead-status-cell")) return;
-    navigate(`/events/${lead.id}`);
+    navigate(`/leads/${lead.id}`);
   };
   // The table's code columns remain configurable while row
   // selection and navigation use the same behavior for every visible column.
-  const leadColumns: { key: string; heading: string; cell: (lead: Lead) => ReactNode }[] = [
+  // `slug` ends a heading's wording key when it isn't the heading's own words.
+  const everyColumn: { key: string; heading: string; slug?: string; cell: (lead: Lead) => ReactNode }[] = [
     { key: "status", heading: "Status", cell: (lead) => <StatusSelect label={`Status for ${leadTitle(lead)}`} value={lead.status} onChange={(value) => void changeStatus(lead, value as Lead["status"])} /> },
     { key: "receivedAt", heading: "Created", cell: (lead) => businessDate(lead.receivedAt) },
     { key: "updatedAt", heading: "Last updated", cell: (lead) => businessDate(lead.updatedAt) },
@@ -207,25 +215,33 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "name", heading: "Client", cell: (lead) => {
       if (lead.clientName && lead.convertedClientId) return <RecordBubble kind="client" id={lead.convertedClientId}>{lead.clientName}</RecordBubble>;
       const name = leadClientName(lead);
-      return name ? <RecordBubble kind="lead" id={lead.id} to={`/events/${lead.id}`} className="lead-client-link" draggable={false}>{name}</RecordBubble> : "";
+      return name ? <RecordBubble kind="lead" id={lead.id} className="lead-client-link" draggable={false}>{name}</RecordBubble> : "";
     } },
-    // A lead that gave no event name shows its event type or "Inquiry",
-    // not the person's name again.
-    { key: "eventName", heading: "Event", cell: (lead) => leadEventLabel(lead) ?? <T id="leads.inbox.inquiry">Inquiry</T> },
+    // What the lead asked for. A lead that gave no event name shows its event
+    // type or "Inquiry", not the person's name again.
+    { key: "eventName", heading: "Lead", slug: "event", cell: (lead) => leadLabel(lead) ?? <T id="leads.inbox.inquiry">Inquiry</T> },
+    // The lead's event, once it has one: its bubble and status pill.
+    { key: "event", heading: "Event", slug: "linked-event", cell: (lead) => lead.event ? <LeadEventLink event={lead.event} /> : "" },
     { key: "phone", heading: "Phone", cell: (lead) => formatPhone(lead.phone) || "—" },
     { key: "email", heading: "Email", cell: (lead) => lead.email || "—" },
-    { key: "eventDate", heading: "Time & Date", cell: (lead) => {
-      const startsAt = lead.latestEvent ? utcToBusinessTime(new Date(lead.latestEvent.startsAt)) : null;
-      // The date with the time beneath it.
-      return startsAt ? <DateTimeCell date={startsAt.date} time={startsAt.time} /> : lead.eventDate ? formatBusinessDate(lead.eventDate) : "—";
-    } },
+    // The date the lead asked for, with its start time beneath it.
+    { key: "eventDate", heading: "Time & Date", cell: (lead) =>
+      !lead.eventDate ? "—" : lead.eventTime ? <DateTimeCell date={lead.eventDate} time={lead.eventTime} /> : formatBusinessDate(lead.eventDate) },
     { key: "notes", heading: "Notes", cell: (lead) => notesText(lead.notes) || "—" },
     { key: "source", heading: "Source", cell: (lead) => <LeadSourceBubble source={lead.source} url={lead.sourceLeadUrl} channel={lead.channel} /> },
     // Every salesperson as bubbles, two by name then "+N".
     { key: "salespeople", heading: "Salespeople", cell: (lead) => <SalespeopleNames people={lead.salespeople} oneLine empty="—" /> },
     { key: "latestProposal", heading: "Proposal", cell: (lead) => lead.latestProposal ? <RecordBubble kind="proposal" id={lead.latestProposal.id} draggable={false}>{lead.latestProposal.title}</RecordBubble> : "—" },
+    // The lead's proposals' current versions added up (not the Lost ones).
+    { key: "proposalTotal", heading: "Proposal total", cell: (lead) => lead.proposalTotalCents == null ? "—" : formatCents(lead.proposalTotalCents) },
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo-version" values={{ version: lead.latestBeo.version }}>{"BEO v{version}"}</T></RecordBubble> : "—" },
   ];
+  // Sales › Pipeline opens with the columns a salesperson reads first; the
+  // rest follow in the order Leads › Overview shows them. A table whose
+  // columns were saved keeps its saved order.
+  const leadColumns = heading === "sales"
+    ? [...pipelineFirstColumns.flatMap((key) => everyColumn.filter((column) => column.key === key)), ...everyColumn.filter((column) => !pipelineFirstColumns.includes(column.key))]
+    : everyColumn;
   const table = <>
       <FilterBar table="leads.inbox.table" state={filters}>
         <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />
@@ -248,13 +264,13 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         <span className="result-count"><T id="leads.inbox.lead-count" values={{ count: data.length }}>{"{count} leads"}</T></span>
       </FilterBar>
       <ErrorText message={error} />
-      {unsent.alert}
+      {statusChange.alert}
       {selection.bar}
       {leads.error ? <ErrorText message={leads.error} /> : leads.loading && !leads.data ? <LoadingSkeleton /> : phone ?
         // On a phone each lead is a card: name, event, date, owner and status.
         <div className="table-card" aria-busy={leads.refreshing || undefined}>{leads.refreshing && <TableRefreshBar />}
           {shown.length ? <ul className="table-phone-cards">{shown.map((lead) => <LeadCard key={lead.id} lead={lead}
-            open={() => navigate(`/events/${lead.id}`)} />)}</ul> : <EmptyState />}
+            open={() => navigate(`/leads/${lead.id}`)} />)}</ul> : <EmptyState />}
         </div> :
         <TableLayout tableKey="leads.inbox.table" title={heading === "sales" ? "Sales" : "Leads"} paged codeColumns={leadColumns.map((column) => ({ key: column.key, header: column.heading }))}>
           {(layout) => {
@@ -268,12 +284,13 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
                 aria-busy={leads.refreshing || undefined}>{leads.refreshing && <TableRefreshBar />}<TableCardHead /><TableScroll><table className="lead-pipeline-table table-with-resize">
                 <thead className={layout.headerHidden ? "sr-only" : undefined}><tr><th className="lead-warning-cell"><span className="sr-only"><T id="leads.inbox.column.warnings">Warnings</T></span></th>{visible.map((column) => {
                   const heading = code(column.key)?.heading;
+                  const slug = code(column.key)?.slug ?? copySlug(heading ?? "");
                   const width = layout.personalWidths[column.key] ?? column.width;
-                  return <th key={column.key} style={width ? { width, minWidth: width } : undefined} className={layout.resize ? "column-resizable" : undefined}
+                  return <th key={column.key} style={width ? { width, minWidth: width } : undefined} className={[layout.resize && "column-resizable", column.key === "proposalTotal" && "lead-number-cell"].filter(Boolean).join(" ") || undefined}
                     aria-sort={sort === column.key ? direction === "asc" ? "ascending" : "descending" : undefined}>
                     {column.key === DELETE_COLUMN ? <T id="shared.data-table.column.delete">Delete</T>
                       : <button type="button" className="lead-sort" onClick={() => changeSort(column.key)}>
-                        {heading ? <T id={`leads.inbox.column.${copySlug(heading)}`}>{heading}</T> : <FieldLabel source="leads" field={column.key} />}
+                        {heading ? <T id={`leads.inbox.column.${slug}`}>{heading}</T> : <FieldLabel source="leads" field={column.key} />}
                         {sort === column.key && <span aria-hidden="true">{direction === "asc" ? " ↑" : " ↓"}</span>}
                       </button>}
                     {layout.resize && <ColumnResizeHandle label={heading ?? fieldDef("leads", column.key)?.label ?? column.key} onResize={(width) => layout.resize?.(column.key, width)} />}</th>;
@@ -283,10 +300,10 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
                   return <tr key={lead.id} {...row}
                     className={[row.className, "lead-row", leadHasWarnings(lead) ? "lead-needs-review" : ""].filter(Boolean).join(" ")}
                     onClick={(event) => openRow(lead, event)}
-                    onAuxClick={(event) => { if (event.button === 1 && !fromRowControl(event)) window.open(`#/events/${lead.id}`, "_blank", "noopener"); }}>
+                    onAuxClick={(event) => { if (event.button === 1 && !fromRowControl(event)) window.open(`#/leads/${lead.id}`, "_blank", "noopener"); }}>
                     <td className="lead-warning-cell">{leadHasWarnings(lead) && <WarningTriangle warnings={lead.warnings ?? []}
                       footer={<T id="leads.inbox.open-to-dismiss">Open the record to dismiss.</T>} />}</td>
-                    {visible.map((column) => <td key={column.key} className={column.key === "status" ? "lead-status-cell" : column.key === "notes" ? "lead-notes-cell" : undefined}>
+                    {visible.map((column) => <td key={column.key} className={column.key === "status" ? "lead-status-cell" : column.key === "notes" ? "lead-notes-cell" : column.key === "proposalTotal" ? "lead-number-cell" : undefined}>
                       {column.key === DELETE_COLUMN
                         ? deletable.onDelete && <RowDeleteButton name={lead.name} onDelete={() => selection.remove([lead.id])} />
                         : cellContent(code(column.key)?.cell(lead)) ?? <FieldValue source="leads" field={column.key} row={lead as unknown as Record<string, unknown>} />}
@@ -310,18 +327,18 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
 }
 
 // A lead as a phone card. The name opens the lead, as does a tap
-// anywhere on the card; the event, its date and the owner sit beneath it.
+// anywhere on the card; what it asked for, its date and the owner sit beneath
+// it, then its event (bubble and status) on a line of its own once it has one.
 function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
-  const startsAt = lead.latestEvent ? utcToBusinessTime(new Date(lead.latestEvent.startsAt)).date : lead.eventDate;
-  const event = lead.latestEvent?.title ?? lead.eventName;
-  return <li className="table-phone-card table-row-openable lead-phone-card" tabIndex={0} {...rowLinkProps(`/events/${lead.id}`, open)}>
+  return <li className="table-phone-card table-row-openable lead-phone-card" tabIndex={0} {...rowLinkProps(`/leads/${lead.id}`, open)}>
     <span className="phone-card-main">
-      <RecordBubble kind="lead" id={lead.id} to={`/events/${lead.id}`} className="lead-client-link" draggable={false}>{leadTitle(lead)}</RecordBubble>
+      <RecordBubble kind="lead" id={lead.id} className="lead-client-link" draggable={false}>{leadTitle(lead)}</RecordBubble>
       <span className="phone-card-meta">
-        {event && <span>{event}</span>}
-        {startsAt && <span>{formatBusinessDate(startsAt)}</span>}
+        {lead.eventName && <span>{lead.eventName}</span>}
+        {lead.eventDate && <span>{formatBusinessDate(lead.eventDate)}</span>}
         <span><SalespeopleNames people={lead.salespeople} empty={<T id="leads.inbox.owner.unassigned">Unassigned</T>} /></span>
       </span>
+      {lead.event && <span className="lead-phone-event"><T id="leads.inbox.card.event">Event</T> <LeadEventLink event={lead.event} /></span>}
     </span>
     <LeadStatusBadge status={lead.status} />
   </li>;

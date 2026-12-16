@@ -4,7 +4,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, leadIdOf, seedRecords } from "../database";
 import { proposals } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 
@@ -30,7 +30,7 @@ test("New proposal for a chosen event creates it and it shows on the event", asy
   await expect(drawer).toHaveCount(0);
 
   const [row] = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Gala menu proposal")));
-  expect(row.eventId).toBe(fallGala().id);
+  expect(row.leadId).toBe(leadIdOf(fallGala().id));
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByText("Gala menu proposal")).toBeVisible();
 });
@@ -83,7 +83,7 @@ test("a failed first-version upload shows the storage message and a retry makes 
   expect(calls).toEqual(["start", "cancel", "start", "cancel", "start", "complete"]);
   const rows = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Upload retry proposal")));
   expect(rows).toHaveLength(1);
-  expect(rows[0].eventId).toBe(fallGala().id);
+  expect(rows[0].leadId).toBe(leadIdOf(fallGala().id));
 });
 
 // No line under the title: Event and Title in the Required box, Notes then

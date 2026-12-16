@@ -11,7 +11,7 @@ import {
 } from "../../../shared/leads";
 import { writeAudit } from "../../audit/log";
 import type { DbLike } from "../../db/client";
-import { events, leadDuplicates, leadWarningDismissals } from "../../db/schema";
+import { leadDuplicates, leads, leadWarningDismissals } from "../../db/schema";
 import { ApiError } from "../../hono";
 import type { LeadRow } from "./lead-columns";
 
@@ -23,17 +23,15 @@ import type { LeadRow } from "./lead-columns";
 // true, so the cause shows again when it returns; a new duplicate is a new
 // cause and shows.
 
-// An internal event never has a warning.
 // Records added in the app or imported never need review (cameAsLead).
-type WarningSource = Pick<LeadRow, "id" | "eventDate" | "email" | "phone" | "channel"> & { internal?: boolean };
+type WarningSource = Pick<LeadRow, "id" | "eventDate" | "email" | "phone" | "channel">;
 
 // Every current cause of each record's warnings, dismissed or not.
 async function currentCauses(db: DbLike, rows: WarningSource[]) {
   const ids = rows.map((row) => row.id);
   const causes = new Map<string, Record<LeadWarningKind, string[]>>(
-    rows.map((row) => [row.id, { needs_review: row.internal ? [] : needsReviewCausesOf(row), possible_duplicate: [] }]),
+    rows.map((row) => [row.id, { needs_review: needsReviewCausesOf(row), possible_duplicate: [] }]),
   );
-  const internal = new Set(rows.filter((row) => row.internal).map((row) => row.id));
   if (!ids.length) return causes;
   const duplicates = await db
     .select({ id: leadDuplicates.id, leadId: leadDuplicates.leadId, matchedLeadId: leadDuplicates.matchedLeadId })
@@ -43,14 +41,14 @@ async function currentCauses(db: DbLike, rows: WarningSource[]) {
       or(inArray(leadDuplicates.leadId, ids), inArray(leadDuplicates.matchedLeadId, ids)),
     ));
   const others = [...new Set(duplicates.flatMap((row) => [row.leadId, row.matchedLeadId]).filter((id): id is string => Boolean(id)))];
-  // A match with an archived or internal record doesn't count.
+  // A match with an archived lead doesn't count.
   const archived = new Set(others.length
-    ? (await db.select({ id: events.id }).from(events)
-      .where(and(inArray(events.id, others), or(isNotNull(events.archivedAt), eq(events.internal, true))))).map((row) => row.id)
+    ? (await db.select({ id: leads.id }).from(leads)
+      .where(and(inArray(leads.id, others), isNotNull(leads.archivedAt)))).map((row) => row.id)
     : []);
   for (const row of duplicates)
     for (const [self, other] of [[row.leadId, row.matchedLeadId], [row.matchedLeadId, row.leadId]] as const) {
-      if (!self || !causes.has(self) || internal.has(self) || (other && archived.has(other))) continue;
+      if (!self || !causes.has(self) || (other && archived.has(other))) continue;
       causes.get(self)!.possible_duplicate.push(row.id);
     }
   return causes;
@@ -60,11 +58,11 @@ async function dismissedCauses(db: DbLike, ids: string[]) {
   const dismissed = new Map<string, Set<string>>();
   if (!ids.length) return dismissed;
   const rows = await db
-    .select({ eventId: leadWarningDismissals.eventId, warning: leadWarningDismissals.warning, cause: leadWarningDismissals.cause })
+    .select({ leadId: leadWarningDismissals.leadId, warning: leadWarningDismissals.warning, cause: leadWarningDismissals.cause })
     .from(leadWarningDismissals)
-    .where(and(inArray(leadWarningDismissals.eventId, ids), isNull(leadWarningDismissals.archivedAt)));
+    .where(and(inArray(leadWarningDismissals.leadId, ids), isNull(leadWarningDismissals.archivedAt)));
   for (const row of rows) {
-    const key = `${row.eventId}:${row.warning}`;
+    const key = `${row.leadId}:${row.warning}`;
     if (!dismissed.has(key)) dismissed.set(key, new Set());
     dismissed.get(key)!.add(row.cause);
   }
@@ -90,19 +88,17 @@ export async function leadWarnings(db: DbLike, rows: WarningSource[]): Promise<M
 // The inbox's Needs review filter: a cause that is true and not
 // dismissed.
 const notDismissed = (cause: NeedsReviewCause) => sql`not exists (select 1 from ${leadWarningDismissals}
-  where ${leadWarningDismissals.eventId} = ${events.id} and ${leadWarningDismissals.archivedAt} is null
+  where ${leadWarningDismissals.leadId} = ${leads.id} and ${leadWarningDismissals.archivedAt} is null
   and ${leadWarningDismissals.warning} = 'needs_review' and ${leadWarningDismissals.cause} = ${cause})`;
 export const needsReviewFilter: SQL = and(
-  eq(events.internal, false),
-  inArray(events.channel, [...leadOriginChannels]),
+  inArray(leads.channel, [...leadOriginChannels]),
   or(
-    and(eq(events.dateTbd, true), notDismissed("no_date")),
-    and(sql`btrim(${events.contactEmail}) = ''`, sql`btrim(${events.contactPhone}) = ''`, notDismissed("no_contact")),
+    and(isNull(leads.eventDate), notDismissed("no_date")),
+    and(sql`btrim(${leads.email}) = ''`, sql`btrim(${leads.phone}) = ''`, notDismissed("no_contact")),
   ),
 )!;
 
-// The record's history line for its dismissed warnings (event history, where
-// the Event page shows it).
+// The lead's history line for its dismissed warnings.
 const describe = (kind: LeadWarningKind, causes: string[]) =>
   kind === "needs_review"
     ? `${leadWarningLabels[kind]}: ${causes.map((cause) => needsReviewCauseLabels[cause as NeedsReviewCause] ?? cause).join(", ")}`
@@ -121,14 +117,14 @@ export async function dismissWarning(
   const warning = shown.find((item) => item.kind === kind);
   if (!warning) throw new ApiError(409, "NO_WARNING", "This warning isn't showing on the record any more.");
   await tx.insert(leadWarningDismissals).values(warning.causes.map((cause) => ({
-    eventId: row.id,
+    leadId: row.id,
     warning: kind,
     cause,
     createdBy: actor.userId,
     updatedBy: actor.userId,
   }))).onConflictDoNothing();
   await writeAudit(tx, actor, {
-    entityType: "event",
+    entityType: "lead",
     entityId: row.id,
     action: "update",
     // Shows as "Warning dismissed: — → Needs review: No event date".

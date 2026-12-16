@@ -4,7 +4,8 @@ import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { events, importKeys, jobs, users } from "../../../worker/db/schema";
+import { events, importKeys, jobs, users, leads } from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -86,7 +87,7 @@ const decide = (rows: ImportRow[], userId: string) =>
 let event: Record<string, string>;
 async function addEvent(title: string, date: string, time: string, values: Partial<typeof events.$inferInsert> = {}) {
   const [row] = await db.insert(events).values({
-    title, startsAt: businessTimeToUtc(date, time), status: "closed", contactName: "Sample Contact", guestCount: 40, ...values,
+    title, startsAt: businessTimeToUtc(date, time), status: "preparation", contactName: "Sample Contact", guestCount: 40, ...values,
   }).returning({ id: events.id });
   return row.id;
 }
@@ -102,16 +103,16 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
   );
   event = {
     movieDec5: await addEvent("Sample Movie Night", "2026-12-05", "19:00"),
     movieDec12: await addEvent("Sample Movie Night", "2026-12-12", "19:00"),
     // A signed event (Closed; there is no Preparation) with an owner already (overwrite).
-    gala: await addEvent("Sample Gala Dinner", "2027-01-09", "18:30", { status: "closed", assignedSalespersonId: ids.wrenna }),
+    gala: await addEvent("Sample Gala Dinner", "2027-01-09", "18:30", { status: "preparation", assignedSalespersonId: ids.wrenna }),
     brunch: await addEvent("Sample Brunch", "2027-02-02", "11:00", { assignedSalespersonId: ids.wrenna }),
     brunchTwo: await addEvent("Sample Brunch Two", "2027-03-04", "17:00"),
-    lunch: await addEvent("Sample Lunch", "2027-03-05", "12:00", { status: "inquiry" }),
+    lunch: await addEvent("Sample Lunch", "2027-03-05", "12:00", { status: "pending" }),
     // Same title on the day after row 6's date: no match.
     missing: await addEvent("Sample Missing Party", "2027-02-04", "11:00"),
   };
@@ -161,13 +162,29 @@ describe("Event owners importer", () => {
     expect(after.map(strip)).toEqual(before.map(strip));
     expect(await db.select().from(importKeys)).toEqual([]);
     // Each reassignment notifies, as a reassignment does.
-    const assigned = await db.select().from(jobs).where(eq(jobs.type, "event:lead.assigned"));
+    const assigned = await db.select().from(jobs).where(eq(jobs.type, "event:event.updated"));
     expect(assigned.map((job) => (job.payload as { entityId: string }).entityId).sort())
       .toEqual([event.movieDec5, event.movieDec12, event.gala].sort());
 
     const again = await runImport(rows);
     expect(again.log).toMatchObject({ created: 0, updated: 0, skipped: 4, failed: 3 });
     expect((await dryRun(rows)).filter((plan) => plan.action !== "error").every((plan) => plan.action === "skip")).toBe(true);
+  });
+
+  it("writes the owner to the event's lead too, and tells them as an assignment does", async () => {
+    const leadId = await leadOfEvent(db, event.gala);
+    await runImport(decide(sheetRows(), ids.orsolya));
+    expect(await ownerOf(event.gala)).toBe(ids.pell);
+    expect((await db.select({ owner: leads.assignedSalespersonId }).from(leads).where(eq(leads.id, leadId)))[0].owner).toBe(ids.pell);
+    expect((await db.select({ userId: schema.leadSalespeople.userId }).from(schema.leadSalespeople).where(eq(schema.leadSalespeople.leadId, leadId)))
+      .map((row) => row.userId)).toEqual([ids.pell]);
+    // The lead's history has the change, and only the event that has a lead notifies.
+    const history = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, leadId));
+    expect(history.some((row) => row.changes.assignedSalespersonId?.after === ids.pell)).toBe(true);
+    const assigned = await db.select().from(jobs).where(eq(jobs.type, "event:lead.assigned"));
+    expect(assigned.map((job) => job.payload)).toEqual([
+      expect.objectContaining({ entityId: leadId, assignedSalespersonId: ids.pell, previousSalespersonId: ids.wrenna, salespeopleIds: [ids.pell] }),
+    ]);
   });
 
   it("a two-name row with no choice is not imported, and the other choice imports that user", async () => {
@@ -183,7 +200,8 @@ describe("Event owners importer", () => {
     const owners = await admin<{ id: string }[]>("GET", "/api/leads/owners");
     expect(owners.map((owner) => owner.id)).toEqual(expect.arrayContaining([ids.orsolya, ids.wrenna, ids.pell]));
     expect(owners.map((owner) => owner.id)).not.toContain(ids.gone);
-    await admin("POST", "/api/leads/assign", { leadIds: [event.lunch], assignedSalespersonId: ids.orsolya });
-    expect(await ownerOf(event.lunch)).toBe(ids.orsolya);
+    const leadId = await leadOfEvent(db, event.lunch);
+    await admin("POST", "/api/leads/assign", { leadIds: [leadId], assignedSalespersonId: ids.orsolya });
+    expect((await db.select({ owner: leads.assignedSalespersonId }).from(leads).where(eq(leads.id, leadId)))[0].owner).toBe(ids.orsolya);
   });
 });

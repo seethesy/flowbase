@@ -209,7 +209,7 @@ async function lockRentalItem(tx: DbLike, itemId: string) {
 }
 
 // Holds the quantity of a rental for the event, replacing the quantity of its
-// existing hold on that item. Tentative until the event reaches Closed (the status
+// existing hold on that item. Tentative until the event reaches Preparation (the status
 // follows the event). Called by people here and by the proposal's "record as sent"
 // step when it creates its holds.
 export async function placeHold(
@@ -222,7 +222,7 @@ export async function placeHold(
     const event = await lockVisibleEvent(tx, actor, eventId);
     if (event.archivedAt)
       throw new ApiError(409, "INVALID_STATE", "Restore the event before holding items for it.");
-    if (event.status === "lost" || event.status === "finished")
+    if (event.status === "canceled" || event.status === "finished")
       throw new ApiError(
         409,
         "INVALID_STATE",

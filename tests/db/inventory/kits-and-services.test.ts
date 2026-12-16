@@ -17,6 +17,7 @@ import type { PullList } from "../../../shared/pull-list";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import type { Conflict, ItemAvailability, Reservation } from "../../../shared/reservations";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
+import { leadOfEvent } from "../lead-of-event";
 
 // Kits, services and supplies in event workflows
 // against the real database: holds, conflicts, pull lists, closeout, task templates
@@ -68,7 +69,7 @@ beforeAll(async () => {
 const made = { items: [] as string[] };
 const clean = async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, stock_count_lines, stock_counts, inventory_stock, stock_movements, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, stock_count_lines, stock_counts, inventory_stock, stock_movements, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   await db.delete(schema.taskAssignees);
   // Task managers reference tasks.
@@ -140,7 +141,7 @@ const mappingOf = (versionId: string, lines: Line[]): ProposalMapping => ({
   versionId, totalCents: null, fields: {}, lines, staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
 });
 
-async function eventWith(lines: Line[], { status = "closed", guests = 80 }: { status?: "closed" | "negotiation"; guests?: number } = {}) {
+async function eventWith(lines: Line[], { status = "preparation", guests = 80 }: { status?: "preparation" | "pending"; guests?: number } = {}) {
   const [owner] = await db.insert(schema.clients).values({ name: "Juniper & Co.", kind: "organization" }).returning();
   const [event] = await db
     .insert(schema.events)
@@ -155,7 +156,7 @@ async function eventWith(lines: Line[], { status = "closed", guests = 80 }: { st
     .returning();
   const [proposal] = await db
     .insert(schema.proposals)
-    .values({ eventId: event.id, clientId: owner.id, title: "Holiday", stage: "closed" })
+    .values({ leadId: await leadOfEvent(db, event.id), clientId: owner.id, title: "Holiday", stage: "closed" })
     .returning();
   const [version] = await db
     .insert(schema.proposalVersions)
@@ -178,8 +179,8 @@ const runJobs = async () => {
 // Booking the event (Closed) runs its preparation steps; a Closed
 // event can be closed out.
 const startPlanning = async (eventId: string) => {
-  await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, eventId));
-  await sam.send("POST", `/api/events/${eventId}/status`, { status: "closed" });
+  await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, eventId));
+  await sam.send("POST", `/api/events/${eventId}/status`, { status: "preparation" });
   await runJobs();
 };
 const pullLines = async (eventId: string) =>
@@ -290,7 +291,7 @@ describe("decor kits", () => {
 
   it("holds a decor kit from the sent proposal and lets it go when a revision drops it", async () => {
     const { hurricane, kit } = await candleSet(20);
-    const { event, data } = await eventWith([line("L1", "decor", "Centerpiece Candle Set", { quantity: 4, catalogId: kit.id })], { status: "negotiation" });
+    const { event, data } = await eventWith([line("L1", "decor", "Centerpiece Candle Set", { quantity: 4, catalogId: kit.id })], { status: "pending" });
     await db.transaction((tx) => syncProposalRentalHolds(tx, adminActor, event.id, data));
     expect((await holdsOf(event.id)).map((row) => [row.itemId, row.quantity, row.status]).sort()).toEqual(
       [[hurricane.id, 4, "tentative"], [kit.id, 4, "tentative"]].sort(),

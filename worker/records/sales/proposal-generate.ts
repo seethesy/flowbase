@@ -1,4 +1,5 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { bookedEventStatuses } from "../../../shared/core-records";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { DOCX_TYPE, type ProposalDetail } from "../../../shared/proposals";
@@ -50,7 +51,7 @@ export async function generateProposalVersion(
   const object = template ? await files.get(template.key) : null;
   if (!template || !object) throw new ApiError(409, "TEMPLATE_REQUIRED", TEMPLATE_REQUIRED);
   const pricing = pricingOf(input.lines, input.percentRows);
-  const values = (await draftValuesFor(db, [proposal.eventId])).get(proposal.eventId) ?? {};
+  const values = (await draftValuesFor(db, [proposal.leadId])).get(proposal.leadId) ?? {};
   const filled = fillDocxTemplate(new Uint8Array(await object.arrayBuffer()), values);
   const bytes = addPricingTable(filled.bytes, pricing);
   const unfilled = filled.unfilled.filter((label) => !isPricingPlaceholder(label));
@@ -80,7 +81,7 @@ export async function generateProposalVersion(
       status: "ready",
       docx,
       completedAt: new Date(),
-      // A generated version: a later change to the record's details redrafts it
+      // A generated version: a later change to the lead's details redrafts it
       // with the same lines.
       draft: { values, unfilled },
       pricing,
@@ -90,20 +91,20 @@ export async function generateProposalVersion(
     await tx.update(proposals)
       .set({ currentVersionId: versionId, sentAt: null, sentMethod: null, updatedBy: actor.userId })
       .where(eq(proposals.id, id));
-    // The event's files list it, as an uploaded version.
+    // The lead's files list it, as an uploaded version.
     const [lastDocument] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
       .where(eq(attachments.documentId, id)).orderBy(desc(attachments.versionNumber)).limit(1);
     await tx.insert(attachments).values({
-      recordType: "event", recordId: current.eventId, group: "generated",
+      recordType: "lead", recordId: current.leadId, group: "generated",
       fileName: docx.fileName, documentId: id, displayName: current.title,
       docType: "proposal", versionNumber: (lastDocument?.versionNumber ?? 0) + 1, status: "ready",
       variants: [{ name: "original", key: docx.key, contentType: docx.contentType, size: docx.size }],
       createdBy: actor.userId, updatedBy: actor.userId,
     });
     if (number > 1) {
-      const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, current.eventId));
-      if (event && ["closed", "finished"].includes(event.status))
-        await markPlanningStale(tx, actor, current.eventId, `Proposal version ${number} saved`);
+      const [event] = await tx.select({ id: events.id, status: events.status }).from(events)
+        .where(and(eq(events.leadId, current.leadId), inArray(events.status, [...bookedEventStatuses])));
+      if (event) await markPlanningStale(tx, actor, event.id, `Proposal version ${number} saved`);
     }
     await writeAudit(tx, actor, {
       entityType: "proposal",

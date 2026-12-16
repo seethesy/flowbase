@@ -14,7 +14,7 @@ const role = (id: string, eventId: string, position: string, person: { assigneeI
   name: person.name ?? person.personName ?? "", time, note, date: "2026-12-12",
 });
 const gala: SheetEvent = {
-  id: "e1000000-0000-4000-8000-000000000001", title: "Harbor Tech holiday party", date: "2026-12-10", status: "closed",
+  id: "e1000000-0000-4000-8000-000000000001", title: "Harbor Tech holiday party", date: "2026-12-10", status: "preparation",
   internal: false, phases: ["3PM–5PM Set up", "5PM–9PM Event"], notes: "Passed apps first hour, then stations.\nDress: all black.",
   roles: [
     role("r1000000-0000-4000-8000-000000000001", "e1000000-0000-4000-8000-000000000001", "Captain", { assigneeId: ian.id, name: ian.name }, "3PM–10PM"),
@@ -25,7 +25,7 @@ const gala: SheetEvent = {
   ],
 };
 const lunch: SheetEvent = {
-  id: "e1000000-0000-4000-8000-000000000002", title: "Clinic staff lunch", date: "2026-12-11", status: "closed",
+  id: "e1000000-0000-4000-8000-000000000002", title: "Clinic staff lunch", date: "2026-12-11", status: "preparation",
   internal: false, phases: [], notes: "Two gluten-free plates.",
   roles: [role("r1000000-0000-4000-8000-000000000004", "e1000000-0000-4000-8000-000000000002", "Chef on-site", { assigneeId: john.id, name: john.name }, "10AM–1PM")],
 };

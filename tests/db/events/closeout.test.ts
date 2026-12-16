@@ -63,7 +63,7 @@ const manager = signedInAs("manager");
 const sam = signedInAs("sam");
 const jamie = signedInAs("jamie");
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, audit_log, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, inventory_locations, lead_duplicates, leads, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
+const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, audit_log, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, inventory_locations, lead_duplicates, lead_status_history, lead_salespeople, leads, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -87,9 +87,9 @@ afterAll(async () => {
   await client.end();
 });
 
-// A Closed gala (closeout is offered on any Closed event) with 100 plates and 10 napkin packs pulled, and a stocked
+// A gala in Preparation (closeout is offered on any event in Preparation) with 100 plates and 10 napkin packs pulled, and a stocked
 // Warehouse and Pantry.
-async function setup(status: "closed" | "negotiation" = "closed") {
+async function setup(status: "preparation" | "pending" = "preparation") {
   const { id: clientId } = await sam.send<Client>(
     "POST", "/api/clients", { name: `Juniper ${crypto.randomUUID().slice(0, 6)}`, kind: "organization", contacts: [] }, 201,
   );
@@ -178,7 +178,7 @@ describe("closeout and returns", () => {
     const { gala, plateLine } = await setup();
     expect((await manager.call("POST", `/api/events/${gala.id}/closeout`, { lines: [{ lineId: plateLine.id, returned: 100 }] })).status).toBe(409);
     expect((await jamie.call("POST", `/api/events/${gala.id}/closeout`, { lines: [] })).status).toBe(403);
-    const early = await setup("negotiation");
+    const early = await setup("pending");
     expect((await manager.call("POST", `/api/events/${early.gala.id}/closeout`, {
       lines: [{ lineId: early.plateLine.id, returned: 100 }, { lineId: early.napkinLine.id, used: 0 }],
     })).status).toBe(409);

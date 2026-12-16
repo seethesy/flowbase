@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { PDF_TYPE } from "../../../shared/proposals";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { syntheticPdf } from "../../fixtures/documents/synthetic-documents";
 import { syntheticBulletedProposal } from "../../fixtures/documents/synthetic-proposals";
@@ -18,7 +18,7 @@ test("a PDF-only proposal version opens the review with its fields filled", asyn
   const pdf = Buffer.from(await syntheticPdf(syntheticBulletedProposal("•")));
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Holiday proposal", stage: "p_creation" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Holiday proposal", stage: "p_creation" });
     await db.insert(s.proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready",
       pdf: { key: `proposal/${proposalId}/${versionId}/proposal.pdf`, fileName: "proposal.pdf", contentType: PDF_TYPE, size: pdf.length }, completedAt: new Date() });
     await db.update(s.proposals).set({ currentVersionId: versionId }).where(eq(s.proposals.id, proposalId));

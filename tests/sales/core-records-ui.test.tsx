@@ -238,8 +238,8 @@ it("leaves hidden contact details out of an edit so the API keeps them", async (
 });
 
 // The New event form asks only for Title, Date and Start time; the
-// rest is optional and a new event starts Closed.
-it("creates a Closed event from just a title, date, time and client", async () => {
+// rest is optional and a new event starts in Preparation.
+it("creates an event in Preparation from just a title, date, time and client", async () => {
   let sent: Record<string, unknown> | undefined;
   mockApi({
     "GET /api/clients": () => Response.json([client()]),
@@ -282,7 +282,7 @@ it("creates a Closed event from just a title, date, time and client", async () =
     date: "2026-11-14",
     startTime: "18:00",
     clientId: client().id,
-    status: "closed",
+    status: "preparation",
     guestCount: null,
   });
   expect(sent).not.toHaveProperty("areas");

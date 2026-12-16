@@ -73,9 +73,11 @@ beforeEach(async () => {
     { id: ids.gala, title: "Fall gala", startsAt: on(3, "17:00"), address: "1 Gala Way", arrivesAt: on(3, "15:30") },
     { id: ids.brunch, title: "Spring brunch", startsAt: on(10, "09:00") },
     { id: ids.old, title: "Old party", startsAt: on(-5, "18:00") },
-    // Booked with no roles yet shows on the sheet; a lead with none doesn't.
-    { id: ids.booked, title: "Winter lunch", startsAt: on(5, "12:00"), status: "closed" },
-    { id: ids.lead, title: "Maybe party", startsAt: on(6, "12:00") },
+    // A Preparation or Pending event with no roles yet shows on the sheet; a
+    // Canceled one never does.
+    { id: ids.booked, title: "Winter lunch", startsAt: on(5, "12:00"), status: "preparation" },
+    { id: ids.lead, title: "Maybe party", startsAt: on(6, "12:00"), status: "pending" },
+    { title: "Called off", startsAt: on(7, "12:00"), status: "canceled" },
   ]);
   const shifts = await db.insert(schema.eventShifts).values([
     { eventId: ids.gala, kind: "event_day", startsAt: on(3, "16:00"), endsAt: on(3, "23:00") },
@@ -103,7 +105,7 @@ it("My shifts lists the person's upcoming shifts with 12-hour times, and past on
   const mine = await as("pat")<ShiftRow[]>("/api/schedule/my-shifts");
   expect(mine.map((shift) => shift.eventName)).toEqual(["Fall gala", "Spring brunch"]);
   const gala = mine[0];
-  expect(gala).toMatchObject({ position: "Server", eventStatus: "inquiry", address: "1 Gala Way", date: addLocalDays(today, 3) });
+  expect(gala).toMatchObject({ position: "Server", eventStatus: "preparation", address: "1 Gala Way", date: addLocalDays(today, 3) });
   expect([formatBusinessInstant(gala.startsAt), formatBusinessInstant(gala.endsAt), formatBusinessInstant(gala.arrivesAt)])
     .toEqual(["4:00 PM", "11:00 PM", "3:30 PM"]);
   expect((await as("pat")<ShiftRow[]>("/api/schedule/my-shifts?past=1")).map((shift) => shift.eventName)).toEqual(["Old party"]);
@@ -114,10 +116,11 @@ const sheetOf = async (who: keyof typeof people = "admin", past = false) =>
   as(who)<StaffingSheet>(`/api/schedule/sheet${past ? "?past=1" : ""}`);
 const rowOf = (sheet: StaffingSheet, id: string) => sheet.events.find((event) => event.id === id)!;
 
-it("the sheet lists booked events and events with roles, with their roles and names", async () => {
+it("the sheet lists Pending, Preparation and Finished events, never a Canceled one, with their roles and names", async () => {
   for (const who of ["admin", "manager"] as const) {
     const sheet = await sheetOf(who);
-    expect(sheet.events.map((event) => event.title)).toEqual(["Fall gala", "Winter lunch", "Spring brunch"]);
+    expect(sheet.events.map((event) => event.title)).toEqual(["Fall gala", "Winter lunch", "Maybe party", "Spring brunch"]);
+    expect(rowOf(sheet, ids.lead).status).toBe("pending");
     expect(rowOf(sheet, ids.gala).roles.map((role) => [role.position, role.name])).toEqual([["Server", "Pat"], ["Bartender", ""]]);
   }
   expect((await sheetOf("admin", true)).events.map((event) => event.title)).toContain("Old party");
@@ -237,10 +240,10 @@ it("a position's note saves, shows on the sheet and the event's card, and clears
 it("adds a booked event, internal when asked, and moves its roles with a new date", async () => {
   const admin = as("admin");
   const created = await admin<SheetEvent>("/api/schedule/sheet/events", 201, "POST", { title: "Prep day", date: addLocalDays(today, 4), internal: true });
-  expect(created).toMatchObject({ title: "Prep day", status: "closed", internal: true, phases: [], roles: [] });
+  expect(created).toMatchObject({ title: "Prep day", status: "preparation", internal: true, phases: [], roles: [] });
   expect((await sheetOf()).events.map((event) => event.title)).toContain("Prep day");
   const [event] = await db.select().from(schema.events).where(eq(schema.events.id, created.id));
-  expect(event.status).toBe("closed");
+  expect(event.status).toBe("preparation");
   await admin(`/api/schedule/sheet/events/${created.id}/roles`, 201, "POST", { position: "Driver" });
   const moved = await admin<SheetEvent>(`/api/schedule/sheet/events/${created.id}`, 200, "PATCH", { date: addLocalDays(today, 8), title: "Prep day 2" });
   expect(moved).toMatchObject({ title: "Prep day 2", date: addLocalDays(today, 8) });

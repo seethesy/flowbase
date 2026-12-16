@@ -84,14 +84,14 @@ const today = utcToBusinessTime(new Date()).date;
 async function eventWithMenu(
   title: string,
   days: number,
-  options: { status?: "negotiation" | "closed" | "pitching" | "lost"; start?: string; leaves?: string | null; archived?: boolean } = {},
+  options: { status?: "pending" | "preparation" | "canceled"; start?: string; leaves?: string | null; archived?: boolean } = {},
 ) {
   const date = addLocalDays(today, days);
   const [event] = await db
     .insert(schema.events)
     .values({
       title,
-      status: options.status ?? "closed",
+      status: options.status ?? "preparation",
       startsAt: businessTimeToUtc(date, options.start ?? "18:00"),
       guestCount: 60,
       archivedAt: options.archived ? new Date() : null,
@@ -117,10 +117,9 @@ describe("Kitchen › Overview", () => {
     const early = await eventWithMenu("Brunch", 2, { start: "10:00", leaves: "09:15" });
     const edge = await eventWithMenu("Edge of window", 14);
     await eventWithMenu("Too far", 15);
-    await eventWithMenu("Pitching", 1, { status: "pitching" });
-    await eventWithMenu("Lost", 1, { status: "lost" });
+    await eventWithMenu("Canceled", 1, { status: "canceled" });
     await eventWithMenu("Archived", 1, { archived: true });
-    await eventWithMenu("Pending", 3, { status: "negotiation" });
+    await eventWithMenu("Pending", 3, { status: "pending" });
     await eventWithMenu("Tonight", 0, { start: "23:00" });
     // Several menu lines still make one row.
     for (const { menu } of [early, early, late])
@@ -351,7 +350,7 @@ describe("Kitchen › Menus' Event menus", () => {
     const soon = await eventWithMenu("Brunch", 1);
     const past = await eventWithMenu("Yesterday", -1);
     await eventWithMenu("No dishes yet", 2);
-    const lost = await eventWithMenu("Lost", 3, { status: "lost" });
+    const lost = await eventWithMenu("Canceled", 3, { status: "canceled" });
     const gone = await eventWithMenu("Archived", 3, { archived: true });
     for (const { menu } of [later, soon, soon, past, lost, gone])
       await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains" });

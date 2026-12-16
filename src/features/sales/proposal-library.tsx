@@ -62,7 +62,8 @@ function FileTypes({ row }: { row: ProposalLibraryFile }) {
 function GenerateBeo({ row }: { row: ProposalLibraryFile }) {
   const navigate = useNavigate();
   // Nothing to generate from before a version is uploaded.
-  if (!row.versionId) return null;
+  // Nor before the lead has its event (from Closing on).
+  if (!row.versionId || !row.event) return null;
   return <GenerateBeoButton proposal={{ id: row.proposalId, eventId: row.event.id, stage: row.stage }}
     onNeedsReview={() => navigate(proposalPath(row.proposalId))} />;
 }
@@ -72,7 +73,7 @@ const DeleteProposal = ({ row, onDeleted }: { row: ProposalLibraryFile; onDelete
   <DeleteProposalButton proposal={{ id: row.proposalId, title: row.title, canDelete: row.canDelete }} onDeleted={onDeleted} />;
 
 const EventName = ({ row }: { row: ProposalLibraryFile }) =>
-  <span className="proposal-file-event">{row.event.name}</span>;
+  <span className="proposal-file-event">{row.event?.name ?? row.lead.name}</span>;
 
 export function ProposalLibrary() {
   const navigate = useNavigate();

@@ -35,7 +35,7 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
       .innerJoin(events, eq(events.id, eventShifts.eventId))
       // Current assignments, as My shifts shows them.
       .where(and(eq(eventStaffSlots.assigneeId, actor.userId), isNull(eventStaffSlots.archivedAt),
-        isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "lost"), gte(eventShifts.endsAt, new Date())));
+        isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "canceled"), gte(eventShifts.endsAt, new Date())));
     return { count: row?.count ?? 0 };
   })));
   routes.get("/kitchen", requirePermission("home.kitchen"), async (c) => c.json(await record(c, async (db, actor) => {

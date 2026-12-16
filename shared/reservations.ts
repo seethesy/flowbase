@@ -49,11 +49,11 @@ export function windowDays(window: HoldWindow): string[] {
   );
 }
 
-// A hold follows its event: tentative until the event reaches Closed
-// (paid and signed), confirmed from then on, released when it is Lost.
+// A hold follows its event: tentative while the event is Pending, confirmed
+// from Preparation on (paid and signed), released when it is Canceled.
 export function holdStatusForEvent(status: EventStatus): HoldStatus {
-  if (status === "lost") return "released";
-  if (status === "closed" || status === "finished")
+  if (status === "canceled") return "released";
+  if (status === "preparation" || status === "finished")
     return "confirmed";
   return "tentative";
 }

@@ -55,15 +55,20 @@ describe("live-edit key manifest", () => {
     expect(manifest.nav).toContain("sales.network");
     expect(manifest.nav).toContain("sales.time-tracking");
     expect(manifest.nav).toContain("events.overview");
-    // Event hub blocks come from blockIds: one per hub section, plus the lead
-    // cards. Documents is a field box in Event details.
+    // Event hub blocks come from blockIds: one per hub section, plus the Lead
+    // card. Documents is a field box in Event details.
     // The Details section is three blocks, never one; the
     // Inventory section is three (bar quantities are on Drinks, beside
     // the Kitchen menu); the pull list is three cards.
     expect(manifest.layout["events.detail"].blocks).toEqual([
-      "at-a-glance", "bar-pull-list", "canva-designs", "client", "drinks", "event-details", "event-notes", "influencers", "kitchen-menu", "misc-pull-list", "payments", "poster", "production", "proposal", "rental-pull-list", "staff", "venue",
+      "at-a-glance", "bar-pull-list", "canva-designs", "client", "drinks", "event-details", "event-notes", "influencers", "kitchen-menu", "lead", "misc-pull-list", "payments", "poster", "production", "proposal", "rental-pull-list", "staff", "venue",
     ]);
     expect(manifest.layout["events.operations"].blocks).toContain("timeline");
+    // The lead's cards are the lead page's blocks; Operations has none.
+    expect(manifest.layout["events.operations"].blocks.filter((id) => id.startsWith("lead"))).toEqual([]);
+    expect(manifest.layout["leads.detail"].blocks).toEqual([
+      "communication-log", "contact", "duplicates", "history", "inquiry", "notes", "payload", "proposal", "salesperson", "source",
+    ]);
   });
 
   it("keeps every key and block id the base branch had, or lists it in shared/live-edit-renames.ts", () => {

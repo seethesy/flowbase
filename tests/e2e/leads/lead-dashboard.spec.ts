@@ -7,10 +7,10 @@ import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Closed value is the record's proposal totals (current versions).
-async function seedProposal(eventId: string, totalCents: number) {
+// Closed value is the lead's proposal totals (current versions).
+async function seedProposal(leadId: string, totalCents: number) {
   await browserDb(async (db) => {
-    const [proposal] = await db.insert(schema.proposals).values({ eventId, title: "Proposal", stage: "closed" }).returning({ id: schema.proposals.id });
+    const [proposal] = await db.insert(schema.proposals).values({ leadId, title: "Proposal", stage: "closed" }).returning({ id: schema.proposals.id });
     const [version] = await db.insert(schema.proposalVersions).values({
       proposalId: proposal.id,
       number: 1,
@@ -26,8 +26,8 @@ async function seedProposal(eventId: string, totalCents: number) {
 test("the lead dashboard shows real conversion, closed value from proposals and response time by source", async ({
   page,
 }) => {
-  // Each lead is its own Events record, so no separate event is
-  // seeded: it would count as one more lead.
+  // Only leads are seeded: the dashboard counts leads, and a seeded event
+  // would bring a lead of its own.
   await seedRecords({ clients: [juniper()] });
   const receivedAt = new Date(Date.now() - 86_400_000).toISOString();
   const firstRespondedAt = new Date(
@@ -36,7 +36,7 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   const closedA = lead({
     receivedAt,
     firstRespondedAt,
-    // Its own record reached Closed: converted and closed business.
+    // Reached Closed: converted and closed business.
     status: "closed",
     convertedClientId: juniper().id,
     budget: "$50k",
@@ -45,7 +45,7 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   const closedB = lead({
     receivedAt,
     firstRespondedAt,
-    // Its own record reached Closed: converted and closed business.
+    // Reached Closed: converted and closed business.
     status: "closed",
     convertedClientId: juniper().id,
   });

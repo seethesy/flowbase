@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect, signedInUser } from "../auth-fixture";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -89,7 +89,7 @@ async function seedGlancePages() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await browserDb(async (db) => {
     await db.insert(s.beos).values({ id: beoId, eventId: fallGala().id });
-    await db.insert(s.proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "p_creation" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "p_creation" });
     await db.insert(s.invoices).values({
       id: invoiceId, eventId: fallGala().id, number: "INV-1713", amountTotal: 742500, balanceDue: 742500, method: "zelle", documentId: invoiceId,
       content: { lines: [{ id: "food", section: "Catering quote", description: "Garden salad", amountCents: 742500 }], adjustments: [], paymentText: "Pay Example Catering" },
@@ -150,7 +150,7 @@ test("Leads show as cards with the lead's name, event, date, owner and status on
   await expectScreenWide(page);
   // A tap on the card opens the lead.
   await card("Robin Example").locator(".phone-card-meta").click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${open.id}$`));
+  await expect(page).toHaveURL(new RegExp(`#/leads/${open.id}$`));
   // Wider than a phone, the table is back.
   await page.setViewportSize(desktop);
   await page.goto("/#/leads");
@@ -278,7 +278,7 @@ test("Marketing › Events shows each event as a card on a phone, with no sidewa
   };
   const tasting = {
     ...fallGala(), id: "e0000000-0000-4000-8000-0000000008a2", title: "Spring tasting",
-    date: "2027-04-17", startTime: "18:00", startsAt: "2027-04-17T22:00:00.000Z", status: "pitching" as const, marketing: true,
+    date: "2027-04-17", startTime: "18:00", startsAt: "2027-04-17T22:00:00.000Z", status: "pending" as const, marketing: true,
   };
   await seedRecords({ clients: [juniper()], events: [night, tasting] });
   await page.setViewportSize(phone);
@@ -286,7 +286,7 @@ test("Marketing › Events shows each event as a card on a phone, with no sidewa
   const card = (name: string) => page.locator(".table-phone-card").filter({ hasText: name });
   await expect(card(night.title)).toBeVisible();
   await expect(page.locator("table").filter({ hasText: night.title })).toHaveCount(0);
-  for (const [event, when, status] of [[night, ["Mar 20, 2027", "7:00 PM – 11:00 PM"], "Scheduled"], [tasting, ["Apr 17, 2027", "6:00 PM"], "Pitching"]] as const) {
+  for (const [event, when, status] of [[night, ["Mar 20, 2027", "7:00 PM – 11:00 PM"], "Scheduled"], [tasting, ["Apr 17, 2027", "6:00 PM"], "Pending"]] as const) {
     const each = card(event.title);
     for (const text of [event.title, ...when, "100 Garden Way, Arlington, VA", "120 guests"]) await expect(each).toContainText(text);
     await expect(each.locator(".status-pill")).toHaveText(status);

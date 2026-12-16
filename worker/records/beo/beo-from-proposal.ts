@@ -20,6 +20,7 @@ import { generateKitchenMenu } from "../kitchen/kitchen-menu";
 import { findVisibleProposal } from "../sales/proposals";
 import { ensureBeoDraft, findBeo, getBeo, syncBeo } from "./beo";
 import { currentStructuredVersion, generateStructuredBeo } from "./beo-structured";
+import { liveEventOfLead } from "../sales/proposal-lead";
 
 // Generate BEO from a proposal at Closing or Closed. The proposal's
 // confirmed mapping for its current version (reviewed first) is applied to
@@ -37,40 +38,45 @@ export async function generateBeoFromProposal(db: Db, actor: Actor, proposalId: 
     throw new ApiError(409, "INVALID_TRANSITION", "A BEO is generated from a proposal at Closing or Closed.");
   // A current version made in the structured editor builds a
   // structured BEO (no mapping to review).
+  // The BEO belongs to the lead's event, which exists from Closing on.
+  const eventId = await liveEventOfLead(db, proposal.leadId);
+  if (!eventId) throw new ApiError(409, "NO_EVENT", "The lead has no event yet. A BEO is generated once the lead is at Closing or Closed.");
   const structured = await currentStructuredVersion(db, proposalId);
   if (structured) {
-    await db.transaction((tx) => generateStructuredBeo(tx, actor, proposal.eventId, structured));
-    return getBeo(db, actor, proposal.eventId);
+    await db.transaction((tx) => generateStructuredBeo(tx, actor, eventId, structured));
+    return getBeo(db, actor, eventId);
   }
   const [mapped] = await db.select().from(proposalMappings)
     .where(and(eq(proposalMappings.proposalId, proposalId), isNull(proposalMappings.archivedAt)));
   if (!proposal.currentVersionId || mapped?.versionId !== proposal.currentVersionId)
     throw new ApiError(409, "MAPPING_REQUIRED", "Review and confirm the proposal's current version before generating the BEO.");
-  const mapping = mapped.data;
-  const eventId = proposal.eventId;
-  await db.transaction(async (tx) => {
-    await lockVisibleEvent(tx, actor, eventId);
-    const before = await findBeo(tx, eventId, true);
-    await applyEventFields(tx, actor, eventId, mapping);
-    await generateKitchenMenu(tx, actor, eventId);
-    await addTimelineEntries(tx, actor, eventId, proposalId, mapping);
-    const created = await ensureBeoDraft(tx, actor.userId, eventId);
-    // An existing BEO is updated from this proposal; changes after approval
-    // are logged and marked.
-    if (!created) await syncBeo(tx, actor, eventId);
-    const beo = (await findBeo(tx, eventId, true))!;
-    await tx.update(beos)
-      .set({ sourceProposalId: proposalId, sourceVersionId: mapping.versionId, updatedBy: actor.userId })
-      .where(eq(beos.id, beo.id));
-    await writeAudit(tx, actor, {
-      entityType: "beo",
-      entityId: beo.id,
-      action: created ? "create" : "update",
-      before: before ? { sourceProposalId: before.sourceProposalId, sourceVersionId: before.sourceVersionId } : null,
-      after: { sourceProposalId: proposalId, sourceVersionId: mapping.versionId, fromProposal: proposal.title },
-    });
-  });
+  await db.transaction((tx) => buildBeoFromMapping(tx, actor, eventId, proposal, mapped.data));
   return getBeo(db, actor, eventId);
+}
+
+// The event's BEO from a proposal's confirmed mapping, inside the caller's
+// transaction (Generate BEO, and a lead's event being made).
+export async function buildBeoFromMapping(tx: DbLike, actor: Actor, eventId: string, proposal: { id: string; title: string }, mapping: ProposalMapping) {
+  await lockVisibleEvent(tx, actor, eventId);
+  const before = await findBeo(tx, eventId, true);
+  await applyEventFields(tx, actor, eventId, mapping);
+  await generateKitchenMenu(tx, actor, eventId);
+  await addTimelineEntries(tx, actor, eventId, proposal.id, mapping);
+  const created = await ensureBeoDraft(tx, actor.userId, eventId);
+  // An existing BEO is updated from this proposal; changes after approval
+  // are logged and marked.
+  if (!created) await syncBeo(tx, actor, eventId);
+  const beo = (await findBeo(tx, eventId, true))!;
+  await tx.update(beos)
+    .set({ sourceProposalId: proposal.id, sourceVersionId: mapping.versionId, updatedBy: actor.userId })
+    .where(eq(beos.id, beo.id));
+  await writeAudit(tx, actor, {
+    entityType: "beo",
+    entityId: beo.id,
+    action: created ? "create" : "update",
+    before: before ? { sourceProposalId: before.sourceProposalId, sourceVersionId: before.sourceVersionId } : null,
+    after: { sourceProposalId: proposal.id, sourceVersionId: mapping.versionId, fromProposal: proposal.title },
+  });
 }
 
 // The mapping's event fields, written only where they differ.

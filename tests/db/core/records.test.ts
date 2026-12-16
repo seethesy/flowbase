@@ -107,7 +107,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, area_notes, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, area_notes, jobs`,
   );
 });
 afterAll(async () => {
@@ -423,7 +423,7 @@ describe("events", () => {
       startTime: "18:00",
       endTime: null,
       client: { id: owner.id, name: "Juniper & Co." },
-      status: "inquiry",
+      status: "preparation",
       assignedSalespersonId: people.sam,
       venue: null,
       areas: [],
@@ -591,19 +591,19 @@ describe("events", () => {
     ).toBe(403);
   });
 
-  it("doesn't record booked_at when an event reaches Negotiation", async () => {
+  it("doesn't record booked_at when an event changes status", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     const event = await admin.post<FlowEvent>(
       "/api/events",
       newEvent(owner.id),
     );
     expect(event.bookedAt).toBeNull();
-    const negotiating = await admin.post<FlowEvent>(
+    const pending = await admin.post<FlowEvent>(
       `/api/events/${event.id}/status`,
-      { status: "negotiation" },
+      { status: "pending" },
       200,
     );
-    expect(negotiating.bookedAt).toBeNull();
+    expect(pending.bookedAt).toBeNull();
   });
 
   it("refuses a point of contact from another client", async () => {
@@ -626,7 +626,7 @@ describe("events", () => {
     const picnic = await admin.post<FlowEvent>("/api/events", newEvent(cafe.id, { title: "Spring picnic", address: "12 Orchard Lane" }));
     const birch = await sam.post<Client>("/api/clients", newClient({ name: "Birch Hall" }));
     await sam.post<FlowEvent>("/api/events", newEvent(birch.id, { title: "Board dinner" }));
-    await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, gala.id));
+    await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, gala.id));
     const rowan = "a0000000-0000-4000-8000-000000000703";
     await db.insert(schema.users).values({ id: rowan, email: "rowan@records-search.example", name: "Rowan Ortiz", role: "salesperson", mobile: "2025550703", status: "active" }).onConflictDoNothing();
     await db.update(schema.events).set({ assignedSalespersonId: rowan }).where(eq(schema.events.id, picnic.id));
@@ -636,7 +636,7 @@ describe("events", () => {
     expect(await titles(admin, "cafe lumiere")).toEqual(["Spring picnic", "Zoë's Gala"]);
     expect(await titles(admin, "orchard")).toEqual(["Spring picnic"]);
     expect(await titles(admin, "rowan")).toEqual(["Spring picnic"]);
-    expect(await titles(admin, "negotiat")).toEqual(["Zoë's Gala"]);
+    expect(await titles(admin, "pendin")).toEqual(["Zoë's Gala"]);
     expect(await titles(admin, "birch")).toEqual(["Board dinner"]);
     // What is typed is matched as text: % is no wildcard.
     expect(await titles(admin, "%")).toEqual([]);
@@ -660,22 +660,23 @@ describe("events", () => {
     ).toHaveLength(0);
   });
 
-  it("splits events before today into Past (reached Closed) and Lost, newest first", async () => {
+  it("splits events before today into Past (booked) and Lost, newest first", async () => {
     const owner = await admin.post<Client>("/api/clients", newClient());
     const make = async (title: string, date: string, status: EventStatus) => {
       const event = await admin.post<FlowEvent>("/api/events", newEvent(owner.id, { title, date }));
       await db.update(schema.events).set({ status }).where(eq(schema.events.id, event.id));
     };
     await make("Older finished", "2020-03-01", "finished");
-    await make("Newer closed", "2021-06-01", "closed");
-    await make("Never closed", "2021-01-01", "negotiation");
-    await make("Marked lost", "2021-02-01", "lost");
-    await make("Upcoming closed", "2099-01-01", "closed");
+    await make("Newer booked", "2021-06-01", "preparation");
+    await make("Never booked", "2021-01-01", "pending");
+    await make("Called off", "2021-02-01", "canceled");
+    await make("Upcoming booked", "2099-01-01", "preparation");
     const titles = async (period: string) =>
       (await admin.get<FlowEvent[]>(`/api/events?period=${period}`)).map((e) => e.title);
-    expect(await titles("past")).toEqual(["Newer closed", "Older finished"]);
-    expect(await titles("lost")).toEqual(["Marked lost", "Never closed"]);
-    expect(await admin.get<FlowEvent[]>("/api/events")).toHaveLength(5);
+    expect(await titles("past")).toEqual(["Newer booked", "Older finished"]);
+    expect(await titles("lost")).toEqual(["Called off", "Never booked"]);
+    // The plain list leaves the Canceled event out.
+    expect(await admin.get<FlowEvent[]>("/api/events")).toHaveLength(4);
   });
 
   it("saves shared Marketing notes for anyone who sees Marketing", async () => {

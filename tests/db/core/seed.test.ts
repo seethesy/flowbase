@@ -7,9 +7,9 @@ import { seedDatabase, seedId, seedUsers } from "../../../worker/db/seed";
 import { assertTestDatabaseUrl } from "../test-database";
 import { createApp } from "../../../worker/app";
 import { inventory } from "../../../src/data/mock/fixtures";
-import { eventStatuses } from "../../../shared/core-records";
+import { bookedEventStatuses } from "../../../shared/core-records";
 
-it("seeds repeatable counts, all roles and employment types, lifecycle stages and balanced opening stock", async () => {
+it("seeds repeatable counts, all roles and employment types, event statuses and balanced opening stock", async () => {
   const url = assertTestDatabaseUrl(process.env.DATABASE_URL);
   const client = postgres(url, { max: 1 });
   const db = drizzle(client, { schema: s });
@@ -54,8 +54,8 @@ it("seeds repeatable counts, all roles and employment types, lifecycle stages an
     for (const [table, expected] of [
       ["clients", 35],
       ["client_contacts", 45],
-      // Ten events plus the seed lead, an Events record.
-      ["events", 11],
+      ["events", 10],
+      ["leads", 1],
       ["all_inventory_items", 50],
     ] as const) {
       const rows = await client.unsafe(
@@ -65,8 +65,8 @@ it("seeds repeatable counts, all roles and employment types, lifecycle stages an
     }
     const stages =
       await client`select distinct status from events where id::text like 'f026%'`;
-    // Every lifecycle stage (nine, with no Preparation).
-    expect(stages.length).toBe(eventStatuses.length);
+    // Seeded events have no lead, so they are booked: Preparation or Finished.
+    expect(stages.length).toBe(bookedEventStatuses.length);
     const sections =
       await client`select distinct s.name from inventory_stock x join inventory_locations s on s.id=x.section_id join all_inventory_items i on i.id=x.item_id where i.kind='rental' and i.id::text like 'f026%'`;
     expect(sections.map((s) => s.name).sort()).toEqual([

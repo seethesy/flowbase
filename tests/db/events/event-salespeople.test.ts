@@ -69,6 +69,13 @@ const listOf = async (eventId: string) =>
 const columnOf = async (eventId: string) =>
   (await db.select({ owner: events.assignedSalespersonId }).from(events).where(eq(events.id, eventId)))[0].owner;
 
+// A lead keeps its own list (lead_salespeople) and mirror column.
+const leadListOf = async (leadId: string) =>
+  (await db.select({ userId: schema.leadSalespeople.userId }).from(schema.leadSalespeople)
+    .where(eq(schema.leadSalespeople.leadId, leadId)).orderBy(schema.leadSalespeople.position)).map((row) => row.userId);
+const leadColumnOf = async (leadId: string) =>
+  (await db.select({ owner: schema.leads.assignedSalespersonId }).from(schema.leads).where(eq(schema.leads.id, leadId)))[0].owner;
+
 const newEvent = (body: Record<string, unknown> = {}) =>
   admin.send<FlowEvent>("POST", "/api/events", { title: "Fall gala", date: "2026-10-17", startTime: "17:00", ...body }, 201);
 const saveEvent = async (event: FlowEvent, changes: Record<string, unknown>, status = 200) => {
@@ -109,7 +116,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_warning_dismissals, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_warning_dismissals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   await removeCustomRoles();
   await db.delete(schema.users).where(inArray(schema.users.id, Object.values(people)));
@@ -183,7 +190,7 @@ describe("the API carries the list", () => {
     expect(leadSchema.safeParse(lead).success).toBe(true);
     expect(ids(lead.salespeople)).toEqual([people.jenna, people.jamie]);
     expect(lead.assignedSalespersonId).toBe(people.jenna);
-    expect(await listOf(lead.id)).toEqual([people.jenna, people.jamie]);
+    expect(await leadListOf(lead.id)).toEqual([people.jenna, people.jamie]);
     // A salesperson's own lead is theirs, whatever the body says.
     const own = await jamie.send<Lead>("POST", "/api/leads", { source: "Phone", name: "Walk in", salespeopleIds: [people.jenna] }, 201);
     expect(ids(own.salespeople)).toEqual([people.jamie]);
@@ -205,10 +212,61 @@ describe("the API carries the list", () => {
     // Bulk assign takes a list too, and an empty one clears.
     const other = await newLead([people.jamie]);
     await admin.send("POST", "/api/leads/assign", { leadIds: [lead, other], salespeopleIds: [] });
-    expect(await listOf(lead)).toEqual([]);
-    expect(await columnOf(other)).toBeNull();
+    expect(await leadListOf(lead)).toEqual([]);
+    expect(await leadColumnOf(other)).toBeNull();
     // A body naming nobody to assign is refused.
     expect((await admin.call("POST", `/api/leads/${lead}/assign`, {})).status).toBe(400);
+  });
+});
+
+describe("a lead and its event share one list", () => {
+  const closing = async (leadId: string) => {
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/status`, { status: "closing", reason: "", override: true });
+    const [event] = await db.select().from(events).where(eq(events.leadId, leadId));
+    return event;
+  };
+  const historyOf = async (entityId: string) =>
+    (await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, entityId))).map((row) => row.changes.assignedSalespersonId?.after);
+
+  it("writes an assignment of the lead to its event, so the event opens for whoever has the lead", async () => {
+    const leadId = await newLead([people.jamie]);
+    const event = await closing(leadId);
+    expect(await listOf(event.id)).toEqual([people.jamie]);
+
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/assign`, { salespeopleIds: [people.jenna] });
+    expect(await listOf(event.id)).toEqual([people.jenna]);
+    expect(await columnOf(event.id)).toBe(people.jenna);
+    expect((await jamie.call("GET", `/api/events/${event.id}`)).status).toBe(404);
+    expect((await jenna.get<FlowEvent>(`/api/events/${event.id}`)).salespeople?.map((person) => person.id)).toEqual([people.jenna]);
+    expect(await historyOf(event.id)).toContain(people.jenna);
+
+    // Several leads at once, from a list.
+    await admin.send<Lead[]>("POST", "/api/leads/assign", { leadIds: [leadId], salespeopleIds: [people.jamie, people.jenna] });
+    expect(await listOf(event.id)).toEqual([people.jamie, people.jenna]);
+    expect(await columnOf(event.id)).toBe(people.jamie);
+  });
+
+  it("writes the same to an event its lead canceled", async () => {
+    const leadId = await newLead([people.jamie]);
+    const event = await closing(leadId);
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/status`, { status: "negotiation", reason: "", override: true });
+    expect((await db.select().from(events).where(eq(events.id, event.id)))[0].status).toBe("canceled");
+    await admin.send<Lead>("POST", `/api/leads/${leadId}/assign`, { salespeopleIds: [people.jenna] });
+    expect(await listOf(event.id)).toEqual([people.jenna]);
+    expect((await jamie.call("GET", `/api/events/${event.id}`)).status).toBe(404);
+    expect((await jenna.get<FlowEvent>(`/api/events/${event.id}`)).id).toBe(event.id);
+  });
+
+  it("writes the salespeople saved on the event to its lead", async () => {
+    const leadId = await newLead([people.jamie]);
+    const event = await closing(leadId);
+    const saved = await saveEvent(await admin.get<FlowEvent>(`/api/events/${event.id}`), { salespeopleIds: [people.jenna, people.marco] });
+    expect(ids(saved.salespeople)).toEqual([people.jenna, people.marco]);
+    expect(await leadListOf(leadId)).toEqual([people.jenna, people.marco]);
+    expect(await leadColumnOf(leadId)).toBe(people.jenna);
+    expect((await jamie.call("GET", `/api/leads/${leadId}`)).status).toBe(404);
+    expect((await jenna.get<Lead>(`/api/leads/${leadId}`)).id).toBe(leadId);
+    expect(await historyOf(leadId)).toContain(people.jenna);
   });
 });
 
@@ -263,11 +321,9 @@ describe("a shared lead is each salesperson's", () => {
     const leadIds = async (who: typeof jamie, query = "") => ids(await who.get<Lead[]>(`/api/leads${query}`)).sort();
     expect(await leadIds(jamie)).toEqual([shared, jamiesOwn].sort());
     expect(await leadIds(jenna)).toEqual([shared]);
-    expect(ids(await jenna.get<FlowEvent[]>("/api/events"))).toEqual([shared]);
     // A salesperson with own-leads scope opens a lead where they are second.
     expect((await jenna.get<Lead>(`/api/leads/${shared}`)).id).toBe(shared);
     expect((await jenna.call("GET", `/api/leads/${jamiesOwn}`)).status).toBe(404);
-    expect((await jenna.call("GET", `/api/events/${shared}`)).status).toBe(200);
     // The Owner filter matches any salesperson; "unassigned" means nobody at all.
     expect(await leadIds(admin, `?assigned=${people.jenna}`)).toEqual([shared]);
     expect(await leadIds(admin, `?assigned=${people.jamie}`)).toEqual([shared, jamiesOwn].sort());
@@ -277,6 +333,13 @@ describe("a shared lead is each salesperson's", () => {
     expect(ids(home.myLeads ?? [])).toEqual([shared]);
     const jamiesHome = await jamie.get<HomeDashboard>("/api/home/dashboard");
     expect(ids(jamiesHome.myLeads ?? []).sort()).toEqual([shared, jamiesOwn].sort());
+    // The lead's event, made at Closing, has the same salespeople and is both people's too.
+    expect(await jenna.get<FlowEvent[]>("/api/events")).toEqual([]);
+    const closing = await admin.send<Lead>("POST", `/api/leads/${shared}/status`, { status: "closing", override: true });
+    const sharedEvent = closing.event!.id;
+    expect(await listOf(sharedEvent)).toEqual([people.jamie, people.jenna]);
+    expect(ids(await jenna.get<FlowEvent[]>("/api/events"))).toEqual([sharedEvent]);
+    expect((await jenna.call("GET", `/api/events/${sharedEvent}`)).status).toBe(200);
   });
 });
 

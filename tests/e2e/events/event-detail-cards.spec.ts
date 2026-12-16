@@ -57,8 +57,9 @@ test("each Inventory card is its own block: Consumable needs moves above Equipme
   await page.goto(`/#/events/${fallGala().id}/operations`);
   // No Event details card on the ops page.
   await expect(card(page, "Event details")).toHaveCount(0);
-  // Once booked the lead cards sit inside the one Lead card.
-  await expect(card(page, "Lead contact").last()).toBeVisible();
+  // The lead's cards are on the lead's page, not here.
+  await expect(card(page, "Consumable needs")).toBeVisible();
+  await expect(card(page, "Lead contact")).toHaveCount(0);
   await edit(page);
   for (const name of ["Equipment holds", "Vendor rental requests", "Consumable needs"])
     await expect(namedBlock(page, "events.operations", name)).toHaveCount(1);
@@ -80,8 +81,7 @@ test("each Inventory card is its own block: Consumable needs moves above Equipme
   expect(placed.indexOf("consumable-needs")).toBeLessThan(placed.indexOf("equipment-holds"));
   await save(page);
   await page.reload();
-  // Once booked the lead cards sit inside the one Lead card.
-  await expect(card(page, "Lead contact").last()).toBeVisible();
+  await expect(card(page, "Consumable needs")).toBeVisible();
   await viewBlock(page, "events.operations", "consumable-needs").scrollIntoViewIfNeeded();
   // Kept after reload.
   expect(await order((id) => boxOf(viewBlock(page, "events.operations", id)))).toEqual(placed);
@@ -90,10 +90,7 @@ test("each Inventory card is its own block: Consumable needs moves above Equipme
 test("folding one Inventory card leaves the others as they were", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
-  // The lead's cards load last and re-mount the blocks around them; wait for
-  // them before scrolling, as the test above does.
-  await expect(card(page, "Lead contact").last()).toBeVisible();
-  // The blocks can still re-mount after that, so scroll again until the
+  // The blocks can re-mount as the page loads, so scroll again until the
   // heading stays attached.
   await expect(async () => {
     await page.getByRole("heading", { name: "Consumable needs", exact: true }).scrollIntoViewIfNeeded({ timeout: 2_000 });

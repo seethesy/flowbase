@@ -120,7 +120,7 @@ const openHouse = () => ({
   endTime: "23:00",
   startsAt: "2027-04-17T23:00:00.000Z",
   endsAt: "2027-04-18T03:00:00.000Z",
-  status: "pitching" as const,
+  status: "pending" as const,
   marketing: true,
 });
 const boxOf = async (locator: Locator) => (await locator.boundingBox())!;
@@ -233,7 +233,7 @@ test("the Events bar is filters, then actions with New event last; Clear shows o
   await expectNoCrowding(table(page).locator("thead"));
 
   // Status set to Scheduled shows Clear.
-  await choose(status, ["closed"]);
+  await choose(status, ["preparation"]);
   await expect(status).toContainText("Status · 1");
   await expect(clear).toBeVisible();
   await expect(table(page).getByText(openHouse().title)).toHaveCount(0);

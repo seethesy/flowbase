@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   communicationInputSchema,
@@ -28,12 +28,12 @@ type Target = { leadId?: string; clientId?: string; eventId?: string };
 // open it.
 async function findTarget(db: DbLike, actor: Actor, target: Target) {
   if (target.leadId) {
-    // A lead is an Events record; its log is the record's log.
     const lead = await findVisibleLead(db, actor, target.leadId);
     return {
-      name: lead.name || "lead",
+      name: lead.name || lead.eventName || "lead",
       ownerId: lead.assignedSalespersonId,
-      links: { eventId: lead.id },
+      links: { leadId: lead.id },
+      leadId: null,
     };
   }
   if (target.clientId) {
@@ -42,6 +42,7 @@ async function findTarget(db: DbLike, actor: Actor, target: Target) {
       name: client.name,
       ownerId: client.assignedSalespersonId,
       links: { clientId: client.id },
+      leadId: null,
     };
   }
   const event = await findVisibleEvent(db, actor, target.eventId!);
@@ -49,6 +50,8 @@ async function findTarget(db: DbLike, actor: Actor, target: Target) {
     name: event.title,
     ownerId: event.assignedSalespersonId,
     links: { eventId: event.id, clientId: event.clientId },
+    // The lead the event was made from: its entries show on the event's log.
+    leadId: event.leadId,
   };
 }
 
@@ -63,11 +66,12 @@ const toCommunication = ({
   loggedBy,
   taskStatus,
   taskArchivedAt,
-}: Row): Communication => ({
+}: Row, fromLead = false): Communication => ({
   id: entry.id,
   leadId: entry.leadId,
   clientId: entry.clientId,
   eventId: entry.eventId,
+  fromLead,
   kind: entry.kind,
   occurredAt: entry.occurredAt.toISOString(),
   summary: entry.summary,
@@ -92,7 +96,8 @@ const selectRows = (db: DbLike) =>
     .leftJoin(users, eq(users.id, communications.createdBy))
     .leftJoin(tasks, eq(tasks.id, communications.followUpTaskId));
 
-// Newest first, with who logged each entry.
+// Newest first, with who logged each entry. An event's log also lists the
+// entries logged on the lead it was made from, each marked `fromLead`.
 export async function listCommunications(
   db: DbLike,
   actor: Actor,
@@ -124,18 +129,19 @@ export async function listCommunications(
     .where(
       and(
         isNull(communications.archivedAt),
-        // A lead's log is its record's (old lead ids resolve to it).
-        target.leadId ? eq(communications.eventId, (record.links as { eventId: string }).eventId) : undefined,
+        target.leadId ? eq(communications.leadId, target.leadId) : undefined,
         target.clientId
           ? eq(communications.clientId, target.clientId)
           : undefined,
-        target.eventId ? eq(communications.eventId, target.eventId) : undefined,
+        target.eventId
+          ? record.leadId ? or(eq(communications.eventId, target.eventId), eq(communications.leadId, record.leadId)) : eq(communications.eventId, target.eventId)
+          : undefined,
         paging.where,
       ),
     )
     .orderBy(...paging.orderBy)
     .limit(paging.limit);
-  return paging.page(rows, (kept) => kept.map(toCommunication));
+  return paging.page(rows, (kept) => kept.map((row) => toCommunication(row, Boolean(target.eventId) && row.entry.leadId !== null)));
 }
 
 // Logs a conversation. With a follow-up date it also creates a task for the
@@ -169,10 +175,9 @@ export async function logCommunication(
     const [row] = await tx
       .insert(communications)
       .values({
-        // A lead is an Events record, so its entries are the record's.
-        leadId: null,
+        leadId: entry.leadId ?? null,
         clientId: entry.clientId ?? null,
-        eventId: entry.eventId ?? (entry.leadId ? (record.links as { eventId?: string }).eventId ?? null : null),
+        eventId: entry.eventId ?? null,
         kind: entry.kind,
         occurredAt: entry.occurredAt ? new Date(entry.occurredAt) : new Date(),
         summary: entry.summary,

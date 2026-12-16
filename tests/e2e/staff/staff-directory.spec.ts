@@ -155,7 +155,7 @@ test("Invite staff and Add without an account don't crowd at 1280×800", async (
 test("someone scheduled as a Server with no profile positions shows Server in Positions", async ({ page }) => {
   await browserDb(async (db) => {
     await db.update(s.users).set({ positions: [] }).where(eq(s.users.id, staffUser.id));
-    await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on("17:00"), status: "closed" });
+    await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on("17:00"), status: "preparation" });
     const [shift] = await db.insert(s.eventShifts).values({ eventId: gala, kind: "event_day", startsAt: on("16:00"), endsAt: on("23:00") })
       .returning({ id: s.eventShifts.id });
     await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service", assigneeId: staffUser.id,

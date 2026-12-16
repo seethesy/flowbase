@@ -51,7 +51,7 @@ test("tapping a day opens the day panel with its events in full; no event page o
   await expect(rows.nth(0)).toContainText(/8:30\s?AM\s*Board breakfast/);
   await expect(rows.nth(1)).toContainText(/12:00\s?PM\s*Sponsor lunch/);
   await expect(rows.nth(2)).toContainText(/5:00\s?PM\s*Fall gala/);
-  await expect(rows.nth(2)).toContainText("Closed");
+  await expect(rows.nth(2)).toContainText("Preparation");
   // The panel sits under the month grid, above This week.
   const grid = (await page.locator(".calendar-panel").boundingBox())!;
   const box = (await panel.boundingBox())!;
@@ -179,8 +179,8 @@ test("Schedule lists the month's entries by day, stays on reload, and Next moves
   await expect(schedule.getByRole("heading")).toHaveText(["Thu, Sep 17, 2026", "Sun, Sep 20, 2026"]);
   const rows = schedule.getByRole("link");
   await expect(rows).toHaveCount(3);
-  await expect(rows.nth(0)).toContainText(/8:30\s?AM\s*Board breakfast\s*Closed/);
-  await expect(rows.nth(1)).toContainText(/5:00\s?PM\s*Fall gala\s*Closed/);
+  await expect(rows.nth(0)).toContainText(/8:30\s?AM\s*Board breakfast\s*Preparation/);
+  await expect(rows.nth(1)).toContainText(/5:00\s?PM\s*Fall gala\s*Preparation/);
   await expect(rows.nth(2)).toContainText(/6:30\s?PM\s*Autumn tasting/);
   await expect(schedule).not.toContainText("October dinner");
   await expect(page.locator(".fc-dayGridMonth-view")).toHaveCount(0);

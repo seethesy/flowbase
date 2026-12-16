@@ -14,6 +14,7 @@ import {
   clientContacts,
   clients,
   events,
+  leads,
   allInventoryItems,
   recipes,
   vendorContacts,
@@ -103,29 +104,30 @@ async function searchClients(db: DbLike, actor: Actor, q: Query) {
     .limit(PER_TYPE);
 }
 
-// Leads are Events records; a lead result is the record found by the
-// name or contact of the person who inquired (it opens the Event page).
+// A lead is found by the name or contact of the person who inquired, or by
+// its event name; the result opens the lead.
 async function searchLeads(db: DbLike, actor: Actor, q: Query) {
   if (leadScope(actor) === "none") return [];
   const score = best(
-    textScore(events.contactName, q),
+    textScore(leads.name, q),
+    textScore(leads.eventName, q),
     ...(canSeeField(actor, "lead_contact")
-      ? [exactScore(events.contactEmail, q), phoneScore(events.contactPhoneDigits, q)]
+      ? [exactScore(leads.email, q), phoneScore(leads.phoneDigits, q)]
       : []),
   );
   return db
     .select({
-      id: events.id,
-      title: sql<string>`case when ${events.contactName} = '' then 'Unnamed lead'
-        else ${events.contactName} end`,
-      subtitle: events.source,
+      id: leads.id,
+      title: sql<string>`case when ${leads.name} = '' then (case when ${leads.eventName} = '' then 'Unnamed lead' else ${leads.eventName} end)
+        else ${leads.name} end`,
+      subtitle: leads.source,
       score: toNumber(score),
     })
-    .from(events)
+    .from(leads)
     .where(
       and(
         visibleLeads(actor),
-        isNull(events.archivedAt),
+        isNull(leads.archivedAt),
         sql`${score} >= ${SEARCH_THRESHOLD}`,
       ),
     )

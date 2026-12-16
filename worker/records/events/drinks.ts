@@ -29,7 +29,10 @@ import type { BeoContent } from "../../../shared/beo";
 // replacing the old Bar plan.
 
 type EventRow = typeof events.$inferSelect;
-const emptyValue: EventDrinksValue = { packages: [], extras: [], custom: [] };
+// What the Drinks calculations read of a record: an event, or a lead that has
+// no event yet (its guests, date and times).
+export type DrinksRecord = Pick<EventRow, "id" | "guestCount" | "servingsCount" | "startsAt" | "endsAt">;
+export const emptyValue: EventDrinksValue = { packages: [], extras: [], custom: [] };
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
 const guestsOf = (event: { servingsCount: number | null; guestCount: number | null }) =>
@@ -41,7 +44,7 @@ export async function savedValue(db: DbLike, eventId: string): Promise<EventDrin
 }
 
 // The bar's hours by default: the event's duration, in quarter hours.
-const durationHours = (event: EventRow) =>
+const durationHours = (event: DrinksRecord) =>
   event.endsAt ? Math.max(0, Math.round((event.endsAt.getTime() - event.startsAt.getTime()) / 900_000) / 4) : 0;
 
 // Drink menu items (recipes) by id, archived ones included.
@@ -54,7 +57,7 @@ async function recipeNames(db: DbLike, ids: string[]): Promise<Map<string, { nam
 
 // Each item's projected stock for the event: on hand, plus orders due by the
 // event date, minus what other allocated events dated on or before it need.
-export async function projectedStock(db: DbLike, itemIds: string[], event: EventRow): Promise<Map<string, number>> {
+export async function projectedStock(db: DbLike, itemIds: string[], event: DrinksRecord): Promise<Map<string, number>> {
   const ids = [...new Set(itemIds)];
   const result = new Map<string, number>();
   if (!ids.length) return result;
@@ -95,7 +98,7 @@ export async function projectedStock(db: DbLike, itemIds: string[], event: Event
 
 // The card as the event saved it, worked out for its guest count and stock.
 // Also the proposal editor's Drinks section for drinks not saved yet.
-export async function computeDrinks(db: DbLike, event: EventRow, value: EventDrinksValue) {
+export async function computeDrinks(db: DbLike, event: DrinksRecord, value: EventDrinksValue) {
   const guests = guestsOf(event);
   // Prices use the event's guest count; the bar's hours default to its duration.
   const priceGuests = event.guestCount ?? 0;

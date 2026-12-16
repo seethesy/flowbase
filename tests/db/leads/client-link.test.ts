@@ -4,15 +4,15 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { clientContacts, clients, events, leadDuplicates } from "../../../worker/db/schema";
+import { clientContacts, clients, events, leadDuplicates, leads } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { createLead } from "../../../worker/records/leads/leads";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { Lead, LeadIntake } from "../../../shared/leads";
 
-// A new lead is linked to the one client its contact matches; a
-// person who isn't a client becomes one when their record reaches Finished.
+// A new lead is linked to the one client its contact matches; a person who
+// isn't a client becomes one when the lead's event is made, at Closing or Closed.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -64,16 +64,16 @@ async function addClient(name: string, contact: { email?: string; phone?: string
   }).returning({ id: clientContacts.id });
   return { id: row.id, contactId: poc.id };
 }
-const recordOf = async (id: string) => (await db.select().from(events).where(eq(events.id, id)))[0];
+const recordOf = async (id: string) => (await db.select().from(leads).where(eq(leads.id, id)))[0];
 const moveTo = (id: string, status: string) =>
-  admin("POST", `/api/events/${id}/status`, { status, reason: "" });
+  admin("POST", `/api/leads/${id}/status`, { status, reason: "", override: true });
 
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   await db.insert(schema.users).values(
     (Object.keys(people) as (keyof typeof people)[]).map((who, i) => ({
@@ -92,7 +92,7 @@ describe("match at intake", () => {
     const id = await seed(intake({ phone: "" }));
     expect(await recordOf(id)).toMatchObject({ clientId: known.id, pocContactId: known.contactId });
     const audit = await db.select().from(schema.auditLog)
-      .where(and(eq(schema.auditLog.entityType, "event"), eq(schema.auditLog.entityId, id)));
+      .where(and(eq(schema.auditLog.entityType, "lead"), eq(schema.auditLog.entityId, id)));
     expect(JSON.stringify(audit)).toContain(known.id);
     expect(await db.select().from(leadDuplicates).where(eq(leadDuplicates.status, "open"))).toEqual([]);
   });
@@ -141,15 +141,13 @@ describe("match at intake", () => {
   });
 });
 
-describe("no client until Finished", () => {
-  it("no client through Closing and Closed; Finished creates one Person client from the contact, once", async () => {
+describe("a client with the event", () => {
+  it("has no client before Closing; Closing makes one Person client from the contact with the event, once", async () => {
     const id = await seed(intake(), people.sam);
-    for (const status of ["closing", "closed"]) {
-      await moveTo(id, status);
-      expect((await recordOf(id)).clientId).toBeNull();
-    }
+    await moveTo(id, "negotiation");
+    expect((await recordOf(id)).clientId).toBeNull();
     expect(await db.select().from(clients)).toEqual([]);
-    await moveTo(id, "finished");
+    await moveTo(id, "closing");
     const record = await recordOf(id);
     const [made] = await db.select().from(clients);
     expect(made).toMatchObject({ id: record.clientId, name: "Maya Ortiz", kind: "person", assignedSalespersonId: people.sam });
@@ -157,31 +155,37 @@ describe("no client until Finished", () => {
       .from(clientContacts).where(eq(clientContacts.clientId, made.id)))
       .toEqual([{ name: "Maya Ortiz", email: "maya@example.com", phone: "(202) 555-0142", role: "primary_poc" }]);
     expect(record.pocContactId).not.toBeNull();
-    // Back and to Finished again: nothing new.
+    // The event has the same client and contact.
+    const [event] = await db.select().from(events).where(eq(events.leadId, id));
+    expect(event).toMatchObject({ clientId: made.id, pocContactId: record.pocContactId });
+    // Back and to Closing again, then Closed: nothing new.
+    await moveTo(id, "negotiation");
+    await moveTo(id, "closing");
     await moveTo(id, "closed");
-    await moveTo(id, "finished");
     expect(await db.select().from(clients)).toHaveLength(1);
   });
 
-  it("at Finished, a client added since is linked instead of a new one", async () => {
+  it("links a client added since instead of making a new one", async () => {
     const id = await seed(intake());
     const later = await addClient("Maya Ortiz", { email: "maya@example.com" });
-    await moveTo(id, "finished");
+    await moveTo(id, "closed");
     expect((await recordOf(id)).clientId).toBe(later.id);
     expect(await db.select().from(clients)).toHaveLength(1);
   });
 
-  it("a record with no contact gets no client at Finished, and its history says why", async () => {
+  it("makes no client for a lead with no contact, and its history says why", async () => {
     const id = await seed(intake({ name: "", email: "", phone: "", eventName: "Mystery party" }));
-    await moveTo(id, "finished");
+    await moveTo(id, "closing");
     expect((await recordOf(id)).clientId).toBeNull();
+    const [event] = await db.select().from(events).where(eq(events.leadId, id));
+    expect(event).toMatchObject({ title: "Mystery party", clientId: null });
     const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityId, id));
-    expect(JSON.stringify(audit)).toContain("No client was created at Finished");
+    expect(JSON.stringify(audit)).toContain("No client was created with the event");
   });
 
-  it("a proposal on a record with no client moves to Closing", async () => {
+  it("moves a proposal on a lead with no client to Closing", async () => {
     const id = await seed(intake(), people.sam);
-    const proposal = await sam<{ id: string }>("POST", "/api/proposals", { eventId: id, title: "Dinner" }, 201);
+    const proposal = await sam<{ id: string }>("POST", "/api/proposals", { leadId: id, title: "Dinner" }, 201);
     await sam("POST", `/api/proposals/${proposal.id}/stage`, { stage: "negotiation" });
     const moved = await sam<{ stage: string }>("POST", `/api/proposals/${proposal.id}/stage`, { stage: "closing" });
     expect(moved.stage).toBe("closing");

@@ -300,13 +300,13 @@ export async function applyMatchingProductionTemplates(db: DbLike, eventId: stri
   return created;
 }
 
-// A booked event (Closed, or Scheduled when internal) whose type changed gets
+// A booked event (in Preparation, or Scheduled when internal) whose type changed gets
 // the tasks of templates its new type matches and its old one didn't. Tasks
 // already on the event stay whatever the new type.
 export async function applyTemplatesForTypeChange(db: DbLike, eventId: string, fromType: string) {
   const [event] = await db.select({ status: events.status, eventType: events.eventType, archivedAt: events.archivedAt })
     .from(events).where(eq(events.id, eventId));
-  if (!event || event.archivedAt || event.status !== "closed") return 0;
+  if (!event || event.archivedAt || event.status !== "preparation") return 0;
   if (event.eventType.trim().toLowerCase() === fromType.trim().toLowerCase()) return 0;
   let created = 0;
   for (const templateId of await matchingTemplateIds(db, eventId, fromType))
@@ -314,14 +314,14 @@ export async function applyTemplatesForTypeChange(db: DbLike, eventId: string, f
   return created;
 }
 
-// Upcoming booked events (Closed or Scheduled, dated today or later in New York
+// Upcoming booked events (in Preparation or Scheduled, dated today or later in New York
 // time, not archived) that the template matches, with the items each is missing.
 async function backfillPlan(db: DbLike, templateId: string) {
   const template = await findTemplateRow(db, templateId);
   const items = await itemsOf(db, [template.id]);
   if (template.autoAdd === "off" || !items.length) return [];
   const booked = await db.select({ id: events.id, eventType: events.eventType }).from(events)
-    .where(and(eq(events.status, "closed"), isNull(events.archivedAt),
+    .where(and(eq(events.status, "preparation"), isNull(events.archivedAt),
       gte(events.startsAt, businessTimeToUtc(businessToday(), "00:00"))))
     .orderBy(asc(events.startsAt));
   const plan: { eventId: string; missing: number }[] = [];
@@ -435,6 +435,7 @@ export async function applyTaskTemplate(
           assigneeIds: templateItemAssignees(item, salespeople, (userId) => active.has(userId)),
           overseerId: null,
           eventId,
+          leadId: null,
           clientId: null,
           inventoryItemId: null,
           beoId: null,

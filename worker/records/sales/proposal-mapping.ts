@@ -2,9 +2,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { defaultDepartment } from "../../../shared/event-staff";
 import { diffProposalMappings, unmatchedLines, type ProposalMapping } from "../../../shared/proposal-mapping";
-import type { Db } from "../../db/client";
+import type { Db, DbLike } from "../../db/client";
+import { liveEventOfLead } from "./proposal-lead";
 import { writeAudit } from "../../audit/log";
-import { eventShifts, eventStaffSlots, events, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, approvalRequests, proposals, recipes } from "../../db/schema";
+import { eventShifts, eventStaffSlots, events, leads, allInventoryItems, proposalMappings, proposalVersions, proposalVersionMappings, proposalChangeLog, approvalRequests, proposals, recipes } from "../../db/schema";
 import { syncLinkedAssociatedItems } from "../events/linked-inventory";
 import { ApiError } from "../../hono";
 import { findVisibleProposal } from "./proposals";
@@ -103,45 +104,62 @@ export async function saveProposalMapping(db: Db, actor: Actor, proposalId: stri
     else await tx.insert(proposalVersionMappings).values({ versionId: data.versionId, data, createdBy: actor.userId, updatedBy: actor.userId });
     if (row) await tx.update(proposalMappings).set({ versionId: data.versionId, data, updatedBy: actor.userId }).where(eq(proposalMappings.id, row.id));
     else await tx.insert(proposalMappings).values({ proposalId, versionId: data.versionId, data, createdBy: actor.userId, updatedBy: actor.userId });
-    if (row && JSON.stringify(row.data.lines) !== JSON.stringify(data.lines))
-      await markPlanningStale(tx, actor, current.eventId, "Proposal menu, rentals or services changed");
+    // The event side (planning, staffing slots, linked inventory) follows once
+    // the lead has an event; until then the mapping waits on the proposal.
+    const eventId = await liveEventOfLead(tx, current.leadId);
+    // Staffing lines become slots on the event-day shift, which needs the
+    // event's end time: without an event yet, the lead's.
+    if (!eventId && data.staffing.length) {
+      const [lead] = await tx.select({ endTime: leads.endTime }).from(leads).where(eq(leads.id, current.leadId));
+      if (!lead?.endTime) throw new ApiError(400, "EVENT_TIME_REQUIRED", "Set the event end time before mapping staffing slots.");
+    }
+    if (eventId && row && JSON.stringify(row.data.lines) !== JSON.stringify(data.lines))
+      await markPlanningStale(tx, actor, eventId, "Proposal menu, rentals or services changed");
     await writeAudit(tx, actor, { entityType: "proposal", entityId: proposalId, action: "update", before: { mapping: row?.data ?? null }, after: { mapping: data } });
-
-    const [event] = await tx.select().from(events).where(eq(events.id, current.eventId));
-    let [shift] = await tx.select().from(eventShifts).where(and(eq(eventShifts.eventId, event.id), eq(eventShifts.kind, "event_day"), isNull(eventShifts.archivedAt))).orderBy(eventShifts.createdAt).limit(1);
-    if (data.staffing.length && !shift) {
-      if (!event.endsAt)
-        throw new ApiError(400, "EVENT_TIME_REQUIRED", "Set the event end time before mapping staffing slots.");
-      [shift] = await tx.insert(eventShifts).values({ eventId: event.id, kind: "event_day", startsAt: event.startsAt, endsAt: event.endsAt, createdBy: actor.userId, updatedBy: actor.userId }).returning();
-    }
-    const counts = new Map<string, number>();
-    const wanted = data.staffing.flatMap((line) => Array.from({ length: line.count }, () => {
-      const positionKey = line.position.trim().toLowerCase();
-      const next = (counts.get(positionKey) ?? 0) + 1;
-      counts.set(positionKey, next);
-      return { key: `${positionKey}:${next}`, position: line.position };
-    }));
-    const previous = await tx.select().from(eventStaffSlots).where(and(eq(eventStaffSlots.proposalId, proposalId), isNull(eventStaffSlots.archivedAt)));
-    await assertListLabels(tx, "staff_position", [...new Set(wanted.map((slot) => slot.position))], previous.map((slot) => slot.position));
-    const byKey = new Map(previous.map((slot) => [slot.proposalSlotKey, slot]));
-    const keys = new Set(wanted.map((slot) => slot.key));
-    for (const slot of wanted) {
-      const old = byKey.get(slot.key);
-      if (old) {
-        if (old.position !== slot.position)
-          await tx.update(eventStaffSlots).set({ position: slot.position, department: defaultDepartment(slot.position), updatedBy: actor.userId }).where(eq(eventStaffSlots.id, old.id));
-      } else await tx.insert(eventStaffSlots).values({ shiftId: shift!.id, position: slot.position, department: defaultDepartment(slot.position), proposalId, proposalSlotKey: slot.key, createdBy: actor.userId, updatedBy: actor.userId });
-    }
-    for (const old of previous)
-      if (!keys.has(old.proposalSlotKey!) && !old.assigneeId)
-        await tx.update(eventStaffSlots).set({ archivedAt: new Date(), updatedBy: actor.userId }).where(eq(eventStaffSlots.id, old.id));
-    // The Active proposal's menu items and drinks bring their
-    // associated rentals into the event's linked inventory items.
-    const [proposal] = await tx.select({ active: proposals.active }).from(proposals).where(eq(proposals.id, proposalId));
-    if (proposal?.active)
-      await syncLinkedAssociatedItems(tx, actor, current.eventId, data.lines.flatMap((line) =>
-        !line.catalogId || line.notTracked || (line.kind !== "menu" && line.kind !== "drink") ? []
-          : [{ type: line.kind === "menu" ? "recipe" as const : "bar" as const, id: line.catalogId, name: line.name, units: line.quantity ?? 0 }]));
+    if (eventId) await applyMappingToEvent(tx, actor, proposalId, eventId, data);
   });
   return data;
+}
+
+// A proposal's mapping on its lead's event: the staffing lines become open
+// slots on the event-day shift, and the Active proposal's menu items and drinks
+// bring their associated rentals into the event's linked inventory items.
+// Called when the mapping is saved for a lead that has an event, and when a
+// lead's event is made.
+export async function applyMappingToEvent(tx: DbLike, actor: Actor, proposalId: string, eventId: string, data: ProposalMapping) {
+  const [event] = await tx.select().from(events).where(eq(events.id, eventId));
+  let [shift] = await tx.select().from(eventShifts).where(and(eq(eventShifts.eventId, event.id), eq(eventShifts.kind, "event_day"), isNull(eventShifts.archivedAt))).orderBy(eventShifts.createdAt).limit(1);
+  if (data.staffing.length && !shift) {
+    if (!event.endsAt)
+      throw new ApiError(400, "EVENT_TIME_REQUIRED", "Set the event end time before mapping staffing slots.");
+    [shift] = await tx.insert(eventShifts).values({ eventId: event.id, kind: "event_day", startsAt: event.startsAt, endsAt: event.endsAt, createdBy: actor.userId, updatedBy: actor.userId }).returning();
+  }
+  const counts = new Map<string, number>();
+  const wanted = data.staffing.flatMap((line) => Array.from({ length: line.count }, () => {
+    const positionKey = line.position.trim().toLowerCase();
+    const next = (counts.get(positionKey) ?? 0) + 1;
+    counts.set(positionKey, next);
+    return { key: `${positionKey}:${next}`, position: line.position };
+  }));
+  const previous = await tx.select().from(eventStaffSlots).where(and(eq(eventStaffSlots.proposalId, proposalId), isNull(eventStaffSlots.archivedAt)));
+  await assertListLabels(tx, "staff_position", [...new Set(wanted.map((slot) => slot.position))], previous.map((slot) => slot.position));
+  const byKey = new Map(previous.map((slot) => [slot.proposalSlotKey, slot]));
+  const keys = new Set(wanted.map((slot) => slot.key));
+  for (const slot of wanted) {
+    const old = byKey.get(slot.key);
+    if (old) {
+      if (old.position !== slot.position)
+        await tx.update(eventStaffSlots).set({ position: slot.position, department: defaultDepartment(slot.position), updatedBy: actor.userId }).where(eq(eventStaffSlots.id, old.id));
+    } else await tx.insert(eventStaffSlots).values({ shiftId: shift!.id, position: slot.position, department: defaultDepartment(slot.position), proposalId, proposalSlotKey: slot.key, createdBy: actor.userId, updatedBy: actor.userId });
+  }
+  for (const old of previous)
+    if (!keys.has(old.proposalSlotKey!) && !old.assigneeId)
+      await tx.update(eventStaffSlots).set({ archivedAt: new Date(), updatedBy: actor.userId }).where(eq(eventStaffSlots.id, old.id));
+  // The Active proposal's menu items and drinks bring their
+  // associated rentals into the event's linked inventory items.
+  const [proposal] = await tx.select({ active: proposals.active }).from(proposals).where(eq(proposals.id, proposalId));
+  if (proposal?.active)
+    await syncLinkedAssociatedItems(tx, actor, eventId, data.lines.flatMap((line) =>
+      !line.catalogId || line.notTracked || (line.kind !== "menu" && line.kind !== "drink") ? []
+        : [{ type: line.kind === "menu" ? "recipe" as const : "bar" as const, id: line.catalogId, name: line.name, units: line.quantity ?? 0 }]));
 }

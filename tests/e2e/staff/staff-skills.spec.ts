@@ -135,7 +135,7 @@ test("the staffing sheet's picker opens filtered to the Bartender position's ski
     const [bartender] = await db.select().from(s.listValues)
       .where(and(eq(s.listValues.listKey, "staff_position"), eq(s.listValues.label, "Bartender")));
     await db.insert(s.positionSkills).values({ positionId: bartender.id, skillId: bartending });
-    await db.insert(s.events).values({ id: gala, title: "Skills gala", startsAt: on("17:00"), status: "closed" });
+    await db.insert(s.events).values({ id: gala, title: "Skills gala", startsAt: on("17:00"), status: "preparation" });
     const [shift] = await db.insert(s.eventShifts).values({ eventId: gala, kind: "event_day", startsAt: on("16:00"), endsAt: on("23:00") })
       .returning({ id: s.eventShifts.id });
     await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Bartender", department: "bar", assigneeId: null });

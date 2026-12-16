@@ -349,6 +349,10 @@ export const mayOverrideStatus = (
 ) =>
   can(actor, "events.status") &&
   (actor.role === "admin" || event.assignedSalespersonId === actor.userId);
+// A lead's own page: Admin, or one of the lead's salespeople, may set any
+// status from any status.
+export const mayOverrideLeadStatus = (actor: Actor, salespersonIds: readonly (string | null)[]) =>
+  actor.role === "admin" || salespersonIds.includes(actor.userId);
 export const mayCloseLead = (actor: Actor, assignedSalespersonId: string | null) =>
   actor.role === "admin" || assignedSalespersonId === actor.userId;
 

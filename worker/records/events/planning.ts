@@ -23,7 +23,7 @@ import { ensureBeoDraft } from "../beo/beo";
 import { events } from "../../db/schema";
 
 // An event's preparation steps. They run on their own, once,
-// when the event first reaches Closed; nobody presses a button. One small job per
+// when the event first reaches Preparation; nobody presses a button. One small job per
 // step keeps each inside the cron's CPU budget; each is retryable and idempotent.
 // A failed step shows on the event's History with Retry for the Admin.
 
@@ -53,14 +53,14 @@ const runners: Partial<
     return `${created} production tasks created.`;
   },
   beo_draft: async (tx, eventId) => {
-    // The person who closed the event owns the draft; when the system closed it,
-    // the event's salesperson.
+    // The person who booked the event owns the draft; when the system booked
+    // it, the event's salesperson, else whoever made the event. An event with
+    // none of them still gets its draft, which nobody owns.
     const [run] = await tx.select({ startedBy: eventPlanning.startedBy })
       .from(eventPlanning).where(eq(eventPlanning.eventId, eventId));
     const [event] = await tx.select({ salesperson: events.assignedSalespersonId, createdBy: events.createdBy })
       .from(events).where(eq(events.id, eventId));
     const owner = run?.startedBy ?? event?.salesperson ?? event?.createdBy ?? null;
-    if (!owner) throw new Error("The event has no salesperson to own its BEO draft.");
     const created = await ensureBeoDraft(tx, owner, eventId);
     return created ? "BEO draft created." : "BEO draft already exists.";
   },
@@ -119,10 +119,10 @@ const stepJob = (eventId: string, step: PlanningStep, attempt = "") => ({
   idempotencyKey: `${PLANNING_STEP_JOB}:${eventId}:${step}${attempt}`,
 });
 
-// Called inside the status change that moves an event to Closed. The
+// Called inside the status change that moves an event to Preparation. The
 // first time, it records the run and queues one job per step; after that it does
-// nothing, so reopening and closing again makes no second set. actor is null
-// when the system closed the event.
+// nothing, so an event that leaves Preparation and returns makes no second
+// set. actor is null when the system moved the event.
 export async function startEventPreparation(tx: DbLike, eventId: string, actor: Actor | null) {
   const by = actor?.userId ?? null;
   const [created] = await tx

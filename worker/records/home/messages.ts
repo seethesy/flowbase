@@ -309,7 +309,7 @@ async function workingOn(db: DbLike, date: string): Promise<string[]> {
       isNull(eventStaffSlots.archivedAt),
       isNull(eventShifts.archivedAt),
       isNull(events.archivedAt),
-      sql`${events.status} not in ('lost', 'canceled')`,
+      sql`${events.status} <> 'canceled'`,
       sql`${eventShifts.startsAt} >= ${from.toISOString()}::timestamptz`,
       sql`${eventShifts.startsAt} < ${to.toISOString()}::timestamptz`,
     ));
@@ -342,7 +342,7 @@ export async function quickPicks(db: DbLike, now = new Date()): Promise<{ picks:
       isNull(eventStaffSlots.archivedAt),
       isNull(eventShifts.archivedAt),
       isNull(events.archivedAt),
-      sql`${events.status} not in ('lost', 'canceled')`,
+      sql`${events.status} <> 'canceled'`,
       sql`${eventShifts.startsAt} >= ${from.toISOString()}::timestamptz`,
     ))
     .orderBy(asc(eventShifts.startsAt))

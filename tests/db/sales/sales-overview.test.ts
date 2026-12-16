@@ -6,7 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import * as s from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { Actor, Role } from "../../../shared/access";
-import type { EventStatus } from "../../../shared/core-records";
+import { eventStatusForLead, hasEventAt, type LeadStatus } from "../../../shared/leads";
 import type { RunWithDb } from "../../../worker/hono";
 import { salesOverviewSchema } from "../../../shared/sales";
 import { salesOverview } from "../../../worker/records/sales/sales-overview";
@@ -29,33 +29,43 @@ const now = new Date("2026-10-15T16:00:00.000Z");
 const day = (date: string) => new Date(`${date}T16:00:00.000Z`);
 
 let n = 0;
+// A lead at a status, with its event once it is at Closing or Closed (Pending
+// and Preparation; `finished` for an event that is over).
 async function record(options: {
-  status: EventStatus; startsAt: string; closedOn?: string; owner?: string;
+  status: LeadStatus; startsAt: string; closedOn?: string; owner?: string; finished?: boolean;
   proposal?: { stage: "p_sent" | "negotiation" | "closed" | "lost"; totalCents: number };
   contract?: boolean;
 }) {
   n += 1;
-  const [event] = await db.insert(s.events).values({
-    title: `Record ${n}`, startsAt: day(options.startsAt), status: options.status, receivedAt: day("2026-10-01"),
-    contactName: `Person ${n}`, contactEmail: `person${n}@example.com`, assignedSalespersonId: options.owner ?? null,
+  const [lead] = await db.insert(s.leads).values({
+    eventName: `Record ${n}`, eventDate: options.startsAt, startTime: "12:00", status: options.status, receivedAt: day("2026-10-01"),
+    name: `Person ${n}`, email: `person${n}@example.com`, assignedSalespersonId: options.owner ?? null,
   }).returning();
+  let event: typeof s.events.$inferSelect | null = null;
+  if (hasEventAt(options.status)) {
+    [event] = await db.insert(s.events).values({
+      title: `Record ${n}`, startsAt: day(options.startsAt), status: options.finished ? "finished" : eventStatusForLead(options.status),
+      leadId: lead.id, assignedSalespersonId: options.owner ?? null,
+    }).returning();
+    await db.update(s.leads).set({ eventId: event.id }).where(eq(s.leads.id, lead.id));
+  }
   if (options.closedOn)
-    await db.insert(s.eventStatusHistory).values({ eventId: event.id, fromStatus: "closing", toStatus: "closed", createdAt: day(options.closedOn) });
+    await db.insert(s.leadStatusHistory).values({ leadId: lead.id, fromStatus: "closing", toStatus: "closed", createdAt: day(options.closedOn) });
   if (options.proposal) {
-    const [proposal] = await db.insert(s.proposals).values({ eventId: event.id, title: `Proposal ${n}`, stage: options.proposal.stage }).returning();
+    const [proposal] = await db.insert(s.proposals).values({ leadId: lead.id, title: `Proposal ${n}`, stage: options.proposal.stage }).returning();
     const [version] = await db.insert(s.proposalVersions).values({
       proposalId: proposal.id, number: 1, status: "ready", completedAt: day("2026-10-01"),
       docx: { key: `p/${proposal.id}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
       pricing: { lines: [], percentRows: [], subtotalCents: options.proposal.totalCents, totalCents: options.proposal.totalCents },
     }).returning();
     await db.update(s.proposals).set({ currentVersionId: version.id }).where(eq(s.proposals.id, proposal.id));
-    if (options.contract)
+    if (options.contract && event)
       await db.insert(s.contracts).values({ eventId: event.id, proposalId: proposal.id, versionId: version.id, signedAt: day("2026-10-02"), clientSigner: "Client", salespersonSigner: "Sales" });
   }
-  return event;
+  return { lead, event };
 }
 
-const tables = sql`truncate table marketing_orders, invoices, contracts, addendums, event_status_history, proposal_versions, proposals, payments, payment_schedule_items, audit_log, event_salespeople, events cascade`;
+const tables = sql`truncate table marketing_orders, invoices, contracts, addendums, event_status_history, lead_status_history, proposal_versions, proposals, payments, payment_schedule_items, audit_log, event_salespeople, lead_salespeople, leads, events cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -81,7 +91,8 @@ describe("Sales overview", () => {
     const unsigned = await record({ status: "closing", startsAt: "2026-10-18" });
     await record({ status: "closing", startsAt: "2026-10-19", proposal: { stage: "negotiation", totalCents: 100_000 }, contract: true });
     // Finished with an unpaid invoice: $7,425 less $5,000 paid.
-    const finished = await record({ status: "finished", startsAt: "2026-10-10" });
+    const { event: finished } = await record({ status: "closed", startsAt: "2026-10-10", finished: true });
+    if (!finished) throw new Error("A Closed lead has its event.");
     const [invoice] = await db.insert(s.invoices).values({
       eventId: finished.id, number: "INV-1010", amountTotal: 742500, balanceDue: 742500, method: "zelle", documentId: finished.id,
       content: { lines: [{ id: "food", section: "Catering quote", description: "Dinner", amountCents: 742500 }], adjustments: [], paymentText: "" },
@@ -94,16 +105,17 @@ describe("Sales overview", () => {
     expect(salesOverviewSchema.parse(overview)).toEqual(overview);
     expect(overview.bookedThisMonth).toEqual({ count: 1, cents: 1_000_000 });
     expect(overview.pipelineCents).toBe(600_000);
-    // 8 leads received in the window; Closing or later: 2 closed, 2 closing, 1 finished.
+    // 8 leads received in the window; Closing or Closed: 3 closed, 2 closing.
     expect(overview.conversion).toEqual({ rate: 5 / 8, leads: 8, converted: 5 });
-    // The two Closing records start within 7 days.
+    // The two Closing leads' events start within 7 days.
     expect(overview.eventsNext7Days).toBe(2);
     expect(overview.needsAction.map((item) => [item.kind, item.id, item.amountCents])).toEqual([
       ["invoice", invoice.id, 242500],
-      ["contract", unsigned.id, null],
+      ["contract", unsigned.event!.id, null],
       ["proposal", expect.any(String), 300_000],
     ]);
-    expect(overview.needsAction[2].eventId).toBe(sent.id);
+    expect(overview.needsAction[2]).toMatchObject({ leadId: sent.lead.id, eventId: null });
+    expect(overview.needsAction[1].leadId).toBe(unsigned.lead.id);
   });
 
   it("lists at most 8 and follows a salesperson's own records", async () => {

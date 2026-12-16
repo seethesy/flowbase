@@ -98,7 +98,7 @@ it("refuses to delete a recipe on an upcoming event's menu, single and bulk, and
   const tart = await dish("Synthetic tart", "Desserts");
   const [owner] = await db.insert(schema.clients).values({ name: "Synthetic client", kind: "organization" }).returning();
   const [gala] = await db.insert(schema.events).values({ clientId: owner.id, title: "Synthetic gala",
-    startsAt: new Date("2027-01-15T23:00:00.000Z"), status: "closed" }).returning();
+    startsAt: new Date("2027-01-15T23:00:00.000Z"), status: "preparation" }).returning();
   const [menu] = await db.insert(schema.kitchenMenus).values({ eventId: gala.id }).returning();
   await db.insert(schema.kitchenMenuLines).values({ menuId: menu.id, recipeId: rib.id, course: "Mains" });
 

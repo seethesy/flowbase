@@ -19,6 +19,7 @@ import {
 } from "../../db/schema";
 import { can } from "../../policy";
 import { visibleEvents } from "./events";
+import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
 import { involving, visibleTasks } from "../tasks/tasks";
 
 // Basic calendar: the events the viewer may open (salespeople their
@@ -73,19 +74,20 @@ async function calendarEvents(db: DbLike, actor: Actor, where: SQL | undefined):
     .orderBy(asc(events.startsAt), asc(events.id))
     .limit(MAX_ROWS);
   const eventIds = eventRows.map((row) => row.id);
-  // The newest proposal and the BEO of each event, for the side panel.
+  // The newest proposal of each event's lead and the event's BEO, for the side
+  // panel.
   // Proposals only for those who may read them (Admin and sales by default),
   // BEOs for those who may read BEOs.
   const proposalRows = eventIds.length && can(actor, "proposals.read")
     ? await db
-        .select({ id: proposals.id, title: proposals.title, eventId: proposals.eventId })
+        .select({ id: proposals.id, title: proposals.title, eventId: eventOfProposalSql })
         .from(proposals)
-        .where(and(inArray(proposals.eventId, eventIds), isNull(proposals.archivedAt)))
+        .where(and(proposalsOfEvents(eventIds), isNull(proposals.archivedAt)))
         .orderBy(desc(proposals.createdAt), desc(proposals.id))
     : [];
   const proposalOf = new Map<string, { id: string; title: string }>();
   for (const row of proposalRows)
-    if (!proposalOf.has(row.eventId)) proposalOf.set(row.eventId, { id: row.id, title: row.title });
+    if (row.eventId && !proposalOf.has(row.eventId)) proposalOf.set(row.eventId, { id: row.id, title: row.title });
   const beoRows = eventIds.length && can(actor, "beos.read")
     ? await db
         .select({ id: beos.id, eventId: beos.eventId })
@@ -128,7 +130,7 @@ export async function getCalendar(
     db,
     actor,
     and(
-      // Negotiation or later, never Lost.
+      // Pending, in Preparation or Finished; never Canceled.
       inArray(events.status, [...calendarEventStatuses]),
       // Overlaps the range: starts before its end and ends (or, without an end
       // time, starts) on or after its start. Compared column by column, so each

@@ -1,6 +1,6 @@
 import { T } from "../../app/copy";
-import { eventStatusSchema, internalEventStatuses, type EventStatus } from "../../../shared/core-records";
-import { confirmCanceled, confirmLost } from "./record-confirm";
+import { internalEventStatuses, listedEventStatuses, type EventStatus } from "../../../shared/core-records";
+import { confirmCanceled } from "./record-confirm";
 import "./new-event.css";
 
 // What makes an internal event look like one in the app.
@@ -11,15 +11,16 @@ export function InternalTag() {
 }
 
 // The statuses its Status dropdown offers: Scheduled, Done and Canceled for an
-// internal event, else the whole pipeline.
-export const statusOptionsFor = (event: { internal?: boolean }): readonly EventStatus[] =>
-  event.internal ? internalEventStatuses : eventStatusSchema.options;
+// internal event; Pending, Preparation and Finished for an event with a lead;
+// Preparation and Finished for one made without a lead (Pending is the lead's
+// Closing, so an event with no lead is never Pending).
+const clientEventStatuses = ["preparation", "finished"] as const satisfies readonly EventStatus[];
+export const statusOptionsFor = (event: { internal?: boolean; leadId?: string | null }): readonly EventStatus[] =>
+  event.internal ? internalEventStatuses : event.leadId ? listedEventStatuses : clientEventStatuses;
 
-// What a status change asks first: Lost asks to confirm with an optional
-// reason; an internal event's Canceled asks to confirm, with no
-// reason box. The reason, or null when the person backed out.
+// What a status change asks first: an internal event's Canceled asks to
+// confirm, with no reason box. The reason, or null when the person backed out.
 export async function askStatusReason(event: { title: string; internal?: boolean }, status: EventStatus): Promise<string | null> {
-  if (status !== "lost") return "";
-  if (event.internal) return (await confirmCanceled(event.title)) ? "" : null;
-  return confirmLost({ name: event.title });
+  if (status !== "canceled") return "";
+  return (await confirmCanceled(event.title)) ? "" : null;
 }

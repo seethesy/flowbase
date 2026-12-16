@@ -551,7 +551,7 @@ function BeoSectionView({ section, props, parts, setParts, eventId, onTimeline, 
     case "summary":
       body = (
         <>
-          {section.blocks.map((block) => block.kind === "fields" && block.fields.length > 0 && <FieldsEditor key={block.id} {...props} block={{ ...block, schedule: false }} />)}
+          {section.blocks.map((block) => block.kind === "fields" && block.fields.length > 0 && <FieldsEditor key={block.id} of="event" {...props} block={{ ...block, schedule: false }} />)}
           <dl className="structured-fields">
             <div className="structured-field">
               <dt><T id="structured-beo.summary.transportation">Transportation</T></dt>

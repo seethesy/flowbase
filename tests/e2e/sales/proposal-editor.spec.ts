@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { approvalRequests, drinkPackages, eventDrinks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -22,7 +22,7 @@ const template = Buffer.from(syntheticProposalTemplate());
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
     await db.update(proposals).set({ currentVersionId: gala.v1 }).where(eq(proposals.id, gala.proposal));
@@ -124,7 +124,7 @@ async function seedSmallProposal() {
       name: "Synthetic mocktail duo", type: "non_alcoholic", pricing: { mode: "per_guest", priceCents: 1_000 }, lines: [], menuItems: [lemonade.id],
     }).returning();
     await db.insert(eventDrinks).values({ eventId: fallGala().id, value: { packages: [{ packageId: duo.id, quantities: {}, removed: [] }], extras: [], custom: [] } });
-    await db.insert(proposals).values({ id: small.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(proposals).values({ id: small.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
     await db.insert(proposalVersions).values({ id: small.v1, proposalId: small.proposal, number: 1, status: "ready", pdf, completedAt: new Date(), document, templateVersionId: template.id });
     await db.update(proposals).set({ currentVersionId: small.v1 }).where(eq(proposals.id, small.proposal));
   });

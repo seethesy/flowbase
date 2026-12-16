@@ -31,7 +31,7 @@ import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/
 import { canSeeField, canSeePayments } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, users } from "../../db/schema";
+import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, leads, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
@@ -476,7 +476,7 @@ export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string)
 
 // ---- Social leads -----------------------------------------------------
 
-// Every live, non-internal lead whose source is Instagram, Facebook, TikTok or
+// Every live lead whose source is Instagram, Facebook, TikTok or
 // LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A
 // viewer with lead access sees only the leads that access allows; Marketing,
 // whose Leads level is none, sees every social lead's row (the view is theirs);
@@ -485,28 +485,27 @@ export async function listSocialLeads(db: DbLike, actor: Actor): Promise<SocialL
   const scoped = can(actor, "leads.read") ? visibleLeads(actor) : undefined;
   const rows = await db
     .select({
-      id: events.id,
-      source: events.source,
-      handle: events.socialHandle,
-      name: events.contactName,
-      phone: events.contactPhone,
-      email: events.contactEmail,
-      message: events.message,
-      notes: events.notes,
-      status: events.status,
-      createdAt: events.receivedAt,
-      salespersonId: events.assignedSalespersonId,
+      id: leads.id,
+      source: leads.source,
+      handle: leads.socialHandle,
+      name: leads.name,
+      phone: leads.phone,
+      email: leads.email,
+      message: leads.message,
+      notes: leads.notes,
+      status: leads.status,
+      createdAt: leads.receivedAt,
+      salespersonId: leads.assignedSalespersonId,
       salespersonName: users.name,
     })
-    .from(events)
-    .leftJoin(users, eq(users.id, events.assignedSalespersonId))
+    .from(leads)
+    .leftJoin(users, eq(users.id, leads.assignedSalespersonId))
     .where(and(
-      isNull(events.archivedAt),
-      eq(events.internal, false),
-      inArray(events.source, [...socialLeadSources]),
+      isNull(leads.archivedAt),
+      inArray(leads.source, [...socialLeadSources]),
       scoped,
     ))
-    .orderBy(desc(events.receivedAt), desc(events.id));
+    .orderBy(desc(leads.receivedAt), desc(leads.id));
   const handles = rows.map((row) => normalizeHandle(row.handle).toLowerCase()).filter(Boolean);
   const matches = handles.length
     ? await db.select({ handle: influencerChannels.handle, id: influencers.id, name: influencers.name })

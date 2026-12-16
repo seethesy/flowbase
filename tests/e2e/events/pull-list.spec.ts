@@ -364,8 +364,8 @@ databaseTest("shows no pull list to a non-editor who pulls none", async ({ page 
 });
 
 // A pull list card with no lines has nothing to check or print.
-test("an inquiry with no menu shows each empty pull list as Nothing to pull yet, with no Needs a check or Print", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "inquiry", bookedAt: null }] });
+test("a Pending event with no menu shows each empty pull list as Nothing to pull yet, with no Needs a check or Print", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending", bookedAt: null }] });
   await page.goto(`/#/events/${fallGala().id}`);
   for (const list of ["Rental", "Bar", "Misc"] as const) {
     const each = card(page, list);

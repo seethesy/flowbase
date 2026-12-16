@@ -29,6 +29,7 @@ import {
 import { ApiError, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent, instants } from "./events";
+import { proposalsOfEvents } from "../sales/proposal-lead";
 import { assertListLabels } from "../settings/settings";
 
 // The event timeline and production schedule. Anyone who can open the
@@ -71,7 +72,7 @@ async function proposalMappingsOf(db: DbLike, eventId: string) {
     )
     .where(
       and(
-        eq(proposals.eventId, eventId),
+        proposalsOfEvents([eventId]),
         isNull(proposals.archivedAt),
         ne(proposals.stage, "lost"),
       ),

@@ -5,9 +5,9 @@ import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";
 import { EventForm } from "./event-form";
 
-// New event on Events › Overview. A lead and its event are one record,
-// so there is no lead to pick: the event form asks for the client,
-// and the new record opens.
+// New event on Events › Overview. An event made here has no lead and starts
+// at Preparation: the form asks for the client and no status, and the new
+// event opens.
 export function NewEventButton() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();

@@ -13,6 +13,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import type { DrinkPackage, EventDrinks } from "../../../shared/drinks";
 import type { EventCardState } from "../../../shared/event-cards";
 import { insertItems } from "../../fixtures/inventory-tables";
+import { leadOfEvent } from "../lead-of-event";
 
 // An event's Cards, drink packages and the
 // Drinks card against Postgres. Synthetic names only.
@@ -272,7 +273,7 @@ describe("drink package pricing and custom packages", () => {
 it("Drinks follows the active proposal package and explicit event choices win", async () => {
   const event = await newEvent(40);
   const path = `/api/events/${event.id}/cards`;
-  const [proposal] = await db.insert(schema.proposals).values({ eventId: event.id, title: "Synthetic bar proposal", active: true }).returning();
+  const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, event.id), title: "Synthetic bar proposal", active: true }).returning();
   const document = structuredDocumentSchema.parse({ templateId: proposal.id, templateVersionId: proposal.id, templateVersion: 1 });
   const [version] = await db.insert(schema.proposalVersions).values({ proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
     docx: { key: "synthetic.docx", fileName: "synthetic.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 }, document }).returning();

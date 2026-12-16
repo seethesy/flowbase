@@ -73,7 +73,7 @@ const admin = as("admin");
 const manager = as("manager");
 const sam = as("sam");
 
-const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, recipe_lines, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`;
+const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, recipe_lines, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`;
 const SECTION = "Dry Storage";
 let sectionId = "";
 
@@ -406,8 +406,7 @@ describe("authorization holds under concurrent reassignment", () => {
   });
 });
 
-// A lead is an Events record, so the locks are on that record; there
-// is no conversion step any more.
+// A lead's status change and its assignment lock the lead's row.
 describe("lead transitions hold under concurrent reassignment", () => {
   const qualifiedLead = async (owner = people.sam) => {
     const { id } = await createLead(
@@ -422,7 +421,7 @@ describe("lead transitions hold under concurrent reassignment", () => {
       },
       { assignedSalespersonId: owner },
     );
-    await db.update(schema.events).set({ status: "pitching" }).where(eq(schema.events.id, id));
+    await db.update(schema.leads).set({ status: "pitching" }).where(eq(schema.leads.id, id));
     // Other tables reference jobs, so clear the lead's queued jobs by deleting.
     await db.execute(sql`delete from jobs`);
     return id;
@@ -431,21 +430,21 @@ describe("lead transitions hold under concurrent reassignment", () => {
   it("a lead reassigned away first stops the previous salesperson's status change", async () => {
     const id = await qualifiedLead();
     const reassign = await holding(
-      (tx) => tx`update events set assigned_salesperson_id = ${people.sue} where id = ${id}`,
+      (tx) => tx`update leads set assigned_salesperson_id = ${people.sue} where id = ${id}`,
     );
     const change = sam.call("POST", `/api/leads/${id}/status`, { status: "lost", reason: "Went elsewhere" });
     expect(await stillWaiting(change)).toBe(true);
     await reassign.commit();
     expect((await change).status).toBe(404);
-    const [lead] = await db.select().from(schema.events).where(eq(schema.events.id, id));
+    const [lead] = await db.select().from(schema.leads).where(eq(schema.leads.id, id));
     expect(lead.status).toBe("pitching");
     expect(await count("jobs", sql`type = 'event:lead.status_changed'`)).toBe(0);
   });
 
-  it("a record closed first can't be followed by a bulk assignment as if the lead were open", async () => {
+  it("a lead closed first can't be followed by a bulk assignment as if the lead were open", async () => {
     const id = await qualifiedLead();
     const closed = await holding(
-      (tx) => tx`update events set status = 'closed' where id = ${id}`,
+      (tx) => tx`update leads set status = 'closed' where id = ${id}`,
     );
     const assign = admin.call("POST", "/api/leads/assign", {
       leadIds: [id],
@@ -454,7 +453,7 @@ describe("lead transitions hold under concurrent reassignment", () => {
     expect(await stillWaiting(assign)).toBe(true);
     await closed.commit();
     expect((await assign).status).toBe(409);
-    const [lead] = await db.select().from(schema.events).where(eq(schema.events.id, id));
+    const [lead] = await db.select().from(schema.leads).where(eq(schema.leads.id, id));
     expect(lead.assignedSalespersonId).toBe(people.sam);
     expect(await count("jobs", sql`type = 'event:lead.assigned'`)).toBe(0);
   });
@@ -472,7 +471,7 @@ describe("lead transitions hold under concurrent reassignment", () => {
       await db.execute(sql`drop function if exists flow199_fail()`);
     }
     expect(await count("proposals")).toBe(0);
-    const [lead] = await db.select().from(schema.events).where(eq(schema.events.id, id));
+    const [lead] = await db.select().from(schema.leads).where(eq(schema.leads.id, id));
     expect(lead.status).toBe("pitching");
     // With the failure gone, the same change succeeds and starts one proposal.
     await sam.send("POST", `/api/leads/${id}/status`, { status: "p_creation" }, 200);

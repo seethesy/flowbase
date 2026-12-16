@@ -97,17 +97,19 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, (db, actor) => signAddendum(db, actor, idParam(c, "Event", "eventId"), idParam(c, "Addendum", "addendumId"), input.signedAt)));
   });
 
-  // The event's proposals: GET /api/proposals?eventId=<id>.
+  // A lead's proposals: GET /api/proposals?leadId=<id>, or ?eventId=<id> for
+  // the proposals of an event's lead.
   routes.get("/", requirePermission("proposals.read"), async (c) => {
+    const leadId = uuid.safeParse(c.req.query("leadId"));
     const eventId = uuid.safeParse(c.req.query("eventId"));
     // A custom card on all proposals reads the sales tracker's
     // proposal rows, which apply the viewer's scope (worker/fields.ts).
-    if (!eventId.success && c.get("card"))
+    if (!leadId.success && !eventId.success && c.get("card"))
       return c.json(salesProposals(await record(c, salesDataset)));
-    if (!eventId.success)
-      throw new ApiError(400, "INVALID_REQUEST", "Choose an event.");
+    if (!leadId.success && !eventId.success)
+      throw new ApiError(400, "INVALID_REQUEST", "Choose a lead or an event.");
     return c.json(
-      await record(c, (db, actor) => listProposals(db, actor, eventId.data)),
+      await record(c, (db, actor) => listProposals(db, actor, leadId.success ? { leadId: leadId.data } : { eventId: eventId.data! })),
     );
   });
   routes.post("/", requirePermission("proposals.write"), async (c) => {

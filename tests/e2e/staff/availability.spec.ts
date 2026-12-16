@@ -30,7 +30,7 @@ async function seed() {
   await browserDb(async (db) => {
     await db.insert(s.users).values({ id: dana, email: "", name: "Dana Brooks", role: "part_time_staff", mobile: "2025559901",
       status: "active", hasAccount: false });
-    await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on(3, "17:00"), status: "closed" });
+    await db.insert(s.events).values({ id: gala, title: "Fall gala", startsAt: on(3, "17:00"), status: "preparation" });
     const [shift] = await db.insert(s.eventShifts).values({ eventId: gala, kind: "event_day", startsAt: on(3, "15:00"), endsAt: on(4, "00:00") })
       .returning({ id: s.eventShifts.id });
     await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service", timeText: "3PM–12AM" });
