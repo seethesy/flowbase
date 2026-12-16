@@ -4,13 +4,13 @@
 
 ## Scope
 
-- An epic is a Linear project in team `FLOW` (`E00 Platform Foundation` … `E22 Phone & Tablet`), or the list of batches or keys the developer names, which may span several projects. A named list is the whole scope. The repository is `seethesy/Flowbase` unless the developer names `flowbase-ops`; `Flowbase-Data` is private real data and read-only (§1).
-- Leave out Done, Canceled and Duplicate issues, `manual-task` issues (the developer's), and issues with an unanswered question or `needs-decision` (§4.1). List each in the report with its reason.
+- An epic is a Linear project in team `FLOW` whose issues carry the `epic` label and an `epic-<slug>` title prefix, a numbered feature-area project (`E00 Platform Foundation` onwards) the developer names, or the list of batches or keys the developer names, which may span several projects. A named list is the whole scope. The repository is `seethesy/Flowbase` unless the developer names `flowbase-ops`; `Flowbase-Data` is private real data and read-only (§1).
+- Leave out Done, Canceled and Duplicate issues, issues whose title ends with "(manual)" (the developer's), and issues with an unanswered question (§4.1). List each in the report with its reason.
 - Issues have no parents or sub-issues here; the project is the grouping.
 
 ## Units of delivery
 
-- The batch is the unit: issues whose title starts with `batch-<slug>:` and that carry the `batch` label, in their `Batch: n of m` order (§5.1). Order batches by their "blocks" relations, then by key. An unbatched issue is a batch of one.
+- The batch is the unit: issues whose title carries `batch-<slug>`, in their `Batch: n of m` order (§5.1). Order batches by their "blocks" relations, then by key. An issue with no batch prefix is a batch of one.
 - Default: **one epic PR** holding every batch, on one branch: the branch a cloud session assigns, or locally `claude/FLOW-<lowest key>-<slug>` from your base branch (§4.2). One `Closes FLOW-<n>` line and one AC checklist per delivered issue, issue-scoped commits, and the batch graph in the Summary. Open one Batch PR per batch instead (§5.1) only when the developer asks; then a batch that depends on an unmerged batch waits, because an open PR does not satisfy a blocker.
 - Open the PR **ready for review**, not as a draft (§4.5). Never merge. It runs CI's affected tests; for an epic that touches shared layout, editors or many pages, also dispatch the full suite on the branch (§2, "risky cross-cutting change").
 

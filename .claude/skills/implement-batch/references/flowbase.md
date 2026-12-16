@@ -4,10 +4,10 @@
 
 ## Finding and checking the batch
 
-- Issues live in Linear, team `FLOW`. A batch is the issues whose title starts with `batch-<slug>:` and that carry the `batch` label; implement them in the order of each issue's `Batch: n of m` line (§5.1). Keys the developer names in the request are the whole scope: never pick up other backlog work.
+- Issues live in Linear, team `FLOW`. A batch is the issues whose title carries `batch-<slug>` (after `epic-<slug>` when the batch is in an epic); implement them in the order of each issue's `Batch: n of m` line and their "blocks" relations (§5.1). Keys the developer names in the request are the whole scope: never pick up other backlog work.
 - Read every issue with its comments, labels and relations (§4.1). Every "blocked by" issue must be Done (merged into `main`) unless it is in the same batch; otherwise stop and report which blocker is not Done.
-- `manual-task` issues are the developer's. Never implement them; say so in the task table.
-- New issues carry no open questions. An older issue may still have a Developer Questions section or `needs-decision`: ask each unanswered Q in chat by number, implement only what it does not affect, and write the answer into the issue as `A#:` (§4.1).
+- Issues whose title ends with "(manual)" are the developer's. Never implement them; say so in the task table.
+- New issues carry no open questions. An older issue may still have a Developer Questions section with an unanswered Q: ask each unanswered Q in chat by number, implement only what it does not affect, and write the answer into the issue as `A#:` (§4.1).
 
 ## Branch and parallel work
 
