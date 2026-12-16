@@ -4,6 +4,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -69,6 +70,7 @@ afterAll(async () => {
 async function setUp() {
   const juniper = await send<Client>("POST", "/api/clients", { name: "Juniper Example", kind: "organization", contacts: [] }, 201);
   const event = await send<FlowEvent>("POST", "/api/events", { title: "Winter gala", date: "2026-12-05", startTime: "19:00", endTime: "23:00", guestCount: 45, clientId: juniper.id }, 201);
+  await leadOfEvent(db, event.id);
   const proposal = await send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
   const [vodka] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic rail vodka", unit: "bottle" });
   const [lemonade] = await db.insert(schema.recipes).values({ name: "Synthetic lemonade", category: "Drinks" }).returning();
@@ -169,9 +171,10 @@ describe("structured proposal Drinks", () => {
 describe("structured proposal The Team", () => {
   const member = (userId: string, name: string, title = "", bio = "") => ({ id: `team-${userId}`, userId, name, title, bio });
 
-  it("starts with the event's salesperson and production lead, and offers active staff with live titles and bios", async () => {
+  it("starts with the lead's salesperson and the event's production lead, and offers active staff with live titles and bios", async () => {
     const { event, proposal } = await setUp();
     await db.update(schema.events).set({ assignedSalespersonId: adminId, productionLeadId: chefId }).where(eq(schema.events.id, event.id));
+    await db.update(schema.leads).set({ assignedSalespersonId: adminId }).where(eq(schema.leads.eventId, event.id));
     const fresh = await send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
     expect(fresh.document.team.map((one) => [one.userId, one.name, one.title])).toEqual([[adminId, "Synthetic Admin", ""], [chefId, "Synthetic Chef", "Head Chef"]]);
     const catalog = await send<StructuredCatalog>("GET", `/api/proposals/${proposal.id}/structured/catalog`);

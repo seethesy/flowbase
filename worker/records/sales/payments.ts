@@ -35,6 +35,7 @@ import { can } from "../../policy";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { getSettings } from "../settings/settings";
 import { salespersonIdsSql } from "./salespeople";
+import { proposalsOfEvents } from "./proposal-lead";
 
 // The payment schedule and payment log and the reminders and overdue
 // flag that follow them. Money is integer cents. A reference never holds
@@ -115,7 +116,7 @@ async function paymentsOf(
       )
       .where(
         and(
-          eq(proposals.eventId, eventId),
+          proposalsOfEvents([eventId]),
           isNull(proposals.archivedAt),
           ne(proposals.stage, "lost"),
         ),
@@ -271,7 +272,7 @@ async function checkSource(tx: DbLike, eventId: string, source: ItemInput["sourc
     .where(
       and(
         eq(proposals.id, source.proposalId),
-        eq(proposals.eventId, eventId),
+        proposalsOfEvents([eventId]),
         isNull(proposals.archivedAt),
       ),
     );

@@ -185,7 +185,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         if (reason === null) return;
         try { await Promise.all(ids.map((id) => leadsApi.setStatus(id, { status: next, reason }))); clear(); leads.reload(); }
         catch (cause) { setError((cause as Error).message); }
-      }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed" && value !== "finished")
+      }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed")
         .map((value) => <option key={value} value={value}>{leadStatusLabels[value]}</option>)}</Dropdown>
     </>,
   }, shown.map((lead) => lead.id));

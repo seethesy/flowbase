@@ -4,8 +4,7 @@ import { fieldDef, type SourceKey } from "../shared/fields";
 import type { CardFilter } from "../shared/layout";
 import { filterValueActive, type TableFilterValue } from "../shared/table-filters";
 import { BUSINESS_TIME_ZONE } from "../shared/time";
-import { clients, clientSalespeople, events, eventSalespeople, tasks, vendors, venues } from "./db/schema";
-import { leadEventDate } from "./records/leads/lead-columns";
+import { clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, tasks, vendors, venues } from "./db/schema";
 import type { CardSql } from "./records/core/paging";
 
 // Custom cards in SQL. A card's filters, sort and row limit become
@@ -24,8 +23,10 @@ import type { CardSql } from "./records/core/paging";
 type Column = AnyColumn | SQL;
 
 // An event's salespeople as a JSON list of user ids, for the
-// `salespeople` person-list field of the leads and events sources.
+// `salespeople` person-list field of the events source.
 const salespeopleIds = sql`(select coalesce(jsonb_agg(${eventSalespeople.userId}::text), '[]'::jsonb) from ${eventSalespeople} where ${eventSalespeople.eventId} = ${events.id})`;
+// A lead's salespeople, the same way, for the leads source.
+const leadSalespeopleIds = sql`(select coalesce(jsonb_agg(${leadSalespeople.userId}::text), '[]'::jsonb) from ${leadSalespeople} where ${leadSalespeople.leadId} = ${leads.id})`;
 // A client's salespeople, the same way, for the clients source.
 const clientSalespeopleIds = sql`(select coalesce(jsonb_agg(${clientSalespeople.userId}::text), '[]'::jsonb) from ${clientSalespeople} where ${clientSalespeople.clientId} = ${clients.id})`;
 // Fields whose value is a list of people (matched when any of them is the one).
@@ -34,23 +35,23 @@ const personLists = new Set(["salespeople"]);
 // The API record's key -> the column it is read from, per source. A key is
 // listed only when the list returns the column's value unchanged under it.
 const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
-  // The leads source reads the Events table under the lead's names.
+  // The leads source reads the leads table.
   leads: {
-    name: events.contactName,
-    status: events.status,
-    eventName: events.title,
-    eventDate: leadEventDate,
-    guestCount: events.guestCount,
-    eventType: events.eventType,
-    location: events.address,
-    source: events.source,
-    channel: events.channel,
-    assignedSalespersonId: events.assignedSalespersonId,
-    salespeople: salespeopleIds,
-    receivedAt: events.receivedAt,
-    firstRespondedAt: events.firstRespondedAt,
-    createdAt: events.createdAt,
-    updatedAt: events.updatedAt,
+    name: leads.name,
+    status: leads.status,
+    eventName: leads.eventName,
+    eventDate: leads.eventDate,
+    guestCount: leads.guestCount,
+    eventType: leads.eventType,
+    location: leads.location,
+    source: leads.source,
+    channel: leads.channel,
+    assignedSalespersonId: leads.assignedSalespersonId,
+    salespeople: leadSalespeopleIds,
+    receivedAt: leads.receivedAt,
+    firstRespondedAt: leads.firstRespondedAt,
+    createdAt: leads.createdAt,
+    updatedAt: leads.updatedAt,
   },
   events: {
     title: events.title,
@@ -68,12 +69,7 @@ const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
     assignedSalespersonId: events.assignedSalespersonId,
     salespeople: salespeopleIds,
     productionLeadId: events.productionLeadId,
-    // The lead fields every record has.
-    source: events.source,
     channel: events.channel,
-    receivedAt: events.receivedAt,
-    firstRespondedAt: events.firstRespondedAt,
-    lostReason: events.lostReason,
     dateTbd: events.dateTbd,
     bookedAt: events.bookedAt,
     createdAt: events.createdAt,

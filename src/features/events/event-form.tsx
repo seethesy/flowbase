@@ -52,7 +52,7 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
   // is the lead salesperson). A new event leaves them out unless chosen, so
   // the API takes the client's salesperson.
   ...(event ? { salespeopleIds: event.salespeople?.map((person) => person.id) ?? (event.assignedSalespersonId ? [event.assignedSalespersonId] : []) } : {}),
-  status: event?.status ?? "inquiry",
+  status: event?.status ?? "preparation",
   // Listed on Marketing › Events.
   marketing: event?.marketing ?? false,
 });
@@ -118,7 +118,7 @@ export function EventForm({ onClose, onSaved, initial }: {
   const { actor } = usePermissions();
   // Only managers whose scope is every event pick the salespeople.
   const picksSalespeople = Boolean(actor && eventScope(actor) === "all");
-  const [draft, setDraft] = useState<Draft>(() => ({ ...draftOf(), status: "closed", ...initial }));
+  const [draft, setDraft] = useState<Draft>(() => ({ ...draftOf(), status: "preparation", ...initial }));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLDivElement>(null);

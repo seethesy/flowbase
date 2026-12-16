@@ -2,11 +2,10 @@
 import { sql } from "drizzle-orm";
 import { boolean, date, index, integer, jsonb, pgTable, text, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import { pipelineStatuses } from "../../../shared/pipeline";
-import { leadWarningKinds } from "../../../shared/leads";
+import { leadChannels, leadWarningKinds } from "../../../shared/leads";
 import { type JSONContent } from "@tiptap/core";
-import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
+import { baseColumns, oneOf, timestamptz } from "../conventions";
 import { trigram } from "./common";
-import { events } from "./events";
 import { jobs } from "./platform";
 import { clients } from "./sales";
 
@@ -29,52 +28,64 @@ export const ingestReceipts = pgTable(
     ),
   ],
 ).enableRLS();
-// The retired leads table. Leads are Events records now: migration
-// 0098 copied every lead onto the events table and made this one read-only (a
-// trigger refuses writes). Kept so old lead ids resolve (events.lead_id) and as
-// the migration's record; nothing reads or writes it.
-export const leadChannels = [
-  "collector",
-  "webhook",
-  "manual",
-  "import",
-] as const;
+// A lead: who inquired and what they asked for, worked through the sales
+// statuses and holding the proposals. Its event (the job) is made when it
+// reaches Closing or Closed; event_id points at it and events.lead_id points
+// back, one to one.
 export const leadStatuses = pipelineStatuses;
-export const retiredLeads = pgTable(
+export const leads = pgTable(
   "leads",
   {
     ...baseColumns(),
     receivedAt: timestamptz("received_at").notNull().defaultNow(),
-    channel: text("channel", { enum: leadChannels }).notNull(),
-    source: text("source").notNull(),
+    // How it started (leadChannels). "app" is a lead made for a record that
+    // was added in the app; like "import" it is never flagged Needs review.
+    channel: text("channel", { enum: leadChannels }).notNull().default("manual"),
+    source: text("source").notNull().default(""),
     sourceLeadId: text("source_lead_id").notNull().default(""),
     sourceLeadUrl: text("source_lead_url").notNull().default(""),
     purchased: boolean("purchased").notNull().default(false),
+    // The person who inquired.
     name: text("name").notNull().default(""),
     email: text("email").notNull().default(""),
     phone: text("phone").notNull().default(""),
     // Digits only, for search and duplicate matching.
     phoneDigits: text("phone_digits").notNull().default(""),
+    company: text("company").notNull().default(""),
+    // What they asked for. No event date yet: event_date is null. Times are
+    // New York wall-clock times ("HH:mm"); null when none was given.
+    eventName: text("event_name").notNull().default(""),
+    eventType: text("event_type").notNull().default(""),
     eventDate: date("event_date", { mode: "string" }),
+    startTime: text("start_time"),
+    endTime: text("end_time"),
     guestCount: integer("guest_count"),
     location: text("location").notNull().default(""),
-    eventType: text("event_type").notNull().default(""),
-    eventName: text("event_name").notNull().default(""),
-    notes: jsonb("notes").$type<JSONContent>(),
-    budgetCents: moneyCents("budget_cents"),
+    // The venue picked for the proposal (venues.id) and the client's point of
+    // contact (client_contacts.id). Plain ids, like a task's links.
+    venueId: uuid("venue_id"),
+    pocContactId: uuid("poc_contact_id"),
+    // The budget as typed or as the source gave it ("$3–5k"); "" when none.
+    budget: text("budget").notNull().default(""),
     message: text("message").notNull().default(""),
+    // Their social handle (bare, no "@") for a lead from Instagram, Facebook,
+    // TikTok or LinkedIn; "" otherwise.
+    socialHandle: text("social_handle").notNull().default(""),
+    notes: jsonb("notes").$type<JSONContent>(),
     rawPayload: jsonb("raw_payload"),
     status: text("status", { enum: leadStatuses }).notNull().default("inquiry"),
     lostReason: text("lost_reason").notNull().default(""),
     firstRespondedAt: timestamptz("first_responded_at"),
+    // The lead salesperson: the first of lead_salespeople, which the
+    // leads_sync_salespeople trigger keeps in step with this column.
     assignedSalespersonId: uuid("assigned_salesperson_id"),
-    convertedClientId: uuid("converted_client_id").references(() => clients.id),
-    convertedEventId: uuid("converted_event_id").references(() => events.id),
+    clientId: uuid("client_id").references(() => clients.id),
+    // The lead's event, null until one is made. A plain id (events.lead_id
+    // carries the foreign key), unique among leads.
+    eventId: uuid("event_id"),
     // Set when this lead was merged into another. The merged lead is
     // archived but kept, with its source record and raw payload.
-    mergedIntoLeadId: uuid("merged_into_lead_id").references(
-      (): AnyPgColumn => retiredLeads.id,
-    ),
+    mergedIntoLeadId: uuid("merged_into_lead_id").references((): AnyPgColumn => leads.id),
     mergedAt: timestamptz("merged_at"),
     mergedBy: uuid("merged_by"),
   },
@@ -83,12 +94,53 @@ export const retiredLeads = pgTable(
     index("leads_status_idx").on(table.status),
     index("leads_salesperson_idx").on(table.assignedSalespersonId),
     index("leads_source_idx").on(table.source, table.sourceLeadId),
-    index("leads_email_idx").on(table.email),
     index("leads_email_lower_idx").on(sql`lower(${table.email})`),
     index("leads_phone_idx").on(table.phoneDigits),
+    index("leads_client_idx").on(table.clientId),
+    uniqueIndex("leads_event_idx").on(table.eventId).where(sql`${table.eventId} is not null`),
     trigram("leads_name_trgm_idx", table.name),
+    trigram("leads_event_name_trgm_idx", table.eventName),
     oneOf("leads_channel_check", table.channel, leadChannels),
     oneOf("leads_status_check", table.status, leadStatuses),
+  ],
+).enableRLS();
+// A lead's salespeople, in order. The first is the lead salesperson,
+// mirrored in leads.assigned_salesperson_id.
+export const leadSalespeople = pgTable(
+  "lead_salespeople",
+  {
+    ...baseColumns(),
+    leadId: uuid("lead_id")
+      .notNull()
+      .references(() => leads.id),
+    userId: uuid("user_id").notNull(),
+    position: integer("position").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("lead_salespeople_lead_user_idx").on(table.leadId, table.userId),
+    index("lead_salespeople_user_idx").on(table.userId),
+  ],
+).enableRLS();
+// A lead's status changes: who (created_by; null for the system), when
+// (created_at), from and to, and why.
+export const leadStatusHistory = pgTable(
+  "lead_status_history",
+  {
+    ...baseColumns(),
+    leadId: uuid("lead_id")
+      .notNull()
+      .references(() => leads.id),
+    // null for the status the lead arrived with.
+    fromStatus: text("from_status", { enum: leadStatuses }),
+    toStatus: text("to_status", { enum: leadStatuses }).notNull(),
+    reason: text("reason").notNull().default(""),
+    // false when the system made the change.
+    manual: boolean("manual").notNull().default(true),
+  },
+  (table) => [
+    index("lead_status_history_lead_idx").on(table.leadId),
+    oneOf("lead_status_history_from_status_check", table.fromStatus, leadStatuses),
+    oneOf("lead_status_history_to_status_check", table.toStatus, leadStatuses),
   ],
 ).enableRLS();
 // Lead collector runs: one row per site per run, posted by the collector.
@@ -140,11 +192,10 @@ export const leadDuplicates = pgTable(
   "lead_duplicates",
   {
     ...baseColumns(),
-    // Both are Events records (the column names stay).
     leadId: uuid("lead_id")
       .notNull()
-      .references(() => events.id),
-    matchedLeadId: uuid("matched_lead_id").references(() => events.id),
+      .references(() => leads.id),
+    matchedLeadId: uuid("matched_lead_id").references(() => leads.id),
     matchedClientId: uuid("matched_client_id").references(() => clients.id),
     reason: text("reason", { enum: leadDuplicateReasons }).notNull(),
     status: text("status", { enum: leadDuplicateStatuses })
@@ -167,25 +218,25 @@ export const leadDuplicates = pgTable(
     oneOf("lead_duplicates_status_check", table.status, leadDuplicateStatuses),
   ],
 ).enableRLS();
-// Dismissed record warnings: one row per cause dismissed, for
+// Dismissed lead warnings: one row per cause dismissed, for
 // everyone; created_by and created_at are who dismissed it and when. Needs
 // review's causes are "no_date" and "no_contact"; Possible duplicate's are
 // lead_duplicates ids. A Needs review cause that stops being true has its
-// dismissal archived (trigger in migration 0118), so it shows again when it
-// comes back; a new duplicate is a new cause.
+// dismissal archived (the lead_warning_dismissals_follow_lead trigger on
+// leads), so it shows again when it comes back; a new duplicate is a new cause.
 export const leadWarningDismissals = pgTable(
   "lead_warning_dismissals",
   {
     ...baseColumns(),
-    // No foreign key, so the many tests that truncate events by name needn't
-    // list this table; a record is never deleted (archived instead).
-    eventId: uuid("event_id").notNull(),
+    // No foreign key, so the many tests that truncate leads by name needn't
+    // list this table; a lead is never deleted (archived instead).
+    leadId: uuid("lead_id").notNull(),
     warning: text("warning", { enum: leadWarningKinds }).notNull(),
     cause: text("cause").notNull(),
   },
   (table) => [
     uniqueIndex("lead_warning_dismissals_live_idx")
-      .on(table.eventId, table.warning, table.cause)
+      .on(table.leadId, table.warning, table.cause)
       .where(sql`${table.archivedAt} is null`),
     oneOf("lead_warning_dismissals_warning_check", table.warning, leadWarningKinds),
   ],

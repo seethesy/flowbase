@@ -99,14 +99,14 @@ function NeedsAction({ items }: { items: Overview["needsAction"] }) {
       {items.map((item) => (
         <li key={`${item.kind}:${item.id}`}>
           {item.kind === "proposal" ? <RecordBubble kind="proposal" id={item.id} to={proposalPath(item.id)}>{item.title}</RecordBubble>
-            : item.kind === "contract" ? <RecordBubble kind="event" id={item.eventId}>{item.title}</RecordBubble>
+            : item.kind === "contract" ? <RecordBubble kind="event" id={item.eventId ?? item.id}>{item.title}</RecordBubble>
             : <RecordBubble kind="invoice" id={item.id}>{item.title}</RecordBubble>}
           <span className="sales-needs-action__why">
             {item.kind === "proposal" ? <T id="sales.overview.waiting-on-reply">Proposal waiting on a reply</T>
               : item.kind === "contract" ? <T id="sales.overview.contract-not-signed">Contract not signed</T>
               : <T id="sales.overview.invoice-due" values={{ amount: formatCents(item.amountCents ?? 0) }}>{"Invoice due: {amount}"}</T>}
           </span>
-          <span className="sales-needs-action__date">{formatBusinessDate(item.eventStartsAt)}</span>
+          {item.eventStartsAt && <span className="sales-needs-action__date">{formatBusinessDate(item.eventStartsAt)}</span>}
         </li>
       ))}
     </ul>

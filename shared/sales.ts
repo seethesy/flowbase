@@ -58,7 +58,7 @@ export function filterSalesRows(rows: SalesRow[], filter: SalesFilter) {
   const term = filter.search.toLocaleLowerCase();
   return rows.filter((row) =>
     (filter.kind === "all" || row.kind === filter.kind) &&
-    (filter.history || !["finished", "lost"].includes(row.eventStatus ?? "")) &&
+    (filter.history || !["finished", "canceled"].includes(row.eventStatus ?? "")) &&
     (!filter.stage || row.stage === filter.stage) &&
     (!filter.owner || row.ownerId === filter.owner) &&
     (!term || [row.client, row.title, row.source ?? ""].some((value) => value.toLocaleLowerCase().includes(term)))
@@ -109,13 +109,15 @@ export const salesOverviewSchema = z.object({
   // Booked events starting in the next 7 days.
   eventsNext7Days: z.number().nullable(),
   // At most 8, soonest event first: proposals waiting on a reply (P sent),
-  // events at Closing with no signed contract, and unpaid invoices.
+  // leads at Closing whose event has no signed contract, and unpaid invoices.
+  // A proposal's lead may have no event, and no date, yet.
   needsAction: z.object({
     kind: z.enum(salesNeedsActionKinds),
     id,
-    eventId: id,
+    leadId: id.nullable(),
+    eventId: id.nullable(),
     title: z.string(),
-    eventStartsAt: timestamp,
+    eventStartsAt: timestamp.nullable(),
     amountCents: z.number().nullable(),
   }).array().max(8),
 });

@@ -104,7 +104,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, audit_log, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, inventory_locations, lead_duplicates, leads, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, audit_log, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, inventory_locations, lead_duplicates, lead_status_history, lead_salespeople, leads, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   // Lead owners must be active sales users.
   await db
@@ -338,12 +338,12 @@ describe("leads", () => {
     });
     await sam.send("POST", `/api/leads/${id}/status`, { status: "pitching" });
     await sam.send("POST", `/api/leads/${id}/status`, { status: "p_creation" });
-    // No Convert step: Closing is a status change like the others.
     await sam.send("POST", `/api/leads/${id}/status`, { status: "closing" });
 
     const rows = await leadRows(id);
     expect(rows.map((row) => [row.action, row.createdBy])).toEqual([
       ["update", people.admin],
+      ["update", people.sam],
       ["update", people.sam],
       ["update", people.sam],
       ["update", people.sam],
@@ -359,17 +359,15 @@ describe("leads", () => {
     expect(rows[2].changes).toEqual({
       status: { before: "pitching", after: "p_creation" },
     });
-    expect(rows[3].changes).toEqual({
+    // Closing also gives the lead its client, made with its event: two rows.
+    expect(rows.slice(3).find((row) => row.changes.status)?.changes).toEqual({
       status: { before: "p_creation", after: "closing" },
     });
 
     const history = await sam.get<HistoryEntry[]>(`/api/leads/${id}/history`);
-    expect(history.map((entry) => entry.changes.status?.after ?? "assigned")).toEqual([
-      "closing",
-      "p_creation",
-      "pitching",
-      "assigned",
-    ]);
+    const entries = history.map((entry) => entry.changes.status?.after ?? (entry.changes.assignedSalespersonId ? "assigned" : "client"));
+    expect(entries.slice(0, 2).sort()).toEqual(["client", "closing"]);
+    expect(entries.slice(2)).toEqual(["p_creation", "pitching", "assigned"]);
     // Raw source payloads never reach the history.
     expect(JSON.stringify(history)).not.toContain("raw-source-data");
     // A salesperson who can't see the lead can't see its history.

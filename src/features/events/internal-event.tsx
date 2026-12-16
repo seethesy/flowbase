@@ -1,6 +1,6 @@
 import { T } from "../../app/copy";
 import { eventStatusSchema, internalEventStatuses, type EventStatus } from "../../../shared/core-records";
-import { confirmCanceled, confirmLost } from "./record-confirm";
+import { confirmCanceled } from "./record-confirm";
 import "./new-event.css";
 
 // What makes an internal event look like one in the app.
@@ -19,7 +19,6 @@ export const statusOptionsFor = (event: { internal?: boolean }): readonly EventS
 // reason; an internal event's Canceled asks to confirm, with no
 // reason box. The reason, or null when the person backed out.
 export async function askStatusReason(event: { title: string; internal?: boolean }, status: EventStatus): Promise<string | null> {
-  if (status !== "lost") return "";
-  if (event.internal) return (await confirmCanceled(event.title)) ? "" : null;
-  return confirmLost({ name: event.title });
+  if (status !== "canceled") return "";
+  return (await confirmCanceled(event.title)) ? "" : null;
 }

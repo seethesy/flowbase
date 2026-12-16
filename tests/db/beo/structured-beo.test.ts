@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -80,6 +81,7 @@ const customPackage = (index: number) => ({
 async function setUp(edit: (document: StructuredDocument) => StructuredDocument = (document) => document) {
   const juniper = await send<Client>("POST", "/api/clients", { name: "Juniper Example", kind: "organization", contacts: [] }, 201);
   const event = await send<FlowEvent>("POST", "/api/events", { title: "Winter gala", date: "2026-12-05", startTime: "19:00", endTime: "23:00", guestCount: 45, clientId: juniper.id }, 201);
+  await leadOfEvent(db, event.id);
   const proposal = await send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
   const items = [];
   for (let index = 1; index <= 5; index += 1) {
@@ -157,9 +159,8 @@ describe("structured BEO", () => {
     };
     await saveBeo(event.id, edited);
 
-    // A new version adding 10 guests (the editor's fields save to the event) and a menu item.
-    const current = await send<FlowEvent>("GET", `/api/events/${event.id}`);
-    await send("PUT", `/api/events/${event.id}`, { title: current.title, date: current.date, startTime: current.startTime, endTime: current.endTime, clientId: current.client!.id, guestCount: 55, updatedAt: current.updatedAt });
+    // A new version adding 10 guests (the editor's fields save to the lead) and a menu item.
+    await send("PUT", `/api/leads/${proposal.leadId}`, { guestCount: 55 });
     const again = await send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
     await saveVersion(proposal.id, { ...again.document, values: again.values,
       catering: { ...document.catering, menuItems: [...document.catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }] } });

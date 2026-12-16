@@ -16,6 +16,7 @@ import {
   beos,
   clients,
   events,
+  leads,
   paymentScheduleItems,
   proposals,
   tasks,
@@ -27,6 +28,7 @@ import { canSeePayments } from "../../../shared/visibility";
 import { visibleEvents } from "../events/events";
 import { visibleClients } from "../sales/clients";
 import { visibleLeads } from "../leads/leads";
+import { visibleProposals } from "../sales/proposal-lead";
 import { visibleTasks } from "../tasks/tasks";
 import { salespersonIdsSql } from "../sales/salespeople";
 
@@ -66,8 +68,8 @@ export async function recordSessions(
     if (type === "beo") return (await db.select({ id: beos.id }).from(beos)
       .innerJoin(events, eq(beos.eventId, events.id))
       .where(and(inArray(beos.id, ids), isNull(beos.archivedAt), isNull(events.archivedAt), visibleEvents(actor)))).map((r) => r.id);
-    if (type === "lead") return (await db.select({ id: events.id }).from(events)
-      .where(and(inArray(events.id, ids), isNull(events.archivedAt), visibleLeads(actor)))).map((r) => r.id);
+    if (type === "lead") return (await db.select({ id: leads.id }).from(leads)
+      .where(and(inArray(leads.id, ids), isNull(leads.archivedAt), visibleLeads(actor)))).map((r) => r.id);
     if (type === "client") return (await db.select({ id: clients.id }).from(clients)
       .where(and(inArray(clients.id, ids), isNull(clients.archivedAt), visibleClients(actor)))).map((r) => r.id);
     if (type === "event") return (await db.select({ id: events.id }).from(events)
@@ -75,8 +77,8 @@ export async function recordSessions(
     if (type === "task") return (await db.select({ id: tasks.id }).from(tasks)
       .where(and(inArray(tasks.id, ids), isNull(tasks.archivedAt), visibleTasks(actor)))).map((r) => r.id);
     return (await db.select({ id: proposals.id }).from(proposals)
-      .innerJoin(events, eq(proposals.eventId, events.id))
-      .where(and(inArray(proposals.id, ids), isNull(proposals.archivedAt), isNull(events.archivedAt), visibleEvents(actor)))).map((r) => r.id);
+      .innerJoin(leads, eq(proposals.leadId, leads.id))
+      .where(and(inArray(proposals.id, ids), isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor)))).map((r) => r.id);
   }));
   if (types.some((type, index) => recordIds(type).some((id) => !found[index].includes(id))))
     throw new ApiError(400, "INVALID_REQUEST", "A session refers to a record you can't access.");
@@ -159,7 +161,7 @@ export async function timeReport(
         events,
         sql`${events.id} = case ${activitySessions.recordType}
           when 'event' then ${activitySessions.recordId}
-          when 'proposal' then ${proposals.eventId}
+          when 'proposal' then (select e.id from ${events} e where e.lead_id = ${proposals.leadId} limit 1)
           when 'task' then ${tasks.eventId}
           when 'beo' then ${beos.eventId} end`,
       )
@@ -175,16 +177,18 @@ export async function timeReport(
           .select({
             proposalId: proposals.id,
             title: proposals.title,
+            leadId: leads.id,
             eventId: events.id,
-            eventTitle: events.title,
+            eventTitle: sql<string>`coalesce(${events.title}, nullif(${leads.eventName}, ''), ${leads.name})`,
             seconds,
             people,
           })
           .from(activitySessions)
           .innerJoin(proposals, onRecord("proposal", proposals.id))
-          .innerJoin(events, eq(events.id, proposals.eventId))
-          .where(and(where, isNull(proposals.archivedAt), visibleEvents(actor)))
-          .groupBy(proposals.id, proposals.title, events.id, events.title)
+          .innerJoin(leads, eq(leads.id, proposals.leadId))
+          .leftJoin(events, eq(events.leadId, leads.id))
+          .where(and(where, isNull(proposals.archivedAt), visibleProposals(actor)))
+          .groupBy(proposals.id, proposals.title, leads.id, leads.eventName, leads.name, events.id, events.title)
           .orderBy(desc(seconds), proposals.title)
           .limit(500)
       : [],
@@ -293,16 +297,15 @@ async function withWhat<R extends Omit<RecordRow, "what">>(
   const lookups = {
     event: async (list: string[]) => db.select({ id: events.id, title: events.title }).from(events)
       .where(and(inArray(events.id, list), isNull(events.archivedAt), visibleEvents(actor))),
-    lead: async (list: string[]) => db.select({ id: events.id, title: events.title }).from(events)
-      .where(and(inArray(events.id, list), isNull(events.archivedAt), visibleLeads(actor))),
+    lead: async (list: string[]) => db.select({ id: leads.id, title: sql<string>`coalesce(nullif(${leads.eventName}, ''), ${leads.name})` }).from(leads)
+      .where(and(inArray(leads.id, list), isNull(leads.archivedAt), visibleLeads(actor))),
     client: async (list: string[]) => db.select({ id: clients.id, title: clients.name }).from(clients)
       .where(and(inArray(clients.id, list), isNull(clients.archivedAt), visibleClients(actor))),
     task: async (list: string[]) => db.select({ id: tasks.id, title: tasks.title }).from(tasks)
       .where(and(inArray(tasks.id, list), isNull(tasks.archivedAt), visibleTasks(actor))),
     proposal: async (list: string[]) => can(actor, "proposals.read")
       ? db.select({ id: proposals.id, title: proposals.title }).from(proposals)
-        .innerJoin(events, eq(proposals.eventId, events.id))
-        .where(and(inArray(proposals.id, list), isNull(proposals.archivedAt), visibleEvents(actor)))
+        .where(and(inArray(proposals.id, list), isNull(proposals.archivedAt), visibleProposals(actor)))
       : [],
     beo: async (list: string[]) => db.select({ id: beos.id, title: sql<string>`'BEO: ' || ${events.title}` }).from(beos)
       .innerJoin(events, eq(beos.eventId, events.id))

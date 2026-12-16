@@ -40,7 +40,7 @@ const event: FlowEvent = {
   dressCode: "",
   arrivalTime: null,
   eventNotes: null,
-  status: "closed",
+  status: "preparation",
   bookedAt: now,
   planningStaleAt: null,
   archivedAt: null,
@@ -185,7 +185,7 @@ it("changes the status from the dropdown under the title", async () => {
       ? Response.json({ ...event, status: "finished" })
       : base(input, init));
   const status = await screen.findByRole("combobox", { name: "Event status" });
-  expect(status).toHaveAttribute("data-value", "closed");
+  expect(status).toHaveAttribute("data-value", "preparation");
   expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Status" })).not.toBeInTheDocument();
   await choose(user, status, "finished");
@@ -205,7 +205,7 @@ it("shows a plain status pill to everyone else", async () => {
   await screen.findByRole("heading", { name: "Fall gala", level: 1 });
   const heading = document.querySelector(".record-heading-meta")!;
   expect(within(heading as HTMLElement).queryByRole("combobox")).not.toBeInTheDocument();
-  expect(within(heading as HTMLElement).getByText("Closed")).toBeInTheDocument();
+  expect(within(heading as HTMLElement).getByText("Preparation")).toBeInTheDocument();
 });
 
 it("links the client's name to the client's page outside Edit mode", async () => {
@@ -352,7 +352,7 @@ it("edits the name, the header line, Event details and Notes from the page's one
   // Notes edits with the page too (rich text).
   expect(screen.getByRole("textbox", { name: "Event notes" })).toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
-  expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Closed");
+  expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Preparation");
   expect(screen.queryByText("Planning outputs")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
 

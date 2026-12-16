@@ -83,7 +83,7 @@ async function rental(name: string, owned: number, vendorId?: string) {
   return item.id;
 }
 // Booking order comes from bookedAt (the first signed contract).
-async function event(title: string, bookedAt: string, status: EventInput["status"] = "closed", date = "2026-11-20") {
+async function event(title: string, bookedAt: string, status: EventInput["status"] = "preparation", date = "2026-11-20") {
   const created = await admin.send<FlowEvent>("POST", "/api/events", {
     title, clientId, date, startTime: "17:00", endTime: "22:00", status, assignedSalespersonId: people.sam,
   }, 201);
@@ -112,7 +112,7 @@ const resolve = (conflictId: string, body: unknown, status = 200) =>
 describe("holds", () => {
   it("places, resizes and releases a hold, windowed by the event and the item's buffer", async () => {
     const plates = await rental("Dinner plates", 100);
-    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "inquiry");
+    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "pending");
     const placed = await place(admin, gala.id, plates, 80);
     // The event is on Nov 20; the default buffer is one day either side.
     expect(placed).toMatchObject({ itemId: plates, quantity: 80, status: "tentative",
@@ -134,12 +134,12 @@ describe("holds", () => {
 
   it("follows the event's status: tentative, confirmed at Closed, released at Lost", async () => {
     const plates = await rental("Dinner plates", 100);
-    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "inquiry");
+    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "pending");
     await place(admin, gala.id, plates, 10);
     expect((await holdsOf(gala.id))[0].status).toBe("tentative");
-    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "closed" });
+    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "preparation" });
     expect((await holdsOf(gala.id))[0].status).toBe("confirmed");
-    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "lost" });
+    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "canceled" });
     expect((await holdsOf(gala.id))[0].status).toBe("released");
     // A Lost event doesn't take new holds.
     const refused = await admin.call("POST", `/api/events/${gala.id}/reservations`, { itemId: plates, quantity: 5 });
@@ -148,7 +148,7 @@ describe("holds", () => {
 
   it("moves the hold's window when the event's date changes", async () => {
     const plates = await rental("Dinner plates", 100);
-    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "inquiry");
+    const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "pending");
     await place(admin, gala.id, plates, 10);
     const current = await admin.get<FlowEvent>(`/api/events/${gala.id}`);
     await admin.send("PUT", `/api/events/${gala.id}`, {

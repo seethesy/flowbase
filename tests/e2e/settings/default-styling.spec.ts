@@ -1,6 +1,6 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { invoices, proposals, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -172,7 +172,7 @@ test.describe("one table look", () => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
-      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     });
     await page.goto("/#/sales/analytics");
     const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / record" }) });
@@ -364,7 +364,7 @@ test.describe("rows and card heads wrap inside the card", () => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
-      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
+      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
     });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await startEditing(page);

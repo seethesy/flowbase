@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { eq, and, isNull } from "drizzle-orm";
 import * as schema from "./schema";
 import { roles } from "../../shared/access";
-import { eventStatuses } from "../../shared/core-records";
+import { bookedEventStatuses } from "../../shared/core-records";
 import { businessTimeToUtc } from "../../shared/time";
 import * as fixtures from "../../src/data/mock/fixtures";
 
@@ -154,7 +154,7 @@ export async function seedDatabase(value: string | undefined, mode?: string) {
             productionLeadId: productionLead,
             assistantLeadIds: [staff],
             guestCount: row.guests,
-            status: eventStatuses[i % eventStatuses.length],
+            status: bookedEventStatuses[i % bookedEventStatuses.length],
           })
           .onConflictDoNothing();
       }
@@ -264,17 +264,18 @@ export async function seedDatabase(value: string | undefined, mode?: string) {
           }
         }
       }
-      // A lead is an Events record at Inquiry.
+      // One lead at Inquiry.
       await tx
-        .insert(schema.events)
+        .insert(schema.leads)
         .values({
           id: seedId(20, 1),
-          title: "Seed wedding inquiry",
-          startsAt: new Date("2026-12-05T17:00:00Z"),
-          contactName: "Seed wedding inquiry",
+          eventName: "Seed wedding inquiry",
+          eventDate: "2026-12-05",
+          startTime: "12:00",
+          name: "Seed wedding inquiry",
           channel: "manual",
           source: "Referral",
-          contactEmail: "wedding@flowbase.example",
+          email: "wedding@flowbase.example",
           assignedSalespersonId: salesperson,
           status: "inquiry",
         })

@@ -28,8 +28,11 @@ import { contractSchema, addendumSchema, openAddendumSchema, type RecordContract
 
 // Proposals and their versions.
 export const proposalsApi = {
+  // The proposals of an event's lead.
   list: (eventId: string) =>
     request(proposalSchema.array(), `/api/proposals${query({ eventId })}`),
+  listForLead: (leadId: string) =>
+    request(proposalSchema.array(), `/api/proposals${query({ leadId })}`),
   get: (id: string) => request(proposalDetailSchema, at("proposals", id)),
   // The structured editor's document; a fresh one from the default template.
   structured: (id: string) => request(structuredContextSchema, at("proposals", id, "structured")),

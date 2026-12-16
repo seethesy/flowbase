@@ -1,6 +1,6 @@
 {
-  "id": "c54e5f98-f5b8-4dd0-9d8d-4a40f4a3dcba",
-  "prevId": "14dcafb5-15cd-4ddf-893d-c59a5a2bf01d",
+  "id": "4517e9b1-5f0a-46c0-beef-9164cfd7ed13",
+  "prevId": "c54e5f98-f5b8-4dd0-9d8d-4a40f4a3dcba",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3644,10 +3644,10 @@
         }
       },
       "foreignKeys": {
-        "lead_duplicates_lead_id_events_id_fk": {
-          "name": "lead_duplicates_lead_id_events_id_fk",
+        "lead_duplicates_lead_id_leads_id_fk": {
+          "name": "lead_duplicates_lead_id_leads_id_fk",
           "tableFrom": "lead_duplicates",
-          "tableTo": "events",
+          "tableTo": "leads",
           "columnsFrom": [
             "lead_id"
           ],
@@ -3657,10 +3657,10 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
-        "lead_duplicates_matched_lead_id_events_id_fk": {
-          "name": "lead_duplicates_matched_lead_id_events_id_fk",
+        "lead_duplicates_matched_lead_id_leads_id_fk": {
+          "name": "lead_duplicates_matched_lead_id_leads_id_fk",
           "tableFrom": "lead_duplicates",
-          "tableTo": "events",
+          "tableTo": "leads",
           "columnsFrom": [
             "matched_lead_id"
           ],
@@ -3695,6 +3695,251 @@
         "lead_duplicates_status_check": {
           "name": "lead_duplicates_status_check",
           "value": "\"lead_duplicates\".\"status\" in ('open', 'merged', 'dismissed')"
+        }
+      },
+      "isRLSEnabled": true
+    },
+    "public.lead_salespeople": {
+      "name": "lead_salespeople",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lead_id": {
+          "name": "lead_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "lead_salespeople_lead_user_idx": {
+          "name": "lead_salespeople_lead_user_idx",
+          "columns": [
+            {
+              "expression": "lead_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "lead_salespeople_user_idx": {
+          "name": "lead_salespeople_user_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lead_salespeople_lead_id_leads_id_fk": {
+          "name": "lead_salespeople_lead_id_leads_id_fk",
+          "tableFrom": "lead_salespeople",
+          "tableTo": "leads",
+          "columnsFrom": [
+            "lead_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.lead_status_history": {
+      "name": "lead_status_history",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lead_id": {
+          "name": "lead_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_status": {
+          "name": "from_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "to_status": {
+          "name": "to_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reason": {
+          "name": "reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "manual": {
+          "name": "manual",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "lead_status_history_lead_idx": {
+          "name": "lead_status_history_lead_idx",
+          "columns": [
+            {
+              "expression": "lead_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lead_status_history_lead_id_leads_id_fk": {
+          "name": "lead_status_history_lead_id_leads_id_fk",
+          "tableFrom": "lead_status_history",
+          "tableTo": "leads",
+          "columnsFrom": [
+            "lead_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "lead_status_history_from_status_check": {
+          "name": "lead_status_history_from_status_check",
+          "value": "\"lead_status_history\".\"from_status\" in ('inquiry', 'pitching', 'p_creation', 'p_sent', 'negotiation', 'closing', 'closed', 'lost')"
+        },
+        "lead_status_history_to_status_check": {
+          "name": "lead_status_history_to_status_check",
+          "value": "\"lead_status_history\".\"to_status\" in ('inquiry', 'pitching', 'p_creation', 'p_sent', 'negotiation', 'closing', 'closed', 'lost')"
         }
       },
       "isRLSEnabled": true
@@ -3742,8 +3987,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "event_id": {
-          "name": "event_id",
+        "lead_id": {
+          "name": "lead_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -3766,7 +4011,7 @@
           "name": "lead_warning_dismissals_live_idx",
           "columns": [
             {
-              "expression": "event_id",
+              "expression": "lead_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -3857,13 +4102,15 @@
           "name": "channel",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "'manual'"
         },
         "source": {
           "name": "source",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "default": "''"
         },
         "source_lead_id": {
           "name": "source_lead_id",
@@ -3914,9 +4161,42 @@
           "notNull": true,
           "default": "''"
         },
+        "company": {
+          "name": "company",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "event_name": {
+          "name": "event_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "event_type": {
+          "name": "event_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
         "event_date": {
           "name": "event_date",
           "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "start_time": {
+          "name": "start_time",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "end_time": {
+          "name": "end_time",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -3933,15 +4213,34 @@
           "notNull": true,
           "default": "''"
         },
-        "event_type": {
-          "name": "event_type",
+        "venue_id": {
+          "name": "venue_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "poc_contact_id": {
+          "name": "poc_contact_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "budget": {
+          "name": "budget",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "default": "''"
         },
-        "event_name": {
-          "name": "event_name",
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "social_handle": {
+          "name": "social_handle",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
@@ -3952,19 +4251,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "budget_cents": {
-          "name": "budget_cents",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "raw_payload": {
           "name": "raw_payload",
@@ -3998,14 +4284,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "converted_client_id": {
-          "name": "converted_client_id",
+        "client_id": {
+          "name": "client_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
-        "converted_event_id": {
-          "name": "converted_event_id",
+        "event_id": {
+          "name": "event_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -4096,21 +4382,6 @@
           "method": "btree",
           "with": {}
         },
-        "leads_email_idx": {
-          "name": "leads_email_idx",
-          "columns": [
-            {
-              "expression": "email",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "leads_email_lower_idx": {
           "name": "leads_email_lower_idx",
           "columns": [
@@ -4141,6 +4412,37 @@
           "method": "btree",
           "with": {}
         },
+        "leads_client_idx": {
+          "name": "leads_client_idx",
+          "columns": [
+            {
+              "expression": "client_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "leads_event_idx": {
+          "name": "leads_event_idx",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"leads\".\"event_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "leads_name_trgm_idx": {
           "name": "leads_name_trgm_idx",
           "columns": [
@@ -4156,28 +4458,31 @@
           "concurrently": false,
           "method": "gin",
           "with": {}
+        },
+        "leads_event_name_trgm_idx": {
+          "name": "leads_event_name_trgm_idx",
+          "columns": [
+            {
+              "expression": "event_name",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gin_trgm_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
         }
       },
       "foreignKeys": {
-        "leads_converted_client_id_clients_id_fk": {
-          "name": "leads_converted_client_id_clients_id_fk",
+        "leads_client_id_clients_id_fk": {
+          "name": "leads_client_id_clients_id_fk",
           "tableFrom": "leads",
           "tableTo": "clients",
           "columnsFrom": [
-            "converted_client_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "leads_converted_event_id_events_id_fk": {
-          "name": "leads_converted_event_id_events_id_fk",
-          "tableFrom": "leads",
-          "tableTo": "events",
-          "columnsFrom": [
-            "converted_event_id"
+            "client_id"
           ],
           "columnsTo": [
             "id"
@@ -4205,7 +4510,7 @@
       "checkConstraints": {
         "leads_channel_check": {
           "name": "leads_channel_check",
-          "value": "\"leads\".\"channel\" in ('collector', 'webhook', 'manual', 'import')"
+          "value": "\"leads\".\"channel\" in ('collector', 'webhook', 'manual', 'import', 'app')"
         },
         "leads_status_check": {
           "name": "leads_status_check",
@@ -6959,8 +7264,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "event_id": {
-          "name": "event_id",
+        "lead_id": {
+          "name": "lead_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
@@ -7031,11 +7336,11 @@
         }
       },
       "indexes": {
-        "proposals_event_idx": {
-          "name": "proposals_event_idx",
+        "proposals_lead_idx": {
+          "name": "proposals_lead_idx",
           "columns": [
             {
-              "expression": "event_id",
+              "expression": "lead_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -7046,11 +7351,11 @@
           "method": "btree",
           "with": {}
         },
-        "proposals_active_event_idx": {
-          "name": "proposals_active_event_idx",
+        "proposals_active_lead_idx": {
+          "name": "proposals_active_lead_idx",
           "columns": [
             {
-              "expression": "event_id",
+              "expression": "lead_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -7079,12 +7384,12 @@
         }
       },
       "foreignKeys": {
-        "proposals_event_id_events_id_fk": {
-          "name": "proposals_event_id_events_id_fk",
+        "proposals_lead_id_leads_id_fk": {
+          "name": "proposals_lead_id_leads_id_fk",
           "tableFrom": "proposals",
-          "tableTo": "events",
+          "tableTo": "leads",
           "columnsFrom": [
-            "event_id"
+            "lead_id"
           ],
           "columnsTo": [
             "id"
@@ -9508,11 +9813,11 @@
       "checkConstraints": {
         "event_status_history_from_status_check": {
           "name": "event_status_history_from_status_check",
-          "value": "\"event_status_history\".\"from_status\" in ('inquiry', 'pitching', 'p_creation', 'p_sent', 'negotiation', 'closing', 'closed', 'finished', 'lost')"
+          "value": "\"event_status_history\".\"from_status\" in ('pending', 'preparation', 'finished', 'canceled')"
         },
         "event_status_history_to_status_check": {
           "name": "event_status_history_to_status_check",
-          "value": "\"event_status_history\".\"to_status\" in ('inquiry', 'pitching', 'p_creation', 'p_sent', 'negotiation', 'closing', 'closed', 'finished', 'lost')"
+          "value": "\"event_status_history\".\"to_status\" in ('pending', 'preparation', 'finished', 'canceled')"
         }
       },
       "isRLSEnabled": true
@@ -9972,7 +10277,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'inquiry'"
+          "default": "'preparation'"
         },
         "booked_at": {
           "name": "booked_at",
@@ -10301,7 +10606,8 @@
               "nulls": "last"
             }
           ],
-          "isUnique": false,
+          "isUnique": true,
+          "where": "\"events\".\"lead_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -10430,7 +10736,7 @@
         },
         "events_status_check": {
           "name": "events_status_check",
-          "value": "\"events\".\"status\" in ('inquiry', 'pitching', 'p_creation', 'p_sent', 'negotiation', 'closing', 'closed', 'finished', 'lost')"
+          "value": "\"events\".\"status\" in ('pending', 'preparation', 'finished', 'canceled')"
         },
         "events_payment_method_check": {
           "name": "events_payment_method_check",
@@ -19141,6 +19447,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "lead_id": {
+          "name": "lead_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "client_id": {
           "name": "client_id",
           "type": "uuid",
@@ -19245,6 +19557,21 @@
           "columns": [
             {
               "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "tasks_lead_idx": {
+          "name": "tasks_lead_idx",
+          "columns": [
+            {
+              "expression": "lead_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

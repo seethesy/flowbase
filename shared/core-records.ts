@@ -3,6 +3,7 @@ import { z } from "zod";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
+import { pipelineStatusSchema } from "./pipeline.ts";
 
 // Core records (clients, venues, events), shared by the API
 // and the app. Contact email and phone come back as null when the caller isn't FT+;
@@ -146,52 +147,45 @@ export const venueSchema = z.object({
 });
 export type Venue = z.infer<typeof venueSchema>;
 
-// The event lifecycle, in order; moves are defined in
-// shared/event-lifecycle.ts. "P" is the proposal.
-export const eventStatuses = [
-  // Lead conversion creates events in Inquiry.
-  "inquiry",
-  "pitching",
-  "p_creation",
-  "p_sent",
-  "negotiation",
-  "closing",
-  "closed",
-  "finished",
-  "lost",
-] as const;
+// An event's statuses, in order; moves are defined in
+// shared/event-lifecycle.ts. An event made from a lead is Pending while its
+// lead is at Closing and Preparation once it is Closed; an event made without
+// a lead starts at Preparation. Finished follows the event's date. Canceled is
+// the event of a lead that moved back before Closing or was lost: no picker
+// offers it and the Events lists leave it out.
+export const eventStatuses = ["pending", "preparation", "finished", "canceled"] as const;
 export const eventStatusSchema = z.enum(eventStatuses);
 export type EventStatus = z.infer<typeof eventStatusSchema>;
-// Pipeline labels are shared with leads and proposals.
 export const eventStatusLabels: Record<EventStatus, string> = {
-  inquiry: "Inquiry",
-  pitching: "Pitching",
-  p_creation: "P Creation",
-  p_sent: "P Sent",
-  negotiation: "Negotiation",
-  closing: "Closing",
-  // Paid and signed.
-  closed: "Closed",
+  pending: "Pending",
+  // Booked: the lead is Closed (paid and signed), or the event has no lead.
+  preparation: "Preparation",
   finished: "Finished",
-  lost: "Lost",
+  canceled: "Canceled",
 };
 export const eventStatusDetailLabels = eventStatusLabels;
+// The statuses a status picker offers and the Events lists show.
+export const listedEventStatuses = ["pending", "preparation", "finished"] as const satisfies readonly EventStatus[];
+// An event counts as booked from Preparation on.
+export const bookedEventStatuses = ["preparation", "finished"] as const satisfies readonly EventStatus[];
+// The status a new event starts at when none is given.
+export const defaultEventStatus: EventStatus = "preparation";
 // An internal event (training, a staff meal, a pickup run) has no
-// client and no sales side. It uses three statuses, stored as Closed, Finished
-// and Lost so date and status filters keep working.
-export const internalEventStatuses = ["closed", "finished", "lost"] as const satisfies readonly EventStatus[];
+// client and no sales side. It uses three statuses, stored as Preparation,
+// Finished and Canceled so date and status filters keep working.
+export const internalEventStatuses = ["preparation", "finished", "canceled"] as const satisfies readonly EventStatus[];
 export type InternalEventStatus = (typeof internalEventStatuses)[number];
 export const internalStatusLabels: Record<InternalEventStatus, string> = {
-  closed: "Scheduled",
+  preparation: "Scheduled",
   finished: "Done",
-  lost: "Canceled",
+  canceled: "Canceled",
 };
 export const isInternalStatus = (status: string): status is InternalEventStatus =>
   (internalEventStatuses as readonly string[]).includes(status);
-// The internal status an event moves to when it is made internal: anything
-// before Closed is Scheduled, Finished is Done and Lost is Canceled.
+// The internal status an event moves to when it is made internal: Pending
+// and Preparation are Scheduled, Finished is Done and Canceled is Canceled.
 export const internalStatusFor = (status: EventStatus): InternalEventStatus =>
-  status === "finished" ? "finished" : status === "lost" ? "lost" : "closed";
+  status === "finished" ? "finished" : status === "canceled" ? "canceled" : "preparation";
 // The Event types list's built-in Internal value (any case) is the type of an
 // internal event: an event is internal exactly when its type is Internal.
 export const internalEventType = "Internal";
@@ -225,10 +219,10 @@ export function internalArchiveText(counts: InternalArchive): string {
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "";
 }
 // Sales › Past Events: an event dated before today (New York) is
-// Past once it reached Closed (Closed or Finished), and Lost when it
-// never did or was marked Lost. The API applies the same rule
+// Past once it was booked (Preparation or Finished), and Lost when it
+// never was. The API applies the same rule
 // (`GET /api/events?period=past|lost`).
-export const pastEventStatuses = ["closed", "finished"] as const satisfies readonly EventStatus[];
+export const pastEventStatuses = bookedEventStatuses;
 export const eventPeriods = ["past", "lost"] as const;
 export const eventPeriodSchema = z.enum(eventPeriods);
 export type EventPeriod = z.infer<typeof eventPeriodSchema>;
@@ -278,9 +272,9 @@ export const eventInputSchema = z.object({
   eventNotes: sopContentSchema.nullable().optional(),
   // How the client means to pay (optional). Omitted keeps it.
   paymentMethod: paymentMethodSchema.nullable().optional(),
-  // Any status on create. Ignored on update: status changes go
-  // through POST /api/events/<id>/status.
-  status: eventStatusSchema.default("inquiry"),
+  // Pending, Preparation or Finished on create (Preparation when omitted).
+  // Ignored on update: status changes go through POST /api/events/<id>/status.
+  status: eventStatusSchema.default(defaultEventStatus),
   // An internal event (no client, proposal, invoice or warnings;
   // Scheduled, Done and Canceled only) is one whose eventType is Internal: the
   // type decides. `internal` may still be sent, but only to agree with the type.
@@ -289,6 +283,20 @@ export const eventInputSchema = z.object({
   marketing: z.boolean().optional(),
 });
 export type EventInput = z.input<typeof eventInputSchema>;
+
+// The lead an event was made from, as the event's detail carries it.
+export const eventLeadSchema = z.object({
+  id,
+  // The lead's event name, else the name of whoever inquired.
+  name: z.string(),
+  status: pipelineStatusSchema,
+  contactName: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  source: z.string(),
+  receivedAt: timestamp,
+});
+export type EventLead = z.infer<typeof eventLeadSchema>;
 
 export const eventSchema = z.object({
   id,
@@ -336,12 +344,16 @@ export const eventSchema = z.object({
   posterAttachmentId: id.nullable().optional(),
   bookedAt: timestamp.nullable(),
   planningStaleAt: timestamp.nullable(),
-  // Every lead is an Events record. dateTbd: no event date was given
-  // yet (date and times are a stand-in); the rest are the record's lead details.
+  // The event's lead (null for an event made without one), on the event's
+  // detail. The lead's own details live on the lead.
+  lead: eventLeadSchema.nullable().optional(),
+  // dateTbd: no event date was given yet (date and times are a stand-in).
   dateTbd: z.boolean().optional(),
-  source: z.string().optional(),
+  // How the event started: "app" (New event), "import", or its lead's channel.
   // leadChannels in shared/leads.ts (that file imports this one).
   channel: z.enum(["collector", "webhook", "manual", "import", "app"]).optional(),
+  // Its lead's source, received time, first response and lost reason.
+  source: z.string().optional(),
   receivedAt: timestamp.optional(),
   firstRespondedAt: timestamp.nullable().optional(),
   lostReason: z.string().optional(),
@@ -358,7 +370,7 @@ export type FlowEvent = z.infer<typeof eventSchema>;
 export const eventTransitionSchema = z.object({
   status: eventStatusSchema,
   reason: text(1000).default(""),
-  // A move to Closing may name the payment method; saved on the
+  // A move to Pending may name the payment method; saved on the
   // event when given (ignored for other statuses).
   paymentMethod: paymentMethodSchema.nullable().optional(),
 });

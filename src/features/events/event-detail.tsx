@@ -474,7 +474,7 @@ export function EventDetail() {
             .map((member) => ({ value: member.id, label: member.name, text: member.name }))}
           onValueChange={(value) => setLeads({ ...leads, assistantLeadIds: value })} />
       ) : undefined },
-    { label: "Status", value: <LabelT id="labels.pipeline-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
+    { label: "Status", value: <LabelT id="labels.event-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
   ];
   // Edit mode keeps the page's layout; each shown field box (in this
   // card or a "This record" card) becomes its input, from the facts above.

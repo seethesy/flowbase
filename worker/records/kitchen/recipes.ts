@@ -485,7 +485,7 @@ export async function recipeDeleteBlocked(db: DbLike, _actor: Actor, id: string)
     .innerJoin(events, eq(events.id, kitchenMenus.eventId))
     .where(and(eq(kitchenMenuLines.recipeId, id), isNull(kitchenMenuLines.archivedAt),
       isNull(kitchenMenus.archivedAt), isNull(events.archivedAt),
-      sql`${events.status} not in ('finished', 'lost')`))
+      sql`${events.status} not in ('finished', 'canceled')`))
     .orderBy(asc(events.title))
     .limit(4);
   if (!rows.length) return null;

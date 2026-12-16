@@ -8,7 +8,7 @@ import { can } from "../../policy";
 import { pricedSectionLabels } from "../../../shared/document-template";
 import { estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
-import { invoices, events, proposals, proposalVersions, payments, clients, clientContacts, venues, users } from "../../db/schema";
+import { invoices, events, leads, proposals, proposalVersions, payments, clients, clientContacts, venues, users } from "../../db/schema";
 import { paymentMethodLabels, paymentMethods } from "../../../shared/payments";
 import type { Db, DbLike } from "../../db/client";
 import { ApiError, forbidden, notFound } from "../../hono";
@@ -17,8 +17,9 @@ import type { PageRequest } from "../core/paging";
 import { enqueueJob } from "../../jobs/queue";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { getSettings } from "../settings/settings";
-import { draftValuesFor } from "./proposal-drafts";
+import { eventDocumentValuesFor } from "./proposal-drafts";
 import { findVisibleEvent } from "../events/events";
+import { proposalsOfEvents } from "./proposal-lead";
 
 type Row = typeof invoices.$inferSelect;
 export async function receivedForInvoice(db: DbLike, eventId: string) {
@@ -38,9 +39,10 @@ export async function invoiceStatement(db: DbLike, eventId: string): Promise<Inv
   const poc = alias(clientContacts, "poc");
   const [event] = await db.select({
     client: clients.name, pocName: poc.name, pocEmail: poc.email, pocPhone: poc.phone,
-    contactName: events.contactName, contactEmail: events.contactEmail, contactPhone: events.contactPhone,
+    contactName: leads.name, contactEmail: leads.email, contactPhone: leads.phone,
     venue: venues.name, address: events.address, guestCount: events.guestCount, salesperson: users.name,
   }).from(events)
+    .leftJoin(leads, eq(leads.id, events.leadId))
     .leftJoin(clients, eq(clients.id, events.clientId))
     .leftJoin(poc, eq(poc.id, events.pocContactId))
     .leftJoin(venues, eq(venues.id, events.venueId))
@@ -74,11 +76,11 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
   if (event.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no invoice.");
   const [active] = await db.select({ version: proposalVersions }).from(proposals)
     .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-    .where(and(eq(proposals.eventId, eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
+    .where(and(proposalsOfEvents([eventId]), eq(proposals.active, true), isNull(proposals.archivedAt)));
   const version = active?.version;
   const template = await defaultPublishedTemplate(db as Db, "invoice");
   const { company } = await getSettings(db);
-  const values = (await draftValuesFor(db, [eventId])).get(eventId) ?? {};
+  const values = (await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {};
   const content: InvoiceContent = { lines: [], adjustments: [], paymentText: event.paymentMethod ? company.invoicePaymentText[event.paymentMethod] : "" };
   if (version?.pricing) {
     content.lines = version.pricing.lines.map((line) => ({ id: line.id, section: line.section || "Other", description: [line.name, line.notes].filter(Boolean).join("\n"), amountCents: Math.round((line.quantity ?? 0) * (line.unitPriceCents ?? 0)) }));

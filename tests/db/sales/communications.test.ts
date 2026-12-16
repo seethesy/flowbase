@@ -68,7 +68,7 @@ const sam = signedInAs("sam");
 const sue = signedInAs("sue");
 const kitchen = signedInAs("kitchen");
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, communications, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_comments, task_checklist_items, task_assignees, task_managers, tasks, notifications, notification_preferences, event_staff_slots, event_shifts, lead_duplicates, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
+const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, communications, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_comments, task_checklist_items, task_assignees, task_managers, tasks, notifications, notification_preferences, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
 const clientId = "c1200000-0000-4000-8000-0000000000c1";
 const eventId = "c1200000-0000-4000-8000-0000000000e1";
 
@@ -109,7 +109,7 @@ beforeEach(async () => {
     startsAt: new Date("2027-03-06T23:00:00Z"),
     assignedSalespersonId: people.sam,
     // Past the lead stages, so the tracker shows it as an event.
-    status: "negotiation",
+    status: "pending",
   });
 });
 afterAll(async () => {
@@ -125,9 +125,8 @@ describe("follow-up tasks", () => {
       summary: "Wants a tasting before booking.",
       followUpDate: "2026-11-20",
     });
-    // A lead is an Events record: its log is that record's log.
     expect(entry).toMatchObject({
-      eventId: leadId,
+      leadId,
       kind: "call",
       loggedByName: "Admin",
       followUpDate: "2026-11-20",

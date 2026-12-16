@@ -11,6 +11,7 @@ import { eventCardChoices, eventInfluencers, events, proposals, proposalVersions
 import { can } from "../../policy";
 import { businessDefaults } from "../beo/beo-parts";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
+import { proposalsOfEvents } from "../sales/proposal-lead";
 
 // Each event's own choice to show or hide its cards (the Cards
 // dropdown). Not in the event's History, so no audit row.
@@ -28,7 +29,7 @@ export async function hiddenCardsOf(db: DbLike, eventId: string): Promise<string
   if (choices.drinks === undefined) {
     const [active] = await db.select({ document: proposalVersions.document }).from(proposals)
       .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-      .where(and(eq(proposals.eventId, eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
+      .where(and(proposalsOfEvents([eventId]), eq(proposals.active, true), isNull(proposals.archivedAt)));
     const [drinks] = active ? await db.select({ value: eventDrinks.value }).from(eventDrinks).where(eq(eventDrinks.eventId, eventId)) : [];
     choices.drinks = Boolean(active && (active.document ? active.document.drinks.length : drinks?.value.packages.length || drinks?.value.custom?.length));
   }

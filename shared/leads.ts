@@ -4,15 +4,18 @@ import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
 import type { ListValue } from "./settings.ts";
-import { eventStatusLabels, eventStatusSchema, eventStatuses, isInternalEventType, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
+import { eventStatusSchema, isInternalEventType, listedEventStatuses, localTime, salespersonRefSchema, type EventStatus } from "./core-records.ts";
+import { pipelineLabels, pipelineStatusSchema, pipelineStatuses, type PipelineStatus } from "./pipeline.ts";
 
 // Leads (inbox, triage and status, conversion), shared by
 // the API and the app. Every lead source (collector, webhook, manual entry, import)
 // writes the same record through createLead on the worker.
 
-// How a record started (events.channel): as a lead (collector, webhook, or
-// "manual" from New lead), "app" from New event (Added in app), or "import"
-// from an import (Events CSV, BEO import, the proposal import's new record).
+// How a record started (leads.channel, events.channel): a lead comes from the
+// collector, a webhook, "manual" from New lead or "import" from the lead
+// import; an event made without a lead is "app" from New event (Added in app)
+// or "import" from an import (Events CSV, BEO import). An event made from a
+// lead keeps its lead's channel.
 export const leadChannels = ["collector", "webhook", "manual", "import", "app"] as const;
 export const leadChannelSchema = z.enum(leadChannels);
 export type LeadChannel = z.infer<typeof leadChannelSchema>;
@@ -73,31 +76,43 @@ export function leadEventTypeOptions(values: readonly ListValue[] | undefined, c
 // A lead's social handle ("@name"), kept bare of the "@".
 export const SOCIAL_HANDLE_MAX = 120;
 
-// A lead is an Events record: its status is the record's status.
-export const leadStatusSchema = eventStatusSchema;
-export type LeadStatus = EventStatus;
-export const leadStatusLabels = eventStatusLabels;
-// Still being worked: not Closed or later, and not Lost.
+// A lead is the sale: its own record, with the sales statuses. Its event (the
+// job) is made when it reaches Closing or Closed and has its own statuses.
+export const leadStatuses = pipelineStatuses;
+export const leadStatusSchema = pipelineStatusSchema;
+export type LeadStatus = PipelineStatus;
+export const leadStatusLabels = pipelineLabels;
+// Still being worked: not Closed, and not Lost.
 export const openLeadStatuses: readonly LeadStatus[] = ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing"];
 export const isOpenLeadStatus = (status: LeadStatus) => openLeadStatuses.includes(status);
+// A lead at Closing or Closed has an event: Pending while it is at Closing,
+// Preparation once it is Closed. Before Closing, or Lost, its event (if one was
+// ever made) is Canceled.
+export const leadEventStatuses: readonly LeadStatus[] = ["closing", "closed"];
+export const hasEventAt = (status: LeadStatus) => leadEventStatuses.includes(status);
+export const eventStatusForLead = (status: LeadStatus): EventStatus =>
+  status === "closing" ? "pending" : status === "closed" ? "preparation" : "canceled";
+// The lead status a linked event's Pending or Preparation stands for.
+export const leadStatusForEvent = (status: EventStatus): LeadStatus | null =>
+  status === "pending" ? "closing" : status === "preparation" ? "closed" : null;
 
-// Each sidebar heading lists one slice of the one pipeline: Leads ›
-// Overview the records at Inquiry or Pitching; Sales › Overview everything from P
-// Creation on (Lost behind its status filter); the Events heading
-// Negotiation onward. The list endpoints enforce the same sets.
+// Each sidebar heading lists its own records: Leads › Overview the leads at
+// Inquiry or Pitching; Sales › Pipeline the leads from P Creation on (Lost
+// behind its status filter); the Events heading lists events, at Pending,
+// Preparation or Finished. The list endpoints enforce the same sets.
 export const leadsHeadingStatuses: readonly LeadStatus[] = ["inquiry", "pitching"];
 export const leadsHeadingDefaultStatuses: readonly LeadStatus[] = leadsHeadingStatuses;
-export const salesHeadingStatuses: readonly LeadStatus[] = eventStatuses.filter((status) => !leadsHeadingStatuses.includes(status));
+export const salesHeadingStatuses: readonly LeadStatus[] = leadStatuses.filter((status) => !leadsHeadingStatuses.includes(status));
 export const salesHeadingDefaultStatuses: readonly LeadStatus[] = salesHeadingStatuses.filter((status) => status !== "lost");
-export const eventsHeadingStatuses: readonly LeadStatus[] = ["negotiation", "closing", "closed", "finished"];
+export const eventsHeadingStatuses: readonly EventStatus[] = listedEventStatuses;
 
 // Moves from the Leads and Sales tables: any status to any other, except that
-// Closed comes only from Closing, Finished belong to the event's
-// own lifecycle, and Closed or later and Lost are changed on the record's page.
-const finalForLeads: readonly LeadStatus[] = ["closed", "finished", "lost"];
+// Closed comes only from Closing, and Closed and Lost are changed on the
+// lead's page (leadStatusChangeSchema.override).
+const finalForLeads: readonly LeadStatus[] = ["closed", "lost"];
 export const leadStatusTransitions: Record<LeadStatus, readonly LeadStatus[]> = Object.fromEntries(
-  eventStatuses.map((from) => [from, finalForLeads.includes(from) ? [] :
-    eventStatuses.filter((to) => to !== from && to !== "finished" && (to !== "closed" || from === "closing"))]),
+  leadStatuses.map((from) => [from, finalForLeads.includes(from) ? [] :
+    leadStatuses.filter((to) => to !== from && (to !== "closed" || from === "closing"))]),
 ) as unknown as Record<LeadStatus, readonly LeadStatus[]>;
 
 // The longest budget text kept.
@@ -262,7 +277,7 @@ export type LeadDuplicate = z.infer<typeof leadDuplicateSchema>;
 
 export const leadMergeSchema = z.object({ keepLeadId: id });
 
-// A BEO of one of a lead's events. version counts approvals: an
+// A BEO of a lead's event. version counts approvals: an
 // approved BEO is at the number of times it was approved; one being worked on
 // after N approvals is version N + 1.
 export const leadBeoSchema = z.object({
@@ -276,6 +291,16 @@ export type LeadBeo = z.infer<typeof leadBeoSchema>;
 // GET /api/leads/owners: who the Salesperson picker offers. Any
 // stored role whose Leads or Events level lets it own them.
 export const leadOwnerSchema = z.object({ id: z.uuid(), name: z.string(), role: roleKeySchema });
+
+// A lead's event, as the lead's detail and list rows carry it.
+export const leadEventSchema = z.object({
+  id,
+  name: z.string(),
+  status: eventStatusSchema,
+  canceled: z.boolean(),
+  startsAt: timestamp,
+});
+export type LeadEvent = z.infer<typeof leadEventSchema>;
 
 export const leadSchema = z.object({
   id,
@@ -299,8 +324,20 @@ export const leadSchema = z.object({
   socialHandle: z.string(),
   status: leadStatusSchema,
   eventName: z.string().optional(),
+  // The event's start and end time on its date ("HH:mm"); null when not set.
+  eventTime: z.string().nullable().optional(),
+  eventEndTime: z.string().nullable().optional(),
+  company: z.string().optional(),
+  venueId: id.nullable().optional(),
+  pocContactId: id.nullable().optional(),
+  // The lead's event, made when the lead first reaches Closing or Closed; null
+  // until then. A Canceled event stays linked (the lead moved back, or was lost).
+  event: leadEventSchema.nullable().optional(),
+  // Only on the answer to a status change: the event that change just made.
+  eventCreated: z.object({ id, name: z.string() }).nullable().optional(),
+  // The lead's event while it is not Canceled, for screens that show its start.
   latestEvent: z.object({ id, title: z.string(), startsAt: timestamp }).nullable().optional(),
-  latestProposal: z.object({ id, eventId: id, title: z.string() }).nullable().optional(),
+  latestProposal: z.object({ id, leadId: id, eventId: id.nullable(), title: z.string() }).nullable().optional(),
   // The latest BEO of the lead's events, for the Leads table link.
   latestBeo: leadBeoSchema.nullable().optional(),
   possibleDuplicate: z.boolean().optional(),
@@ -314,8 +351,8 @@ export const leadSchema = z.object({
   assignedSalespersonId: id.nullable(),
   // Every salesperson on the record, in order. Empty when none.
   salespeople: salespersonRefSchema.array().optional(),
-  // The record's client (set on the record, no conversion step) and the
-  // record itself, kept for screens that link a lead to its event.
+  // The lead's client, and its event while that is not Canceled.
+  clientId: id.nullable().optional(),
   convertedClientId: id.nullable(),
   convertedEventId: id.nullable(),
   // List rows only: the client's name, for the Client column.
@@ -344,10 +381,27 @@ export type Lead = z.infer<typeof leadSchema>;
 export const leadStatusChangeSchema = z.object({
   status: leadStatusSchema,
   reason: text(1000).default(""),
-  // As on POST /api/events/<id>/status.
+  // The payment method picked with a move to Closing, kept for the lead's event.
   paymentMethod: paymentMethodSchema.nullable().optional(),
+  // The lead's own page: any status from any status, for Admin or one of the
+  // lead's salespeople. Without it the list rules apply (leadStatusTransitions).
+  override: z.boolean().optional(),
 });
 export type LeadStatusChange = z.input<typeof leadStatusChangeSchema>;
+// One row of a lead's status history.
+export const leadStatusChangeEntrySchema = z.object({
+  id,
+  // false when the system moved the lead (a proposal, contract or payment).
+  manual: z.boolean(),
+  // null for the status the lead arrived with.
+  from: leadStatusSchema.nullable(),
+  to: leadStatusSchema,
+  reason: z.string(),
+  // null for an automatic change.
+  actorId: id.nullable(),
+  at: timestamp,
+});
+export type LeadStatusChangeEntry = z.infer<typeof leadStatusChangeEntrySchema>;
 
 // Manual entry: a phone call, referral or walk-in typed in by a user.
 // The channel is always manual; a salesperson's lead is assigned to them.
@@ -397,10 +451,17 @@ export const leadUpdateSchema = z.object({
   phone: text(40).optional(),
   eventName: text(200).optional(),
   eventDate: localDate.nullable().optional(),
-  eventTime: localTime.optional(),
+  // null clears the time.
+  eventTime: localTime.nullable().optional(),
+  eventEndTime: localTime.nullable().optional(),
   guestCount: z.number().int().min(0).max(100_000).nullable().optional(),
   eventType: text(100).optional(),
   location: text(500).optional(),
+  company: text(200).optional(),
+  venueId: id.nullable().optional(),
+  // The lead's client and its point of contact there.
+  clientId: id.nullable().optional(),
+  pocContactId: id.nullable().optional(),
   // Financials: only someone who may see the lead's budget may set it.
   budget: text(BUDGET_MAX).optional(),
   message: text(10_000).optional(),
@@ -430,7 +491,7 @@ export const leadDashboardRowSchema = z.object({
   converted: z.number(),
   // converted / leads, 0–1; null with no leads.
   conversionRate: z.number().nullable(),
-  // Converted leads whose event reached Closed (paid and signed) or later.
+  // Leads that reached Closed (paid and signed).
   closed: z.number(),
   estimatedClosedCents: z.number(),
   medianFirstResponseSeconds: z.number().nullable(),

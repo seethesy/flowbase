@@ -114,7 +114,7 @@ const notificationsOf = (who: keyof typeof people) =>
 const emailJobs = () =>
   db.select().from(schema.jobs).where(eq(schema.jobs.type, EMAIL_JOB));
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, sms_outbox, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, notifications, notification_preferences, task_comments, task_checklist_items, task_assignees, task_managers, tasks, settings, event_staff_slots, event_shifts, lead_duplicates, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
+const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, sms_outbox, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, notifications, notification_preferences, task_comments, task_checklist_items, task_assignees, task_managers, tasks, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -304,10 +304,8 @@ describe("fan-out", () => {
   });
 
   it("notifies only the newly assigned salesperson about a lead", async () => {
-    // A lead is an Events record at Inquiry.
-    const [lead] = await db.insert(schema.events).values({
-      title: "Juniper inquiry", startsAt: new Date("2026-12-05T17:00:00Z"), dateTbd: true,
-      channel: "manual", source: "Manual", contactName: "Juniper inquiry",
+    const [lead] = await db.insert(schema.leads).values({
+      channel: "manual", source: "Manual", name: "Juniper inquiry",
       createdBy: people.admin, updatedBy: people.admin,
     }).returning();
     await admin.send("POST", `/api/leads/${lead.id}/assign`, {
@@ -316,8 +314,7 @@ describe("fan-out", () => {
     await drain();
     expect(await notificationsOf("sam")).toMatchObject([{
       type: "lead_assigned", title: "Lead assigned: Juniper inquiry",
-      // Every record opens the Event page.
-      link: `/events/${lead.id}`,
+      link: `/leads/${lead.id}`,
     }]);
     await admin.send("POST", `/api/leads/${lead.id}/assign`, {
       assignedSalespersonId: people.sam,

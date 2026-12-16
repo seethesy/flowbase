@@ -8,6 +8,7 @@ import {
   isNotNull,
   isNull,
   lt,
+  ne,
   notInArray,
   or,
   sql,
@@ -20,7 +21,8 @@ import type { z } from "zod";
 import type { Version } from "../../../shared/schema-primitives";
 import type { PaymentMethod } from "../../../shared/payments";
 import { actorFor, type Actor } from "../../../shared/access";
-import { canSeePayments } from "../../../shared/visibility";
+import { canSeePayments, serializeFields } from "../../../shared/visibility";
+import { leadTitle } from "../leads/lead-columns";
 import {
   eventStatusDetailLabels,
   eventStatusLabels,
@@ -67,6 +69,7 @@ import {
   eventStatusHistory,
   users,
   venues,
+  leads,
 } from "../../db/schema";
 import { ApiError, forbidden, notFound, requireVersion } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -94,19 +97,10 @@ import { archiveSalesRecords } from "./internal-events";
 type EventRow = typeof events.$inferSelect;
 type EventInput = z.output<typeof eventInputSchema>;
 
-// The records the Events heading lists: Negotiation onward, plus Lost
-// records that weren't lost as leads. A record lost from a lead stage (Inquiry
-// to P Sent), or a lead that came over Lost (migration: no from
-// status), is never an event; a Lost record with no such move (lost after
-// Negotiation, or recorded Lost without a history) is.
+// The events the Events heading lists: Pending, Preparation and Finished. A
+// Canceled event is kept (with everything attached to it) but not listed.
 export function inEventsHeading(): SQL {
-  return or(
-    inArray(events.status, [...eventsHeadingStatuses]),
-    and(
-      eq(events.status, "lost"),
-      sql`not exists (select 1 from ${eventStatusHistory} where ${eventStatusHistory.eventId} = ${events.id} and ${eventStatusHistory.toStatus} = 'lost' and (${eventStatusHistory.fromStatus} is null or ${eventStatusHistory.fromStatus} in ('inquiry', 'pitching', 'p_creation', 'p_sent')))`,
-    ),
-  )!;
+  return inArray(events.status, [...eventsHeadingStatuses]);
 }
 
 export function visibleEvents(actor: Actor): SQL | undefined {
@@ -150,6 +144,12 @@ export function instants(input: {
 async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
+  const leadIds = rows.flatMap((row) => (row.leadId ? [row.leadId] : []));
+  // What an event shows of its lead: source, received time, first response and lost reason.
+  const leadById = indexBy(leadIds.length
+    ? await db.select({ id: leads.id, source: leads.source, receivedAt: leads.receivedAt, firstRespondedAt: leads.firstRespondedAt, lostReason: leads.lostReason })
+      .from(leads).where(inArray(leads.id, leadIds))
+    : [], (lead) => lead.id);
   const clientIds = [...new Set(rows.map((row) => row.clientId).filter((id): id is string => !!id))];
   const venueIds = [
     ...new Set(rows.map((row) => row.venueId).filter((id): id is string => !!id)),
@@ -178,6 +178,7 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   const areasByEvent = groupBy(areas, (area) => area.eventId);
   return rows.map((row) => {
     const start = utcToBusinessTime(row.startsAt);
+    const lead = row.leadId ? leadById.get(row.leadId) : undefined;
     return {
       id: row.id,
       title: row.title,
@@ -215,14 +216,13 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       posterAttachmentId: row.posterAttachmentId,
       bookedAt: row.bookedAt?.toISOString() ?? null,
       planningStaleAt: row.planningStaleAt?.toISOString() ?? null,
-      // The record's lead details (contact details stay on the lead
-      // view, GET /api/leads/<id>, which applies their visibility rule).
       dateTbd: row.dateTbd,
-      source: row.source,
       channel: row.channel,
-      receivedAt: row.receivedAt.toISOString(),
-      firstRespondedAt: row.firstRespondedAt?.toISOString() ?? null,
-      lostReason: row.lostReason,
+      // Its lead's details (the event's own creation time when it has no lead).
+      source: lead?.source ?? "",
+      receivedAt: (lead?.receivedAt ?? row.createdAt).toISOString(),
+      firstRespondedAt: lead?.firstRespondedAt?.toISOString() ?? null,
+      lostReason: lead?.lostReason ?? "",
       archivedAt: row.archivedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -246,10 +246,9 @@ export async function listEvents(
     // Any of these statuses (one label can cover several).
     statuses?: EventStatus[];
     // Sales › Past Events: dated before today in New York and
-    // reached Closed (past) or never did / Lost (lost), newest first.
+    // booked (past: Preparation or Finished) or not (lost), newest first.
     period?: EventPeriod;
-    // The Events heading's lists show Negotiation onward only, and a
-    // Lost record only when it had reached Negotiation before it was lost.
+    // The Events heading's lists show Pending, Preparation and Finished.
     heading?: "events";
   },
   page: PageRequest = {},
@@ -274,9 +273,11 @@ export async function listEvents(
         filter.archived ? and(isNotNull(events.archivedAt), notDeleted("event", events.id)) : isNull(events.archivedAt),
         filter.clientId ? eq(events.clientId, filter.clientId) : undefined,
         filter.venueId ? eq(events.venueId, filter.venueId) : undefined,
+        // A Canceled event is listed only when it is asked for by status, in
+        // the Lost period, or among archived events.
         filter.statuses?.length
           ? inArray(events.status, filter.statuses)
-          : undefined,
+          : filter.period || filter.archived ? undefined : ne(events.status, "canceled"),
         filter.heading === "events" ? inEventsHeading() : undefined,
         filter.from
           ? gte(events.startsAt, businessTimeToUtc(filter.from, "00:00"))
@@ -323,9 +324,36 @@ export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
   return row;
 }
 
-export async function getEvent(db: Db, actor: Actor, id: string) {
-  const [event] = await toEvents(db, [await findVisibleEvent(db, actor, id)]);
-  return event;
+// The detail adds the event's lead: who it is, its status and how to reach
+// them (contact details follow the lead's own visibility rule).
+// An id that is no event but a lead the viewer may open answers 404 with that
+// `leadId`, so an old link to a record that became a lead can be sent on to it.
+export async function getEvent(db: Db, actor: Actor, id: string): Promise<FlowEvent> {
+  const [row] = await db
+    .select({ ...getTableColumns(events), salespersonIds: salespersonIdsSql })
+    .from(events)
+    .where(and(eq(events.id, id), visibleEvents(actor)));
+  if (!row) {
+    const { visibleLeads } = await import("../leads/leads");
+    const [lead] = await db.select({ id: leads.id }).from(leads).where(and(eq(leads.id, id), visibleLeads(actor)));
+    if (lead) throw new ApiError(404, "NOT_FOUND", "Event not found.", { leadId: lead.id });
+    throw notFound("Event");
+  }
+  const [event] = await toEvents(db, [row]);
+  const [lead] = row.leadId ? await db.select().from(leads).where(eq(leads.id, row.leadId)) : [];
+  return {
+    ...event,
+    lead: lead ? serializeFields(actor, "lead", {
+      id: lead.id,
+      name: leadTitle(lead.eventName, lead.name),
+      status: lead.status,
+      contactName: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+      source: lead.source,
+      receivedAt: lead.receivedAt.toISOString(),
+    }) : null,
+  };
 }
 
 // The event as an audit snapshot. Areas are compared by name because
@@ -587,8 +615,8 @@ export async function insertEvent(
   let internal: boolean;
   ({ input, internal } = typedInput(input));
   if (internal) refuseInternalInput(input);
-  // An internal event starts at Scheduled (stored as Closed) unless it
-  // is made Done or Canceled; the default Inquiry is not one of its statuses.
+  // An internal event starts at Scheduled (stored as Preparation) unless it
+  // is made Done or Canceled.
   const status = internal ? internalStatusFor(input.status) : input.status;
   const resolved = await resolveReferences(tx, actor, input);
   const [row] = await tx
@@ -621,11 +649,6 @@ export async function insertEvent(
     after: await eventSnapshot(tx, row.id),
   });
   await emitDomainEvent(tx, { name: "event.created", entityId: row.id });
-  // Created at P Creation, it starts with its proposal.
-  if (status === "p_creation") {
-    const { startProposalAtPCreation } = await import("../sales/proposals");
-    await startProposalAtPCreation(tx, actor, row.id);
-  }
   // An internal event reaching Done makes no client or invoice.
   if (status === "finished" && !internal) {
     const { ensureFinishedClient } = await import("../leads/client-link");
@@ -644,12 +667,12 @@ export async function createEvent(
 ): Promise<FlowEvent> {
   const id = await db.transaction(async (tx) => {
     const id = await insertEvent(tx, actor, input);
-    // An event made Closed from New event is booked: its preparation
-    // steps run once, as a change to Closed does. An internal event starts
-    // Scheduled (Closed) whatever status was sent, so it is booked too. Imports
-    // and the Schedule's + Add event don't run them.
+    // An event made at Preparation from New event is booked: its preparation
+    // steps run once, as a change to Preparation does. An internal event starts
+    // Scheduled (Preparation) unless it is made Done or Canceled, so it is
+    // booked too. Imports and the Schedule's + Add event don't run them.
     const [made] = options.book ? await tx.select({ status: events.status }).from(events).where(eq(events.id, id)) : [];
-    if (made?.status === "closed") {
+    if (made?.status === "preparation") {
       const { startEventPreparation } = await import("./planning");
       await startEventPreparation(tx, id, actor);
     }
@@ -770,7 +793,7 @@ export async function makeInternal(tx: DbLike, actor: Actor, id: string) {
 }
 
 // After Internal is turned on, the status moves to the nearest
-// internal one (anything before Closed is Scheduled, Finished Done, Lost Canceled).
+// internal one (Pending and Preparation are Scheduled, Finished Done, Canceled Canceled).
 export async function moveToInternalStatus(tx: DbLike, actor: Actor, id: string) {
   const current = await lockEvent(tx, id);
   const to = internalStatusFor(current.status);
@@ -811,6 +834,8 @@ async function changeStatus(
     manual: boolean;
     // null when the system made the change.
     actor: Actor | null;
+    // The event's lead made the change: the lead isn't moved back.
+    fromLead?: boolean;
   },
 ) {
   const from = current.status;
@@ -823,10 +848,6 @@ async function changeStatus(
     .update(events)
     .set({
       status: to,
-      // The record is the lead too. Lost keeps its reason; the first
-      // move on from Inquiry is the first response.
-      ...(to === "lost" && reason && { lostReason: reason }),
-      ...(from === "inquiry" && to !== "lost" && !current.firstRespondedAt && { firstRespondedAt: new Date() }),
       updatedBy: actor?.userId ?? null,
     })
     .where(eq(events.id, current.id));
@@ -851,38 +872,28 @@ async function changeStatus(
     entityId: current.id,
     data: { from, to, reason, manual },
   });
-  // Holds follow the event's status; closing or finishing an event
+  // Holds follow the event's status; booking, finishing or canceling an event
   // changes what it draws from consumable stock.
   await syncEventHolds(tx, current.id, { reevaluateAll: true });
   await requestEventRecompute(tx, current.id);
-  // The first time an event reaches Closed (booked), its preparation
+  // The first time an event reaches Preparation (booked), its preparation
   // steps (holds, pull lists, requirements, production tasks, kitchen menu, BEO
-  // draft, calendar) are queued; later closes do nothing.
-  // Booking the event runs its preparation steps once. Imported here, as
-  // planning.ts imports this module (a static import is a cycle).
-  if (to === "closed") {
+  // draft, calendar) are queued; later moves there do nothing. Imported here,
+  // as planning.ts imports this module (a static import is a cycle).
+  if (to === "preparation") {
     const { startEventPreparation } = await import("./planning");
     await startEventPreparation(tx, current.id, actor);
   }
-  // Reaching P Creation by any path starts the record's proposal,
-  // unless it already has an open one; its draft is made from the template.
-  // A person's change moves the record's proposals with it;
-  // an automatic change (a proposal, contract or payment moving the record)
-  // never syncs back, so nothing loops. Before P Creation starts a proposal, so
-  // a record moved back to P Creation moves its open proposal rather than
-  // starting a second one.
-  // An internal event has no proposals, client or invoice.
+  // An internal event has no client or invoice.
   if (current.internal) return;
-  if (manual && actor) {
-    const { syncProposalsFromEvent } = await import("../sales/proposals");
-    await syncProposalsFromEvent(tx, actor, current.id, { to, reason });
+  // An event and its lead never disagree: Pending is the lead at Closing,
+  // Preparation the lead at Closed, in the same save.
+  if (current.leadId && !change.fromLead && (to === "pending" || to === "preparation")) {
+    const { followEventStatus } = await import("../leads/lead-event");
+    await followEventStatus(tx, current.leadId, to, { reason, manual, actor });
   }
-  if (to === "p_creation") {
-    const { startProposalAtPCreation } = await import("../sales/proposals");
-    await startProposalAtPCreation(tx, actor, current.id);
-  }
-  // A record reaching Finished without a client gets its matching
-  // client, or one made from its lead contact.
+  // An event reaching Finished without a client gets its lead's client, or
+  // one made from its lead's contact.
   if (to === "finished") {
     const { ensureFinishedClient } = await import("../leads/client-link");
     await ensureFinishedClient(tx, actor, current.id);
@@ -891,12 +902,12 @@ async function changeStatus(
   }
 }
 
-// A status change inside the caller's transaction, for the lead routes:
-// locks the record and records the change like any other.
+// A status change inside the caller's transaction (imports, and a lead moving
+// its event): locks the event and records the change like any other.
 export async function changeEventStatus(
   tx: DbLike,
   id: string,
-  change: { to: EventStatus; reason: string; manual: boolean; actor: Actor | null },
+  change: { to: EventStatus; reason: string; manual: boolean; actor: Actor | null; fromLead?: boolean },
 ) {
   const current = await lockEvent(tx, id);
   if (current.status === change.to) throw sameStatus(change.to);
@@ -912,7 +923,7 @@ export async function eventChangedEffects(tx: DbLike, actor: Actor, id: string, 
 }
 
 // Locked so two changes to the same event can't both succeed.
-async function lockEvent(tx: DbLike, id: string) {
+export async function lockEvent(tx: DbLike, id: string) {
   const [row] = await tx
     .select()
     .from(events)
@@ -965,27 +976,20 @@ export async function overrideEventStatus(
       manual: true,
       actor,
     });
-    await savePaymentMethodAtClosing(tx, actor, id, input.status, input.paymentMethod);
+    if (input.status === "pending" && input.paymentMethod) await savePaymentMethod(tx, actor, id, input.paymentMethod);
   });
   return getEvent(db, actor, id);
 }
 
-// The payment method picked when the record moved to Closing, saved
-// on the event. None picked leaves the field as it was.
-export async function savePaymentMethodAtClosing(
-  tx: DbLike,
-  actor: Actor | null,
-  eventId: string,
-  to: string,
-  paymentMethod: PaymentMethod | null | undefined,
-) {
-  if (to !== "closing" || !paymentMethod) return;
+// The payment method picked when the lead moved to Closing (the event to
+// Pending), saved on the event.
+export async function savePaymentMethod(tx: DbLike, actor: Actor | null, eventId: string, paymentMethod: PaymentMethod) {
   await tx.update(events).set({ paymentMethod, updatedBy: actor?.userId ?? null }).where(eq(events.id, eventId));
 }
 
-// The system moving an event along the forward chain, for the features that
-// drive it (proposals, contracts, payments). Call it inside the transaction that
-// makes the triggering change. Anything but the next status, or Lost, is refused.
+// The system moving an event along the forward chain (closeout finishing it).
+// Call it inside the transaction that makes the triggering change. Anything
+// but the next status, or Canceled, is refused.
 export async function advanceEventStatus(
   tx: DbLike,
   id: string,

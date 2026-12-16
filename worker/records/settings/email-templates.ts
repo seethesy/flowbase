@@ -12,7 +12,9 @@ import { handleLabel } from "../../../shared/influencers";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { clientContacts, emailTemplates, events, users } from "../../db/schema";
+import { clientContacts, clients, emailTemplates, events, leads, users, venues } from "../../db/schema";
+import { leadTitle } from "../leads/lead-columns";
+import { findVisibleLead } from "../leads/leads";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent, getEvent } from "../events/events";
@@ -186,13 +188,55 @@ async function yourFill(db: DbLike, actor: Actor) {
   return { your_name: you?.name ?? "", your_email: you?.email ?? "", your_phone: you?.mobile ?? "", your_title: you?.title ?? "" };
 }
 
-// What an event or lead fills into a Clients template. The client's email is
+// What a lead fills into a Clients template: the client's point of contact,
+// else the person who inquired, and what they asked for. The email is filled
+// only for those who may see contact details.
+export async function emailFillForLead(db: Db, actor: Actor, leadId: string): Promise<EmailFill> {
+  if (!canUseEmailTemplates(actor, "clients")) throw forbidden();
+  const lead = await findVisibleLead(db, actor, leadId);
+  const [client] = lead.clientId ? await db.select({ name: clients.name }).from(clients).where(eq(clients.id, lead.clientId)) : [];
+  const contacts = lead.clientId
+    ? await db.select({ id: clientContacts.id, name: clientContacts.name, email: clientContacts.email })
+      .from(clientContacts)
+      .where(and(eq(clientContacts.clientId, lead.clientId), isNull(clientContacts.archivedAt)))
+      .orderBy(asc(clientContacts.sortOrder))
+    : [];
+  const contact = contacts.find((one) => one.id === lead.pocContactId) ?? contacts[0];
+  const personName = contact?.name || lead.name;
+  const email = contact?.email || lead.email;
+  const [venue] = lead.venueId ? await db.select({ name: venues.name }).from(venues).where(eq(venues.id, lead.venueId)) : [];
+  const [salesperson] = lead.assignedSalespersonId
+    ? await db.select({ name: users.name, email: users.email, mobile: users.mobile }).from(users).where(eq(users.id, lead.assignedSalespersonId))
+    : [];
+  const settings = await getCachedSettings(db);
+  return {
+    to: can(actor, "contacts.read") ? email : "",
+    values: {
+      client_first_name: personName.trim().split(/\s+/)[0] ?? "",
+      client_name: client?.name ?? personName,
+      event_name: leadTitle(lead.eventName, lead.name),
+      event_date: lead.eventDate ? formatBusinessDate(lead.eventDate) : "",
+      event_time: lead.eventDate && lead.startTime ? formatBusinessTime(lead.startTime) : "",
+      venue: venue?.name ?? lead.location,
+      guest_count: lead.guestCount == null ? "" : String(lead.guestCount),
+      salesperson_name: salesperson?.name ?? "",
+      salesperson_email: salesperson?.email ?? "",
+      salesperson_phone: salesperson?.mobile ?? "",
+      ...(await yourFill(db, actor)),
+      company_name: settings.company.name,
+      proposal_link: "",
+    },
+  };
+}
+
+// What an event fills into a Clients template. The client's email is
 // filled only for those who may see contact details.
 export async function emailFillForEvent(db: Db, actor: Actor, eventId: string): Promise<EmailFill> {
   if (!canUseEmailTemplates(actor, "clients")) throw forbidden();
   const event = await getEvent(db, actor, eventId);
-  const [record] = await db.select({ contactName: events.contactName, contactEmail: events.contactEmail })
-    .from(events).where(eq(events.id, eventId));
+  // The person who inquired, from the event's lead.
+  const [record] = await db.select({ contactName: leads.name, contactEmail: leads.email })
+    .from(events).innerJoin(leads, eq(leads.id, events.leadId)).where(eq(events.id, eventId));
   const contacts = event.client
     ? await db.select({ id: clientContacts.id, name: clientContacts.name, email: clientContacts.email })
       .from(clientContacts)

@@ -98,8 +98,8 @@ export async function getCloseout(db: DbLike, actor: Actor, eventId: string): Pr
       status: request.status,
       notes: notes.get(request.vendorId) ?? "",
     })),
-    // Any Closed event can be closed out, at any time.
-    canClose: can(actor, "events.write") && !closeout && event.status === "closed",
+    // Any event in Preparation can be closed out, at any time.
+    canClose: can(actor, "events.write") && !closeout && event.status === "preparation",
   };
 }
 
@@ -146,8 +146,8 @@ export async function closeOutEvent(
     const event = await lockVisibleEvent(tx, actor, eventId);
     const [existing] = await tx.select({ id: eventCloseouts.id }).from(eventCloseouts).where(eq(eventCloseouts.eventId, eventId));
     if (existing) throw new ApiError(409, "ALREADY_CLOSED_OUT", "This event is already closed out.");
-    if (event.status !== "closed")
-      throw new ApiError(409, "NOT_READY", "Only a Closed event can be closed out.");
+    if (event.status !== "preparation")
+      throw new ApiError(409, "NOT_READY", "Only an event in Preparation can be closed out.");
 
     const rows = await readLines(tx, eventId);
     const given = new Map<string, (typeof input.lines)[number]>();

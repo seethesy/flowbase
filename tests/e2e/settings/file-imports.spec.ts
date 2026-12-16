@@ -4,9 +4,8 @@ import { eq } from "drizzle-orm";
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seededLeadId, seedRecords, type SeedEvent } from "../database";
 import * as s from "../../../worker/db/schema";
-import type { EventStatus, FlowEvent } from "../../../shared/core-records";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { syntheticBeoDocx, syntheticBeoPdf, syntheticBeoPdfLines } from "../../fixtures/beo/synthetic-beo";
 
@@ -19,7 +18,7 @@ import { syntheticBeoDocx, syntheticBeoPdf, syntheticBeoPdfLines } from "../../f
 // sections filled from its text, and an event that has a BEO asks Replace or
 // Skip. E2E has no file storage, so the storage steps are answered here.
 
-const event = (id: string, title: string, date: string, status: EventStatus): FlowEvent => ({
+const event = (id: string, title: string, date: string, status: SeedEvent["status"]): SeedEvent => ({
   ...fallGala(), id: `e0000000-0000-4000-8000-00000000${id}`, title, date, startsAt: `${date}T22:00:00.000Z`, status,
 });
 const luana = event("4031", "Luana: Holiday Party", "2026-12-05", "p_sent");
@@ -93,25 +92,25 @@ test("ten proposal files land on their events, after one match is changed", asyn
   await expect(summary.getByRole("row", { name: /Mystery\.pdf/ })).toContainText("Skipped");
   await expect(summary.getByRole("row", { name: /Testwood Reunion 5\.8\.docx/ })).toContainText("Version added");
 
-  // One proposal per event, at the event's status; this year's Acme gala got none.
-  const stages = async (eventId: string) =>
-    (await browserDb((db) => db.select({ stage: s.proposals.stage, title: s.proposals.title }).from(s.proposals).where(eq(s.proposals.eventId, eventId))));
-  expect(await stages(luana.id)).toEqual([{ stage: "p_sent", title: "Luana: Holiday Party" }]);
-  expect(await stages(acmeNextYear.id)).toEqual([{ stage: "negotiation", title: "Acme Gala" }]);
-  expect(await stages(garden.id)).toEqual([{ stage: "closed", title: "Sample Garden Lunch" }]);
-  expect(await stages(testwood.id)).toEqual([{ stage: "inquiry", title: "Acme Gala" }]);
-  expect(await stages(brightside.id)).toEqual([{ stage: "p_creation", title: "Brightside Retreat" }]);
-  expect(await stages(acmeThisYear.id)).toEqual([]);
-  // The events themselves are left as they were.
-  const [luanaNow] = await browserDb((db) => db.select({ status: s.events.status }).from(s.events).where(eq(s.events.id, luana.id)));
+  // One proposal per lead, at the lead's status; this year's Acme gala got none.
+  const stages = async (record: SeedEvent) =>
+    (await browserDb((db) => db.select({ stage: s.proposals.stage, title: s.proposals.title }).from(s.proposals).where(eq(s.proposals.leadId, seededLeadId(record)))));
+  expect(await stages(luana)).toEqual([{ stage: "p_sent", title: "Luana: Holiday Party" }]);
+  expect(await stages(acmeNextYear)).toEqual([{ stage: "negotiation", title: "Acme Gala" }]);
+  expect(await stages(garden)).toEqual([{ stage: "closed", title: "Sample Garden Lunch" }]);
+  expect(await stages(testwood)).toEqual([{ stage: "inquiry", title: "Acme Gala" }]);
+  expect(await stages(brightside)).toEqual([{ stage: "p_creation", title: "Brightside Retreat" }]);
+  expect(await stages(acmeThisYear)).toEqual([]);
+  // The leads themselves are left as they were.
+  const [luanaNow] = await browserDb((db) => db.select({ status: s.leads.status }).from(s.leads).where(eq(s.leads.id, luana.id)));
   expect(luanaNow.status).toBe("p_sent");
 });
 
 test("five BEOs, Word and PDF, land on their events after review", async ({ page }) => {
-  const harbor = event("4037", "Sample Harbor Reunion", "2027-05-08", "closed");
-  const brunch = event("4038", "Sample Brunch", "2027-05-08", "closed");
-  const lunch = event("4034", "Sample Garden Lunch", "2027-06-12", "closed");
-  const picnic = event("4039", "Sample Picnic", "2027-07-04", "closed");
+  const harbor = event("4037", "Sample Harbor Reunion", "2027-05-08", "preparation");
+  const brunch = event("4038", "Sample Brunch", "2027-05-08", "preparation");
+  const lunch = event("4034", "Sample Garden Lunch", "2027-06-12", "preparation");
+  const picnic = event("4039", "Sample Picnic", "2027-07-04", "preparation");
   await seedRecords({ clients: [juniper()], events: [fallGala(), harbor, brunch, lunch, picnic] });
   await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }));
   const stored: string[] = [];

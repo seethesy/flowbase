@@ -7,7 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 
 // The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with the parts editor at /edit.
 test("the hub links to the BEO page, which refuses another BEO's id", async ({
@@ -158,8 +158,8 @@ async function seedLinked({ sourceActive = true, withSource = true } = {}) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   return browserDb(async (db) => {
     await db.insert(s.proposals).values([
-      { id: source, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "closing", active: sourceActive },
-      { id: other, eventId: fallGala().id, clientId: juniper().id, title: "Buffet proposal", stage: "negotiation", active: !sourceActive },
+      { id: source, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closing", active: sourceActive },
+      { id: other, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal", stage: "negotiation", active: !sourceActive },
     ]);
     // The version the BEO was built from, for "(v1, active)".
     await db.insert(s.proposalVersions).values({ id: sourceVersion, proposalId: source, number: 1, status: "ready", completedAt: new Date(),

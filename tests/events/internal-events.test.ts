@@ -37,18 +37,18 @@ describe("the Internal event type", () => {
 
 describe("internal event statuses", () => {
   it("shows Scheduled, Done and Canceled for an internal event only", () => {
-    expect(eventStatusLabelFor({ internal: true, status: "closed" })).toBe("Scheduled");
+    expect(eventStatusLabelFor({ internal: true, status: "preparation" })).toBe("Scheduled");
     expect(eventStatusLabelFor({ internal: true, status: "finished" })).toBe("Done");
-    expect(eventStatusLabelFor({ internal: true, status: "lost" })).toBe("Canceled");
-    expect(eventStatusLabelFor({ internal: false, status: "closed" })).toBe("Closed");
+    expect(eventStatusLabelFor({ internal: true, status: "canceled" })).toBe("Canceled");
+    expect(eventStatusLabelFor({ internal: false, status: "preparation" })).toBe("Preparation");
   });
 
   it("moves any other status to Scheduled when Internal is turned on", () => {
-    expect(internalStatusFor("inquiry")).toBe("closed");
-    expect(internalStatusFor("negotiation")).toBe("closed");
+    expect(internalStatusFor("pending")).toBe("preparation");
+    expect(internalStatusFor("preparation")).toBe("preparation");
     expect(internalStatusFor("finished")).toBe("finished");
-    expect(internalStatusFor("lost")).toBe("lost");
-    expect(isInternalStatus("closing")).toBe(false);
+    expect(internalStatusFor("canceled")).toBe("canceled");
+    expect(isInternalStatus("pending")).toBe(false);
   });
 });
 

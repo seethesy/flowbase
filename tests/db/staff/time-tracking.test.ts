@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { activitySessions } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
@@ -139,7 +140,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, activity_sessions, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, task_comments, task_checklist_items, task_assignees, task_managers, tasks, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, activity_sessions, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, task_comments, task_checklist_items, task_assignees, task_managers, tasks, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {
@@ -435,15 +436,15 @@ describe("time tracking", () => {
   it("reports time per proposal and counts proposal and task time toward the event", async () => {
     const { gala, brunch } = await seed();
     const dinner = await admin.post<ProposalDetail>("/api/proposals", {
-      eventId: gala.id,
+      leadId: await leadOfEvent(db, gala.id),
       title: "Gala dinner",
     });
     const cocktails = await admin.post<ProposalDetail>("/api/proposals", {
-      eventId: gala.id,
+      leadId: await leadOfEvent(db, gala.id),
       title: "Cocktail hour",
     });
     const brunchMenu = await admin.post<ProposalDetail>("/api/proposals", {
-      eventId: brunch.id,
+      leadId: await leadOfEvent(db, brunch.id),
       title: "Brunch menu",
     });
     const [task] = await db
@@ -495,6 +496,7 @@ describe("time tracking", () => {
     expect(all.proposals).toEqual([
       {
         proposalId: dinner.id,
+        leadId: dinner.leadId,
         title: "Gala dinner",
         eventId: gala.id,
         eventTitle: "Fall gala",
@@ -503,6 +505,7 @@ describe("time tracking", () => {
       },
       {
         proposalId: brunchMenu.id,
+        leadId: brunchMenu.leadId,
         title: "Brunch menu",
         eventId: brunch.id,
         eventTitle: "Board brunch",
@@ -511,6 +514,7 @@ describe("time tracking", () => {
       },
       {
         proposalId: cocktails.id,
+        leadId: cocktails.leadId,
         title: "Cocktail hour",
         eventId: gala.id,
         eventTitle: "Fall gala",

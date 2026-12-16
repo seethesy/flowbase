@@ -1,0 +1,314 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import postgres from "postgres";
+import { and, eq, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/postgres-js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import * as schema from "../../../worker/db/schema";
+import { createApp } from "../../../worker/app";
+import { createJobRegistry } from "../../../worker/jobs/cron";
+import { runDueJobs } from "../../../worker/jobs/queue";
+import type { RunWithDb } from "../../../worker/hono";
+import type { Actor, Role } from "../../../shared/access";
+import type { FlowEvent } from "../../../shared/core-records";
+import type { Lead } from "../../../shared/leads";
+import type { ProposalDetail } from "../../../shared/proposals";
+import type { ProposalMapping } from "../../../shared/proposal-mapping";
+import { createImportedLead } from "../../../worker/records/settings/import-leads";
+import { importLeadInputSchema } from "../../../shared/import-file-match";
+
+// A lead reaching Closing or Closed makes its event and BEO, once; the two then
+// move together, and a lead moved back or lost cancels the event and keeps the
+// BEO. Synthetic people and records only.
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
+const client = postgres(url, { max: 1 });
+const db = drizzle(client, { schema });
+const withDb: RunWithDb = (_env, run) => run(db);
+// File storage settings, so a proposal with an uploaded version can be read back.
+const env = {
+  ASSETS: { fetch },
+  STORAGE_BUCKET: "files",
+  SUPABASE_S3_ENDPOINT: "https://test.storage.supabase.co/storage/v1/s3",
+  SUPABASE_S3_REGION: "us-east-1",
+  SUPABASE_S3_ACCESS_KEY_ID: "key",
+  SUPABASE_S3_SECRET_ACCESS_KEY: "secret",
+};
+
+const people = {
+  admin: "c8970000-0000-4000-8000-000000000001",
+  sam: "c8970000-0000-4000-8000-000000000002",
+};
+const as = (userId: string, role: Role) => {
+  const actor: Actor = { userId, role };
+  const app = createApp({ withDb, resolveActor: async () => actor });
+  const call = (method: string, path: string, body?: unknown) =>
+    app.request(path, {
+      method,
+      ...(body !== undefined && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
+    }, env);
+  const send = async <T>(method: string, path: string, body?: unknown, status = 200) => {
+    const response = await call(method, path, body);
+    expect(response.status, await response.clone().text()).toBe(status);
+    return (await response.json()) as T;
+  };
+  return { actor, call, send };
+};
+const admin = as(people.admin, "admin");
+const sam = as(people.sam, "salesperson");
+
+const clean = async () => {
+  await db.execute(
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+  );
+  await db.delete(schema.taskAssignees);
+  await db.delete(schema.taskManagers);
+  await db.delete(schema.tasks);
+  await db.delete(schema.taskTemplateItems);
+  await db.delete(schema.taskTemplates);
+};
+beforeAll(async () => {
+  await migrate(db, { migrationsFolder: "drizzle" });
+  await db.insert(schema.users).values(Object.entries(people).map(([name, id]) => ({
+    id, email: `${name}.${id}@example.test`, name: `Synthetic ${name}`, role: name === "admin" ? "admin" as const : "salesperson" as const, mobile: "", status: "active" as const,
+  }))).onConflictDoUpdate({ target: schema.users.id, set: { status: "active", archivedAt: null } });
+});
+beforeEach(clean);
+afterAll(async () => {
+  await clean();
+  await client.end();
+});
+
+const newLead = (extra: Record<string, unknown> = {}) =>
+  sam.send<Lead>("POST", "/api/leads", {
+    name: "Jordan Example", email: "jordan@example.test", source: "Phone", eventName: "Fall gala", eventDate: "2027-03-14",
+    guestCount: 80, location: "100 Sample St", eventType: "Gala", ...extra,
+  }, 201);
+// Any status from any status, as the lead's own page does.
+const move = (lead: { id: string }, status: string, extra: Record<string, unknown> = {}) =>
+  admin.send<Lead>("POST", `/api/leads/${lead.id}/status`, { status, reason: status === "lost" ? "Went elsewhere" : "", override: true, ...extra });
+const eventsOf = (leadId: string) => db.select().from(schema.events).where(eq(schema.events.leadId, leadId));
+const beosOf = (eventId: string) => db.select().from(schema.beos).where(eq(schema.beos.eventId, eventId));
+const listed = async () => (await admin.send<FlowEvent[]>("GET", "/api/events?heading=events")).map((event) => event.id);
+const runJobs = async () => {
+  const registry = createJobRegistry();
+  await runDueJobs(db, registry, { maxAttempts: 1 });
+  await runDueJobs(db, registry, { maxAttempts: 1 });
+};
+
+// A proposal with an uploaded version and its confirmed mapping, sent to the client.
+async function sentProposal(lead: Lead) {
+  const proposal = await sam.send<ProposalDetail>("POST", "/api/proposals", { leadId: lead.id, title: "Gala dinner" }, 201);
+  const [version] = await db.insert(schema.proposalVersions).values({
+    proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
+    docx: { key: `p/${proposal.id}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
+  }).returning();
+  await db.update(schema.proposals).set({ currentVersionId: version.id }).where(eq(schema.proposals.id, proposal.id));
+  const data: ProposalMapping = {
+    versionId: version.id, totalCents: null, fields: {}, lines: [], staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
+  };
+  await db.insert(schema.proposalMappings).values({ proposalId: proposal.id, versionId: version.id, data });
+  return { proposal, version };
+}
+
+describe("making the event", () => {
+  it("makes a Pending event, linked both ways, with a BEO built from the proposal, when a lead at Negotiation moves to Closing", async () => {
+    const lead = await newLead();
+    const { proposal, version } = await sentProposal(lead);
+    await move(lead, "p_sent");
+    await move(lead, "negotiation");
+    expect(await eventsOf(lead.id)).toEqual([]);
+
+    const closing = await move(lead, "closing", { paymentMethod: "check" });
+    const [event] = await eventsOf(lead.id);
+    expect(closing.eventCreated).toEqual({ id: event.id, name: "Fall gala" });
+    expect(closing.event).toMatchObject({ id: event.id, name: "Fall gala", status: "pending", canceled: false });
+    expect(event).toMatchObject({
+      status: "pending", title: "Fall gala", eventType: "Gala", guestCount: 80, address: "100 Sample St", dateTbd: false,
+      leadId: lead.id, assignedSalespersonId: people.sam, paymentMethod: "check",
+    });
+    expect(event.startsAt.toISOString().slice(0, 10)).toBe("2027-03-14");
+    const [stored] = await db.select().from(schema.leads).where(eq(schema.leads.id, lead.id));
+    expect(stored.eventId).toBe(event.id);
+    // The client: made from the lead's contact, on the lead and the event alike.
+    expect(event.clientId).not.toBeNull();
+    expect(stored.clientId).toBe(event.clientId);
+    const [made] = await db.select().from(schema.clients).where(eq(schema.clients.id, event.clientId!));
+    expect(made.name).toBe("Jordan Example");
+    expect(await db.select({ userId: schema.eventSalespeople.userId }).from(schema.eventSalespeople).where(eq(schema.eventSalespeople.eventId, event.id)))
+      .toEqual([{ userId: people.sam }]);
+    // The BEO, from that proposal.
+    const [beo] = await beosOf(event.id);
+    expect(beo).toMatchObject({ status: "working_on", sourceProposalId: proposal.id, sourceVersionId: version.id });
+    // The event's history and audit say where it came from, by Flowbase.
+    const history = await db.select().from(schema.eventStatusHistory).where(eq(schema.eventStatusHistory.eventId, event.id));
+    expect(history).toEqual([expect.objectContaining({ fromStatus: null, toStatus: "pending", reason: "From lead Fall gala", manual: false, createdBy: null })]);
+    const [audit] = await db.select().from(schema.auditLog)
+      .where(and(eq(schema.auditLog.entityId, event.id), eq(schema.auditLog.entityType, "event"), eq(schema.auditLog.action, "create")));
+    expect(audit.createdBy).toBeNull();
+    expect(JSON.stringify(audit.changes)).toContain("From lead Fall gala");
+    const types = (await db.select({ type: schema.jobs.type }).from(schema.jobs)).map((job) => job.type);
+    expect(types).toContain("event:lead.event_created");
+    // The event page reads its lead, and the Events list shows it.
+    expect(await admin.send<FlowEvent>("GET", `/api/events/${event.id}`)).toMatchObject({ status: "pending", lead: { id: lead.id, status: "closing" } });
+    expect(await listed()).toEqual([event.id]);
+  });
+
+  it("makes an event in Preparation with a blank BEO and its automatic tasks when a lead at Inquiry moves straight to Closed", async () => {
+    await admin.send("POST", "/api/tasks/templates", {
+      name: "Every event", autoAdd: "all", items: [{ title: "Order linens", type: "production", offsetDays: -2, time: "09:00" }],
+    }, 201);
+    const lead = await newLead();
+    const closed = await move(lead, "closed");
+    const [event] = await eventsOf(lead.id);
+    expect(closed.eventCreated).toEqual({ id: event.id, name: "Fall gala" });
+    expect(event).toMatchObject({ status: "preparation", leadId: lead.id });
+    const [beo] = await beosOf(event.id);
+    expect(beo).toMatchObject({ status: "working_on", sourceProposalId: null, document: null });
+    await runJobs();
+    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, event.id));
+    expect(tasks.map((task) => task.title)).toContain("Order linens");
+    // The preparation steps made no second BEO.
+    expect(await beosOf(event.id)).toHaveLength(1);
+  });
+
+  it("makes an event with no date yet for a lead with no date, named for the person when the lead has no event name", async () => {
+    const lead = await newLead({ eventName: "", eventDate: null });
+    const closing = await move(lead, "closing");
+    expect(closing.eventCreated?.name).toBe("Jordan Example");
+    const [event] = await eventsOf(lead.id);
+    expect(event).toMatchObject({ title: "Jordan Example", dateTbd: true, status: "pending" });
+  });
+
+  it("uses the client the lead already has", async () => {
+    const owner = await sam.send<{ id: string }>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] }, 201);
+    const lead = await newLead();
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { clientId: owner.id });
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    expect(event.clientId).toBe(owner.id);
+    expect(await db.select({ id: schema.clients.id }).from(schema.clients)).toEqual([{ id: owner.id }]);
+  });
+});
+
+describe("keeping the two in step", () => {
+  it("moves the event to Preparation when the lead moves from Closing to Closed, and back, with one BEO throughout", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const [beo] = await beosOf(event.id);
+    const closed = await move(lead, "closed");
+    expect(closed.eventCreated).toBeNull();
+    expect(closed.event).toMatchObject({ id: event.id, status: "preparation" });
+    expect(await eventsOf(lead.id)).toHaveLength(1);
+    expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
+    await runJobs();
+    expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
+    expect((await move(lead, "closing")).event).toMatchObject({ id: event.id, status: "pending" });
+  });
+
+  it("cancels the event when the lead moves back to Negotiation, keeps its BEO as a draft, and brings the same event back at Closing", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const [beo] = await beosOf(event.id);
+    await db.insert(schema.payments).values({ eventId: event.id, method: "check", amountCents: 50_000, receivedOn: "2027-01-05" });
+
+    const back = await move(lead, "negotiation");
+    expect(back.event).toMatchObject({ id: event.id, status: "canceled", canceled: true });
+    expect(await listed()).toEqual([]);
+    expect(await beosOf(event.id)).toEqual([expect.objectContaining({ id: beo.id, status: "working_on", archivedAt: null })]);
+    expect(await db.select().from(schema.payments).where(eq(schema.payments.eventId, event.id))).toHaveLength(1);
+    const history = await db.select().from(schema.eventStatusHistory).where(eq(schema.eventStatusHistory.eventId, event.id));
+    expect(history.find((row) => row.toStatus === "canceled")).toMatchObject({ reason: "Lead moved to Negotiation", manual: false });
+
+    const again = await move(lead, "closing");
+    expect(again.eventCreated).toBeNull();
+    expect(again.event).toMatchObject({ id: event.id, status: "pending", canceled: false });
+    expect(await eventsOf(lead.id)).toHaveLength(1);
+    expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
+    expect(await listed()).toEqual([event.id]);
+  });
+
+  it("cancels the event the same way when a Closed lead is lost", async () => {
+    const lead = await newLead();
+    await move(lead, "closed");
+    const [event] = await eventsOf(lead.id);
+    const [beo] = await beosOf(event.id);
+    const lost = await move(lead, "lost");
+    expect(lost).toMatchObject({ status: "lost", event: { id: event.id, status: "canceled", canceled: true } });
+    expect(await listed()).toEqual([]);
+    expect((await beosOf(event.id)).map((row) => row.id)).toEqual([beo.id]);
+  });
+
+  it("moves the lead to Closed when its event is changed from Pending to Preparation, and back, in the same save", async () => {
+    const lead = await newLead();
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const prepared = await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "preparation", reason: "" });
+    expect(prepared).toMatchObject({ status: "preparation", lead: { id: lead.id, status: "closed" } });
+    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).status).toBe("closed");
+    // One row on each side: nothing bounced back.
+    const leadRows = await db.select().from(schema.leadStatusHistory).where(eq(schema.leadStatusHistory.leadId, lead.id));
+    expect(leadRows.filter((row) => row.toStatus === "closed")).toHaveLength(1);
+    const eventRows = await db.select().from(schema.eventStatusHistory).where(eq(schema.eventStatusHistory.eventId, event.id));
+    expect(eventRows.filter((row) => row.toStatus === "preparation")).toHaveLength(1);
+    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "pending", reason: "" });
+    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).status).toBe("closing");
+  });
+
+  it("leaves a Finished event Finished when its lead moves", async () => {
+    const lead = await newLead();
+    await move(lead, "closed");
+    const [event] = await eventsOf(lead.id);
+    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "finished", reason: "" });
+    expect((await admin.send<Lead>("GET", `/api/leads/${lead.id}`)).status).toBe("closed");
+    await move(lead, "closing");
+    expect((await eventsOf(lead.id))[0].status).toBe("finished");
+  });
+});
+
+describe("other ways a lead reaches Closing or Closed", () => {
+  it("makes one event per lead when a list moves several leads to Closing", async () => {
+    const first = await newLead({ name: "Avery Example", email: "avery@example.test", eventName: "Spring lunch" });
+    const second = await newLead({ name: "Blake Example", email: "blake@example.test", eventName: "Summer dinner" });
+    // A list sends one change per row, under the list's rules.
+    for (const lead of [first, second])
+      await admin.send<Lead>("POST", `/api/leads/${lead.id}/status`, { status: "closing", reason: "" });
+    expect((await eventsOf(first.id)).map((event) => [event.title, event.status])).toEqual([["Spring lunch", "pending"]]);
+    expect((await eventsOf(second.id)).map((event) => [event.title, event.status])).toEqual([["Summer dinner", "pending"]]);
+  });
+
+  it("makes the event when a proposal moved to Closing moves its lead", async () => {
+    const lead = await newLead();
+    const { proposal } = await sentProposal(lead);
+    await sam.send<ProposalDetail>("POST", `/api/proposals/${proposal.id}/stage`, { stage: "negotiation", reason: "" });
+    await sam.send<ProposalDetail>("POST", `/api/proposals/${proposal.id}/stage`, { stage: "closing", reason: "" });
+    const [event] = await eventsOf(lead.id);
+    expect(event).toMatchObject({ status: "pending" });
+    expect((await beosOf(event.id))[0].sourceProposalId).toBe(proposal.id);
+    expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).eventId).toBe(event.id);
+  });
+
+  it("makes the event for a lead imported at Closed, with the client the import named", async () => {
+    const result = await createImportedLead(db, admin.actor, importLeadInputSchema.parse({
+      title: "Imported reunion", date: "2027-05-08", startTime: "17:00", status: "closed", client: { name: "Sample Family" },
+    }));
+    const [event] = await eventsOf(result.leadId);
+    expect(event).toMatchObject({ status: "preparation", title: "Imported reunion", clientId: result.clientId });
+    expect(await beosOf(event.id)).toHaveLength(1);
+  });
+});
+
+describe("events without a lead", () => {
+  it("starts a new event from the New event form in Preparation with no lead", async () => {
+    const event = await sam.send<FlowEvent>("POST", "/api/events", { title: "Walk-in tasting", date: "2027-04-02", startTime: "18:00" }, 201);
+    expect(event).toMatchObject({ status: "preparation", lead: null });
+    const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
+    expect(row.leadId).toBeNull();
+    expect(await db.select().from(schema.leads)).toEqual([]);
+    // Moving it changes no lead.
+    await admin.send<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "pending", reason: "" });
+    expect(await db.select().from(schema.leads)).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 import { test, expect } from "../auth-fixture";
 import { juniper, fallGala, chairs, consumable } from "../fixtures";
-import { browserDb, seedInventory, seedRecords } from "../database";
+import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
 import { utcToBusinessTime } from "../../../shared/time";
 import { attachments, proposals } from "../../../worker/db/schema";
 import type { Locator, Page } from "@playwright/test";
@@ -235,7 +235,7 @@ test("the Sales tracker renames a proposal in place and the name persists", asyn
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const proposalId = "f0000000-0000-4000-8000-000000000075";
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", notes: "Keep these notes" });
+    await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", notes: "Keep these notes" });
   });
   // The Sales tracker is under Sales › Analytics.
   await page.goto("/#/sales/analytics");

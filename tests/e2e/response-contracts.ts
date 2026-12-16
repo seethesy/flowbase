@@ -84,6 +84,7 @@ import {
   leadOwnerSchema,
   leadDuplicateSchema,
   leadBeoSchema,
+  leadStatusChangeEntrySchema,
 } from "../../shared/leads";
 import { clearResultSchema, deletedRecordSchema, deleteResultSchema, purgeResultSchema } from "../../shared/deletions";
 import { searchResultSchema } from "../../shared/search";
@@ -297,6 +298,9 @@ export function responseSchema(
       return leadOwnerSchema.array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
+    // The lead's proposals and its status changes.
+    if (action === "proposals") return proposalSchema.array();
+    if (action === "status-changes") return leadStatusChangeEntrySchema.array();
     if (id === "duplicates")
       return action ? leadSchema : leadDuplicateSchema.array();
     if (id === "assign") return leadSchema.array();

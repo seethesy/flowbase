@@ -37,9 +37,10 @@ const NO_PING = [
 const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/admin\/users(\/|$)/, ["users", "staff"]],
   [/^\/api\/admin(\/|$)/, ["settings"]],
-  // Converting a lead or adding its event creates the client and the event.
-  [/^\/api\/leads\/[^/]+\/(convert|events)(\/|$)/, ["leads", "clients", "events", "tasks", "inventory"]],
-  [/^\/api\/leads(\/|$)/, ["leads"]],
+  // A lead's status change can make its event (with the client, the BEO and
+  // the event's tasks) or move it, and takes the lead's proposals along.
+  [/^\/api\/leads\/[^/]+\/status(\/|$)/, ["leads", "clients", "events", "proposals", "sales", "tasks", "inventory", "production"]],
+  [/^\/api\/leads(\/|$)/, ["leads", "proposals", "sales"]],
   [/^\/api\/ingest(\/|$)/, ["leads", "communications"]],
   [/^\/api\/communications(\/|$)/, ["communications"]],
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],
@@ -52,11 +53,14 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/(staff|timeline|trucks)(\/|$)/, ["events", "staff", "tasks", "production"]],
   // An event save can schedule planning (tasks and inventory holds) and the
   // production scan.
+  // An event's move between Pending and Preparation moves its lead.
+  [/^\/api\/events\/[^/]+\/status(\/|$)/, ["events", "leads", "proposals", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/(events|reservations|beos|offline-beos|day-of|calendar)(\/|$)/, ["events", "tasks", "inventory", "production"]],
   [/^\/api\/google-calendar(\/|$)/, ["events", "settings"]],
   // Drink packages feed events' Drinks cards.
   [/^\/api\/drink-packages(\/|$)/, ["settings", "inventory", "events"]],
-  [/^\/api\/proposals(\/|$)/, ["proposals", "events", "sales"]],
+  // A proposal's stage takes its lead along, and with it the lead's event.
+  [/^\/api\/proposals(\/|$)/, ["proposals", "leads", "events", "sales"]],
   [/^\/api\/approvals(\/|$)/, ["approvals", "proposals", "events"]],
   [/^\/api\/sales(\/|$)/, ["sales"]],
   [/^\/api\/(inventory|order-lists)(\/|$)/, ["inventory", "vendors"]],

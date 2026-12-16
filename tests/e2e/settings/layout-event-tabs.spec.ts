@@ -17,7 +17,7 @@ const sections = [
 for (const [pageKey, id, name] of sections) {
   test(`${pageKey} saves independently for another user`, async ({ page, browser }) => {
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
-    await browserDb((db) => db.update(s.events).set({ status: "closed" }).where(eq(s.events.id, fallGala().id)));
+    await browserDb((db) => db.update(s.events).set({ status: "preparation" }).where(eq(s.events.id, fallGala().id)));
     // The BEO's blocks are on its own page (the ops page has a tile).
     const beo = pageKey === "events.beo"
       ? (await browserDb((db) => db.insert(s.beos).values({ eventId: fallGala().id }).returning()))[0]

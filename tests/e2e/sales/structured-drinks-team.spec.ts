@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import * as s from "../../../worker/db/schema";
 import { insertItems } from "../../fixtures/inventory-tables";
 
@@ -17,7 +17,7 @@ const server = "f0000000-0000-4000-8000-0000000005c2";
 async function seed() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 45, endTime: "22:00" }] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
+    await db.insert(s.proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation" });
     const [vodka] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Synthetic rail vodka", unit: "bottle" });
     const [lemonade] = await db.insert(s.recipes).values({ name: "Synthetic lemonade", category: "Drinks" }).returning();
     await db.insert(s.drinkPackages).values([

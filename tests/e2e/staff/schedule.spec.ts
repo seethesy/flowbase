@@ -46,9 +46,9 @@ async function dragRole(page: Page, role: Locator, cell: Locator) {
 async function seedShifts() {
   await browserDb(async (db) => {
     await db.insert(s.events).values([
-      { id: gala, title: "Fall gala", startsAt: on(3, "17:00"), arrivesAt: on(3, "15:30"), status: "closed" },
-      { id: brunch, title: "Spring brunch", startsAt: on(10, "09:00"), status: "closed" },
-      { id: lunch, title: "Winter lunch", startsAt: on(4, "12:00"), status: "closed" },
+      { id: gala, title: "Fall gala", startsAt: on(3, "17:00"), arrivesAt: on(3, "15:30"), status: "preparation" },
+      { id: brunch, title: "Spring brunch", startsAt: on(10, "09:00"), status: "preparation" },
+      { id: lunch, title: "Winter lunch", startsAt: on(4, "12:00"), status: "preparation" },
     ]);
     const [galaShift, brunchShift] = await db.insert(s.eventShifts).values([
       { eventId: gala, kind: "event_day", startsAt: on(3, "16:00"), endsAt: on(3, "23:00") },
@@ -450,7 +450,7 @@ test("two events on one day both show their date, and the sheet's headings are D
   await seedShifts();
   const late = "c4100000-0000-4000-8000-0000000000f4";
   await browserDb(async (db) => {
-    await db.insert(s.events).values({ id: late, title: "Late supper", startsAt: on(3, "21:00"), status: "closed" });
+    await db.insert(s.events).values({ id: late, title: "Late supper", startsAt: on(3, "21:00"), status: "preparation" });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");

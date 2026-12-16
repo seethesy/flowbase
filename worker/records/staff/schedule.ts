@@ -23,7 +23,7 @@ import {
   type StaffingSheet,
 } from "../../../shared/schedule";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
-import { eventInputSchema, internalEventType, type FlowEvent } from "../../../shared/core-records";
+import { bookedEventStatuses, defaultEventStatus, eventInputSchema, internalEventType, type EventStatus, type FlowEvent } from "../../../shared/core-records";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/schema";
@@ -48,9 +48,9 @@ const today = () => utcToBusinessTime(new Date()).date;
 const dateOf = (instant: Date) => utcToBusinessTime(instant).date;
 const clock = (instant: Date) => formatBusinessTime(utcToBusinessTime(instant).time).replace(":00 ", "").replace(" ", "");
 
-// The sheet shows booked events (Closed onward) and internal shifts, plus any
-// other event that already has roles (the staffing plan of booked jobs).
-const BOOKED = ["closed", "finished"] as const;
+// The sheet shows booked events (Preparation onward) and internal shifts, plus
+// any other event that already has roles (the staffing plan of booked jobs).
+const BOOKED: readonly EventStatus[] = bookedEventStatuses;
 // How far back "Show past" reaches.
 const PAST_DAYS = 90;
 
@@ -102,7 +102,7 @@ export function listMyShifts(db: DbLike, actor: Actor, options: { past?: boolean
   const dayStart = startOfDay(today());
   return shiftRows(
     db,
-    and(eq(eventStaffSlots.assigneeId, actor.userId), ne(events.status, "lost"),
+    and(eq(eventStaffSlots.assigneeId, actor.userId), ne(events.status, "canceled"),
       options.past ? lt(eventShifts.endsAt, dayStart) : gte(eventShifts.endsAt, dayStart)),
     options.past,
   );
@@ -121,9 +121,9 @@ const timeLabel = ({ slot, shift }: Pick<RoleRow, "slot" | "shift">) =>
   slot.timeText || `${clock(shift.startsAt)}–${clock(shift.endsAt)}`;
 
 // Who holds the role now, as a notice would tell them; null when no user does
-// or the role is gone (removed, its event deleted or Lost).
+// or the role is gone (removed, its event deleted or Canceled).
 export function currentState(row: RoleRow): RoleState {
-  const gone = row.slot.archivedAt || row.shift.archivedAt || row.event.archivedAt || row.event.status === "lost";
+  const gone = row.slot.archivedAt || row.shift.archivedAt || row.event.archivedAt || row.event.status === "canceled";
   if (gone || !row.slot.assigneeId) return null;
   return { userId: row.slot.assigneeId, detail: { date: dateOf(row.shift.startsAt), position: row.slot.position, time: timeLabel(row), eventTitle: row.event.title } };
 }
@@ -194,7 +194,7 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
   requireEditor(actor);
   const from = options.past ? addLocalDays(today(), -PAST_DAYS) : today();
   const rows = await db.select({ event: events }).from(events)
-    .where(and(isNull(events.archivedAt), ne(events.status, "lost"), gte(events.startsAt, startOfDay(from))))
+    .where(and(isNull(events.archivedAt), ne(events.status, "canceled"), gte(events.startsAt, startOfDay(from))))
     .orderBy(asc(events.startsAt), asc(events.title));
   const eventIds = rows.map((row) => row.event.id);
   const roles = eventIds.length ? await db.select(roleSelect).from(eventStaffSlots)
@@ -206,7 +206,7 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
   const byEvent = new Map<string, SheetRole[]>();
   for (const row of roles) byEvent.set(row.event.id, [...(byEvent.get(row.event.id) ?? []), toRole(row, names)]);
   const shown: SheetEvent[] = rows
-    .filter(({ event }) => (BOOKED as readonly string[]).includes(event.status) || event.internal || byEvent.has(event.id))
+    .filter(({ event }) => BOOKED.includes(event.status) || event.internal || byEvent.has(event.id))
     .map(({ event }) => ({
       id: event.id,
       title: event.title,
@@ -242,10 +242,10 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
 // with no phases or roles (Developer, 2026-12-06). Internal shifts are events too.
 export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
   requireEditor(actor);
-  // Closed is an internal event's Scheduled. Internal checked gives the
+  // Preparation is an internal event's Scheduled. Internal checked gives the
   // event the Internal type, which makes it internal.
   const created = await createEvent(db, actor, eventInputSchema.parse({
-    title: input.title, date: input.date, startTime: "09:00", status: "closed",
+    title: input.title, date: input.date, startTime: "09:00", status: defaultEventStatus,
     eventType: input.internal ? internalEventType : "",
   }));
   return sheetEvent(db, actor, created.id);
@@ -496,7 +496,7 @@ export async function scheduleWeek(db: DbLike, actor: Actor, from?: string): Pro
   const rows = await db.select(roleSelect).from(eventStaffSlots)
     .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
     .innerJoin(events, eq(events.id, eventShifts.eventId))
-    .where(and(isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "lost"),
+    .where(and(isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "canceled"),
       gte(eventShifts.startsAt, startOfDay(start)), lt(eventShifts.startsAt, startOfDay(addLocalDays(start, 7)))))
     .orderBy(asc(eventShifts.startsAt), asc(events.title), asc(eventStaffSlots.sortOrder));
   const names = await namesOf(db, [...new Set(rows.flatMap((row) => row.slot.assigneeId ? [row.slot.assigneeId] : []))]);

@@ -25,6 +25,7 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3 } from "../../worker/fake-s3";
+import { leadOfEvent, proposalsOfRecord } from "../lead-of-event";
 
 // Proposals through the real API and database: the record and its stages
 // and immutable file versions.
@@ -94,7 +95,7 @@ const sam = signedInAs(people.sam, "salesperson");
 const sue = signedInAs(people.sue, "salesperson");
 const kit = signedInAs(people.kit, "kitchen_staff");
 
-const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -113,12 +114,16 @@ const newEvent = async (title = "Fall gala") => {
     kind: "organization",
     contacts: [],
   });
-  return sam.send<FlowEvent>("POST", "/api/events", {
+  const event = await sam.send<FlowEvent>("POST", "/api/events", {
     title,
     date: "2026-11-14",
     startTime: "18:00",
     clientId: juniper.id,
+    status: "pending",
   });
+  // The event of a lead at Closing: proposals belong to the lead.
+  await leadOfEvent(db, event.id);
+  return event;
 };
 const newProposal = (event: FlowEvent, title = "Gala dinner", as = sam) =>
   as.send<ProposalDetail>("POST", "/api/proposals", {
@@ -635,7 +640,7 @@ describe("Proposals library", () => {
     expect(byId.get(never.id)).toMatchObject({ versionId: null, versionNumber: null, uploadedAt: null, docx: null, pdf: null });
     expect(listed.filter((row) => row.uploadedAt).map((row) => row.proposalId)).toEqual([dinner.id, cocktails.id]);
     // No event details beyond the name.
-    expect(Object.keys(listed[0].event).sort()).toEqual(["id", "name"]);
+    expect(Object.keys(listed[0].lead).sort()).toEqual(["id", "name"]);
     expect(new URL(byId.get(dinner.id)!.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
     // An archived proposal leaves the library.
     await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.id, cocktails.id));
@@ -797,9 +802,9 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     await uploadTemplate();
     const event = await newEvent();
     // Created at Inquiry, a lead stage: no proposal yet.
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toHaveLength(0);
+    expect(await db.select().from(schema.proposals).where(proposalsOfRecord(event.id))).toHaveLength(0);
     await sam.send("POST", `/api/events/${event.id}/status`, { status: "p_creation" }, 200);
-    const made = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id));
+    const made = await db.select().from(schema.proposals).where(proposalsOfRecord(event.id));
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({ title: "Fall gala", stage: "p_creation" });
     const detail = await sam.send<ProposalDetail>("GET", `/api/proposals/${made[0].id}`);
@@ -812,7 +817,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
   // No template, no proposal; the Admin's page asks for one.
   it("makes no proposal without a template and reports the template missing", async () => {
     const event = await newEvent();
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toEqual([]);
+    expect(await db.select().from(schema.proposals).where(proposalsOfRecord(event.id))).toEqual([]);
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: false });
     await uploadTemplate();
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: true });
@@ -914,7 +919,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
 describe("Active proposal", () => {
   const active = async (eventId: string) =>
     (await db.select({ id: schema.proposals.id }).from(schema.proposals)
-      .where(sql`${schema.proposals.eventId} = ${eventId} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
+      .where(sql`${proposalsOfRecord(eventId)} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
       .map((row) => row.id);
 
   it("makes the first proposal Active and each new one Active", async () => {

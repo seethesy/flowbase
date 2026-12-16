@@ -71,7 +71,7 @@ const entities: Record<DeletableEntity, Entity> = {
       return lead.clientId ? "already has a client record" : null;
     },
     archive: setLeadArchived,
-    table: "events",
+    table: "leads",
     audit: "lead",
   },
   client: {

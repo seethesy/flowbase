@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { writeAudit } from "../../audit/log";
 import type { DbLike } from "../../db/client";
-import { events } from "../../db/schema";
+import { leads } from "../../db/schema";
 import { selectLeads } from "./lead-columns";
 import { notFound } from "../../hono";
 
@@ -20,9 +20,14 @@ const audited = [
   "name",
   "email",
   "phone",
+  "eventName",
   "eventDate",
+  "startTime",
+  "endTime",
   "guestCount",
   "location",
+  "venueId",
+  "company",
   "eventType",
   "budget",
   "message",
@@ -37,13 +42,13 @@ const audited = [
 ] as const;
 
 export async function leadSnapshot(db: DbLike, id: string) {
-  const [row] = await selectLeads(db).where(eq(events.id, id));
+  const [row] = await selectLeads(db).where(eq(leads.id, id));
   if (!row) throw notFound("Lead");
   const merged = await db
-    .select({ id: events.id })
-    .from(events)
-    .where(eq(events.mergedIntoEventId, id))
-    .orderBy(asc(events.id));
+    .select({ id: leads.id })
+    .from(leads)
+    .where(eq(leads.mergedIntoLeadId, id))
+    .orderBy(asc(leads.id));
   const snapshot: Record<string, unknown> = Object.fromEntries(
     audited.map((key) => {
       const value = row[key];

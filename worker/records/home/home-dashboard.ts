@@ -4,14 +4,13 @@ import { activeRoleKeys } from "../../../shared/access";
 import { businessDefaultsSchema } from "../../../shared/settings";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
-import { approvalRequests, clients, eventShifts, eventStaffSlots, events, settings, taskAssignees, tasks, users, venues } from "../../db/schema";
+import { approvalRequests, clients, eventShifts, eventStaffSlots, events, leads, settings, taskAssignees, tasks, users, venues } from "../../db/schema";
 import { approvalScope, can, leadScope } from "../../policy";
 import { inEventsHeading, visibleEvents } from "../events/events";
-import { notInternal, visibleLeads } from "../leads/leads";
-import { leadColumns } from "../leads/lead-columns";
+import { visibleLeads } from "../leads/leads";
 import { leadWarnings } from "../leads/lead-warnings";
 import { leadsHeadingStatuses } from "../../../shared/leads";
-import { hasSalesperson } from "../sales/salespeople";
+import { leadHasSalesperson } from "../sales/salespeople";
 import { getTaskSummaries, visibleTasks } from "../tasks/tasks";
 
 export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) {
@@ -41,24 +40,23 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
     assigneeRoles: [...new Set(task.assignees.flatMap((person) => roleById.get(person.id) ?? []))],
   })) ?? null;
 
-  // A lead is an Events record; its event name opens the record's page,
-  // and its date is the record's date unless none was given yet.
-  // The Client cell is the client, else the contact, else empty, and
-  // each row carries its warnings for the table's triangle. internal
-  // events are never leads.
+  // The viewer's open leads up to P Sent. The Client cell is the client, else
+  // the contact, else empty; the date is the lead's event date when it has
+  // one; `eventId` is the lead's event once it has one. Each row carries its
+  // warnings for the table's triangle.
   const myLeadRows = leadScope(actor) === "none" ? null : (await db.select({
-    ...leadColumns, clientName: clients.name,
-  }).from(events).leftJoin(clients, eq(clients.id, events.clientId)).where(and(visibleLeads(actor), or(eq(events.assignedSalespersonId, actor.userId), hasSalesperson(actor.userId)),
-    isNull(events.archivedAt), notInternal, inArray(events.status, [...leadsHeadingStatuses, "p_creation", "p_sent"])))
-    .orderBy(desc(events.createdAt), desc(events.id)));
-  const warnings = myLeadRows ? await leadWarnings(db, myLeadRows) : null;
-  const myLeads = myLeadRows?.map((lead) => ({
+    lead: leads, clientName: clients.name,
+  }).from(leads).leftJoin(clients, eq(clients.id, leads.clientId)).where(and(visibleLeads(actor), or(eq(leads.assignedSalespersonId, actor.userId), leadHasSalesperson(actor.userId)),
+    isNull(leads.archivedAt), inArray(leads.status, [...leadsHeadingStatuses, "p_creation", "p_sent"])))
+    .orderBy(desc(leads.createdAt), desc(leads.id)));
+  const warnings = myLeadRows ? await leadWarnings(db, myLeadRows.map((row) => row.lead)) : null;
+  const myLeads = myLeadRows?.map(({ lead, clientName }) => ({
     id: lead.id,
-    client: lead.clientName?.trim() || lead.name.trim(),
-    clientId: lead.clientName ? lead.clientId : null,
+    client: clientName?.trim() || lead.name.trim(),
+    clientId: clientName ? lead.clientId : null,
     event: lead.eventName,
-    eventId: lead.id,
-    date: lead.dateTbd ? null : lead.startsAt.toISOString(),
+    eventId: lead.eventId,
+    date: lead.eventDate ? businessTimeToUtc(lead.eventDate, "12:00").toISOString() : null,
     status: lead.status,
     warnings: warnings?.get(lead.id) ?? [],
   })) ?? null;
