@@ -1,17 +1,21 @@
 import { buildInvoiceModel } from "../../sales/invoices/invoice-model";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, GripVertical, Plus, Star, Trash2, Upload } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, FileText, GripVertical, Plus, Star, Trash2, Upload } from "lucide-react";
 import {
   adjustmentTypes,
-  blockKindLabels,
+  blockKindLabelFor,
   blockKinds,
   blockTitle,
   documentTypeLabels,
   documentTypes,
+  eventPartLabels,
   fieldLabels,
   fieldsBlockFields,
+  menuLayoutLabels,
+  menuLayouts,
   newBlock,
   pricedSectionLabels,
+  pricedSectionLabelsFor,
   pricedSections,
   templateContentSchema,
   templateFonts,
@@ -27,10 +31,12 @@ import {
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
+import type { CodeColumns } from "../../../app/live-edit/layout-state";
+import { useDebounced } from "../../../app/paging";
 import { useResource } from "../../../app/useResource";
 import { usePermissions } from "../../../app/permissions";
 import { Link } from "react-router-dom";
-import { Button, EmptyState, ErrorText, LoadingSkeleton, confirmDialog } from "../../../components/shared";
+import { Button, EmptyState, ErrorText, LoadingSkeleton, Tabs, confirmDialog } from "../../../components/shared";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { uploadAttachment } from "../../../services/attachments";
@@ -42,6 +48,7 @@ import { loadPictures } from "../../documents/render/structured-files";
 import type { DocImage } from "../../documents/export/doc-model";
 import { RichField } from "../../sales/structured-editor/rich-field";
 import { RichView } from "../../sales/structured-editor/rich-view";
+import { useWiderThan } from "../../sales/structured-editor/editor-chrome";
 import { SaveMessages, useSaveState } from "./common";
 import { EmailTemplatesSection, companyEmailAudiences } from "./email-templates";
 import type { Action } from "../../../../shared/policy";
@@ -50,7 +57,9 @@ import "./templates.css";
 
 // Settings › Templates (Admin). The templates (left), the selected
 // template's blocks in order (center) and the selected block's settings
-// (right). Anyone else who writes proposals gets My proposal templates: their
+// (right). The list is a column beside the builder on a wide page and
+// a dropdown above it on a narrow one; the builder has Blocks and Style tabs and
+// the sample preview beside it when there is room. Anyone else who writes proposals gets My proposal templates: their
 // own copies of company proposal templates in the same builder, without the
 // style settings (a copy's style follows its company template). Edits make a draft; Publish makes it the live version. Each document
 // type has one default. Preview with a sample event renders the draft as the
@@ -66,8 +75,11 @@ const move = <Item,>(list: Item[], index: number, to: number) => {
 
 
 // The Blocks list names each block in sentence case ("Setup /
-// decor"); the printed heading keeps the template's own capitals.
-const listName = (block: Parameters<typeof blockTitle>[0]) => {
+// decor"); the printed heading keeps the template's own capitals. A
+// BEO's or an invoice's priced block is named for the part of the event it
+// shows (Menu, Drinks, Staff, Setup / decor).
+const listName = (block: TemplateBlock, documentType: DocumentType) => {
+  if (block.kind === "priced" && documentType !== "proposal") return eventPartLabels[block.section];
   const title = blockTitle(block);
   return title === title.toUpperCase() ? title.charAt(0) + title.slice(1).toLowerCase() : title;
 };
@@ -79,6 +91,34 @@ const listName = (block: Parameters<typeof blockTitle>[0]) => {
 export const showsTemplatesTab = (can: (action: Action) => boolean) =>
   can("settings.manage") || can("proposals.write") || can("clients.read") || companyEmailAudiences(can).length > 0;
 
+// On a wide page (1280-wide screens and up) the list is a column
+// about a quarter wide beside the selected template's builder; narrower, the
+// list is one dropdown above the builder, so the builder starts on the first
+// screen. Measured on the page's content in layout px, so the page keeps its
+// columns while an Admin edits it (drawn scaled beside the editor), and on the
+// screen, since a window under 1280 folds the sidebar and leaves the page as
+// much room as a 1280-wide one.
+const TWO_COLUMNS_MIN = 960;
+const TWO_COLUMNS_SCREEN = "(min-width: 1280px)";
+const screenQuery = () => (typeof window !== "undefined" && typeof window.matchMedia === "function"
+  ? window.matchMedia(TWO_COLUMNS_SCREEN) : null);
+const watchScreen = (change: () => void) => {
+  const list = screenQuery();
+  list?.addEventListener("change", change);
+  return () => list?.removeEventListener("change", change);
+};
+// No matchMedia (old test DOMs): the page's measured room alone decides.
+const wideScreen = () => screenQuery()?.matches ?? true;
+const twoColumns: CodeColumns = {
+  columns: [["templates", "my-proposal-templates"], ["builder", "my-template-builder"]],
+  weights: [2, 5],
+  below: ["email-templates"],
+};
+// The list's order, which is also the order the page picks from: by type as
+// the headings go (Proposal, BEO, Invoice), each type's default first.
+const inListOrder = (rows: TemplateSummary[]) =>
+  documentTypes.flatMap((type) => rows.filter((one) => one.documentType === type).sort((a, b) => Number(b.isDefault) - Number(a.isDefault)));
+
 export function TemplatesTab() {
   const { can } = usePermissions();
   // The Admin keeps the company's document templates; anyone else who writes
@@ -87,97 +127,148 @@ export function TemplatesTab() {
   const personal = !documents && can("proposals.write");
   const list = useResource(["document-templates"], documents || personal ? documentTemplatesApi.list : async () => []);
   const [selected, setSelected] = useState<string | null>(null);
-  const company = (list.data ?? []).filter((one) => !one.owner);
-  const owned = (list.data ?? []).filter((one) => one.owner);
+  const [adding, setAdding] = useState(false);
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null);
+  const roomy = useWiderThan(frame, TWO_COLUMNS_MIN);
+  const screenWide = useSyncExternalStore(watchScreen, wideScreen, () => true);
+  const wide = roomy && screenWide;
+  const personalHeading = useCopy("templates.list.personal", "Personal proposal templates");
+  const company = inListOrder((list.data ?? []).filter((one) => !one.owner));
+  const owned = inListOrder((list.data ?? []).filter((one) => one.owner));
+  const copyable = company.filter((one) => one.documentType === "proposal" && one.liveNumber);
+  // The page opens on the first template listed (the default proposal).
   const current = selected ?? (documents ? company[0]?.id : owned[0]?.id) ?? null;
   const picked = (id: string | null) => { list.reload(); setSelected(id); };
   const builder = current
     ? <TemplateBuilder key={current} id={current} onChanged={() => list.reload()} onRemoved={() => picked(null)} onPromoted={picked} />
     : null;
+  const groups: TemplateGroup[] = documents
+    ? [
+      ...documentTypes.map((type) => ({ key: type, heading: documentTypeLabels[type], rows: company.filter((one) => one.documentType === type) })),
+      // Everyone's personal proposal templates, owner shown.
+      ...(owned.length ? [{ key: "personal", heading: personalHeading, rows: owned, showOwner: true }] : []),
+    ]
+    : [{ key: "mine", heading: "", rows: owned }];
+  const pick = list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton compact /> : wide
+    ? <TemplateLists groups={groups} current={current} onPick={setSelected} />
+    : <TemplatePicker groups={groups} current={current} onPick={setSelected} />;
+  const opener = (label: ReactNode, icon: ReactNode) => !adding && (
+    <Button variant="outline" className="template-list-add" onClick={() => setAdding(true)}>{icon}{label}</Button>
+  );
   return (
-    <PageGrid pageKey="settings.templates">
-      {documents && <Block id="templates" name="Templates" h={14}>
-        <section className="template-list" aria-label="Templates">
-          <h2><T id="templates.list.title">Templates</T></h2>
-          {/* uploaded template files live in Documents › Templates. */}
-          {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded template files</T></Link>}
-          {list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton compact /> : <>
-            {documentTypes.map((type) => (
-              <div key={type}>
-                <h3>{documentTypeLabels[type]}</h3>
-                <TemplateList rows={company.filter((one) => one.documentType === type)} current={current} onPick={setSelected} />
-              </div>
-            ))}
-            {/* Everyone's personal proposal templates, owner shown. */}
-            {owned.length > 0 && <div>
-              <h3><T id="templates.list.personal">Personal proposal templates</T></h3>
-              <TemplateList rows={owned} current={current} onPick={setSelected} showOwner />
-            </div>}
-          </>}
-          <NewTemplate onCreated={(id) => picked(id)} templates={company} />
-        </section>
-      </Block>}
-      {documents && <Block id="builder" name="Template builder" h={40}>
-        {builder ?? <EmptyState title={<T id="templates.builder.none">Pick a template</T>} />}
-      </Block>}
-      {personal && <Block id="my-proposal-templates" name="My proposal templates" h={10}>
-        <section className="template-list" aria-label="My proposal templates">
-          <h2><T id="templates.mine.title">My proposal templates</T></h2>
-          <p className="muted"><T id="templates.mine.hint">Your own wording for proposals, in the company's style. New from template offers them under My templates.</T></p>
-          {list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton compact /> : owned.length
-            ? <TemplateList rows={owned} current={current} onPick={setSelected} />
-            : <p className="muted"><T id="templates.mine.none">No proposal templates of your own yet. Make your copy of a company template to start one.</T></p>}
-          <MakeMyCopy templates={company.filter((one) => one.documentType === "proposal" && one.liveNumber)} onCreated={picked} />
-        </section>
-      </Block>}
-      {personal && builder && <Block id="my-template-builder" name="My template builder" h={40}>
-        {builder}
-      </Block>}
-      <Block id="email-templates" name="Email templates" h={18}>
-        <EmailTemplatesSection />
-      </Block>
-    </PageGrid>
+    <div ref={setFrame} className="templates-page">
+      <PageGrid pageKey="settings.templates" columns={wide ? twoColumns : undefined}>
+        {documents && <Block id="templates" name="Templates" h={14}>
+          <section className="template-list" aria-label="Templates">
+            <div className="template-list-head">
+              <h2><T id="templates.list.title">Templates</T></h2>
+              {opener(<T id="templates.new.open">New template</T>, <Plus size={14} aria-hidden />)}
+            </div>
+            {adding && <NewTemplate templates={company} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); picked(id); }} />}
+            {pick}
+            {/* Uploaded template files live in Documents › Templates. */}
+            {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded template files</T></Link>}
+          </section>
+        </Block>}
+        {documents && <Block id="builder" name="Template builder" h={40}>
+          {builder ?? <EmptyState icon={FileText} title={<T id="templates.builder.none">Pick a template</T>} />}
+        </Block>}
+        {personal && <Block id="my-proposal-templates" name="My proposal templates" h={10}>
+          <section className="template-list" aria-label="My proposal templates">
+            <div className="template-list-head">
+              <h2><T id="templates.mine.title">My proposal templates</T></h2>
+              {copyable.length > 0 && opener(<T id="templates.copy.open">Make my copy</T>, <Copy size={14} aria-hidden />)}
+            </div>
+            <p className="muted template-list-hint"><T id="templates.mine.hint">Your own wording for proposals, in the company's style. New from template offers them under My templates.</T></p>
+            {adding && <MakeMyCopy templates={copyable} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); picked(id); }} />}
+            {list.data && !list.error && !owned.length
+              ? <p className="muted"><T id="templates.mine.none">No proposal templates of your own yet. Make your copy of a company template to start one.</T></p>
+              : pick}
+          </section>
+        </Block>}
+        {personal && builder && <Block id="my-template-builder" name="My template builder" h={40}>
+          {builder}
+        </Block>}
+        <Block id="email-templates" name="Email templates" h={18}>
+          <EmailTemplatesSection />
+        </Block>
+      </PageGrid>
+    </div>
   );
 }
 
-function TemplateList({ rows, current, onPick, showOwner = false }: { rows: TemplateSummary[]; current: string | null; onPick: (id: string) => void; showOwner?: boolean }) {
+type TemplateGroup = { key: string; heading: string; rows: TemplateSummary[]; showOwner?: boolean };
+
+// One template's state, on its row: Default (with the star) and Live vN, or
+// Draft while it has never been published.
+function TemplateTags({ template }: { template: TemplateSummary }) {
   return (
-    <ul>
-      {rows.map((one) => (
-        <li key={one.id}>
-          <button type="button" className={`template-list-item${one.id === current ? " is-selected" : ""}`} aria-current={one.id === current || undefined}
-            onClick={() => onPick(one.id)}>
-            <span>{one.name}</span>
-            <small className="muted">
-              {showOwner && one.owner && <>{one.owner.name} · </>}
-              {one.isDefault && <><Star size={12} aria-hidden /> <T id="templates.list.default">Default</T> · </>}
-              {one.liveNumber ? <T id="templates.list.live" values={{ number: one.liveNumber }}>{"Live v{number}"}</T> : <T id="templates.list.unpublished">Not published</T>}
-              {one.unpublished && one.liveNumber ? <> · <T id="templates.list.draft">Draft changes</T></> : null}
-            </small>
-          </button>
-        </li>
+    <span className="template-list-tags">
+      {template.isDefault && <span className="template-list-default"><Star size={12} aria-hidden /><T id="templates.list.default">Default</T></span>}
+      {template.liveNumber
+        ? <span className="pill pill--neutral"><T id="templates.list.live" values={{ number: template.liveNumber }}>{"Live v{number}"}</T></span>
+        : <span className="pill pill--warning"><T id="templates.list.unpublished">Draft</T></span>}
+    </span>
+  );
+}
+
+// The wide page's list: compact one-line rows under the type headings.
+function TemplateLists({ groups, current, onPick }: { groups: TemplateGroup[]; current: string | null; onPick: (id: string) => void }) {
+  return (
+    <>
+      {groups.map((group) => (
+        <div key={group.key} className="template-list-group">
+          {group.heading && <h3>{group.heading}</h3>}
+          <ul>
+            {group.rows.map((one) => (
+              <li key={one.id}>
+                <button type="button" className={`template-list-item${one.id === current ? " is-selected" : ""}`} aria-current={one.id === current || undefined}
+                  title={group.showOwner && one.owner ? `${one.name} · ${one.owner.name}` : one.name} onClick={() => onPick(one.id)}>
+                  <span className="template-list-name">
+                    {one.name}
+                    {group.showOwner && one.owner && <small className="muted"> · {one.owner.name}</small>}
+                  </span>
+                  <TemplateTags template={one} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       ))}
-    </ul>
+    </>
+  );
+}
+
+// The narrow page's list: one dropdown, grouped by type.
+function TemplatePicker({ groups, current, onPick }: { groups: TemplateGroup[]; current: string | null; onPick: (id: string) => void }) {
+  return (
+    <Dropdown aria-label="Template" className="template-picker" value={current ?? ""} onValueChange={(value) => { if (value) onPick(value); }}
+      options={groups.flatMap((group) => group.rows.map((one) => ({
+        value: one.id,
+        text: one.name,
+        ...(group.heading && { group: group.heading }),
+        label: (
+          <span className="template-picker-option">
+            <span className="template-list-name">{one.name}{group.showOwner && one.owner && <small className="muted"> · {one.owner.name}</small>}</span>
+            <TemplateTags template={one} />
+          </span>
+        ),
+      })))} />
   );
 }
 
 // Make my copy: a personal proposal template from a published company one.
-function MakeMyCopy({ templates, onCreated }: { templates: TemplateSummary[]; onCreated: (id: string) => void }) {
-  const [open, setOpen] = useState(false);
+function MakeMyCopy({ templates, onCreated, onClose }: { templates: TemplateSummary[]; onCreated: (id: string) => void; onClose: () => void }) {
   const [name, setName] = useState("");
   const [from, setFrom] = useState("");
   const save = useSaveState();
   const namePlaceholder = useCopy("templates.copy.name.placeholder", "Name of your template");
   const source = from || templates[0]?.id || "";
-  if (!templates.length) return null;
-  if (!open)
-    return <Button variant="outline" onClick={() => setOpen(true)}><Copy size={14} aria-hidden /><T id="templates.copy.open">Make my copy</T></Button>;
   return (
     <form className="template-new" onSubmit={(event) => {
       event.preventDefault();
       void save.run(async () => {
         const made = await documentTemplatesApi.copy(source, { name });
-        setOpen(false);
         setName("");
         onCreated(made.id);
       }, "Your copy is ready.");
@@ -186,27 +277,23 @@ function MakeMyCopy({ templates, onCreated }: { templates: TemplateSummary[]; on
         options={templates.map((one) => ({ value: one.id, label: one.name, text: one.name }))} />
       <input aria-label="Name of your template" placeholder={namePlaceholder} data-copy-id="templates.copy.name.placeholder" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
       <Button type="submit" disabled={save.busy || !name.trim() || !source}><T id="templates.copy.create">Make my copy</T></Button>
-      <Button type="button" variant="ghost" onClick={() => setOpen(false)}><T id="templates.copy.cancel">Cancel</T></Button>
+      <Button type="button" variant="ghost" onClick={onClose}><T id="templates.copy.cancel">Cancel</T></Button>
       <SaveMessages error={save.error} notice={save.notice} />
     </form>
   );
 }
 
-function NewTemplate({ onCreated, templates }: { onCreated: (id: string) => void; templates: { id: string; name: string; documentType: DocumentType }[] }) {
-  const [open, setOpen] = useState(false);
+function NewTemplate({ onCreated, onClose, templates }: { onCreated: (id: string) => void; onClose: () => void; templates: { id: string; name: string; documentType: DocumentType }[] }) {
   const [name, setName] = useState("");
   const [type, setType] = useState<DocumentType>("proposal");
   const [copyFrom, setCopyFrom] = useState("");
   const save = useSaveState();
   const namePlaceholder = useCopy("templates.new.name.placeholder", "Template name");
-  if (!open)
-    return <Button variant="outline" onClick={() => setOpen(true)}><Plus size={14} aria-hidden /><T id="templates.new.open">New template</T></Button>;
   return (
     <form className="template-new" onSubmit={(event) => {
       event.preventDefault();
       void save.run(async () => {
         const made = await documentTemplatesApi.create({ name, documentType: type, ...(copyFrom && { copyFrom }) });
-        setOpen(false);
         setName("");
         onCreated(made.id);
       }, "Template created.");
@@ -220,11 +307,18 @@ function NewTemplate({ onCreated, templates }: { onCreated: (id: string) => void
         {templates.filter((one) => one.documentType === type).map((one) => <option key={one.id} value={one.id}>{`A copy of ${one.name}`}</option>)}
       </Dropdown>
       <Button type="submit" disabled={save.busy || !name.trim()}><T id="templates.new.create">Create</T></Button>
-      <Button type="button" variant="ghost" onClick={() => setOpen(false)}><T id="templates.new.cancel">Cancel</T></Button>
+      <Button type="button" variant="ghost" onClick={onClose}><T id="templates.new.cancel">Cancel</T></Button>
       <SaveMessages error={save.error} notice={save.notice} />
     </form>
   );
 }
+
+const builderTabs = ["Blocks", "Style"] as const;
+type BuilderTab = (typeof builderTabs)[number];
+// The builder's width from which the preview fits beside it (the page 1440
+// wide and up, with the list beside the builder).
+const SIDE_PREVIEW_MIN = 740;
+const PREVIEW_DELAY_MS = 300;
 
 export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: string; onChanged: () => void; onRemoved: () => void; onPromoted: (id: string) => void }) {
   const { can } = usePermissions();
@@ -239,6 +333,15 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
   const save = useSaveState();
   const dragFrom = useRef<number | null>(null);
   const rows = useRef<(HTMLLIElement | null)[]>([]);
+  // Blocks and Style are tabs; the sample preview sits beside the
+  // builder when there is room (the Preview switch, on by default), else it
+  // opens over the builder (`preview`) with Back to builder.
+  const [tab, setTab] = useState<BuilderTab>("Blocks");
+  const [panel, setPanel] = useState(true);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const roomy = useWiderThan(root, SIDE_PREVIEW_MIN);
+  // The panel follows the draft within a second of a change.
+  const settled = useDebounced(content, PREVIEW_DELAY_MS);
 
   const accept = (value: DocumentTemplate) => {
     setTemplate(value);
@@ -284,12 +387,16 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
     else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedBlock(blocks[index].id); }
   };
 
+  // A proposal template saved before the menu layout choice is
+  // saved with the layout its Style shows (Grouped by course).
+  const saved = (): TemplateContent => (template.documentType === "proposal" && !content.style.menuLayout
+    ? { ...content, style: { ...content.style, menuLayout: "grouped" } } : content);
   const saveDraft = () => save.run(async () => {
-    accept(await documentTemplatesApi.save(id, { name, content, updatedAt: template.updatedAt }));
+    accept(await documentTemplatesApi.save(id, { name, content: saved(), updatedAt: template.updatedAt }));
     onChanged();
   }, "Draft saved.");
   const publish = () => save.run(async () => {
-    if (dirty) accept(await documentTemplatesApi.save(id, { name, content, updatedAt: template.updatedAt }));
+    if (dirty) accept(await documentTemplatesApi.save(id, { name, content: saved(), updatedAt: template.updatedAt }));
     accept(await documentTemplatesApi.publish(id));
     onChanged();
   }, "Published.");
@@ -312,92 +419,115 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
     onPromoted(made.id);
   }, "Made a company template.");
 
-  if (preview)
-    return (
-      <div className="structured-preview">
-        <div className="structured-preview-bar">
-          <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="templates.preview.back">Back to the builder</T></Button>
-          <span className="muted"><T id="templates.preview.note">The draft with an invented sample event.</T></span>
-        </div>
-        <SamplePreview template={template} content={content} pictureUrls={pictureUrls} />
-      </div>
-    );
+  const showPanel = roomy && panel;
+  const kindLabel = (kind: BlockKind) => blockKindLabelFor(kind, template.documentType);
+  const nameOf = (one: TemplateBlock) => listName(one, template.documentType);
 
   return (
-    <div className="template-builder">
-      <div className="template-builder-head">
-        <input aria-label="Template name" className="template-name" value={name} maxLength={120} readOnly={!mine} onChange={(event) => { setName(event.target.value); setDirty(true); }} />
-        <span className="muted">
-          {template.owner && !mine && <><T id="templates.builder.owner" values={{ owner: template.owner.name }}>{"{owner}'s template"}</T> · </>}
-          {documentTypeLabels[template.documentType]}
-          {template.isDefault && <> · <T id="templates.builder.is-default">Default</T></>}
-          {" · "}
-          {template.liveVersion ? <T id="templates.builder.live" values={{ number: template.liveVersion.number }}>{"Live version {number}"}</T> : <T id="templates.builder.not-live">Not published yet</T>}
-          {(dirty || template.unpublished) && <> · <T id="templates.builder.draft">Draft not published</T></>}
-        </span>
-        <div className="template-builder-actions">
-          {mine && <>
-            <Button variant="outline" disabled={save.busy || !dirty || problems.length > 0} onClick={() => void saveDraft()}><T id="templates.builder.save">Save draft</T></Button>
-            <Button disabled={save.busy || problems.length > 0 || (!dirty && !template.unpublished)} onClick={() => void publish()}><T id="templates.builder.publish">Publish</T></Button>
-          </>}
-          {!template.owner && <Button variant="outline" disabled={save.busy || template.isDefault || !template.liveVersion} onClick={() => void makeDefault()}><Star size={14} aria-hidden /><T id="templates.builder.make-default">Make default</T></Button>}
-          {template.owner && can("settings.manage") && <Button variant="outline" disabled={save.busy} onClick={() => void promote()}><T id="templates.builder.make-company">Make company template</T></Button>}
-          {template.owner && mine && <Button variant="destructive-outline" disabled={save.busy} onClick={() => void remove()}><Trash2 size={14} aria-hidden /><T id="templates.builder.delete">Delete</T></Button>}
-          <Button variant="ghost" disabled={problems.length > 0} onClick={() => setPreview(true)}><T id="templates.builder.preview">Preview with a sample event</T></Button>
+    <div ref={setRoot} className="template-builder">
+      {preview && !roomy ? (
+        <div className="structured-preview">
+          <div className="structured-preview-bar">
+            <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="templates.preview.back">Back to builder</T></Button>
+            <span className="muted"><T id="templates.preview.note">The draft with an invented sample event.</T></span>
+          </div>
+          <SamplePreview template={template} content={content} pictureUrls={pictureUrls} />
         </div>
-      </div>
-      <SaveMessages error={save.error} notice={save.notice} />
-      {problems.length > 0 && <ul role="alert" className="error-message">{[...new Set(problems)].map((problem) => <li key={problem}>{problem}</li>)}</ul>}
-      <div className="template-builder-columns">
-        <section className="template-blocks" aria-label="Blocks">
-          <h3><T id="templates.blocks.title">Blocks</T></h3>
-          {mine && <p className="muted"><T id="templates.blocks.hint">Drag a block, or focus it and press Alt+Up or Alt+Down, to move it.</T></p>}
-          <ol>
-            {blocks.map((one, index) => (
-              <li key={one.id} ref={(element) => { rows.current[index] = element; }} tabIndex={0} draggable={mine}
-                className={`template-block-row structured-kind-${one.kind}${one.id === selectedBlock ? " is-selected" : ""}`}
-                aria-label={`${listName(one)}, ${blockKindLabels[one.kind]}, block ${index + 1} of ${blocks.length}`}
-                aria-current={one.id === selectedBlock || undefined}
-                onClick={() => setSelectedBlock(one.id)} onKeyDown={(event) => onRowKey(event, index)}
-                onDragStart={() => { dragFrom.current = index; }}
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={(event) => { event.preventDefault(); if (dragFrom.current !== null && dragFrom.current !== index) reorder(dragFrom.current, index); dragFrom.current = null; }}>
-                <GripVertical size={14} aria-hidden className="muted" />
-                <span className="template-block-name">{listName(one)}</span>
-                <small className="muted">{blockKindLabels[one.kind]}</small>
-                {mine && <span className="template-block-tools">
-                  <Button variant="ghost" size="icon" aria-label={`Move ${listName(one)} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
-                  <Button variant="ghost" size="icon" aria-label={`Move ${listName(one)} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
-                  <Button variant="ghost" size="icon" aria-label={`Duplicate ${listName(one)}`} disabled={one.kind === "custom"}
-                    onClick={(event) => { event.stopPropagation(); setBlocks([...blocks.slice(0, index + 1), { ...structuredClone(one), id: newId(one.kind) }, ...blocks.slice(index + 1)]); }}><Copy size={14} aria-hidden /></Button>
-                  <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${listName(one)}`} disabled={blocks.length === 1}
-                    onClick={(event) => { event.stopPropagation(); setBlocks(blocks.filter((_, at) => at !== index)); if (selectedBlock === one.id) setSelectedBlock(null); }}><Trash2 size={14} aria-hidden /></Button>
-                </span>}
-              </li>
-            ))}
-          </ol>
-          {mine && <Dropdown aria-label="Add block" value="" onChange={(event) => {
-            const kind = event.target.value as BlockKind;
-            if (!kind) return;
-            const made = newBlock(kind, newId(kind));
-            setBlocks([...blocks, made]);
-            setSelectedBlock(made.id);
-          }}>
-            <option value="">Add block…</option>
-            {blockKinds.filter((kind) => kind !== "custom" || !blocks.some((one) => one.kind === "custom")).map((kind) => <option key={kind} value={kind}>{blockKindLabels[kind]}</option>)}
-          </Dropdown>}
-        </section>
-        <section className="template-settings" aria-label="Block settings">
-          {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
-          {/* A personal copy's style follows its company template. */}
-          {template.styleFrom
-            ? <p className="muted template-style-follows"><T id="templates.style.follows" values={{ name: template.styleFrom.name }}>{"Style follows {name}"}</T></p>
-            : <StyleSettings templateId={id} style={content.style} pictureUrls={pictureUrls}
-              onPicture={(attachmentId, url) => setPictureUrls((urls) => ({ ...urls, [attachmentId]: url }))}
-              onChange={(style) => edit({ ...content, style })} />}
-          <Versions template={template} />
-        </section>
-      </div>
+      ) : <>
+        <div className="template-builder-head">
+          <div className="template-builder-title">
+            <input aria-label="Template name" className="template-name" value={name} maxLength={120} readOnly={!mine} onChange={(event) => { setName(event.target.value); setDirty(true); }} />
+            <span className="muted template-builder-state">
+              {template.owner && !mine && <><T id="templates.builder.owner" values={{ owner: template.owner.name }}>{"{owner}'s template"}</T> · </>}
+              {documentTypeLabels[template.documentType]}
+              {template.isDefault && <> · <T id="templates.builder.is-default">Default</T></>}
+              {" · "}
+              {template.liveVersion ? <T id="templates.builder.live" values={{ number: template.liveVersion.number }}>{"Live version {number}"}</T> : <T id="templates.builder.not-live">Not published yet</T>}
+              {(dirty || template.unpublished) && <> · <T id="templates.builder.draft">Draft not published</T></>}
+            </span>
+          </div>
+          <div className="template-builder-actions">
+            {mine && <>
+              <Button variant="outline" disabled={save.busy || !dirty || problems.length > 0} onClick={() => void saveDraft()}><T id="templates.builder.save">Save draft</T></Button>
+              <Button disabled={save.busy || problems.length > 0 || (!dirty && !template.unpublished)} onClick={() => void publish()}><T id="templates.builder.publish">Publish</T></Button>
+            </>}
+            {!template.owner && <Button variant="outline" disabled={save.busy || template.isDefault || !template.liveVersion} onClick={() => void makeDefault()}><Star size={14} aria-hidden /><T id="templates.builder.make-default">Make default</T></Button>}
+            {template.owner && can("settings.manage") && <Button variant="outline" disabled={save.busy} onClick={() => void promote()}><T id="templates.builder.make-company">Make company template</T></Button>}
+            {template.owner && mine && <Button variant="destructive-outline" disabled={save.busy} onClick={() => void remove()}><Trash2 size={14} aria-hidden /><T id="templates.builder.delete">Delete</T></Button>}
+          </div>
+        </div>
+        <SaveMessages error={save.error} notice={save.notice} />
+        {problems.length > 0 && <ul role="alert" className="error-message">{[...new Set(problems)].map((problem) => <li key={problem}>{problem}</li>)}</ul>}
+        <div className="template-builder-bar">
+          <Tabs sub label="Template builder" copyKey="templates.builder" tabs={[...builderTabs]} value={tab} onChange={(next) => setTab(next as BuilderTab)} />
+          {roomy
+            ? <label className="template-check template-preview-switch"><RoundCheck role="switch" aria-label="Preview" checked={panel} onChange={(event) => setPanel(event.target.checked)} /> <T id="templates.builder.preview-switch">Preview</T></label>
+            : <Button variant="outline" disabled={problems.length > 0} onClick={() => setPreview(true)}><Eye size={14} aria-hidden /><T id="templates.builder.preview">Preview</T></Button>}
+        </div>
+        <div className={`template-builder-body${showPanel ? " has-preview" : ""}`}>
+          <div className="template-builder-main">
+            <div className="template-builder-columns" role="tabpanel" aria-labelledby="subtab-Blocks" id={tab === "Blocks" ? "sub-panel" : undefined} hidden={tab !== "Blocks"}>
+              <section className="template-blocks" aria-label="Blocks">
+                <h3><T id="templates.blocks.title">Blocks</T></h3>
+                {mine && <p className="muted"><T id="templates.blocks.hint">Drag a block, or focus it and press Alt+Up or Alt+Down, to move it.</T></p>}
+                <ol>
+                  {blocks.map((one, index) => (
+                    <li key={one.id} ref={(element) => { rows.current[index] = element; }} tabIndex={0} draggable={mine}
+                      className={`template-block-row structured-kind-${one.kind}${one.id === selectedBlock ? " is-selected" : ""}`}
+                      aria-label={`${nameOf(one)}, ${kindLabel(one.kind)}, block ${index + 1} of ${blocks.length}`}
+                      aria-current={one.id === selectedBlock || undefined}
+                      onClick={() => setSelectedBlock(one.id)} onKeyDown={(event) => onRowKey(event, index)}
+                      onDragStart={() => { dragFrom.current = index; }}
+                      onDragOver={(event) => event.preventDefault()}
+                      onDrop={(event) => { event.preventDefault(); if (dragFrom.current !== null && dragFrom.current !== index) reorder(dragFrom.current, index); dragFrom.current = null; }}>
+                      <GripVertical size={14} aria-hidden className="muted" />
+                      <span className="template-block-text">
+                        <span className="template-block-name">{nameOf(one)}</span>
+                        <small className="muted template-block-kind">{kindLabel(one.kind)}</small>
+                      </span>
+                      {mine && <span className="template-block-tools">
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Duplicate ${nameOf(one)}`} disabled={one.kind === "custom"}
+                          onClick={(event) => { event.stopPropagation(); setBlocks([...blocks.slice(0, index + 1), { ...structuredClone(one), id: newId(one.kind) }, ...blocks.slice(index + 1)]); }}><Copy size={14} aria-hidden /></Button>
+                        <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${nameOf(one)}`} disabled={blocks.length === 1}
+                          onClick={(event) => { event.stopPropagation(); setBlocks(blocks.filter((_, at) => at !== index)); if (selectedBlock === one.id) setSelectedBlock(null); }}><Trash2 size={14} aria-hidden /></Button>
+                      </span>}
+                    </li>
+                  ))}
+                </ol>
+                {mine && <Dropdown aria-label="Add block" value="" onChange={(event) => {
+                  const kind = event.target.value as BlockKind;
+                  if (!kind) return;
+                  const made = newBlock(kind, newId(kind));
+                  setBlocks([...blocks, made]);
+                  setSelectedBlock(made.id);
+                }}>
+                  <option value="">Add block…</option>
+                  {blockKinds.filter((kind) => kind !== "custom" || !blocks.some((one) => one.kind === "custom")).map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}
+                </Dropdown>}
+              </section>
+              <section className="template-settings" aria-label="Block settings">
+                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
+                <Versions template={template} />
+              </section>
+            </div>
+            <div className="template-builder-style" role="tabpanel" aria-labelledby="subtab-Style" id={tab === "Style" ? "sub-panel" : undefined} hidden={tab !== "Style"}>
+              {/* A personal copy's style follows its company template. */}
+              {template.styleFrom
+                ? <p className="muted template-style-follows"><T id="templates.style.follows" values={{ name: template.styleFrom.name }}>{"Style follows {name}"}</T></p>
+                : <StyleSettings templateId={id} documentType={template.documentType} style={content.style} pictureUrls={pictureUrls}
+                  onPicture={(attachmentId, url) => setPictureUrls((urls) => ({ ...urls, [attachmentId]: url }))}
+                  onChange={(style) => edit({ ...content, style })} />}
+            </div>
+          </div>
+          {showPanel && (
+            <aside className="template-preview-panel" aria-label="Preview">
+              <SamplePreview template={template} content={settled ?? content} pictureUrls={pictureUrls} />
+            </aside>
+          )}
+        </div>
+      </>}
     </div>
   );
 }
@@ -419,7 +549,7 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
   );
   return (
     <div className="template-block-settings">
-      <h3>{blockKindLabels[block.kind]}</h3>
+      <h3>{blockKindLabelFor(block.kind, documentType)}</h3>
       {block.kind === "locked" && (
         <>
           {nameInput(block.name)}
@@ -428,6 +558,10 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
           {documentType === "beo"
             ? <p className="muted template-header-note"><T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T></p>
             : <label className="template-check"><RoundCheck checked={block.repeat} onChange={(event) => onChange({ ...block, repeat: event.target.checked })} /> <T id="templates.settings.repeat">Print at the top of every page (page header)</T></label>}
+          {/* The contract ends with the client's and the company's signature and date lines. */}
+          {documentType === "proposal" && !block.repeat && (
+            <label className="template-check"><RoundCheck checked={Boolean(block.signatureLines)} onChange={(event) => onChange({ ...block, signatureLines: event.target.checked })} /> <T id="templates.settings.signature-lines">Signature lines</T></label>
+          )}
           <RichField key={block.id} label={`Text of ${block.name || "locked text"}`} value={block.content} tokens onChange={(content) => onChange({ ...block, content })} />
           <details>
             <summary><T id="templates.settings.as-printed">How it reads</T></summary>
@@ -455,7 +589,7 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
         <>
           <Labelled label={<T id="templates.settings.section">Section</T>}>
             <Dropdown aria-label="Section" value={block.section} onChange={(event) => onChange({ ...block, section: event.target.value as (typeof pricedSections)[number] })}>
-              {pricedSections.map((section) => <option key={section} value={section}>{pricedSectionLabels[section]}</option>)}
+              {pricedSections.map((section) => <option key={section} value={section}>{pricedSectionLabelsFor(documentType)[section]}</option>)}
             </Dropdown>
           </Labelled>
           {heading(block.heading)}
@@ -531,8 +665,9 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
   );
 }
 
-function StyleSettings({ templateId, style, pictureUrls, onPicture, onChange }: {
+function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture, onChange }: {
   templateId: string;
+  documentType: DocumentType;
   style: TemplateStyle;
   pictureUrls: Record<string, string>;
   onPicture: (attachmentId: string, url: string) => void;
@@ -576,12 +711,20 @@ function StyleSettings({ templateId, style, pictureUrls, onPicture, onChange }: 
       </span>
     );
   };
+  // The Style tab's settings, no longer folded under the blocks.
   return (
-    <details className="template-style">
-      <summary><T id="templates.style.title">Style</T></summary>
+    <div className="template-style">
       <Labelled label={<T id="templates.style.body-font">Body font</T>}>{font("bodyFont", "Body font")}</Labelled>
       <Labelled label={<T id="templates.style.heading-font">Heading font</T>}>{font("headingFont", "Heading font")}</Labelled>
-      <Labelled label={<T id="templates.style.accent">Text colour</T>}>{colour("accent", "Text colour")}</Labelled>
+      {/* How the Catering quote prints its menu (proposals). */}
+      {documentType === "proposal" && (
+        <Labelled label={<T id="templates.style.menu-layout">Menu layout</T>}>
+          <Dropdown aria-label="Menu layout" value={style.menuLayout ?? "grouped"} onChange={(event) => onChange({ ...style, menuLayout: event.target.value as TemplateStyle["menuLayout"] })}>
+            {menuLayouts.map((one) => <option key={one} value={one}>{menuLayoutLabels[one]}</option>)}
+          </Dropdown>
+        </Labelled>
+      )}
+      <Labelled label={<T id="templates.style.accent">Text and heading colour</T>}>{colour("accent", "Text and heading colour")}</Labelled>
       <Labelled label={<T id="templates.style.highlight">Sub-heading highlight</T>}>{colour("highlight", "Sub-heading highlight")}</Labelled>
       <Labelled label={<T id="templates.style.category">Category rows</T>}>{colour("categoryFill", "Category row colour")}</Labelled>
       <Labelled label={<T id="templates.style.total">Total rows</T>}>{colour("totalFill", "Total row colour")}</Labelled>
@@ -592,7 +735,7 @@ function StyleSettings({ templateId, style, pictureUrls, onPicture, onChange }: 
           onChange={(event) => onChange({ ...style, watermarkOpacity: Math.max(0.02, Math.min(1, (Number(event.target.value) || 28) / 100)) })} />
       </Labelled>
       <ErrorText message={error} />
-    </details>
+    </div>
   );
 }
 
@@ -625,9 +768,12 @@ function SamplePreview({ template, content, pictureUrls }: { template: DocumentT
     void loadPictures(pictureUrls).then((loaded) => { if (live) setPictures(loaded); });
     return () => { live = false; };
   }, [pictureUrls]);
+  // undefined: the draft has problems (listed above the builder) and can't be drawn.
   const model = useMemo(() => {
     if (!pictures) return null;
-    const parsed = templateContentSchema.parse(content);
+    const checked = templateContentSchema.safeParse(content);
+    if (!checked.success) return undefined;
+    const parsed = checked.data;
     if (template.documentType === "invoice") return buildInvoiceModel(sampleInvoice(parsed));
     const document = sampleDocument({ id: "00000000-0000-4000-8000-000000000000", templateId: template.id, number: template.liveVersion?.number ?? 1 });
     const picture = (one: TemplateStyle["logo"]) => (one ? pictures.get(one.attachmentId) ?? null : null);
@@ -643,5 +789,6 @@ function SamplePreview({ template, content, pictureUrls }: { template: DocumentT
       images: { logo: picture(parsed.style.logo), watermark: picture(parsed.style.watermark), photos: new Map() },
     });
   }, [pictures, content, template.id, template.documentType, template.liveVersion?.number]);
+  if (model === undefined) return <p className="muted template-preview-problems"><T id="templates.preview.problems">The preview shows again once the problems above are fixed.</T></p>;
   return <DocumentPreview model={model} />;
 }

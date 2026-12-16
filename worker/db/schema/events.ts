@@ -21,7 +21,7 @@ import { users } from "./access";
 import { quantity, trigram } from "./common";
 import { barInventoryItems, inventoryLocations, masterInventoryItems, vendors } from "./inventory";
 import { leadChannels } from "../../../shared/leads";
-import { retiredLeads } from "./leads";
+import { leads } from "./leads";
 import { clientContacts, clients, proposals, venues } from "./sales";
 import { tasks } from "./tasks";
 
@@ -40,9 +40,9 @@ export const events = pgTable(
     guestCount: integer("guest_count"),
     servingsCount: integer("servings_count"),
     clientId: uuid("client_id").references(() => clients.id),
-    // The retired leads row this record was made from, so old lead ids
-    // and URLs still resolve. Null for records created since.
-    leadId: uuid("lead_id").references((): AnyPgColumn => retiredLeads.id),
+    // The lead this event was made from (leads.event_id points back); null
+    // for an event made without a lead (New event, an import, internal).
+    leadId: uuid("lead_id").references((): AnyPgColumn => leads.id),
     pocContactId: uuid("poc_contact_id").references(() => clientContacts.id),
     assignedSalespersonId: uuid("assigned_salesperson_id"),
     productionLeadId: uuid("production_lead_id"),
@@ -72,15 +72,18 @@ export const events = pgTable(
     eventNotes: jsonb("event_notes").$type<JSONContent>(),
     status: text("status", { enum: eventStatuses })
       .notNull()
-      .default("inquiry"),
+      .default("preparation"),
     // When the client signed the event's first DocuSign contract. Set only
     // by recording that contract, never by a status change.
     bookedAt: timestamptz("booked_at"),
     planningStaleAt: timestamptz("planning_stale_at"),
     rentalRequests: jsonb("rental_requests").$type<RentalRequestSettings[]>().notNull().default([]),
-    // A lead is an Events record from its first inquiry, so the lead's
-    // own details live here too. title is the lead's event name; address its
-    // location; contact_* the person who inquired (before any client exists).
+    // How the event started (leadChannels): "app" or "import" for one made
+    // without a lead, else its lead's channel. The other columns from here to
+    // merged_by held the lead's details while a lead and its event were one
+    // record; leads has them now and nothing reads or writes these (date_tbd,
+    // payment_method and budget_cents aside: date_tbd and payment_method are
+    // the event's own).
     receivedAt: timestamptz("received_at").notNull().defaultNow(),
     channel: text("channel", { enum: leadChannels }).notNull().default("manual"),
     source: text("source").notNull().default(""),
@@ -92,8 +95,8 @@ export const events = pgTable(
     contactPhone: text("contact_phone").notNull().default(""),
     // Digits only, for search and duplicate matching.
     contactPhoneDigits: text("contact_phone_digits").notNull().default(""),
-    // No event date given yet: starts_at holds the received date as a stand-in
-    // and the lead's event date reads as empty.
+    // No event date given yet (its lead had none): starts_at holds a stand-in
+    // date and the event reads "No date yet" until one is given.
     dateTbd: boolean("date_tbd").notNull().default(false),
     notes: jsonb("notes").$type<JSONContent>(),
     // The budget as typed or as the source gave it ("$3–5k"); "" when
@@ -128,7 +131,7 @@ export const events = pgTable(
     trigram("events_contact_name_trgm_idx", table.contactName),
     oneOf("events_channel_check", table.channel, leadChannels),
     index("events_client_idx").on(table.clientId),
-    index("events_lead_idx").on(table.leadId),
+    uniqueIndex("events_lead_idx").on(table.leadId).where(sql`${table.leadId} is not null`),
     index("events_venue_idx").on(table.venueId),
     index("events_salesperson_idx").on(table.assignedSalespersonId),
     trigram("events_title_trgm_idx", table.title),

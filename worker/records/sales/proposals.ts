@@ -1,8 +1,8 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { hasDefaultTemplate, publishedTemplateVersion, templateVersionOwner } from "../settings/document-templates";
 import { rentalItems, writeLinkedFromProposal } from "../events/linked-inventory";
-import { checkEventDrinks, savedValue as savedEventDrinks, writeEventDrinks } from "../events/drinks";
-import { structuredDocumentSchema, structuredPricing } from "../../../shared/structured-document";
+import { checkEventDrinks, emptyValue as emptyEventDrinks, savedValue as savedEventDrinks, writeEventDrinks } from "../events/drinks";
+import { structuredDocumentSchema, structuredPricing, type StructuredDocument } from "../../../shared/structured-document";
 import type { ProposalPricing } from "../../../shared/proposal-pricing";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
@@ -47,11 +47,15 @@ import {
   proposalVersions,
   users,
   type ProposalFile,
+  leads,
 } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can, eventScope } from "../../policy";
-import { advanceEventStatus, changeEventStatus, eventSnapshot, findVisibleEvent, requireEventClient, savePaymentMethodAtClosing, visibleEvents } from "../events/events";
+import { findVisibleEvent, savePaymentMethod } from "../events/events";
+import { advanceLeadStatus, changeLeadStatusTx } from "../leads/lead-status";
+import { auditLead, leadSnapshot } from "../leads/lead-audit";
+import { liveEventOfLead, liveEventOfLeadSql, proposalLead, requireLeadClient, requireVisibleProposalLead, visibleProposals } from "./proposal-lead";
 import { closeForDeletedSubject, registerApprovalSubject, requestApproval } from "../inventory/approvals";
 import { syncProposalRentalHolds } from "../inventory/reservations";
 import { indexBy } from "../core/paging";
@@ -59,6 +63,8 @@ import { markPlanningStale } from "../events/planning-stale";
 import { draftUnfinished } from "../../../shared/proposal-drafts";
 import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
 import { setLeadSalesperson } from "./salespeople";
+import { leadTitle } from "../leads/lead-columns";
+import { bookedEventStatuses } from "../../../shared/core-records";
 
 // Proposals and their versions. A proposal belongs to one
 // event and is visible to whoever can open that event and read proposals.
@@ -105,9 +111,14 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
   ]);
   const numberOf = indexBy(current, (row) => row.id);
   const approvalOf = indexBy(approvals, (row) => row.subjectId);
+  // Each lead's event, while it has one that isn't Canceled.
+  const liveEvents = new Map((await db.select({ id: events.id, leadId: events.leadId }).from(events)
+    .where(and(inArray(events.leadId, [...new Set(rows.map((row) => row.leadId))]), ne(events.status, "canceled"))))
+    .map((event) => [event.leadId, event.id]));
   return rows.map((row) => ({
     id: row.id,
-    eventId: row.eventId,
+    leadId: row.leadId,
+    eventId: liveEvents.get(row.leadId) ?? null,
     clientId: row.clientId,
     title: row.title,
     assignedSalesperson: row.assignedSalespersonId
@@ -154,26 +165,29 @@ export async function findVisibleProposal(db: DbLike, actor: Actor, id: string) 
     .from(proposals)
     .where(and(eq(proposals.id, id), isNull(proposals.archivedAt)));
   if (!row) throw notFound("Proposal");
-  // An event the actor can't open hides its proposals too.
-  await findVisibleEvent(db, actor, row.eventId).catch((error: unknown) => {
-    throw error instanceof ApiError && error.status === 404
-      ? notFound("Proposal")
-      : error;
-  });
+  // A lead (or its event) the actor can't open hides its proposals too.
+  await requireVisibleProposalLead(db, actor, row.leadId);
   return row;
 }
 
-// The event's proposals, oldest first.
+// A lead's proposals, oldest first. Named by the lead, or by its event (an
+// event made without a lead has none).
 export async function listProposals(
   db: Db,
   actor: Actor,
-  eventId: string,
+  record: { leadId: string } | { eventId: string },
 ): Promise<Proposal[]> {
-  await findVisibleEvent(db, actor, eventId);
+  let leadId: string | null;
+  if ("eventId" in record) leadId = (await findVisibleEvent(db, actor, record.eventId)).leadId;
+  else {
+    await requireVisibleProposalLead(db, actor, record.leadId).catch(() => { throw notFound("Lead"); });
+    leadId = record.leadId;
+  }
+  if (!leadId) return [];
   const rows = await db
     .select()
     .from(proposals)
-    .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)))
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
     .orderBy(asc(proposals.createdAt), asc(proposals.id));
   return toProposals(db, rows, actor);
 }
@@ -208,7 +222,7 @@ export async function getProposal(
   now = new Date(),
 ): Promise<ProposalDetail> {
   const row = await findVisibleProposal(db, actor, id);
-  const [event] = await db.select({ title: events.title }).from(events).where(eq(events.id, row.eventId));
+  const event = await proposalLead(db, row.leadId);
   const [[proposal], versions, history, approvals, changes] = await Promise.all([
     toProposals(db, [row], actor),
     db
@@ -290,7 +304,7 @@ export async function getProposal(
   };
 }
 
-// The Proposals library: for each event the actor can open, the most
+// The Proposals library: for each lead the actor can open, the most
 // recently uploaded ready version among its live proposals, with signed links.
 export async function listProposalFiles(
   db: Db,
@@ -308,12 +322,14 @@ export async function listProposalFiles(
       assignedSalespersonId: proposals.assignedSalespersonId,
       active: proposals.active,
       createdAt: proposals.createdAt,
-      eventId: events.id,
-      eventName: events.title,
+      leadId: leads.id,
+      leadEventName: leads.eventName,
+      leadName: leads.name,
+      eventId: liveEventOfLeadSql(leads.id),
     })
     .from(proposals)
-    .innerJoin(events, eq(events.id, proposals.eventId))
-    .where(and(isNull(proposals.archivedAt), isNull(events.archivedAt), visibleEvents(actor)))
+    .innerJoin(leads, eq(leads.id, proposals.leadId))
+    .where(and(isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor)))
     .orderBy(desc(proposals.createdAt), desc(proposals.id));
   if (!listed.length) return [];
   // file-less proposals get a generated draft first (the draft
@@ -351,12 +367,14 @@ export async function listProposalFiles(
   const storage = fileStorage(env);
   const rows = await Promise.all(listed.map(async (row): Promise<ProposalLibraryFile> => {
     const version = latestOf.get(row.proposalId);
-    const naming = { eventTitle: row.eventName, number: version?.number ?? null, generated: version ? isGenerated(version) : false };
+    const name = leadTitle(row.leadEventName, row.leadName);
+    const naming = { eventTitle: name, number: version?.number ?? null, generated: version ? isGenerated(version) : false };
     return {
       proposalId: row.proposalId,
       title: row.title,
       stage: row.stage,
-      event: { id: row.eventId, name: row.eventName },
+      lead: { id: row.leadId, name },
+      event: row.eventId ? { id: row.eventId, name } : null,
       versionId: version?.versionId ?? null,
       versionNumber: version?.number ?? null,
       uploadedAt: version?.completedAt?.toISOString() ?? null,
@@ -375,7 +393,7 @@ export async function listProposalFiles(
 }
 
 // The salesperson a proposal is assigned to: whoever the caller names when they
-// see every event, otherwise the caller (a salesperson works their own events).
+// see every event, otherwise the caller (a salesperson works their own leads).
 const salespersonFor = (
   actor: Actor,
   named: string | null | undefined,
@@ -394,20 +412,19 @@ export async function insertProposal(
   tx: DbLike,
   actor: Actor | null,
   input: {
-    eventId: string;
+    leadId: string;
     clientId: string | null;
     title: string;
     assignedSalespersonId: string | null;
     notes: string;
   },
 ): Promise<string> {
-  // A new proposal becomes its event's Active one. The event
+  // A new proposal becomes its lead's Active one. The lead
   // row is locked so two new proposals can't both take it.
-  const [locked] = await tx.select({ internal: events.internal }).from(events).where(eq(events.id, input.eventId)).for("update");
-  // An internal event has no proposals.
-  if (locked?.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no proposals.");
+  const [locked] = await tx.select({ id: leads.id }).from(leads).where(eq(leads.id, input.leadId)).for("update");
+  if (!locked) throw notFound("Lead");
   await tx.update(proposals).set({ active: false, updatedBy: actor?.userId ?? null })
-    .where(and(eq(proposals.eventId, input.eventId), eq(proposals.active, true)));
+    .where(and(eq(proposals.leadId, input.leadId), eq(proposals.active, true)));
   const [row] = await tx
     .insert(proposals)
     .values({
@@ -435,7 +452,7 @@ export async function insertProposal(
   await emitDomainEvent(tx, {
     name: "proposal.created",
     entityId: row.id,
-    data: { eventId: input.eventId },
+    data: { leadId: input.leadId },
   });
   return row.id;
 }
@@ -446,13 +463,18 @@ export async function createProposal(
   env: Partial<Bindings>,
   input: z.output<typeof proposalCreateSchema>,
 ): Promise<ProposalDetail> {
-  const event = await findVisibleEvent(db, actor, input.eventId);
+  // Named by its lead, or by the lead's event (an event made without a lead,
+  // an internal one included, has no proposals).
+  const leadId = input.leadId ?? (await findVisibleEvent(db, actor, input.eventId!)).leadId;
+  if (!leadId) throw new ApiError(400, "NO_LEAD", "This event has no lead, so it has no proposals.");
+  await requireVisibleProposalLead(db, actor, leadId).catch(() => { throw notFound("Lead"); });
   const id = await db.transaction(async (tx) => {
-    const salesperson = salespersonFor(actor, input.assignedSalespersonId, event.assignedSalespersonId);
-    await setEventSalesperson(tx, actor, event.id, salesperson);
+    const lead = (await proposalLead(tx, leadId))!;
+    const salesperson = salespersonFor(actor, input.assignedSalespersonId, lead.assignedSalespersonId);
+    await setProposalSalesperson(tx, actor, leadId, salesperson);
     return insertProposal(tx, actor, {
-      eventId: event.id,
-      clientId: event.clientId,
+      leadId,
+      clientId: lead.clientId,
       title: input.title,
       assignedSalespersonId: salesperson,
       notes: input.notes,
@@ -462,56 +484,64 @@ export async function createProposal(
 }
 
 // The Documents menu's Proposal, made once. Runs in the caller's
-// transaction with the event row locked, so two clicks never make two: with an
+// transaction with the lead row locked, so two clicks never make two: with an
 // open proposal already there, it answers that one. A new one is titled with
-// the event's title and takes its salesperson as New proposal does.
-export async function ensureEventProposal(tx: DbLike, actor: Actor, eventId: string) {
+// the lead's name and takes its salesperson as New proposal does.
+export async function ensureLeadProposal(tx: DbLike, actor: Actor, leadId: string) {
+  const lead = await proposalLead(tx, leadId, { lock: true });
+  if (!lead) throw notFound("Lead");
   const [existing] = await tx.select({ id: proposals.id, currentVersionId: proposals.currentVersionId }).from(proposals)
-    .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)))
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
     .orderBy(desc(proposals.active), desc(proposals.createdAt), desc(proposals.id))
     .limit(1);
   if (existing) return { id: existing.id, created: false, hasVersion: existing.currentVersionId !== null };
-  const event = await findVisibleEvent(tx, actor, eventId);
-  const salesperson = salespersonFor(actor, undefined, event.assignedSalespersonId);
-  await setEventSalesperson(tx, actor, eventId, salesperson);
+  await requireVisibleProposalLead(tx, actor, leadId).catch(() => { throw notFound("Lead"); });
+  const salesperson = salespersonFor(actor, undefined, lead.assignedSalespersonId);
+  await setProposalSalesperson(tx, actor, leadId, salesperson);
   const id = await insertProposal(tx, actor, {
-    eventId, clientId: event.clientId, title: event.title, assignedSalespersonId: salesperson, notes: "",
+    leadId, clientId: lead.clientId, title: lead.title, assignedSalespersonId: salesperson, notes: "",
   });
   return { id, created: true, hasVersion: false };
 }
 
-// A record reaching P Creation (by any path: its status control, a
+// A lead reaching P Creation (by any path: its status control, a
 // table, an import or a proposal moving it along) starts its proposal: one in
-// P Creation with the record's title, client and salesperson, unless it already
+// P Creation with the lead's name, client and salesperson, unless it already
 // has an open one, so moving back and forth never makes a second. Runs inside
 // the status change's transaction; the draft from the template follows
-// (draftEventProposals here, or on the next visit to Leads › Proposals).
-export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, eventId: string) {
+// (draftLeadProposals here, or on the next visit to Leads › Proposals).
+export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, leadId: string) {
   const [open] = await tx.select({ id: proposals.id }).from(proposals)
-    .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt), sql`${proposals.stage} <> 'lost'`))
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt), sql`${proposals.stage} <> 'lost'`))
     .limit(1);
   if (open) return null;
-  const [event] = await tx.select({ title: events.title, clientId: events.clientId,
-    salespersonId: events.assignedSalespersonId }).from(events).where(eq(events.id, eventId));
-  if (!event) return null;
+  const lead = await proposalLead(tx, leadId);
+  if (!lead) return null;
   return insertProposal(tx, actor, {
-    eventId, clientId: event.clientId, title: event.title, assignedSalespersonId: event.salespersonId, notes: "",
+    leadId, clientId: lead.clientId, title: lead.title, assignedSalespersonId: lead.assignedSalespersonId, notes: "",
   });
 }
 
-// Drafts the record's file-less proposals from the Admin's template right
-// after a status change, so the draft is there when the record is opened. With no
+// Drafts the lead's file-less proposals from the Admin's template right
+// after a status change, so the draft is there when the lead is opened. With no
 // template or no file storage nothing is drafted; the status change
 // has already been saved and never fails because of this.
-export async function draftEventProposals(db: Db, env: Partial<Bindings>, eventId: string) {
+export async function draftLeadProposals(db: Db, env: Partial<Bindings>, leadId: string) {
   try {
     if (!env.FILES?.get || !env.FILES.put) return;
     const live = await db.select({ id: proposals.id }).from(proposals)
-      .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)));
+      .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)));
     await ensureProposalDrafts(db, env, live.map((row) => row.id));
   } catch (error) {
-    console.error(JSON.stringify({ message: "proposal draft after status change failed", eventId, error: String(error) }));
+    console.error(JSON.stringify({ message: "proposal draft after status change failed", leadId, error: String(error) }));
   }
+}
+
+// The same for the proposals of an event's lead, after a change on the event
+// that its proposals show (guest count, the Drinks card).
+export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, eventId: string) {
+  const [event] = await db.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
+  if (event?.leadId) await draftLeadProposals(db, env, event.leadId);
 }
 
 // Whether the Admin has uploaded a proposal template (Word
@@ -531,9 +561,9 @@ export async function updateProposal(
   const current = await findVisibleProposal(db, actor, id);
   await db.transaction(async (tx) => {
     const before = await proposalSnapshot(tx, id);
-    // The salesperson is the record's; choosing one here writes the
-    // Events record, and every proposal of it follows (migration 0106).
-    await setEventSalesperson(tx, actor, current.eventId,
+    // The salesperson is the lead's; choosing one here writes the
+    // lead, and every proposal of it follows (the leads_sync_proposals trigger).
+    await setProposalSalesperson(tx, actor, current.leadId,
       salespersonFor(actor, input.assignedSalespersonId, current.assignedSalespersonId));
     await tx
       .update(proposals)
@@ -556,57 +586,57 @@ export async function updateProposal(
 }
 
 const SYNCED_FROM_PROPOSAL = "Synced from proposal";
-const SYNCED_FROM_EVENT = "Synced from event";
-// The record statuses a person's move carries to the Active proposal.
+const SYNCED_FROM_LEAD = "Synced from lead";
+// The lead statuses a person's move carries to the Active proposal.
 const eventSyncedProposalStages = [...manualProposalStages, "p_sent", "closed"] as const;
 const pipelineSyncStatuses = ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing"] as const;
 
-// A person moving the record's status moves its
+// A person moving the lead's status moves its
 // primary proposal too: its Active proposal, while it is open. That covers every
-// stage a proposal can share with the record, P Sent and Closed included (the
+// stage a proposal can share with the lead, P Sent and Closed included (the
 // browser first asks when the proposal isn't sent or the contract isn't
-// signed). Lost marks every open proposal Lost with the record's reason. Each
-// move is recorded as "Synced from event" and doesn't move the record back (no
+// signed). Lost marks every open proposal Lost with the lead's reason. Each
+// move is recorded as "Synced from lead" and doesn't move the lead back (no
 // loop). Runs in the status change's transaction.
-export async function syncProposalsFromEvent(
+export async function syncProposalsFromLead(
   tx: DbLike,
   actor: Actor,
-  eventId: string,
+  leadId: string,
   change: { to: string; reason: string },
 ) {
   const open = await tx.select().from(proposals)
-    .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt),
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt),
       sql`${proposals.stage} not in ('closed', 'lost')`))
     .orderBy(desc(proposals.createdAt), desc(proposals.id))
     .for("update");
   if (change.to === "lost") {
     for (const proposal of open)
-      await changeStage(tx, actor, proposal, { to: "lost", reason: SYNCED_FROM_EVENT, lostReason: change.reason, manual: false, synced: true });
+      await changeStage(tx, actor, proposal, { to: "lost", reason: SYNCED_FROM_LEAD, lostReason: change.reason, manual: false, synced: true });
     return;
   }
-  // The Active proposal follows the record, when it is open. An event
+  // The Active proposal follows the lead, when it is open. A lead
   // with no Active proposal (none was ever marked) falls back to the newest open.
   const [active] = await tx.select({ id: proposals.id }).from(proposals)
-    .where(and(eq(proposals.eventId, eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
+    .where(and(eq(proposals.leadId, leadId), eq(proposals.active, true), isNull(proposals.archivedAt)));
   const follower = active ? open.find((proposal) => proposal.id === active.id) : open[0];
   if (follower && (eventSyncedProposalStages as readonly string[]).includes(change.to) && follower.stage !== change.to)
-    await changeStage(tx, actor, follower, { to: change.to as ProposalStage, reason: SYNCED_FROM_EVENT, manual: false, synced: true });
+    await changeStage(tx, actor, follower, { to: change.to as ProposalStage, reason: SYNCED_FROM_LEAD, manual: false, synced: true });
 }
 
-// One source per fact. A proposal's client and salesperson are its
-// Events record's: a database trigger copies them to the proposals whenever the
-// record changes (from any page, import or merge), and a proposal always takes
-// them from its record. Choosing a salesperson on a proposal writes the record.
-// The person becomes the record's lead salesperson; its other
-// salespeople stay after them.
-async function setEventSalesperson(tx: DbLike, actor: Actor, eventId: string, salespersonId: string | null) {
-  const [event] = await tx.select({ salesperson: events.assignedSalespersonId }).from(events)
-    .where(eq(events.id, eventId)).for("update");
-  if (!event || event.salesperson === salespersonId) return;
-  const before = await eventSnapshot(tx, eventId);
-  await setLeadSalesperson(tx, actor, eventId, salespersonId);
-  await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
-  await emitDomainEvent(tx, { name: "event.updated", entityId: eventId, data: { reason: "Synced from proposal" } });
+// One source per fact. A proposal's client and salesperson are its lead's: a
+// database trigger copies them to the proposals whenever the lead changes
+// (from any page, import or merge), and a proposal always takes them from its
+// lead. Choosing a salesperson on a proposal writes the lead: the person
+// becomes its first salesperson; its other salespeople stay after them. The
+// lead's event shares the lead's list, so it takes the same.
+async function setProposalSalesperson(tx: DbLike, actor: Actor, leadId: string, salespersonId: string | null) {
+  const [lead] = await tx.select({ salesperson: leads.assignedSalespersonId }).from(leads)
+    .where(eq(leads.id, leadId)).for("update");
+  if (!lead || lead.salesperson === salespersonId) return;
+  const before = await leadSnapshot(tx, leadId);
+  await setLeadSalesperson(tx, actor, leadId, salespersonId);
+  await auditLead(tx, actor, leadId, before);
+  await emitDomainEvent(tx, { name: "lead.updated", entityId: leadId, data: { reason: "Synced from proposal" } });
 }
 
 // Locked so two changes to the same proposal can't both succeed.
@@ -627,8 +657,8 @@ async function changeStage(
   tx: DbLike,
   actor: Actor,
   current: ProposalRow,
-  // synced: set by the record's own status change, so the record is
-  // not moved back in turn; lostReason: the record's reason, when it differs.
+  // synced: set by the lead's own status change, so the lead is
+  // not moved back in turn; lostReason: the lead's reason, when it differs.
   change: { to: ProposalStage; reason: string; manual: boolean; synced?: boolean; lostReason?: string },
 ) {
   const { to, reason, manual } = change;
@@ -660,16 +690,16 @@ async function changeStage(
   await emitDomainEvent(tx, {
     name: "proposal.stage_changed",
     entityId: current.id,
-    data: { eventId: current.eventId, from: current.stage, to, reason, manual },
+    data: { leadId: current.leadId, from: current.stage, to, reason, manual },
   });
   if (!change.synced && isForward(current.stage, to)) {
-    const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, current.eventId));
-    if (event && event.status !== "lost" && event.status !== "finished") {
+    const [lead] = await tx.select({ status: leads.status }).from(leads).where(eq(leads.id, current.leadId));
+    if (lead && lead.status !== "lost") {
       const chain = pipelineStatuses.slice(0, -1);
-      const start = chain.indexOf(event.status as PipelineStatus);
+      const start = chain.indexOf(lead.status as PipelineStatus);
       const end = chain.indexOf(to);
       if (start >= 0) for (let index = start + 1; index <= end; index++)
-        await advanceEventStatus(tx, current.eventId, chain[index], SYNCED_FROM_PROPOSAL);
+        await advanceLeadStatus(tx, current.leadId, chain[index], SYNCED_FROM_PROPOSAL, actor);
     }
   }
 }
@@ -681,9 +711,9 @@ export async function markProposalSigned(tx: DbLike, actor: Actor, id: string) {
 }
 
 // Bulk proposal import: sets an imported proposal's stage, by
-// default its event's status. The files are history, so this is not a move
-// through the stages: the record's status is left as it is (recorded like a
-// move synced from the record) and nothing follows from it.
+// default its lead's status. The files are history, so this is not a move
+// through the stages: the lead's status is left as it is (recorded like a
+// move synced from the lead) and nothing follows from it.
 const IMPORTED = "Imported";
 export async function setImportedProposalStage(db: Db, actor: Actor, env: Partial<Bindings>, id: string, stage: ProposalStage) {
   if (!can(actor, "imports.run")) throw forbidden();
@@ -697,8 +727,7 @@ export async function setImportedProposalStage(db: Db, actor: Actor, env: Partia
 }
 
 // A person moving a proposal: only between the manual stages, back to
-// Revisions, or to Lost with a reason. Losing the event's last open proposal also
-// moves the event to Lost; a signed proposal keeps the event too.
+// Revisions, or to Lost with a reason. A forward move takes the lead with it.
 export async function changeProposalStage(
   db: Db,
   actor: Actor,
@@ -709,8 +738,6 @@ export async function changeProposalStage(
   await findVisibleProposal(db, actor, id);
   await db.transaction(async (tx) => {
     const current = await lockProposal(tx, id);
-    // Closing no longer needs a client; one is linked at intake or
-    // made when the record reaches Finished.
     if (!manualProposalTargets(current.stage).includes(input.stage))
       throw new ApiError(
         409,
@@ -725,16 +752,18 @@ export async function changeProposalStage(
       reason: input.reason,
       manual: true,
     });
-    // The payment method picked with the move, on its event.
-    await savePaymentMethodAtClosing(tx, actor, current.eventId, input.stage, input.paymentMethod);
-    // The record's status is the one pipeline. Moving a
-    // proposal back between the manual stages moves the record with it (moving
-    // forward already does, above); a record that is Lost, Closed or past it
+    // The payment method picked with a move to Closing, on the lead's event.
+    if (input.stage === "closing" && input.paymentMethod) {
+      const eventId = await liveEventOfLead(tx, current.leadId);
+      if (eventId) await savePaymentMethod(tx, actor, eventId, input.paymentMethod);
+    }
+    // Moving a proposal back between the manual stages moves the lead with it
+    // (moving forward already does, above); a lead that is Lost or Closed
     // stays. The change is recorded as automatic, so it doesn't sync back.
     if (!isForward(current.stage, input.stage) && (manualProposalStages as readonly string[]).includes(input.stage)) {
-      const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, current.eventId));
-      if (event && event.status !== input.stage && (pipelineSyncStatuses as readonly string[]).includes(event.status))
-        await changeEventStatus(tx, current.eventId, { to: input.stage, reason: SYNCED_FROM_PROPOSAL, manual: false, actor });
+      const [lead] = await tx.select({ status: leads.status }).from(leads).where(eq(leads.id, current.leadId));
+      if (lead && lead.status !== input.stage && (pipelineSyncStatuses as readonly string[]).includes(lead.status))
+        await changeLeadStatusTx(tx, current.leadId, { to: input.stage, reason: SYNCED_FROM_PROPOSAL, manual: false, actor });
     }
   });
   return getProposal(db, actor, env, id);
@@ -802,11 +831,13 @@ export async function startProposalUpload(
     const items = await rentalItems(db, rentalIds);
     if (rentalIds.some((itemId) => !items.get(itemId)?.live))
       throw new ApiError(400, "VALIDATION_ERROR", "Choose current rental items from the Master Inventory.");
-    // Its Drinks become the event's drinks when the version is saved.
+    // Its Drinks become the event's drinks when the version is saved (once the
+    // lead has an event).
+    const liveEventId = await liveEventOfLead(db, proposal.leadId);
     if (input.document.eventDrinks)
-      await checkEventDrinks(db, await savedEventDrinks(db, proposal.eventId), input.document.eventDrinks);
+      await checkEventDrinks(db, liveEventId ? await savedEventDrinks(db, liveEventId) : emptyEventDrinks, input.document.eventDrinks);
     const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
-    const [event] = await db.select({ guestCount: events.guestCount }).from(events).where(eq(events.id, proposal.eventId));
+    const event = await proposalLead(db, proposal.leadId);
     pricing = structuredPricing(input.document, input.document.adjustments ?? (breakdown?.kind === "breakdown" ? breakdown.adjustments : []), event?.guestCount ?? null);
   }
   await db.insert(proposalVersions).values({
@@ -895,20 +926,12 @@ export async function completeProposalUpload(
       .returning({ id: proposalVersions.id });
     if (!ready.length)
       throw new ApiError(409, "ALREADY_UPLOADED", "This version was already uploaded.");
-    // A structured version's Rentals are the event's linked
-    // inventory items from now on (one source).
-    if (version.document) {
-      const document = structuredDocumentSchema.parse(version.document);
-      await writeLinkedFromProposal(tx, actor, current.eventId, document.rentals.flatMap((line) =>
-        line.itemId && line.quantity > 0
-          ? [{ itemId: line.itemId, quantity: line.quantity, unitPriceCents: line.unitPriceCents, note: line.details, source: line.source, generatedQuantity: line.generatedQuantity, associatedFrom: line.associatedFrom }]
-          : []));
-      // And its Drinks are the event's drinks (the Drinks card).
-      if (document.eventDrinks) {
-        const [event] = await tx.select().from(events).where(eq(events.id, current.eventId)).for("update");
-        await writeEventDrinks(tx, actor, event, document.eventDrinks);
-      }
-    }
+    // A structured version's Rentals are the event's linked inventory items
+    // from now on (one source), and its Drinks the event's drinks. A lead with
+    // no event yet keeps them in the document; they fill the event when it is made.
+    const liveEventId = await liveEventOfLead(tx, current.leadId);
+    if (version.document && liveEventId)
+      await applyDocumentToEvent(tx, actor, liveEventId, structuredDocumentSchema.parse(version.document));
     const before = await proposalSnapshot(tx, id);
     await tx
       .update(proposals)
@@ -916,20 +939,20 @@ export async function completeProposalUpload(
       .where(eq(proposals.id, id));
     const [lastDocumentVersion] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
       .where(eq(attachments.documentId, id)).orderBy(desc(attachments.versionNumber)).limit(1);
-    // The version on the event's Documents, its .docx or (PDF-only) its PDF.
+    // The version on the lead's Documents, its .docx or (PDF-only) its PDF.
     const shown = (version.docx ?? version.pdf)!;
     await tx.insert(attachments).values({
-      recordType: "event", recordId: current.eventId, group: "generated",
+      recordType: "lead", recordId: current.leadId, group: "generated",
       fileName: shown.fileName, documentId: id, displayName: current.title,
       docType: "proposal", versionNumber: (lastDocumentVersion?.versionNumber ?? 0) + 1, status: "ready",
       variants: [{ name: "original", key: shown.key, contentType: shown.contentType, size: shown.size }],
       createdBy: actor.userId, updatedBy: actor.userId,
     });
-    if (number > 1) {
-      const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, current.eventId));
-      if (["closed", "finished"].includes(event.status))
-        if (!(await markPlanningStale(tx, actor, current.eventId, `Proposal version ${number} uploaded`)))
-          await tx.update(events).set({ planningStaleAt: new Date(), updatedBy: actor.userId }).where(eq(events.id, current.eventId));
+    if (number > 1 && liveEventId) {
+      const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, liveEventId));
+      if ((bookedEventStatuses as readonly string[]).includes(event.status))
+        if (!(await markPlanningStale(tx, actor, liveEventId, `Proposal version ${number} uploaded`)))
+          await tx.update(events).set({ planningStaleAt: new Date(), updatedBy: actor.userId }).where(eq(events.id, liveEventId));
     }
     await writeAudit(tx, actor, {
       entityType: "proposal",
@@ -1006,9 +1029,7 @@ export async function setProposalArchived(db: Db, actor: Actor, id: string, arch
   return db.transaction(async (tx) => {
     const row = await lockProposal(tx, id);
     if (Boolean(row.archivedAt) === archived) throw notFound("Proposal");
-    await findVisibleEvent(tx, actor, row.eventId).catch((error: unknown) => {
-      throw error instanceof ApiError && error.status === 404 ? notFound("Proposal") : error;
-    });
+    await requireVisibleProposalLead(tx, actor, row.leadId);
     if (archived) {
       if (!mayDeleteProposal(actor, row)) throw forbidden();
       const reason = await proposalDeleteBlocked(tx, actor, id);
@@ -1033,10 +1054,10 @@ export async function setProposalArchived(db: Db, actor: Actor, id: string, arch
     // recently created remaining one takes over; a restored one is Active again
     // only when its event has none.
     const [otherActive] = archived ? [] : await tx.select({ id: proposals.id }).from(proposals)
-      .where(and(eq(proposals.eventId, row.eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
+      .where(and(eq(proposals.leadId, row.leadId), eq(proposals.active, true), isNull(proposals.archivedAt)));
     await tx.update(proposals).set({ archivedAt: at, active: archived ? false : !otherActive, updatedBy: actor.userId })
       .where(eq(proposals.id, id));
-    if (archived && row.active) await activateNewest(tx, actor, row.eventId);
+    if (archived && row.active) await activateNewest(tx, actor, row.leadId);
     await writeAudit(tx, actor, {
       entityType: "proposal",
       entityId: id,
@@ -1044,40 +1065,40 @@ export async function setProposalArchived(db: Db, actor: Actor, id: string, arch
       before: { title: row.title, archivedAt: row.archivedAt?.toISOString() ?? null },
       after: { title: row.title, archivedAt: at?.toISOString() ?? null },
     });
-    await emitDomainEvent(tx, { name: "proposal.updated", entityId: id, data: { eventId: row.eventId } });
+    await emitDomainEvent(tx, { name: "proposal.updated", entityId: id, data: { leadId: row.leadId } });
     return { id };
   });
 }
 
-// The event's most recently created live proposal becomes Active
+// The lead's most recently created live proposal becomes Active
 // (after the Active one was deleted).
-async function activateNewest(tx: DbLike, actor: Actor, eventId: string) {
+async function activateNewest(tx: DbLike, actor: Actor, leadId: string) {
   const [next] = await tx.select({ id: proposals.id }).from(proposals)
-    .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)))
+    .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
     .orderBy(desc(proposals.createdAt), desc(proposals.id)).limit(1);
   if (next) await tx.update(proposals).set({ active: true, updatedBy: actor.userId }).where(eq(proposals.id, next.id));
 }
 
-// Anyone who can edit proposals on the event makes another proposal
+// Anyone who can edit the lead's proposals makes another proposal
 // its Active one; the previous one loses the mark. Audited on both.
 export async function activateProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string) {
   if (!can(actor, "proposals.write")) throw forbidden();
   const visible = await findVisibleProposal(db, actor, id);
   await db.transaction(async (tx) => {
-    await tx.select({ id: events.id }).from(events).where(eq(events.id, visible.eventId)).for("update");
+    await tx.select({ id: leads.id }).from(leads).where(eq(leads.id, visible.leadId)).for("update");
     const current = await lockProposal(tx, id);
     if (current.archivedAt) throw notFound("Proposal");
     if (current.active) return;
     const previous = await tx.select({ id: proposals.id }).from(proposals)
-      .where(and(eq(proposals.eventId, current.eventId), eq(proposals.active, true)));
+      .where(and(eq(proposals.leadId, current.leadId), eq(proposals.active, true)));
     const befores = new Map<string, Record<string, unknown>>();
     for (const changed of [...previous.map((row) => row.id), id]) befores.set(changed, await proposalSnapshot(tx, changed));
     await tx.update(proposals).set({ active: false, updatedBy: actor.userId })
-      .where(and(eq(proposals.eventId, current.eventId), eq(proposals.active, true)));
+      .where(and(eq(proposals.leadId, current.leadId), eq(proposals.active, true)));
     await tx.update(proposals).set({ active: true, updatedBy: actor.userId }).where(eq(proposals.id, id));
     for (const [changed, before] of befores) {
       await writeAudit(tx, actor, { entityType: "proposal", entityId: changed, action: "update", before, after: await proposalSnapshot(tx, changed) });
-      await emitDomainEvent(tx, { name: "proposal.updated", entityId: changed, data: { eventId: current.eventId } });
+      await emitDomainEvent(tx, { name: "proposal.updated", entityId: changed, data: { leadId: current.leadId } });
     }
   });
   return getProposal(db, actor, env, id);
@@ -1135,7 +1156,7 @@ export async function recordProposalSent(db: Db, actor: Actor, env: Partial<Bind
     const proposal = await lockProposal(tx, id);
     if (proposal.stage === "lost" || !proposal.currentVersionId)
       throw new ApiError(409, "INVALID_TRANSITION", "The current version must be approved before it is recorded as sent.");
-    await requireEventClient(tx, proposal.eventId);
+    await requireLeadClient(tx, proposal.leadId);
     const [approved] = await tx.select({ id: approvalRequests.id }).from(approvalRequests)
       .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, proposal.currentVersionId), eq(approvalRequests.status, "approved")));
     if (!approved) throw new ApiError(409, "APPROVAL_REQUIRED", "The current version must be approved.");
@@ -1153,7 +1174,22 @@ export async function recordProposalSent(db: Db, actor: Actor, env: Partial<Bind
         .where(and(eq(proposalVersions.proposalId, id), eq(proposalVersions.number, version.number - 1))) : [];
     const [priorMapping] = priorVersion ? await tx.select({ data: proposalVersionMappings.data })
       .from(proposalVersionMappings).where(eq(proposalVersionMappings.versionId, priorVersion.id)) : [];
-    await syncProposalRentalHolds(tx, actor, proposal.eventId, mapping.data, priorMapping?.data ?? null);
+    const sentEventId = await liveEventOfLead(tx, proposal.leadId);
+    if (sentEventId) await syncProposalRentalHolds(tx, actor, sentEventId, mapping.data, priorMapping?.data ?? null);
   });
   return getProposal(db, actor, env, id);
+}
+
+// A structured proposal document's Rentals and Drinks, written to the event as
+// its linked inventory items and its Drinks card. Called when a version is
+// saved for a lead that has an event, and when a lead's event is made.
+export async function applyDocumentToEvent(tx: DbLike, actor: Actor, eventId: string, document: StructuredDocument) {
+  await writeLinkedFromProposal(tx, actor, eventId, document.rentals.flatMap((line) =>
+    line.itemId && line.quantity > 0
+      ? [{ itemId: line.itemId, quantity: line.quantity, unitPriceCents: line.unitPriceCents, note: line.details, source: line.source, generatedQuantity: line.generatedQuantity, associatedFrom: line.associatedFrom }]
+      : []));
+  if (document.eventDrinks) {
+    const [event] = await tx.select().from(events).where(eq(events.id, eventId)).for("update");
+    await writeEventDrinks(tx, actor, event, document.eventDrinks);
+  }
 }

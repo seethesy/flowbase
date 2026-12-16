@@ -1,61 +1,17 @@
-/* The New event form: a soft green Required box, an Optional group,
-   sentence-case 13px labels, 40px inputs and a footer that stays in view. */
-.new-event-form .new-event__group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0 0 var(--space-3);
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--muted);
-}
-.new-event-form .new-event__group::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
-.new-event-form .new-event__required {
-  background: var(--required-group-bg);
-  border: 1px solid var(--required-group-border);
-  border-radius: 12px;
-  padding: var(--space-4);
-  margin-bottom: var(--space-4);
-}
-.new-event-form .new-event__required .new-event__group { color: var(--primary-text); }
+/* The New event form, on the shared add-form pieces
+   (src/components/shared/add-form.css): two-up rows, the client box with
+   "+ New client" beside it, and the note under the Optional group. */
 .new-event-form .new-event__row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 var(--space-4);
 }
-.new-event-form .new-event__field { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-3); min-width: 0; }
-.new-event-form .new-event__label { font-size: 13px; font-weight: 600; color: var(--text); text-transform: none; letter-spacing: 0; }
-.new-event-form .new-event__tag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: var(--invalid-field-tint);
-  color: var(--error);
-  font-size: 11px;
-  font-weight: 600;
-}
-.new-event-form .new-event__field > input,
-.new-event-form .new-event__field .fb-select { min-height: 40px; }
-.new-event-form .new-event__field.is-invalid > input { border-color: var(--error); box-shadow: 0 0 0 3px var(--invalid-field-tint); }
-.new-event-form .new-event__error { color: var(--error); font-size: 13px; margin: 0; }
-.new-event-form .new-event__hint,
-.new-event-form .new-event__note { color: var(--muted); font-size: 12px; }
-.new-event-form .new-event__note { margin: var(--space-2) 0 0; }
-.new-event-form .new-event__client { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
-.new-event-form .new-event__client > :first-child { flex: 1 1 240px; min-width: 0; }
+.new-event-form .new-event__note { color: var(--muted); font-size: 12px; margin: var(--space-2) 0 0; }
+.new-event-form .new-event__client { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); min-height: 40px; }
+.new-event-form .new-event__client > .fb-select { flex: 1 1 240px; min-width: 0; }
 .new-event-form .new-event__client > .quick-client { flex-basis: 100%; }
+.new-event-form .new-event__picked { display: flex; align-items: center; min-height: 40px; }
 .new-event-form .quick-client-link { border: 0; background: none; padding: 0; color: var(--primary-text); font-weight: 600; cursor: pointer; white-space: nowrap; }
-.new-event-form .new-event__banner {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--notice-amber-border);
-  border-radius: 10px;
-  background: var(--new-event-banner-bg);
-  color: var(--new-event-banner-fg);
-}
-/* The footer sits outside the form (shared drawer footer). */
-.drawer-foot .new-event__left { color: var(--error); }
 @media (max-width: 520px) {
   .new-event-form .new-event__row { grid-template-columns: minmax(0, 1fr); }
 }
@@ -121,6 +77,6 @@
   white-space: nowrap;
 }
 
-/* The client picker's "Internal (no client)" choice with its hint. */
-.internal-client-option { display: flex; flex-direction: column; gap: 1px; }
-.internal-client-option small { color: var(--muted); font-size: 0.78rem; }
+/* An internal event's Client box: "Internal", read-only. */
+.internal-client-box { color: var(--muted); background: var(--soft); cursor: default; }
+.internal-client-field { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; }

@@ -85,12 +85,12 @@ afterAll(async () => {
 });
 
 const newEvent = (body: Record<string, unknown> = {}) =>
-  admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2027-01-15", startTime: "19:00", internal: true, marketing: true, ...body }, 201);
+  admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2027-01-15", startTime: "19:00", eventType: "Internal", marketing: true, ...body }, 201);
 
 describe("Marketing › Events", () => {
   it("lists only flagged events, upcoming first, past on request", async () => {
     const night = await newEvent();
-    expect(night).toMatchObject({ internal: true, marketing: true, status: "closed", posterAttachmentId: null });
+    expect(night).toMatchObject({ internal: true, marketing: true, status: "preparation", posterAttachmentId: null });
     const later = await newEvent({ title: "Pop-up", date: "2027-02-01" });
     const gone = await newEvent({ title: "Last winter's night", date: "2026-01-10" });
     await newEvent({ title: "Staff training", marketing: false });
@@ -98,7 +98,7 @@ describe("Marketing › Events", () => {
     const upcoming = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events");
     expect(upcoming.rows.map((row) => row.title)).toEqual(["Movie night", "Pop-up"]);
     expect(upcoming.rows[0]).toMatchObject({
-      id: night.id, date: "2027-01-15", startTime: "19:00", status: "closed", internal: true,
+      id: night.id, date: "2027-01-15", startTime: "19:00", status: "preparation", internal: true,
       poster: null, menuDishes: null, scheduleCount: 0, designCount: 0,
     });
     const past = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events?past=true");

@@ -155,8 +155,8 @@ it("pings the areas a write declares and answers them in a header", async () => 
   const publish = vi.fn(async () => {});
   const app = testApp(publish);
   const lead = await app.request("/api/leads/1", { method: "PUT" });
-  expect(publish).toHaveBeenLastCalledWith(undefined, ["leads"]);
-  expect(lead.headers.get(CHANGED_AREAS_HEADER)).toBe("leads");
+  expect(publish).toHaveBeenLastCalledWith(undefined, ["leads", "events", "proposals", "sales"]);
+  expect(lead.headers.get(CHANGED_AREAS_HEADER)).toBe("leads,events,proposals,sales");
   // The router's areas, plus the ones the handler adds.
   const event = await app.request("/api/events/1", { method: "POST" });
   const areas = (publish.mock.lastCall as unknown as [unknown, ChangeArea[]])[1];
@@ -193,10 +193,15 @@ it("sends no ping for tracker sessions, previews and no-op writes", async () => 
 it("covers role, status and permission changes with the areas sessions re-check", () => {
   expect(routeAreas("/api/admin/users/36000000-0000-4000-8000-000000000003")).toContain("users");
   expect(routeAreas("/api/permissions")).toContain("settings");
-  expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003")).toEqual(["leads"]);
-  expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003/convert")).toEqual(
+  expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003")).toEqual(["leads", "events", "proposals", "sales"]);
+  expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003/status")).toEqual(
     expect.arrayContaining(["leads", "clients", "events"]),
   );
+  // Moving or signing a proposal moves its lead, which can make the lead's event.
+  const proposal = "/api/proposals/36000000-0000-4000-8000-000000000003";
+  for (const path of [`${proposal}/stage`, `${proposal}/import-stage`, `${proposal}/contracts`])
+    expect(routeAreas(path), path).toEqual(expect.arrayContaining(["proposals", "leads", "events", "clients", "tasks", "sales"]));
+  expect(routeAreas(proposal)).toEqual(["proposals", "leads", "events", "sales"]);
   expect(routeAreas("/api/imports/events")).toBeNull();
 });
 
@@ -206,9 +211,9 @@ it("hands on the saving tab's id, and only a well-formed one", async () => {
   const publish = vi.fn(async () => {});
   const app = testApp(publish);
   await app.request("/api/leads/1", { method: "PUT", headers: { [CLIENT_HEADER]: "0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e2f" } });
-  expect(publish).toHaveBeenLastCalledWith(undefined, ["leads"], "0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e2f");
+  expect(publish).toHaveBeenLastCalledWith(undefined, ["leads", "events", "proposals", "sales"], "0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e2f");
   await app.request("/api/leads/1", { method: "PUT", headers: { [CLIENT_HEADER]: "<script>" } });
-  expect(publish).toHaveBeenLastCalledWith(undefined, ["leads"]);
+  expect(publish).toHaveBeenLastCalledWith(undefined, ["leads", "events", "proposals", "sales"]);
 
   const send = vi.fn(async () => new Response(null, { status: 202 }));
   await publishChanged(env, ["leads"], send as typeof fetch, "0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e2f");

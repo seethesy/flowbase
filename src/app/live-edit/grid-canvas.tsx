@@ -37,6 +37,7 @@ import {
   type GridResult,
   type LineRef,
   type Names,
+  type PageGridSpec,
   type Slot,
 } from "../../../shared/page-grid";
 import {
@@ -331,8 +332,9 @@ export function GridCanvas<I extends GridItem>({
   multiSelect = false,
   folded,
 }: {
-  // What an element without its own Fill setting does.
-  fillDefault?: boolean;
+  // What an element without its own Fill setting does,
+  // per element on a record page (a card in a column doesn't fill).
+  fillDefault?: boolean | ((item: I, slot: Slot, grid: PageGridSpec) => boolean);
   // Elements folded to their header here; a line of only those shrinks to them.
   folded?: ReadonlySet<string>;
   gridKey: string;
@@ -721,7 +723,7 @@ export function GridCanvas<I extends GridItem>({
     const picked = Boolean(pick && sameLine(pick, slot) && slot.x >= pick.x && slot.x + slot.w <= pick.x + pick.w);
     return {
       slot,
-      style: { ...style, ...fillStyle(item, view.grid, slot, false, fillDefault) },
+      style: { ...style, ...fillStyle(item, view.grid, slot, false, typeof fillDefault === "function" ? fillDefault(item, slot, view.grid) : fillDefault) },
       selected: isSelected,
       carried: carry?.id === item.id,
       target: Boolean(target && sameSlot(target, slot) && carry?.id !== item.id),

@@ -1,7 +1,7 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { formatPhone } from "../../../shared/phone";
 import { usePermissions } from "../../app/permissions";
-import { useId, useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   inviteInputSchema,
@@ -13,7 +13,7 @@ import {
 import { activeRoleKeys } from "../../../shared/access";
 import { useResource } from "../../app/useResource";
 import { request } from "../../services/core";
-import { Button, DataTable, DetailDrawer, DrawerFooter, ErrorText, FilterBar, FormField, LoadingIndicator, RoleText, Section, RecordBubble } from "../../components/shared";
+import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, LoadingIndicator, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
 
 import { roleLabel } from "../../services/users";
 import { rolesApi } from "../../services/roles";
@@ -43,19 +43,25 @@ const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? er
 // Sends the invite in an Email, Role and Mobile number form and says what went
 // out. Shared by Settings › Staff's card and the Staff directory's Invite staff
 async function sendInvite(form: HTMLFormElement): Promise<string> {
+  return (await postInvite(form)).message;
+}
+async function postInvite(form: HTMLFormElement) {
   const parsed = inviteInputSchema.safeParse(Object.fromEntries(new FormData(form)));
   if (!parsed.success) throw new Error(parsed.error.issues[0].message);
   const sent = await request(userDeliverySchema, "/api/admin/users", "POST", parsed.data);
   form.reset();
-  return sent.delivery === "sign_in_link"
-    ? signInLinkSent
-    : "Invitation email sent. The account activates on first Google sign-in.";
+  return {
+    sent,
+    message: sent.delivery === "sign_in_link"
+      ? signInLinkSent
+      : "Invitation email sent. The account activates on first Google sign-in.",
+  };
 }
 
 function RoleChoice() {
   const roles = useResource(["roles"], rolesApi.list);
   return (
-    <Dropdown name="role" defaultValue="staff">
+    <Dropdown name="role" aria-label="Role" defaultValue="staff">
       {(roles.data?.filter((role) => !role.archived).map((role) => role.key) ?? activeRoleKeys()).map((r) => (
         <option key={r} value={r}>
           {roleLabel(r)}
@@ -66,39 +72,75 @@ function RoleChoice() {
 }
 
 // Staffing › Staff directory's Invite staff: the same invite as
-// Settings › Staff, in a drawer.
+// Settings › Staff, as an add form. Email, Role and Mobile number are
+// required; a missing or invalid value shows its message under the field after
+// the first Send invite, never the browser's own pop-up.
+type InviteField = "email" | "mobile";
 export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
+  const [email, setEmail] = useState("");
+  const [mobile, setMobile] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const formId = useId();
+  const required = useRequiredFields<InviteField>({ email: Boolean(email.trim()), mobile: Boolean(mobile.trim()) });
+  const emailInvalid = required.tried && Boolean(email.trim()) && !inviteInputSchema.shape.email.safeParse(email.trim()).success;
+  const problems: Record<InviteField, ReactNode> = {
+    email: required.shows("email") ? <T id="users.invite-drawer.email-missing">Enter an email address.</T>
+      : emailInvalid ? <T id="users.invite-drawer.email-invalid">Enter a valid email address.</T> : null,
+    mobile: required.shows("mobile") ? <T id="users.invite-drawer.mobile-missing">Enter a mobile number.</T> : null,
+  };
+  const marks = (key: InviteField) => ({
+    "aria-required": true,
+    "aria-invalid": Boolean(problems[key]) || undefined,
+    "aria-describedby": problems[key] ? `invite-${key}-error` : undefined,
+  });
+  const send = async (form: HTMLFormElement) => {
+    const filled = required.attempt();
+    const wrong = (["email", "mobile"] as const).find((key) => key === "email"
+      ? !email.trim() || !inviteInputSchema.shape.email.safeParse(email.trim()).success
+      : !mobile.trim());
+    if (!filled || wrong) return document.getElementById(`invite-${wrong ?? required.missing[0]}`)?.focus();
+    setBusy(true);
+    setError("");
+    try {
+      const { sent } = await postInvite(form);
+      // An invite has no page of its own: the toast has no Open.
+      return created({
+        lead: sent.delivery === "sign_in_link"
+          ? <T id="users.invite-drawer.sign-in-link-sent">Sign-in link sent</T>
+          : <T id="users.invite-drawer.invite-sent">Invite sent</T>,
+        name: sent.email,
+        done: () => { onSent(); onClose(); },
+      });
+    } catch (err) {
+      setError(messageOf(err, "Unable to invite user."));
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <DetailDrawer card="md" failed={error} open onClose={onClose} title={<T id="users.invite-drawer.title">Invite staff</T>}
-      description={<T id="users.invite-drawer.description">They get an email to sign in with Google. The account activates on first sign-in.</T>}
-      footer={<DrawerFooter form={formId} onCancel={onClose} cancelLabel={<T id="users.invite-drawer.close">Close</T>}
-        saveLabel={<T id="users.user-list.send-invite">Send invite</T>} saveDisabled={busy} />}>
-      <form id={formId} className="settings-form" aria-label="Invite staff"
-        onSubmit={async (event) => {
-          event.preventDefault();
-          setBusy(true);
-          setError("");
-          setNotice("");
-          try {
-            setNotice(await sendInvite(event.currentTarget));
-            onSent();
-          } catch (err) {
-            setError(messageOf(err, "Unable to invite user."));
-          } finally {
-            setBusy(false);
-          }
-        }}>
-        <ErrorText message={error} />
-        {notice && <p role="status">{notice}</p>}
-        <FormField label={<T id="users.user-list.email">Email</T>}><input name="email" type="email" required maxLength={254} /></FormField>
-        <FormField label={<T id="users.user-list.role">Role</T>}><RoleChoice /></FormField>
-        <FormField label={<T id="users.user-list.mobile-number">Mobile number</T>}><input name="mobile" type="tel" required maxLength={40} /></FormField>
-      </form>
-    </DetailDrawer>
+    <FormDrawer add onClose={onClose} title={<T id="users.invite-drawer.title">Invite staff</T>}
+      onSubmit={send} error={error} saving={busy}
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={<T id="users.user-list.send-invite">Send invite</T>}
+      cancelLabel={<T id="users.invite-drawer.close">Close</T>}>
+      <RequiredGroup>
+        <AddField label={<T id="users.user-list.email">Email</T>} htmlFor="invite-email" required
+          hint={<T id="users.invite-drawer.description">They get an email to sign in with Google. The account activates on first sign-in.</T>}
+          error={problems.email} errorId="invite-email-error">
+          <input id="invite-email" name="email" type="email" maxLength={254} autoFocus value={email}
+            onChange={(event) => setEmail(event.target.value)} {...marks("email")} />
+        </AddField>
+        <AddField label={<T id="users.user-list.role">Role</T>} required>
+          <RoleChoice />
+        </AddField>
+        <AddField label={<T id="users.user-list.mobile-number">Mobile number</T>} htmlFor="invite-mobile" required
+          error={problems.mobile} errorId="invite-mobile-error">
+          <input id="invite-mobile" name="mobile" type="tel" maxLength={40} value={mobile}
+            onChange={(event) => setMobile(event.target.value)} {...marks("mobile")} />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length} />}
+    </FormDrawer>
   );
 }
 

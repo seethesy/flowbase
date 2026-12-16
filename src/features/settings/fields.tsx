@@ -16,12 +16,13 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { fieldAvailabilityApi } from "../../services/field-availability";
 
-// Settings › Records › Fields (Admin only; a card): an
-// Event | Client switch picks the record type (Event covers the former lead
-// fields too), then an Available toggle per field. An unavailable field isn't
+// Settings › Records › Fields (Admin only; a card): a
+// Lead | Event | Client switch picks the record type (Lead has the inquiry,
+// contact, source and budget fields, Event the event's own), then an Available
+// toggle per field. An unavailable field isn't
 // offered in live edit's pickers and doesn't show in that type's field boxes,
 // tables and cards, or have an Edit input; its stored data is kept. Required
-// fields stay available. Changes to both types are one draft until Save, so
+// fields stay available. Changes to every type are one draft until Save, so
 // switching type keeps them; the save is audit-logged and applies for everyone.
 export function FieldsCard() {
   const { actor } = usePermissions();

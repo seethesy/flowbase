@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
-import { fallGala, juniper, lead } from "../fixtures";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { fallGala, juniper } from "../fixtures";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
@@ -25,9 +25,9 @@ const ids = {
 async function seedDocuments({ contract = false } = {}) {
   return browserDb(async (db) => {
     // Two proposals: the older one is not Active.
-    await db.insert(s.proposals).values({ id: ids.older, eventId: fallGala().id, clientId: juniper().id, title: "Older proposal",
+    await db.insert(s.proposals).values({ id: ids.older, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Older proposal",
       active: false, createdAt: new Date("2026-08-01T12:00:00Z") });
-    await db.insert(s.proposals).values({ id: ids.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", active: true });
+    await db.insert(s.proposals).values({ id: ids.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", active: true });
     await db.insert(s.proposalVersions).values({ id: ids.version, proposalId: ids.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: 10 },
       pdf: { key: "proposal/gala/v1/proposal.pdf", fileName: "Gala.pdf", contentType: PDF_TYPE, size: 10 } });
@@ -128,22 +128,8 @@ const ensure = (page: import("@playwright/test").Page, id: string, type: string)
   return { status: response.status, url: response.ok ? ((await response.json()) as { url: string }).url : null };
 }, { id, type });
 const count = (table: typeof s.proposals | typeof s.beos | typeof s.invoices, eventId: string) =>
-  browserDb(async (db) => (await db.select({ id: table.id }).from(table).where(eq(table.eventId, eventId))).length);
-
-test("on a lead with no proposal, Not created yet makes one from the default template and opens it", async ({ page }) => {
-  const fresh = lead({ name: "Lena Lead", guestCount: 60, status: "inquiry" });
-  await seedLeads([fresh]);
-  await page.goto(`/#/events/${fresh.id}`);
-  await openDocs(page);
-  await expect(button(page, "proposal")).toContainText("Not created yet");
-  await button(page, "proposal").click();
-  await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]+\/edit\?new=template$/);
-  // The structured editor's New from template, filled from the lead.
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
-  await expect(page.getByRole("spinbutton", { name: "# of Guests" })).toHaveValue("60");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await count(s.proposals, fresh.id)).toBe(1);
-});
+  browserDb(async (db) => (await db.select({ id: table.id }).from(table)
+    .where(table === s.proposals ? eq(s.proposals.leadId, leadIdOf(eventId)) : eq((table as typeof s.beos).eventId, eventId))).length);
 
 test("BEO and Invoice are made from the menu and open their pages", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });

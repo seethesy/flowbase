@@ -1,12 +1,18 @@
 import { choose } from "../dropdown";
 import type { Locator } from "@playwright/test";
-import { test, expect, type Page } from "../auth-fixture";
+import { databaseTest, test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { chairs } from "../fixtures";
-import { seedInventory } from "../database";
+import { browserDb, seedInventory } from "../database";
+import { editRecord, recordHeader, saveRecord } from "../record-page";
+import { startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { seedUsers } from "../../../worker/db/seed";
+import * as s from "../../../worker/db/schema";
 
-// The item page has no page-wide Edit; each card has its own.
-const card = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
-const editCard = (page: Page, id: string) => card(page, id).getByRole("button", { name: "Edit", exact: true }).first().click();
+// The item page has one Edit in its header (Cancel and Save changes
+// while editing), as on the client page; no card has its own.
+const editItem = (page: Page) => editRecord(page, "inventory.detail");
+const saveItem = (page: Page) => saveRecord(page, "inventory.detail");
 // A new item's Category, added from its picker (Admin).
 const newCategory = async (dialog: Locator, name: string) => {
   const category = dialog.getByRole("combobox", { name: "Category", exact: true });
@@ -14,10 +20,6 @@ const newCategory = async (dialog: Locator, name: string) => {
   await dialog.getByRole("textbox", { name: "Add option" }).fill(name);
   await dialog.getByRole("button", { name: "New category" }).click();
   await expect(category).toContainText(name);
-};
-const saveCard = async (page: Page, id: string) => {
-  await card(page, id).getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card(page, id).getByRole("button", { name: "Edit", exact: true }).first()).toBeVisible();
 };
 
 // These tables have no Open column; a click on a plain cell opens the row.
@@ -29,13 +31,105 @@ async function cellUnder(row: Locator, header: string) {
   return row.getByRole("cell").nth(headers.indexOf(header));
 }
 
+// New item is an add form: Item in the Required box, no line under the
+// title, hints behind ⓘ, and Ratio only for the items the Pull List scales
+// by guest count (Master supplies).
+test("New item asks for Item under the field, hides its hints behind ⓘ and shows Ratio only for supplies", async ({ page }) => {
+  const posted: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/inventory/items")) posted.push(request.url());
+  });
+  await page.goto("/#/inventory");
+  await page.getByRole("button", { name: "New item", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
+  await expect(dialog.getByText("Saved to Flowbase.")).toHaveCount(0);
+  const required = dialog.getByRole("region", { name: "Required" });
+  await expect(required.getByRole("textbox", { name: "Item", exact: true })).toBeVisible();
+  await expect(required.locator(".add-form__tag")).toHaveText(["Required"]);
+  expect(await required.textContent()).not.toContain("*");
+  // No hint text sits under a field; Group's and Tier's sit behind ⓘ.
+  await expect(dialog.locator("small")).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: "About Group" })).toHaveAccessibleDescription("e.g. Table Linens");
+  await expect(dialog.getByRole("button", { name: "About Tier" })).toHaveAccessibleDescription("e.g. Standard, Premium");
+  // A rental isn't scaled by guests: no Ratio.
+  await expect(dialog.getByLabel("Ratio", { exact: true })).toHaveCount(0);
+  await expect(dialog.getByRole("combobox", { name: "Ratio basis" })).toHaveCount(0);
+  // A used-up Master item (a supply) is: Ratio and Ratio basis under Optional.
+  await choose(dialog.getByRole("combobox", { name: "Stock tracking", exact: true }), "used_up");
+  const optional = dialog.getByRole("region", { name: "Optional" });
+  await expect(optional.getByLabel("Ratio", { exact: true })).toBeVisible();
+  await expect(optional.getByRole("combobox", { name: "Ratio basis" })).toBeVisible();
+  await expect(optional.getByRole("button", { name: "About Ratio" })).toHaveAccessibleDescription("e.g. 2 per guest; leave empty for category default");
+  await expect(dialog.locator("small")).toHaveCount(0);
+  await choose(dialog.getByRole("combobox", { name: "Stock tracking", exact: true }), "not_stocked");
+  await expect(dialog.getByLabel("Ratio", { exact: true })).toHaveCount(0);
+  // Nothing red before the first press; then the message under Item.
+  await expect(dialog.getByText("Enter the item's name.")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Create item" }).click();
+  await expect(required.getByText("Enter the item's name.")).toBeVisible();
+  await expect(required.getByRole("textbox", { name: "Item", exact: true })).toBeFocused();
+  await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  expect(posted).toEqual([]);
+});
+
+test("New ingredient puts Name in the Required box, reads Create ingredient and has no Ratio", async ({ page }) => {
+  await seedInventory();
+  await page.goto("/#/kitchen/ingredients");
+  await page.getByRole("button", { name: "New ingredient", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New ingredient" });
+  await expect(dialog.getByRole("region", { name: "Required" }).getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
+  await expect(dialog.getByLabel("Ratio", { exact: true })).toHaveCount(0);
+  await expect(dialog.locator("small")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Create ingredient" }).click();
+  await expect(dialog.getByText("Enter the item's name.")).toBeVisible();
+});
+
+// The form at 1280×800: the Required box, its labels and the footer don't
+// crowd (a modal drawer, so the editor can't be open behind it); the page's
+// New item button doesn't crowd with the editor open.
+test("New item doesn't crowd at 1280×800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/inventory");
+  await page.getByRole("button", { name: "New item", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await dialog.getByRole("button", { name: "Create item" }).click();
+  await expectNoCrowding(dialog.getByRole("region", { name: "Required" }));
+  for (const label of await dialog.locator(".add-field__label, .form-field--tipped").all()) await expectNoCrowding(label);
+  await expectNoCrowding(dialog.locator(".form-actions"));
+  await expect(dialog.getByRole("button", { name: "Create item" })).toBeInViewport();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(page.getByRole("button", { name: "New item", exact: true }).first().locator(".."));
+});
+
+// A role whose new Master items need approval (Staff) still sees Submit for
+// approval, and the item goes to approval instead of the catalog.
+databaseTest("Staff's New item reads Submit for approval and sends the item for approval", async ({ page }) => {
+  const staffUser = seedUsers.find((user) => user.role === "staff")!;
+  await mockBrowserAuth(page, { userId: staffUser.id });
+  await page.goto("/#/inventory");
+  await page.getByRole("button", { name: "New item", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New item" });
+  await expect(dialog.getByRole("button", { name: "Create item" })).toHaveCount(0);
+  await dialog.getByLabel("Item", { exact: true }).fill("Synthetic proposed lantern");
+  await dialog.getByRole("button", { name: "Submit for approval" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Submitted for Admin approval. The published item is unchanged until approval.");
+  const requests = await browserDb((db) => db.select().from(s.approvalRequests));
+  expect(requests.filter((request) => request.requesterId === staffUser.id && request.status === "pending")).toHaveLength(1);
+  const items = await browserDb((db) => db.select({ name: s.allInventoryItems.name }).from(s.allInventoryItems));
+  expect(items.map((item) => item.name)).not.toContain("Synthetic proposed lantern");
+});
+
 test("edits rental details and maintains separate color stock on one item", async ({
   page,
 }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
-  // The item page edits in place, in the Item facts card.
-  await editCard(page, "item-facts");
+  // The item page edits in place, every card at once.
+  await editItem(page);
   const dialog = page.getByRole("dialog");
   await page
     .getByLabel("Dimensions", { exact: true })
@@ -50,7 +144,7 @@ test("edits rental details and maintains separate color stock on one item", asyn
   await expect(
     page.getByLabel("Price ($ per unit)", { exact: true }),
   ).toBeEnabled();
-  await saveCard(page, "item-facts");
+  await saveItem(page);
   await page.reload();
   await expect(
     page.getByText("18 × 18 × 36 inches", { exact: true }),
@@ -88,9 +182,9 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     ["Florals", "quote"],
   ]) {
     await page.goto("/#/inventory");
-    await page.getByRole("button", { name: "New item", exact: true }).click();
+    await page.getByRole("button", { name: "New item", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Item *", { exact: true }).fill(name);
+    await dialog.getByLabel("Item", { exact: true }).fill(name);
     // Master items read "Rental"; Stock tracking makes one a service.
     await choose(dialog
       .getByRole("combobox", { name: "Stock tracking", exact: true }), "not_stocked");
@@ -114,7 +208,7 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     await dialog
       .getByLabel("Add-on 1 price ($ per guest)", { exact: true })
       .fill("0.50");
-    await dialog.getByRole("button", { name: "Save item" }).click();
+    await dialog.getByRole("button", { name: "Create item" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name, exact: true }),
@@ -125,11 +219,11 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     await expect(
       page.getByRole("link", { name: "Chiavari Chair", exact: true }),
     ).toBeVisible();
-    await editCard(page, "item-facts");
+    await editItem(page);
     await page
       .getByLabel("Description", { exact: true })
       .fill("Updated offering");
-    await saveCard(page, "item-facts");
+    await saveItem(page);
     await page.reload();
     await expect(
       page.getByText("Updated offering", { exact: true }),
@@ -146,14 +240,14 @@ test("creates a decor kit and a used-up Master item, filters below par and count
 }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).click();
+  await page.getByRole("button", { name: "New item", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Item *", { exact: true }).fill("Candles");
+  await dialog.getByLabel("Item", { exact: true }).fill("Candles");
   await choose(dialog.getByRole("combobox", { name: "Stock tracking", exact: true }), "used_up");
   await expect(dialog.getByRole("combobox", { name: "Subtype", exact: true })).toHaveCount(0);
   await dialog.getByLabel(/^Par level/).fill("10");
   await choose(dialog.getByLabel(/^Location/), { label: "Warehouse" });
-  await dialog.getByRole("button", { name: "Save item" }).click();
+  await dialog.getByRole("button", { name: "Create item" }).click();
   await expect(dialog).toHaveCount(0);
   // Saving opens the new item's page.
   await expect(page.getByRole("heading", { name: "Candles", level: 1 })).toBeVisible();
@@ -167,9 +261,9 @@ test("creates a decor kit and a used-up Master item, filters below par and count
   await expect(page).toHaveURL(/#\/inventory\/counts\/[0-9a-f-]{36}$/);
   await expect(page.getByText("Candles", { exact: true })).toBeVisible();
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).click();
+  await page.getByRole("button", { name: "New item", exact: true }).first().click();
   await dialog
-    .getByLabel("Item *", { exact: true })
+    .getByLabel("Item", { exact: true })
     .fill("Centerpiece Candle Set");
   await choose(dialog
     .getByRole("combobox", { name: "Subtype", exact: true }), "decor");
@@ -183,7 +277,7 @@ test("creates a decor kit and a used-up Master item, filters below par and count
     .click();
   await choose(dialog
     .getByRole("combobox", { name: "Component 2", exact: true }), { label: "Candles" });
-  await dialog.getByRole("button", { name: "Save item" }).click();
+  await dialog.getByRole("button", { name: "Create item" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Kit components", exact: true }),
@@ -239,10 +333,9 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   await seedInventory();
   await page.goto("/#/kitchen/ingredients");
   await page
-    .getByRole("button", { name: "New ingredient", exact: true })
-    .click();
+    .getByRole("button", { name: "New ingredient", exact: true }).first().click();
   let dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name *", { exact: true }).fill("Heavy Cream");
+  await dialog.getByLabel("Name", { exact: true }).fill("Heavy Cream");
   await newCategory(dialog, "Dairy");
   await choose(dialog.getByLabel(/^Stock unit/), "qt");
   await choose(dialog.getByLabel(/^Purchase unit/), "case");
@@ -261,20 +354,19 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   await choose(dialog.getByLabel(/^Storage area/), { label: "Fridge" });
   // Allergens are set on dishes, not ingredients.
   await expect(dialog.getByRole("group", { name: "Allergens" })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Save item" }).click();
+  await dialog.getByRole("button", { name: "Create ingredient" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("case of 6 × 1 qt")).toBeVisible();
   await expect(page.getByText("$24.00")).toBeVisible();
 
   await page
-    .getByRole("button", { name: "New ingredient", exact: true })
-    .click();
+    .getByRole("button", { name: "New ingredient", exact: true }).first().click();
   dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name *", { exact: true }).fill("Romaine");
+  await dialog.getByLabel("Name", { exact: true }).fill("Romaine");
   await newCategory(dialog, "Produce");
   await choose(dialog.getByLabel(/^Purchase unit/), "lb");
   await dialog.getByLabel("Preferred vendor", { exact: true }).fill("Farm Co");
-  await dialog.getByRole("button", { name: "Save item" }).click();
+  await dialog.getByRole("button", { name: "Create ingredient" }).click();
   await expect(dialog).toHaveCount(0);
 
   await choose(page.getByRole("combobox", { name: "Category", exact: true }), ["Dairy"]);
@@ -296,10 +388,10 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Heavy Cream", level: 1 }),
   ).toBeVisible();
-  // The preferred vendor is edited in the Purchasing card.
-  await editCard(page, "purchasing");
+  // The preferred vendor is edited in the Purchasing card, in the page's Edit.
+  await editItem(page);
   await page.getByLabel("Preferred vendor", { exact: true }).fill("Sysco");
-  await saveCard(page, "purchasing");
+  await saveItem(page);
   await expect(page.getByText("Sysco", { exact: true })).toBeVisible();
   await expect(page.getByText("Fridge", { exact: true })).toBeVisible();
   await expect(page.getByText("$24.00 per case")).toBeVisible();
@@ -370,15 +462,15 @@ test("explains that an item with stock history can't change its stock unit", asy
   await dialog.getByRole("button", { name: "Record", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
-  await editCard(page, "item-facts");
+  await editItem(page);
   await choose(page.getByLabel("Stock unit", { exact: true }), "dozen");
-  await card(page, "item-facts").getByRole("button", { name: "Save", exact: true }).click();
+  await recordHeader(page, "inventory.detail").getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "stock history is recorded in each, so its stock unit can't change",
   );
   // Nothing was saved. (Other edits still saving is covered in
   // tests/db/core/concurrency.test.ts.)
   await page.reload();
-  await editCard(page, "item-facts");
+  await editItem(page);
   await expect(page.getByLabel("Stock unit", { exact: true })).toHaveAttribute("data-value", "each");
 });

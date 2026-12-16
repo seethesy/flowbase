@@ -19,7 +19,7 @@ const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 
 async function open(page: Page, details: CardFoldConfig | undefined, payments: CardFoldConfig | undefined) {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "negotiation" }] });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(card(page, "Event details")).toBeVisible();
   const doc = rowsDoc(

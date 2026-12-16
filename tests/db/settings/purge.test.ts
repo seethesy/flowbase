@@ -4,12 +4,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { auditLog, clientContacts, clients, deletions, events, venues } from "../../../worker/db/schema";
+import { auditLog, clientContacts, clients, deletions, events, leads, users, venues } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
 import type { ClearResult, DeletedRecord, PurgeResult } from "../../../shared/deletions";
+import type { Lead } from "../../../shared/leads";
 
 // Delete permanently works for every deleted record type and
 // deletes the rows, the record's own children with it; a record still used by
@@ -39,7 +40,7 @@ const as = (who: keyof typeof people) => {
 const admin = as("admin");
 const sam = as("sam");
 
-const tables = sql`truncate table marketing_orders, deletions, audit_log, event_status_history, event_salespeople, events, client_contacts, clients, venues, tasks, jobs cascade`;
+const tables = sql`truncate table marketing_orders, deletions, audit_log, event_status_history, event_salespeople, events, lead_salespeople, lead_status_history, leads, client_contacts, clients, venues, tasks, jobs cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -84,6 +85,28 @@ describe("delete permanently", () => {
     expect(await db.select().from(venues).where(eq(venues.id, glasshouse.id))).toHaveLength(1);
     // Still listed and restorable.
     expect((await admin<DeletedRecord[]>("GET", "/api/deletions")).map((row) => row.entityId)).toEqual([glasshouse.id]);
+  });
+
+  it("refuses a venue or a person a live lead still points at", async () => {
+    const glasshouse = await newVenue("The Glasshouse");
+    const seller = "f4750000-0000-4000-8000-000000000009";
+    await db.insert(users).values({ id: seller, email: "seller@purge.example", role: "salesperson", name: "Synthetic seller", mobile: "555-0109" })
+      .onConflictDoNothing();
+    const lead = await admin<Lead>("POST", "/api/leads", { source: "Phone", name: "Caller", email: "caller@purge.example" }, 201);
+    await db.update(leads).set({ venueId: glasshouse.id, assignedSalespersonId: seller }).where(eq(leads.id, lead.id));
+    await admin("POST", "/api/deletions/venue", { ids: [glasshouse.id] });
+    await admin("POST", "/api/deletions/staff_member", { ids: [seller] });
+
+    const venue = await admin<PurgeResult>("POST", "/api/deletions/venue/purge", { ids: [glasshouse.id] });
+    expect(venue).toEqual({ purged: [], skipped: [expect.objectContaining({ id: glasshouse.id, reason: expect.stringContaining("leads") })] });
+    const person = await admin<PurgeResult>("POST", "/api/deletions/staff_member/purge", { ids: [seller] });
+    expect(person).toEqual({ purged: [], skipped: [expect.objectContaining({ id: seller, reason: expect.stringContaining("leads") })] });
+    expect(await db.select({ venueId: leads.venueId, seller: leads.assignedSalespersonId }).from(leads).where(eq(leads.id, lead.id)))
+      .toEqual([{ venueId: glasshouse.id, seller }]);
+    await db.delete(schema.leadSalespeople).where(eq(schema.leadSalespeople.leadId, lead.id));
+    await db.delete(schema.leadStatusHistory).where(eq(schema.leadStatusHistory.leadId, lead.id));
+    await db.delete(leads).where(eq(leads.id, lead.id));
+    await db.delete(users).where(eq(users.id, seller));
   });
 
   it("refuses a record that isn't deleted", async () => {

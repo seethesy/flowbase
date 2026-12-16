@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import {
   SEARCH_MIN_LENGTH,
   searchResultTypeLabels,
@@ -77,13 +77,8 @@ export function GlobalSearch({ onOpen }: { onOpen: (path: string) => void }) {
           </button>
         ))}
       {(term.length < SEARCH_MIN_LENGTH || (ready && !state.error && !state.results.length)) && (
-        <EmptyState
+        <EmptyState icon={Search}
           title={term.length < SEARCH_MIN_LENGTH ? <T id="search.global-search.everything-in-one-place">Everything, in one place</T> : <T id="search.global-search.no-matching-records">No matching records</T>}
-          description={
-            term.length < SEARCH_MIN_LENGTH
-              ? <T id="search.global-search.type-a-name-email-phone">Type a name, email, phone number or item code to begin.</T>
-              : <T id="search.global-search.try-another-spelling-or-part">Try another spelling, or part of the name.</T>
-          }
         />
       )}
     </>

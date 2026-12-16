@@ -49,7 +49,7 @@ describe("client recipe projection", () => {
         id: tuscanIds.cream, itemId: tuscanIds.cream, ingredientName: "Heavy Cream",
         ingredientArchived: false, quantity: 1, unit: "cup", prepNote: "internal prep",
         enteredCostCents: 180, cost: { source: "entered", cents: 180, problem: null },
-      }], steps: ["Secret method"], finishingNote: "Internal note",
+      }], steps: ["Secret method"], finishingNote: "Internal note", beoNote: "Internal BEO note",
       yield: { servings: 100, portionSize: "6 oz" }, allergens: ["Milk"], allergenNote: "Milk (in the sauce)", dietaryTags: [],
       cost: { batchCents: 180, perServingCents: 2, noCostLines: 0 }, costHidden: false,
       duplicates: [], active: true, archivedAt: null,
@@ -62,7 +62,7 @@ describe("client recipe projection", () => {
     expect(projected.ingredients).toEqual(["Heavy Cream"]);
     expect(clientRecipeSchema.parse(projected)).toEqual(projected);
     expect(clientRecipeSchema.safeParse({ ...projected, steps: dish.steps }).success).toBe(false);
-    expect(JSON.stringify(projected)).not.toMatch(/internal prep|Secret method|Internal note|180|servings/);
+    expect(JSON.stringify(projected)).not.toMatch(/internal prep|Secret method|Internal note|Internal BEO note|180|servings/);
     expect(clientRecipe(dish).photo).toBeNull();
   });
 });

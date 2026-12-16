@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { seedUsers } from "../../../worker/db/seed";
 import { randomUUID } from "node:crypto";
 import { test, expect, signedInUser, mockBrowserAuth } from "../auth-fixture";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { startEditing, select, inspector, inspectorTab, saveAndExit } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -120,7 +120,7 @@ test("the page's Edit searches and saves the salesperson with audit history, and
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.update(s.users).set({ name: "Jordan Ellis" }).where(eq(s.users.id, salesperson.id));
-    await db.insert(s.proposals).values({ eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+    await db.insert(s.proposals).values({ leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
   await page.goto(`/#/events/${fallGala().id}`);
   const details = page.locator('[data-block-id="event-details"]').first();

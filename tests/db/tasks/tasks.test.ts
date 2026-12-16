@@ -83,7 +83,7 @@ const pat = signedInAs("pat");
 const casey = signedInAs("casey");
 const alex = signedInAs("alex");
 
-const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_comments, task_checklist_items, task_assignees, task_managers, tasks, notifications, notification_preferences, settings, event_staff_slots, event_shifts, lead_duplicates, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, users`;
+const tables = sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, task_comments, task_checklist_items, task_assignees, task_managers, tasks, notifications, notification_preferences, settings, event_staff_slots, event_shifts, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs, staff_time_off, staff_usual_weeks, chat_messages, conversation_members, conversations, dashboard_layouts, users`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -252,6 +252,27 @@ describe("service API", () => {
     expect(audit.changes.assigneeIds.after).toEqual([people.casey, people.pat].sort());
   });
 
+  it("stores the default priority when a caller leaves it out", async () => {
+    const task = await newTask({ title: "Fold napkins" });
+    expect(task.priority).toBe("normal");
+    const [row] = await db.select().from(schema.tasks).where(eq(schema.tasks.id, task.id));
+    expect(row.priority).toBe("normal");
+  });
+
+  it("saves a due date with no time as the end of that day in New York, and reads it back", async () => {
+    // 2026-11-13 in New York ends at 05:00 UTC the next day (EST).
+    const task = await newTask({ title: "Confirm rentals", dueAt: "2026-11-13T15:00:00.000Z", dueHasTime: false });
+    expect(task).toMatchObject({ dueAt: "2026-11-14T04:59:59.999Z", dueHasTime: false });
+    // A due with a time keeps it; a new dueAt alone has a time again.
+    const timed = await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { dueAt: "2026-11-13T15:00:00.000Z" });
+    expect(timed).toMatchObject({ dueAt: "2026-11-13T15:00:00.000Z", dueHasTime: true });
+    // dueHasTime alone turns the current due into a date-only one.
+    const dateOnly = await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { dueHasTime: false });
+    expect(dateOnly).toMatchObject({ dueAt: "2026-11-14T04:59:59.999Z", dueHasTime: false });
+    // Existing and API-created tasks have a time unless told otherwise.
+    expect((await newTask({ title: "Count chairs", dueAt: "2026-11-13T15:00:00.000Z" })).dueHasTime).toBe(true);
+  });
+
   it("rejects assignees who aren't active staff", async () => {
     const response = await admin.call("POST", "/api/tasks", {
       title: "Load truck 2",
@@ -274,6 +295,7 @@ describe("service API", () => {
           assigneeIds: [people.casey],
           overseerId: null,
           eventId: null,
+          leadId: null,
           clientId: null,
           inventoryItemId: null,
           beoId: null,
@@ -298,6 +320,7 @@ describe("one task list for every module", () => {
       assigneeIds: [people.casey],
       overseerId: null,
       eventId: null,
+      leadId: null,
       clientId: null,
       inventoryItemId: null,
       beoId: null,

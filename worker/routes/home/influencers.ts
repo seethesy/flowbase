@@ -18,6 +18,7 @@ import {
   listInfluencerActivity,
   listInfluencerEvents,
   listInfluencers,
+  listUnpostedTags,
   removeEventInfluencer,
   removeInfluencerPost,
   setFavorite,
@@ -42,6 +43,9 @@ export function influencerRoutes(options: { withDb?: RunWithDb; resolveActor?: R
     const input = await parseBody(c, influencerInputSchema);
     return c.json(await record(c, (db, actor) => createInfluencer(db, actor, input)), 201);
   });
+  // Marketing › Overview's "Tagged, not posted yet" card. Before /:id.
+  routes.get("/unposted", read, async (c) =>
+    c.json(await record(c, (db, actor) => listUnpostedTags(db, actor))));
   routes.get("/:id", read, async (c) => {
     const id = influencerId(c);
     return c.json(await record(c, (db, actor) => getInfluencer(db, actor, id)));

@@ -8,10 +8,11 @@ import {
 } from "../../../shared/import-event-owners";
 import { businessTimeToUtc, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
-import { events, users } from "../../db/schema";
+import { events, leads, users } from "../../db/schema";
 import { ApiError } from "../../hono";
+import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
-import { auditLead, leadSnapshot } from "../leads/lead-audit";
+import { eventSnapshot, lockEvent } from "../events/events";
 import { salespersonIdsOf, salespersonUsers, writeEventSalespeople } from "../sales/salespeople";
 import { defineImportModule } from "./imports";
 
@@ -110,21 +111,28 @@ export const eventOwnersImporter = defineImportModule<EventOwnerImportRow>({
     // A list of several people changes to the one owner too.
     return (await salespersonIdsOf(db, eventId)).join(",") !== owner.id;
   },
-  // Only the owner, recorded and notified as a reassignment is (bulkAssignLeads).
+  // Only the event's owner, recorded in the event's history. The event's lead
+  // shares its salespeople, so it takes the same owner, and a person who is new
+  // to it is told as for any assignment (lead.assigned).
   update: async (tx, actor, eventId, row) => {
     const owner = ownerOf(row, (await resolveNames(tx, row.names)).matched);
     if (!owner) throw new ApiError(400, "INVALID_ROW", `Choose who owns "${row.title}": ${row.names.join(" or ")}.`);
-    const [event] = await tx.select({ ownerId: events.assignedSalespersonId }).from(events).where(eq(events.id, eventId)).for("update");
-    if (!event) return;
-    const before = await leadSnapshot(tx, eventId);
+    const [found] = await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId));
+    if (!found) return;
+    const event = await lockEvent(tx, eventId);
+    const before = await eventSnapshot(tx, eventId);
     const { previous, next } = await writeEventSalespeople(tx, actor, eventId, [owner.id]);
     if (previous.join(",") === next.join(",")) return;
-    await auditLead(tx, actor, eventId, before);
-    if (!previous.includes(owner.id))
+    await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
+    const [lead] = event.leadId && !previous.includes(owner.id)
+      ? await tx.select({ id: leads.id }).from(leads).where(and(eq(leads.id, event.leadId), isNull(leads.archivedAt)))
+      : [];
+    if (lead)
       await emitDomainEvent(tx, {
         name: "lead.assigned",
-        entityId: eventId,
-        data: { assignedSalespersonId: owner.id, previousSalespersonId: event.ownerId, salespeopleIds: next },
+        entityId: lead.id,
+        data: { assignedSalespersonId: owner.id, previousSalespersonId: event.assignedSalespersonId, salespeopleIds: next },
       });
   },
 });

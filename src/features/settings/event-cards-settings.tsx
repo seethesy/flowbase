@@ -1,10 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, Section } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { eventCardGroups, eventCards } from "../../../shared/event-cards";
 import { settingsApi, useBusinessSettings } from "../../services/settings";
 import { SaveMessages, useSaveState } from "./tabs/common";
+
+// The cards that follow the event when it has no choice of its own
+// (hiddenCardsOf, worker/records/events/event-cards.ts) say which events show them.
+const cardRules: Record<string, ReactNode> = {
+  poster: <T id="settings.event-cards.rule.poster">Shown on marketing events</T>,
+  influencers: <T id="settings.event-cards.rule.influencers">Shown on marketing events and events with someone tagged</T>,
+};
+// Drawn by a component of its own: a card part takes its id from the first
+// wording inside it, so a rule written straight into a section's list would
+// make that list a movable part of the card named after the rule.
+function CardRule({ card }: { card: string }) {
+  const rule = cardRules[card];
+  return rule ? <small className="settings-event-cards__rule">{rule}</small> : null;
+}
 
 // Settings › Records › Event cards (Admin). Which cards a new event
 // shows, by section. An event's own choice (its Cards menu) wins over these.
@@ -51,6 +65,7 @@ export function EventCardsSettingsCard() {
                   onChange={(e) => toggle(card.id, e.target.checked)}
                 />
                 {card.name}
+                <CardRule card={card.id} />
               </label>
             ))}
           </fieldset>

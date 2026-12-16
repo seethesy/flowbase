@@ -30,7 +30,7 @@ export function useDocumentLayout(model: DocModel | null) {
 function Item({ item, fonts, sources }: { item: LayoutItem; fonts: Layout["fonts"]; sources: Map<unknown, string> }) {
   switch (item.kind) {
     case "text": {
-      const [face, style] = item.face.split("-") as ["body" | "heading", string];
+      const [face, style] = item.face.split("-") as [keyof Layout["fonts"], string];
       return (
         <text x={item.x} y={item.y} fontSize={item.size} fill={`#${item.color}`} fontFamily={family(fonts[face])}
           fontWeight={style.startsWith("bold") ? 700 : 400} fontStyle={style.toLowerCase().includes("italic") ? "italic" : "normal"}

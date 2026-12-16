@@ -13,6 +13,7 @@ import type { Client, EventInput, FlowEvent } from "../../../shared/core-records
 import type { EventHub } from "../../../shared/event-hub";
 import type { EventRoster, ShiftInput } from "../../../shared/event-staff";
 import type { Task, TaskInput, TaskSummary } from "../../../shared/tasks";
+import { leadOfEvent } from "../lead-of-event";
 
 // Basic calendar, its overview mode, layers,
 // filters and default views and side panel, and
@@ -72,7 +73,7 @@ const helper = signedInAs("helper");
 const casey = signedInAs("casey");
 const kit = signedInAs("kit");
 
-const tables = sql`truncate table marketing_orders, calendar_views, kitchen_menu_lines, kitchen_menus, reservation_conflicts, reservations, event_staff_slots, event_shifts, task_comments, task_checklist_items, task_assignees, task_managers, tasks, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs cascade`;
+const tables = sql`truncate table marketing_orders, calendar_views, kitchen_menu_lines, kitchen_menus, reservation_conflicts, reservations, event_staff_slots, event_shifts, task_comments, task_checklist_items, task_assignees, task_managers, tasks, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -140,7 +141,7 @@ async function seed() {
   // directly: walking each event through the lifecycle is tested elsewhere.
   await db
     .update(schema.events)
-    .set({ status: "negotiation" })
+    .set({ status: "pending" })
     .where(inArray(schema.events.id, [gala.id, brunch.id, late.id, october.id]));
   return { juniper, gala, brunch, late, october };
 }
@@ -155,7 +156,7 @@ describe("calendar", () => {
       {
         id: gala.id,
         title: "Fall gala",
-        status: "negotiation",
+        status: "pending",
         start: "2026-09-17T17:00",
         end: "2026-09-17T22:00",
         clientName: "Juniper & Co.",
@@ -181,15 +182,13 @@ describe("calendar", () => {
     ]);
   });
 
-  it("shows only events at Negotiation or later, never Lost or earlier stages", async () => {
+  it("shows events at Pending, Preparation and Finished, never Canceled", async () => {
     const { gala, brunch, late } = await seed();
     const shown = async () => (await admin.get<Calendar>(september)).events.map((event) => event.id);
     expect(await shown()).toEqual([gala.id, brunch.id, late.id]);
-    for (const status of ["inquiry", "pitching", "p_creation", "p_sent", "lost"] as const) {
-      await db.update(schema.events).set({ status }).where(eq(schema.events.id, brunch.id));
-      expect(await shown(), status).toEqual([gala.id, late.id]);
-    }
-    for (const status of ["closing", "closed", "finished"] as const) {
+    await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, brunch.id));
+    expect(await shown()).toEqual([gala.id, late.id]);
+    for (const status of ["pending", "preparation", "finished"] as const) {
       await db.update(schema.events).set({ status }).where(eq(schema.events.id, brunch.id));
       expect(await shown(), status).toEqual([gala.id, brunch.id, late.id]);
     }
@@ -198,8 +197,8 @@ describe("calendar", () => {
   it("gives the side panel the event's BEO and newest proposal, proposals only to sales roles", async () => {
     const { gala } = await seed();
     const [beo] = await db.insert(schema.beos).values({ eventId: gala.id, snapshot: {} }).returning();
-    const insertProposal = (title: string, createdAt: Date) =>
-      db.insert(schema.proposals).values({ eventId: gala.id, title, createdAt }).returning();
+    const insertProposal = async (title: string, createdAt: Date) =>
+      db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, gala.id), title, createdAt }).returning();
     await insertProposal("First draft", new Date("2026-08-01T12:00:00Z"));
     const [newest] = await insertProposal("Second draft", new Date("2026-08-02T12:00:00Z"));
     const fromAdmin = (await admin.get<Calendar>(september)).events.find((event) => event.id === gala.id)!;
@@ -261,6 +260,7 @@ describe("calendar", () => {
         priority: "normal",
         // 14:00 UTC is 10 AM in New York in September.
         due: "2026-09-16T10:00",
+        dueHasTime: true,
         eventId: gala.id,
       },
     ]);
@@ -624,10 +624,10 @@ describe("calendar default views", () => {
 });
 
 describe("the side panel for a row of the events table", () => {
-  it("answers any event the viewer may open, Lost ones too, and no other", async () => {
+  it("answers any event the viewer may open, Canceled ones too, and no other", async () => {
     const { gala, brunch } = await seed();
-    await db.update(schema.events).set({ status: "lost" }).where(eq(schema.events.id, brunch.id));
-    expect(await sue.get<CalendarEvent>(`/api/calendar/events/${brunch.id}`)).toMatchObject({ id: brunch.id, status: "lost", beoId: null });
+    await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, brunch.id));
+    expect(await sue.get<CalendarEvent>(`/api/calendar/events/${brunch.id}`)).toMatchObject({ id: brunch.id, status: "canceled", beoId: null });
     expect((await sue.call("GET", `/api/calendar/events/${gala.id}`)).status).toBe(404);
     expect((await sam.get<CalendarEvent>(`/api/calendar/events/${gala.id}`)).id).toBe(gala.id);
   });

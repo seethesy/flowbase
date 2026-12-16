@@ -4,31 +4,32 @@ import type { importLeadInputSchema } from "../../../shared/import-file-match";
 import type { Db } from "../../db/client";
 import { forbidden } from "../../hono";
 import { can } from "../../policy";
-import { eventInputSchema } from "../../../shared/core-records";
-import { insertEvent } from "../events/events";
 import { linkImportedClient } from "../leads/client-link";
+import { insertImportedLead } from "../leads/leads";
+import { syncLeadEvent } from "../leads/lead-event";
+import { hasEventAt } from "../../../shared/leads";
 
-// "Create new lead" in the bulk proposal import: the record a past
-// proposal file is for, from what the file says, with its client linked (one
-// contact matches its email or phone) or made from it. Audited as any new
-// record and client are. The proposal and its version are added afterwards
-// through the usual proposal routes.
+// "Create new lead" in the bulk proposal import: the lead a past proposal file
+// is for, from what the file says, at the proposal's stage, with its client
+// linked (one contact matches its email or phone) or made from it. Audited as
+// any new lead and client are. The proposal and its version are added
+// afterwards through the usual proposal routes.
 export async function createImportedLead(db: Db, actor: Actor, input: z.output<typeof importLeadInputSchema>) {
   if (!can(actor, "imports.run")) throw forbidden();
   return db.transaction(async (tx) => {
-    const eventId = await insertEvent(tx, actor, eventInputSchema.parse({
-      title: input.title,
-      date: input.date,
-      // A file with no start time keeps noon, and says so beside the times.
-      startTime: input.startTime ?? "12:00",
+    const leadId = await insertImportedLead(tx, actor, {
+      eventName: input.title,
+      eventDate: input.date,
+      startTime: input.startTime,
       endTime: input.endTime,
-      ...(input.startTime ? {} : { timeNote: "Start time not in the imported file" }),
       guestCount: input.guestCount,
-      address: input.address,
+      location: input.address,
       eventType: input.eventType,
       status: input.status,
-    }), "import");
-    const client = await linkImportedClient(tx, actor, eventId, input.client);
-    return { eventId, ...client };
+    });
+    const client = await linkImportedClient(tx, actor, { kind: "lead", id: leadId }, input.client);
+    // A lead imported at Closing or Closed has its event from the start.
+    if (hasEventAt(input.status)) await syncLeadEvent(tx, leadId, { to: input.status, actor });
+    return { leadId, ...client };
   });
 }

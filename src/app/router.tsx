@@ -1,3 +1,4 @@
+import { crossfadePageChanges } from "./page-transition";
 import { T } from "./copy";
 
 import { PageGrid } from "./live-edit/page-grid";
@@ -26,8 +27,11 @@ const LeadInbox = lazy(() =>
 );
 const ContractsPage = lazy(() => import("../features/leads/financial-lists").then((module) => ({ default: module.ContractsPage })));
 const PaymentPage = lazy(() => import("../features/leads/financial-lists").then((module) => ({ default: module.PaymentPage })));
-const LeadRedirect = lazy(() =>
-  import("../features/leads/leads").then((module) => ({ default: module.LeadRedirect })),
+const LeadDetail = lazy(() =>
+  import("../features/leads/leads").then((module) => ({ default: module.LeadDetail })),
+);
+const LeadProposalRedirect = lazy(() =>
+  import("../features/leads/leads").then((module) => ({ default: module.LeadProposalRedirect })),
 );
 const LeadDashboardPage = lazy(() =>
   import("../features/leads/lead-dashboard").then((module) => ({ default: module.LeadDashboardPage })),
@@ -220,10 +224,11 @@ function Profile() {
 }
 // OAuth restores the hash before this is called. Reuse the instance across
 // StrictMode renders so only one browser-history listener is installed. The
-// first entry gets its own key first, for Back's restored lists.
+// first entry gets its own key first, for Back's restored lists. Page changes
+// crossfade the page area (page-transition.ts).
 let router: ReturnType<typeof createHashRouter> | undefined;
 export const getRouter = () =>
-  (router ??= (keyHistoryEntry(), createHashRouter([
+  (router ??= (keyHistoryEntry(), crossfadePageChanges(createHashRouter([
     // Printable documents render without the app shell.
     { path: "/print/sample", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><PrintSample /></Suspense>, errorElement: <RouteError /> },
     { path: "/print/recipes/client", element: <Suspense fallback={<LoadingIndicator label="Loading document…" />}><ClientRecipePrint /></Suspense>, errorElement: <RouteError /> },
@@ -244,7 +249,9 @@ export const getRouter = () =>
         { path: "/leads/contracts", element: <ContractsPage /> },
         { path: "/leads/payment", element: <PaymentPage /> },
         { path: "/leads/dashboard", element: <LeadDashboardPage /> },
-        { path: "/leads/:id", element: <LeadRedirect /> },
+        { path: "/leads/:id", element: <LeadDetail /> },
+        // The lead's proposal, opened in the proposal editor.
+        { path: "/leads/:id/proposal", element: <LeadProposalRedirect /> },
         { path: "/clients/:id", element: <ClientDetail /> },
         { path: "/proposals", element: <ProposalLibrary /> },
         // Edit the proposal's current .docx and save it as a new version.
@@ -361,4 +368,4 @@ export const getRouter = () =>
         { path: "*", element: <NotFoundPage /> },
       ],
     },
-  ])));
+  ]))));

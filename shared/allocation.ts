@@ -9,9 +9,10 @@ import { addLocalDays } from "./time";
 // and the others are short. The rules are pure; the Worker reads stock, events
 // and orders and stores the result (worker/records/inventory/allocations.ts).
 
-// Events at Closed or later whose requirements become allocations:
-// Closed. A Finished or Lost event no longer needs stock set aside.
-export const allocatedEventStatuses = ["closed"] as const satisfies readonly EventStatus[];
+// Events whose requirements become allocations: those in Preparation. A
+// Pending event isn't booked yet, and a Finished or Canceled one no longer
+// needs stock set aside.
+export const allocatedEventStatuses = ["preparation"] as const satisfies readonly EventStatus[];
 
 export const requirementBases = ["fixed", "per_guest"] as const;
 export const requirementBasisSchema = z.enum(requirementBases);
@@ -274,7 +275,7 @@ export const requirementSchema = z.object({
   source: z.string(),
   // What the event needs now (per guest × guests for the per_guest basis).
   required: z.number(),
-  // From the last recompute; null until the event is Closed or later and the job has run.
+  // From the last recompute; null until the event is in Preparation and the job has run.
   allocated: z.number().nullable(),
   shortage: z.number().nullable(),
   projectedStock: z.number().nullable(),

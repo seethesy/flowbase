@@ -15,8 +15,8 @@ Never:
 - paste or ask for a secret value: names only, in Linear, PRs, docs and chat.
 
 ## 1. Collect the issues
-1. Linear team Flowbase (`FLOW`), every issue with the label `manual-task`, including Done ones (`list_issues` with `label: manual-task`, `includeArchived: true`, limit 100). Note how many are Done and how many open.
-2. Add open issues that are manual but unlabelled: label `setup` (the older name), and open issues assigned to the developer whose description says developer-only, needs the PC, or lists dashboard steps (search `list_issues` for "Developer-only" and "manual"). Name each extra one and why it counts; offer, don't apply, the `manual-task` label.
+1. Linear team Flowbase (`FLOW`), every issue whose title ends with "(manual)", including Done ones (`list_issues` with `query: "(manual)"`, `includeArchived: true`, limit 100; keep only titles that end with it). Older Done issues may carry the retired `manual-task` label instead; include those too (`label: manual-task`). Note how many are Done and how many open.
+2. Add open issues that are manual but not marked: the retired `setup` and `manual-task` labels, and open issues assigned to the developer whose description says developer-only, needs the PC, or lists dashboard steps (search `list_issues` for "Developer-only" and "manual"). Name each extra one and why it counts; offer, don't apply, the "(manual)" title suffix.
 3. For each open issue read the description, the comments (`list_comments`) and the relations (`includeRelations`). Read the status of every issue it names as blocked by, blocking or needed first (`get_issue` with `fields: ["title","status","completedAt"]`).
 4. Read project memory for each key (earlier threads record what the developer already did, decisions and exact names). Treat it as a lead to verify, not proof.
 

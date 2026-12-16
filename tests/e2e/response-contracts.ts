@@ -9,6 +9,7 @@ import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema 
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema } from "../../shared/home-dashboard";
+import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";
 import { copyOverridesSchema } from "../../shared/copy";
@@ -83,6 +84,7 @@ import {
   leadOwnerSchema,
   leadDuplicateSchema,
   leadBeoSchema,
+  leadStatusChangeEntrySchema,
 } from "../../shared/leads";
 import { clearResultSchema, deletedRecordSchema, deleteResultSchema, purgeResultSchema } from "../../shared/deletions";
 import { searchResultSchema } from "../../shared/search";
@@ -95,7 +97,7 @@ import {
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
-import { contentAlbumSchema, contentItemSchema } from "../../shared/content";
+import { contentAlbumSchema, contentItemSchema, contentReviewSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
@@ -133,6 +135,7 @@ import {
   taskSchema,
   taskSummarySchema,
   taskTemplateSchema,
+  templateBackfillSchema,
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
@@ -143,7 +146,7 @@ import {
   googleEventsSchema,
 } from "../../shared/google-calendar";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
-import { orderListSchema } from "../../shared/order-lists";
+import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -155,7 +158,7 @@ import {
 import { kitchenEventMenuSchema, kitchenEventMenusSchema, kitchenLineResultSchema, kitchenOverviewSchema } from "../../shared/kitchen-overview";
 import { fieldAvailabilitySchema } from "../../shared/field-availability";
 import { roleHolderSchema, roleInfoSchema } from "../../shared/access";
-import { areaNoteSchema } from "../../shared/area-notes";
+import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -166,6 +169,7 @@ import {
   influencerListSchema,
   influencerSchema,
   socialLeadListSchema,
+  unpostedTagsSchema,
 } from "../../shared/influencers";
 import { marketingEventListSchema } from "../../shared/marketing-events";
 import { marketingOrderSchema } from "../../shared/marketing-orders";
@@ -213,6 +217,9 @@ export function responseSchema(
     return shiftRowSchema.array();
   }
   if (resource === "home" && id === "dashboard") return homeDashboardSchema;
+  // A person's own Dashboard arrangement: GET answers with it or null, PUT
+  // with what was saved. DELETE answers 204.
+  if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
   if (resource === "home" && id === "my-shifts") return z.object({ count: z.number().int() });
   if (resource === "home" && id === "kitchen") return z.object({ menus: z.number().int(), openOrderLists: z.number().int() });
   if (resource === "home" && id === "kitchen-orders") return z.array(z.object({ id: z.string(), fromDate: z.string(), toDate: z.string(), status: z.string() }));
@@ -278,6 +285,8 @@ export function responseSchema(
   // The content library.
   if (resource === "content")
     return id === "albums" ? contentAlbumSchema.array()
+      // Marketing › Overview's "Content to review" card.
+      : id === "review" ? contentReviewSchema
       : id === "uploads" ? (action === "complete" ? contentItemSchema : uploadTicketSchema)
       : contentItemSchema.array();
   if (resource === "communications")
@@ -289,6 +298,9 @@ export function responseSchema(
       return leadOwnerSchema.array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
+    // The lead's proposals and its status changes.
+    if (action === "proposals") return proposalSchema.array();
+    if (action === "status-changes") return leadStatusChangeEntrySchema.array();
     if (id === "duplicates")
       return action ? leadSchema : leadDuplicateSchema.array();
     if (id === "assign") return leadSchema.array();
@@ -516,6 +528,8 @@ export function responseSchema(
     if (id === "views") return method === "GET" ? taskViewSchema.array() : taskViewSchema;
     if (id === "templates") {
       if (path.split("/")[5] === "apply") return applyTemplateResultSchema;
+      // The back-fill and its preview answer the same counts.
+      if (path.split("/")[5] === "backfill") return templateBackfillSchema;
       return !action && method === "GET" ? taskTemplateSchema.array() : taskTemplateSchema;
     }
     if (action === "assignments") return taskAssignmentSchema.array();
@@ -555,10 +569,11 @@ export function responseSchema(
   // a line's Who, Progress and Notes.
   if (resource === "kitchen")
     return id === "overview" ? kitchenOverviewSchema : id === "menus" ? kitchenEventMenusSchema : id === "events" ? kitchenEventMenuSchema : kitchenLineResultSchema;
+  // Add items in the page's Edit answers with the lines to add.
   if (resource === "order-lists")
-    return !id && method === "GET" ? orderListSchema.array() : orderListSchema;
-  // Shared Marketing notes.
-  if (resource === "area-notes") return areaNoteSchema;
+    return !id && method === "GET" ? orderListSchema.array() : id === "suggested-lines" ? orderLineSchema.array() : orderListSchema;
+  // Shared Marketing notes; The list of those with text.
+  if (resource === "area-notes") return id ? areaNoteSchema : areaNoteListSchema;
   // Marketing's social links and Canva designs.
   if (resource === "marketing") {
     if (id === "socials") return socialLinksSchema;
@@ -595,6 +610,8 @@ export function responseSchema(
   }
   // Influencers, their events and activity.
   if (resource === "influencers") {
+    // Marketing › Overview's "Tagged, not posted yet" card.
+    if (id === "unposted") return unpostedTagsSchema;
     if (action === "archive" || action === "restore") return z.object({ id: z.string().uuid() });
     if (action === "events") return influencerEventListSchema;
     if (action === "activity") return influencerActivityListSchema;

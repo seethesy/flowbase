@@ -1,11 +1,12 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { invoices, proposals, uiLayout } from "../../../worker/db/schema";
 import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
+import { editRecord } from "../record-page";
 import { inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
 import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { reportBlocks, reportElements, reportTables, saveCodeLayout, sweepScreens } from "./default-styling-helpers";
@@ -93,11 +94,11 @@ test.describe("organizers fill their row", () => {
     expect((await putLayout(page, "venues.list", rowsDoc([row([10000], 5000)], [builtin("list", 0, 0)]))).status).toBe(200);
     await page.reload();
     const block = viewBlock(page, "venues.list", "list");
-    const empty = block.locator(".empty");
+    const empty = block.locator(".empty-state");
     await expect(empty).toBeVisible();
     const card = block.locator(".table-card");
     const [box, cardBox, emptyBox, icon, text] = await Promise.all([
-      block.boundingBox(), card.boundingBox(), empty.boundingBox(), empty.locator("svg").boundingBox(), empty.locator("h3").boundingBox(),
+      block.boundingBox(), card.boundingBox(), empty.boundingBox(), empty.locator(".empty-state__icon").boundingBox(), empty.locator(".empty-state__text").boundingBox(),
     ]);
     expect(Math.round(box!.height)).toBe(450);
     // The table's card reaches the bottom of the cell (the pager inside it at
@@ -171,7 +172,7 @@ test.describe("one table look", () => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
-      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     });
     await page.goto("/#/sales/analytics");
     const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / record" }) });
@@ -233,7 +234,7 @@ test.describe("one table look", () => {
 test.describe("one look per element", () => {
   test("an event's status is the same bubble in its header, At a glance, the Events table and the calendar's legend, uncrowded with the editor open", async ({ page }) => {
     await page.setViewportSize(desktop);
-    const event = { ...fallGala(), status: "negotiation" as const };
+    const event = { ...fallGala(), status: "pending" as const };
     await seedRecords({ clients: [juniper()], events: [event] });
     // The event page's At a glance shows Status (not a default tile).
     await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["status", "date"] } }));
@@ -246,12 +247,12 @@ test.describe("one look per element", () => {
       });
     await page.goto(`/#/events/${event.id}`);
     const header = page.locator(".record-heading-meta .status-pill").first();
-    await expect(header).toContainText("Negotiation");
+    await expect(header).toContainText("Pending");
     const headerShape = await bubbleShape(header);
     expect(headerShape).toMatch(/ 6px$/);
     // Its At a glance tile.
     const tile = page.locator(".at-a-glance .glance-tile .status-pill").first();
-    await expect(tile).toContainText("Negotiation");
+    await expect(tile).toContainText("Pending");
     expect(await bubbleShape(tile)).toBe(headerShape);
     expect(await tile.evaluate((element) => getComputedStyle(element).backgroundColor))
       .toBe(await header.evaluate((element) => getComputedStyle(element).backgroundColor));
@@ -320,16 +321,16 @@ test.describe("field labels and values", () => {
       });
     });
     await page.goto(`/#/sales/invoices/${id}`);
-    // Line items read until the card's own Edit; At a glance labels
-    // show from the start.
+    // Line items read until the header's Edit; At a
+    // glance labels show from the start.
     const lines = page.locator('[data-block-id="document"]');
     await expect(lines.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
     await expect(page.locator('.at-a-glance [data-glance="total"]')).toBeVisible();
     await expectLabelsAndValues(page, "invoice", false);
-    // The Line items card in card edit.
-    await lines.getByRole("button", { name: "Edit", exact: true }).click();
+    // The Line items card while the page is in Edit.
+    await editRecord(page, "sales.invoice");
     await expect(lines.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
-    await expectLabelsAndValues(page, "invoice in card edit", false);
+    await expectLabelsAndValues(page, "invoice in Edit", false);
   });
 
   test("Field labels Plain in Page defaults changes every label on that page only, uncrowded with the editor open", async ({ page }) => {
@@ -363,7 +364,7 @@ test.describe("rows and card heads wrap inside the card", () => {
     await page.setViewportSize(desktop);
     await seedRecords({ clients: [juniper()], events: [fallGala()] });
     await browserDb(async (db) => {
-      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
+      await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal with a long title for the wedding reception and dinner" });
     });
     await saveCodeLayout(page, `/events/${fallGala().id}`);
     await startEditing(page);

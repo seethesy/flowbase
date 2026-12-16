@@ -2,10 +2,11 @@ import { SalespersonName } from "./event-salesperson";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FilePlus2, FileText, Plus } from "lucide-react";
+import { FilePlus2, FileText } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { StatusPill } from "../../components/ui/status-pill";
 import { proposalPath, uploadableProposalStages, type Proposal } from "../../../shared/proposals";
+import { formatCents } from "../../../shared/proposal-pricing";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
@@ -19,41 +20,32 @@ import {
   rowOpenProps,
   UploadField,
 } from "../../components/shared";
-import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
+import { proposalsApi } from "../../services/proposals";
 import { DeleteProposalButton } from "../sales/delete-proposal";
 import { ActiveProposalBadge, MakeActiveButton } from "../sales/active-proposal";
 import { useUploadError } from "../common/upload-error";
 import "./event-proposals.css";
 import { T } from "../../app/copy";
 
-// The event's proposals on the event hub: each one's stage, salesperson
-// and current version. A proposal opens on its own page (
-// /proposals/<id>), where its stage, versions and history are, and time spent
-// there is credited to it.
+// The event page's Proposals card: the proposals of the event's lead,
+// read-only. Each row shows its status, total, salesperson and current version
+// and opens the proposal's own page (/proposals/<id>); Open proposal opens the
+// lead's proposal in the editor, from the lead. Proposals are added, made
+// active and deleted on the lead's page. The event's own signed contracts and
+// addendums are listed here too.
 
 const stamp = formatBusinessDateTime;
 
-export function EventProposalsSection({
-  event,
-  onEventChanged,
-}: {
-  event: FlowEvent;
-  // Losing the last open proposal moves the event to Lost.
-  onEventChanged: () => void;
-}) {
-  // Proposals follow the event's salesperson (trigger): a change of
-  // salesperson loads the rows again.
+export function EventProposalsSection({ event }: { event: FlowEvent }) {
+  // Proposals follow the lead's salesperson: a change of salesperson loads the
+  // rows again.
   const list = useResource(["event-proposals", event.id, event.assignedSalespersonId ?? ""], () =>
     proposalsApi.list(event.id),
   );
   const contracts = useResource(["event-contracts", event.id], () => proposalsApi.contracts(event.id));
   const addendums = useResource(["event-addendums", event.id], () => proposalsApi.addendums(event.id));
   const { can } = usePermissions();
-  const [creating, setCreating] = useState(false);
   const navigate = useNavigate();
-  // A proposal opens its own page.
-  const open = (id: string) => navigate(proposalPath(id));
-  const canWrite = can("proposals.write");
   if (list.error)
     return (
       <Section title={<T id="event-proposals.event-proposals-section.proposals">Proposals</T>}>
@@ -65,10 +57,9 @@ export function EventProposalsSection({
     <Section
       title={<T id="event-proposals.event-proposals-section.proposals">Proposals</T>}
       action={
-        canWrite && (
-          <Button onClick={() => setCreating(true)}>
-            <Plus size={14} />
-            <T id="event-proposals.event-proposals-section.new-proposal">New proposal</T>
+        event.leadId && list.data.length > 0 && (
+          <Button variant="outline" asChild>
+            <Link to={`/leads/${event.leadId}/proposal`}><T id="event-proposals.event-proposals-section.open-proposal">Open proposal</T></Link>
           </Button>
         )
       }
@@ -76,13 +67,8 @@ export function EventProposalsSection({
       {list.data.length ? (
         <ul className="proposal-list">
           {list.data.map((proposal) => (
-            <ProposalRow
-              key={proposal.id}
-              proposal={proposal}
-              onOpen={() => open(proposal.id)}
-              onDeleted={() => { list.reload(); onEventChanged(); }}
-              onActivated={() => { list.reload(); onEventChanged(); }}
-            />
+            <ProposalRow key={proposal.id} proposal={proposal} readOnly
+              onOpen={() => navigate(proposalPath(proposal.id))} onDeleted={list.reload} onActivated={list.reload} />
           ))}
         </ul>
       ) : (
@@ -93,24 +79,6 @@ export function EventProposalsSection({
       ))}
       {contracts.data && contracts.data.length > 0 && <section><h3><T id="event-proposals.event-proposals-section.signed-contracts">Signed contracts</T></h3><ul>{contracts.data.map((contract) => <li key={contract.id}><T id="event-proposals.event-proposals-section.and" values={{ stamp: stamp(contract.signedAt), clientSigner: contract.clientSigner, salespersonSigner: contract.salespersonSigner }}>{"{stamp} · {clientSigner} and {salespersonSigner}"}</T></li>)}</ul></section>}
       {addendums.data && addendums.data.length > 0 && <section aria-label="Addendums"><h3><T id="event-proposals.event-proposals-section.addendums">Addendums</T></h3><ul>{addendums.data.map((addendum) => <li key={addendum.id}>{addendum.signedAt ? <T id="event-proposals.event-proposals-section.signed" values={{ stamp: stamp(addendum.signedAt) }}>{"Signed {stamp}"}</T> : <T id="event-proposals.event-proposals-section.open-sent" values={{ stamp: stamp(addendum.sentAt) }}>{"Open · sent {stamp}"}</T>} · <RecordBubble kind="proposal" id={addendum.proposalId}><T id="event-proposals.event-proposals-section.proposal-version" values={{ proposalVersionId: addendum.proposalVersionId }}>{"Proposal version {proposalVersionId}"}</T></RecordBubble><T id="event-proposals.event-proposals-section.change-log-entries" values={{ count: addendum.changeIds.length }}>{" · {count} change log entries "}</T>{can("addendums.record") && !addendum.signedAt && <SignAddendum eventId={event.id} addendumId={addendum.id} onSigned={() => addendums.reload()} />}</li>)}</ul></section>}
-      {creating && (
-        <ProposalForm
-          heading={<T id="event-proposals.event-proposals-section.new-proposal">New proposal</T>}
-          title={event.title}
-          onClose={() => setCreating(false)}
-          onSave={async ({ files, ...input }, createdId) => {
-            // The first version (.docx, PDF or both) may come with it. A
-            // retry after a failed upload uploads to the proposal already made.
-            const id = createdId ?? (await proposalsApi.create({ eventId: event.id, ...input })).id;
-            list.reload();
-            if (files.length) await uploadProposalVersion(id, files).catch((cause: unknown) => {
-              throw Object.assign(cause instanceof Error ? cause : new Error(String(cause)), { createdId: id });
-            });
-            setCreating(false);
-            open(id);
-          }}
-        />
-      )}
     </Section>
   );
 }
@@ -140,18 +108,30 @@ function EventProposalPlan({ proposal }: { proposal: Proposal }) {
   </section>;
 }
 
-function ProposalRow({
+// A priced proposal's total (its current version's), once it has loaded; an
+// uploaded version has none.
+function ProposalTotal({ proposal }: { proposal: Proposal }) {
+  const detail = useResource(["proposal", proposal.id], () => proposalsApi.get(proposal.id), { enabled: proposal.currentVersion !== null });
+  const total = detail.data?.pricing?.totalCents;
+  if (total === undefined) return null;
+  return <span className="proposal-row-total" aria-label="Total">{formatCents(total)}</span>;
+}
+
+export function ProposalRow({
   proposal,
   onOpen,
   onDeleted,
   onActivated,
+  readOnly = false,
 }: {
   proposal: Proposal;
   onOpen: () => void;
   onDeleted: () => void;
   onActivated: () => void;
+  // Status and total only: no Make active, New from template or Delete.
+  readOnly?: boolean;
 }) {
-  const canWrite = usePermissions().can("proposals.write");
+  const canWrite = usePermissions().can("proposals.write") && !readOnly;
   return (
     // No Open button; the row (or its title) opens the proposal.
     <li className="proposal-row proposal-row--openable" aria-label={proposal.title}
@@ -166,13 +146,14 @@ function ProposalRow({
             : <T id="event-proposals.proposal-row.no-version-yet">No version yet</T>}
         </small>
       </span>
-      {/* the event's Active proposal. */}
+      {/* the lead's Active proposal. */}
       {proposal.active && <ActiveProposalBadge />}
       <StatusPill status={proposal.stage} />
+      <ProposalTotal proposal={proposal} />
       {/* a generated draft not ready to send, in grey. */}
       {proposal.unfinished && <span className="badge neutral proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
       {proposal.approvalStatus && <span className="badge neutral">{proposal.approvalStatus === "pending" ? <T id="event-proposals.proposal-row.awaiting-approval">Awaiting approval</T> : proposal.approvalStatus === "approved" ? <T id="event-proposals.proposal-row.approved">Approved</T> : proposal.approvalStatus}</span>}
-      <MakeActiveButton proposal={proposal} onChanged={onActivated} />
+      {!readOnly && <MakeActiveButton proposal={proposal} onChanged={onActivated} />}
       {/* a new version from the default proposal template. */}
       {canWrite && (uploadableProposalStages as readonly string[]).includes(proposal.stage) && (
         <Button variant="ghost" asChild>
@@ -182,12 +163,12 @@ function ProposalRow({
         </Button>
       )}
       {/* the Admin and the record's salesperson. */}
-      <DeleteProposalButton proposal={proposal} onDeleted={onDeleted} />
+      {!readOnly && <DeleteProposalButton proposal={proposal} onDeleted={onDeleted} />}
     </li>
   );
 }
 
-function ProposalForm({
+export function ProposalForm({
   heading,
   title,
   notes = "",

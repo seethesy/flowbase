@@ -18,6 +18,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import type { TruckLog } from "../../../shared/trucks";
 import type { BeoView } from "../../../shared/beo";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
+import { leadOfEvent } from "../lead-of-event";
 
 // An event's preparation steps (they run when it reaches
 // Closed), the pull list and the kitchen menu against the
@@ -76,7 +77,7 @@ beforeAll(async () => {
 const made = { items: [] as string[], recipes: [] as string[], vendors: [] as string[] };
 const clean = async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, notifications, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
   await db.delete(schema.taskAssignees);
   // Task managers reference tasks.
@@ -110,7 +111,7 @@ const rental = async (name: string, subtype: string, components: { itemId: strin
   return item;
 };
 
-async function seed(status: "closed" | "negotiation" = "closed") {
+async function seed(status: "preparation" | "pending" = "preparation") {
   const [owner] = await db.insert(schema.clients).values({ name: "Juniper & Co.", kind: "organization" }).returning();
   const [event] = await db
     .insert(schema.events)
@@ -131,7 +132,7 @@ async function seed(status: "closed" | "negotiation" = "closed") {
   made.recipes.push(dish.id);
   const [proposal] = await db
     .insert(schema.proposals)
-    .values({ eventId: event.id, clientId: owner.id, title: "Holiday", stage: "closed" })
+    .values({ leadId: await leadOfEvent(db, event.id), clientId: owner.id, title: "Holiday", stage: "closed" })
     .returning();
   const [version] = await db
     .insert(schema.proposalVersions)
@@ -186,8 +187,8 @@ const runJobs = async () => {
 // The salesperson moves the event to Closed (booked), which queues its
 // preparation steps.
 const close = async (eventId: string, who = sam) => {
-  await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, eventId));
-  await who.send("POST", `/api/events/${eventId}/status`, { status: "closed" });
+  await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, eventId));
+  await who.send("POST", `/api/events/${eventId}/status`, { status: "preparation" });
 };
 const planned = async () => {
   const world = await seed();
@@ -277,7 +278,7 @@ describe("production schedules", () => {
       sourceBlockId: null, catalogId: offering.id, notTracked: false,
     }] } }).where(eq(schema.proposalMappings.proposalId, proposal.id));
     await admin.send("POST", "/api/tasks/templates", {
-      name: "Large Balloon Arch build", matchCatalogId: offering.id,
+      name: "Large Balloon Arch build", matchCatalogId: offering.id, autoAdd: "all",
       items: [{ title: "Build balloon arch", type: "production", offsetDays: -2, time: "09:00" }],
     }, 201);
     await close(event.id);
@@ -292,7 +293,7 @@ describe("production schedules", () => {
 
 describe("preparation steps", () => {
   it("queues one job per runnable step when the event reaches Closed, and leaves the status there", async () => {
-    const { event } = await seed("negotiation");
+    const { event } = await seed("pending");
     const before = await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`);
     expect(before).toMatchObject({ started: false, steps: [] });
     await close(event.id);
@@ -308,7 +309,7 @@ describe("preparation steps", () => {
       ["calendar", "pending"],
     ]);
     const [row] = await db.select().from(schema.events).where(eq(schema.events.id, event.id));
-    expect(row.status).toBe("closed");
+    expect(row.status).toBe("preparation");
     const queued = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"));
     expect(queued).toHaveLength(7);
     // Start planning is gone.
@@ -316,11 +317,11 @@ describe("preparation steps", () => {
   });
 
   it("makes no second set when the event is reopened and closed again, and Finished starts nothing", async () => {
-    const { event } = await seed("negotiation");
+    const { event } = await seed("pending");
     await close(event.id);
     await runJobs();
-    await sam.send("POST", `/api/events/${event.id}/status`, { status: "negotiation" });
-    await sam.send("POST", `/api/events/${event.id}/status`, { status: "closed" });
+    await sam.send("POST", `/api/events/${event.id}/status`, { status: "pending" });
+    await sam.send("POST", `/api/events/${event.id}/status`, { status: "preparation" });
     await runJobs();
     expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "planning.step"))).toHaveLength(7);
     expect((await db.select().from(schema.beos).where(eq(schema.beos.eventId, event.id)))).toHaveLength(1);
@@ -328,16 +329,16 @@ describe("preparation steps", () => {
     expect(names(await pullList(event.id))).toHaveLength(4);
 
     // Choosing Finished on an event that never reached Closed starts nothing.
-    const other = await seed("negotiation");
+    const other = await seed("pending");
     await sam.send("POST", `/api/events/${other.event.id}/status`, { status: "finished" });
     expect((await admin.send<PlanningProgress>("GET", `/api/events/${other.event.id}/planning`)).started).toBe(false);
   });
 
   it("runs the steps once for an event created Closed from New event", async () => {
     const created = await sam.send<FlowEvent>("POST", "/api/events", {
-      title: "Sample garden lunch", date: "2027-04-16", startTime: "11:30", status: "closed",
+      title: "Sample garden lunch", date: "2027-04-16", startTime: "11:30", status: "preparation",
     }, 201);
-    expect(created.status).toBe("closed");
+    expect(created.status).toBe("preparation");
     const progress = await admin.send<PlanningProgress>("GET", `/api/events/${created.id}/planning`);
     expect(progress).toMatchObject({ started: true, startedBy: people.sam });
     expect(progress.steps).toHaveLength(7);

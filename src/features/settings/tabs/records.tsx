@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, List, Lock } from "lucide-react";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { Button, FormField, Section } from "../../../components/shared";
+import { Button, FormField, Section, EmptyState, HintTip } from "../../../components/shared";
 import { usePermissions } from "../../../app/permissions";
 import { listKeys, listLabels, type ListKey, type ListValue } from "../../../../shared/settings";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
@@ -21,6 +21,8 @@ import { EventCardsSettingsCard } from "../event-cards-settings";
 import { DrinkPackagesCard } from "../drink-packages";
 import { settingsCardLink } from "../../../../shared/settings-tabs";
 import { PositionSkillsPicker, SkillsSettings } from "../skills-settings";
+import { AutomaticTasksCard } from "../automatic-tasks";
+import { SubTabs } from "./sub-tabs";
 import "../event-records-settings.css";
 
 // Settings › Records split into four tabs: Lists, Events,
@@ -39,12 +41,20 @@ export function ListsTab() {
   </PageGrid>;
 }
 
+// Settings › Events: two sub-tabs, each its own page layout. Fields and cards
+// (the event fields and which cards the event page shows) and Automatic tasks
+// (which booked events each task template adds itself to).
 export function EventsSettingsTab() {
   const manage = usePermissions().can("settings.manage");
-  return <PageGrid pageKey="settings.events" columns={eventsColumns}>
-    <Block id="fields" name="Fields" h={14}><FieldsCard /></Block>
-    {manage && <Block id="event-cards" name="Event cards" h={14}><EventCardsSettingsCard /></Block>}
-  </PageGrid>;
+  return <SubTabs copyKey="settings.events" tabs={[
+    { tab: "fields", name: "Fields and cards", page: <PageGrid pageKey="settings.events" columns={eventsColumns}>
+      <Block id="fields" name="Fields" h={14}><FieldsCard /></Block>
+      {manage && <Block id="event-cards" name="Event cards" h={14}><EventCardsSettingsCard /></Block>}
+    </PageGrid> },
+    { tab: "automatic-tasks", name: "Automatic tasks", page: <PageGrid pageKey="settings.automatic-tasks">
+      <Block id="automatic-tasks" name="Automatic tasks" h={20}><AutomaticTasksCard /></Block>
+    </PageGrid> },
+  ]} />;
 }
 
 export function InventorySettingsTab() {
@@ -97,15 +107,19 @@ function ListSettings() {
   const values = key === "skills" ? [] : (settings.lists[key] ?? []);
   const active = values.filter((value) => !value.archived);
   const archived = values.filter((value) => value.archived);
+  // A built-in value (Event types' Internal) stays last, with no rename,
+  // archive or move.
+  const movable = active.filter((value) => !value.builtIn);
+  const builtIn = active.filter((value) => value.builtIn);
   const move = (value: ListValue, by: -1 | 1) => {
-    const ids = active.map((item) => item.id);
+    const ids = movable.map((item) => item.id);
     const from = ids.indexOf(value.id);
     const to = from + by;
     if (to < 0 || to >= ids.length) return;
     [ids[from], ids[to]] = [ids[to], ids[from]];
     if (key === "skills") return;
     void save.run(
-      () => settingsApi.order(key, [...ids, ...archived.map((item) => item.id)]),
+      () => settingsApi.order(key, [...ids, ...builtIn.map((item) => item.id), ...archived.map((item) => item.id)]),
       "Order saved.",
     );
   };
@@ -133,7 +147,7 @@ function ListSettings() {
       </FormField></LayoutRow>
       {key === "skills" ? <SkillsSettings /> : <>
       <ul className="settings-list" aria-label={listLabels[key]}>
-        {active.map((value, index) => (
+        {movable.map((value, index) => (
           <li key={value.id}>
             {renaming?.id === value.id ? (
               <form
@@ -177,7 +191,7 @@ function ListSettings() {
                     variant="outline"
                     size="icon"
                     aria-label={`Move ${value.label} down`}
-                    disabled={save.busy || index === active.length - 1}
+                    disabled={save.busy || index === movable.length - 1}
                     onClick={() => move(value, 1)}
                   >
                     <ArrowDown size={14} />
@@ -206,8 +220,17 @@ function ListSettings() {
             )}
           </li>
         ))}
-        {!active.length && <li className="settings-empty"><T id="settings.list-settings.no-values-yet">No values yet.</T></li>}
+        {builtIn.map((value) => (
+          <li key={value.id} className="settings-list__built-in">
+            <span className="settings-built-in">
+              <Lock size={14} aria-hidden="true" />
+              <span>{value.label}</span>
+              <HintTip field={value.label}><T id="settings.list-settings.built-in-hint">Built in. Choosing it makes an event internal.</T></HintTip>
+            </span>
+          </li>
+        ))}
       </ul>
+      {!active.length && <EmptyState compact icon={List} title={<T id="settings.list-settings.no-values-yet">No values yet.</T>} />}
       <form
         className="settings-inline"
         noValidate

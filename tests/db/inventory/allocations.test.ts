@@ -92,7 +92,7 @@ async function wine(onHand: number) {
 }
 async function event(title: string, bookedAt: string, date: string, extra: Partial<EventInput> = {}) {
   const created = await admin.send<FlowEvent>("POST", "/api/events", {
-    title, clientId, date, startTime: "17:00", endTime: "22:00", status: "closed", ...extra,
+    title, clientId, date, startTime: "17:00", endTime: "22:00", status: "preparation", ...extra,
   }, 201);
   await db.update(schema.events).set({ bookedAt: new Date(bookedAt) }).where(eq(schema.events.id, created.id));
   return created;
@@ -171,7 +171,7 @@ describe("allocations", () => {
     await need(gala.id, itemId, 10);
     await drain();
     expect(await table(itemId)).toHaveLength(1);
-    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "lost" });
+    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "canceled" });
     await drain();
     expect(await table(itemId)).toEqual([]);
   });

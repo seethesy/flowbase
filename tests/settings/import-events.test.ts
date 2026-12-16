@@ -47,13 +47,16 @@ describe("Events importer", () => {
     expect(at(6).status).toBe("inquiry");
   });
 
-  it("says whether a row creates the client (Finished only)", () => {
-    expect(describeEventRow(at(2)).summary).toContain("· event");
-    expect(describeEventRow(at(3)).summary).not.toContain("client");
-    expect(describeEventRow(at(4)).summary).not.toContain("client");
+  it("says whether a row makes a lead, an event, or its event and client too (Closing, Closed, Finished)", () => {
+    expect(describeEventRow(at(2)).summary).toMatch(/· lead$/);
+    // A lead at Closing or Closed has its event, and its client with it.
+    expect(describeEventRow(at(3)).summary).toMatch(/· lead, event and client \(unless one matches\)$/);
+    expect(describeEventRow(at(4)).summary).toMatch(/· lead, event and client \(unless one matches\)$/);
     expect(at(8).status).toBe("finished");
     expect(describeEventRow(at(8)).summary).toContain("event and client (unless one matches)");
-    expect(at(9).status).toBe("closed"); // "Preparation" imports as Closed.
+    // An event status makes an event with no lead.
+    expect(at(9).status).toBe("preparation");
+    expect(describeEventRow(at(9)).summary).toMatch(/· event$/);
     expect(describeEventRow(at(4)).notes).toEqual(["No start time; set to 12:00 PM."]);
   });
 
@@ -61,7 +64,7 @@ describe("Events importer", () => {
     expect(parsed.get(7)).toEqual({
       errors: [
         "Date is required.",
-        'Status "Maybe" isn\'t one of Inquiry, Pitching, P Creation, P Sent, Negotiation, Closing, Closed, Finished, Lost.',
+        'Status "Maybe" isn\'t one of Inquiry, Pitching, P Creation, P Sent, Negotiation, Closing, Closed, Lost, Pending, Preparation, Finished, Canceled.',
       ],
     });
     expect(parseEventRow({ event: "X", date: "2027-01-01" })).toEqual({ errors: ["Client or Contact is required."] });

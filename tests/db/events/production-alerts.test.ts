@@ -31,7 +31,7 @@ beforeEach(async () => {
   ]);
   const clientId = "c1530000-0000-4000-8000-000000000003";
   await db.insert(s.clients).values({ id: clientId, name: "Sample client", kind: "organization" });
-  await db.insert(s.events).values({ id: eventId, title: "Autumn event", clientId, productionLeadId: lead, status: "closed",
+  await db.insert(s.events).values({ id: eventId, title: "Autumn event", clientId, productionLeadId: lead, status: "preparation",
     startsAt: businessTimeToUtc("2026-11-14", "18:00"), guestCount: 120 });
   await db.insert(s.tasks).values({ id: taskId, eventId, type: "production", title: "Build arch",
     status: "todo", dueAt: businessTimeToUtc("2026-11-10", "09:00") });

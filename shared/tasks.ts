@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, isBusinessTime, utcToBusinessTime } from "./time";
+import { isInternalEventType } from "./core-records";
 
 // Task engine: one task model that every module uses (design principle
 // 3). Kitchen, production and truck-loading tasks are rows of the same table with
@@ -81,12 +82,17 @@ export const taskInputSchema = z.object({
   status: taskStatusSchema.default("todo"),
   // Finishing it takes a manager's approval.
   needsApproval: z.boolean().default(false),
+  // Kept for older callers; no screen shows or sets it.
   priority: taskPrioritySchema.default("normal"),
   dueAt: timestamp.nullable().default(null),
+  // False: due at the end of dueAt's day in New York, with no time.
+  dueHasTime: z.boolean().default(true),
   assigneeIds: uniqueIds(20, "List each assignee once.").default([]),
   overseerId: id.nullable().default(null),
   managerIds: uniqueIds(20, "List each manager once.").optional(),
   eventId: id.nullable().default(null),
+  // A task about a lead (a follow-up after a logged conversation).
+  leadId: id.nullable().default(null),
   clientId: id.nullable().default(null),
   inventoryItemId: id.nullable().default(null),
   beoId: id.nullable().default(null),
@@ -108,10 +114,14 @@ export const taskUpdateSchema = z
     priority: taskPrioritySchema,
     needsApproval: z.boolean(),
     dueAt: timestamp.nullable(),
+    // With dueAt: false makes it a date-only due. Left out, a new dueAt
+    // has a time.
+    dueHasTime: z.boolean(),
     assigneeIds: uniqueIds(20, "List each assignee once."),
     overseerId: id.nullable(),
     managerIds: uniqueIds(20, "List each manager once."),
     eventId: id.nullable(),
+    leadId: id.nullable().optional(),
     clientId: id.nullable(),
     inventoryItemId: id.nullable(),
     beoId: id.nullable(),
@@ -132,6 +142,40 @@ export type ChecklistItemUpdate = z.infer<typeof checklistItemUpdateSchema>;
 export const taskCommentInputSchema = z.object({
   body: text(5000).min(1, "Write a comment."),
 });
+
+// A due date with no time means due at the end of that day in New York.
+// It is stored as the day's last instant with dueHasTime false, so the due
+// buckets, overdue and sorting by due need nothing else: it is due today all
+// that day, overdue once the day ends, and after the same day's timed tasks.
+export function endOfBusinessDay(date: string): Date {
+  return new Date(businessTimeToUtc(addLocalDays(date, 1), "00:00").getTime() - 1);
+}
+// The stored due for a business date and a time ("" or null: date only).
+export function dueOf(date: string, time?: string | null): { dueAt: string; dueHasTime: boolean } {
+  return time
+    ? { dueAt: businessTimeToUtc(date, time).toISOString(), dueHasTime: true }
+    : { dueAt: endOfBusinessDay(date).toISOString(), dueHasTime: false };
+}
+// What the server stores for a given due: a date-only due moves to the end
+// of its business day.
+export function storedDueAt(dueAt: string | null, hasTime: boolean): Date | null {
+  if (!dueAt) return null;
+  return hasTime ? new Date(dueAt) : endOfBusinessDay(utcToBusinessTime(new Date(dueAt)).date);
+}
+// New task's Due chip: Today, Tomorrow, a picked date or None, with or
+// without a time. Today and Tomorrow are New York days.
+export type DueChoice = { kind: "today" | "tomorrow" | "none" } | { kind: "date"; date: string };
+export function dueDateOf(choice: DueChoice, now: Date): string | null {
+  const today = utcToBusinessTime(now).date;
+  if (choice.kind === "none") return null;
+  if (choice.kind === "today") return today;
+  if (choice.kind === "tomorrow") return addLocalDays(today, 1);
+  return "date" in choice ? choice.date : null;
+}
+export function quickDue(choice: DueChoice, time: string | null, now: Date): { dueAt: string | null; dueHasTime: boolean } {
+  const date = dueDateOf(choice, now);
+  return date ? dueOf(date, time) : { dueAt: null, dueHasTime: true };
+}
 
 // When a task is due, in business time (filter, dashboard):
 // overdue = past its due time; today = later today; upcoming = after today, or no
@@ -194,6 +238,8 @@ export const taskFilterSchema = z.object({
   assigneeId: anyOf(id).optional(),
   overseerId: anyOf(id).optional(),
   eventId: anyOf(id).optional(),
+  // The tasks linked to these leads.
+  leadId: anyOf(id).optional(),
   due: taskDueBucketSchema.optional(),
   // Tasks with nobody assigned.
   unassigned: z.enum(["true"]).optional(),
@@ -263,6 +309,8 @@ export const taskSummarySchema = z.object({
   priority: taskPrioritySchema,
   needsApproval: z.boolean(),
   dueAt: timestamp.nullable(),
+  // False: a due date with no time (dueAt is that day's last instant).
+  dueHasTime: z.boolean(),
   assignees: z.array(person),
   // The historical field key remains for Admin-saved layouts.
   overseer: z.array(person),
@@ -271,6 +319,9 @@ export const taskSummarySchema = z.object({
   eventId: id.nullable(),
   // Null when the event is gone or the viewer can't open it.
   eventTitle: z.string().nullable(),
+  // The lead the task is about, and its name when the viewer can open it.
+  leadId: id.nullable().optional(),
+  leadTitle: z.string().nullable().optional(),
   // The event's business date, when it has one (glance sub-line).
   eventDate: z.string().nullable(),
   clientId: id.nullable(),
@@ -356,6 +407,10 @@ const httpUrl = z
   .max(2000)
   .url("Enter a full web address.")
   .refine((value) => /^https?:\/\//i.test(value), "Use an http or https link.");
+// Who a task made from a template item goes to: nobody (it waits under Needs
+// delegation), one named person, or every salesperson on the event.
+export const taskTemplateAssignTo = ["nobody", "person", "salespeople"] as const;
+export type TaskTemplateAssignTo = (typeof taskTemplateAssignTo)[number];
 export const taskTemplateItemInputSchema = z.object({
   // Kept on update so already-applied tasks stay matched to their item.
   id: id.optional(),
@@ -364,22 +419,35 @@ export const taskTemplateItemInputSchema = z.object({
   offsetDays: z.number().int().min(-365).max(365),
   time: timeOfDay.nullable().default(null),
   position: text(100).nullable().default(null),
+  assignTo: z.enum(taskTemplateAssignTo).default("nobody"),
+  assigneeId: id.nullable().default(null),
+}).refine((item) => item.assignTo !== "person" || item.assigneeId, {
+  message: "Pick who gets this task.",
+  path: ["assigneeId"],
 });
 export type TaskTemplateItemInput = z.input<typeof taskTemplateItemInputSchema>;
 // The proposal line kinds a task template can match (drink lines
 // aren't among them).
 export const taskTemplateLineKinds = ["menu", "rental", "decor", "service", "supply"] as const;
+// Which booked events a template adds its tasks to: none (applied by hand
+// only), every client event, or the event types it lists.
+export const taskTemplateAutoAdd = ["off", "all", "types"] as const;
+export type TaskTemplateAutoAdd = (typeof taskTemplateAutoAdd)[number];
 export const taskTemplateInputSchema = z.object({
   name: text(120).min(1, "Name the template."),
   sopUrl: httpUrl.nullable().default(null),
   sopId: id.nullable().default(null),
   matchCatalogId: id.nullable().default(null),
   matchLineKind: z.enum(taskTemplateLineKinds).nullable().default(null),
-  matchEventType: text(100).nullable().default(null),
+  autoAdd: z.enum(taskTemplateAutoAdd).default("off"),
+  autoEventTypes: z.array(text(100).min(1)).max(50).default([]),
   items: z
     .array(taskTemplateItemInputSchema)
     .min(1, "Add at least one task.")
     .max(100),
+}).refine((input) => input.autoAdd !== "types" || input.autoEventTypes.length > 0, {
+  message: "Pick at least one event type.",
+  path: ["autoEventTypes"],
 });
 export type TaskTemplateInput = z.input<typeof taskTemplateInputSchema>;
 export const taskTemplateItemSchema = z.object({
@@ -389,6 +457,8 @@ export const taskTemplateItemSchema = z.object({
   offsetDays: z.number().int(),
   time: z.string().nullable(),
   position: z.string().nullable(),
+  assignTo: z.enum(taskTemplateAssignTo),
+  assigneeId: id.nullable(),
 });
 export type TaskTemplateItem = z.infer<typeof taskTemplateItemSchema>;
 export const taskTemplateSchema = z.object({
@@ -398,22 +468,47 @@ export const taskTemplateSchema = z.object({
   sopId: id.nullable(),
   matchCatalogId: id.nullable(),
   matchLineKind: z.enum(taskTemplateLineKinds).nullable(),
-  matchEventType: z.string().nullable(),
+  autoAdd: z.enum(taskTemplateAutoAdd),
+  autoEventTypes: z.array(z.string()),
   items: z.array(taskTemplateItemSchema),
   createdAt: timestamp,
   updatedAt: timestamp,
 });
 export type TaskTemplate = z.infer<typeof taskTemplateSchema>;
+const sameType = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+// Whether a template adds itself to a booked event of this type. All events
+// means client events: an internal event matches only a template that lists the
+// Internal type. A Service offering or Proposal line type match narrows either
+// choice to events whose mapped proposal has it. Off never matches.
 export function matchesProductionTemplate(
-  template: Pick<TaskTemplate, "matchCatalogId" | "matchLineKind" | "matchEventType">,
+  template: Pick<TaskTemplate, "autoAdd" | "autoEventTypes" | "matchCatalogId" | "matchLineKind">,
   eventType: string,
   lines: readonly { catalogId: string | null; kind: string }[],
 ) {
-  if (!template.matchCatalogId && !template.matchLineKind && !template.matchEventType) return false;
-  return (!template.matchEventType || template.matchEventType.toLowerCase() === eventType.toLowerCase()) &&
-    (!template.matchCatalogId || lines.some((line) => line.catalogId === template.matchCatalogId)) &&
+  if (template.autoAdd === "off") return false;
+  if (template.autoAdd === "all" && isInternalEventType(eventType)) return false;
+  if (template.autoAdd === "types" && !template.autoEventTypes.some((type) => sameType(type, eventType))) return false;
+  return (!template.matchCatalogId || lines.some((line) => line.catalogId === template.matchCatalogId)) &&
     (!template.matchLineKind || lines.some((line) => line.kind === template.matchLineKind));
 }
+// The people a task made from the item goes to: the named person while they
+// are active, or the event's salespeople; nobody otherwise.
+export function templateItemAssignees(
+  item: Pick<TaskTemplateItem, "assignTo" | "assigneeId">,
+  eventSalespeople: readonly string[],
+  isActive: (userId: string) => boolean,
+): string[] {
+  const wanted = item.assignTo === "person" && item.assigneeId ? [item.assigneeId]
+    : item.assignTo === "salespeople" ? [...new Set(eventSalespeople)] : [];
+  return wanted.filter(isActive);
+}
+// Adding a template's missing tasks to the upcoming booked events it matches:
+// the preview's counts, and what the back-fill added.
+export const templateBackfillSchema = z.object({
+  events: z.number().int().min(0),
+  tasks: z.number().int().min(0),
+});
+export type TemplateBackfill = z.infer<typeof templateBackfillSchema>;
 export const applyTemplateInputSchema = z.object({ eventId: id });
 export const applyTemplateResultSchema = z.object({
   created: z.array(taskSummarySchema),

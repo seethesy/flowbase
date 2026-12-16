@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryClient } from "../app/queryClient";
 import { LabelT, T } from "../app/copy";
 import { copySlug } from "../../shared/copy";
+import { eventStatusSchema } from "../../shared/core-records";
 import { fieldDef, type FieldDef, type SourceKey } from "../../shared/fields";
 import { pipelineStatusSchema } from "../../shared/pipeline";
 import { formatBusinessDate, formatBusinessDateTime, formatBusinessInstant } from "../../shared/time";
@@ -63,9 +64,8 @@ const isEmpty = (value: unknown) =>
   (isRichTextDoc(value) && isRichTextEmpty(value));
 
 function statusValue(def: FieldDef, value: string): ReactNode {
-  if (def.options?.pill && pipelineStatusSchema.safeParse(value).success)
+  if (def.options?.pill && (pipelineStatusSchema.safeParse(value).success || eventStatusSchema.safeParse(value).success))
     return <StatusPill status={value as never} />;
-  if (def.options?.pill && value === "finished") return <StatusPill status={value} />;
   const label = def.options?.labels[value];
   return label ? <LabelT id={def.options!.copyId} value={value}>{label}</LabelT> : value;
 }
@@ -86,7 +86,7 @@ export function FieldValue({ source, field, row }: { source: SourceKey; field: s
       // A time whose date is the record's Date shows the time only.
       if (def.timeOnly) return <>{formatBusinessInstant(String(value)) || stamp(String(value))}</>;
       // An open task past its due says Overdue (the dashboard's task cards).
-      if (source === "tasks" && field === "dueAt") return <DueCell dueAt={String(value)} overdue={isOverdue(row.status, String(value))} />;
+      if (source === "tasks" && field === "dueAt") return <DueCell dueAt={String(value)} overdue={isOverdue(row.status, String(value))} hasTime={row.dueHasTime !== false} />;
       // The date with the time beneath it.
       const parts = instantLabels(String(value));
       return parts ? <DateTimeCell date={parts.date} time={parts.time} /> : <>{stamp(String(value))}</>;

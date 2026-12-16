@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Pin, PinOff, Undo2, X } from "lucide-react";
+import { Pin, PinOff, StickyNote, Undo2, X } from "lucide-react";
 import type { NoteDocSummary } from "../../../shared/notes";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -12,10 +12,13 @@ import { notesApi } from "../../services/notes";
 import { NoteBody, noteHistorySource, PinnedNotesCard } from "./note-doc";
 import { VersionHistoryButton, VersionHistoryList } from "./version-history";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
+import { usePermissions } from "../../app/permissions";
+import { TabNotes } from "../home/tab-notes";
 
 // Notes: the Notes tab on Staffing, Marketing and Documents
-// (the same list of every notes doc, pinned first), a doc's full page, and the
-// pages that carry the pinned Notes card.
+// (the same list of every notes doc, pinned first; Marketing's with its tabs'
+// notes above), a doc's full page, and the pages that carry the
+// pinned Notes card.
 
 const UNDO_MS = 10_000;
 export type NotesHeading = "staffing" | "marketing" | "documents";
@@ -102,6 +105,7 @@ function NoteRow({ note, onDeleted }: { note: NoteDocSummary; onDeleted: (note: 
 
 // The Notes tab: the same list on all three headings.
 export function NotesListPage({ heading }: { heading: NotesHeading }) {
+  const { can } = usePermissions();
   const notes = useResource(["notes", "list"], notesApi.list);
   const newTitle = useCopy("notes.list.new-title.placeholder", "New note title");
   const navigate = useNavigate();
@@ -132,8 +136,10 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
         title={<T id="notes.list.title">Notes</T>}
         subtitle={<T id="notes.list.subtitle">Every notes doc. The pinned one shows in the Notes cards.</T>}
       />
-      {/* One layout for the three tabs: they show the same list. */}
+      {/* One layout for the three tabs: they show the same list.
+          Marketing's adds its tabs' notes above it. */}
       <PageGrid pageKey="notes.list">
+        {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab notes" h={12}><TabNotes /></Block>}
         <Block id="notes-list" name="Notes" h={20}>
           <section className="panel notes-list">
             <form
@@ -149,7 +155,7 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
             <ErrorText message={notes.error || error} />
             {!notes.data && !notes.error && <LoadingSkeleton />}
             {notes.data && !notes.data.length && (
-              <EmptyState title={<T id="notes.list.empty">No notes yet</T>} description={<T id="notes.list.empty-description">Create one above, or add a Note to a page in live edit.</T>} />
+              <EmptyState icon={StickyNote} title={<T id="notes.list.empty">No notes yet</T>} />
             )}
             {notes.data && notes.data.length > 0 && (
               <ul className="notes-list__rows" aria-label="Notes">

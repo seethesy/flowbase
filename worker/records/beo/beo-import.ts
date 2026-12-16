@@ -1,3 +1,4 @@
+import { clientEventType } from "../../../shared/core-records";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
@@ -61,7 +62,7 @@ export async function importBeo(db: Db, actor: Actor, input: Input): Promise<Beo
 }
 
 // The event a BEO file is for, from its summary. A BEO means the event was
-// booked, so it starts at Closed (the bulk import too).
+// booked, so it starts in Preparation (the bulk import too); it has no lead.
 // With a client read from the file it is linked or made; otherwise
 // the client is linked on the event page afterwards (the client's name is in
 // the imported notes).
@@ -70,7 +71,8 @@ async function createImportedEvent(tx: DbLike, actor: Actor, input: NonNullable<
     title: input.title,
     ...instants({ date: input.date, startTime: input.startTime, endTime: input.endTime }),
     address: input.address,
-    eventType: input.eventType,
+    // A BEO's event is a client event: an Internal type reads as none.
+    eventType: clientEventType(input.eventType),
     guestCount: input.guestCount,
     // Someone who works only their own events owns what they import, so they
     // can open it.
@@ -87,6 +89,6 @@ async function createImportedEvent(tx: DbLike, actor: Actor, input: NonNullable<
   await writeAudit(tx, actor, { entityType: "event", entityId: row.id, action: "create", before: null,
     after: await eventSnapshot(tx, row.id) });
   await emitDomainEvent(tx, { name: "event.created", entityId: row.id });
-  if (input.client) await linkImportedClient(tx, actor, row.id, input.client);
+  if (input.client) await linkImportedClient(tx, actor, { kind: "event", id: row.id }, input.client);
   return row.id;
 }

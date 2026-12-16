@@ -7,10 +7,11 @@ import {
   type EventCardState,
 } from "../../../shared/event-cards";
 import type { DbLike, Db } from "../../db/client";
-import { eventCardChoices, events, proposals, proposalVersions, eventDrinks } from "../../db/schema";
+import { eventCardChoices, eventInfluencers, events, proposals, proposalVersions, eventDrinks } from "../../db/schema";
 import { can } from "../../policy";
 import { businessDefaults } from "../beo/beo-parts";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
+import { proposalsOfEvents } from "../sales/proposal-lead";
 
 // Each event's own choice to show or hide its cards (the Cards
 // dropdown). Not in the event's History, so no audit row.
@@ -28,14 +29,21 @@ export async function hiddenCardsOf(db: DbLike, eventId: string): Promise<string
   if (choices.drinks === undefined) {
     const [active] = await db.select({ document: proposalVersions.document }).from(proposals)
       .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-      .where(and(eq(proposals.eventId, eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
+      .where(and(proposalsOfEvents([eventId]), eq(proposals.active, true), isNull(proposals.archivedAt)));
     const [drinks] = active ? await db.select({ value: eventDrinks.value }).from(eventDrinks).where(eq(eventDrinks.eventId, eventId)) : [];
     choices.drinks = Boolean(active && (active.document ? active.document.drinks.length : drinks?.value.packages.length || drinks?.value.custom?.length));
   }
   // With no choice, Poster shows on a marketing event only.
-  if (choices.poster === undefined) {
+  // Influencers on a marketing event or one with someone tagged.
+  if (choices.poster === undefined || choices.influencers === undefined) {
     const [event] = await db.select({ marketing: events.marketing }).from(events).where(eq(events.id, eventId));
-    choices.poster = Boolean(event?.marketing);
+    const marketing = Boolean(event?.marketing);
+    if (choices.poster === undefined) choices.poster = marketing;
+    if (choices.influencers === undefined) {
+      const [tagged] = marketing ? [] : await db.select({ id: eventInfluencers.id }).from(eventInfluencers)
+        .where(and(eq(eventInfluencers.eventId, eventId), isNull(eventInfluencers.archivedAt))).limit(1);
+      choices.influencers = marketing || Boolean(tagged);
+    }
   }
   return hiddenEventCards(choices, defaults.hiddenEventCards);
 }

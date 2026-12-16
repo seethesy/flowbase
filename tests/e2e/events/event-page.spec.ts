@@ -1,15 +1,21 @@
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { browserDb, leadIdOf, seedRecords } from "../database";
+import { block } from "../record-page";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { choose, optionTexts } from "../dropdown";
 import { seedUsers } from "../../../worker/db/seed";
+import * as s from "../../../worker/db/schema";
 
 // The event page links the client, changes the status under the
-// title (the Status card is gone) and folds every card. These specs check the
-// real fold defaults.
+// title (the Status card is gone), shows its lead as one read-only card and
+// folds every card. These specs check the real fold defaults.
 test.use({ openCards: false });
 
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
+const eventStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
 
 test("the client's name opens the client's page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -18,7 +24,9 @@ test("the client's name opens the client's page", async ({ page }) => {
   await card(page, "Client").getByRole("link", { name: "Juniper & Co." }).click();
   await expect(page).toHaveURL(new RegExp(`#/clients/${juniper().id}$`));
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Fall gala");
+  // The back link names the event; the breadcrumb says where the client lives.
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Juniper & Co.");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Fall gala");
   await page.reload();
   await expect(page.locator(".back-link")).toHaveText("← Fall gala");
   await page.goBack();
@@ -42,17 +50,50 @@ test("the line under the event's name has its date, time, address and guests; Ev
   await expect(card(page, "Event details")).not.toContainText("100 Garden Way");
 });
 
+// A dot only between two parts on the same line. Each part's dot
+// sits just before it; a part that starts a line has its dot clipped away, so
+// nothing is drawn (or hit) there and the part lines up with the title.
+test("at 900 wide the line under the name wraps and no line of it starts with a dot", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "23:00", address: "100 Garden Way, Synthetic Heights Office Park, Arlington, VA 22201" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const basics = page.locator(".record-heading").getByRole("list", { name: "Event basics" });
+  await expect(basics).toContainText("120 guests");
+  const title = (await page.locator(".record-heading h1").first().boundingBox())!;
+  const parts = await basics.evaluate((list) => [...list.children].map((li, index, all) => {
+    const box = li.getBoundingClientRect();
+    const previous = index ? all[index - 1].getBoundingClientRect() : null;
+    // Where the part's dot is drawn: the start of the part, half a dot in.
+    const dot = { x: box.left + 12, y: box.top + box.height / 2 };
+    const hit = document.elementFromPoint(dot.x, dot.y);
+    const content = li.firstElementChild?.getBoundingClientRect() ?? box;
+    return {
+      text: li.textContent ?? "",
+      startsLine: !previous || box.top >= previous.bottom - 1,
+      dotShown: hit !== null && li.contains(hit),
+      contentLeft: content.left,
+    };
+  }));
+  // The line wrapped: at least two of its parts start a line.
+  expect(parts.filter((part) => part.startsLine).length, JSON.stringify(parts)).toBeGreaterThanOrEqual(2);
+  for (const part of parts) {
+    // No dot at the start of a line; one between parts on the same line.
+    expect(part.dotShown, part.text).toBe(!part.startsLine);
+    if (part.startsLine) expect(Math.abs(part.contentLeft - title.x), part.text).toBeLessThanOrEqual(2);
+  }
+});
+
 test("the status changes in the dropdown under the title; the Status card is gone", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
-  await expect(status).toHaveAttribute("data-value", "closed");
+  const status = eventStatus(page);
+  await expect(status).toHaveAttribute("data-value", "preparation");
   const saved = page.waitForResponse((response) =>
     response.url().endsWith(`/api/events/${fallGala().id}/status`) && response.request().method() === "POST");
   await status.click();
-  // Preparation is no longer offered.
-  await expect(page.getByRole("listbox").last().getByRole("option", { name: "Preparation", exact: true })).toHaveCount(0);
+  // An event with a lead offers Pending, Preparation and Finished, and nothing else.
+  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Preparation", "Finished"]);
   await page.getByRole("listbox").last().getByRole("option", { name: "Finished", exact: true }).click();
   expect((await saved).ok()).toBeTruthy();
   await expect(status).toHaveAttribute("data-value", "finished");
@@ -61,7 +102,7 @@ test("the status changes in the dropdown under the title; the Status card is gon
   // Event history remains reachable on Operations.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
-  await expect(page.getByRole("list", { name: "Status history" }).getByText("Closed → Finished")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Status history" }).getByText("Preparation → Finished")).toBeVisible();
 });
 
 databaseTest("a viewer who may not change the status sees the plain pill", async ({ page }) => {
@@ -71,8 +112,136 @@ databaseTest("a viewer who may not change the status sees the plain pill", async
   await page.goto(`/#/events/${fallGala().id}`);
   const heading = page.locator(".record-heading");
   await expect(heading.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  await expect(heading.locator(".status-pill")).toHaveText("Closed");
+  await expect(heading.locator(".status-pill")).toHaveText("Preparation");
   await expect(heading.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+});
+
+// An event made from a lead shows that lead as one read-only card; the
+// lead's own cards are on the lead's page.
+test("an event made from a lead shows a Lead card with Open lead, and none of the lead's own cards", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const lead = card(page, "Lead");
+  await expect(lead.locator(".status-pill")).toHaveText("Closed");
+  for (const title of ["Inquiry", "Contact", "Source", "Lead contact", "Lead source", "Possible duplicates", "Source payload"])
+    await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
+  // The Operations page has no lead cards either.
+  await page.goto(`/#/events/${fallGala().id}/operations`);
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  for (const title of ["Lead", "Lead contact", "Lead source", "Lead notes"])
+    await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await card(page, "Lead").getByRole("link", { name: "Open lead" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
+});
+
+test("the lead's proposal shows read-only on the event, and Open proposal opens it from the lead", async ({ page }) => {
+  const proposalId = "f0000000-0000-4000-8000-000000000899";
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb(async (db) => {
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "negotiation", active: true });
+  });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const proposals = card(page, "Proposals");
+  await expect(proposals).toContainText("Gala proposal");
+  await expect(proposals.locator(".status-pill").filter({ hasText: "Negotiation" })).toBeVisible();
+  await expect(proposals.getByRole("button", { name: "New proposal" })).toHaveCount(0);
+  await expect(proposals.getByRole("button", { name: /Delete/ })).toHaveCount(0);
+  await proposals.getByRole("link", { name: "Open proposal" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}/edit`));
+});
+
+test("an event made without a lead has no Lead card and no Proposals card, and its status is Preparation or Finished", async ({ page }) => {
+  const supperClub = "e0000000-0000-4000-8000-000000000899";
+  await seedRecords({ clients: [juniper()] });
+  // As New event makes it: a client event in Preparation with no lead.
+  await browserDb(async (db) => {
+    await db.insert(s.events).values({ id: supperClub, title: "Supper club", startsAt: new Date("2026-12-05T23:00:00.000Z"), clientId: juniper().id, status: "preparation" });
+  });
+  await page.goto(`/#/events/${supperClub}`);
+  await expect(page.getByRole("heading", { name: "Supper club", level: 1 })).toBeVisible();
+  const status = eventStatus(page);
+  await expect(status).toHaveAttribute("data-value", "preparation");
+  await expect(card(page, "Event details")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lead", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toHaveCount(0);
+  expect(await optionTexts(status)).toEqual(["Preparation", "Finished"]);
+  // Neither card is offered in the Cards menu.
+  await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
+  const cards = await optionTexts(page.getByRole("combobox", { name: "Cards", exact: true }));
+  expect(cards).toContain("Venue");
+  expect(cards).not.toContain("Lead");
+  expect(cards).not.toContain("Proposals");
+});
+
+test("picking Preparation on a Pending event moves it, and its lead to Closed", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pending" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const status = eventStatus(page);
+  await expect(status).toHaveAttribute("data-value", "pending");
+  await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closing");
+  await status.click();
+  await page.getByRole("listbox").last().getByRole("option", { name: "Preparation", exact: true }).click();
+  // Nothing is asked: the event's statuses need no proposal or payment check.
+  await expect(status).toHaveAttribute("data-value", "preparation");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(card(page, "Lead").locator(".status-pill")).toHaveText("Closed");
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
+  await expect(page.getByRole("note", { name: "The lead's event" }).locator(".status-pill")).toHaveText("Preparation");
+});
+
+test("a Canceled event shows the Canceled pill and Open lead, with no status picker", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "canceled" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const heading = page.locator(".record-heading");
+  await expect(heading.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await expect(heading.locator(".record-heading-meta .status-pill")).toHaveText("Canceled");
+  await expect(heading.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  const note = heading.getByRole("note");
+  await expect(note).toContainText("Its lead moved back or was lost");
+  // The Operations page's header follows the same rule.
+  await page.goto(`/#/events/${fallGala().id}/operations`);
+  await expect(page.locator(".record-heading").getByRole("note")).toContainText("Its lead moved back or was lost");
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await note.getByRole("link", { name: "Open lead" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/leads/${leadIdOf(fallGala().id)}$`));
+  await expect(page.getByRole("note", { name: "The lead's event" })).toContainText("Event canceled");
+});
+
+test("an event page with a saved layout that placed the old Contact card still opens, without that card", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb(async (db) => {
+    await db.insert(s.uiLayout).values({
+      pageKey: "events.detail",
+      layout: { version: 1, blocks: [
+        { kind: "builtin", id: "event-details", x: 0, y: 0, w: 12, h: 8 },
+        { kind: "builtin", id: "lead-contact", x: 0, y: 8, w: 12, h: 8 },
+        { kind: "builtin", id: "client", x: 0, y: 16, w: 12, h: 6 },
+      ], tables: {}, fieldBoxes: {} },
+    });
+  });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
+  await expect(card(page, "Event details")).toBeVisible();
+  await expect(card(page, "Client")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Lead contact", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Contact", exact: true })).toHaveCount(0);
+});
+
+test("an event page with a Lead card doesn't crowd at 1280×800 with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(card(page, "Lead")).toBeVisible();
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await expectNoCrowding(block(page, "lead"));
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".record-page-heading"));
+  await expectNoCrowding(block(page, "lead"));
+  await expectNoCrowding(block(page, "proposal"));
+  await cancelEditing(page);
 });
 
 test("Event details, Notes, Client and Proposals start open; the other cards start folded", async ({ page }) => {
@@ -88,24 +257,4 @@ test("Event details, Notes, Client and Proposals start open; the other cards sta
   await card(page, "Notes").getByRole("button", { name: "Unfold Notes" }).click();
   await card(page, "Venue").getByRole("button", { name: "Unfold Venue" }).click();
   await expect(card(page, "Venue").getByRole("button", { name: "Fold Venue" })).toHaveAttribute("aria-expanded", "true");
-});
-
-test("moving to P Sent before the proposal is sent asks first: Dismiss keeps the status, Already Sent moves it", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pitching" }] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
-  await expect(status).toHaveAttribute("data-value", "pitching");
-  const choosePSent = async () => {
-    await status.click();
-    await page.getByRole("listbox").last().getByRole("option", { name: "P Sent", exact: true }).click();
-  };
-  await choosePSent();
-  const alert = page.getByRole("alertdialog");
-  await expect(alert).toHaveText(/The proposal for this event has not been sent\. Proceed\?/);
-  await alert.getByRole("button", { name: "Dismiss" }).click();
-  await expect(alert).toHaveCount(0);
-  await expect(status).toHaveAttribute("data-value", "pitching");
-  await choosePSent();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
-  await expect(status).toHaveAttribute("data-value", "p_sent");
 });

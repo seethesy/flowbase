@@ -5,6 +5,7 @@ import { pictureUrls } from "../../../worker/attachments/records";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
@@ -56,7 +57,7 @@ const sam = signedInAs(people.sam, "salesperson");
 const kit = signedInAs(people.kit, "kitchen_staff");
 const sue = signedInAs(people.sue, "salesperson");
 
-const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_edit_locks, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, attachments, ingest_receipts, jobs cascade`;
+const tables = sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_edit_locks, proposal_versions, proposal_stage_history, proposals, document_template_versions, document_templates, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, attachments, ingest_receipts, jobs cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -76,17 +77,20 @@ const defaultProposal = async () => {
 };
 
 describe("document templates", () => {
-  it("seeds the base default proposal, BEO and invoice, blocks in order", async () => {
+  it("seeds the base default proposal, BEO and invoice, blocks in order, the proposal's house layout live", async () => {
     const list = await templates();
     expect(list.filter((one) => one.isDefault).map((one) => one.documentType).sort()).toEqual(["beo", "invoice", "proposal"]);
     const base = await defaultProposal();
     expect(base.name).toBe("Base default proposal");
     expect(base.liveVersion?.number).toBe(1);
+    expect(base.unpublished).toBe(false);
     expect(base.draft.blocks.map((block) => block.kind === "priced" ? `priced:${block.section}` : block.kind === "locked" ? `locked:${block.name}` : block.kind)).toEqual([
-      "locked:Header", "fields", "locked:About Our Company", "team",
-      "priced:catering_quote", "priced:drinks", "priced:staffing", "priced:rentals",
-      "custom", "photos", "breakdown", "locked:Contract",
+      "locked:Header", "fields", "page_break", "locked:About Our Company", "team", "page_break",
+      "priced:catering_quote", "priced:drinks", "page_break", "priced:staffing", "priced:rentals",
+      "custom", "photos", "page_break", "breakdown", "page_break", "locked:Contract",
     ]);
+    expect(base.draft.style.menuLayout).toBe("centred");
+    expect(base.draft.blocks.find((block) => block.id === "contract")).toMatchObject({ signatureLines: true });
     // Reading again seeds nothing more.
     expect((await templates()).length).toBe(list.length);
   });
@@ -169,7 +173,10 @@ const newEvent = async () => {
   const juniper = await sam.send<Client>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] }, 201);
   return sam.send<FlowEvent>("POST", "/api/events", { title: "Winter gala", date: "2026-12-05", startTime: "19:00", endTime: "23:00", guestCount: 45, clientId: juniper.id }, 201);
 };
-const newProposal = (event: FlowEvent) => sam.send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
+const newProposal = async (event: FlowEvent) => {
+  await leadOfEvent(db, event.id);
+  return sam.send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
+};
 
 const files = { docx: { fileName: "Winter gala - Proposal.docx", contentType: DOCX_TYPE, size: 2048 }, pdf: { fileName: "Winter gala - Proposal.pdf", contentType: PDF_TYPE, size: 4096 } };
 const saveVersion = async (proposalId: string, document: StructuredContext["document"]) => {
@@ -190,7 +197,7 @@ describe("structured proposals", () => {
     expect(fresh.document.templateVersion).toBe(1);
   });
 
-  it("saves as a new version with its files, keeps the earlier one and reports the template version (of the template)", async () => {
+  it("saves as a new version with its files, keeps the earlier one and reports the template version", async () => {
     await templates();
     const proposal = await newProposal(await newEvent());
     const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {});
@@ -411,6 +418,7 @@ describe("personal proposal templates", () => {
     expect((await sue.send<TemplateSummary[]>("GET", "/api/document-templates")).map((one) => one.id)).not.toContain(copy.id);
     const suesClient = await sue.send<Client>("POST", "/api/clients", { name: "Synthetic Sue Co.", kind: "organization", contacts: [] }, 201);
     const suesEvent = await sue.send<FlowEvent>("POST", "/api/events", { title: "Sue's launch", date: "2026-12-06", startTime: "18:00", endTime: "21:00", guestCount: 20, clientId: suesClient.id }, 201);
+    await leadOfEvent(db, suesEvent.id);
     const suesProposal = await sue.send<ProposalDetail>("POST", "/api/proposals", { eventId: suesEvent.id, title: "Launch" }, 201);
     const choices = await sue.send<{ id: string }[]>("GET", `/api/proposals/${suesProposal.id}/structured/templates`);
     expect(choices.map((one) => one.id)).not.toContain(copy.id);

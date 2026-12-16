@@ -1,0 +1,47 @@
+/* Settings › Events › Automatic tasks: one bordered card per task template. */
+.auto-templates { display: grid; gap: 12px; }
+.auto-template {
+  border: var(--hairline);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.auto-template__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.auto-template__head h3 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.auto-template__add-to { display: grid; gap: 8px; }
+.auto-template__choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.auto-template__label { font-weight: 600; }
+.auto-template__value { color: var(--text); }
+.auto-template__types { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.auto-template__missing { color: var(--error); font-size: 12px; }
+.auto-template__condition { margin: 0; color: var(--muted); font-size: 12px; }
+.auto-template__items { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.auto-template__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 6px;
+  border-top: var(--hairline);
+}
+.auto-template__item-text { display: grid; min-width: 0; }
+.auto-template__item-text small { color: var(--muted); }
+.auto-template__assignee { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.auto-template__assignee .fb-select { min-width: 220px; max-width: 100%; }
+.auto-template__actions { display: flex; justify-content: flex-end; }
+
+/* A chosen event type: a soft pill with × to take it off. */
+.type-bubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 2px 2px 10px;
+  border: var(--hairline);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 12px;
+}

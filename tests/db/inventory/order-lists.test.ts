@@ -78,7 +78,7 @@ it("builds a purchase line from shortages in the selected event date range", asy
     purchaseUnit: "case", packCount: 12, preferredVendorId: vendor.id });
   const [clientRow] = await db.insert(schema.clients).values({ name: "Gala client", kind: "organization" }).returning();
   const [event] = await db.insert(schema.events).values({ clientId: clientRow.id, title: "Fall gala",
-    startsAt: new Date("2026-11-14T23:00:00.000Z"), status: "closed" }).returning();
+    startsAt: new Date("2026-11-14T23:00:00.000Z"), status: "preparation" }).returning();
   await db.insert(schema.consumableAllocations).values({ eventId: event.id, itemId: item.id,
     required: 10, allocated: 0, shortage: 10, projectedStock: 0,
     orderBy: "2026-11-10", computedAt: new Date() });
@@ -133,6 +133,27 @@ it("adds items onto the named draft list, and refuses a list that isn't a draft"
   const refused = await lead.call("POST", "/api/order-lists/draft/lines", { itemIds: [wine.id], listId: older.id });
   expect(refused.status).toBe(409);
   expect((await refused.json()).error.code).toBe("ORDER_LIST_NOT_DRAFT");
+});
+
+// The order list page's Add items, in the page's Edit, gets the
+// lines to add without saving them; Save changes saves them with the rest.
+it("answers the lines Add items would add, without changing any list", async () => {
+  const list = await (await lead.call("POST", "/api/order-lists", { from: "2026-12-01", to: "2026-12-07" })).json();
+  expect(list.lines).toEqual([]);
+  const [wine] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Wine", unit: "each" });
+  await db.insert(schema.inventoryConsumableDetails).values({ itemId: wine.id,
+    purchaseUnit: "case", packCount: 12, parLevel: 24 });
+  const [stocked] = await insertItems(db, { kind: "consumable", subtype: "supply", name: "Napkins", unit: "each" });
+  await db.insert(schema.inventoryConsumableDetails).values({ itemId: stocked.id, purchaseUnit: "each", parLevel: null });
+  const suggest = (who: typeof lead, itemIds: string[]) => who.call("POST", "/api/order-lists/suggested-lines", { itemIds });
+  expect((await suggest(staff, [wine.id])).status).toBe(403);
+  const nothing = await suggest(lead, [stocked.id]);
+  expect(nothing.status).toBe(409);
+  expect((await nothing.json()).error.code).toBe("NOTHING_TO_ORDER");
+  const suggested = await suggest(lead, [wine.id, stocked.id]);
+  expect(suggested.status).toBe(200);
+  expect(await suggested.json()).toMatchObject([{ itemId: wine.id, itemName: "Wine", purchaseUnit: "case", quantity: 2 }]);
+  expect((await (await lead.call("GET", `/api/order-lists/${list.id}`)).json()).lines).toEqual([]);
 });
 
 // The Purchasing tab's Notes, Est. total and Created by, and which

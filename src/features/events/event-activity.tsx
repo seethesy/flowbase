@@ -1,6 +1,7 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import type { HistoryEntry } from "../../../shared/audit";
 import { eventStatusDetailLabels, internalStatusLabels, isInternalStatus, type EventStatus } from "../../../shared/core-records";
+import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { LoadMore, usePagedList } from "../../app/paging";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
@@ -73,8 +74,11 @@ function shown(field: string, value: unknown): ReactNode {
   if (value === null || value === undefined || value === "") return "—";
   if (field === "notesRestoredFrom" && typeof value === "string") return formatBusinessDateTime(value);
   if (field === "status" && typeof value === "string") {
+    // An older change may name a status the record had as a lead.
     const label = eventStatusDetailLabels[value as EventStatus];
-    return label ? <LabelT id="labels.pipeline-status" value={value}>{label}</LabelT> : value;
+    if (label) return <LabelT id="labels.event-status" value={value}>{label}</LabelT>;
+    const leadLabel = pipelineLabels[value as PipelineStatus];
+    return leadLabel ? <LabelT id="labels.pipeline-status" value={value}>{leadLabel}</LabelT> : value;
   }
   if (Array.isArray(value)) return value.length ? value.map((v) => (typeof v === "boolean" ? (v ? "Yes" : "No") : String(shown("", v)))).join(", ") : "—";
   if (typeof value === "object")
@@ -125,7 +129,7 @@ function FailedPreparationSteps({ eventId }: { eventId: string }) {
 function StatusName({ status, internal }: { status: EventStatus; internal?: boolean }) {
   return internal && isInternalStatus(status)
     ? <LabelT id="labels.internal-status" value={status}>{internalStatusLabels[status]}</LabelT>
-    : <LabelT id="labels.pipeline-status" value={status}>{eventStatusDetailLabels[status]}</LabelT>;
+    : <LabelT id="labels.event-status" value={status}>{eventStatusDetailLabels[status]}</LabelT>;
 }
 
 export function EventHistorySection({
@@ -201,7 +205,10 @@ export function EventHistorySection({
                           ? <T id="event-activity.event-history-section.changed">{" changed"}</T>
                           : field === "notesRestoredFrom"
                             ? <>: {shown(field, change.after)}</>
-                            : <>: {shown(field, change.before)} → {shown(field, change.after)}</>}
+                            // A type given to an event that had none.
+                            : field === "eventType" && !change.before && change.after
+                              ? <T id="event-activity.event-history-section.set-to" values={{ value: shown(field, change.after) }}>{": set to {value}"}</T>
+                              : <>: {shown(field, change.before)} → {shown(field, change.after)}</>}
                       </li>
                     ))}
                   </ul>

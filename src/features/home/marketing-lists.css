@@ -1,8 +1,15 @@
 /* Marketing › Events, Partners and Orders tables. */
-.marketing-poster { display: block; width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--border); object-fit: cover; background: var(--surface-2); }
+.marketing-poster { display: block; flex: none; width: 40px; height: 40px; border-radius: 6px; border: 1px solid var(--border); object-fit: cover; background: var(--surface-2); }
 .marketing-poster--none { display: inline-flex; align-items: center; justify-content: center; color: var(--muted); }
-.marketing-poster--file { width: auto; height: auto; max-width: 160px; padding: 4px 8px; font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marketing-list__link { white-space: nowrap; }
+/* Events: the venue cut to one line so the table fits its card; on
+   a phone each event is a card, its status at the top right on the name's
+   line (a long name ends in "…" before it). */
+.marketing-events__venue { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.marketing-events__venue > .record-bubble { max-width: 100%; }
+.marketing-events__card-venue { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marketing-events__card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.marketing-events__card-head > .status-pill { flex: none; }
 
 /* Partner handles: one chip per platform, opening the profile. */
 .handle-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -12,6 +19,13 @@
 .handle-rows { display: grid; gap: 8px; }
 .handle-row { display: grid; grid-template-columns: minmax(120px, 160px) 1fr auto; gap: 8px; align-items: center; }
 @media (max-width: 640px) { .handle-row { grid-template-columns: 1fr; } }
+/* In a narrow card (the vendor page's right column in Edit) the platform and
+   Remove share a line and the handle takes the whole next one. */
+.handle-rows { container: handle-rows / inline-size; }
+@container handle-rows (max-width: 400px) {
+  .handle-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .handle-row > input { grid-column: 1 / -1; grid-row: 2; }
+}
 
 /* Orders. */
 .order-tracking { white-space: nowrap; }
@@ -21,3 +35,5 @@
 .order-view dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .order-view dt { color: var(--muted); font-size: 0.875rem; }
 .order-view dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* New order's chosen Pickup by person: its bubble, on the line a list would use. */
+.order-form__picked { display: flex; align-items: center; min-height: 40px; min-width: 0; }

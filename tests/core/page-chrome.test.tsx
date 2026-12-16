@@ -67,26 +67,24 @@ describe("empty tables", () => {
 
   it("says what belongs in the table while nothing is filtered", () => {
     render(<TestAuth><DataTable data={[]} columns={columns} copyKey="test.chrome-empty"
-      empty={{ title: "No bar items yet", description: "Add the first with New bar item." }} /></TestAuth>);
-    expect(screen.getByRole("heading", { name: "No bar items yet" })).toBeVisible();
-    expect(screen.getByText("Add the first with New bar item.")).toBeVisible();
-    expect(screen.queryByText("No records found")).toBeNull();
+      empty={{ title: "No bar items yet." }} /></TestAuth>);
+    expect(screen.getByText("No bar items yet.")).toBeVisible();
+    expect(screen.queryByText(/match these filters/)).toBeNull();
   });
 
-  it("a table with no message of its own says Nothing here yet, not No records found", () => {
+  it("a table with no message of its own says Nothing here yet.", () => {
     render(<TestAuth><DataTable data={[]} columns={columns} copyKey="test.chrome-default" /></TestAuth>);
-    expect(screen.getByRole("heading", { name: "Nothing here yet" })).toBeVisible();
-    expect(screen.queryByText("Try adjusting your search or filters.")).toBeNull();
+    expect(screen.getByText("Nothing here yet.")).toBeVisible();
   });
 
-  it("says No records found once its filter row has a filter set", () => {
+  it("says no rows match these filters once its filter row has a filter set", () => {
     const state = { value: { status: "sent" }, empty: { status: "" }, apply: vi.fn() };
     render(<TestAuth>
       <FilterBar actionsOf="test.chrome-filtered" state={state} views={false}><span>Status</span></FilterBar>
-      <DataTable data={[]} columns={columns} copyKey="test.chrome-filtered" empty={{ title: "No invoices yet" }} />
+      <DataTable data={[]} columns={columns} copyKey="test.chrome-filtered" label="invoices" empty={{ title: "No invoices yet." }} />
     </TestAuth>);
-    expect(screen.getByRole("heading", { name: "No records found" })).toBeVisible();
-    expect(screen.queryByText("No invoices yet")).toBeNull();
+    expect(screen.getByText("No invoices match these filters.")).toBeVisible();
+    expect(screen.queryByText("No invoices yet.")).toBeNull();
   });
 
   it("the table's tip sits behind one info button in its header bar", () => {

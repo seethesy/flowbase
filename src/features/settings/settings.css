@@ -39,13 +39,20 @@
 .settings-list > li > form {
   flex: 1;
 }
+/* A built-in value: a lock, its name and an ⓘ hint; it has no actions. */
+.settings-built-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.settings-built-in > svg {
+  flex: none;
+  color: var(--muted);
+}
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.settings-empty {
-  color: var(--muted);
 }
 .settings-archived summary {
   cursor: pointer;

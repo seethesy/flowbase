@@ -9,7 +9,7 @@ const row = (patch: Partial<SalesRow>): SalesRow => ({
   ownerId: "d0000000-0000-4000-8000-000000000001", owner: "Sam",
   source: "Referral", totalCents: 125000, receivedCents: 25000,
   balanceCents: 100000, lastActivity: "2026-11-11T12:00:00.000Z",
-  nextFollowUp: null, bookedAt: null, eventStatus: "closed", leadStatus: null,
+  nextFollowUp: null, bookedAt: null, eventStatus: "preparation", leadStatus: null,
   proposalStage: "p_creation", versionNumber: 1, ...patch,
 });
 

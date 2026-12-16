@@ -3,16 +3,7 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "react-router-dom";
 import { clsx } from "clsx";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  ExternalLink,
-  Image as ImageIcon,
-  Plus,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, Image, Image as ImageIcon, Plus, Trash2, X } from "lucide-react";
 import { Button, ConfirmationDialog, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, UploadDropZone } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T } from "../../app/copy";
@@ -149,9 +140,8 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
             <LoadingSkeleton />
           ) : shown.length === 0 ? (
             <section className="panel">
-              <EmptyState
+              <EmptyState icon={Image}
                 title={<T id="photos.gallery.no-photos">No photos yet</T>}
-                description={<T id="photos.gallery.no-photos-description">Uploaded photos show here.</T>}
               />
             </section>
           ) : (

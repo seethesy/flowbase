@@ -6,9 +6,9 @@ import * as s from "../../worker/db/schema";
 import { seedUsers } from "../../worker/db/seed";
 import { builtinRoleInfos } from "../../shared/access";
 import { assertTestDatabaseUrl } from "../db/test-database";
-import type { Client, FlowEvent } from "../../shared/core-records";
+import { eventStatuses, type Client, type EventStatus, type FlowEvent } from "../../shared/core-records";
 import type { InventoryItem, Section } from "../../shared/inventory";
-import type { Lead, LeadDuplicateReason } from "../../shared/leads";
+import { eventStatusForLead, hasEventAt, type Lead, type LeadDuplicateReason, type LeadStatus } from "../../shared/leads";
 import { addLocalDays, businessTimeToUtc } from "../../shared/time";
 import { defaultListValues, listKeys } from "../../shared/settings";
 import { defaultSkills } from "../../shared/skills";
@@ -102,8 +102,27 @@ export async function resetBrowserDatabase(sections: Section[]) {
   }
 }
 
+// A seeded record: an event at one of its statuses, or the same details at a
+// lead's status. Each client event is seeded with the lead it came from,
+// linked both ways (Pending with a lead at Closing, Preparation and Finished
+// with one at Closed, Canceled with a Lost one), so its proposals have their
+// lead. A status before Closing, or Lost, seeds the lead only, under the
+// record's id. An internal event has no lead.
+export type SeedEvent = Omit<FlowEvent, "status"> & { status: EventStatus | LeadStatus };
+// The id of the lead a seeded client event came from: the event's id with the
+// first digit of its fourth group moved on, so a spec can name the lead
+// (for a proposal, say) without reading it back.
+export const leadIdOf = (eventId: string) =>
+  eventId.replace(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-)([0-9a-f])/i, (_, head: string, digit: string) =>
+    head + ({ "8": "9", "9": "a", a: "b", b: "8" }[digit.toLowerCase()] ?? "9"));
+const isEventStatus = (status: string): status is EventStatus => (eventStatuses as readonly string[]).includes(status);
+// The lead of a seeded record: the record's own id when only a lead was
+// seeded, else the lead of its event.
+export const seededLeadId = (record: Pick<SeedEvent, "id" | "status">) =>
+  isEventStatus(record.status) || hasEventAt(record.status) ? leadIdOf(record.id) : record.id;
+
 export async function seedRecords(
-  seed: { clients?: Client[]; events?: FlowEvent[] } = {},
+  seed: { clients?: Client[]; events?: SeedEvent[] } = {},
 ) {
   await browserDb(async (db) => {
     for (const row of seed.clients ?? []) {
@@ -137,10 +156,35 @@ export async function seedRecords(
       const endsAt = row.endTime
         ? businessTimeToUtc(endDate, row.endTime)
         : null;
+      const leadStatus: LeadStatus | null = row.internal ? null
+        : !isEventStatus(row.status) ? row.status
+          : row.status === "pending" ? "closing" : row.status === "canceled" ? "lost" : "closed";
+      const eventStatus: EventStatus | null = isEventStatus(row.status) ? row.status
+        : hasEventAt(row.status) ? eventStatusForLead(row.status) : null;
+      const leadId = leadStatus === null ? null : eventStatus === null ? row.id : leadIdOf(row.id);
+      if (leadId && leadStatus)
+        await db.insert(s.leads).values({
+          id: leadId,
+          channel: "app",
+          eventName: row.title,
+          eventDate: row.date,
+          startTime: row.startTime,
+          endTime: row.endTime,
+          guestCount: row.guestCount,
+          location: row.address,
+          eventType: row.eventType,
+          status: leadStatus,
+          assignedSalespersonId: row.assignedSalespersonId,
+          clientId: row.client?.id ?? null,
+          pocContactId: row.pocContactId,
+          eventId: eventStatus ? row.id : null,
+        });
+      if (!eventStatus) continue;
       await db
         .insert(s.events)
         .values({
           id: row.id,
+          leadId,
           title: row.title,
           startsAt,
           endsAt,
@@ -148,7 +192,8 @@ export async function seedRecords(
           clientId: row.client?.id ?? null,
           pocContactId: row.pocContactId,
           address: row.address,
-          eventType: row.eventType,
+          // An event is internal exactly when its type is Internal.
+          eventType: row.internal ? "Internal" : row.eventType,
           serviceType: row.serviceType,
           foodServiceStyle: row.foodServiceStyle,
           guestCount: row.guestCount,
@@ -158,7 +203,7 @@ export async function seedRecords(
           assistantLeadIds: row.assistantLeadIds,
           dressCode: row.dressCode,
           eventNotes: row.eventNotes ?? null,
-          status: row.status,
+          status: eventStatus,
           internal: row.internal ?? false,
           // Listed on Marketing › Events.
           marketing: row.marketing ?? false,
@@ -247,27 +292,24 @@ export async function seedLeads(
   }[] = [],
 ) {
   await browserDb(async (db) => {
-    // A lead is an Events record: its event date is the record's
-    // start (noon New York on the received day when it gave none, date_tbd).
-    for (const row of rows) {
-      const day = row.eventDate ?? row.receivedAt.slice(0, 10);
-      await db.insert(s.events).values({
+    for (const row of rows)
+      await db.insert(s.leads).values({
         id: row.id,
-        title: row.eventName || row.name || "New inquiry",
-        startsAt: businessTimeToUtc(day, "12:00"),
-        dateTbd: row.eventDate === null,
+        eventName: row.eventName ?? "",
+        eventDate: row.eventDate,
+        startTime: row.eventDate ? row.eventTime ?? null : null,
         receivedAt: new Date(row.receivedAt),
         channel: row.channel,
         source: row.source,
         sourceLeadId: row.sourceLeadId,
         sourceLeadUrl: row.sourceLeadUrl,
         purchased: row.purchased,
-        contactName: row.name,
-        contactEmail: row.email,
-        contactPhone: row.phone,
-        contactPhoneDigits: row.phone.replace(/\D/g, ""),
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        phoneDigits: row.phone.replace(/\D/g, ""),
         guestCount: row.guestCount,
-        address: row.location,
+        location: row.location,
         eventType: row.eventType,
         budget: row.budget,
         message: row.message,
@@ -281,7 +323,6 @@ export async function seedLeads(
         clientId: row.convertedClientId,
         rawPayload: row.rawPayload,
       });
-    }
     if (pairs.length) await db.insert(s.leadDuplicates).values(pairs);
   });
 }

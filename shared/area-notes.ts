@@ -1,11 +1,13 @@
 import { z } from "zod";
 import { text, timestamp } from "./schema-primitives";
 
-// Shared notes on a working area's page: every Marketing tab but
-// Notes itself has one Notes card that everyone who sees the tab may
-// type in (marketing.read), not only the Admin in live edit. One text per tab;
-// the last save wins, and the card says who saved it. Movies and Other Events
-// became Events: migration 0173 moved both texts into its note.
+// Shared notes on a working area: one text per Marketing tab but
+// Notes itself that everyone who sees Marketing may type in
+// (marketing.read), not only the Admin in live edit. The last save wins, and
+// the note says who saved it. Movies and Other Events became Events:
+// migration 0173 moved both texts into its note. The notes show and
+// are edited in one place, Marketing › Notes' "Tab notes"; each tab's header
+// links there. They stay stored per tab.
 
 export const areaNoteKeys = [
   "marketing.overview",
@@ -30,6 +32,12 @@ export const areaNoteSchema = z.object({
   updatedByName: z.string().nullable(),
 });
 export type AreaNote = z.infer<typeof areaNoteSchema>;
+
+// GET /api/area-notes: every tab note that has text, in tab order.
+export const areaNoteListSchema = z.array(areaNoteSchema);
+
+// The Marketing tab a note belongs to: "marketing.events" → "events".
+export const areaNoteTab = (key: AreaNoteKey) => key.slice("marketing.".length);
 
 export const areaNoteInputSchema = z.object({ body: text(20000) }).strict();
 export type AreaNoteInput = z.infer<typeof areaNoteInputSchema>;

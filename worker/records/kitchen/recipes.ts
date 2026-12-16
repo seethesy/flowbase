@@ -141,6 +141,7 @@ async function toRecipes(
       }),
       steps: row.steps,
       finishingNote: row.finishingNote,
+      beoNote: row.beoNote,
       yield:
         row.yieldServings === null
           ? null
@@ -281,6 +282,7 @@ async function recipeSnapshot(db: DbLike, id: string) {
     })),
     steps: row.steps,
     finishingNote: row.finishingNote,
+    beoNote: row.beoNote,
     yield:
       row.yieldServings === null
         ? null
@@ -396,6 +398,7 @@ const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   description: input.description,
   steps: input.steps,
   finishingNote: input.finishingNote,
+  ...(input.beoNote !== undefined && { beoNote: input.beoNote }),
   yieldServings: input.yield?.servings ?? null,
   portionSize: input.yield?.portionSize ?? "",
   allergens: input.allergens,
@@ -473,7 +476,7 @@ export async function updateRecipe(
 }
 
 // A recipe on the menu of an upcoming event can't be deleted. Upcoming
-// means the event isn't Finished (or Lost, or deleted) yet. Returns the reason,
+// means the event isn't Finished (or Canceled, or deleted) yet. Returns the reason,
 // naming the events, or null.
 export async function recipeDeleteBlocked(db: DbLike, _actor: Actor, id: string): Promise<string | null> {
   const rows = await db.selectDistinct({ title: events.title })
@@ -482,7 +485,7 @@ export async function recipeDeleteBlocked(db: DbLike, _actor: Actor, id: string)
     .innerJoin(events, eq(events.id, kitchenMenus.eventId))
     .where(and(eq(kitchenMenuLines.recipeId, id), isNull(kitchenMenuLines.archivedAt),
       isNull(kitchenMenus.archivedAt), isNull(events.archivedAt),
-      sql`${events.status} not in ('finished', 'lost')`))
+      sql`${events.status} not in ('finished', 'canceled')`))
     .orderBy(asc(events.title))
     .limit(4);
   if (!rows.length) return null;

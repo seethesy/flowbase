@@ -229,12 +229,16 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   const client = viewGrid(page, "clients.detail");
   await expect(viewBlock(page, "clients.detail", "client-facts")).toBeVisible();
   m = await measure(client);
-  // The saved three rows, plus At a glance in a row of its own
-  // above them and Communications, which the old layout didn't have.
-  expect(m.rows).toHaveLength(5);
-  expect(m.rowCols[1]).toHaveLength(2);
-  // Events fills its cell.
-  expectFills(await boxOf(viewBlock(page, "clients.detail", "events")), cellBox(m, { x: 1, y: 1, w: 1 }), "client events");
+  // The saved three rows. At a glance and Communications, which the old
+  // layout didn't have, join its row of columns at the foot of the right
+  // column, under Events.
+  expect(m.rows).toHaveLength(3);
+  expect(m.rowCols[0]).toHaveLength(2);
+  const [facts, events, glance] = await Promise.all(["client-facts", "events", "at-a-glance"].map((id) => boxOf(viewBlock(page, "clients.detail", id))));
+  expect(Math.abs(events.y - facts.y)).toBeLessThanOrEqual(1);
+  expect(events.x).toBeGreaterThan(facts.x + facts.width);
+  expect(Math.abs(glance.x - events.x)).toBeLessThanOrEqual(1);
+  expect(glance.y).toBeGreaterThanOrEqual(events.y + events.height - 1);
   await expect(viewBlock(page, "clients.detail", "files")).toBeVisible();
   await edit(page);
   await selectBlock(page, "clients.detail", "Files");

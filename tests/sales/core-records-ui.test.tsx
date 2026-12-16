@@ -154,11 +154,12 @@ it("warns about a possible duplicate and creates the client only when confirmed"
   const user = userEvent.setup();
   mount(<ClientForm onClose={() => {}} onSaved={onSaved} />);
   const dialog = screen.getByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Save client" }));
-  expect(within(dialog).getByRole("alert")).toHaveTextContent(
-    "Name is required",
-  );
-  await user.type(within(dialog).getByLabelText("Name *"), "Juniper Events");
+  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  // The message sits under Name; only the shared banner is at the top.
+  expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription("Give the client a name.");
+  expect(within(dialog).getByRole("alert")).toHaveTextContent("1 required field is empty.");
+  expect(posts).toHaveLength(0);
+  await user.type(within(dialog).getByLabelText("Name"), "Juniper Events");
   await user.type(
     within(dialog).getByLabelText("Contact name *"),
     "Olivia Bennett",
@@ -167,7 +168,7 @@ it("warns about a possible duplicate and creates the client only when confirmed"
     within(dialog).getByLabelText("Email"),
     "olivia@juniper.example",
   );
-  await user.click(within(dialog).getByRole("button", { name: "Save client" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
   const warning = await within(dialog).findByRole("alert");
   expect(warning).toHaveTextContent("already exists");
   expect(
@@ -190,6 +191,26 @@ it("warns about a possible duplicate and creates the client only when confirmed"
       },
     ],
   });
+});
+
+it("creates a client from its name alone, leaving the blank contact row out", async () => {
+  const posts: Record<string, unknown>[] = [];
+  mockApi({
+    "GET /api/leads/owners": () => Response.json([]),
+    "POST /api/clients": (init) => {
+      const body = bodyOf(init);
+      posts.push(body);
+      return Response.json(client({ name: String(body.name), contacts: [] }), { status: 201 });
+    },
+  });
+  const onSaved = vi.fn();
+  const user = userEvent.setup();
+  mount(<ClientForm onClose={() => {}} onSaved={onSaved} />);
+  const dialog = screen.getByRole("dialog");
+  await user.type(within(dialog).getByLabelText("Name"), "Solo Events");
+  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(posts).toEqual([expect.objectContaining({ name: "Solo Events", kind: "organization", contacts: [] })]);
 });
 
 it("leaves hidden contact details out of an edit so the API keeps them", async () => {
@@ -217,8 +238,8 @@ it("leaves hidden contact details out of an edit so the API keeps them", async (
 });
 
 // The New event form asks only for Title, Date and Start time; the
-// rest is optional and a new event starts Closed.
-it("creates a Closed event from just a title, date, time and client", async () => {
+// rest is optional and a new event starts in Preparation.
+it("creates an event in Preparation from just a title, date, time and client", async () => {
   let sent: Record<string, unknown> | undefined;
   mockApi({
     "GET /api/clients": () => Response.json([client()]),
@@ -239,7 +260,10 @@ it("creates a Closed event from just a title, date, time and client", async () =
   expect(within(dialog).getByRole("group", { name: "End time" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Venue" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Address" })).toBeInTheDocument();
-  for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Event type", "Guest count", "Areas"])
+  expect(within(dialog).getByRole("combobox", { name: "Event type" })).toBeInTheDocument();
+  // No Internal event switch: the Event type makes an event internal.
+  expect(within(dialog).queryByRole("switch", { name: "Internal event" })).not.toBeInTheDocument();
+  for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Guest count", "Areas"])
     expect(within(dialog).queryByLabelText(gone)).not.toBeInTheDocument();
   // Nothing red on open; the count shows after the first Create event.
   expect(within(dialog).queryByText("Fill in 3 required fields")).not.toBeInTheDocument();
@@ -258,10 +282,50 @@ it("creates a Closed event from just a title, date, time and client", async () =
     date: "2026-11-14",
     startTime: "18:00",
     clientId: client().id,
-    status: "closed",
+    status: "preparation",
     guestCount: null,
   });
   expect(sent).not.toHaveProperty("areas");
+});
+
+// Choosing the Internal type makes Client read "Internal", read-only, and
+// hides Create client; another type makes Client a picker again, empty.
+it("creates an internal event when Internal is the event type", async () => {
+  let sent: Record<string, unknown> | undefined;
+  mockApi({
+    "GET /api/clients": () => Response.json([client()]),
+    "GET /api/venues": () => Response.json([]),
+    "POST /api/events": (init) => {
+      sent = bodyOf(init);
+      return new Response(null, { status: 500 });
+    },
+  });
+  const user = userEvent.setup();
+  mount(<EventForm onClose={() => {}} onSaved={() => {}} />);
+  const dialog = screen.getByRole("dialog");
+  await choose(user, within(dialog).getByRole("combobox", { name: "Client" }), client().id);
+  await choose(user, within(dialog).getByRole("combobox", { name: "Event type" }), "Internal");
+  const box = within(dialog).getByRole("textbox", { name: "Client" });
+  expect(box).toHaveValue("Internal");
+  expect(box).toHaveAttribute("readonly");
+  expect(within(dialog).getByText("Internal events have no client.")).toBeInTheDocument();
+  expect(within(dialog).queryByRole("button", { name: /New client/ })).not.toBeInTheDocument();
+  expect(within(dialog).getByText(/Status starts at Scheduled/)).toBeInTheDocument();
+
+  await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Staff training");
+  await user.type(within(dialog).getByLabelText("Date"), "2026-11-14");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start time hour" }), "9");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start time minute" }), "00");
+  await user.click(within(within(dialog).getByRole("group", { name: "Start time" })).getByRole("button", { name: "AM" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create event" }));
+  await waitFor(() => expect(sent).toBeDefined());
+  expect(sent).toMatchObject({ eventType: "Internal", clientId: null, pocContactId: null });
+  expect(sent).not.toHaveProperty("internal");
+
+  // Another type: Client is a picker again, empty.
+  await choose(user, within(dialog).getByRole("combobox", { name: "Event type" }), "Wedding");
+  expect(within(dialog).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
+  expect(within(dialog).queryByRole("textbox", { name: "Client" })).not.toBeInTheDocument();
 });
 
 it("marks each empty required field, shows the banner, creates nothing and focuses Title", async () => {
@@ -332,7 +396,7 @@ it("reports a stale client save and loads the current version", async () => {
   const user = userEvent.setup();
   mount(<ClientForm client={client()} onClose={() => {}} onSaved={onSaved} />);
   const dialog = screen.getByRole("dialog");
-  const name = within(dialog).getByLabelText("Name *");
+  const name = within(dialog).getByLabelText("Name");
   await user.clear(name);
   await user.type(name, "Juniper Events");
   await user.click(within(dialog).getByRole("button", { name: "Save client" }));
@@ -344,7 +408,7 @@ it("reports a stale client save and loads the current version", async () => {
   expect(puts[0]).toMatchObject({ name: "Juniper Events", updatedAt: now });
   expect(onSaved).not.toHaveBeenCalled();
   // The form now holds the current version, with the contact someone else added.
-  expect(within(reloaded).getByLabelText("Name *")).toHaveValue("Juniper Holdings");
+  expect(within(reloaded).getByLabelText("Name")).toHaveValue("Juniper Holdings");
   expect(within(reloaded).getAllByLabelText("Contact name *")).toHaveLength(2);
   await user.click(within(reloaded).getByRole("button", { name: "Save client" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(current));
@@ -388,6 +452,6 @@ it("reports a stale venue save and loads the current version", async () => {
   );
   expect(sent[0]).toMatchObject({ updatedAt: now });
   expect(
-    within(screen.getByRole("dialog")).getByLabelText("Name *"),
+    within(screen.getByRole("dialog")).getByLabelText("Name"),
   ).toHaveValue("Glasshouse Gardens");
 });

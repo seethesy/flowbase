@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { choose } from "../dropdown";
+import { expectNoCrowding } from "../no-crowding";
+import { cancelEditing, startEditing } from "../live-edit";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, leadIdOf, seedRecords } from "../database";
 import { proposals } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 
@@ -19,13 +21,16 @@ test("New proposal for a chosen event creates it and it shows on the event", asy
   await page.getByRole("searchbox", { name: "Search options" }).fill("Fall");
   await choose(drawer.getByRole("combobox", { name: "Event" }), fallGala().id);
   await expect(drawer.getByRole("searchbox")).toHaveCount(0);
+  // The chosen event shows as its bubble, and Title starts with its name.
+  await expect(drawer.locator(".picked-bubble .record-bubble")).toHaveText("Fall gala");
+  await expect(drawer.getByRole("combobox", { name: "Event" })).toHaveCount(0);
   await expect(drawer.getByLabel("Title")).toHaveValue("Fall gala");
   await drawer.getByLabel("Title").fill("Gala menu proposal");
-  await drawer.getByRole("button", { name: "Save proposal" }).click();
+  await drawer.getByRole("button", { name: "Create proposal" }).click();
   await expect(drawer).toHaveCount(0);
 
   const [row] = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Gala menu proposal")));
-  expect(row.eventId).toBe(fallGala().id);
+  expect(row.leadId).toBe(leadIdOf(fallGala().id));
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByText("Gala menu proposal")).toBeVisible();
 });
@@ -63,20 +68,78 @@ test("a failed first-version upload shows the storage message and a retry makes 
     { name: "Synthetic proposal.docx", mimeType: DOCX_TYPE, buffer: Buffer.from("PK synthetic") },
     { name: "Synthetic proposal.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") },
   ]);
-  await drawer.getByRole("button", { name: "Save proposal" }).click();
+  await drawer.getByRole("button", { name: "Create proposal" }).click();
   // The editable storage message, not the browser's "Failed to fetch".
   await expect(drawer.getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");
   // The pending version was cancelled.
   expect(calls).toEqual(["start", "cancel"]);
 
   // Retrying (storage still down, then up) never creates a second proposal.
-  await drawer.getByRole("button", { name: "Save proposal" }).click();
+  await drawer.getByRole("button", { name: "Create proposal" }).click();
   await expect(drawer.getByRole("alert")).toBeVisible();
   storageUp = true;
-  await drawer.getByRole("button", { name: "Save proposal" }).click();
+  await drawer.getByRole("button", { name: "Create proposal" }).click();
   await expect(drawer).toHaveCount(0);
   expect(calls).toEqual(["start", "cancel", "start", "cancel", "start", "complete"]);
   const rows = await browserDb((db) => db.select().from(proposals).where(eq(proposals.title, "Upload retry proposal")));
   expect(rows).toHaveLength(1);
-  expect(rows[0].eventId).toBe(fallGala().id);
+  expect(rows[0].leadId).toBe(leadIdOf(fallGala().id));
+});
+
+// No line under the title: Event and Title in the Required box, Notes then
+// First version optional, with the file note behind First version's ⓘ.
+test("New proposal has Event and Title in the Required box, Create proposal, and no line under the title", async ({ page }) => {
+  await page.goto("/#/proposals");
+  await page.getByRole("button", { name: "New proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await expect(drawer).not.toHaveAttribute("aria-describedby");
+  await expect(drawer.getByText("Build the proposal in the proposal editor", { exact: false })).toHaveCount(0);
+  await expect(drawer.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create proposal"]);
+  await expect(drawer.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Event\s*Required$/, /^Title\s*Required$/]);
+  await expect(drawer.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Notes", "First version"]);
+  const note = "A Word (.docx) file, a PDF, or one of each.";
+  await expect(drawer.getByText(note)).toBeHidden();
+  const tip = drawer.getByRole("button", { name: "About First version" });
+  await expect(tip).toHaveAccessibleDescription(note);
+  await tip.hover();
+  await expect(drawer.getByText(note)).toBeVisible();
+});
+
+test("Create proposal with Event and Title empty shows a message under each and creates nothing", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto("/#/proposals");
+  await page.getByRole("button", { name: "New proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await expect(drawer.locator(".add-field__error")).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await expect(drawer.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Choose an event.", "Give the proposal a title."]);
+  await expect(drawer.getByRole("alert").filter({ hasText: "2 required fields are empty." })).toBeVisible();
+  await expect(drawer.getByRole("combobox", { name: "Event" })).toBeFocused();
+  // Picking the event fills Title; clearing Title still blocks Create proposal.
+  await choose(drawer.getByRole("combobox", { name: "Event" }), fallGala().id);
+  await drawer.getByLabel("Title").fill("");
+  await drawer.getByRole("button", { name: "Create proposal" }).click();
+  await expect(drawer.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Give the proposal a title."]);
+  await expect(drawer.getByLabel("Title")).toBeFocused();
+  expect(await browserDb((db) => db.select().from(proposals))).toHaveLength(0);
+});
+
+// The form is a modal card, so the page editor can't be open behind it: the
+// New proposal button is checked with the editor open, the form at the same
+// size without it.
+test("New proposal at 1280×800: the button with the editor open, and the form's Required box", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/proposals");
+  const opener = page.getByRole("button", { name: "New proposal" });
+  await expect(opener).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(opener.locator(".."));
+  await cancelEditing(page);
+  await opener.click();
+  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  const required = drawer.getByRole("region", { name: "Required" });
+  await expect(required).toBeVisible();
+  await expectNoCrowding(required);
+  for (const label of await drawer.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expect(drawer.getByRole("button", { name: "Create proposal" })).toBeInViewport();
 });

@@ -3,6 +3,7 @@ import type { Locator } from "@playwright/test";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
+import { answerDialog } from "../dialog";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { pickPerson } from "../person-picker";
@@ -45,9 +46,9 @@ async function dragRole(page: Page, role: Locator, cell: Locator) {
 async function seedShifts() {
   await browserDb(async (db) => {
     await db.insert(s.events).values([
-      { id: gala, title: "Fall gala", startsAt: on(3, "17:00"), arrivesAt: on(3, "15:30"), status: "closed" },
-      { id: brunch, title: "Spring brunch", startsAt: on(10, "09:00"), status: "closed" },
-      { id: lunch, title: "Winter lunch", startsAt: on(4, "12:00"), status: "closed" },
+      { id: gala, title: "Fall gala", startsAt: on(3, "17:00"), arrivesAt: on(3, "15:30"), status: "preparation" },
+      { id: brunch, title: "Spring brunch", startsAt: on(10, "09:00"), status: "preparation" },
+      { id: lunch, title: "Winter lunch", startsAt: on(4, "12:00"), status: "preparation" },
     ]);
     const [galaShift, brunchShift] = await db.insert(s.eventShifts).values([
       { eventId: gala, kind: "event_day", startsAt: on(3, "16:00"), endsAt: on(3, "23:00") },
@@ -180,7 +181,7 @@ test("dragging over date cells selects rows; Delete rows asks, then moves the ev
   await name.fill("Prep day");
   await name.press("Enter");
   await expect.poll(async () => browserDb(async (db) =>
-    db.select({ status: s.events.status }).from(s.events).where(eq(s.events.title, "Prep day")))).toEqual([{ status: "closed" }]);
+    db.select({ status: s.events.status }).from(s.events).where(eq(s.events.title, "Prep day")))).toEqual([{ status: "preparation" }]);
   const dates = [gala, lunch, brunch].map((id) => rowOf(page, id).locator(".sheet-day"));
   await expect(page.getByRole("button", { name: "Delete rows" })).toBeDisabled();
   await dates[0].click();
@@ -204,6 +205,33 @@ test("dragging over date cells selects rows; Delete rows asks, then moves the ev
   // The rows leave the screen at once, before the server has moved them.
   await expect.poll(async () => (await browserDb(async (db) =>
     db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), inArray(s.deletions.entityId, [gala, lunch, brunch]))))).length).toBe(3);
+});
+
+// The Internal check on a sheet row sets the event's type: checked, Internal
+// (an internal event); cleared, no type, after asking to make it a client event.
+test("Add event, then Internal checked, makes an event of type Internal; clearing it asks and clears the type", async ({ page }) => {
+  await seedShifts();
+  await page.goto("/#/staffing/schedule");
+  await edit(page);
+  await page.getByRole("button", { name: "Add event", exact: true }).click();
+  const name = page.getByLabel("Event name").and(page.locator(":focus"));
+  await name.fill("Pickup run");
+  await name.press("Enter");
+  const added = async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Pickup run"))))[0];
+  await expect.poll(async () => (await added())?.status).toBe("preparation");
+  const row = rowOf(page, (await added()).id);
+  const internal = row.getByRole("checkbox", { name: "Internal" });
+  // The check follows the saved event, so it turns on only after the
+  // server answers: click it, then wait for the change.
+  await internal.click();
+  await expect(internal).toBeChecked();
+  await expect.poll(async () => (await added()).eventType).toBe("Internal");
+  expect(await added()).toMatchObject({ internal: true, status: "preparation" });
+  await internal.click();
+  await answerDialog(page, "Make it a client event");
+  await expect(internal).not.toBeChecked();
+  await expect.poll(async () => (await added()).internal).toBe(false);
+  expect((await added()).eventType).toBe("");
 });
 
 test("the Grid shows the week; a role is assigned by drag or by picking, and unassigned again", async ({ page }) => {
@@ -330,6 +358,21 @@ test("the sheet opens read-only in View; Edit shows the editing bar and inputs, 
   await expectNoCrowding(rowOf(page, gala).locator(".sheet-view-role").first());
 });
 
+test("the sheet and the Grid show a Pending event and hide a Canceled one", async ({ page }) => {
+  await seedShifts();
+  const pending = "c4100000-0000-4000-8000-0000000000f4";
+  const canceled = "c4100000-0000-4000-8000-0000000000f5";
+  await browserDb((db) => db.insert(s.events).values([
+    { id: pending, title: "Pending supper", startsAt: on(5, "18:00"), status: "pending" },
+    { id: canceled, title: "Canceled picnic", startsAt: on(6, "12:00"), status: "canceled" },
+  ]));
+  await page.goto("/#/staffing/schedule");
+  await expect(rowOf(page, gala)).toBeVisible();
+  await expect(rowOf(page, pending)).toContainText("Pending supper");
+  await expect(rowOf(page, canceled)).toHaveCount(0);
+  await expect(page.getByText("Canceled picnic")).toHaveCount(0);
+});
+
 test("an event bubble on the sheet opens the event's page", async ({ page }) => {
   await seedShifts();
   await page.goto("/#/staffing/schedule");
@@ -422,7 +465,7 @@ test("two events on one day both show their date, and the sheet's headings are D
   await seedShifts();
   const late = "c4100000-0000-4000-8000-0000000000f4";
   await browserDb(async (db) => {
-    await db.insert(s.events).values({ id: late, title: "Late supper", startsAt: on(3, "21:00"), status: "closed" });
+    await db.insert(s.events).values({ id: late, title: "Late supper", startsAt: on(3, "21:00"), status: "preparation" });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");

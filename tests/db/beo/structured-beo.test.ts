@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -77,9 +78,10 @@ const customPackage = (index: number) => ({
   pricing: { mode: "single" as const, priceCents: 10_000 }, lines: [{ kind: "custom" as const, name: `Synthetic cocktail ${index}` }],
 });
 
-async function setUp() {
+async function setUp(edit: (document: StructuredDocument) => StructuredDocument = (document) => document) {
   const juniper = await send<Client>("POST", "/api/clients", { name: "Juniper Example", kind: "organization", contacts: [] }, 201);
   const event = await send<FlowEvent>("POST", "/api/events", { title: "Winter gala", date: "2026-12-05", startTime: "19:00", endTime: "23:00", guestCount: 45, clientId: juniper.id }, 201);
+  await leadOfEvent(db, event.id);
   const proposal = await send<ProposalDetail>("POST", "/api/proposals", { eventId: event.id, title: "Gala dinner" }, 201);
   const items = [];
   for (let index = 1; index <= 5; index += 1) {
@@ -92,7 +94,7 @@ async function setUp() {
     id: `r-${item.id}`, itemId: item.id, item: item.name, details: "", category: "Synthetic", unitPriceCents: 1_000 * (index + 1), quantity: index + 1,
     source: "manual", generatedQuantity: null, associatedFrom: [],
   }));
-  const document: StructuredDocument = {
+  const document: StructuredDocument = edit({
     ...fresh.document,
     values: fresh.values,
     catering: { perGuestCents: 4_500, menuItems: groups.map((group, index) => ({ id: `m${index}`, recipeId: null, name: `Synthetic dish ${index + 1}`, group })), customItems: [] },
@@ -100,7 +102,7 @@ async function setUp() {
     rentals,
     eventDrinks: { packages: [], extras: [], custom: [1, 2, 3].map(customPackage) },
     schedule: [{ id: "row1", time: "7pm", description: "Doors open" }],
-  };
+  });
   await saveVersion(proposal.id, document);
   await db.update(schema.proposals).set({ stage: "closing" }).where(eq(schema.proposals.id, proposal.id));
   return { event, proposal, document };
@@ -157,9 +159,8 @@ describe("structured BEO", () => {
     };
     await saveBeo(event.id, edited);
 
-    // A new version adding 10 guests (the editor's fields save to the event) and a menu item.
-    const current = await send<FlowEvent>("GET", `/api/events/${event.id}`);
-    await send("PUT", `/api/events/${event.id}`, { title: current.title, date: current.date, startTime: current.startTime, endTime: current.endTime, clientId: current.client!.id, guestCount: 55, updatedAt: current.updatedAt });
+    // A new version adding 10 guests (the editor's fields save to the lead and its event) and a menu item.
+    await send("PUT", `/api/leads/${proposal.leadId}`, { guestCount: 55, throughProposal: true });
     const again = await send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
     await saveVersion(proposal.id, { ...again.document, values: again.values,
       catering: { ...document.catering, menuItems: [...document.catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }] } });
@@ -242,6 +243,48 @@ describe("structured BEO", () => {
 });
 
 // A BEO's picture links only for files on records the viewer can open.
+// A dish or a recipe-book drink starts with its recipe's BEO note
+// when it first arrives on the BEO; afterwards the BEO and the recipe are apart.
+describe("Line notes start from recipes", () => {
+  it("a new BEO's recipe drink and dish start with the recipe's note; the BEO and the recipe change apart; a cleared note stays cleared", async () => {
+    const [mule] = await db.insert(schema.recipes).values({ name: "Synthetic mule", category: "Drinks", beoNote: "Shake hard, double strain" }).returning();
+    const [rib] = await db.insert(schema.recipes).values({ name: "Synthetic short rib", category: "Mains", beoNote: "Plate the jus last" }).returning();
+    const { event, proposal } = await setUp((doc) => ({
+      ...doc,
+      catering: { ...doc.catering, menuItems: [{ id: "rib", recipeId: rib.id, name: "Synthetic short rib", group: "Entrées" }, ...doc.catering.menuItems] },
+      eventDrinks: { ...doc.eventDrinks!, custom: doc.eventDrinks!.custom.map((pack, index) =>
+        (index === 0 ? { ...pack, type: "non_alcoholic" as const, lines: [...pack.lines, { kind: "menu" as const, recipeId: mule.id }] } : pack)) },
+    }));
+    await send<BeoView>("POST", `/api/proposals/${proposal.id}/beo`, {});
+    const beo = await structured(event.id);
+    const built = beo.context.document;
+    const pack = built.drinks.find((one) => one.lineRefs.includes(`menu:${mule.id}`))!;
+    const muleKey = `drink:${pack.id}:menu:${mule.id}`;
+    // The drink's line and the dish's line have their recipe's note; the rest none.
+    expect(built.beo?.lineNotes).toEqual({ [muleKey]: "Shake hard, double strain", "menu:rib": "Plate the jus last" });
+    expect(beo.recipeNotes).toMatchObject({ [mule.id]: "Shake hard, double strain", [rib.id]: "Plate the jus last" });
+
+    // The BEO's note changes; the recipe's doesn't. The dish's note is cleared.
+    await saveBeo(event.id, { ...built, beo: { ...built.beo!, lineNotes: { [muleKey]: "Shake hard, no ice" } } });
+    expect((await send<{ beoNote: string }>("GET", `/api/recipes/${mule.id}`)).beoNote).toBe("Shake hard, double strain");
+    // The recipe's note changes; the saved BEO's doesn't.
+    await db.update(schema.recipes).set({ beoNote: "Stir, don't shake" }).where(eq(schema.recipes.id, mule.id));
+    await db.update(schema.recipes).set({ beoNote: "Jus on the side" }).where(eq(schema.recipes.id, rib.id));
+    expect((await structured(event.id)).context.document.beo?.lineNotes).toEqual({ [muleKey]: "Shake hard, no ice" });
+
+    // A re-sync from a newer version leaves the cleared note cleared and
+    // gives a dish new to the BEO its recipe's note.
+    const [tart] = await db.insert(schema.recipes).values({ name: "Synthetic tart", category: "Desserts", beoNote: "Dust with sugar" }).returning();
+    const again = await send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
+    await saveVersion(proposal.id, { ...again.document, values: again.values,
+      catering: { ...again.document.catering, menuItems: [...again.document.catering.menuItems, { id: "tart", recipeId: tart.id, name: "Synthetic tart", group: "Desserts" }] } });
+    const current = await structured(event.id);
+    const { document: next } = await send<{ document: StructuredDocument }>("POST", `/api/events/${event.id}/beo/structured/resync`, { document: current.context.document });
+    expect(next.catering.menuItems.map((item) => item.id)).toEqual(expect.arrayContaining(["rib", "tart"]));
+    expect(next.beo?.lineNotes).toEqual({ [muleKey]: "Shake hard, no ice", "menu:tart": "Dust with sugar" });
+  });
+});
+
 describe("BEO picture links", () => {
   const salesId = "f5210000-0000-4000-8000-000000000643";
   const sales: Actor = { userId: salesId, role: "salesperson", employmentType: "full_time" };

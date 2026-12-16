@@ -63,7 +63,7 @@ test("the BEO page's More downloads Word and PDF", async ({ page }) => {
   test.setTimeout(120_000);
   const beo = await seedBeo();
   await page.goto(`/#/events/${fallGala().id}/beo/${beo.id}`);
-  const more = page.locator("#main-content").getByRole("combobox", { name: "More" });
+  const more = page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "More", exact: true });
   const [word] = await Promise.all([page.waitForEvent("download"), choose(more, { label: "Download Word" })]);
   expect(word.suggestedFilename()).toBe("Fall gala - BEO.docx");
   const [pdf] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), choose(more, { label: "Download PDF" })]);

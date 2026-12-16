@@ -1,13 +1,15 @@
-import { useState, type MouseEvent, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Facebook, Globe, Instagram, Linkedin, Music2, Plus, Star, Youtube, type LucideIcon } from "lucide-react";
+import { Facebook, Globe, Instagram, Linkedin, type LucideIcon, Music2, Plus, Star, UserPlus, Users, Youtube } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { T, useCopy } from "../../app/copy";
 import { Allowed } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
+  created,
+  AddField,
   Button,
   DataTable,
   EmailText,
@@ -16,9 +18,14 @@ import {
   FormDrawer,
   FormField,
   LoadingSkeleton,
+  MissingBanner,
+  OptionalGroup,
   PageHeader,
   RecordBubble,
+  RequiredGroup,
+  RequiredStatus,
   SearchInput,
+  useRequiredFields,
 } from "../../components/shared";
 import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -45,10 +52,10 @@ import {
   type SocialLead,
 } from "../../../shared/influencers";
 import { influencersApi } from "../../services/influencers";
+import { channelInputsOf, newChannel, type ChannelRow } from "./influencer-draft";
 import { centsLabel } from "../inventory/inventory-labels";
 import { NewLeadForm } from "../leads/lead-entry";
-import { AreaNotesCard } from "./heading-overview";
-import { CanvaDesignsCard } from "./marketing-cards";
+import { MarketingTabLinks } from "./marketing-tab-links";
 import "./influencers.css";
 
 // Marketing › Influencers: the influencers Marketing works with,
@@ -121,10 +128,17 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
   );
 }
 
-// The largest channel's count and which channel it is.
+// The largest channel's follower count in its short form ("12.4k"), right
+// aligned in its column; hovering names the channel, "Instagram · 12,400
+// followers". No icon or network name in the cell, which
+// Handles already shows, so it stays one line.
 export function FollowersText({ largest }: { largest: InfluencerChannel | null }) {
+  const title = useCopy("marketing.influencers.followers.title", "{platform} · {count} followers", {
+    platform: largest ? influencerPlatformLabels[largest.platform] : "",
+    count: (largest?.followers ?? 0).toLocaleString("en-US"),
+  });
   if (!largest || largest.followers === null) return <span className="muted">—</span>;
-  return <span className="followers-text"><PlatformIcon platform={largest.platform} /> {formatFollowers(largest.followers)} <small className="muted">· {influencerPlatformLabels[largest.platform]}</small></span>;
+  return <span className="followers-text" title={title}>{formatFollowers(largest.followers)}</span>;
 }
 
 const marketingEyebrow = <T id="heading-overview.marketing.eyebrow">Marketing</T>;
@@ -141,10 +155,12 @@ export function MarketingInfluencers() {
   return (
     <>
       <PageHeader pageKey="marketing.influencers" title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
+        {/* The tab's note on Marketing › Notes, its designs on Overview. */}
+        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="influencers" /></LayoutItem>
         {view === "influencers" ? (
           <Allowed action="marketing.write">
-            <LayoutItem id="marketing.influencers.add" name="Add influencer">
-              <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">Add influencer</T></Button>
+            <LayoutItem id="marketing.influencers.add" name="New influencer">
+              <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">New influencer</T></Button>
             </LayoutItem>
           </Allowed>
         ) : (
@@ -166,8 +182,6 @@ export function MarketingInfluencers() {
             ? <InfluencersTable list={influencers} />
             : <SocialLeadsTable list={socialLeads} />}
         </Block>
-        <Block id="notes" name="Notes" h={12}><AreaNotesCard noteKey="marketing.influencers" /></Block>
-        <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard tab="influencers" /></Block>
       </PageGrid>
       {adding && view === "influencers" && (
         // Saving opens the new influencer's page.
@@ -236,9 +250,12 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
       cell: ({ row }) => <ChannelChips channels={row.original.channels} largest={row.original.largest} />,
     },
     {
+      // Sorted by the number, largest first; no count sorts last.
       id: "followers",
       header: "Followers",
-      accessorFn: (row) => row.largest?.followers ?? 0,
+      accessorFn: (row) => row.largest?.followers ?? undefined,
+      sortUndefined: "last",
+      sortDescFirst: true,
       meta: { numeric: true, csv: (row) => row.largest?.followers ?? "" },
       cell: ({ row }) => <FollowersText largest={row.original.largest} />,
     },
@@ -309,10 +326,8 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
             rowHref={(row) => `/marketing/influencers/${row.id}`}
             label={<T id="marketing.influencers.label">influencers</T>}
             exportName="influencers"
-            empty={{
-              title: <T id="marketing.influencers.empty.title">No influencers yet</T>,
-              description: <T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>,
-            }} />
+            tip={<T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>}
+            empty={{ title: <T id="marketing.influencers.empty.title">No influencers yet.</T>, icon: Users }} />
         )}
     </>
   );
@@ -418,54 +433,87 @@ function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
             rowHref={(row) => `/events/${row.id}`}
             label={<T id="marketing.social-leads.label">social leads</T>}
             exportName="social-leads"
-            empty={{
-              title: <T id="marketing.social-leads.empty.title">No social leads yet</T>,
-              description: <T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>,
-            }} />
+            tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
+            empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />
         )}
     </>
   );
 }
 
-// ---- Add / edit form -------------------------------------------------------------
+// ---- Add form and channel rows ----------------------------------------------------
 
-type ChannelRow = { key: string; platform: InfluencerPlatform; handle: string; link: string; followers: number | null; followersReadOn: string | null };
-let nextKey = 0;
-const newChannel = (platform: InfluencerPlatform = "instagram"): ChannelRow =>
-  ({ key: `channel-${nextKey++}`, platform, handle: "", link: "", followers: null, followersReadOn: null });
 const needsLink = (platform: InfluencerPlatform) => platform === "other";
 
-export function InfluencerForm({ influencer, onClose, onSaved }: { influencer?: Influencer; onClose: () => void; onSaved: (saved: Influencer) => void }) {
-  const [fields, setFields] = useState({
-    name: influencer?.name ?? "",
-    niche: influencer?.niche ?? "",
-    area: influencer?.area ?? "",
-    email: influencer?.email ?? "",
-    phone: influencer?.phone ?? "",
-    photoUrl: influencer?.photoUrl ?? "",
-    bio: influencer?.bio ?? "",
-    notes: influencer?.notes ?? "",
-  });
-  const [favorite, setFavorite] = useState(influencer?.favorite ?? false);
-  const [workedWithUs, setWorkedWithUs] = useState(influencer?.workedWithUs ?? false);
-  const [channels, setChannels] = useState<ChannelRow[]>(
-    influencer
-      ? influencer.channels.map((channel) => ({ key: channel.id, platform: channel.platform, handle: channel.handle, link: channel.link, followers: channel.followers, followersReadOn: channel.followersReadOn }))
-      : [newChannel()],
+// The channel rows: platform, handle, followers, the day they were read, a
+// profile link for Other, and Remove; Add channel below. New influencer's form
+// and the influencer page's Edit (`field` marks each handle's input
+// as `channels.<key>.handle` so Save changes can point at it).
+export function ChannelRows({ channels, onChange, field }: {
+  channels: ChannelRow[];
+  onChange: (channels: ChannelRow[]) => void;
+  field?: (key: string, required?: boolean) => Record<string, unknown>;
+}) {
+  const handlePlaceholder = useCopy("influencer-form.handle.placeholder", "@name");
+  const setChannel = (key: string, change: Partial<ChannelRow>) =>
+    onChange(channels.map((row) => (row.key === key ? { ...row, ...change } : row)));
+  return (
+    <div className="channel-rows">
+      {channels.map((row, index) => (
+        <div className={needsLink(row.platform) ? "channel-row channel-row--link" : "channel-row"} key={row.key} role="group" aria-label={`Channel ${index + 1}`}>
+          <FormField label={<T id="influencer-form.platform">Platform</T>}>
+            <Dropdown aria-label={`Channel ${index + 1} platform`} value={row.platform}
+              options={influencerPlatforms.map((platform) => ({ value: platform, label: influencerPlatformLabels[platform] }))}
+              onValueChange={(value) => setChannel(row.key, { platform: influencerPlatformSchema.parse(value) })} />
+          </FormField>
+          <FormField label={<T id="influencer-form.handle">Handle</T>}>
+            <input aria-label={`Channel ${index + 1} handle`} placeholder={handlePlaceholder} data-copy-id="influencer-form.handle.placeholder" value={row.handle} maxLength={120}
+              {...field?.(`channels.${row.key}.handle`, true)}
+              onChange={(event) => setChannel(row.key, { handle: event.target.value })} />
+          </FormField>
+          <FormField label={<T id="influencer-form.followers">Followers</T>}>
+            <input aria-label={`Channel ${index + 1} followers`} type="number" min={0} inputMode="numeric" value={row.followers ?? ""}
+              onChange={(event) => setChannel(row.key, { followers: event.target.value === "" ? null : Math.max(0, Math.floor(Number(event.target.value))) })} />
+          </FormField>
+          <FormField label={<T id="influencer-form.read-on">Read on</T>}>
+            <input aria-label={`Channel ${index + 1} read on`} type="date" value={row.followersReadOn ?? ""} onChange={(event) => setChannel(row.key, { followersReadOn: event.target.value || null })} />
+          </FormField>
+          {needsLink(row.platform) && (
+            <FormField label={<T id="influencer-form.link">Profile link</T>}>
+              <input aria-label={`Channel ${index + 1} link`} type="url" value={row.link} onChange={(event) => setChannel(row.key, { link: event.target.value })} />
+            </FormField>
+          )}
+          <Button type="button" variant="ghost" aria-label={`Remove channel ${index + 1}`} onClick={() => onChange(channels.filter((other) => other.key !== row.key))}>
+            <T id="influencer-form.remove-channel">Remove</T>
+          </Button>
+        </div>
+      ))}
+      {channels.length < MAX_CHANNELS && (
+        <Button type="button" variant="outline" onClick={() => onChange([...channels, newChannel(channels.length ? "tiktok" : "instagram")])}>
+          <Plus size={14} aria-hidden /><T id="influencer-form.add-channel">Add channel</T>
+        </Button>
+      )}
+    </div>
   );
+}
+
+// New influencer: Name in the Required box, the rest optional (Photo link
+// last). An influencer is changed on their page, with its Edit.
+export function InfluencerForm({ onClose, onSaved }: { onClose: () => void; onSaved: (saved: Influencer) => void }) {
+  const [fields, setFields] = useState({ name: "", niche: "", area: "", email: "", phone: "", photoUrl: "", bio: "", notes: "" });
+  const [favorite, setFavorite] = useState(false);
+  const [workedWithUs, setWorkedWithUs] = useState(false);
+  const [channels, setChannels] = useState<ChannelRow[]>(() => [newChannel()]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const handlePlaceholder = useCopy("influencer-form.handle.placeholder", "@name");
-  // Contact details hidden from this viewer (null) are left alone on save.
-  const contactsHidden = influencer ? influencer.email === null : false;
+  const nameInput = useRef<HTMLInputElement>(null);
+  const required = useRequiredFields({ name: Boolean(fields.name.trim()) });
+  const nameMissing = required.shows("name");
   const set = (key: keyof typeof fields) => (value: string) => setFields((current) => ({ ...current, [key]: value }));
-  const setChannel = (key: string, change: Partial<ChannelRow>) =>
-    setChannels((current) => current.map((row) => (row.key === key ? { ...row, ...change } : row)));
   const input = (key: keyof typeof fields, type = "text", extra: Record<string, unknown> = {}) => (
-    <input type={type} value={fields[key]} onChange={(event) => set(key)(event.target.value)} {...extra} />
+    <input id={`new-influencer-${key}`} type={type} value={fields[key]} onChange={(event) => set(key)(event.target.value)} {...extra} />
   );
   const save = async () => {
-    if (!fields.name.trim()) return setError("Enter a name.");
+    if (!required.attempt()) return nameInput.current?.focus();
     const kept = channels.filter((row) => row.handle.trim() || row.link.trim());
     if (kept.some((row) => !row.handle.trim())) return setError("Every channel needs a handle.");
     const payload: InfluencerInput = {
@@ -477,14 +525,21 @@ export function InfluencerForm({ influencer, onClose, onSaved }: { influencer?: 
       notes: fields.notes,
       favorite,
       workedWithUs,
-      channels: kept.map(({ platform, handle, link, followers, followersReadOn }) => ({ platform, handle: handle.trim(), link: link.trim(), followers, followersReadOn })),
-      ...(contactsHidden ? {} : { email: fields.email.trim(), phone: fields.phone.trim() }),
+      channels: channelInputsOf(kept),
+      email: fields.email.trim(),
+      phone: fields.phone.trim(),
     };
     setSaving(true);
     setError("");
     try {
-      onSaved(influencer ? await influencersApi.update(influencer.id, payload) : await influencersApi.create(payload));
-      onClose();
+      const saved = await influencersApi.create(payload);
+      // New influencer opens the new influencer's page, so the toast has no Open.
+      return created({
+        lead: <T id="influencer-form.influencer-created">Influencer created</T>,
+        name: saved.name,
+        id: saved.id,
+        done: () => { onSaved(saved); onClose(); },
+      });
     } catch (cause) {
       setError((cause as Error).message);
     } finally {
@@ -492,76 +547,53 @@ export function InfluencerForm({ influencer, onClose, onSaved }: { influencer?: 
     }
   };
   return (
-    <FormDrawer size="lg" onClose={onClose}
-      title={influencer ? <T id="influencer-form.edit">Edit influencer</T> : <T id="influencer-form.add">Add influencer</T>}
-      description={<T id="influencer-form.description">Their handles and follower counts; the channel with the most followers is shown first.</T>}
+    <FormDrawer add size="lg" onClose={onClose}
+      title={<T id="influencer-form.add">New influencer</T>}
       onSubmit={save} error={error} saving={saving}
-      saveLabel={<T id="influencer-form.save">Save influencer</T>} cancelLabel={<T id="influencer-form.cancel">Cancel</T>}>
-      <div className="form-grid">
-        <FormField label={<T id="influencer-form.name">Name *</T>}>{input("name", "text", { autoFocus: true })}</FormField>
-        <FormField label={<T id="influencer-form.niche">Niche</T>}>{input("niche")}</FormField>
-        <FormField label={<T id="influencer-form.area">Area</T>}>{input("area")}</FormField>
-        <FormField label={<T id="influencer-form.photo-url">Photo link</T>}>{input("photoUrl", "url")}</FormField>
-        {contactsHidden ? (
-          <FormField label={<T id="influencer-form.contact">Contact</T>}><p className="muted"><T id="influencer-form.contact-hidden">Hidden for your role.</T></p></FormField>
-        ) : (<>
-          <FormField label={<T id="influencer-form.email">Email</T>}>{input("email", "email")}</FormField>
-          <FormField label={<T id="influencer-form.phone">Phone</T>}>{input("phone", "tel")}</FormField>
-        </>)}
-      </div>
-      <fieldset className="form-group">
-        <legend><T id="influencer-form.channels">Channels</T></legend>
-        <div className="channel-rows">
-          {channels.map((row, index) => (
-            <div className={needsLink(row.platform) ? "channel-row channel-row--link" : "channel-row"} key={row.key} role="group" aria-label={`Channel ${index + 1}`}>
-              <FormField label={<T id="influencer-form.platform">Platform</T>}>
-                <Dropdown aria-label={`Channel ${index + 1} platform`} value={row.platform}
-                  options={influencerPlatforms.map((platform) => ({ value: platform, label: influencerPlatformLabels[platform] }))}
-                  onValueChange={(value) => setChannel(row.key, { platform: influencerPlatformSchema.parse(value) })} />
-              </FormField>
-              <FormField label={<T id="influencer-form.handle">Handle</T>}>
-                <input aria-label={`Channel ${index + 1} handle`} placeholder={handlePlaceholder} data-copy-id="influencer-form.handle.placeholder" value={row.handle} onChange={(event) => setChannel(row.key, { handle: event.target.value })} />
-              </FormField>
-              <FormField label={<T id="influencer-form.followers">Followers</T>}>
-                <input aria-label={`Channel ${index + 1} followers`} type="number" min={0} inputMode="numeric" value={row.followers ?? ""}
-                  onChange={(event) => setChannel(row.key, { followers: event.target.value === "" ? null : Math.max(0, Math.floor(Number(event.target.value))) })} />
-              </FormField>
-              <FormField label={<T id="influencer-form.read-on">Read on</T>}>
-                <input aria-label={`Channel ${index + 1} read on`} type="date" value={row.followersReadOn ?? ""} onChange={(event) => setChannel(row.key, { followersReadOn: event.target.value || null })} />
-              </FormField>
-              {needsLink(row.platform) && (
-                <FormField label={<T id="influencer-form.link">Profile link</T>}>
-                  <input aria-label={`Channel ${index + 1} link`} type="url" value={row.link} onChange={(event) => setChannel(row.key, { link: event.target.value })} />
-                </FormField>
-              )}
-              <Button type="button" variant="ghost" aria-label={`Remove channel ${index + 1}`} onClick={() => setChannels((current) => current.filter((other) => other.key !== row.key))}>
-                <T id="influencer-form.remove-channel">Remove</T>
-              </Button>
-            </div>
-          ))}
-          {channels.length < MAX_CHANNELS && (
-            <Button type="button" variant="outline" onClick={() => setChannels((current) => [...current, newChannel(current.length ? "tiktok" : "instagram")])}>
-              <Plus size={14} aria-hidden /><T id="influencer-form.add-channel">Add channel</T>
-            </Button>
-          )}
+      // Nothing red until the first Create influencer.
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={<T id="influencer-form.save">Create influencer</T>} cancelLabel={<T id="influencer-form.cancel">Cancel</T>}>
+      <RequiredGroup>
+        <AddField label={<T id="influencer-form.name">Name</T>} htmlFor="new-influencer-name" required
+          error={nameMissing ? <T id="influencer-form.name-missing">Enter a name.</T> : undefined} errorId="new-influencer-name-error">
+          {input("name", "text", {
+            ref: nameInput, autoFocus: true, "aria-required": true,
+            "aria-invalid": nameMissing || undefined, "aria-describedby": nameMissing ? "new-influencer-name-error" : undefined,
+          })}
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="influencer-form.banner">Fill in Name to create the influencer.</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        <div className="form-grid">
+          <AddField label={<T id="influencer-form.niche">Niche</T>} htmlFor="new-influencer-niche">{input("niche")}</AddField>
+          <AddField label={<T id="influencer-form.area">Area</T>} htmlFor="new-influencer-area">{input("area")}</AddField>
+          <AddField label={<T id="influencer-form.email">Email</T>} htmlFor="new-influencer-email">{input("email", "email")}</AddField>
+          <AddField label={<T id="influencer-form.phone">Phone</T>} htmlFor="new-influencer-phone">{input("phone", "tel")}</AddField>
         </div>
-      </fieldset>
-      <FormField label={<T id="influencer-form.bio">Bio</T>}>
-        <textarea rows={2} value={fields.bio} onChange={(event) => set("bio")(event.target.value)} />
-      </FormField>
-      <FormField label={<T id="influencer-form.notes">Notes</T>}>
-        <textarea rows={3} value={fields.notes} onChange={(event) => set("notes")(event.target.value)} />
-      </FormField>
-      <div className="form-grid">
-        <label className="checkbox-filter">
-          <RoundCheck checked={favorite} onChange={(event) => setFavorite(event.target.checked)} />
-          <T id="influencer-form.favorite">Favorite</T>
-        </label>
-        <label className="checkbox-filter">
-          <RoundCheck checked={workedWithUs} onChange={(event) => setWorkedWithUs(event.target.checked)} />
-          <T id="influencer-form.worked-with-us">Worked with us</T>
-        </label>
-      </div>
+        <AddField label={<T id="influencer-form.channels">Channels</T>}
+          hint={<T id="influencer-form.description">Their handles and follower counts; the channel with the most followers is shown first.</T>}>
+          <ChannelRows channels={channels} onChange={setChannels} />
+        </AddField>
+        <AddField label={<T id="influencer-form.bio">Bio</T>} htmlFor="new-influencer-bio">
+          <textarea id="new-influencer-bio" rows={2} value={fields.bio} onChange={(event) => set("bio")(event.target.value)} />
+        </AddField>
+        <AddField label={<T id="influencer-form.notes">Notes</T>} htmlFor="new-influencer-notes">
+          <textarea id="new-influencer-notes" rows={3} value={fields.notes} onChange={(event) => set("notes")(event.target.value)} />
+        </AddField>
+        <div className="form-grid">
+          <label className="checkbox-filter">
+            <RoundCheck checked={favorite} onChange={(event) => setFavorite(event.target.checked)} />
+            <T id="influencer-form.favorite">Favorite</T>
+          </label>
+          <label className="checkbox-filter">
+            <RoundCheck checked={workedWithUs} onChange={(event) => setWorkedWithUs(event.target.checked)} />
+            <T id="influencer-form.worked-with-us">Worked with us</T>
+          </label>
+        </div>
+        <AddField label={<T id="influencer-form.photo-url">Photo link</T>} htmlFor="new-influencer-photoUrl">{input("photoUrl", "url")}</AddField>
+      </OptionalGroup>
     </FormDrawer>
   );
 }

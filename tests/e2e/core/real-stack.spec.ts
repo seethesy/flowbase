@@ -2,7 +2,8 @@ import { choose } from "../dropdown";
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId, seedUsers } from "../../../worker/db/seed";
 import { browserDb } from "../database";
-import { clients, events } from "../../../worker/db/schema";
+import { block, editRecord, saveRecord } from "../record-page";
+import { clients, events, leads } from "../../../worker/db/schema";
 import {
   addLocalDays,
   businessTimeToUtc,
@@ -34,19 +35,16 @@ for (const role of ["admin", "salesperson"] as const) {
         id: seedId(30, 2),
         title: "Other salesperson event",
         clientId: seedId(30, 1),
-        // At Negotiation, so Events › Overview's table lists it (there is
+        // Pending, so Events › Overview's table lists it (there is
         // no /events list); the page opens on its month.
-        status: "negotiation",
+        status: "pending",
         startsAt: businessTimeToUtc(otherEventDate, "18:00"),
         assignedSalespersonId: otherOwner,
       });
-      // A lead is an Events record at Inquiry.
-      await db.insert(events).values({
+      // A lead at Inquiry, with no event yet.
+      await db.insert(leads).values({
         id: seedId(30, 3),
-        title: "Other salesperson lead",
-        contactName: "Other salesperson lead",
-        startsAt: businessTimeToUtc(otherEventDate, "12:00"),
-        dateTbd: true,
+        name: "Other salesperson lead",
         channel: "manual",
         source: "Referral",
         assignedSalespersonId: otherOwner,
@@ -79,12 +77,10 @@ for (const role of ["admin", "salesperson"] as const) {
     await expect(
       page.getByRole("heading", { name: "The Glasshouse", level: 1 }),
     ).toBeVisible();
-    // Card edit: Venue facts' own Edit turns only that card into a form.
-    const venueFacts = page.locator('[data-block-id="venue-facts"]');
-    await venueFacts.getByRole("button", { name: "Edit", exact: true }).first().click();
-    await venueFacts.getByLabel("Parking notes", { exact: true }).fill(`Verified by ${role}`);
-    await venueFacts.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(venueFacts.getByRole("button", { name: "Edit", exact: true }).first()).toBeVisible();
+    // The page's Edit in the header, then Save changes.
+    await editRecord(page, "venues.detail");
+    await block(page, "venue-facts").getByLabel("Parking notes", { exact: true }).fill(`Verified by ${role}`);
+    await saveRecord(page, "venues.detail");
     await page.reload();
     await expect(
       page.getByText(`Verified by ${role}`, { exact: true }),
@@ -137,12 +133,12 @@ for (const role of ["admin", "salesperson"] as const) {
     await expect(
       page.getByRole("link", { name: "Other salesperson lead", exact: true }),
     ).toHaveCount(role === "admin" ? 1 : 0);
-    // The lead opens the Event page, where its status changes.
+    // The lead opens the lead page, where its status changes.
     await page.getByRole("link", { name: "Seed wedding inquiry", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`#/events/${seedId(20, 1)}$`));
-    await page.getByRole("combobox", { name: "Event status" }).click();
+    await expect(page).toHaveURL(new RegExp(`#/leads/${seedId(20, 1)}$`));
+    const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
+    await status.click();
     await page.getByRole("option", { name: "Pitching" }).click();
-    const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
     await expect(status).toHaveAttribute("data-value", "pitching");
     await page.reload();
     await expect(status).toHaveAttribute("data-value", "pitching");

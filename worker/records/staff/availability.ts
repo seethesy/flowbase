@@ -145,7 +145,7 @@ async function noticeConflicts(tx: DbLike, actor: Actor, userId: string, before:
     .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
     .innerJoin(events, eq(events.id, eventShifts.eventId))
     .where(and(eq(eventStaffSlots.assigneeId, userId), isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt),
-      isNull(events.archivedAt), ne(events.status, "lost"), gte(eventShifts.endsAt, businessTimeToUtc(today(), "00:00"))))
+      isNull(events.archivedAt), ne(events.status, "canceled"), gte(eventShifts.endsAt, businessTimeToUtc(today(), "00:00"))))
     .orderBy(asc(eventShifts.startsAt));
   if (!roles.length) return;
   const after = await snapshotOf(tx, userId);

@@ -10,16 +10,10 @@ import {
 
 // Every pair of statuses, written out rather than derived.
 const automatic: Record<EventStatus, EventStatus[]> = {
-  inquiry: ["pitching", "lost"],
-  pitching: ["p_creation", "lost"],
-  p_creation: ["p_sent", "lost"],
-  p_sent: ["negotiation", "lost"],
-  negotiation: ["closing", "lost"],
-  closing: ["closed", "lost"],
-  // No Preparation; closeout moves a Closed event to Finished.
-  closed: ["finished", "lost"],
+  pending: ["preparation", "canceled"],
+  preparation: ["finished", "canceled"],
   finished: [],
-  lost: [],
+  canceled: [],
 };
 const statuses = eventStatusSchema.options;
 const pairs = statuses.flatMap((from) => statuses.map((to) => [from, to] as const));

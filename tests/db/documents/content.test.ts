@@ -9,7 +9,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
-import { eventAlbumId, type ContentAlbum, type ContentItem } from "../../../shared/content";
+import { CONTENT_REVIEW_ITEMS, eventAlbumId, type ContentAlbum, type ContentItem, type ContentReview } from "../../../shared/content";
 
 // The content library against the real schema and routes: albums,
 // uploads with originals and videos, the status, access per role, size limits.
@@ -248,4 +248,28 @@ it("moves items between albums and deletes with marketing.write only", async () 
   // The item is one Document of type Photo in the library, not a copy.
   const documents = (await (await admin("GET", "/api/documents?docType=photo")).json()) as { id: string }[];
   expect(documents.map((document) => document.id)).toContain(id);
+});
+
+it("counts the New items and lists the newest few for Marketing › Overview's Content to review", async () => {
+  const review = async () => {
+    const response = await stan("GET", "/api/content/review");
+    expect(response.status).toBe(200);
+    return (await response.json()) as ContentReview;
+  };
+  const before = await review();
+  const first = await upload(mia, "general");
+  const second = await upload(mia, "general");
+  const ready = await upload(mia, "general");
+  expect((await mia("POST", "/api/content/status", { ids: [ready], status: "ready_to_post" })).status).toBe(200);
+  const after = await review();
+  // Two more New items; the one marked Ready to post isn't one.
+  expect(after.count).toBe(before.count + 2);
+  expect(after.items.length).toBeLessThanOrEqual(CONTENT_REVIEW_ITEMS);
+  expect(after.items.every((item) => item.status === "new")).toBe(true);
+  const order = after.items.map((item) => item.id);
+  expect(order).not.toContain(ready);
+  // Newest first, with its links.
+  expect(order.indexOf(second as string)).toBeGreaterThanOrEqual(0);
+  expect(order.indexOf(second as string)).toBeLessThan(order.indexOf(first as string));
+  expect(after.items.find((item) => item.id === second)?.urls?.thumb).toBeTruthy();
 });

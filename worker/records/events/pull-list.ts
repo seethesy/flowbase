@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
-import { kitRequirements } from "../../../shared/inventory-requirements";
+import { kitRequirements, scalesWithGuests } from "../../../shared/inventory-requirements";
 import { editsPullList, managesPullList } from "../../../shared/policy";
 import {
   describeRegeneration,
@@ -56,6 +56,7 @@ import { clearPlanningStale } from "./planning-stale";
 import { loadCatalog } from "../inventory/catalog";
 import { hiddenCardsOf } from "./event-cards";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
+import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
 
 // The inventory pull list. Generated from the event's mapped proposal
 // when planning starts, editable by hand, and rebuilt on request with a preview of
@@ -88,8 +89,9 @@ async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: 
   await requestEventRecompute(tx, eventId);
 }
 
-// The proposal whose mapping feeds the event: the newest one that isn't lost and
-// whose mapping matches its current version. null when the event has none.
+// The proposal whose mapping feeds the event: the newest one of the event's
+// lead that isn't lost and whose mapping matches its current version. null when
+// there is none.
 async function eventProposalSource(db: DbLike, eventId: string) {
   const rows = await db
     .select({
@@ -101,7 +103,7 @@ async function eventProposalSource(db: DbLike, eventId: string) {
     .innerJoin(proposalMappings, eq(proposalMappings.proposalId, proposals.id))
     .where(
       and(
-        eq(proposals.eventId, eventId),
+        proposalsOfEvents([eventId]),
         isNull(proposals.archivedAt),
         ne(proposals.stage, "lost"),
       ),
@@ -137,7 +139,7 @@ export async function eventsProposalLines(
   if (!eventIds.length) return result;
   const rows = await db
     .select({
-      eventId: proposals.eventId,
+      eventId: eventOfProposalSql,
       data: proposalMappings.data,
       mappedVersionId: proposalMappings.versionId,
       currentVersionId: proposals.currentVersionId,
@@ -146,7 +148,7 @@ export async function eventsProposalLines(
     .innerJoin(proposalMappings, eq(proposalMappings.proposalId, proposals.id))
     .where(
       and(
-        inArray(proposals.eventId, eventIds),
+        proposalsOfEvents(eventIds),
         isNull(proposals.archivedAt),
         ne(proposals.stage, "lost"),
       ),
@@ -223,7 +225,7 @@ async function proposalPullLines(
     }
     const item = catalog.get(line.catalogId);
     if (!item) continue;
-    const plannedQuantity = item.subtype === "supply" && item.ratioBasis === "per_guest" &&
+    const plannedQuantity = scalesWithGuests(item) && item.ratioBasis === "per_guest" &&
       item.ratioQuantity !== null
       ? Math.round((line.quantity ?? 1) * item.ratioQuantity * guests * 10_000) / 10_000
       : line.quantity;

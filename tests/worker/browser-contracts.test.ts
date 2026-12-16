@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { z } from "zod";
-import { areaNoteSchema } from "../../shared/area-notes";
+import { areaNoteListSchema, areaNoteSchema } from "../../shared/area-notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
 import {
@@ -10,7 +10,9 @@ import {
   influencerListSchema,
   influencerSchema,
   socialLeadListSchema,
+  unpostedTagsSchema,
 } from "../../shared/influencers";
+import { contentReviewSchema } from "../../shared/content";
 import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { juniper } from "../e2e/fixtures";
@@ -54,6 +56,8 @@ it("maps the Google Calendar responses to their shared contracts", () => {
 it("maps the shared Marketing notes to their contract", () => {
   expect(responseSchema("/api/area-notes/marketing.socials", "GET", 200)).toBe(areaNoteSchema);
   expect(responseSchema("/api/area-notes/marketing.socials", "PUT", 200)).toBe(areaNoteSchema);
+  // Every tab note with text, for Marketing › Notes.
+  expect(responseSchema("/api/area-notes", "GET", 200)).toBe(areaNoteListSchema);
 });
 
 it("maps the help guides to their contracts", () => {
@@ -92,6 +96,11 @@ it("maps the influencers, event tags and social leads to their contracts", () =>
   expect(responseSchema("/api/marketing/social-leads", "GET", 200)).toBe(socialLeadListSchema);
 });
 
+it("maps Marketing › Overview's cards to their contracts", () => {
+  expect(responseSchema("/api/influencers/unposted", "GET", 200)).toBe(unpostedTagsSchema);
+  expect(responseSchema("/api/content/review", "GET", 200)).toBe(contentReviewSchema);
+});
+
 it("maps the skills responses to their shared contracts", () => {
   const someId = "e0000000-0000-4000-8000-000000000001";
   expect(responseSchema("/api/skills", "GET", 200)).toBe(skillCatalogSchema);
@@ -125,4 +134,14 @@ it("maps the email template responses to their shared contracts", async () => {
 it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "GET", 200)).toBe(appearanceSchema);
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
+});
+
+// The order list page's Add items answers with the lines to add.
+it("maps the order list responses to their shared contracts", async () => {
+  const { orderLineSchema, orderListSchema } = await import("../../shared/order-lists");
+  const listId = "e8320000-0000-4000-8000-000000000001";
+  expect(responseSchema("/api/order-lists/suggested-lines", "POST", 200)).toEqual(orderLineSchema.array());
+  expect(responseSchema(`/api/order-lists/${listId}`, "PUT", 200)).toBe(orderListSchema);
+  expect(responseSchema("/api/order-lists/draft/lines", "POST", 200)).toBe(orderListSchema);
+  expect(responseSchema("/api/order-lists", "GET", 200)).toEqual(orderListSchema.array());
 });

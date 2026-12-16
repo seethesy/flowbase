@@ -9,8 +9,7 @@ import {
   CALENDAR_ME,
   calendarFilterFromParams,
   calendarFilterToParams,
-  calendarListStatuses,
-  calendarGroupStatuses,
+  calendarListStatusesFor,
   calendarInternalChoices,
   calendarInternalLabels,
   calendarLayerLabels,
@@ -56,10 +55,11 @@ import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 import { filterCount, type FilterState } from "../../components/filter-row";
 import "./calendar.css";
 
-// The Events screen's Overview tab (ADR-19). Only
-// events at Negotiation or later (the API leaves out the rest). Confirmed events
-// (Closed, Finished) are filled chips in the status color; pending
-// ones (Negotiation, Closing) are a colored dot before the time and name. Month,
+// The Events screen's Overview tab (ADR-19). It shows Pending, Preparation
+// and Finished events (the API leaves out Canceled ones unless the status
+// filter asks for them). Confirmed events (Preparation, Finished) are filled
+// chips in the status color; Pending ones are a colored dot before the time
+// and name. Month,
 // Week and Day on FullCalendar's free day and time grids; Schedule lists the
 // month's entries by day. Below the calendar,
 // the events table lists the events in the range it shows, with inline edits
@@ -674,7 +674,7 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
 // calendar shows, as the old List view had them, in a fixed-height scroll with
 // a sticky header. It follows the calendar's filters; the Staff filter
 // reads who works each event from the calendar's events, so it matches only
-// those (never a Lost event). A row opens the event's page.
+// those (never a Canceled event). A row opens the event's page.
 function CalendarList({
   from,
   to,
@@ -690,10 +690,9 @@ function CalendarList({
   staffOf: CalendarEvent[];
   owners: { id: string; name: string }[];
 }) {
-  // A calendar status filters by the pipeline statuses it groups.
-  const statuses = filter.status.length
-    ? filter.status.flatMap((group) => [...calendarGroupStatuses[group]])
-    : [...calendarListStatuses];
+  // The ticked statuses, or Pending, Preparation and Finished with none
+  // ticked: a Canceled event is listed only when the filter names Canceled.
+  const statuses = calendarListStatusesFor(filter.status);
   // The Search box searches every event in the range on the server.
   const { search, term } = usePagedSearch();
   const list = usePagedList(["events", "calendar-list", from, to, statuses.join(","), term], (cursor) =>

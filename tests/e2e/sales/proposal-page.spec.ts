@@ -4,7 +4,7 @@ import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { beos, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";
@@ -24,7 +24,7 @@ const template = Buffer.from(syntheticProposalTemplate());
 async function seedProposal(stage: "negotiation" | "lost" = "negotiation") {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage,
+    await db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage,
       ...(stage === "lost" && { lostReason: "Went elsewhere" }) });
     await db.insert(proposalVersions).values({ id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala.docx", contentType: DOCX_TYPE, size: template.length } });
@@ -122,7 +122,7 @@ async function seedOptionA({ stage = "negotiation" as "negotiation" | "closing",
   await seedProposal();
   await browserDb(async (db) => {
     await db.update(proposals).set({ active: true, stage }).where(eq(proposals.id, gala.proposal));
-    await db.insert(proposals).values({ id: second, eventId: fallGala().id, clientId: juniper().id, title: "Buffet proposal", stage: "p_creation" });
+    await db.insert(proposals).values({ id: second, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Buffet proposal", stage: "p_creation" });
     if (beo) {
       await db.insert(proposalVersions).values({ id: v3, proposalId: gala.proposal, number: 3, status: "ready", completedAt: new Date(),
         docx: { key: "proposal/gala/v3/proposal.docx", fileName: "Gala v3.docx", contentType: DOCX_TYPE, size: template.length } });
@@ -150,9 +150,9 @@ test("the proposal page in Option A: Status bubble, Active proposal or Make acti
   await expect(main.locator('[data-glance="currentVersion"]')).toContainText("★ Active proposal");
   // The active proposal wears the badge.
   await expect(page.getByTestId("active-proposal-badge")).toHaveText("Active proposal");
-  // More lists every action.
+  // More lists every action; In the record header's order.
   await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "More" }))).toEqual(
-    ["Record addendum sent", "Generate BEO", "Request approval", "Upload new version", "Download", "New from template", "Delete"]);
+    ["Print", "Download", "Request approval", "Record addendum sent", "Generate BEO", "Upload new version", "New from template", "Delete"]);
   // No Review, Stage history or Stage and booking card.
   for (const id of ["review", "history", "workflow"]) await expect(main.locator(`[data-block-id="${id}"]`)).toHaveCount(0);
   // The rail is Event, Client, Versions and Change log, beside the wide column.
@@ -197,7 +197,7 @@ test("Lost asks why; Closing asks for a payment method; P Creation needs no form
   await expect(page.locator('[data-block-id="proposal-facts"]')).toContainText("Lost: Went elsewhere");
 });
 
-test("the proposal page's BEO tile and Open BEO", async ({ page }) => {
+test("the proposal page's BEO tile offers Generate BEO before there is one", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   // No BEO yet: the tile offers Generate BEO.
   await seedOptionA({ stage: "closing" });
@@ -208,7 +208,7 @@ test("the proposal page's BEO tile and Open BEO", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
 });
 
-test("a BEO built from v3 shows on the tile, and Open BEO opens it", async ({ page }) => {
+test("a BEO built from v3 shows on the tile, and Documents › BEO opens it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedOptionA({ stage: "closing", beo: true });
   await page.goto(`/#/proposals/${gala.proposal}`);
@@ -220,15 +220,49 @@ test("a BEO built from v3 shows on the tile, and Open BEO opens it", async ({ pa
   await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
   await expectNoCrowding(page.locator(".glance-tiles"));
   await cancelEditing(page);
-  await page.getByRole("link", { name: "Open BEO" }).click();
+  // Open BEO is gone from the header; Documents covers it.
+  await expect(page.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
+  await choose(page.locator('[data-page-header="proposals.detail"]').getByRole("combobox", { name: "Documents" }), "beo");
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]{36}$`));
   await expect(page.getByRole("heading", { name: "Fall gala · BEO", level: 1 })).toBeVisible();
 });
 
-test("moving the event to Closing asks only for a payment method, shown on the event and pre-selected for a payment", async ({ page }) => {
+// The record header rule. Edit, Documents and More; Documents is the
+// event's menu, with this proposal marked when it is the active one.
+test("the header shows Edit, Documents and More; Documents opens the BEO, whose Documents leads back", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedOptionA({ stage: "closing", beo: true });
+  await page.goto(`/#/proposals/${gala.proposal}`);
+  const header = page.locator('[data-page-header="proposals.detail"]');
+  await expect(header.getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
+  const actions = await header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
+  expect(actions).toEqual(["proposal-page.edit-document", "events.docs.menu", "record-header.more"]);
+  // Edit opens the proposal editor.
+  await expect(header.getByRole("link", { name: "Edit", exact: true })).toHaveAttribute("href", `#/proposals/${gala.proposal}/edit`);
+  await expect(header.getByRole("link", { name: "Open BEO" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Print", exact: true })).toHaveCount(0);
+  // The editor open at 1280×800: the header doesn't crowd.
+  await startEditing(page);
+  await expectNoCrowding(header);
+  await cancelEditing(page);
+  // This page's entry is marked and stays put.
+  const documents = header.getByRole("combobox", { name: "Documents", exact: true });
+  await documents.click();
+  const current = page.getByRole("listbox", { name: "Documents" }).locator('[role="option"][data-value="proposal"]');
+  await expect(current).toHaveAttribute("aria-selected", "true");
+  await current.click();
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
+  // Documents › BEO opens the event's BEO; its Documents leads back to the active proposal.
+  await choose(documents, "beo");
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/[0-9a-f-]{36}$`));
+  await choose(page.locator('[data-page-header="beo.detail"]').getByRole("combobox", { name: "Documents", exact: true }), "proposal");
+  await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
+});
+
+test("moving a lead to Closing asks only for a payment method, shown on its event and pre-selected for a payment", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "negotiation" }] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+  await page.goto(`/#/leads/${fallGala().id}`);
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
   const chooseClosing = async () => {
     await status.click();
     await page.getByRole("listbox").last().getByRole("option", { name: "Closing", exact: true }).click();
@@ -244,9 +278,9 @@ test("moving the event to Closing asks only for a payment method, shown on the e
   await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(status).toHaveAttribute("data-value", "closing");
-  // The payment method is among the full event facts on Operations.
-  // The payment method is in the event page's Event details.
-  await page.goto(`/#/events/${fallGala().id}`);
+  // The payment method is in the Event details of the event the move made.
+  await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
+  await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
   await expect(page.locator("section.panel", { has: page.getByRole("heading", { name: "Event details", exact: true }) }).first()).toContainText("Zelle");
   // Recording a payment pre-selects it.
   await page.getByRole("button", { name: "Record payment" }).first().click();
@@ -280,7 +314,8 @@ test("shows the loading indicator until the proposal's PDF is drawn", async ({ p
 
 // Print opens the print dialog over the proposal page with the
 // version's PDF, from a blob: URL in a hidden frame; no new tab or window.
-// The button spins and is disabled while the PDF is fetched.
+// Print is in More, greyed out and with a spinner beside More while
+// the PDF is fetched.
 test("Print prints the proposal's PDF in place, spinning while it is fetched", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport; the editor is desktop.");
   await seedProposal();
@@ -298,31 +333,35 @@ test("Print prints the proposal's PDF in place, spinning while it is fetched", a
   const opened = watchNewPages(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/proposals/${gala.proposal}`);
-  const print = page.locator("#main-content").getByRole("button", { name: "Print", exact: true });
-  // The header's Print with the editor open at 1280×800 (agents workflow §4.3).
+  const header = page.locator('[data-page-header="proposals.detail"]');
+  const more = header.getByRole("combobox", { name: "More", exact: true });
+  // The header with the editor open at 1280×800 (agents workflow §4.3).
   await startEditing(page);
-  await expect(print).toBeVisible();
+  await expect(more).toBeVisible();
   await expectNoCrowding(page.locator('[data-page-header="proposals.detail"] .page-header-right'));
   await cancelEditing(page);
-  await print.click();
-  await expect(print).toBeDisabled();
-  await expect(print.locator(".loading-spinner")).toBeVisible();
+  await choose(more, { label: "Print" });
+  await expect(header.locator(".record-more .loading-spinner")).toBeVisible();
+  await more.click();
+  await expect(page.getByRole("listbox", { name: "More" }).getByRole("option", { name: "Print", exact: true })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
   release();
   await expectPdfPrinted(page);
-  await expect(print).toBeEnabled();
+  await expect(header.locator(".record-more .loading-spinner")).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
   expect(opened).toEqual([]);
 });
 
-// Edit document on a proposal with no version opens the
-// structured editor, filled from the event and the default template.
-test("Edit document on a proposal with no version opens the editor from the default template", async ({ page }) => {
+// The header's Edit (was Edit document) on a proposal
+// with no version opens the structured editor, filled from the event and the
+// default template.
+test("Edit on a proposal with no version opens the editor from the default template", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), guestCount: 120 }] });
-  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "p_creation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "p_creation" }));
   await page.goto(`/#/proposals/${gala.proposal}`);
   const main = page.locator("#main-content");
-  await main.getByRole("link", { name: "Edit document" }).click();
+  await main.locator('[data-page-header="proposals.detail"]').getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit$`));
   await expect(main.getByText("Nothing to edit yet")).toHaveCount(0);
   // Filled from the event.

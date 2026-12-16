@@ -6,41 +6,48 @@
    page's defaults and each element's own look in live edit still win. */
 .event-page-heading .record-title-line h1 { font-size: 28px; line-height: 1.2; }
 .event-page-heading .record-title-line { align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.record-title-input {
-  width: min(560px, 100%);
-  font: inherit;
-  font-weight: 700;
-  padding: 6px 12px;
-  border: 1px solid var(--primary);
-  border-radius: 10px;
-  box-shadow: 0 0 0 3px var(--title-input-ring);
-}
-/* The line under the name: each part with its icon, dots between them. */
+/* The line under the name: each part with its icon, a dot between two parts
+   on the same line (record-dot-line). */
 .event-header-line {
-  display: flex;
-  flex-wrap: wrap;
+  --dot-gap: 6px;
   align-items: center;
   gap: 6px 0;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
+  margin-top: 8px;
+  margin-bottom: 0;
   color: var(--text, inherit);
   font-size: 14px;
 }
 .event-header-line > li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
 .event-header-line > li > svg { flex: 0 0 auto; color: var(--muted); }
-.event-header-line > li + li::before { content: "·"; margin: 0 10px; color: var(--muted); }
-/* In Edit: the same fields as labeled inputs, wrapping in rows. */
+/* In Edit: the same fields as labeled inputs on a grid across the
+   whole header: Date, Start and End; Venue, Address and Guests; Salespeople
+   and the time note. Narrower screens let them flow in two columns, then one. */
 .event-header-fields {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px 14px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px 16px;
   margin-top: 12px;
 }
-.event-header-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 0 1 auto; }
-.event-header-field--wide { flex: 1 1 200px; max-width: 320px; }
+.event-header-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.event-header-field[data-row="1"] { grid-row: 1; }
+.event-header-field[data-row="2"] { grid-row: 2; }
+.event-header-field[data-row="3"] { grid-row: 3; }
+.event-header-field--note { grid-column: span 2; }
 .event-header-field--narrow > input { width: 88px; }
+/* A time is one compact group, as wide as its parts. */
+.event-header-field > .time-input { align-self: flex-start; }
+/* The Internal event and Show on Marketing › Events switches, one row. */
+.event-header-switches { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+.event-header-switches > .internal-switch { flex: 1 1 280px; min-width: 0; margin-bottom: 0; }
+@media (max-width: 1099px) {
+  .event-header-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .event-header-field[data-row] { grid-row: auto; }
+}
+@media (max-width: 760px) {
+  .event-header-fields { grid-template-columns: minmax(0, 1fr); }
+  .event-header-field--note { grid-column: auto; }
+}
 .event-header-field > input,
 .event-header-field > .fb-select { min-width: 0; }
 .event-page-heading .event-header-field > .field-label {
@@ -68,20 +75,41 @@
 .not-set { color: var(--muted); font-weight: 400; }
 .event-header-readonly { min-height: 36px; display: inline-flex; align-items: center; }
 
-/* A booked event's lead cards, folded into one Lead card on its
-   Operations page. */
-.operations-lead-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.operations-lead-cards > .panel { margin: 0; }
+/* Under a Canceled event's status: why, and the way to its lead. */
+.event-canceled-note { margin: var(--space-1) 0 0; color: var(--muted); font-size: 0.875rem; }
 
 /* The name and Edit / Documents / More share one row at desktop
    widths; the line under the name stays under the name. */
 .event-page-heading .page-heading.fixed-page-header { flex-wrap: nowrap; align-items: flex-start; }
 .event-page-heading .fixed-page-header .page-header-title { flex: 1 1 auto; }
 .event-page-heading .fixed-page-header .page-header-right { flex: 0 0 auto; flex-wrap: nowrap; padding-top: 14px; }
-.event-page-heading .page-header-link { font-weight: 500; white-space: nowrap; }
+/* In Edit the name keeps Cancel, Save changes, Documents and
+   More on its row, top right, and everything under the name (the form, its
+   error, the switches) spans the whole header below them. The title column's
+   parts become the header grid's own items (display: contents). */
+@media (min-width: 761px) {
+  .event-page-heading[data-editing] .page-heading.fixed-page-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0;
+    align-items: start;
+  }
+  .event-page-heading[data-editing] .fixed-page-header > .page-header-title { display: contents; }
+  .event-page-heading[data-editing] .fixed-page-header > .page-header-title > * { grid-column: 1 / -1; min-width: 0; }
+  .event-page-heading[data-editing] .fixed-page-header > .page-header-title > :is(.eyebrow, .record-title-line) { grid-column: 1; }
+  /* The button groups (an empty left one isn't drawn) beside the name. */
+  .event-page-heading[data-editing] .fixed-page-header > :is(.page-header-left, .page-header-right) { grid-row: 1 / span 2; margin-left: 24px; }
+  .event-page-heading[data-editing] .fixed-page-header > .page-header-left { grid-column: 2; }
+  .event-page-heading[data-editing] .fixed-page-header > .page-header-right { grid-column: 3; }
+}
 @media (max-width: 760px) {
   .event-page-heading .page-heading.fixed-page-header { flex-wrap: wrap; }
   /* With Email in the row the actions are wider than a phone, so
      the row may shrink to the screen and wrap. */
   .event-page-heading .fixed-page-header .page-header-right { flex: 1 1 100%; min-width: 0; flex-wrap: wrap; padding-top: 0; }
 }
+
+/* A card the Cards menu lists greyed (it can't show on this event
+   now), with why under its name. The list is in a portal. */
+.event-cards-menu__unavailable { display: inline-flex; flex-direction: column; gap: 2px; }
+.event-cards-menu__unavailable > small { color: var(--muted); font-size: 11px; white-space: normal; }

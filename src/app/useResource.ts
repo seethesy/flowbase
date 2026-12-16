@@ -99,6 +99,8 @@ export function useResource<T>(
     error: query.error?.message,
     errorStatus: failure?.status,
     errorReference: failure?.requestId ?? undefined,
+    // The lead an event's address names (the API's 404 carries it).
+    errorLeadId: failure?.leadId ?? undefined,
     loading:
       !shown && (query.isFetching || (query.isPending && options.enabled !== false)),
     refreshing: shown && query.isFetching,

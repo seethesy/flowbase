@@ -16,7 +16,7 @@ If the team has an issue template that fits the work, keep its required sections
 | Status | The team's status for new actionable work (often "Todo"). Use Triage or Backlog only when asked or when project policy says so. On updates, leave status alone unless the change was requested |
 | Assignee | Linear keeps a human assignee who owns the issue. Follow the workspace convention; otherwise leave empty. Name a specific developer only when the issue needs that person's action, such as a decision |
 | Delegate (agent) | Empty. Linear treats the agent as a separate delegate alongside the human assignee. Set one only when the user asks and the issue is Ready |
-| Labels | The workspace's type label if it uses one, plus `needs-decision` on Decision-pending issues. Keep unrelated existing labels |
+| Labels | As `references/workspace.md` says. Where the workspace has no rule: its type label if it uses one, plus `needs-decision` on Decision-pending issues; keep unrelated existing labels |
 | Priority, estimate, cycle, due date | Leave unset unless requested |
 | Parent, relations | Native sub-issue hierarchy and real dependencies |
 
@@ -41,11 +41,11 @@ Stop and report what was created and what was not. Before retrying, search for t
 
 ## The decision gate
 
-Apply `needs-decision` to every Decision-pending issue. If the label does not exist, report that the gate is missing and ask before creating it.
+Mark every Decision-pending issue the way `references/workspace.md` says (a label such as `needs-decision`, or only its open Developer Questions). If the workspace names a label that does not exist, report that the gate is missing and ask before creating it.
 
 A label does nothing by itself. What keeps an undecided issue away from a coding agent is whatever selects issues for agents: a filter, a view, an automation or a person. `references/workspace.md` should name it. Then:
 
-- If you can confirm that mechanism excludes `needs-decision`, unfinished prerequisites and other non-Ready issues, say so.
+- If you can confirm that mechanism excludes Decision-pending issues, unfinished prerequisites and other non-Ready issues, say so.
 - If you cannot confirm it, say that exclusion is not guaranteed, and do not assign or delegate the issue to an agent.
 - If the workspace has a status meant for work that must not start yet and project policy allows it, use it.
 

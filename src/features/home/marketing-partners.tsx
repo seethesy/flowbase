@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Handshake, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useDebounced, usePagedList } from "../../app/paging";
-import { Button, DataTable, EmptyState, ErrorText, FilterBar, LoadingSkeleton, RecordBubble, SearchInput } from "../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble, SearchInput } from "../../components/shared";
 import { EmailText } from "../../components/shared/email-text";
 import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
 import { formatPhone } from "../../../shared/phone";
@@ -127,9 +127,7 @@ export function MarketingPartnersTable() {
             exportName="marketing-partners"
             exportAll={partners.loadAll}
             paging={partners}
-            empty={<EmptyState
-              title={<T id="marketing-partners.empty">No partners yet</T>}
-              description={<T id="marketing-partners.empty-hint">Photographers, videographers and event partners added here, or as vendors of those types, are listed on this tab.</T>} />} />
+            empty={{ title: <T id="marketing-partners.empty">No partners yet.</T>, icon: Handshake }} />
         )}
       {create && (
         <VendorForm partner onClose={() => setCreate(false)}

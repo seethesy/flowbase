@@ -33,8 +33,8 @@ const roleRow = (page: Page, position: string) =>
 async function seedDinner({ fillers = 0 } = {}) {
   await browserDb(async (db) => {
     await db.insert(s.events).values([
-      { id: dinner, title: "Harvest dinner", startsAt: on(20, "17:00"), status: "closed", staffingNotes: NOTES },
-      ...Array.from({ length: fillers }, (_, i) => ({ title: `Filler party ${i + 1}`, startsAt: on(1 + (i % 15), "12:00"), status: "closed" as const })),
+      { id: dinner, title: "Harvest dinner", startsAt: on(20, "17:00"), status: "preparation", staffingNotes: NOTES },
+      ...Array.from({ length: fillers }, (_, i) => ({ title: `Filler party ${i + 1}`, startsAt: on(1 + (i % 15), "12:00"), status: "preparation" as const })),
     ]);
     const [setup, eventDay] = await db.insert(s.eventShifts).values([
       { eventId: dinner, kind: "setup", startsAt: on(19, "10:00"), endsAt: on(19, "14:00") },

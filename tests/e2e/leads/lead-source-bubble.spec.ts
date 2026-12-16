@@ -33,7 +33,7 @@ test("a linked source opens its site in a new tab, not the lead; a source with n
   await expect(opened).toHaveURL(jordan.sourceLeadUrl);
   await opened.close();
   // The row's lead page did not open.
-  await expect(page).toHaveURL(/#\/leads/);
+  await expect(page).toHaveURL(/#\/leads(\?|$)/);
 
   // Keyboard: the bubble is a link reached with Tab.
   await bubble.focus();
@@ -44,7 +44,7 @@ test("a linked source opens its site in a new tab, not the lead; a source with n
   await expect(grey).toHaveClass(/lead-source--plain/);
   await expect(leadRow(page, "Sam Example").getByRole("link", { name: /^Open in/ })).toHaveCount(0);
   await grey.click();
-  await expect(page).toHaveURL(/#\/leads/);
+  await expect(page).toHaveURL(/#\/leads(\?|$)/);
 });
 
 test("sorting and filtering by Source still work", async ({ page }) => {

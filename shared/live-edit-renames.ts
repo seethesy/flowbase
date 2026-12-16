@@ -22,6 +22,28 @@ export type LiveEditRenames = {
 
 export const liveEditRenames: LiveEditRenames = {
   copy: {
+    // New event's Required box, tags, banner and footer status are the
+    // shared add-form pieces.
+    "events.new-event.required": "shared.add-form.required",
+    "events.new-event.required-heading": "shared.add-form.required-heading",
+    "events.new-event.optional-heading": "shared.add-form.optional-heading",
+    "events.new-event.fill-in.one": "shared.add-form.fill-in.one",
+    "events.new-event.fill-in.other": "shared.add-form.fill-in.other",
+    "events.new-event.all-filled": "shared.add-form.all-filled",
+    "events.new-event.banner-count.one": "shared.add-form.banner-count.one",
+    "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
+    // New proposal is on the lead page's Proposal card.
+    "event-proposals.event-proposals-section.new-proposal": "lead-detail.proposal.new",
+    // New task's main button is Create task.
+    "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
+    // Add staff without an account is the add form "New staff member
+    // without an account", main button Create staff member.
+    "staff.add-staff-form.add-staff-without-account": "staff.add-staff-form.title",
+    "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
+    // New recipe's main button is Create recipe.
+    "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
+    // Settings › Templates' Style is a tab of the builder.
+    "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
@@ -53,9 +75,8 @@ export const liveEditRenames: LiveEditRenames = {
     // This Week and Next Week are card titles, not buttons.
     "calendar.calendar-page.this-week": "calendar.week-card.this-week",
     "calendar.calendar-page.next-week": "calendar.week-card.next-week",
-    // The BEO editor's Timeline and Kitchen notes are sections of their own.
+    // The BEO editor's Timeline is a section of its own.
     "structured-beo.timeline.title": "structured-beo.section.timeline",
-    "structured-beo.menu.kitchen-notes": "structured-beo.section.kitchen",
     // The Archived page's table moved to Settings › History › Deleted records.
     "archived.archived-page.column.deleted": "settings.deleted-records.column.deleted",
     "archived.archived-page.column.deleted-by": "settings.deleted-records.column.deleted-by",
@@ -108,9 +129,21 @@ export const liveEditRenames: LiveEditRenames = {
     // An event or lead has several salespeople.
     "events.event-detail.salesperson": "events.event-detail.salespeople",
     "lead-detail.lead-detail.salesperson": "lead-detail.lead-detail.salespeople",
-    "proposal-page.event.salesperson": "proposal-page.event.salespeople",
     // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
+    // Create client's placeholders became its fields' visible labels.
+    "events.quick-client.name.placeholder": "events.quick-client.name",
+    "events.quick-client.email.placeholder": "events.quick-client.email",
+    "events.quick-client.phone.placeholder": "events.quick-client.phone",
+    // New lead's main button is Create lead.
+    "lead-entry.new-lead-form.save-lead": "lead-entry.new-lead-form.create-lead",
+    // The lead's fields are on the Leads source only: a label renamed on one
+    // while the Events source listed it too shows on the lead's field.
+    "fields.events.source": "fields.leads.source",
+    "fields.events.channel": "fields.leads.channel",
+    "fields.events.receivedat": "fields.leads.receivedat",
+    "fields.events.firstrespondedat": "fields.leads.firstrespondedat",
+    "fields.events.lostreason": "fields.leads.lostreason",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -137,6 +170,130 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // The Operations page has no lead cards and no Edit: a lead is edited
+      // on its own page.
+      "events.event-detail.save",
+      "events.operations.edit",
+      "events.operations.lead",
+      "events.operations.lead-summary",
+      // An empty table, card or list says one line: its second line is
+      // gone (some moved to the table's info tip under their own key).
+      "app-shell.hidden-page.description",
+      // The proposal page edits its lead's details; the lead's salespeople are
+      // assigned on the lead.
+      "proposal-page.event.salesperson",
+      "proposal-page.event.salespeople",
+      "approval-queue.empty.description",
+      "beo-list.table.none-description",
+      "clients.client-detail.add-contacts-from-edit",
+      "content.empty.description",
+      "documents.page.no-file-hint",
+      "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint",
+      "events.event-notes.empty-hint",
+      "heading-overview.empty.admin",
+      "heading-overview.empty.description",
+      "inventory-lists.bar-list.empty-description",
+      "inventory-lists.ingredient-list.empty-description",
+      "inventory-lists.inventory-list.empty-description",
+      "inventory-order.reorder.everything-is-above-par",
+      "kitchen-screen.event-menus.empty.description",
+      "kitchen-screen.uploaded-files.empty.description",
+      "kitchen-screen.uploaded-files.no-recipe-books.description",
+      "marketing-events.empty-hint",
+      "marketing-orders.empty-hint",
+      "marketing-partners.empty-hint",
+      "messages.conversation.pick-description",
+      "notes.list.empty-description",
+      "order-lists.items.empty-description",
+      "photos.gallery.no-photos-description",
+      "proposal-editor.page.pdf-only-hint",
+      "proposals.library.no-proposals-description",
+      "proposals.proposals.this-stage-is-ready-for",
+      "sales.pricing.empty.admin",
+      "sales.pricing.empty.description",
+      "search.global-search.try-another-spelling-or-part",
+      "search.global-search.type-a-name-email-phone",
+      "settings.deleted-records.empty-hint",
+      "settings.settings-history.changes-to-settings-and-lists",
+      "shared.data-table.no-match-description",
+      "shared.empty-state.description",
+      "sops.sop-library.no-sops-description",
+      "tab-notes.empty-hint",
+      "task-lists.task-list.no-tasks-match-these-filters",
+      "task-templates.task-templates.templates-you-add-appear-here",
+      "time-tracking.time-reports.active-time-in-this-range",
+      "time-tracking.time-reports.time-spent-on-an-event",
+      // Add forms have no line under the title, and a chosen venue is
+      // cleared with its bubble's ×; people pickers say nothing after a name.
+      "events.new-event.description",
+      "proposals.new-proposal.description",
+      "events.new-event.no-venue",
+      "shared.people-picker.no-account",
+      // New task is Quick add: chips for Manager, Assignee, Due, Event and
+      // Type, no Priority, no hints under fields; the Tasks page's Manager
+      // filter has no label beside it.
+      "task-lists.new-task-drawer.add-a-task-for-yourself",
+      "task-lists.new-task-drawer.assign-to-me",
+      "task-lists.new-task-drawer.due-date",
+      "task-lists.new-task-drawer.due-time",
+      "task-lists.new-task-drawer.pick-one-or-more-people",
+      "task-lists.new-task-drawer.priority",
+      "task-lists.new-task-drawer.when-you-assign-someone-else",
+      "task-lists.task-dashboard-page.manager",
+      // New vendor and New item have no line under the title; the portal
+      // note sits behind the vendor portal field's ⓘ.
+      "vendors.vendor-form.saved-to-flowbase-portal-passwords",
+      "inventory-item-form.item-form-fields.saved-to-flowbase",
+      // A template's list row says Live vN or Draft; "Draft changes"
+      // is gone (the builder still says "Draft not published").
+      "templates.list.draft",
+      // "+ New client" beside the client picker everywhere; the
+      // Create client opener's own wording is gone.
+      "events.quick-client.create-client",
+      // The SOP page has the page-wide Edit; its own Edit SOP form
+      // (Title, Cancel, Save SOP, Saving…) and the loading title are gone.
+      "sops.sop-detail.cancel",
+      "sops.sop-detail.edit-sop",
+      "sops.sop-detail.save-sop",
+      "sops.sop-detail.saving",
+      "sops.sop-detail.sop",
+      "sops.sop-detail.title",
+      // The recipe and inventory item pages have the page-wide Edit;
+      // the recipe cards' own Edit, the Edit recipe drawer and Save associated
+      // items are gone.
+      "associated-items.save",
+      "recipes.recipe-detail.edit",
+      "recipes.recipe-form.edit-recipe",
+      // The task page's Details form and the order list page's Save
+      // edits are gone (one page-wide Edit edits both pages in place); Add
+      // items adds lines to the page's unsaved Edit, worded anew.
+      "tasks.task-detail.title",
+      "tasks.task-detail.status",
+      "tasks.task-detail.due-date",
+      "tasks.task-detail.due-time",
+      "tasks.reassign.assigned-to",
+      "tasks.reassign.pick-one-or-more-people",
+      "tasks.reassign.overseer",
+      "order-lists.order-list-detail.save-edits",
+      "order-lists.add-items.description",
+      "inventory-order.reorder.added-here",
+      // The influencer page's Edit is the page-wide Edit (no Edit
+      // influencer dialog), and its page name is the shared record label.
+      "influencer-page.edit",
+      "influencer-page.eyebrow",
+      "influencer-form.edit",
+      "influencer-form.contact",
+      "influencer-form.contact-hidden",
+      // The BEO editor's Kitchen notes section is gone; each menu
+      // group's kitchen note is under its dishes, worded "Kitchen note for …".
+      "structured-beo.menu.kitchen-notes",
+      "structured-beo.section.kitchen",
+      // The event's empty Influencers card is one line, with no hint.
+      "event-influencers.empty-hint",
+      // An empty pull list card says "Nothing to pull yet" whether
+      // or not the list was built.
+      "event-preparation.event-pull-list-section.no-pull-list-yet",
+      "event-preparation.event-pull-list-section.no-pull-list-yet-hint",
       // The single Salesperson dropdown and its wording are the
       // Salespeople picker now.
       "events.salesperson.choose",
@@ -948,6 +1105,13 @@ export const liveEditRenames: LiveEditRenames = {
       "purchasing.page.all-statuses",
       // The breadcrumb name of the removed /inventory/orders address.
       "nav.order-lists",
+      // The Internal event switch and the client picker's "Internal (no
+      // client)" choice: Event type makes an event internal.
+      "events.client.internal-hint",
+      "events.client.internal-option",
+      "events.internal-switch.hint",
+      "events.internal-switch.label",
+      "events.new-event.no-client",
       // The old roster card (slots, breakdown, double-booking, leads form).
       "event-staff.add-slots.add-slots",
       "event-staff.conflict.another-event",
@@ -1046,6 +1210,36 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing-area.events.empty",
       "marketing-area.orders.empty",
       "marketing-area.partners.empty",
+      // Record headers share one More (shared.record-header.more);
+      // the Operations page's Edit lead is its Edit.
+      "events.event-detail.more",
+      "events.operations.edit-lead",
+      // The proposal, BEO and invoice pages take the same header:
+      // Documents replaces Open BEO and Open proposal, Edit is Edit, and the
+      // invoice's status shows once, beside its number.
+      "beo-page.header.open-proposal",
+      "beo-page.more.more",
+      "event-proposals.proposal-drawer.edit-document",
+      "invoices.glance.sent-on",
+      "invoices.glance.status",
+      "proposal-more.more",
+      "proposal-page.header.open-beo",
+      // The staff and task pages' own More menus are the shared
+      // record header's More.
+      "staff.more.title",
+      "tasks.task-detail.more",
+      // The Marketing tabs' Notes cards gave way to Marketing ›
+      // Notes' Tab notes, which name each note by its tab.
+      "heading-overview.notes.title",
+      // New venue's Jurisdiction has no hint.
+      "venues.venue-form-fields.stored-for-future-tax-use",
+      // New lead has no line under the title.
+      "lead-entry.new-lead-form.log-a-lead-that-didn",
+      // A task template's Event type match is Settings › Events ›
+      // Automatic tasks' "Add automatically to".
+      "task-templates.template-editor.event-type",
+      "task-templates.template-editor.automatically-apply-to-events-of",
+      "task-templates.task-templates.automatic-match",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.
@@ -1076,6 +1270,15 @@ export const liveEditRenames: LiveEditRenames = {
       "events.preparation/review",
       "events.operations/planning",
       "events.detail/inventory",
+      // The lead's cards are on the lead page; the event page has one
+      // read-only Lead card.
+      "events.operations/lead",
+      "events.operations/lead-assignment",
+      "events.operations/lead-contact",
+      "events.operations/lead-duplicates",
+      "events.operations/lead-notes",
+      "events.operations/lead-payload",
+      "events.operations/lead-source",
       // These tools moved to Event operations.
       "events.detail/beo",
       "events.detail/booking",
@@ -1214,6 +1417,32 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.connections/system-status",
       // The People view (reports.time/people) replaces Workload.
       "reports.time/workload",
+      // Marketing › Overview shows four cards in place of the Notes
+      // and pinned note cards; Marketing analytics starts empty. The notes text
+      // stays stored (Marketing › Notes lists it).
+      "marketing.overview/notes",
+      "marketing.overview/pinned-note",
+      "marketing.analytics/notes",
+      "marketing.analytics/canva-designs",
+      // A Marketing tab's notes show on Marketing › Notes (Tab notes)
+      // and its Canva designs on Overview; the cards leave the tabs. The texts
+      // and designs stay stored per tab.
+      "marketing.socials/notes",
+      "marketing.socials/canva-designs",
+      "marketing.influencers/notes",
+      "marketing.influencers/canva-designs",
+      "marketing.photos/notes",
+      "marketing.photos/canva-designs",
+      "marketing.partners/notes",
+      "marketing.partners/canva-designs",
+      "marketing.events/notes",
+      "marketing.events/canva-designs",
+      "marketing.orders/notes",
+      "marketing.orders/canva-designs",
+      "marketing.seo/notes",
+      "marketing.seo/canva-designs",
+      "marketing.website/notes",
+      "marketing.website/canva-designs",
     ],
   },
 };

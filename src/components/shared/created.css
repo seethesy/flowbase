@@ -1,0 +1,32 @@
+/* The add form's main button once the record exists: a green check with
+   "Added" that pops in. */
+.btn.btn-added,
+.btn.btn-added:hover {
+  background: var(--added-bg);
+  border-color: var(--added-bg);
+  color: var(--on-fill);
+  justify-content: center;
+  cursor: default;
+}
+.btn-added__check { animation: added-check 240ms ease-out both; }
+@keyframes added-check {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+
+/* A row this person just created: it drops into its list with a small settle
+   and glows pale green, and the glow fades over about 2 seconds. */
+.table-row--created,
+.created-glow {
+  animation: created-drop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both, created-glow 2000ms ease-out both;
+}
+.table-row--created > td { background: transparent; }
+@keyframes created-drop {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes created-glow {
+  from, 25% { background-color: var(--created-glow); }
+  to { background-color: transparent; }
+}
+.picked-bubble.created-glow { border-radius: 999px; }

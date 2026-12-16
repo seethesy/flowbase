@@ -150,7 +150,7 @@ export const importClientSchema = z.object({
 }).strict();
 export type ImportClient = z.input<typeof importClientSchema>;
 
-// "Create new lead" for a proposal file whose event isn't in Flowbase.
+// "Create new lead" for a proposal file whose lead isn't in Flowbase.
 // Title and date are required; a file with no start time keeps noon with a note.
 export const importLeadInputSchema = z.object({
   title: text(200).min(1, "The new lead needs a title."),
@@ -165,7 +165,7 @@ export const importLeadInputSchema = z.object({
   client: importClientSchema.default({ name: "", phone: "", email: "" }),
 }).strict();
 export type ImportLeadInput = z.input<typeof importLeadInputSchema>;
-export const importLeadResultSchema = z.object({ eventId: z.string().uuid(), clientId: z.string().uuid().nullable(), linked: z.boolean() });
+export const importLeadResultSchema = z.object({ leadId: z.string().uuid(), clientId: z.string().uuid().nullable(), linked: z.boolean() });
 
 // The new-lead fields of a review row, and what a row needs before Confirm.
 export type NewLeadDraft = {

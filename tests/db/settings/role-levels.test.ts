@@ -130,7 +130,7 @@ async function newEvent(title = "Fall gala") {
     startTime: "17:00",
   });
   // The calendar shows Negotiation and later; stored directly.
-  await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, event.id));
+  await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, event.id));
   return event;
 }
 const calendarIds = async (who: ReturnType<typeof signedInAs>) =>

@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { CalendarDays, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { listOptions } from "../../../shared/settings";
 import {
@@ -14,7 +14,7 @@ import { workState, type AvailabilityData } from "../../../shared/availability";
 import { formatBusinessDate, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
-import { AutoGrowTextarea, confirmDialog, ErrorText, LoadingSkeleton, RecordBubble } from "../../components/shared";
+import { AutoGrowTextarea, confirmDialog, ErrorText, LoadingSkeleton, RecordBubble, EmptyState } from "../../components/shared";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -23,7 +23,7 @@ import { scheduleApi } from "../../services/schedule";
 import { useBusinessSettings } from "../../services/settings";
 import { queryClient } from "../../app/queryClient";
 import { optimistic } from "../../app/optimistic";
-import { confirmInternalSwitch } from "../events/record-confirm";
+import { confirmClientEvent, confirmInternalSwitch } from "../events/record-confirm";
 import { PersonPicker } from "./person-picker";
 
 // Staffing › Schedule's List view: one row per event with Date, Event
@@ -201,8 +201,11 @@ function SheetRow({ event, index, selected, focus, staff, availability, person, 
           onSave={(title) => title && edit({ title })} />
         <label className="sheet-internal">
           <RoundCheck checked={event.internal} onChange={async (change) => {
+            // Checked, the event's type becomes Internal; cleared, it has no
+            // type and is a client event. Each asks as the event page does.
             const on = change.target.checked;
             if (on && !(await confirmInternalSwitch(event.id))) return;
+            if (!on && !(await confirmClientEvent())) return;
             edit({ internal: on });
           }} />
           <T id="staffing-sheet.event.internal">Internal</T>
@@ -551,9 +554,9 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
       </div>
       <ErrorText message={error} />
       {!rows.length ? (
-        <p className="task-empty">{person
+        <EmptyState icon={CalendarDays} title={person
           ? <T id="staffing-sheet.none-for-person">No events with a role for this person.</T>
-          : <T id="staffing-sheet.none">No upcoming events. + Add event adds one.</T>}</p>
+          : <T id="staffing-sheet.none">No upcoming events. + Add event adds one.</T>} />
       ) : mine ? (
         <PersonTable shifts={mine} />
       ) : !editing ? (

@@ -141,10 +141,11 @@ test("row 1 set to 360 px and row 2 to 495 px in the Grid panel; the gutter show
 test("a cell split into a stack of two holds two cards beside one tall card", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const key = "events.detail";
-  await seed(page, rowsDoc([row([6000, 4000], 4000)], [builtin("event-details", 0, 0), builtin("client", 1, 0)]), `/#/events/${fallGala().id}`, key);
+  // The event's other cards join the right column of the lowest row
+  // of columns: the empty second row, so Client's cell stays a plain cell.
+  await seed(page, rowsDoc([row([6000, 4000], 4000), row([5000, 5000], 1000)], [builtin("event-details", 0, 0), builtin("client", 1, 0)]), `/#/events/${fallGala().id}`, key);
   await edit(page);
-  // The event's lead cards come in rows above once the lead loads; read
-  // Client's row after that.
+  // Read Client's row once the event's cards have loaded.
   await expect(editBlock(page, key, "client")).toBeVisible();
   // Selecting a card points the Grid panel at the page's grid (the page also
   // has card grids).
@@ -165,7 +166,9 @@ test("a cell split into a stack of two holds two cards beside one tall card", as
   expect(client.x).toBeGreaterThan(details.x + details.width);
   expect(Math.abs(notes.x - client.x)).toBeLessThanOrEqual(1);
   expect(notes.y).toBeGreaterThanOrEqual(client.y + client.height + GAP - 1);
-  expect(Math.abs(details.y + details.height - (notes.y + notes.height))).toBeLessThanOrEqual(1);
+  // The columns start level; each card is as tall as its own
+  // content, not stretched to the other column's bottom.
+  expect(Math.abs(details.y - client.y)).toBeLessThanOrEqual(1);
 });
 
 test("Show grid lines off hides the guides but keeps the selection outline; both toggles last for the session", async ({ page }) => {

@@ -45,7 +45,7 @@ const liveSlot = and(
   isNull(eventStaffSlots.archivedAt),
   isNull(eventShifts.archivedAt),
   isNull(events.archivedAt),
-  ne(events.status, "lost"),
+  ne(events.status, "canceled"),
 );
 
 // For each assigned slot, the person's other slots whose shifts overlap it.

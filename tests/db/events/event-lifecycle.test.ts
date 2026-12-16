@@ -111,7 +111,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, client_salespeople, clients, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {
@@ -119,25 +119,25 @@ afterAll(async () => {
 });
 
 describe("creating", () => {
-  it("starts in Inquiry by default and records it", async () => {
+  it("starts in Preparation by default and records it", async () => {
     const event = await newEvent();
-    expect(event.status).toBe("inquiry");
+    expect(event.status).toBe("preparation");
     const [row] = await historyOf(event.id);
     expect(row).toMatchObject({
       fromStatus: null,
-      toStatus: "inquiry",
+      toStatus: "preparation",
       manual: true,
       createdBy: people.sam,
     });
   });
 
-  it("allows any starting status", async () => {
-    const event = await newEvent("closing");
-    expect(event.status).toBe("closing");
+  it("starts Pending when asked", async () => {
+    const event = await newEvent("pending");
+    expect(event.status).toBe("pending");
   });
 
   it("never sets booked_at, whatever the starting status", async () => {
-    for (const status of ["p_sent", "negotiation", "closing", "closed"] as const)
+    for (const status of ["pending", "preparation"] as const)
       expect((await newEvent(status)).bookedAt).toBeNull();
   });
 });
@@ -148,22 +148,22 @@ describe("manual changes", () => {
     const changed = await sam.json<FlowEvent>(
       "POST",
       `/api/events/${event.id}/status`,
-      { status: "lost", reason: "Went with another caterer" },
+      { status: "canceled", reason: "Went with another caterer" },
     );
-    expect(changed.status).toBe("lost");
+    expect(changed.status).toBe("canceled");
     const rows = await historyOf(event.id);
     expect(rows[1]).toMatchObject({
-      fromStatus: "inquiry",
-      toStatus: "lost",
+      fromStatus: "preparation",
+      toStatus: "canceled",
       reason: "Went with another caterer",
       manual: true,
       createdBy: people.sam,
     });
     const emitted = await statusEventsOf(event.id);
-    expect(emitted.map((job) => job.type)).toEqual(["event:event.lost"]);
+    expect(emitted.map((job) => job.type)).toEqual(["event:event.canceled"]);
     expect(emitted[0].payload).toMatchObject({
-      from: "inquiry",
-      to: "lost",
+      from: "preparation",
+      to: "canceled",
       manual: true,
     });
     const audits = await db
@@ -171,7 +171,7 @@ describe("manual changes", () => {
       .from(auditLog)
       .where(and(eq(auditLog.entityId, event.id), eq(auditLog.action, "update")));
     expect(audits).toHaveLength(1);
-    expect(audits[0].changes.status).toEqual({ before: "inquiry", after: "lost" });
+    expect(audits[0].changes.status).toEqual({ before: "preparation", after: "canceled" });
   });
 
   it("doesn't need a reason", async () => {
@@ -179,9 +179,9 @@ describe("manual changes", () => {
     const changed = await sam.json<FlowEvent>(
       "POST",
       `/api/events/${event.id}/status`,
-      { status: "lost" },
+      { status: "canceled" },
     );
-    expect(changed.status).toBe("lost");
+    expect(changed.status).toBe("canceled");
   });
 
   it("can skip ahead and go back", async () => {
@@ -190,9 +190,9 @@ describe("manual changes", () => {
     const back = await admin.json<FlowEvent>(
       "POST",
       `/api/events/${event.id}/status`,
-      { status: "pitching" },
+      { status: "pending" },
     );
-    expect(back.status).toBe("pitching");
+    expect(back.status).toBe("pending");
   });
 
   it("is limited to Admin and the event's salesperson", async () => {
@@ -201,14 +201,14 @@ describe("manual changes", () => {
       expect(
         (
           await other.call("POST", `/api/events/${event.id}/status`, {
-            status: "pitching",
+            status: "pending",
           })
         ).status,
       ).toBe(403);
     expect(
       (
         await sue.call("POST", `/api/events/${event.id}/status`, {
-          status: "pitching",
+          status: "pending",
         })
       ).status,
     ).toBe(404);
@@ -233,7 +233,7 @@ describe("manual changes", () => {
   it("refuses a move to the current status", async () => {
     const event = await newEvent();
     const response = await sam.call("POST", `/api/events/${event.id}/status`, {
-      status: "inquiry",
+      status: "preparation",
     });
     expect(response.status).toBe(409);
     expect((await response.json()).error.code).toBe("INVALID_TRANSITION");
@@ -247,15 +247,15 @@ describe("manual changes", () => {
     expect(response.status).toBe(400);
   });
 
-  it("refuses Preparation, which is no longer a status", async () => {
-    const event = await newEvent("closed");
-    const response = await sam.call("POST", `/api/events/${event.id}/status`, { status: "preparation" });
+  it("refuses a lead's status", async () => {
+    const event = await newEvent();
+    const response = await sam.call("POST", `/api/events/${event.id}/status`, { status: "closed" });
     expect(response.status).toBe(400);
   });
 
-  it("leaves booked_at unset through Negotiation, Closing and Closed", async () => {
+  it("leaves booked_at unset through Pending, Preparation and Finished", async () => {
     const event = await newEvent();
-    for (const status of ["negotiation", "closing", "closed"] as const) {
+    for (const status of ["pending", "preparation", "finished"] as const) {
       const changed = await sam.json<FlowEvent>(
         "POST",
         `/api/events/${event.id}/status`,
@@ -266,7 +266,7 @@ describe("manual changes", () => {
   });
 
   it("keeps an existing booked_at through status changes", async () => {
-    const event = await newEvent("closed");
+    const event = await newEvent("preparation");
     const bookedAt = new Date("2026-10-01T15:00:00.000Z");
     await client`update events set booked_at = ${bookedAt.toISOString()}::timestamptz where id = ${event.id}`;
     const changed = await sam.json<FlowEvent>(
@@ -285,18 +285,18 @@ describe("manual changes", () => {
         date: event.date,
         startTime: event.startTime,
         clientId: event.client!.id,
-        status: "closed",
+        status: "pending",
       } satisfies EventInput),
       updatedAt: event.updatedAt,
     });
-    expect(edited).toMatchObject({ title: "Renamed", status: "inquiry" });
+    expect(edited).toMatchObject({ title: "Renamed", status: "preparation" });
     expect((await historyOf(event.id)).length).toBe(1);
   });
 
   it("serves the status history newest first", async () => {
     const event = await newEvent();
     await sam.json("POST", `/api/events/${event.id}/status`, {
-      status: "pitching",
+      status: "pending",
       reason: "Call booked",
     });
     const history = await sam.json<EventStatusChange[]>(
@@ -304,8 +304,8 @@ describe("manual changes", () => {
       `/api/events/${event.id}/status-history`,
     );
     expect(history.map((entry) => [entry.from, entry.to])).toEqual([
-      ["inquiry", "pitching"],
-      [null, "inquiry"],
+      ["preparation", "pending"],
+      [null, "preparation"],
     ]);
     expect(history[0]).toMatchObject({ reason: "Call booked", actorId: people.sam });
     expect(
@@ -316,47 +316,46 @@ describe("manual changes", () => {
 
 describe("automatic changes", () => {
   it("moves one step forward without a user", async () => {
-    const event = await newEvent();
-    await db.transaction((tx) => advanceEventStatus(tx, event.id, "pitching"));
+    const event = await newEvent("pending");
+    await db.transaction((tx) => advanceEventStatus(tx, event.id, "preparation"));
     const [, row] = await historyOf(event.id);
     expect(row).toMatchObject({
-      fromStatus: "inquiry",
-      toStatus: "pitching",
+      fromStatus: "pending",
+      toStatus: "preparation",
       manual: false,
       createdBy: null,
     });
     const emitted = await statusEventsOf(event.id);
-    expect(emitted.map((job) => job.type)).toEqual(["event:event.pitching"]);
+    expect(emitted.map((job) => job.type)).toEqual(["event:event.preparation"]);
   });
 
-  it("can mark the event Lost from any open status", async () => {
-    const event = await newEvent("negotiation");
-    await db.transaction((tx) => advanceEventStatus(tx, event.id, "lost"));
-    expect((await historyOf(event.id)).at(-1)?.toStatus).toBe("lost");
+  it("can cancel the event from any status before Finished", async () => {
+    const event = await newEvent("pending");
+    await db.transaction((tx) => advanceEventStatus(tx, event.id, "canceled"));
+    expect((await historyOf(event.id)).at(-1)?.toStatus).toBe("canceled");
   });
 
   it("rejects an invalid move with a clear error and changes nothing", async () => {
     const event = await newEvent();
     const error = await db
-      .transaction((tx) => advanceEventStatus(tx, event.id, "closed"))
+      .transaction((tx) => advanceEventStatus(tx, event.id, "pending"))
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
       status: 409,
       code: "INVALID_TRANSITION",
-      message:
-        "An event can't move automatically from Inquiry to Closed. Allowed next statuses: Pitching, Lost.",
+      message: expect.stringContaining("An event can't move automatically from Preparation to Pending."),
     });
     expect((await historyOf(event.id)).length).toBe(1);
     expect(await statusEventsOf(event.id)).toEqual([]);
   });
 
-  it("treats Finished and Lost as final", async () => {
+  it("treats Finished and Canceled as final", async () => {
     const event = await newEvent("finished");
     await expect(
-      db.transaction((tx) => advanceEventStatus(tx, event.id, "lost")),
+      db.transaction((tx) => advanceEventStatus(tx, event.id, "canceled")),
     ).rejects.toMatchObject({
-      message: "An event can't move automatically from Finished to Lost. Finished is final.",
+      message: "An event can't move automatically from Finished to Canceled. Finished is final.",
     });
   });
 });
@@ -412,25 +411,39 @@ describe("existing events", () => {
     );
     const signed = new Date("2026-10-01T15:00:00.000Z");
     const stamped = new Date("2026-10-23T15:00:00.000Z");
-    const insert = async (title: string, bookedAt: Date | null) => {
-      const [row] = await client`insert into events (title, starts_at, client_id, status, booked_at)
-        values (${title}, now(), ${owner.id}, 'closed', ${bookedAt?.toISOString() ?? null}::timestamptz)
-        returning id`;
-      return row.id as string;
-    };
-    // A6 wrote the history row in the same transaction as booked_at.
-    const a6 = await insert("a6", stamped);
-    await client`insert into event_status_history (event_id, from_status, to_status, created_at)
-      values (${a6}, 'p_sent', 'negotiation', ${new Date(stamped.getTime() + 20).toISOString()}::timestamptz)`;
-    // Converted from the booked status; its history came later.
-    const old = await insert("old", signed);
-    await client`insert into event_status_history (event_id, from_status, to_status, created_at)
-      values (${old}, 'closed', 'finished', ${stamped.toISOString()}::timestamptz)`;
-    await insert("none", null);
-    await client.unsafe(
-      readFileSync("drizzle/0016_booked_at_first_contract.sql", "utf8"),
-    );
-    const rows = await client`select title, booked_at from events order by title`;
+    // The status checks reject the statuses these rows had, so they are
+    // written with the checks lifted, in a transaction that is rolled back.
+    const rollback = new Error("rollback");
+    let rows: postgres.Row[] = [];
+    await client
+      .begin(async (tx) => {
+        await tx`alter table events drop constraint events_status_check`;
+        await tx`alter table event_status_history drop constraint event_status_history_from_status_check`;
+        await tx`alter table event_status_history drop constraint event_status_history_to_status_check`;
+        const insert = async (title: string, bookedAt: Date | null) => {
+          const [row] = await tx`insert into events (title, starts_at, client_id, status, booked_at)
+            values (${title}, now(), ${owner.id}, 'closed', ${bookedAt?.toISOString() ?? null}::timestamptz)
+            returning id`;
+          return row.id as string;
+        };
+        // Reaching Negotiation wrote the history row in the same transaction as booked_at.
+        const atNegotiation = await insert("at negotiation", stamped);
+        await tx`insert into event_status_history (event_id, from_status, to_status, created_at)
+          values (${atNegotiation}, 'p_sent', 'negotiation', ${new Date(stamped.getTime() + 20).toISOString()}::timestamptz)`;
+        // Converted from the booked status; its history came later.
+        const old = await insert("old", signed);
+        await tx`insert into event_status_history (event_id, from_status, to_status, created_at)
+          values (${old}, 'closed', 'finished', ${stamped.toISOString()}::timestamptz)`;
+        await insert("none", null);
+        await tx.unsafe(
+          readFileSync("drizzle/0016_booked_at_first_contract.sql", "utf8"),
+        );
+        rows = [...(await tx`select title, booked_at from events order by title`)];
+        throw rollback;
+      })
+      .catch((error: unknown) => {
+        if (error !== rollback) throw error;
+      });
     expect(
       Object.fromEntries(
         rows.map((row) => [
@@ -438,6 +451,6 @@ describe("existing events", () => {
           row.booked_at && new Date(row.booked_at).toISOString(),
         ]),
       ),
-    ).toEqual({ a6: null, none: null, old: signed.toISOString() });
+    ).toEqual({ "at negotiation": null, none: null, old: signed.toISOString() });
   });
 });

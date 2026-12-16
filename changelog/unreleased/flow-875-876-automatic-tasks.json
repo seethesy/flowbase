@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Settings › Events › Automatic tasks: choose which booked events each task template adds its tasks to (all events or chosen event types) and who gets each task.", "area": "Settings", "link": "/settings?view=events&tab=automatic-tasks", "keys": ["FLOW-876"] },
+  { "kind": "Improved", "text": "Task templates can give each task to a person or to the event's salespeople, and can add their tasks to events already booked.", "area": "Events", "keys": ["FLOW-875"] }
+]

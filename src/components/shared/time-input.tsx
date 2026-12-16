@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ComponentProps, type FocusEvent, type KeyboardEvent } from "react";
+import { X } from "lucide-react";
 import { T } from "../../app/copy";
 import { badTimePart, joinTime, minuteSuggestions, parseTimeText, splitTime, type TimeParts } from "../../../shared/time";
 import { useBusinessSettings } from "../../services/settings";
@@ -8,6 +9,9 @@ type TimeProps = Omit<ComponentProps<"input">, "type" | "value" | "onChange" | "
   onChange?: (event: ChangeEvent<HTMLInputElement>) => void;
   // Runs when focus leaves the whole time (hour, minute and AM/PM), not each box.
   onBlur?: () => void;
+  // One compact group (narrower boxes, a small × inside the group to
+  // clear it, shown whenever the time has a value, even a required one).
+  compact?: boolean;
 };
 
 const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
@@ -45,7 +49,7 @@ function emit(onChange: TimeProps["onChange"], value: string) {
 // all three. The parent still receives the stored HH:mm value; a time with a
 // missing or wrong part keeps its last good value, says what is missing and
 // blocks Save (focusInvalidTime). An empty time shows "--" and clears it.
-export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label": label = "Time", disabled, required, className, id }: TimeProps) {
+export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label": label = "Time", disabled, required, className, id, compact = false }: TimeProps) {
   const [parts, setParts] = useState<TimeParts>(() => splitTime(value));
   const [checked, setChecked] = useState(false);
   const within = useRef(false);
@@ -103,7 +107,7 @@ export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label
   };
   const isMissing = (part: string) => (missing === part ? "true" : undefined);
 
-  return <span ref={root} className={`time-input ${className ?? ""}`} role="group" aria-label={label}
+  return <span ref={root} className={`time-input${compact ? " time-input--compact" : ""} ${className ?? ""}`} role="group" aria-label={label}
     data-invalid={missing ? "true" : undefined}
     onFocus={() => { within.current = true; }} onBlur={leave}>
     <input id={id} className="time-input__hour" type="text" inputMode="numeric" autoComplete="off" list={`${listId}-hours`}
@@ -122,9 +126,9 @@ export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label
         aria-pressed={parts.period === period} data-missing={period === "AM" ? isMissing("period") : undefined}
         onClick={() => update({ ...parts, period })} onKeyDown={keys}>{period}</button>)}
     </span>
-    {!required && joined !== "" && !disabled && <button type="button" className="time-input__clear"
+    {(compact || !required) && joined !== "" && !disabled && <button type="button" className="time-input__clear"
       aria-label={`Clear ${label}`} onClick={() => update({ hour: "", minute: "", period: "" })}>
-      <T id="shared.time-input.clear">Clear</T>
+      {compact ? <X size={14} aria-hidden /> : <T id="shared.time-input.clear">Clear</T>}
     </button>}
     <datalist id={`${listId}-hours`}>{HOURS.map((hour) => <option key={hour} value={hour} />)}</datalist>
     <datalist id={`${listId}-minutes`} data-interval={interval}>{minutes.map((minute) => <option key={minute} value={minute} />)}</datalist>

@@ -91,7 +91,7 @@ beforeEach(async () => {
     pocContactId: contactId,
     startsAt: new Date("2027-03-06T23:00:00Z"),
     assignedSalespersonId: people.sam,
-    status: "negotiation",
+    status: "pending",
   });
 });
 afterAll(async () => {

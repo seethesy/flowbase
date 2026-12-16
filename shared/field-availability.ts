@@ -5,17 +5,19 @@ import type { FieldDef, SourceDef, SourceKey } from "./fields/types";
 // An unavailable field isn't offered in live edit's Add field, Columns, card
 // builder and pickers, doesn't show in that type's field boxes, tables and
 // cards, and has no Edit-mode input. Stored data is kept and the API still
-// returns it: only the browser applies the setting. Since leads and events are
-// one record the types are Event (the `events` and `leads`
-// registry sources both follow it) and Client. More types are a list entry
-// here.
+// returns it: only the browser applies the setting. The types are Lead (the
+// `leads` registry source: the inquiry, contact, source and budget fields a
+// lead holds), Event (the `events` source) and Client, each with its own list,
+// so a field hidden on leads still shows on events. More types are a list
+// entry here.
 
-export const fieldRecordTypes = ["event", "client"] as const;
+export const fieldRecordTypes = ["lead", "event", "client"] as const;
 export type FieldRecordType = (typeof fieldRecordTypes)[number];
-export const fieldRecordTypeLabels: Record<FieldRecordType, string> = { event: "Event", client: "Client" };
+export const fieldRecordTypeLabels: Record<FieldRecordType, string> = { lead: "Lead", event: "Event", client: "Client" };
 // The registry sources each record type covers, in the order its fields list.
 export const recordTypeSources: Record<FieldRecordType, readonly SourceKey[]> = {
-  event: ["events", "leads"],
+  lead: ["leads"],
+  event: ["events"],
   client: ["clients"],
 };
 export const recordTypeOfSource = (source: SourceKey): FieldRecordType | null =>

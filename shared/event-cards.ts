@@ -25,6 +25,9 @@ export type EventCard = { id: string; name: string; group: EventCardGroup };
 // In the dropdown's order. New cards register here so they appear in the
 // dropdown and in the defaults (Drinks, pull lists).
 export const eventCards: readonly EventCard[] = [
+  // The lead the event was made from. Only an event with a lead has
+  // the card, so the Cards menu lists it only there.
+  { id: "lead", name: "Lead", group: "Lead" },
   { id: "event-notes", name: "Notes", group: "Event" },
   { id: "venue", name: "Venue", group: "Event" },
   // The poster card. With no choice it follows the event: shown on
@@ -40,7 +43,13 @@ export const eventCards: readonly EventCard[] = [
   { id: "misc-pull-list", name: "Misc Pull List", group: "Pull lists" },
   { id: "production", name: "Production", group: "Operations" },
   { id: "staff", name: "Staff", group: "Operations" },
-  // Who was tagged on the event and the posts they made.
+  // The Canva designs tagged with the event. Listed so it
+  // can be hidden on one event; it shows only while a design is tagged, so the
+  // Cards menu greys it out on an event with none.
+  { id: "canva-designs", name: "Canva designs", group: "Marketing" },
+  // Who was tagged on the event and the posts they made. With
+  // no choice it follows the event: shown on a marketing event or one
+  // with someone tagged, hidden on the others (hiddenCardsOf).
   { id: "influencers", name: "Influencers", group: "Marketing" },
 ];
 export const eventCardIds = eventCards.map((card) => card.id);

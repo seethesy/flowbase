@@ -1,10 +1,6 @@
 import { usePermissions } from "../../app/permissions";
-import { Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useResource } from "../../app/useResource";
-import { clientsApi, eventsApi, inventoryApi, recipesApi, venuesApi } from "../../services/core";
-import { leadsApi } from "../../services/leads";
-import { vendorsApi } from "../../services/vendors";
-import { staffApi } from "../../services/staff";
 import {
   Navigate,
   Outlet,
@@ -26,7 +22,7 @@ import {
 import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
-import { DetailDrawer, LoadingIndicator, RoleText, TopLoadingBar, usePhone } from "../shared";
+import { DetailDrawer, LoadingIndicator, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -35,6 +31,7 @@ import { AppUpdateNotice } from "../AppUpdateNotice";
 import { GlobalSearch } from "../../features/home/search";
 import { NotificationBell } from "../../features/home/notifications";
 import { useUnreadMessages } from "../../features/home/messages-badge";
+import { useMarketingAnalyticsShown } from "../../features/home/marketing-analytics";
 import { useActivityTracking } from "../../app/useActivityTracking";
 import { LiveEditControls, LiveEditLayer } from "../../app/live-edit/live-edit";
 import { EditorProvider } from "../../app/live-edit/editor-context";
@@ -48,7 +45,9 @@ import { useAuth } from "../../app/auth";
 import {
   arrangedGroups,
   breadcrumbTrail,
+  crumbName,
   firstVisiblePage,
+  MARKETING_ANALYTICS_PATH,
   matchNavigation,
   navKey,
   pageHiddenFrom,
@@ -59,27 +58,31 @@ import {
   type Crumb,
   type NavGroup,
   type NavTab,
-  type RecordKind,
 } from "../../app/navigation";
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
 import { useSavedAppearance } from "../../app/appearance";
+import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
 // so the sidebar, tabs and breadcrumb stay on it.
 type NavState = { navGroup?: string } | null;
-// The page's name for the editor's top bar: the breadcrumb's last step.
+// The page's name for the editor's top bar: the breadcrumb's last step, with
+// its record's kind for a page below a record ("Proposal › Edit").
 function usePageName() {
   const { pathname, preferredGroup } = useNavMatch();
   const { actor } = usePermissions();
-  return breadcrumbTrail(pathname, actor, preferredGroup).at(-1)?.label ?? "This page";
+  const [record, page] = breadcrumbTrail(pathname, actor, preferredGroup).slice(-2);
+  if (!page) return "This page";
+  return record?.record && !page.record ? `${record.label} › ${page.label}` : page.label;
 }
 function useNavMatch() {
   const location = useLocation();
   const state = location.state as NavState;
   return {
     pathname: location.pathname,
+    search: location.search,
     preferredGroup: state?.navGroup,
     match: matchNavigation(location.pathname, state?.navGroup),
   };
@@ -98,46 +101,46 @@ function useHiddenClass(group: NavGroup, tab?: NavTab) {
   return roles.some((role) => navHiddenBy(setting, role, group.copyId, tab?.copyId)) ? " nav-is-hidden" : "";
 }
 
+// The breadcrumb says where the page lives, the same however it was
+// reached: Workspace / heading / tab / record. The page's back link, not the
+// breadcrumb, names the page someone came from (the navigation trail).
 export function Breadcrumbs() {
   useNavigationVersion();
-  const { pathname, preferredGroup } = useNavMatch();
+  const { pathname, search, preferredGroup } = useNavMatch();
   const { actor } = usePermissions();
   const trail = useNavigationTrail();
   const phone = usePhone();
-  const fallback = breadcrumbTrail(pathname, actor, preferredGroup);
-  const crumbs = collapseTrail(trail.length
-    ? [...trail.filter((entry) => {
-      const match = matchNavigation(entry.to);
-      return !match || !pageHiddenFrom(match, actor);
-    }).map((entry): Crumb => ({ label: entry.label, copyId: "trail", to: entry.to })), fallback.at(-1)!]
-    : fallback);
+  const crumbs = breadcrumbTrail(`${pathname}${search}`, actor, preferredGroup);
+  const name = useRecordName(crumbs.find((crumb) => crumb.record)?.record);
+  const fit = useCrumbsFit(`${pathname}${search}\n${name ?? ""}`, !phone);
   const backLabel = useCopy("app-shell.top-header.back", "Back");
   if (phone) {
     // A phone shows a back arrow and the page's name instead of the
-    // trail. The arrow goes where the trail's last step would; a heading's
-    // first tab is named after its heading (Leads, not Overview).
-    const steps = crumbs.filter((crumb): crumb is Crumb => crumb !== null);
+    // breadcrumb. The arrow goes where the back link does, the trail's last
+    // step, else the nearest parent; a heading's first tab is named after its
+    // heading (Leads, not Overview).
+    const visited = trail.filter((entry) => {
+      const match = matchNavigation(entry.to);
+      return !match || !pageHiddenFrom(match, actor);
+    }).map((entry): Crumb => ({ label: entry.label, copyId: "trail", to: entry.to }));
+    const steps = visited.length ? [...visited, crumbs.at(-1)!] : crumbs;
     const back = steps.slice(0, -1).reverse().find((crumb) => crumb.to && crumb.to !== pathname);
-    const page = fallback.length > 2 && fallback.at(-2)?.to === pathname ? fallback.at(-2)! : fallback.at(-1)!;
+    const page = crumbs.length > 2 && crumbs.at(-2)?.to === pathname ? crumbs.at(-2)! : crumbs.at(-1)!;
     return (
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
         {back?.to && <Link className="phone-back" to={back.to} state={preferredGroup ? { navGroup: preferredGroup } : undefined}
           aria-label={backLabel} title={back.label}><ArrowLeft size={20} aria-hidden="true" /></Link>}
-        <span className="phone-page-name" aria-current="page">{page.record
-          ? <RecordName key={pathname} {...page.record} fallback={page.label} />
-          : page.plain ? page.label : <T id={navKey(page.copyId)}>{page.label}</T>}</span>
+        <span className="phone-page-name" aria-current="page"><CrumbText crumb={page} name={name} /></span>
       </nav>
     );
   }
+  // Too long for the top bar: the middle crumbs collapse to "…".
+  const shown = fit.tight ? collapseTrail(crumbs, 4) : crumbs;
   return (
-    <nav className="breadcrumbs" aria-label="Breadcrumb">
-      {crumbs.map((crumb, index) => {
+    <nav className="breadcrumbs" aria-label="Breadcrumb" ref={fit.ref}>
+      {shown.map((crumb, index) => {
         if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier pages">…</span>;
-        const label = crumb.record ? (
-          <RecordName key={pathname} {...crumb.record} fallback={crumb.label} />
-        ) : (
-          crumb.copyId === "trail" || crumb.plain ? crumb.label : <T id={navKey(crumb.copyId)}>{crumb.label}</T>
-        );
+        const label = <CrumbText crumb={crumb} name={name} />;
         return (
           <span className={index === 0 ? "crumb crumb-root" : "crumb"} key={`${index}:${crumb.label}`}>
             {index > 0 && <span className="crumb-separator" aria-hidden="true">/</span>}
@@ -154,22 +157,48 @@ export function Breadcrumbs() {
     </nav>
   );
 }
-const recordNames: Record<RecordKind, (id: string) => Promise<{ name?: string; title?: string }>> = {
-  clients: (id) => clientsApi.get(id),
-  leads: (id) => leadsApi.get(id),
-  events: (id) => eventsApi.get(id),
-  venues: (id) => venuesApi.get(id),
-  vendors: (id) => vendorsApi.get(id),
-  inventory: (id) => inventoryApi.get(id),
-  recipes: (id) => recipesApi.get(id),
-  staff: (id) => staffApi.get(id),
-};
-function RecordName({ kind, id, fallback }: { kind: RecordKind; id: string; fallback: string }) {
-  const record = useResource(["breadcrumb", kind, id], async () => {
-    const result = await recordNames[kind](id);
-    return { name: result.name ?? result.title ?? "" };
-  });
-  return <>{record.data?.name || fallback}</>;
+// A crumb's words: a record's name once it loads (cut to 40 characters, the
+// full name on hover), its kind until then; nav wording for the rest.
+function CrumbText({ crumb, name }: { crumb: Crumb; name?: string }) {
+  if (crumb.record) {
+    if (!name) return <>{crumb.label}</>;
+    const short = crumbName(name);
+    return <span className="crumb-name" title={short === name ? undefined : name}>{short}</span>;
+  }
+  return crumb.plain ? <>{crumb.label}</> : <T id={navKey(crumb.copyId)}>{crumb.label}</T>;
+}
+// The record crumb's name, once it loads. The loaders come in only when a
+// record page opens.
+function useRecordName(record: Crumb["record"]) {
+  const loaded = useResource(
+    ["crumb-name", record?.kind ?? "", record?.id ?? ""],
+    async () => (await import("../../app/record-names")).recordName(record!.kind, record!.id),
+    { enabled: Boolean(record) },
+  );
+  return (record && loaded.data) || undefined;
+}
+// Whether the breadcrumb, at full length, is too long for the top bar: wider
+// than its room, or its last crumb cut short. Measured again when the page, the
+// record's name or the top bar's width changes.
+function useCrumbsFit(content: string, active: boolean) {
+  const ref = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState(0);
+  const [tightFor, setTightFor] = useState<string | null>(null);
+  const key = `${content}\n${width}`;
+  useEffect(() => {
+    const bar = ref.current?.parentElement;
+    if (!active || !bar || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => setWidth(bar.clientWidth));
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, [active]);
+  useLayoutEffect(() => {
+    const nav = ref.current;
+    if (!active || !nav || tightFor === key) return;
+    const page = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    if (nav.scrollWidth > nav.clientWidth + 1 || (page && page.scrollWidth > page.clientWidth + 1)) setTightFor(key);
+  }, [active, tightFor, key]);
+  return { ref, tight: tightFor === key };
 }
 const COLLAPSED_KEY = "flowbase.sidebar.collapsed";
 // Remembered per browser. Storage can be unavailable (private mode).
@@ -344,9 +373,11 @@ function SectionTab({ group, tab, active }: { group: NavGroup; tab: NavTab; acti
 // In live edit they are always shown, with Add tab.
 function SectionTabs() {
   useNavigationVersion();
-  const { actor } = usePermissions();
+  const { actor, can } = usePermissions();
   const { editing } = useLiveEdit();
   const { match } = useNavMatch();
+  // Marketing › Analytics is listed once it holds something.
+  useMarketingAnalyticsShown(can("marketing.read") && Boolean(match?.group.tabs.some((tab) => tab.to === MARKETING_ANALYTICS_PATH)));
   if (!match) return null;
   const tabs = visibleTabs(match.group, actor);
   if (tabs.length < 2 && !editing) return null;
@@ -534,6 +565,8 @@ export function AppShell() {
   // The editor's Page menu opens a record page on the last one viewed.
   useEffect(() => rememberRecord(location.pathname), [location.pathname]);
   const pageName = usePageName();
+  // The first-load entrance plays once the shell has rendered.
+  useLayoutEffect(() => entranceReady("shell"), []);
   return (
     <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
       <a className="skip-link" href="#main-content">
@@ -572,6 +605,7 @@ export function AppShell() {
           </span>
         </footer>
       </div>
+      <ToastHost />
       <LiveEditLayer />
       {guideOverlay && <Suspense fallback={null}><GuideOverlay /></Suspense>}
       {mobile && (

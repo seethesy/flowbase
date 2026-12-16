@@ -1,26 +1,32 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
   templateDueAt,
+  templateItemAssignees,
   matchesProductionTemplate,
   type TaskTemplate,
+  type TemplateBackfill,
   type taskTemplateInputSchema,
 } from "../../../shared/tasks";
+import { businessTimeToUtc, businessToday } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { DbLike } from "../../db/client";
-import { events, allInventoryItems, tasks, taskTemplateItems, taskTemplates } from "../../db/schema";
+import { events, allInventoryItems, tasks, taskTemplateItems, taskTemplates, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { findVisibleEvent } from "../events/events";
 import { createTask } from "./tasks";
 import { findSop } from "./sops";
 import { eventProposalLines } from "../events/pull-list";
+import { salespersonIdsOf } from "../sales/salespeople";
 
 // Task templates: reusable sets of tasks with due dates relative to an
-// event, used by production schedules. Applying one creates a task per
-// item through the task service, at its real due date. Each task remembers
-// its item, and (event, item) is unique on tasks, so applying again only adds
-// tasks for items the event doesn't have yet.
+// event. Applying one creates a task per item through the task service, at its
+// real due date and for the item's assignee. Each task remembers its item, and
+// (event, item) is unique on tasks, so applying again only adds tasks for items
+// the event doesn't have yet. A template set to add itself automatically is
+// applied when a matching event is booked, when a booked event changes to a
+// type it now matches, and by the back-fill to upcoming booked events.
 
 type TemplateInput = z.output<typeof taskTemplateInputSchema>;
 type TemplateRow = typeof taskTemplates.$inferSelect;
@@ -51,7 +57,8 @@ async function toTemplates(db: DbLike, rows: TemplateRow[]): Promise<TaskTemplat
     sopId: row.sopId,
     matchCatalogId: row.matchCatalogId,
     matchLineKind: row.matchLineKind as TaskTemplate["matchLineKind"],
-    matchEventType: row.matchEventType,
+    autoAdd: row.autoAdd,
+    autoEventTypes: row.autoEventTypes,
     items: items
       .filter((item) => item.templateId === row.id)
       .map((item) => ({
@@ -61,6 +68,8 @@ async function toTemplates(db: DbLike, rows: TemplateRow[]): Promise<TaskTemplat
         offsetDays: item.offsetDays,
         time: item.time,
         position: item.position,
+        assignTo: item.assignTo,
+        assigneeId: item.assigneeId,
       })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -101,13 +110,16 @@ async function snapshot(db: DbLike, id: string) {
     sopId: template.sopId,
     matchCatalogId: template.matchCatalogId,
     matchLineKind: template.matchLineKind,
-    matchEventType: template.matchEventType,
+    autoAdd: template.autoAdd,
+    autoEventTypes: template.autoEventTypes,
     items: template.items.map((item) => ({
       title: item.title,
       type: item.type,
       offsetDays: item.offsetDays,
       time: item.time,
       position: item.position,
+      assignTo: item.assignTo,
+      assigneeId: item.assigneeId,
     })),
     archivedAt: row.archivedAt?.toISOString() ?? null,
   };
@@ -146,6 +158,8 @@ async function saveItems(
       time: item.time,
       position: item.position || null,
       sortOrder,
+      assignTo: item.assignTo,
+      assigneeId: item.assignTo === "person" ? item.assigneeId : null,
       updatedBy: actor.userId,
     };
     if (item.id && known.has(item.id)) {
@@ -176,6 +190,7 @@ export async function createTaskTemplate(
   await assertUniqueName(db, input.name);
   if (input.sopId) await findSop(db, input.sopId);
   await validateMatch(db, input);
+  await validateAssignees(db, input);
   const [row] = await db
     .insert(taskTemplates)
     .values({
@@ -184,7 +199,7 @@ export async function createTaskTemplate(
       sopId: input.sopId,
       matchCatalogId: input.matchCatalogId,
       matchLineKind: input.matchLineKind,
-      matchEventType: input.matchEventType,
+      ...autoValues(input),
       createdBy: actor.userId,
       updatedBy: actor.userId,
     })
@@ -210,10 +225,11 @@ export async function updateTaskTemplate(
   await assertUniqueName(db, input.name, id);
   if (input.sopId) await findSop(db, input.sopId);
   await validateMatch(db, input);
+  await validateAssignees(db, input);
   const before = await snapshot(db, id);
   await db
     .update(taskTemplates)
-    .set({ name: input.name, sopUrl: input.sopUrl, sopId: input.sopId, matchCatalogId: input.matchCatalogId, matchLineKind: input.matchLineKind, matchEventType: input.matchEventType, updatedBy: actor.userId })
+    .set({ name: input.name, sopUrl: input.sopUrl, sopId: input.sopId, matchCatalogId: input.matchCatalogId, matchLineKind: input.matchLineKind, ...autoValues(input), updatedBy: actor.userId })
     .where(eq(taskTemplates.id, id));
   await saveItems(db, actor, id, input.items);
   await writeAudit(db, actor, {
@@ -233,17 +249,111 @@ async function validateMatch(db: DbLike, input: TemplateInput) {
     throw new ApiError(400, "INVALID_MATCH", "Choose an active service offering.");
 }
 
-export async function applyMatchingProductionTemplates(db: DbLike, eventId: string) {
+// "These event types" keeps each type once, as typed; the other choices keep none.
+function autoValues(input: TemplateInput) {
+  const types = input.autoAdd === "types"
+    ? input.autoEventTypes.map((type) => type.trim()).filter((type, index, all) =>
+      all.findIndex((other) => other.toLowerCase() === type.toLowerCase()) === index)
+    : [];
+  return { autoAdd: input.autoAdd, autoEventTypes: types };
+}
+
+// A named assignee must be active staff when the template is saved.
+async function validateAssignees(db: DbLike, input: TemplateInput) {
+  const wanted = [...new Set(input.items.flatMap((item) => item.assignTo === "person" && item.assigneeId ? [item.assigneeId] : []))];
+  if (!wanted.length) return;
+  const found = await activeUserIds(db, wanted);
+  if (found.size !== wanted.length)
+    throw new ApiError(400, "INVALID_REQUEST", "Assign template tasks to active staff only.");
+}
+
+async function activeUserIds(db: DbLike, ids: string[]) {
+  if (!ids.length) return new Set<string>();
+  const rows = await db.select({ id: users.id }).from(users)
+    .where(and(inArray(users.id, ids), eq(users.status, "active"), isNull(users.archivedAt)));
+  return new Set(rows.map((row) => row.id));
+}
+
+// The automatic templates that match the event as it is now. With fromType,
+// only those that didn't match it under that type (a booked event whose type
+// changed): the rest already added their tasks, or chose not to.
+async function matchingTemplateIds(db: DbLike, eventId: string, fromType?: string) {
   const [event] = await db.select({ eventType: events.eventType }).from(events).where(eq(events.id, eventId));
   if (!event) throw notFound("Event");
+  const templates = await db.select().from(taskTemplates)
+    .where(and(isNull(taskTemplates.archivedAt), sql`${taskTemplates.autoAdd} <> 'off'`))
+    .orderBy(asc(taskTemplates.name));
+  if (!templates.length) return [];
   const lines = await eventProposalLines(db, eventId) ?? [];
-  const templates = await db.select().from(taskTemplates).where(isNull(taskTemplates.archivedAt));
+  return templates
+    .filter((template) => matchesProductionTemplate(template, event.eventType, lines))
+    .filter((template) => fromType === undefined || !matchesProductionTemplate(template, fromType, lines))
+    .map((template) => template.id);
+}
+
+// The booked trigger (the production_tasks preparation step): every matching
+// template's missing tasks, added by the system.
+export async function applyMatchingProductionTemplates(db: DbLike, eventId: string) {
   let created = 0;
-  for (const template of templates) {
-    if (!matchesProductionTemplate(template, event.eventType, lines)) continue;
-    created += (await applyTaskTemplate(db, null, template.id, eventId)).createdIds.length;
-  }
+  for (const templateId of await matchingTemplateIds(db, eventId))
+    created += (await applyTaskTemplate(db, null, templateId, eventId)).createdIds.length;
   return created;
+}
+
+// A booked event (in Preparation, or Scheduled when internal) whose type changed gets
+// the tasks of templates its new type matches and its old one didn't. Tasks
+// already on the event stay whatever the new type.
+export async function applyTemplatesForTypeChange(db: DbLike, eventId: string, fromType: string) {
+  const [event] = await db.select({ status: events.status, eventType: events.eventType, archivedAt: events.archivedAt })
+    .from(events).where(eq(events.id, eventId));
+  if (!event || event.archivedAt || event.status !== "preparation") return 0;
+  if (event.eventType.trim().toLowerCase() === fromType.trim().toLowerCase()) return 0;
+  let created = 0;
+  for (const templateId of await matchingTemplateIds(db, eventId, fromType))
+    created += (await applyTaskTemplate(db, null, templateId, eventId)).createdIds.length;
+  return created;
+}
+
+// Upcoming booked events (in Preparation or Scheduled, dated today or later in New York
+// time, not archived) that the template matches, with the items each is missing.
+async function backfillPlan(db: DbLike, templateId: string) {
+  const template = await findTemplateRow(db, templateId);
+  const items = await itemsOf(db, [template.id]);
+  if (template.autoAdd === "off" || !items.length) return [];
+  const booked = await db.select({ id: events.id, eventType: events.eventType }).from(events)
+    .where(and(eq(events.status, "preparation"), isNull(events.archivedAt),
+      gte(events.startsAt, businessTimeToUtc(businessToday(), "00:00"))))
+    .orderBy(asc(events.startsAt));
+  const plan: { eventId: string; missing: number }[] = [];
+  for (const event of booked) {
+    const lines = template.matchCatalogId || template.matchLineKind ? await eventProposalLines(db, event.id) ?? [] : [];
+    if (!matchesProductionTemplate(template, event.eventType, lines)) continue;
+    const have = await db.select({ itemId: tasks.templateItemId }).from(tasks)
+      .where(and(eq(tasks.eventId, event.id), inArray(tasks.templateItemId, items.map((item) => item.id))));
+    const missing = items.length - new Set(have.map((row) => row.itemId)).size;
+    if (missing > 0) plan.push({ eventId: event.id, missing });
+  }
+  return plan;
+}
+
+// What the back-fill would add, without adding anything.
+export async function previewTemplateBackfill(db: DbLike, templateId: string): Promise<TemplateBackfill> {
+  const plan = await backfillPlan(db, templateId);
+  return { events: plan.length, tasks: plan.reduce((sum, entry) => sum + entry.missing, 0) };
+}
+
+// Adds the template's missing tasks to every upcoming booked event it matches,
+// as the booked trigger does, and answers what it added. Running it again adds
+// nothing.
+export async function backfillTemplate(db: DbLike, templateId: string): Promise<TemplateBackfill> {
+  const result = { events: 0, tasks: 0 };
+  for (const { eventId } of await backfillPlan(db, templateId)) {
+    const added = (await applyTaskTemplate(db, null, templateId, eventId)).createdIds.length;
+    if (!added) continue;
+    result.events += 1;
+    result.tasks += added;
+  }
+  return result;
 }
 
 export async function archiveTaskTemplate(db: DbLike, actor: Actor, id: string) {
@@ -263,9 +373,10 @@ export async function archiveTaskTemplate(db: DbLike, actor: Actor, id: string) 
 }
 
 // Applies a template to an event in the caller's transaction. actor
-// null is the system (production schedules); a person must be able to open the
+// null is the system (automatic tasks); a person must be able to open the
 // event. The event row is locked so two applies at once can't both add a task.
-// Tasks are created unassigned, to be delegated from the dashboard.
+// Each task goes to its item's assignee (templateItemAssignees); an item for
+// nobody, or whose person left, waits under Needs delegation.
 export async function applyTaskTemplate(
   db: DbLike,
   actor: Actor | null,
@@ -299,9 +410,16 @@ export async function applyTaskTemplate(
         ).map((row) => row.itemId)
       : [],
   );
+  const todo = items.filter((item) => !done.has(item.id));
+  const salespeople = todo.some((item) => item.assignTo === "salespeople")
+    ? await salespersonIdsOf(db, eventId)
+    : [];
+  const active = await activeUserIds(db, [...new Set([
+    ...salespeople,
+    ...todo.flatMap((item) => item.assignTo === "person" && item.assigneeId ? [item.assigneeId] : []),
+  ])]);
   const createdIds: string[] = [];
-  for (const item of items) {
-    if (done.has(item.id)) continue;
+  for (const item of todo) {
     createdIds.push(
       await createTask(
         db,
@@ -314,9 +432,10 @@ export async function applyTaskTemplate(
           priority: "normal",
           needsApproval: false,
           dueAt: templateDueAt(event.startsAt, item).toISOString(),
-          assigneeIds: [],
+          assigneeIds: templateItemAssignees(item, salespeople, (userId) => active.has(userId)),
           overseerId: null,
           eventId,
+          leadId: null,
           clientId: null,
           inventoryItemId: null,
           beoId: null,

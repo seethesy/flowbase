@@ -6,9 +6,9 @@ import type { Actor } from "../../../shared/access";
 import { invoiceBalance, invoiceNumber, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceStatement, type invoiceEditSchema } from "../../../shared/invoices";
 import { can } from "../../policy";
 import { pricedSectionLabels } from "../../../shared/document-template";
-import { estimatedBreakdown, structuredDocumentSchema } from "../../../shared/structured-document";
+import { estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
-import { invoices, events, proposals, proposalVersions, payments, clients, clientContacts, venues, users } from "../../db/schema";
+import { invoices, events, leads, proposals, proposalVersions, payments, clients, clientContacts, venues, users } from "../../db/schema";
 import { paymentMethodLabels, paymentMethods } from "../../../shared/payments";
 import type { Db, DbLike } from "../../db/client";
 import { ApiError, forbidden, notFound } from "../../hono";
@@ -17,8 +17,9 @@ import type { PageRequest } from "../core/paging";
 import { enqueueJob } from "../../jobs/queue";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { getSettings } from "../settings/settings";
-import { draftValuesFor } from "./proposal-drafts";
+import { eventDocumentValuesFor } from "./proposal-drafts";
 import { findVisibleEvent } from "../events/events";
+import { proposalsOfEvents } from "./proposal-lead";
 
 type Row = typeof invoices.$inferSelect;
 export async function receivedForInvoice(db: DbLike, eventId: string) {
@@ -38,9 +39,10 @@ export async function invoiceStatement(db: DbLike, eventId: string): Promise<Inv
   const poc = alias(clientContacts, "poc");
   const [event] = await db.select({
     client: clients.name, pocName: poc.name, pocEmail: poc.email, pocPhone: poc.phone,
-    contactName: events.contactName, contactEmail: events.contactEmail, contactPhone: events.contactPhone,
+    contactName: leads.name, contactEmail: leads.email, contactPhone: leads.phone,
     venue: venues.name, address: events.address, guestCount: events.guestCount, salesperson: users.name,
   }).from(events)
+    .leftJoin(leads, eq(leads.id, events.leadId))
     .leftJoin(clients, eq(clients.id, events.clientId))
     .leftJoin(poc, eq(poc.id, events.pocContactId))
     .leftJoin(venues, eq(venues.id, events.venueId))
@@ -74,11 +76,11 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
   if (event.internal) throw new ApiError(400, "INTERNAL_EVENT", "An internal event has no invoice.");
   const [active] = await db.select({ version: proposalVersions }).from(proposals)
     .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
-    .where(and(eq(proposals.eventId, eventId), eq(proposals.active, true), isNull(proposals.archivedAt)));
+    .where(and(proposalsOfEvents([eventId]), eq(proposals.active, true), isNull(proposals.archivedAt)));
   const version = active?.version;
   const template = await defaultPublishedTemplate(db as Db, "invoice");
   const { company } = await getSettings(db);
-  const values = (await draftValuesFor(db, [eventId])).get(eventId) ?? {};
+  const values = (await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {};
   const content: InvoiceContent = { lines: [], adjustments: [], paymentText: event.paymentMethod ? company.invoicePaymentText[event.paymentMethod] : "" };
   if (version?.pricing) {
     content.lines = version.pricing.lines.map((line) => ({ id: line.id, section: line.section || "Other", description: [line.name, line.notes].filter(Boolean).join("\n"), amountCents: Math.round((line.quantity ?? 0) * (line.unitPriceCents ?? 0)) }));
@@ -90,28 +92,7 @@ export async function ensureEventInvoice(db: DbLike, actor: Actor | null, eventI
     const sourceTemplate = await publishedTemplateVersion(db, doc.templateVersionId);
     const block = sourceTemplate.content.blocks.find((block) => block.kind === "breakdown");
     const breakdown = estimatedBreakdown(doc, doc.adjustments ?? (block?.kind === "breakdown" ? block.adjustments : []), pricedSectionLabels, doc.values.guestCount !== undefined && /^\d+$/.test(doc.values.guestCount) ? Number(doc.values.guestCount) : event.guestCount);
-    // Preserve section totals, including negative custom lines and discounts.
-    // Each fee is its own line (the PDF prints one row per fee); a
-    // negative fee is a discount.
-    const feeLines = doc.fees.filter((line) => line.amountCents > 0)
-      .map((line) => ({ id: `fees:${line.id}`, section: pricedSectionLabels.fees, description: line.name.trim() || "Fee", amountCents: line.amountCents }));
-    const sectionLine = (section: (typeof breakdown.sections)[number]) => ({ id: section.key, section: section.label, description: section.label, amountCents: Math.max(0, section.cents) });
-    content.lines = [
-      ...breakdown.sections.filter((section) => section.section && section.key !== "fees").map(sectionLine),
-      ...feeLines,
-      ...breakdown.sections.filter((section) => !section.section).map(sectionLine),
-    ];
-    const describe: Record<string, string[]> = {
-      catering_quote: [...doc.catering.menuItems.map((item) => item.name), ...doc.catering.customItems.map((item) => [item.name, item.details].filter(Boolean).join(" — "))],
-      drinks: doc.drinks.flatMap((pack) => [pack.name, ...pack.lines]),
-      staffing: doc.staffing.map((line) => `${line.position}: ${line.count} × ${line.hours} hours`),
-      rentals: doc.rentals.map((line) => `${line.item} × ${line.quantity}`),
-      ...Object.fromEntries(doc.customSections.map((section) => [`custom:${section.id}`, section.lines.map((line) => line.name)])),
-    };
-    content.lines = content.lines.map((line) => ({ ...line, description: (describe[line.id]?.join("\n") || line.description).slice(0, 2000) }));
-    content.adjustments = breakdown.adjustments.map((line) => ({ label: line.label, amountCents: line.cents, type: line.type }));
-    for (const section of breakdown.sections.filter((section) => section.cents < 0 && section.key !== "fees")) content.adjustments.push({ label: section.label, amountCents: section.cents, type: "discount" });
-    for (const line of doc.fees.filter((line) => line.amountCents < 0)) content.adjustments.push({ label: line.name.trim().slice(0, 100) || "Fee", amountCents: line.amountCents, type: "discount" });
+    Object.assign(content, structuredInvoiceContent(doc, breakdown));
   }
   const date = utcToBusinessTime(event.startsAt).date;
   let suffix = 1;

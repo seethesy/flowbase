@@ -1,6 +1,6 @@
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
-import { lead } from "../fixtures";
-import { seedLeads } from "../database";
+import { fallGala, lead } from "../fixtures";
+import { seedLeads, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -11,10 +11,9 @@ import { expectNoCrowding } from "../no-crowding";
 // data-block-id frames; live edit adds them.
 test("Sales overview shows the four tiles, Needs action and See all leads at 1280 with the editor open", async ({ page }) => {
   const soon = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
-  await seedLeads([
-    lead({ name: "Casey Closing", eventName: "Closing gala", status: "closing", eventDate: soon }),
-    lead({ name: "Pat Pitch", status: "p_sent" }),
-  ]);
+  // A lead at Closing has its event, Pending until the contract is signed.
+  await seedRecords({ events: [{ ...fallGala(), title: "Closing gala", status: "pending", date: soon, client: null, pocContactId: null }] });
+  await seedLeads([lead({ name: "Pat Pitch", status: "p_sent" })]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/overview");
   for (const name of ["Booked this month", "Pipeline value", "Conversion", "Events in the next 7 days"])
@@ -35,7 +34,7 @@ test("Sales overview shows the four tiles, Needs action and See all leads at 128
   await expect(page).toHaveURL(/#\/events\//);
 });
 
-test("Sales › Pipeline lists the records past Pitching at 1280 with the editor open", async ({ page }) => {
+test("Sales › Pipeline lists the leads past Pitching at 1280 with the editor open", async ({ page }) => {
   await seedLeads([
     lead({ name: "Pat Pitch", status: "p_sent" }),
     lead({ name: "Iva Inquiry", status: "inquiry" }),

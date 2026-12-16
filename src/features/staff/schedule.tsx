@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -7,7 +8,7 @@ import { T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { DataTable, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
+import { DataTable, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section, EmptyState } from "../../components/shared";
 import { Button } from "../../components/ui/button";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -79,9 +80,9 @@ function MyShifts() {
           onRow={open} label={<T id="schedule.my-shifts.label">shifts</T>}
           rowClassName={(shift) => { const state = rowState(shift, now); return state ? `task-row--${state}` : undefined; }} />
       ) : (
-        <p className="task-empty">{past
+        <EmptyState icon={CalendarDays} title={past
           ? <T id="schedule.my-shifts.no-past">No past shifts.</T>
-          : <T id="schedule.my-shifts.none">No upcoming shifts. Shifts you're assigned on an event's Staff section show here.</T>}</p>
+          : <T id="schedule.my-shifts.none">No upcoming shifts. Shifts you're assigned on an event's Staff section show here.</T>} />
       )}
     </Section>
   );

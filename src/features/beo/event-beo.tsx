@@ -27,6 +27,7 @@ import {
 import { AreaPhotos } from "./beo-photos";
 import { useResource } from "../../app/useResource";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
+import { usePhone } from "../../components/shared/use-phone";
 import { cachedBeo, isNetworkError } from "../../offline/db";
 import { beoApi } from "../../services/beo";
 import { eventsApi } from "../../services/core";
@@ -186,6 +187,38 @@ export function EventBeoSection({
   // page (online), its saved PDF everywhere else; approval as before.
   // On its page the editor's toolbar holds Request approval.
   const editorOpen = Boolean(standalone && !offline);
+  // On the editor page the editor's header is the one block: the
+  // status and approval move into it, with no card around the editor.
+  const approve = data.exists && data.status !== "approved" && data.canApprove && (
+    <Button onClick={() => void run(() => beoApi.approve(event.id))}>
+      <Check size={14} />
+      <T id="event-beo.event-beo-section.approve">Approve</T>
+    </Button>
+  );
+  if (data.structured && editorOpen)
+    return (
+      <>
+        <ErrorText message={error} />
+        <OfflineStatus eventId={event.id} />
+        <StructuredBeoEditor eventId={event.id} approval={{
+          canRequest: data.canRequestApproval && !data.canApprove && data.status !== "approved",
+          onRequest: () => run(() => beoApi.requestApproval(event.id)),
+          status: (
+            <>
+              {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
+              {data.approvedAt && (
+                <span className="muted">
+                  <T id="event-beo.event-beo-section.approved" values={{ when: when(data.approvedAt) }}>{"Approved {when}"}</T>
+                  {data.approvedBy && <T id="event-beo.event-beo-section.by" values={{ name: data.approvedBy.name }}>{" by {name}"}</T>}
+                </span>
+              )}
+            </>
+          ),
+          links: <SavedPdfLink eventId={event.id} url={data.savedPdf?.url ?? null} />,
+          approve: approve || undefined,
+        }} />
+      </>
+    );
   if (data.structured)
     return (
       <Section
@@ -205,12 +238,7 @@ export function EventBeoSection({
                 <T id="event-beo.event-beo-section.request-approval">Request approval</T>
               </Button>
             )}
-            {data.exists && data.status !== "approved" && data.canApprove && (
-              <Button onClick={() => void run(() => beoApi.approve(event.id))}>
-                <Check size={14} />
-                <T id="event-beo.event-beo-section.approve">Approve</T>
-              </Button>
-            )}
+            {approve}
           </span>
         }
       >
@@ -227,8 +255,7 @@ export function EventBeoSection({
             <T id="event-beo.structured.built-from" values={{ title: data.source.title, version: data.source.version ?? "–" }}>{"Built from Proposal v{version} ({title})"}</T>
           </p>
         )}
-        {editorOpen ? <StructuredBeoEditor eventId={event.id} approval={{ canRequest: data.canRequestApproval && !data.canApprove && data.status !== "approved", onRequest: () => run(() => beoApi.requestApproval(event.id)) }} />
-          : !data.savedPdf && <p className="muted"><T id="event-beo.structured.no-pdf">Not saved as a PDF yet. Open the BEO editor and save it.</T></p>}
+        {!data.savedPdf && <p className="muted"><T id="event-beo.structured.no-pdf">Not saved as a PDF yet. Open the BEO editor and save it.</T></p>}
       </Section>
     );
   const changed = (part: BeoPart) => data.changedFields.filter((field) => beoPartSections[part].includes(field.section));
@@ -643,6 +670,9 @@ export function EventBeoEditorPage() {
     }
   });
   const beo = useResource(["event-beo", id], () => beoApi.get(id));
+  // On a phone the structured editor's own header names the BEO,
+  // and the top bar's back arrow leads back to it.
+  const phone = usePhone();
   const back = (
     <TrailBackLink to={`/events/${id}/beo/${beoId}`}>
       <T id="event-beo.event-beo-page.back-to-beo">← Back to BEO</T>
@@ -663,10 +693,11 @@ export function EventBeoEditorPage() {
         <ErrorText message="BEO not found." />
       </>
     );
+  const phoneEditor = phone && beo.data.structured;
   return (
     <>
-      {back}
-      <PageHeader pageKey="events.beo" title={event.data.title} />
+      {!phoneEditor && back}
+      {!phoneEditor && <PageHeader pageKey="events.beo" title={event.data.title} />}
       <EventBeoSection event={event.data} standalone />
     </>
   );

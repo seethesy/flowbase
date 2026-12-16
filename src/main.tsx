@@ -11,20 +11,20 @@ import { initializeObservability } from "./observability";
 import { registerSW } from "virtual:pwa-register";
 import { startAppUpdates } from "./app/appUpdate";
 import { startAppearance } from "./app/appearance";
+import { dismissSplash } from "./app/entrance";
 initializeObservability();
 // Light, Dark or Match my device; public/theme.js painted it first.
 startAppearance();
 // Offline BEO service worker and new-version updates.
 startAppUpdates(registerSW);
+// Nothing covers the message: not the first-load dark screen.
+function Crashed() {
+  React.useEffect(() => dismissSplash(), []);
+  return <p role="alert">Unable to display this page. Please refresh to retry.</p>;
+}
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <ErrorBoundary
-      fallback={
-        <p role="alert">
-          Unable to display this page. Please refresh to retry.
-        </p>
-      }
-    >
+    <ErrorBoundary fallback={<Crashed />}>
       <App />
     </ErrorBoundary>
   </React.StrictMode>,

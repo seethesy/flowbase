@@ -3,14 +3,14 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { proposals, paymentScheduleItems, payments, proposalMappings, proposalVersionMappings, proposalVersions } from "../../../worker/db/schema";
 import { eq } from "drizzle-orm";
 
 test("sales tracker filters, saved views, export and live proposal stages", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const proposalId = "f0000000-0000-4000-8000-000000000001";
-  await browserDb(async (db) => { await db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" }); });
+  await browserDb(async (db) => { await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }); });
   await page.goto("/#/sales/analytics");
   await expect(page.getByRole("heading", { name: "Sales tracker" })).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Type" }), "Proposal");
@@ -40,11 +40,11 @@ test("sales tracker filters, saved views, export and live proposal stages", asyn
   await expect(page.getByRole("table").getByText("Negotiation")).toBeVisible();
 });
 
-test("client tracker includes finished and closed events with balances", async ({ page }) => {
+test("the client page has no Proposal tracker, and Sales reports list the Closed proposals of finished and upcoming events", async ({ page }) => {
   const events = [
     { ...fallGala(), status: "finished" as const },
     { ...fallGala(), id: "e0000000-0000-4000-8000-000000000002", title: "Winter gala", date: "2026-12-14", status: "finished" as const },
-    { ...fallGala(), id: "e0000000-0000-4000-8000-000000000003", title: "Spring gala", date: "2027-03-14", status: "closed" as const },
+    { ...fallGala(), id: "e0000000-0000-4000-8000-000000000003", title: "Spring gala", date: "2027-03-14", status: "preparation" as const },
   ];
   await seedRecords({ clients: [juniper()], events });
   await browserDb(async (db) => {
@@ -52,7 +52,7 @@ test("client tracker includes finished and closed events with balances", async (
       const proposalId = `f0000000-0000-4000-8000-00000000000${index + 1}`;
       const versionId = `a0000000-0000-4000-8000-00000000000${index + 1}`;
       const totalCents = (index + 1) * 100_000;
-      await db.insert(proposals).values({ id: proposalId, eventId: event.id, clientId: juniper().id, title: `${event.title} proposal`, stage: "closed" });
+      await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(event.id), clientId: juniper().id, title: `${event.title} proposal`, stage: "closed" });
       await db.insert(proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready", completedAt: new Date(), docx: { key: `test-${index}`, fileName: "test.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 } });
       await db.update(proposals).set({ currentVersionId: versionId }).where(eq(proposals.id, proposalId));
       const data = { versionId, totalCents, fields: {}, lines: [], staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [] };
@@ -76,7 +76,8 @@ test("client tracker includes finished and closed events with balances", async (
 // page reading Sales tracker throughout; at 1280 with the editor open.
 test("the Sales tracker shows plain values, a finished-and-lost checkbox and its export in the table toolbar", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
-  await seedLeads([lead({ name: "Kevin Example", status: "pitching" })]);
+  const kevin = lead({ name: "Kevin Example", status: "pitching" });
+  await seedLeads([kevin]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/analytics");
   await expect(page.getByRole("heading", { name: "Sales tracker", level: 1 })).toBeVisible();
@@ -87,6 +88,8 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   await expect(leadRow.getByRole("cell").first()).toHaveText("Lead");
   await expect(leadRow).not.toContainText("Kevin Example · Kevin Example");
   await expect(leadRow.getByRole("link")).not.toHaveText(/^·/);
+  // A lead's row opens the lead's page.
+  await expect(leadRow.getByRole("link")).toHaveAttribute("href", new RegExp(`#/leads/${kevin.id}$`));
   await expect(table.getByRole("cell", { name: /^(lead|client|event|proposal)$/ })).toHaveCount(0);
   const clientRow = table.getByRole("row").filter({ has: page.getByRole("cell", { name: "Client", exact: true }) }).first();
   await expect(clientRow.getByRole("link")).toHaveText(juniper().name);

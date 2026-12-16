@@ -8,12 +8,14 @@ import {
   type EventDrinksValue,
 } from "../../../../shared/drinks";
 import { formatCents } from "../../../../shared/proposal-pricing";
-import { drinksTotalCents, type DrinkPackageCopy } from "../../../../shared/structured-document";
+import { drinksTotalCents, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
 import { T, useCopy } from "../../../app/copy";
-import { Button } from "../../../components/shared";
+import { Button, DetailDrawer } from "../../../components/shared";
+import { usePhone } from "../../../components/shared/use-phone";
 import { proposalsApi } from "../../../services/proposals";
 import { CustomDrinkPackageForm } from "../../events/event-drinks-custom";
-import { NumberInput, Price, PriceLock, SearchAdd, useCatalog, type PricedProps, type SearchOption } from "./priced-sections";
+import { NumberInput, Price, PricesLockedNote, SearchAdd, SheetPrice, useCatalog, type PricedProps, type SearchOption } from "./priced-sections";
+import { PhoneAdd, PhoneRow, PhoneRowsHead, PhoneTotal, RowSheet, SheetActions, SheetField } from "./editor-chrome";
 
 // The structured editor's Drinks section. It reads and writes the
 // event's drinks (the Drinks card): the packages picked from Settings
@@ -22,6 +24,8 @@ import { NumberInput, Price, PriceLock, SearchAdd, useCatalog, type PricedProps,
 // (POST …/structured/drinks); saving the version writes the event's drinks,
 // and the version keeps its own copy (document.drinks). Prices sit behind the
 // section's price lock; a package's price comes from the shared price function.
+// The total and the lock sit at the card's top right; each package
+// is a card (name, type and price; the price formula; the drinks).
 
 const emptyDrinks: EventDrinksValue = { packages: [], extras: [], custom: [] };
 const CREATE = "create-custom";
@@ -39,10 +43,14 @@ function priceSummary(pricing: DrinkPricing): string {
   }
 }
 
-export function DrinksEditor({ context, document, editable, onChange, onError }: PricedProps) {
-  const [locked, setLocked] = useState(true);
+export function DrinksEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
   const [creating, setCreating] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
+  // On a phone each package opens a sheet, and adding one opens the
+  // search in a full-screen sheet.
+  const phone = usePhone();
+  const [sheet, setSheet] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const catalog = useCatalog(context.proposalId);
   const placeholder = useCopy("structured-editor.drinks.search.placeholder", "Search drink packages");
   const value = document.eventDrinks ?? emptyDrinks;
@@ -139,26 +147,103 @@ export function DrinksEditor({ context, document, editable, onChange, onError }:
   const addCustom = async (pack: CustomDrinkPackage) => {
     await sync({ ...value, custom: [...value.custom, pack] });
     setCreating(null);
+    setAdding(false);
   };
-  const total = drinksTotalCents(document.drinks);
-
+  if (phone) {
+    const close = () => setSheet(null);
+    const open = document.drinks.find((pack) => pack.id === sheet);
+    const pricing = open?.pricing;
+    return (
+      <div className="priced-section drinks-section">
+        {document.drinks.length === 0
+          ? <p className="doc-card-hint"><T id="structured-editor.drinks.none">No drink packages yet.</T></p>
+          : <PhoneRowsHead start={<T id="structured-editor.phone.package">Package</T>} end={<T id="structured-editor.phone.price">Price</T>} />}
+        <ol className="doc-phone-rows" aria-label="Drink packages">
+          {document.drinks.map((pack) => (
+            <PhoneRow key={pack.id} name={pack.name} label={pack.name}
+              under={pack.lines.length > 0 && <span className="doc-row-note">{pack.lines.join(" · ")}</span>}
+              end={<span aria-label={`${pack.name} price`}>{formatCents(pack.priceCents)}</span>}
+              onOpen={editable ? () => setSheet(pack.id) : undefined} />
+          ))}
+        </ol>
+        <PhoneAdd disabled={!editable} onClick={() => setAdding(true)}><T id="structured-editor.phone.add-drinks">Add a drink package</T></PhoneAdd>
+        <PhoneTotal label={<T id="structured-editor.phone.drinks-total">Drinks total</T>} name="Drinks total" cents={drinksTotalCents(document.drinks)} />
+        {open && (
+          <RowSheet title={open.name}
+            description={open.alcoholic ? <T id="structured-editor.drinks.type.alcoholic">Alcoholic</T> : <T id="structured-editor.drinks.type.non-alcoholic">Non-alcoholic</T>}
+            onClose={close}
+            actions={<SheetActions editable={editable && !syncing} onDone={close} onRemove={() => { close(); removePackage(open); }} />}>
+            {pricing && (
+              <>
+                <SheetField label={<T id="structured-editor.phone.price">Price</T>}>
+                  <SheetPrice label={`${open.name} unit price`} cents={pricing.priceCents} locked={locked} disabled={!editable} allowEmpty
+                    onChange={(priceCents) => setPricing(open, { ...pricing, priceCents })} />
+                </SheetField>
+                {pricing.mode === "per_serving_hourly" && (
+                  <SheetField label={<T id="structured-editor.phone.servings-hourly">Servings per guest per hour</T>}>
+                    <NumberInput label={`${open.name} servings per guest per hour`} value={pricing.servingsPerGuestPerHour} disabled={!editable}
+                      onChange={(servings) => { if (servings > 0) setPricing(open, { ...pricing, servingsPerGuestPerHour: servings }); }} />
+                  </SheetField>
+                )}
+                {pricing.mode === "per_serving" && (
+                  <SheetField label={<T id="structured-editor.phone.servings">Servings per guest</T>}>
+                    <NumberInput label={`${open.name} servings per guest`} value={pricing.servingsPerGuest} disabled={!editable}
+                      onChange={(servings) => { if (servings > 0) setPricing(open, { ...pricing, servingsPerGuest: servings }); }} />
+                  </SheetField>
+                )}
+                {locked && <PricesLockedNote />}
+              </>
+            )}
+            {open.lines.length > 0 && (
+              <ul className="doc-sheet-list" aria-label={`${open.name} drinks`}>
+                {open.lines.map((line, index) => (
+                  <li key={open.lineRefs[index] ?? `${index}:${line}`}>
+                    <span>{line}</span>
+                    {open.lineRefs[index] && (
+                      <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${line} from ${open.name}`} disabled={!editable || syncing}
+                        onClick={() => removeLine(open, open.lineRefs[index])}><X size={14} aria-hidden /></Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </RowSheet>
+        )}
+        {adding && (
+          <DetailDrawer open sheet="full" onClose={() => { setAdding(false); setCreating(null); }}
+            title={<T id="structured-editor.phone.add-drinks">Add a drink package</T>}>
+            {creating === null ? (
+              <SearchAdd label="Add drink package" placeholder={placeholder} options={options} disabled={!editable} browse autoFocus
+                onPick={(id) => { pick(id); if (id !== CREATE) setAdding(false); }}
+                createLabel={() => <><Plus size={16} aria-hidden="true" /><T id="structured-editor.drinks.create-custom">Create a custom package</T></>}
+                onCreate={(typed) => setCreating(typed)} />
+            ) : (
+              <div className="drinks-custom">
+                <h4><T id="structured-editor.drinks.custom-title">Custom package · this event</T></h4>
+                <CustomDrinkPackageForm startOpen initialName={creating} onClose={() => setCreating(null)} onAdd={addCustom}
+                  barItems={catalog.data?.barItems ?? []} menuItems={catalog.data?.drinkMenuItems ?? []} />
+              </div>
+            )}
+          </DetailDrawer>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="priced-section drinks-section">
-      <div className="priced-section-head">
-        <strong aria-label="Drinks total">{formatCents(total)}</strong>
-        <PriceLock locked={locked} onToggle={() => setLocked(!locked)} section="Drinks" />
-      </div>
-      <p className="muted"><T id="structured-editor.drinks.hint">One list for you. The client version splits it into Non-alcoholic drinks and Alcohol package by each package's type.</T></p>
-      {document.drinks.length === 0 && <p className="muted"><T id="structured-editor.drinks.none">No drink packages yet.</T></p>}
+      {document.drinks.length === 0
+        ? <p className="doc-card-hint"><T id="structured-editor.drinks.none">No drink packages yet.</T></p>
+        : <p className="doc-card-hint"><T id="structured-editor.drinks.hint">One list for you. The client version splits it into Non-alcoholic drinks and Alcohol package by each package's type.</T></p>}
+      {summaryInline && <DrinksSummary document={document} inline />}
       <ol className="drink-cards">
         {document.drinks.map((pack) => (
           <li key={pack.id} className="drink-card" aria-label={pack.name}>
             <div className="drink-card-head">
-              <strong>{pack.name}</strong>
+              <strong className="drink-card-name">{pack.name}</strong>
               <span className={`pill drink-type-tag ${pack.alcoholic ? "drink-type-alcoholic" : "drink-type-non-alcoholic"}`}>
                 {pack.alcoholic ? <T id="structured-editor.drinks.type.alcoholic">Alcoholic</T> : <T id="structured-editor.drinks.type.non-alcoholic">Non-alcoholic</T>}
               </span>
-              {pack.custom && <small className="muted"><T id="structured-editor.drinks.custom-label">Custom · this event</T></small>}
+              {pack.custom && <span className="pill doc-chip structured-kind-custom"><T id="structured-editor.drinks.custom-label">Custom · this event</T></span>}
               <span className="drink-card-price" aria-label={`${pack.name} price`}>{formatCents(pack.priceCents)}</span>
               <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${pack.name}`} disabled={!editable || syncing} onClick={() => removePackage(pack)}>
                 <X size={14} aria-hidden />
@@ -197,6 +282,31 @@ export function DrinksEditor({ context, document, editable, onChange, onError }:
         </div>
       )}
     </div>
+  );
+}
+
+// How the Drinks section prints, beside the sections (or at the top
+// of Drinks when there is no room): the packages by type.
+export function DrinksSummary({ document, inline = false }: { document: StructuredDocument; inline?: boolean }) {
+  const line = (alcoholic: boolean) => document.drinks.filter((pack) => pack.alcoholic === alcoholic)
+    .map((pack) => `${pack.name} · ${formatCents(pack.priceCents)}`).join(", ") || "—";
+  return (
+    <aside className={`doc-summary${inline ? " doc-summary--inline" : ""}`} aria-label="How Drinks print">
+      <div className="doc-summary-main">
+        <h4><T id="structured-editor.summary.drinks.title">How Drinks print</T></h4>
+        <ul className="doc-summary-lines">
+          <li className="doc-summary-chips">
+            <span className="pill drink-type-non-alcoholic"><T id="structured-editor.summary.drinks.non-alcoholic">Non-alcoholic drinks</T></span>
+            <span>{line(false)}</span>
+          </li>
+          <li className="doc-summary-chips">
+            <span className="pill drink-type-alcoholic"><T id="structured-editor.summary.drinks.alcoholic">Alcohol package</T></span>
+            <span>{line(true)}</span>
+          </li>
+        </ul>
+      </div>
+      <p className="doc-summary-note"><T id="structured-editor.summary.drinks.note">Several packages of either type can be added. A custom package keeps only the drink names for this event.</T></p>
+    </aside>
   );
 }
 

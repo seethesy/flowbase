@@ -39,7 +39,13 @@ export function HandleChips({ handles, compact = false }: { handles: VendorHandl
   );
 }
 
-export function HandleRows({ handles, onChange }: { handles: VendorHandle[]; onChange: (handles: VendorHandle[]) => void }) {
+// `field` (the vendor page's Edit) marks each handle's input as
+// `handles.<index>`, so Save changes can point at it.
+export function HandleRows({ handles, onChange, field }: {
+  handles: VendorHandle[];
+  onChange: (handles: VendorHandle[]) => void;
+  field?: (key: string, required?: boolean) => Record<string, unknown>;
+}) {
   const placeholder = useCopy("vendors.handles.placeholder", "@name or https://…");
   const update = (index: number, patch: Partial<VendorHandle>) =>
     onChange(handles.map((handle, at) => (at === index ? { ...handle, ...patch } : handle)));
@@ -51,6 +57,7 @@ export function HandleRows({ handles, onChange }: { handles: VendorHandle[]; onC
             options={handlePlatforms.map((platform) => ({ value: platform, label: handlePlatformLabels[platform] }))}
             onValueChange={(value) => update(index, { platform: value as HandlePlatform })} />
           <input aria-label={`Handle ${index + 1}`} value={handle.handle} maxLength={300} placeholder={placeholder} data-copy-id="vendors.handles.placeholder"
+            {...field?.(`handles.${index}`, true)}
             onChange={(event) => update(index, { handle: event.target.value })} />
           <Button type="button" variant="ghost" onClick={() => onChange(handles.filter((_, at) => at !== index))}>
             <T id="vendors.handles.remove">Remove</T>

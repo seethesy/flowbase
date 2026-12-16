@@ -10,14 +10,14 @@ import { TimeInput, focusInvalidTime } from "../../components/shared/time-input"
 import { formatPhone } from "../../../shared/phone";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
-import { contactRoleLabels, eventStatusSchema, type Client, type FlowEvent } from "../../../shared/core-records";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { contactRoleLabels, isInternalEventType, type Client, type FlowEvent } from "../../../shared/core-records";
 import { type HubSection } from "../../../shared/event-hub";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { preparationApi } from "../../services/preparation";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { Button, RecordBubble, Section, FoldableSections, InfoItem, LoadingSkeleton, ErrorText, UnsavedLeaveGuard } from "../../components/shared";
+import { Button, RecordBubble, Section, FoldableSections, InfoItem, LoadingSkeleton, ErrorText, UnsavedLeaveGuard, HintTip } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { isStale } from "../../components/stale-reload";
 import { ListSelect, ListSuggestions } from "../common/list-fields";
@@ -33,11 +33,11 @@ import { EventDrinksSection } from "./event-drinks";
 import { pullListCards, pullListKeys, pullListLabels } from "../../../shared/pull-list";
 import { EventProposalsSection } from "./event-proposals";
 import { EventDocsMenu, EventDocsRow } from "./event-docs";
-import { EmailButton } from "../common/email-draft";
+import { EmailDraftCard, emailPermission } from "../common/email-draft";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { fieldAvailable } from "../../../shared/field-availability";
-import { useUnsentCheck } from "./unsent-check";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { refreshCards } from "../../components/custom-card";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
@@ -45,13 +45,11 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 import { copySlug } from "../../../shared/copy";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
-import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { statusLabels, when } from "./event-list";
-import { countOf, draftOf, INTERNAL_CLIENT, InternalClientText, internalClientOption, InternalSwitch, MarketingSwitch, type EventDraft } from "./event-form";
+import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
 import { PosterCard } from "./poster-card";
-import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
-import { RecordWarnings } from "./record-warnings";
-import { leadsApi } from "../../services/leads";
+import { EventStatusBand } from "./event-status";
+import { EventLeadCard } from "./event-lead";
 import { EventNotesBody } from "./event-notes";
 import { VersionHistoryButton, type VersionHistorySource } from "../notes/version-history";
 import { QuickClient } from "./quick-client";
@@ -63,7 +61,7 @@ import { can as roleCan, eventScope } from "../../../shared/policy";
 import { staffApi } from "../../services/staff";
 import { eventStaffApi } from "../../services/event-staff";
 import { formatBusinessWeekdayDate } from "../../../shared/time";
-import { Calendar, Clock, Image as ImageIcon, MapPin, Pencil, Users } from "lucide-react";
+import { Calendar, Clock, MapPin, Pencil, Users } from "lucide-react";
 import { eventAlbumId } from "../../../shared/content";
 import { actorFor } from "../../../shared/access";
 
@@ -73,10 +71,8 @@ import { actorFor } from "../../../shared/access";
 // selectable, and the Point of contact lists that client's contacts.
 // The event page shows each in its own box (`only`); the proposal
 // page shows both together.
-// With `internal`, "Internal (no client)" is the first choice: it
-// turns Internal on (`onChange(true)`); while on, the box reads "Internal" and
-// a real client turns it off first (`onChange(false)`, which may ask and
-// answer false to keep it).
+// With `internal` (the event's type is Internal), the box reads "Internal"
+// and can't be changed, and New client hides.
 export function EventClientInput({
   clientId,
   pocContactId,
@@ -88,7 +84,8 @@ export function EventClientInput({
   pocContactId: string | null;
   onChange: (change: { clientId: string; pocContactId: string | null }) => void;
   only?: "client" | "contact";
-  internal?: { on: boolean; onChange: (on: boolean) => boolean | Promise<boolean> };
+  // An internal event: Client reads "Internal" and can't be changed.
+  internal?: boolean;
 }) {
   const searchPlaceholder = useCopy("events.new-event.client.placeholder", "Search clients or contacts");
   const [search, setSearch] = useState("");
@@ -105,13 +102,16 @@ export function EventClientInput({
   const [picked, setPicked] = useState<Client | null>(null);
   const chosen = listed ?? (fetched.data?.id === clientId ? fetched.data : picked?.id === clientId ? picked : undefined);
   const options = [...(chosen && !listed ? [chosen] : []), ...(clients.data ?? [])];
-  const isInternal = Boolean(internal?.on);
-  const clientBox = (
-    <Dropdown aria-label="Client" variant="field" searchable value={isInternal ? INTERNAL_CLIENT : clientId} placeholder={searchPlaceholder}
-      summary={isInternal ? <InternalClientText /> : undefined}
+  const isInternal = Boolean(internal);
+  const clientBox = isInternal ? (
+    <span className="internal-client-field">
+      <InternalClientBox />
+      <HintTip field="Client"><InternalClientHint /></HintTip>
+    </span>
+  ) : (
+    <Dropdown aria-label="Client" variant="field" searchable value={clientId} placeholder={searchPlaceholder}
       onQueryChange={setSearch}
       options={[
-        ...(internal ? [internalClientOption()] : []),
         { value: "", label: <T id="events.event-detail.no-client">No client</T>, text: "No client" },
         ...options.map((client) => ({
           value: client.id,
@@ -120,12 +120,7 @@ export function EventClientInput({
           text: [client.name, ...client.contacts.map((contact) => contact.name)].join(" · "),
         })),
       ]}
-      onValueChange={async (value) => {
-        if (value === INTERNAL_CLIENT) {
-          if (!isInternal) await internal?.onChange(true);
-          return;
-        }
-        if (isInternal && !(await internal?.onChange(false))) return;
+      onValueChange={(value) => {
         setPicked(options.find((client) => client.id === value) ?? null);
         onChange({ clientId: value, pocContactId: null });
       }} />
@@ -138,10 +133,10 @@ export function EventClientInput({
   );
   if (only === "contact") return contactBox;
   return (
-    <span className="info-item-inputs">
+    <span className="info-item-inputs client-inputs">
       {clientBox}
       {only !== "client" && contactBox}
-      {!isInternal && <QuickClient link onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />}
+      {!isInternal && <QuickClient onCreated={(client) => { setPicked(client); onChange({ clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }); }} />}
       <ErrorText message={clients.error ?? ""} />
     </span>
   );
@@ -192,6 +187,9 @@ export function EventDetail() {
   const [visibleIds, setVisibleIds] = useState<string[]>([]);
   // The Cards menu, opened from More.
   const [cardsOpen, setCardsOpen] = useState(false);
+  // More › Email's draft card.
+  const [emailing, setEmailing] = useState(false);
+  const navigate = useNavigate();
   // Edit mode: one Edit for the page turns the name, the
   // line under it, Event details and Notes into one form, saved together.
   // Null when not editing.
@@ -202,20 +200,12 @@ export function EventDetail() {
   // saved through the production-leads route (its own permission and checks).
   const [leads, setLeads] = useState<{ productionLeadId: string | null; assistantLeadIds: string[] } | null>(null);
   const { actor, can } = usePermissions();
-  // The record's warnings for the triangle beside its status: the
-  // lead's own detail, without the lead cards this page doesn't show. An
-  // internal event never has one.
-  const internalEvent = Boolean(hub.data?.event.internal);
-  const warnings = useResource(["leads", id, "warnings"], () => leadsApi.get(id), {
-    enabled: Boolean(hub.data) && !internalEvent && can("leads.read"),
-  });
   // Canva designs tagged with this event (a movie poster), for
   // anyone with marketing.read; the card shows only when there are some.
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [statusError, setStatusError] = useState("");
-  const unsent = useUnsentCheck();
   const requiredText = useCopy("events.event-detail.required", "Required.");
   const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
   const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
@@ -246,9 +236,6 @@ export function EventDetail() {
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
   }, [tab, loaded, cards.data]);
-  // A lead is this record, so its lead cards are here.
-  // The page's Edit edits the lead's fields too.
-
   const back = (
     <TrailBackLink to="/events/overview">
       <T id="events.event-detail.all-events">← All events</T>
@@ -260,14 +247,17 @@ export function EventDetail() {
   if (legacyProposal) return <Navigate to={legacyProposal} replace />;
   if (tab && ["timeline", "trucks", "closeout", "files", "history", "activity", "tasks", "inventory", "planning", "preparation", "beo", "booking", "communication-log"].includes(tab))
     return <Navigate to={`/events/${id}/operations?${params}`} replace />;
+  // An address that names a lead (an old link to a record that is a lead)
+  // opens the lead's page.
+  if (hub.errorLeadId) return <Navigate to={`/leads/${hub.errorLeadId}`} replace />;
   // A 403 is the no-access page; other errors keep the error line.
   if (hub.error)
     return <RecordLoadError load={hub} backTo="/events/overview" trail={back}
       title={<T id="events.event-detail.no-access">You can't open this event</T>} />;
   if (!hub.data) return <LoadingSkeleton />;
   const { event: e, client, sections, canEdit, canChangeStatus } = hub.data;
-  // Edit's Internal event switch shows the page as it will save.
-  const internal = draft ? Boolean(draft.internal) : Boolean(e.internal);
+  // In Edit, the chosen event type shows the page as it will save.
+  const internal = draft ? isInternalDraft(draft) : Boolean(e.internal);
   const hiddenHere = new Set(cards.data?.hidden ?? []);
   if (tab === "payments") hiddenHere.delete("payments");
   const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
@@ -285,12 +275,21 @@ export function EventDetail() {
     setDraft(draftOf(e));
     setLeads(leadsOf(e));
   };
-  // The client picker's "Internal (no client)" and the switch share
-  // this. Turning Internal off on an event that is internal asks first.
-  const setInternal = async (on: boolean) => {
-    if (!on && e.internal && !(await confirmClientEvent())) return false;
-    setDraft((current) => (current ? { ...current, internal: on, ...(on && { clientId: "", pocContactId: null }) } : current));
-    return true;
+  // Event type is the one way to make the event internal or not. Choosing
+  // Internal for a client event names what it will archive first (when there
+  // is anything); another type for an internal event asks to make it a client
+  // event. Cancel leaves the type as it was.
+  const setEventType = async (eventType: string) => {
+    if (!draft) return;
+    const toInternal = isInternalEventType(eventType);
+    const fromInternal = isInternalDraft(draft);
+    try {
+      if (toInternal && !fromInternal && !e.internal && !(await confirmInternalSwitch(e.id))) return;
+      if (!toInternal && fromInternal && e.internal && !(await confirmClientEvent())) return;
+    } catch (cause) {
+      return setEditError((cause as Error).message);
+    }
+    setDraft((current) => (current ? withEventType(current, eventType) : current));
   };
   const cancelEditing = async () => {
     if (dirty && !(await discardChanges())) return;
@@ -303,20 +302,12 @@ export function EventDetail() {
     if (!draft.title.trim() || !draft.date || !draft.startTime)
       return setEditError("Title, date and start time are required.");
     setEditError("");
-    // Turning Internal on names what it archives first.
-    if (draft.internal && !e.internal) {
-      try {
-        if (!(await confirmInternalSwitch(e.id))) return;
-      } catch (cause) {
-        return setEditError((cause as Error).message);
-      }
-    }
     setSaving(true);
     try {
       const saved = await eventsApi.update(e.id, {
         ...draft,
-        clientId: draft.internal ? null : draft.clientId || null,
-        pocContactId: draft.internal ? null : draft.pocContactId ?? null,
+        clientId: internal ? null : draft.clientId || null,
+        pocContactId: internal ? null : draft.pocContactId ?? null,
         guestCount: countOf(draft.guestCount),
         servingsCount: countOf(draft.servingsCount),
         // Left untouched, areas follow a newly picked venue (the API copies its).
@@ -343,8 +334,10 @@ export function EventDetail() {
       setDraft(null);
       setLeads(null);
       // The client may have changed, so reload the whole hub, and the page's
-      // "This record" cards.
+      // "This record" cards. The Marketing flag decides which cards show
+      // (Poster, Influencers), so the event's cards reload too.
       hub.reload();
+      cards.reload();
       void refreshCards();
     } catch (cause) {
       if (isStale(cause)) {
@@ -373,8 +366,8 @@ export function EventDetail() {
     ) : (
       <input aria-label={label} value={draft?.[key] ?? ""} onChange={(event) => set(key, event.target.value)} />
     );
-  const timeInput = (key: "startTime" | "endTime" | "arrivalTime", label: string) => (
-    <TimeInput aria-label={label} value={draft?.[key] ?? ""} required={key === "startTime"}
+  const timeInput = (key: "startTime" | "endTime" | "arrivalTime", label: string, compact = false) => (
+    <TimeInput aria-label={label} value={draft?.[key] ?? ""} required={key === "startTime"} compact={compact}
       onChange={(event) => set(key, (event.target.value || (key === "startTime" ? "" : null)) as never)} />
   );
   const countInput = (key: "guestCount" | "servingsCount", label: string) => (
@@ -408,15 +401,15 @@ export function EventDetail() {
     ) },
     // Outside Edit mode the client's name opens the client's page
     // (a record bubble).
-    // An internal event's Client reads "Internal"; in Edit, the
-    // picker's "Internal (no client)" turns Internal on, a real client off.
+    // An internal event's Client reads "Internal"; in Edit it can't be
+    // changed while the type is Internal.
     { label: "Client", value: e.client ? <RecordBubble kind="client" id={e.client.id}>{e.client.name}</RecordBubble> : e.internal ? <InternalClientText /> : notSet, field: "client", input: draft && (
-      <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
-        internal={{ on: Boolean(draft.internal), onChange: setInternal }}
+      <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null} internal={internal}
         onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
     ) },
-    // The point of contact beside the client (not a field box of its own).
-    { label: "Point of contact", value: pocName ?? notSet, input: draft && (
+    // The point of contact beside the client (not a field box of its own);
+    // an internal event has none.
+    { label: "Point of contact", value: pocName ?? notSet, input: draft && !internal && (
       <EventClientInput only="contact" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
         onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
     ) },
@@ -425,7 +418,9 @@ export function EventDetail() {
     { label: "Areas", value: e.areas.map((area) => area.name).join(", ") || notSet, input: draft && (
       <textarea aria-label="Areas, one per line" rows={3} value={areas ?? areaText} onChange={(event) => setAreas(event.target.value)} />
     ) },
-    { label: "Event type", value: e.eventType || notSet, field: "eventType", input: draft && listInput("eventType", "Event type", "event_type") },
+    { label: "Event type", value: e.eventType || notSet, field: "eventType", input: draft && (
+      <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />
+    ) },
     { label: "Service type", value: e.serviceType || notSet, field: "serviceType", input: draft && listInput("serviceType", "Service type", "service_type") },
     { label: "Food service style", value: e.foodServiceStyle || notSet, field: "foodServiceStyle", input: draft && listInput("foodServiceStyle", "Food service style", "food_service_style") },
     { label: "Guests", value: e.guestCount?.toString() ?? notSet, field: "guestCount", input: draft && countInput("guestCount", "Guests") },
@@ -468,7 +463,7 @@ export function EventDetail() {
             .map((member) => ({ value: member.id, label: member.name, text: member.name }))}
           onValueChange={(value) => setLeads({ ...leads, assistantLeadIds: value })} />
       ) : undefined },
-    { label: "Status", value: <LabelT id="labels.pipeline-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
+    { label: "Status", value: <LabelT id="labels.event-status" value={e.status}>{statusLabels[e.status]}</LabelT> },
   ];
   // Edit mode keeps the page's layout; each shown field box (in this
   // card or a "This record" card) becomes its input, from the facts above.
@@ -597,13 +592,8 @@ export function EventDetail() {
           ))}
         </Section>
       ),
-    proposal: () => (
-      <EventProposalsSection
-        key={`proposal:${e.id}`}
-        event={e}
-        onEventChanged={() => hub.reload()}
-      />
-    ),
+    // The lead's proposals, read-only; an event made without a lead has none.
+    proposal: () => <EventProposalsSection key={`proposal:${e.id}`} event={e} />,
     production: () => <EventProductionSection key={`production:${e.id}`} eventId={e.id} />,
     // The page's Edit shows the role rows; the add row needs no Edit.
     staff: () => (
@@ -614,54 +604,14 @@ export function EventDetail() {
     ),
     payments: () => <EventPaymentsSection key={`payments:${e.id}`} event={e} />,
   };
-  const statusBand = (      <div className="record-summary"><div>
-          <div className="record-heading-meta">
-            {/* the status changes here, for Admin or the event's
-                salesperson (any status); others see the pill.
-                It works with or without Edit. */}
-            {canChangeStatus ? (
-              <StatusSelect
-                label="Event status"
-                value={e.status}
-                includeEventStages
-                internal={Boolean(e.internal)}
-                options={statusOptionsFor(e)}
-                onChange={async (value) => {
-                  setStatusError("");
-                  const status = eventStatusSchema.parse(value);
-                  // A record marked Lost keeps why (the lead's lost reason).
-                  // It asks to confirm; the reason is optional.
-                  // An internal event's Canceled asks with no reason box.
-                  const reason = await askStatusReason(e, status);
-                  if (reason === null) return;
-                  const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {
-                    try {
-                      const saved = await eventsApi.setStatus(e.id, { status, reason, paymentMethod });
-                      setEvent(saved);
-                      // A save from Edit after this starts from the new version.
-                      if (draft) setDraftVersion(saved.updatedAt);
-                    } catch (cause) {
-                      setStatusError((cause as Error).message);
-                    }
-                  };
-                  // P Sent or Closed before the proposal is sent or
-                  // the contract signed asks first (never for an internal event).
-                  // Closing asks for an optional payment method.
-                  if (e.internal) await save({});
-                  else await unsent.check(e.id, status, save);
-                }}
-              />
-            ) : (
-              <StatusPill status={e.status} internal={Boolean(e.internal)} />
-            )}
-            {/* the record's warnings, a triangle right of the status. */}
-            {warnings.data && !e.internal && <RecordWarnings lead={warnings.data} onChanged={(lead) => warnings.replace(lead)} />}
-            {internal && <InternalTag />}
-            {e.archivedAt && <span className="badge error"><T id="events.event-detail.archived">Archived</T></span>}
-          </div>
-          <ErrorText message={statusError} />
-          {unsent.alert}
-        </div></div>
+  // The status changes beside the name, with or without Edit.
+  const statusBand = (
+    <EventStatusBand event={e} canChangeStatus={canChangeStatus} internal={internal}
+      onSaved={(saved) => {
+        setEvent(saved);
+        // A save from Edit after this starts from the new version.
+        if (draft) setDraftVersion(saved.updatedAt);
+      }} />
   );
   // The line under the name: date, start–end, venue and address,
   // guests and the salesperson, each with a small icon. Edit turns it into
@@ -669,34 +619,50 @@ export function EventDetail() {
   // The header's fields show in Edit as they do in view mode: they aren't
   // boxes of the Event details card, so its saved boxes don't hide them.
   const headerShows = (field: string) => fieldAvailable("events", field);
+  // In Edit the fields are a grid across the whole header:
+  // Date, Start and End; Venue, Address and Guests; Salespeople and the time
+  // note (data-row; narrower screens let them flow). Each time is one compact
+  // group with its own ×.
   const headerLine = draft ? (
     <div className="event-header-fields" role="group" aria-label="Event basics">
-      <label className="event-header-field"><span className="field-label"><T id="events.event-detail.date">Date</T></span>
+      <label className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.date">Date</T></span>
         <input aria-label="Date" type="date" required value={draft.date} onChange={(event) => set("date", event.target.value)} /></label>
-      <div className="event-header-field"><span className="field-label"><T id="events.event-detail.start">Start</T></span>{timeInput("startTime", "Start time")}</div>
-      <div className="event-header-field"><span className="field-label"><T id="events.event-detail.end">End</T></span>{timeInput("endTime", "End time")}</div>
-      {headerShows("venue") && <div className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.venue">Venue</T></span>{venueInput}</div>}
-      {headerShows("address") && <label className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.address">Address</T></span>{textInput("address", "Address")}</label>}
-      {headerShows("guestCount") && <label className="event-header-field event-header-field--narrow"><span className="field-label"><T id="events.event-detail.guests">Guests</T></span>{countInput("guestCount", "Guests")}</label>}
+      <div className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.start">Start</T></span>{timeInput("startTime", "Start time", true)}</div>
+      <div className="event-header-field" data-row="1"><span className="field-label"><T id="events.event-detail.end">End</T></span>{timeInput("endTime", "End time", true)}</div>
+      {headerShows("venue") && <div className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.venue">Venue</T></span>{venueInput}</div>}
+      {headerShows("address") && <label className="event-header-field" data-row="2"><span className="field-label"><T id="events.event-detail.address">Address</T></span>{textInput("address", "Address")}</label>}
+      {headerShows("guestCount") && <label className="event-header-field event-header-field--narrow" data-row="2"><span className="field-label"><T id="events.event-detail.guests">Guests</T></span>{countInput("guestCount", "Guests")}</label>}
       {/* Someone who may not pick the salesperson sees it read-only. */}
-      {!internal && headerShows("assignedSalespersonId") && (salespersonInput || e.salespeople?.length) && <div className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.salespeople">Salespeople</T></span>
+      {!internal && headerShows("assignedSalespersonId") && (salespersonInput || e.salespeople?.length) && <div className="event-header-field" data-row="3"><span className="field-label"><T id="events.event-detail.salespeople">Salespeople</T></span>
         {salespersonInput ?? <span className="event-header-readonly"><SalespeopleNames people={e.salespeople} /></span>}</div>}
-      <label className="event-header-field event-header-field--wide"><span className="field-label"><T id="events.event-detail.time-note">Time note</T></span>
+      <label className="event-header-field event-header-field--note" data-row="3"><span className="field-label"><T id="events.event-detail.time-note">Time note</T></span>
         <input aria-label="Time note" maxLength={200} value={draft.timeNote ?? ""} onChange={(event) => set("timeNote", event.target.value)} /></label>
     </div>
   ) : (
-    <ul className="event-header-line" aria-label="Event basics">
+    <ul className="event-header-line record-dot-line" aria-label="Event basics">
       <li><Calendar size={15} aria-hidden />{e.dateTbd ? <T id="events.event-detail.no-date-yet">No date yet</T> : formatBusinessWeekdayDate(e.date)}</li>
-      {!e.dateTbd && <li><Clock size={15} aria-hidden />{time(e.startTime)}{e.endTime && <>{" – "}{time(e.endTime)}</>}{e.timeNote && <span className="event-time-note"> · {e.timeNote}</span>}</li>}
+      {!e.dateTbd && <li><Clock size={15} aria-hidden />{time(e.startTime)}{e.endTime && <>{" – "}{time(e.endTime)}</>}{e.timeNote && <span className="event-time-note">{"·\u00a0"}{e.timeNote}</span>}</li>}
       {(e.venue || e.address) && <li><MapPin size={15} aria-hidden />{[e.venue?.name, e.address].filter(Boolean).join(", ")}</li>}
       {e.guestCount !== null && <li><Users size={15} aria-hidden /><Plural id="events.event-detail.guests-count" count={e.guestCount} one="{count} guest" other="{count} guests" /></li>}
       {Boolean(e.salespeople?.length) && !internal && <li><SalespeopleNames people={e.salespeople} /></li>}
     </ul>
   );
   const editErrors = editError && draft && (!draft.title.trim() || !draft.date || !draft.startTime);
-  const counts = cards.data ? cardCounts(cards.data, visibleIds) : null;
+  // Canva designs is listed in Cards even on an event with no design
+  // tagged, greyed: it shows only once one is.
+  const unavailableCards = can("marketing.read") && designs.data && !designs.data.length ? ["canva-designs"] : [];
+  const counts = cards.data ? cardCounts(cards.data, visibleIds, unavailableCards) : null;
   const showCards = Boolean(cards.data?.canEdit && counts?.cards.length);
   const canArchive = canEdit && can("events.write");
+  const archive = async (archived: boolean) => {
+    setStatusError("");
+    try {
+      if (archived && !(await confirmArchive(e.title))) return;
+      setEvent(await eventsApi.setArchived(e.id, archived));
+    } catch (cause) {
+      setStatusError((cause as Error).message);
+    }
+  };
   return (
     <>
       {back}
@@ -711,66 +677,55 @@ export function EventDetail() {
         titleAside={statusBand}
         recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
         belowTitle={<>{headerLine}{editErrors && <p className="error-message" role="alert">{requiredText}</p>}
-          {/* Edit can turn Internal on or off; on asks first when it archives anything. */}
-          {draft && <InternalSwitch checked={Boolean(draft.internal)}
-            onChange={(next) => setDraft((current) => (current ? { ...current, internal: next, ...(next && { clientId: "", pocContactId: null }) } : current))} />}
-          {/* lists the event on Marketing › Events and shows its Poster card. */}
-          {draft && <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />}</>}>
-        {/* Operations is a link on the title row, not the back row. */}
-        <LayoutItem id="events.detail.operations" name="Operations">
-          <Link className="page-header-link" to={`/events/${id}/operations`}><T id="events.navigation.operations">Operations</T></Link>
-        </LayoutItem>
-        {/* one Edit for the page, left of Documents; Cancel and Save
-            changes take its place while editing. */}
-        {canEdit && <LayoutItem id="events.detail.edit" name="Edit">
-          {editing ? (
-            <span className="page-actions">
-              <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
-              <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
-            </span>
-          ) : (
-            <Button onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
-          )}
-        </LayoutItem>}
-        <LayoutItem id="events.docs.menu" name="Documents"><EventDocsMenu eventId={e.id} /></LayoutItem>
-        {/* this event's album in the content library. */}
-        {!editing && <LayoutItem id="events.detail.content-album" name="Photos and videos">
-          <Button variant="outline" asChild>
-            <Link to={`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`}><ImageIcon size={14} aria-hidden /><T id="events.event-detail.photos-and-videos">Photos and videos</T></Link>
-          </Button>
-        </LayoutItem>}
-        {/* draft an email to the client from a template. */}
-        {!editing && !internal && can("clients.read") && <LayoutItem id="events.detail.email" name="Email"><EmailButton eventId={e.id} /></LayoutItem>}
-        {/* Archive (Restore once archived) is back on the event page.
-            The Cards menu is in More too. */}
-        {(canArchive || showCards) && <LayoutItem id="events.detail.more" name="More">
-          <span className="event-more">
-            <Dropdown aria-label="More" value="" summary={<T id="events.event-detail.more">More</T>}
-              options={[
-                ...(showCards && counts ? [{ value: "cards", text: `Cards · ${counts.shown.length} of ${counts.cards.length}`,
-                  label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.cards.length }}>{"Cards · {shown} of {total}"}</T> }] : []),
-                ...(canArchive ? [e.archivedAt
-                  ? { value: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore" }
-                  : { value: "archive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive" }] : []),
-              ]}
-              onValueChange={(choice) => void (async () => {
-                setStatusError("");
-                if (choice === "cards") return setCardsOpen(true);
-                try {
-                  if (choice === "archive" && await confirmArchive(e.title)) setEvent(await eventsApi.setArchived(e.id, true));
-                  if (choice === "restore") setEvent(await eventsApi.setArchived(e.id, false));
-                } catch (cause) {
-                  setStatusError((cause as Error).message);
-                }
-              })()} />
-            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds}
+          {/* Under the form. Event type, in Event details, makes the event internal or not. */}
+          {draft && <div className="event-header-switches">
+            {/* Lists the event on Marketing › Events and shows its Poster card. */}
+            <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />
+          </div>}</>}>
+        {/* The record header rule: Edit, Documents and More (Operations, Photos
+            and videos, Email, Cards, then Archive or Restore). One
+            Edit for the page; Cancel and Save changes take its place while
+            editing, and Documents and More stay. */}
+        <RecordHeaderActions
+          edit={canEdit && <LayoutItem id="events.detail.edit" name="Edit">
+            {editing ? (
+              <span className="page-actions">
+                <Button variant="outline" onClick={() => void cancelEditing()}><T id="events.event-detail.cancel">Cancel</T></Button>
+                <Button disabled={saving} onClick={() => void saveEditing()}><T id="events.event-detail.save-changes">Save changes</T></Button>
+              </span>
+            ) : (
+              <Button onClick={startEditing}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+            )}
+          </LayoutItem>}
+          documents={<EventDocsMenu eventId={e.id} />}
+          more={[
+            { id: "operations", kind: "navigate", label: <T id="events.navigation.operations">Operations</T>, text: "Operations",
+              onSelect: () => navigate(`/events/${id}/operations`) },
+            // This event's album in the content library.
+            !editing && { id: "photos-and-videos", kind: "navigate", label: <T id="events.event-detail.photos-and-videos">Photos and videos</T>,
+              text: "Photos and videos", onSelect: () => navigate(`/marketing?album=${encodeURIComponent(eventAlbumId(e.id))}`) },
+            // Draft an email to the client from a template.
+            !editing && !internal && can(emailPermission({ eventId: e.id })) && { id: "email", label: <T id="email-draft.open">Email</T>,
+              text: "Email", onSelect: () => setEmailing(true) },
+            showCards && counts && { id: "cards", kind: "cards", text: `Cards · ${counts.shown.length} of ${counts.available.length}`,
+              label: <T id="events.event-cards-menu.summary" values={{ shown: counts.shown.length, total: counts.available.length }}>{"Cards · {shown} of {total}"}</T>,
+              onSelect: () => setCardsOpen(true) },
+            // Archive (Restore once archived).
+            canArchive && (e.archivedAt
+              ? { id: "restore", kind: "restore", label: <T id="events.event-detail.restore">Restore</T>, text: "Restore", onSelect: () => archive(false) }
+              : { id: "archive", kind: "destructive", label: <T id="events.event-detail.archive">Archive</T>, text: "Archive", onSelect: () => archive(true) }),
+          ]}
+          moreExtra={<>
+            {cardsOpen && cards.data && <EventCardsMenu eventId={e.id} state={cards.data} visibleIds={visibleIds} unavailable={unavailableCards}
               onChange={(next) => cards.replace(next)} onClose={() => setCardsOpen(false)} />}
-          </span>
-        </LayoutItem>}
+            {emailing && <EmailDraftCard target={{ eventId: e.id }} onClose={() => setEmailing(false)} />}
+          </>}
+        />
       </PageHeader>
 
       </div>
       <ErrorText message={editError} />
+      <ErrorText message={statusError} />
       {editing && <UnsavedLeaveGuard dirty={dirty} />}
       {/* the page's one Edit also edits This record cards,
           which the ops page's Edit did before it went. */}
@@ -778,14 +733,20 @@ export function EventDetail() {
       <RecordPageLayout pageKey="events.detail">
       <PageGrid
         pageKey="events.detail"
-        columns={{ columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] }}
+        columns={{ columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] }}
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
         // The hub's sections, as block ids (key manifest).
-        blockIds={["at-a-glance", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
+        blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
         hiddenHere={hiddenHere}
         onVisibleIds={setVisibleIds}
       >
         {<Block id="at-a-glance" name="At a glance" h={4}><EventGlance event={e} /></Block>}
+        {/* The lead the event was made from; an event made without one, or an internal event, has no Lead card. */}
+        {e.lead && !e.internal && <Block id="lead" name="Lead" h={4}>
+          <div className="event-hub-section" data-hub-section="lead">
+            <FoldableSections defaultOpen><EventLeadCard lead={e.lead} /></FoldableSections>
+          </div>
+        </Block>}
         {<Block id="venue" name="Venue" h={2}><FoldableSections defaultOpen={false}><Section title={<T id="events.event-detail.venue">Venue</T>}>
           {e.venue ? <RecordBubble kind="venue" id={e.venue.id}>{e.venue.name}</RecordBubble> : <T id="events.event-detail.no-venue">No venue</T>}
           <p>{e.address || notSet}</p>
@@ -793,9 +754,13 @@ export function EventDetail() {
         {/* the poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
         {<Block id="poster" name="Poster" h={4}><PosterCard event={e} onChanged={setEvent} canEdit={canEdit || can("marketing.write")} /></Block>}
         {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={4}><CanvaDesignsCard eventId={e.id} /></Block>}
-        {/* who was tagged on this event; Marketing readers see it, writers tag. */}
-        {can("marketing.read") && <Block id="influencers" name="Influencers" h={6}><EventInfluencersCard eventId={e.id} /></Block>}
-        {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section)).flatMap((section) => section === "details"
+        {/* who was tagged on this event; Marketing readers see it, writers tag.
+            Shown on marketing events and events with someone tagged
+            unless the event's Cards say otherwise (hiddenCardsOf). */}
+        {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
+        {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section))
+          // Proposals belong to the lead: no lead, no Proposals card.
+          .filter((section) => section !== "proposal" || Boolean(e.leadId)).flatMap((section) => section === "details"
           ? detailBlocks.map((block) => (
             <Block key={block.id} id={block.id} name={block.name} h={block.h}>
               <div className="event-hub-section" data-hub-section={block.id === "event-details" ? "details" : block.id.replace(/-/g, "_")}>

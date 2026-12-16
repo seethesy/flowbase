@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Sparkles } from "lucide-react";
 import { groupSkills, type Skill, type SkillCategory } from "../../../shared/skills";
 import { T, useCopy } from "../../app/copy";
-import { Button } from "../../components/shared";
+import { Button, EmptyState } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";
 import { SaveMessages, useSaveState } from "./tabs/common";
@@ -119,8 +119,8 @@ export function SkillsSettings() {
                 </>}
               </li>
             ))}
-            {!inCategory.length && <li className="settings-empty"><T id="settings.skills.no-skills">No skills yet.</T></li>}
           </ul>
+          {!inCategory.length && <EmptyState compact icon={Sparkles} title={<T id="settings.skills.no-skills">No skills yet.</T>} />}
         </section>
       ))}
       <form className="settings-inline" noValidate onSubmit={(event) => {

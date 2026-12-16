@@ -2,6 +2,7 @@ import { z } from "zod";
 import { copyKeySchema } from "./copy";
 import { roleKeySchema } from "./access";
 import { fieldDef, fieldRegistry, isSourceKey, sourceKeys, type SourceKey } from "./fields";
+import { leadOwnedEventFields } from "./fields/events";
 import { styleContrastOk } from "./contrast";
 import type { DeletableEntity } from "./deletions";
 import { asLatest, gridProblems, REFERENCE_SCREEN_PX, SHARE_TOTAL } from "./page-grid";
@@ -73,6 +74,7 @@ const blockId = z
   .string()
   .max(60)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use an id such as lead-facts.");
+export const blockIdSchema = blockId;
 
 // Layout-only lifecycle: record values never live in these tombstones.
 export const deletionSchema = z.object({
@@ -869,7 +871,7 @@ export const builtinCards: Record<string, CardConfig> = {
     filters: [{ field: "assignees", op: "is_me" }, { field: "status", op: "is_not", value: "done" }],
     sort: { field: "dueAt", dir: "asc" },
     limit: 10,
-    display: { type: "table", columns: [{ key: "title" }, { key: "dueAt" }, { key: "priority" }, { key: "eventTitle" }] },
+    display: { type: "table", columns: [{ key: "title" }, { key: "dueAt" }, { key: "eventTitle" }] },
   },
   "dashboard.home/all-tasks": {
     title: "All Tasks",
@@ -921,6 +923,89 @@ export function builtinCard(pageKey: string, blockId: string, data: BuiltinData 
   const base = builtinCards[builtinCardKey(pageKey, blockId)];
   if (!base) return null;
   return data ? { ...base, filters: data.filters, sort: data.sort, limit: data.limit, display: data.display } : base;
+}
+
+// Fields taken out of the field registry for good. A saved layout that
+// still names one reads without it: its filters, sort, table columns, field
+// boxes, show-when rules and At a glance drop the field, so the page shows and
+// its next Save passes.
+export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
+  tasks: ["priority"],
+  // The lead's fields: on the Leads source, no longer on an event.
+  events: leadOwnedEventFields,
+};
+
+type Gone = readonly string[];
+const withoutFieldBoxes = <B extends { kind?: string; field?: string }>(boxes: B[], gone: Gone): B[] =>
+  boxes.filter((box) => !(box.kind === "field" && box.field !== undefined && gone.includes(box.field)));
+// A show-when rule on a removed field no longer holds anything back.
+const withoutConditions = <T extends { showWhen?: Condition[] }>(item: T, gone: Gone): T =>
+  item.showWhen?.some((condition) => gone.includes(condition.field))
+    ? { ...item, showWhen: item.showWhen.filter((condition) => !gone.includes(condition.field)) }
+    : item;
+type CardParts = { filters: { field: string }[]; sort?: { field: string }; display: CardConfig["display"] };
+// `recordGone`: the removed fields of the page's record, which a box's
+// show-when rule reads.
+function withoutFields<C extends CardParts>(card: C, gone: Gone, recordGone: Gone): C {
+  const display = card.display.type === "table"
+    ? (() => {
+        const columns = card.display.columns.filter((column) => !gone.includes(column.key));
+        return columns.length ? { ...card.display, columns } : card.display;
+      })()
+    : { ...card.display, boxes: withoutFieldBoxes(card.display.boxes, gone).map((box) => withoutConditions(box, recordGone)) };
+  return {
+    ...card,
+    filters: card.filters.filter((filter) => !gone.includes(filter.field)),
+    sort: card.sort && gone.includes(card.sort.field) ? undefined : card.sort,
+    display,
+  };
+}
+export function withoutRemovedFields<D extends Pick<LayoutDoc, "blocks" | "glance"> & Partial<Pick<LayoutDoc, "tables" | "fieldBoxes" | "tableFilters">>>(pageKey: string, doc: D): D {
+  const recordSource = recordPages[pageKey]?.source ?? null;
+  const goneIn = (source: SourceKey | null | undefined): Gone => (source && removedFields[source]) || [];
+  const recordGone = goneIn(recordSource);
+  const listSource = (card: CardConfig): SourceKey | null => {
+    if (card.source.type === "list") return card.source.list;
+    if (card.source.type === "record") return recordSource;
+    const relation = card.source.relation;
+    return recordSource ? fieldRegistry[recordSource].relations?.find((each) => each.key === relation)?.source ?? null : null;
+  };
+  const blocks = doc.blocks.map((each) => {
+    const block = recordGone.length ? withoutConditions(each, recordGone) : each;
+    if (block.kind === "card") {
+      const gone = goneIn(listSource(block.card));
+      return gone.length || recordGone.length ? { ...block, card: withoutFields(block.card, gone, recordGone) } : block;
+    }
+    if (block.kind === "builtin" && block.data) {
+      const base = builtinCards[builtinCardKey(pageKey, block.id)];
+      const gone = base ? goneIn(listSource(base)) : [];
+      return gone.length ? { ...block, data: withoutFields(block.data, gone, recordGone) } : block;
+    }
+    return block;
+  });
+  const glanceGone = goneIn(recordSource ?? glancePages[pageKey] ?? null);
+  const glance = doc.glance && glanceGone.length ? doc.glance.filter((field) => !glanceGone.includes(field)) : doc.glance;
+  const next = { ...doc, blocks, glance };
+  // The record's field cards.
+  if (doc.fieldBoxes && recordGone.length)
+    next.fieldBoxes = Object.fromEntries(Object.entries(doc.fieldBoxes).map(([key, card]) =>
+      [key, { ...card, boxes: withoutFieldBoxes(card.boxes, recordGone).map((box) => withoutConditions(box, recordGone)) }]));
+  // A table's columns and added filters; a column the table draws in code stays.
+  const tableGone = (key: string): { gone: Gone; code: readonly string[] } => {
+    const target = layoutTables[tableOfKey(pageKey, key) ?? ""];
+    return { gone: goneIn(target?.source), code: target?.code ?? [] };
+  };
+  if (doc.tables)
+    next.tables = Object.fromEntries(Object.entries(doc.tables).map(([key, table]) => {
+      const { gone, code } = tableGone(key);
+      return [key, gone.length ? { ...table, columns: table.columns.filter((column) => code.includes(column.key) || !gone.includes(column.key)) } : table];
+    }));
+  if (doc.tableFilters)
+    next.tableFilters = Object.fromEntries(Object.entries(doc.tableFilters).map(([key, items]) => {
+      const gone = goneIn(layoutTables[key]?.source);
+      return [key, gone.length ? items.filter((item) => item.field === undefined || !gone.includes(item.field)) : items];
+    }));
+  return next;
 }
 
 // ---- Contrast: shared/contrast.ts -------------------------------------------

@@ -84,6 +84,11 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .fb-select-option.is-active { background: var(--soft); }
 .fb-select-option.is-selected { font-weight: 600; }
 .fb-select-option[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
+/* A destructive choice (a record header's More › Archive or Delete): red text, 7.2:1 on white. */
+.fb-select-option--danger { color: var(--error); }
+.fb-select-option--divided { position: relative; margin-top: 9px; }
+.fb-select-option--divided::before { content: ""; position: absolute; top: -5px; right: 6px; left: 6px; border-top: 1px solid var(--border); pointer-events: none; }
+.fb-select-option--danger.is-active { background: var(--danger-soft); color: var(--danger-hover); }
 .fb-select-option__check { flex: none; color: var(--primary-text); }
 /* Options with a rounded-square checkbox on the left (multiple-choice filters). */
 .fb-select-option--checkbox { justify-content: flex-start; }
@@ -103,7 +108,12 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .status-pill--closing { --status-bg: var(--status-closing-bg); --status-fg: var(--status-closing-fg); }
 .status-pill--closed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
 .status-pill--lost { --status-bg: var(--status-lost-bg); --status-fg: var(--status-lost-fg); }
-.status-pill--finished { --status-bg: var(--status-finished-bg); --status-fg: var(--text); }
+/* An event's statuses: muted pastels for Pending, Preparation and Finished;
+   Canceled is the neutral pill. */
+.status-pill--pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); }
+.status-pill--preparation { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); }
+.status-pill--finished { --status-bg: var(--status-finished-bg); --status-fg: var(--status-finished-fg); }
+.status-pill--canceled { --status-bg: var(--tone-neutral-bg); --status-fg: var(--tone-neutral-fg); }
 /* Kitchen › Overview Progress. */
 .status-pill--progress-not_started { --status-bg: var(--progress-not_started-bg); --status-fg: var(--progress-not_started-fg); }
 .status-pill--progress-in_progress { --status-bg: var(--progress-in_progress-bg); --status-fg: var(--progress-in_progress-fg); }
@@ -552,7 +562,16 @@ strong {
   color: var(--muted);
   min-width: 0;
 }
+/* Only the current page's crumb gives way: it is cut with an ellipsis when
+   the breadcrumb is still too long once its middle collapses to "…". */
+.breadcrumbs > .crumb:not(:last-child) {
+  flex-shrink: 0;
+}
 .breadcrumbs > .crumb:last-child {
+  overflow: hidden;
+}
+.breadcrumbs > .crumb:last-child > [aria-current="page"] {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -563,6 +582,8 @@ strong {
   display: flex;
   align-items: center;
   gap: 16px;
+  /* The breadcrumb gives way, never the search box. */
+  flex-shrink: 0;
 }
 .global-search-trigger {
   display: flex;
@@ -627,6 +648,29 @@ strong {
 .fixed-page-header .page-header-right { margin-left: auto; }
 .fixed-page-header.is-hidden { min-height: 0; padding: 4px 12px; }
 .record-heading.record-page-heading { display: block; margin-bottom: 0; }
+/* A record header's line of parts (<li>s) with a dot between
+   two parts on the same line only. Each part carries its dot before it; the
+   line starts one dot's width to the left and that strip is clipped, so the
+   dot of a part that starts a line (the first, or one that wrapped) never
+   shows and no line starts or ends with one. --dot-gap: the part's own gap,
+   taken back so its content starts right after the dot. */
+.record-dot-line {
+  --dot-width: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: calc(-1 * var(--dot-width));
+  margin-right: 0;
+  padding: 0;
+  list-style: none;
+  clip-path: inset(-8px -8px -8px var(--dot-width));
+}
+.record-dot-line > li::before {
+  content: "·";
+  flex: 0 0 var(--dot-width);
+  margin-right: calc(-1 * var(--dot-gap, 0px));
+  text-align: center;
+  color: var(--muted);
+}
 .record-page-heading .record-summary:empty { display: none; }
 .record-page-heading .record-summary { display: flex; align-items: center; gap: 12px; }
 .page-header-order { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1171,12 +1215,6 @@ td[data-actions] > * {
 .info-tip:focus-within .info-tip-text {
   display: block;
 }
-/* An empty table's way to add the first one. */
-.empty-action {
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
-}
 .filter-bar select {
   font-size: 11px;
   min-height: 39px;
@@ -1213,6 +1251,20 @@ td[data-actions] > * {
   min-width: 0;
 }
 .filter-row-slot { display: contents; }
+/* A filter row on two rows (FilterBar twoRows): the filters, the
+   count and Clear, then the actions on a row of their own at the right, the
+   page's main button last. On a phone each filter fits the screen and the
+   main button takes the whole width, first in its row. */
+.filter-row--two-rows > .filter-row-actions { flex-basis: 100%; }
+.filter-row-primary { display: inline-flex; align-items: center; gap: 8px; }
+@media (max-width: 640px) {
+  .filter-row--two-rows > .filter-bar,
+  .filter-row--two-rows > .layout-selectable { flex: 1 1 100%; max-width: 100%; }
+  .filter-row--two-rows .filter-bar > *,
+  .filter-row--two-rows .filter-date-pill input { min-width: 0; max-width: 100%; }
+  .filter-row--two-rows .filter-row-primary { order: -1; flex: 1 1 100%; }
+  .filter-row--two-rows .filter-row-primary > .btn { flex: 1 1 auto; justify-content: center; }
+}
 /* Folding a table's organizer hides its filter row too, also where the
    row sits above the card that folds. */
 .page-grid-block[data-folded] .filter-row { display: none; }
@@ -1429,28 +1481,6 @@ tbody tr.table-row-openable {
   /* "Rows per page" never wraps. */
   white-space: nowrap;
 }
-.empty {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--muted);
-}
-.empty > svg {
-  margin: 0 auto 12px;
-  color: var(--empty-icon);
-}
-.empty h3 {
-  color: var(--text);
-  font-size: 13px;
-  margin: 8px 0;
-}
-.empty p {
-  font-size: 11px;
-}
-/* A message may be its title alone; nothing below the last line,
-   so it sits in the middle of its space. */
-.empty > :last-child {
-  margin-bottom: 0;
-}
 /* A page with nothing for the viewer's role, and a record the
    role can't open: centred, short, one way out. */
 .nothing-for-role,
@@ -1569,13 +1599,20 @@ tbody tr.table-row-openable {
 }
 .info-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* A long value wraps inside its column instead of widening it past the
+     card's edge, where it would be cut off (a narrow right-column card). */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 25px 20px;
   margin: 18px 0;
 }
+.info-grid > * { min-width: 0; }
 .info-grid small {
   display: block;
   margin-bottom: 4px;
+}
+.info-grid strong,
+.field-value {
+  overflow-wrap: break-word;
 }
 .info-grid strong {
   display: block;
@@ -1595,6 +1632,19 @@ tbody tr.table-row-openable {
    between whole times instead. */
 .info-item-inputs > .time-input { flex: 0 0 auto; flex-wrap: nowrap; }
 .record-heading h1 .record-title-input { width: 100%; font: inherit; }
+/* Page-wide Edit (page-edit.tsx): the page title as an input. */
+.record-title-input {
+  width: min(560px, 100%);
+  font: inherit;
+  font-weight: 700;
+  padding: 6px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px var(--title-input-ring);
+}
+/* A field Save changes needs is marked; the one that stopped it is outlined. */
+.field-label.is-required::after { content: " *"; }
+[data-edit-field][aria-invalid="true"] { border-color: var(--error); }
 .info-row {
   display: flex;
   align-items: center;
@@ -1618,6 +1668,8 @@ tbody tr.table-row-openable {
   gap: 12px;
   margin: 18px 0;
 }
+/* Long names and lines wrap inside a narrow card. */
+.contact-profile > div { min-width: 0; overflow-wrap: break-word; }
 .contact-profile strong {
   /* A line of its own, so its box holds the record bubble it may carry
      (an inline strong is only as tall as its text). */
@@ -1841,6 +1893,56 @@ tbody tr.table-row-openable {
     border-radius: 0;
   }
 }
+/* A phone sheet (DetailDrawer `sheet`). A bottom sheet rises from
+   the bottom edge, rounded at the top, with a grip over its title and its
+   buttons two to a row under the fields; a full sheet takes the whole screen.
+   Both stay clear of the phone's home indicator. */
+.drawer.drawer-sheet {
+  left: 0;
+  width: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+  outline: none;
+}
+.drawer.drawer-sheet--bottom {
+  top: auto;
+  max-height: 90dvh;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 40px var(--drawer-shadow);
+  transition: transform 0.15s ease-out;
+}
+.drawer-sheet--bottom .drawer-head {
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) 20px var(--space-1);
+  border-bottom: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.drawer-sheet-grip {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  margin-bottom: var(--space-2);
+  border-radius: 999px;
+  background: var(--border-dark);
+}
+.drawer-sheet .drawer-head h2 { font-size: 1.0625rem; }
+.drawer-sheet .drawer-head p { font-size: 0.875rem; margin-top: 2px; }
+.drawer-sheet--bottom .drawer-body { padding: var(--space-2) 20px var(--space-3); }
+.drawer-sheet--bottom .drawer-body:empty { display: none; }
+.drawer-sheet .drawer-body .btn { min-height: 44px; }
+.drawer-sheet--bottom .drawer-foot.form-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) 20px var(--space-4);
+}
+.drawer-sheet--bottom .drawer-foot > .btn { min-height: 44px; justify-content: center; }
+.drawer-sheet--bottom .drawer-foot > :only-child { grid-column: 1 / -1; }
+.drawer.drawer-sheet--full { top: 0; bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .drawer.drawer-sheet--bottom { transition: none; }
+}
 .form-field {
   display: flex;
   flex-direction: column;
@@ -1860,6 +1962,12 @@ tbody tr.table-row-openable {
 .time-input__period > button[aria-pressed="true"] { background: var(--primary); color: var(--on-fill); }
 .time-input__period > button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .time-input__clear { border: 0; background: none; color: var(--muted); padding: 0 4px; min-height: 0; box-shadow: none; text-decoration: underline; }
+/* The compact time (the event header's Edit form): narrower boxes
+   and a small × to clear it, all in one group no wider than 260px. */
+.time-input--compact > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+.time-input--compact > .time-input__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; text-decoration: none; }
+.time-input--compact > .time-input__clear:hover { background: var(--hover-tint); color: var(--text); }
+.time-input--compact > .time-input__clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 .time-input__error { flex-basis: 100%; color: var(--error); }
 .event-time-note { color: var(--muted); }
 /* Guest allergies and dietary restrictions keep their line breaks. */
@@ -2087,12 +2195,6 @@ dl > div > dd,
   margin-left: auto;
   background: var(--tiny-chip-bg);
   color: var(--tiny-chip-fg);
-}
-.kanban-column .empty {
-  padding: 30px 5px;
-}
-.kanban-column .empty p {
-  font-size: 10px;
 }
 .item-placeholder {
   width: 62px;
@@ -2754,6 +2856,13 @@ input.round-check:disabled {
   border-radius: 7px;
   padding: 12px 12px 4px;
   margin: 0 0 12px;
+}
+/* Page-wide Edit's contact rows (page-edit.tsx): in a narrow card, such as a
+   record page's right column, each contact's inputs take one per line instead
+   of two squeezed side by side. */
+.record-contact-rows { container: record-contact-rows / inline-size; }
+@container record-contact-rows (max-width: 400px) {
+  .record-contact-rows .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 .inline-row {
   display: flex;
@@ -3490,13 +3599,13 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   flex-direction: column;
 }
-:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > :is(.empty, .task-empty):last-child,
-:is(.page-grid-block, .layout-block-body) .panel > :is(.empty, .task-empty, .layout-card-empty):last-child,
-:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> :is(.empty, .task-empty, .layout-card-empty):only-child),
-:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child > :is(.empty, .task-empty, .layout-card-empty):only-child {
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .empty-state:last-child,
+:is(.page-grid-block, .layout-block-body) .panel > .empty-state:last-child,
+:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> .empty-state:only-child),
+:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child > .empty-state:only-child {
   flex: 1 0 auto;
 }
-:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> :is(.empty, .task-empty, .layout-card-empty):only-child) {
+:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> .empty-state:only-child) {
   display: flex;
   flex-direction: column;
 }
@@ -3516,7 +3625,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 /* A table's card: an empty message takes the space under the header row and
    the pager sits at the card's bottom. A wrapper with its own class around
    just the table's card (the Events list) passes the fill on too. */
-:is(.page-grid-block, .layout-block-body) .table-card > .empty {
+:is(.page-grid-block, .layout-block-body) .table-card > .empty-state {
   flex: 1 0 auto;
 }
 :is(.page-grid-block, .layout-block-body) .table-card > .pagination {
@@ -3533,7 +3642,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   flex-direction: column;
 }
-:is(.page-grid-block, .layout-block-body) :is(.empty, .task-empty, .layout-card-empty) {
+:is(.page-grid-block, .layout-block-body) .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -4295,6 +4404,27 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .table-card table.table-with-resize {
   width: max-content;
   min-width: 100%;
+}
+/* A table that fits its card (a column with meta.grow): that column
+   takes the spare width and cuts its text with "…" instead of widening the
+   table, and the cells are a little tighter. Columns added past the card's
+   width scroll inside it, with TableScroll's fade at the edge. */
+.table-card table.table-fit {
+  width: 100%;
+  min-width: 100%;
+}
+table.table-fit :is(th, td) {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+table.table-fit th[data-grow] {
+  width: 100%;
+}
+table.table-fit td[data-grow] {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .column-resize-handle {
   position: absolute;
@@ -5919,6 +6049,14 @@ html:has(body.workspace-dock) {
 .layout-locked-tag {
   font-weight: 700;
 }
+/* A built-in that joined the saved layout since its last save. */
+.layout-new-tag {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--editor);
+  color: var(--on-fill);
+  font-weight: 700;
+}
 .layout-block-badge {
   position: absolute;
   top: 2px;
@@ -7028,19 +7166,6 @@ button.layout-delete.layout-delete--words {
 }
 .card-chip--warn { background: var(--tone-warning-bg); color: var(--warning); }
 .card-chip--good { background: var(--tone-success-bg); color: var(--success); }
-.empty-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  color: var(--text, inherit);
-}
-.empty-box__icon { flex: 0 0 auto; display: inline-flex; color: var(--muted); padding-top: 2px; }
-.empty-box__text { min-width: 0; overflow-wrap: anywhere; }
-.empty-box__title { display: block; font-size: 14px; font-weight: 600; }
-.empty-box__text p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
 /* A help guide's data-guide anchor around a control that can't carry the
    attribute itself, such as the Start stock count menu. */

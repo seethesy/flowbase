@@ -25,14 +25,19 @@ const owns: Record<string, Link[]> = {
       "event_areas", "event_salespeople", "event_shifts", "event_status_history", "event_planning", "event_planning_steps",
       "event_planning_outputs", "event_timeline_entries", "truck_assignments", "pull_lists", "event_closeouts",
       "reservations", "reservation_conflicts", "event_requirements", "event_bar_tiers", "consumable_allocations",
-      "kitchen_menus", "proposals", "contracts", "addendums", "payment_schedule_items", "payments", "invoices", "beos",
+      "kitchen_menus", "contracts", "addendums", "payment_schedule_items", "payments", "invoices", "beos",
       "beo_areas", "beo_changes", "beo_checklist_items", "beo_run_of_show", "communications",
-      "lead_warning_dismissals", "readiness_responses", "google_calendar_event_links", "tasks",
+      "readiness_responses", "google_calendar_event_links", "tasks",
     ].map((table) => ({ table, column: "event_id" })),
-    { table: "lead_duplicates", column: "lead_id" },
-    { table: "communications", column: "lead_id" },
     // The event's influencer tags, and their posts with them.
     { table: "event_influencers", column: "event_id" },
+  ],
+  // A lead owns its sales side: its proposals, history and matches. Its event
+  // is a record of its own and stays.
+  leads: [
+    ...["lead_salespeople", "lead_status_history", "lead_warning_dismissals", "proposals", "communications", "tasks",
+      "lead_duplicates"].map((table) => ({ table, column: "lead_id" })),
+    { table: "lead_duplicates", column: "matched_lead_id" },
   ],
   event_influencers: [{ table: "influencer_posts", column: "event_influencer_id" }],
   influencers: [
@@ -95,6 +100,7 @@ const reference = (table: string, column: string, label: string, nullable: boole
 const references: Record<string, Reference[]> = {
   events: [reference("staff_pay_exceptions", "event_id", "pay exceptions", true)],
   clients: [reference("tasks", "client_id", "tasks", true)],
+  venues: [reference("leads", "venue_id", "leads", true)],
   beos: [reference("tasks", "beo_id", "tasks", true)],
   ...Object.fromEntries(["master_inventory_items", "bar_inventory_items", "kitchen_ingredients"].map((items) => [items, [
     reference("tasks", "inventory_item_id", "tasks", true),
@@ -109,6 +115,8 @@ const references: Record<string, Reference[]> = {
     reference("kitchen_menu_line_assignees", "user_id", "kitchen menus", false),
     reference("events", "assigned_salesperson_id", "events", true),
     reference("event_salespeople", "user_id", "events", false),
+    reference("leads", "assigned_salesperson_id", "leads", true),
+    reference("lead_salespeople", "user_id", "leads", false),
     reference("events", "production_lead_id", "events", true),
     reference("clients", "assigned_salesperson_id", "clients", true),
     reference("client_salespeople", "user_id", "clients", false),
@@ -122,7 +130,11 @@ const references: Record<string, Reference[]> = {
 // Nullable keys that only tag a row with the record (a Canva design's
 // event): cleared on purge, live or archived, and never a reason to refuse.
 const tags: Record<string, Link[]> = {
-  events: [{ table: "canva_designs", column: "event_id" }, { table: "marketing_orders", column: "event_id" }],
+  // A lead and its event point at each other; deleting one for good leaves
+  // the other, with the link cleared.
+  events: [{ table: "canva_designs", column: "event_id" }, { table: "marketing_orders", column: "event_id" },
+    { table: "leads", column: "event_id" }],
+  leads: [{ table: "events", column: "lead_id" }, { table: "leads", column: "merged_into_lead_id" }],
 };
 
 // Nullable keys broken before the delete, so rows that point at each other
@@ -131,7 +143,8 @@ const cycles: Link[] = [{ table: "proposals", column: "current_version_id" }];
 
 // The attachments' record_type for each table's rows (shared/attachments.ts).
 const attachmentTypes: Record<string, string[]> = {
-  events: ["event", "lead"],
+  events: ["event"],
+  leads: ["lead"],
   clients: ["client"],
   venues: ["venue"],
   vendors: ["vendor"],
@@ -151,7 +164,7 @@ const tableLabels: Record<string, string> = {
   closeout_lines: "closeouts", kitchen_menu_lines: "kitchen menus", event_staff_slots: "staffing", event_timeline_entries: "timelines",
   truck_assignments: "trucks", vendor_orders: "orders", inventory_rental_details: "inventory items",
   inventory_consumable_details: "inventory items", event_bar_tiers: "bar plans", lead_duplicates: "lead matches",
-  leads: "converted leads", contracts: "contracts", addendums: "addendums", payment_schedule_items: "payment schedules",
+  leads: "leads", contracts: "contracts", addendums: "addendums", payment_schedule_items: "payment schedules",
 };
 
 type Rows = { id: string }[];

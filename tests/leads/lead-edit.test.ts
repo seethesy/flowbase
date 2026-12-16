@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { leadUpdateSchema, type Lead } from "../../shared/leads";
-import { leadChanges, leadDraft } from "../../src/features/events/event-lead";
+import { leadChanges, leadDraft } from "../../src/features/leads/lead-edit";
 
-// The lead cards' fields in the Event page's Edit mode send only what
-// changed, as the update API takes it; the API takes every editable field and
-// refuses calculated ones. The event's own fields are the Event details card.
+// The lead page's Edit mode sends only what changed, as the update API takes
+// it; the API takes every editable field and refuses calculated ones.
 const lead: Lead = {
   id: "b0000000-0000-4000-8000-000000000001",
   receivedAt: "2026-10-20T14:30:00.000Z",
@@ -47,7 +46,24 @@ describe("lead cards Edit mode", () => {
       budget: "$12,000",
       channel: "webhook",
       lostReason: "Went elsewhere",
+      // The inquiry.
+      eventName: "Ortiz wedding",
+      eventType: "Wedding",
+      eventDate: "2026-11-14",
+      eventTime: "",
+      guestCount: "80",
+      location: "Brooklyn, NY",
     });
+  });
+
+  it("sends the inquiry's fields; an emptied date, time or count clears it", () => {
+    const before = leadDraft({ ...lead, eventTime: "17:30" });
+    const changes = leadChanges(before, { ...before, eventName: " Ortiz gala ", eventType: "Gala", eventDate: "2026-12-01", eventTime: "18:00", guestCount: "120", location: " Queens " }, lead.status);
+    expect(changes).toEqual({ eventName: "Ortiz gala", eventType: "Gala", eventDate: "2026-12-01", eventTime: "18:00", guestCount: 120, location: "Queens" });
+    expect(leadUpdateSchema.safeParse(changes).success).toBe(true);
+    const cleared = leadChanges(before, { ...before, eventDate: "", eventTime: "", guestCount: "" }, lead.status);
+    expect(cleared).toEqual({ eventDate: null, eventTime: null, guestCount: null });
+    expect(leadUpdateSchema.safeParse(cleared).success).toBe(true);
   });
 
   it("sends nothing when nothing changed", () => {

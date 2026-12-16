@@ -21,7 +21,8 @@ import { cardOrganizerKind, organizerTitleBase } from "../../../shared/organizer
 import { builtinCard, cardTitle, GRID_COLUMNS, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { blockShown, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
 import { liftOffsets, lineKey, type LineBox, type PlacedBox } from "../../../shared/fold-placement";
-import { fillStyle, GridLayout, pageFillDefault } from "./grid-layout";
+import { fillStyle, GridLayout } from "./grid-layout";
+import { blockFillDefault, useRecordColumns } from "./record-columns";
 import { BlockFoldConfigContext, BlockFoldContext } from "../../components/shared/card-fold";
 import { CustomCard } from "../../components/custom-card";
 import { BlockHeading, blockHeadingKey } from "./block-heading";
@@ -206,6 +207,19 @@ function TextBlock({ pageKey, block }: { pageKey: string; block: Extract<LayoutB
   return <p className="layout-text-body">{block.text}</p>;
 }
 
+// What a page's own arrangement draws from (PageGrid's `arrange`): its
+// layout (the Admin's, or the code default), whether the Admin saved one, the
+// code's blocks and their content, and whom it is shown to.
+export type GridParts = {
+  doc: LayoutDoc;
+  saved: boolean;
+  builtins: BuiltinBlock[];
+  content: Map<string, ReactNode>;
+  record: PageLayout["record"];
+  role: string | undefined;
+  actor: Actor | null;
+};
+
 export function PageGrid({
   pageKey,
   record = null,
@@ -214,8 +228,13 @@ export function PageGrid({
   hiddenHere = noneHidden,
   onVisibleIds,
   withheld = false,
+  arrange,
   children,
 }: {
+  // Outside live edit, draws the page's blocks its own way in place of
+  // the grid (a person's own Dashboard columns). Live edit still edits and
+  // shows the shared layout.
+  arrange?: (parts: GridParts) => ReactNode;
   // The code left the page's content out because the viewer's role
   // can't read it. With nothing else shown (no card the Admin added that the
   // role sees), the page says "Nothing here for your role".
@@ -276,9 +295,17 @@ export function PageGrid({
     if (roleSeesNothing(pageKey, authored, content, role, withheld))
       return <PageLayoutProvider value={layout}><NothingForRole /></PageLayoutProvider>;
   }
+  if (!layout.editing && arrange)
+    return (
+      <PageLayoutProvider value={layout}>
+        {arrange({ doc, saved: Boolean(layout.doc), builtins, content, record: layout.record, role, actor })}
+      </PageLayoutProvider>
+    );
   // No saved layout: the page as its code lays it out, minus the cards this role
-  // can't read.
-  if (!layout.doc && !layout.editing && !columns)
+  // can't read. Likewise a page with no blocks in its code
+  // whose saved layout shows none (only header edits, or only cards the code
+  // has since removed): its own content, such as "Nothing yet", not an empty grid.
+  if (!layout.editing && ((!layout.doc && !columns) || (!elements.length && !doc.blocks.some(blockShown))))
     return (
       <PageLayoutProvider value={layout}>
         {Children.toArray(children).filter(
@@ -309,7 +336,8 @@ export function PageGrid({
 // others keep their shares and heights; tracks authored empty keep their space.
 // Each row is its height in px at least and
 // grows to fit its cards; every card fills its cell, so a row that
-// grows stretches each card in it.
+// grows stretches each card in it, except a record page's card in
+// a column, which keeps its own height (RecordColumns).
 function GridView({
   pageKey,
   doc,
@@ -340,6 +368,10 @@ function GridView({
   );
   const view = viewGrid(doc.grid, shown, present);
   const frame = useGridFrame();
+  // A record page's cards in columns keep their own height (its own
+  // grid's; a grid inside a card keeps the usual fill).
+  const inCard = useContext(GridNesting);
+  const recordColumns = useRecordColumns() && !inCard;
   // The page's own defaults over the app's.
   const defaults = usePageDefaults(doc.defaults);
   // A folded card is only as tall as its header, and a row whose
@@ -417,6 +449,7 @@ function GridView({
       reservedHeight={reservedHeight}
       renderItem={(block, place) => {
         const folded = folds.folded.has(block.id);
+        const fillDefault = blockFillDefault(pageKey, recordColumns, view.grid, place.slot);
         // A folded card beside an open one shrinks to
         // its header; the line's minimum height keeps the open neighbor's size.
         return (
@@ -425,11 +458,12 @@ function GridView({
           className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
           // The card fills its cell; "Fill the whole space" off keeps
           // the older rule (its row's set height at least, then its own
-          // content). Folded: just its header.
-          style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, folded, pageFillDefault(pageKey)), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
+          // content), the default for a record page's card in a column.
+          // Folded: just its header.
+          style={{ ...place.style, ...fillStyle(block, view.grid, place.slot, folded, fillDefault), ...styleVars(blockLook(block, defaults), blockTextKind(block)), ...(lifts.get(block.id) ? { marginTop: -lifts.get(block.id)! } : {}) }}
           data-block-id={block.id}
           {...(headingDeleted(pageKey, doc, block) && { role: "region", "aria-label": blockName(block, builtins) })}
-          data-fill={(block.fill ?? pageFillDefault(pageKey)) ? undefined : "false"}
+          data-fill={(block.fill ?? fillDefault) ? undefined : "false"}
           data-folded={folds.folded.has(block.id) ? "true" : undefined}
           data-lifted={lifts.get(block.id) ? "true" : undefined}
         >

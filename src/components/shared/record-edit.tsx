@@ -13,7 +13,13 @@ import { confirmDialog, discardChanges } from "./dialog";
 // button turns every stored field it shows into an input where the value was,
 // in the same card and under the same label; one Save / Cancel in the heading
 // saves or drops them all. Calculated values have no input and stay as text,
-// marked read-only.
+// marked read-only. Page-wide Edit (one Edit in the header, Save changes) is
+// usePageEdit in ./page-edit.tsx; useRecordEdit and CardEditActions below are
+// the card-by-card Edit of the record pages not moved to it yet.
+
+// Said when a save is refused because the record changed elsewhere.
+export const staleMessage = (what: string) =>
+  `This ${what} changed since you opened it, so your changes weren't saved. The page now shows the current version: make your changes again and save.`;
 
 // One labeled value in an .info-grid. With `editing` and an `input`, the input
 // takes the value's place under the label; with `editing` and no input, the
@@ -23,6 +29,7 @@ export function InfoItem({
   editing = false,
   input,
   wide = false,
+  required = false,
   children,
 }: {
   label: ReactNode;
@@ -30,12 +37,14 @@ export function InfoItem({
   input?: ReactNode;
   // Spans the grid's full width (long text).
   wide?: boolean;
+  // Marks the label of a field Save changes needs (with its input only).
+  required?: boolean;
   children: ReactNode;
 }) {
   if (editing && input !== undefined)
     return (
       <label className={clsx("info-item info-item--editing", wide && "info-item--wide")}>
-        <small className="field-label">{label}</small>
+        <small className={clsx("field-label", required && "is-required")}>{label}</small>
         {input}
       </label>
     );
@@ -149,7 +158,7 @@ export function useRecordEdit<R extends { id: string }, D>({
         const current = await load(record.id);
         onSaved(current);
         setDraft(draftOf(current));
-        setError(`This ${what} changed since you opened it, so your changes weren't saved. The page now shows the current version: make your changes again and save.`);
+        setError(staleMessage(what));
       } catch (reload) {
         setError((reload as Error).message);
       }

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Megaphone, Pin, Users } from "lucide-react";
+import { ArrowLeft, Megaphone, MessageSquare, Pin, Users } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { T, useCopy } from "../../app/copy";
@@ -70,8 +70,7 @@ export function MessagesPage() {
               <ConversationView key={id} id={id} summary={open} />
             ) : (
               <div className="messages-conversation messages-conversation--none">
-                <EmptyState title={<T id="messages.conversation.pick-title">Pick a conversation</T>}
-                  description={<T id="messages.conversation.pick-description">Choose a chat on the left, or start one with New message.</T>} />
+                <EmptyState icon={MessageSquare} title={<T id="messages.conversation.pick-title">Pick a conversation</T>} />
               </div>
             )}
           </div>

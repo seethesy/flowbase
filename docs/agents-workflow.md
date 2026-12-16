@@ -11,9 +11,11 @@ Single source of truth for Claude Code and Codex when implementing FLOW tickets 
 | Linear team | Flowbase, key `FLOW` (issue `FLOW-123` is `https://linear.app/sybertechlabs/issue/FLOW-123`) |
 | Developer's Linear user | Sean (user id `6143f8f6-96c2-454d-8f71-2cbcdd415a2d`) |
 | Statuses | Triage, Backlog, Todo, In Progress, In Review, Done, Canceled, Duplicate |
-| Issue types | Labels: Story, Task, Bug (one per issue; never a sub-issue) |
-| Feature areas | Linear projects (the former Epics, e.g. "E00 Platform Foundation") |
-| Manual tasks | Label `manual-task`: work only the developer does (setup, secrets, external configuration, manual checks), assigned to the developer's Linear user. Agents don't implement them; the `flowbase-manual-tasks` skill reviews them and writes the developer's steps. |
+| Labels | Only `batch` (every issue), `epic` (every issue in an epic) and one of `comp-1` to `comp-5` (the complexity of the issue's batch, the same on every issue in it). No type, status or topic labels; never a sub-issue |
+| Batches and epics | Every issue is in one batch. Its title starts `epic-<slug> batch-<slug>` (the epic part only for an issue in an epic), then the outcome. An epic is a Linear project grouping several batches delivered as one PR (§5.1) |
+| Feature areas | Linear projects numbered E00 onwards (e.g. "E00 Platform Foundation"); not epics |
+| Assignee | Issues for a coding agent have no assignee and no agent delegate; only manual tasks are assigned to the developer |
+| Manual tasks | Title ends with "(manual)": work only the developer does (setup, secrets, external configuration, manual checks), assigned to the developer's Linear user. Agents don't implement them; the `flowbase-manual-tasks` skill reviews them and writes the developer's steps. |
 | Linear access | Linear MCP server `https://mcp.linear.app/mcp`. Claude Code reads it from the repo's `.mcp.json` (server `linear`; no token: each person signs in once with OAuth through `/mcp`). Codex registers the same server in its own config. Cloud sessions use the Claude project's Linear connector. |
 | Repo visibility | **Public** (ADR-27). Everything you commit or write in a PR is public. |
 | Real business data | Private data repo `seethesy/Flowbase-Data`, cloned as `Flowbase-Data` beside the checkouts. Read-only for agents (ADR-27). |
@@ -23,7 +25,7 @@ Single source of truth for Claude Code and Codex when implementing FLOW tickets 
 | Claude Code | `Flowbase-Claude` | `Flowbase-Claude` | `claude/` |
 | Codex | `Flowbase-Codex` | `Flowbase-Codex` | `codex/` |
 
-**Jira**: older FLOW issues were imported from Jira with the same key and carry the `Migrated` label. The old Jira project is a read-only archive; never write to it.
+**Jira**: older FLOW issues were imported from Jira with the same key. The old Jira project is a read-only archive; never write to it.
 
 Worktrees sit beside the main checkout (`Flowbase`) in the same parent folder, on Windows and macOS (`../Flowbase-Claude`; on the developer's Windows PC `C:\Coding-Projects\Flowbase-Repo\Flowbase`, `Flowbase-Claude`, `Flowbase-Codex`). Claude and Codex may run at the same time: work only in your own worktree and branches, never in the other agent's or the main checkout. The main checkout, the two agent worktrees, `main` and the base branches `Flowbase-Claude` and `Flowbase-Codex` are permanent: every new branch is built from a base branch, so never remove or delete them. Every other worktree (for example one Claude Code makes under `.claude/worktrees/`) and every ticket branch is temporary and is removed after its PR merges or closes (§4.8). Read `Flowbase-Data` only when a ticket needs a real source file; never write to it.
 
@@ -70,7 +72,7 @@ Start only when the developer prompts you with a ticket key (or several keys, se
 3. **Questions:** new issues have none: the `create-issues` skill asks every question before filing and writes the answers into Requirements. Older tickets may still have a Developer Questions section; if any Q there has no A:
    - Ask the developer each unanswered Q in chat, by number.
    - Meanwhile, implement only work the Q does not affect.
-   - When the developer answers in chat, add it to the ticket description under the Q as `A#: <answer>`. When every Q has an A, remove `needs-decision`.
+   - When the developer answers in chat, add it to the ticket description under the Q as `A#: <answer>`. No label marks an issue with open questions.
    - Never re-ask an answered Q.
 
 ### 4.2 Resume or start
@@ -96,6 +98,7 @@ Start only when the developer prompts you with a ticket key (or several keys, se
 - Deliver the ticket's ACs and requirements. Nothing else: no unrelated refactors, renames, or reformatting.
 - Work the way §7 (Working efficiently) describes.
 - Follow the existing patterns in the files you touch. Find the feature's code, doc and main tests in `REPO_MAP.md` (§7), read only the doc for the feature you change, and update its notes there instead of in the README. Use `docs/development.md` for build, database and deploy details.
+- **Frontend code**: before you write or change anything a user sees (screens, components and stylesheets under `src/`, print views, emails), read the parts of [Design standards](design-standards.md) your change touches and follow them. A change that sets or changes a standard rewrites its row there in the same PR.
 - **Repository map** (`REPO_MAP.md`, `docs/repo-index.md`): a new feature, area or doc gets its row in `REPO_MAP.md` in the same PR. After adding, moving or removing a route file, a router mount, a page path, an area folder or a flat `shared/` or `src/services/` file, run `npm run repo-map` (a generator, not a check) and commit `docs/repo-index.md`. CI fails on a stale index, an area with no map row, a doc the map does not link, and a doc naming a file that no longer exists (`npm run docs:check-links`).
 - Feature notes (`docs/features/*.md`, `docs/page-layouts.md`, `docs/live-text-editing.md`) describe current behaviour. When a ticket changes or reverses a rule, **rewrite that rule in place** and delete the old wording; never append a "since …" or "previously" note below it.
 - **No tracking history in the repository.** Code, comments, test names and descriptions, docs (`README.md`, `REPO_MAP.md`, `CLAUDE.md`, `AGENTS.md`, everything under `docs/`), READMEs and the skills in `.claude/skills/` and `.agents/skills/` describe how the app works now. They never cite where a change came from: no FLOW keys (`FLOW-123`, `FLOW-12..20`), AC, Q or decision numbers, PR numbers, batch or audit names, "Art decided on Dec 8" notes, or "since FLOW-n" / "before this change" asides. Write the rule or behaviour itself; the branch, commit, PR and Linear issue already record which ticket made it. When you edit a line that still cites one, drop it in the same edit. Keys go only where automation or people look for them: branch names, commit messages, PR titles and bodies, Linear issues and the `keys` field of a changelog entry. Placeholder keys that show the key format (`FLOW-1`, `FLOW-12`, `FLOW-13`, `FLOW-14`, `FLOW-20`, `FLOW-123`, `FLOW-130`) are fine in docs and skills. `npm run verify` and CI fail on any other FLOW key outside the allowlist in `scripts/check-tracking-keys.mjs` (migrations, changelog entries and the code that reads keys).
@@ -113,7 +116,8 @@ Start only when the developer prompts you with a ticket key (or several keys, se
   | `SizePick` (S / M / L) | `src/app/live-edit/inspector-controls.tsx` | Every small / medium / large choice, with an optional exact value. |
   | `SpacingField` | `src/app/live-edit/inspector-controls.tsx` | Margin, padding and border spacing (Compact / Fit / Spacious / Custom). |
   | `Choice`, `Stepper` | `src/app/live-edit/inspector-controls.tsx` | A row of exclusive options; a clamped integer. |
-  | Design tokens | `src/styles/tokens.css` | Colors, radius, shadows, spacing and every `z-index` (`var(--z-…)`). A raw `z-index` number or a colour literal (hex, `rgb()`, named) in a stylesheet or inline style is a lint error. |
+  | Design tokens | `src/styles/tokens.css` (rules: [Design standards › Tokens in code](design-standards.md#tokens-in-code)) | Colors, radius, shadows, spacing and every `z-index` (`var(--z-…)`). A raw `z-index` number or a colour literal (hex, `rgb()`, named) in a stylesheet or inline style is a lint error. |
+  | Add-form pieces: `FormDrawer add`, `AddField`, `RequiredGroup` / `OptionalGroup`, `RequiredTag`, `HintTip`, `useRequiredFields`, `RequiredStatus`, `MissingBanner`, `PickedBubble` | `src/components/shared/add-form.tsx` (also re-exported from `src/components/shared`) | Every New … form: no description line under the title, a Required box, hints behind ⓘ (reachable with Tab, the field's description, Escape closes it), errors under each field plus a banner only after the first press, a footer that reads "Required fields filled", and a chosen record as a bubble with ×. Edit and Settings forms keep their hints as text. |
   | `expectNoCrowding` | `tests/e2e/no-crowding.ts` | The Playwright check that controls don't overlap, touch or spill out of their container. |
 - npm: run `npm ci` and the `npm run` scripts this document names. Use `npm install <pkg>` only to add a dependency the ticket requires, and justify it in the PR.
 - Screen wording is editable live by the Admin: wrap new or changed screen text in `<T id="area.screen.element">`, `<Plural>` or `useCopy` (placeholders), never a bare string. `npm run lint` fails on unwrapped text. Key convention and exceptions: `docs/live-text-editing.md`.
@@ -201,10 +205,10 @@ Cloud sessions have no worktree and lose their container, so only step 4 applies
 
 ## 5. Multiple tickets
 
-When asked to implement several tickets, or a batch (`batch-<slug>:` title prefix, §8), always use one Batch PR. To merge several open PRs into one, see §5.2.
+When asked to implement several tickets, or a batch (`batch-<slug>` title prefix, §8), always use one Batch PR. To merge several open PRs into one, see §5.2.
 
 ### 5.1 Batch PR
-- A batch: fetch the FLOW team's issues whose title starts with `batch-<slug>:` (they carry the `batch` label), then implement in the order of each ticket's `Batch:` line. The `implement-batch` skill runs this section (`implement-epic` for a whole Linear project).
+- A batch: fetch the FLOW team's issues whose title carries `batch-<slug>` (after `epic-<slug>` for a batch in an epic), then implement in the order of each ticket's `Batch:` line and its "blocks" relations. An epic is every open issue whose title carries its `epic-<slug>` name. The `implement-batch` skill runs this section; `implement-epic` runs a whole Linear project or a named list of batches as one PR, with one worker subagent per batch.
 - **Plan first**: before coding, write the AC-to-test map: for each AC, the test file that proves it, and the existing tests the change will break. Keep it as the PR body's Tests section.
 - Branch: lowest key, e.g. `claude/FLOW-12-short-slug`.
 - PR title: every key, e.g. `FLOW-12, FLOW-13: <summary>`. Body: one `Closes` line per delivered ticket (§4.5) and one AC checklist per ticket.
@@ -217,7 +221,7 @@ When the developer asks to combine or stack open PRs into one PR (merged onto cu
 ## 6. Partial delivery
 
 Allowed. Before opening the PR:
-1. Create one follow-up ticket holding all undelivered ACs (several only if they are separate deliverables). Write it with the authoring rules (§8): the description template, the original's type label and project, summary `<summary> (follow-up to FLOW-123)`, and a "related" relation to FLOW-123. Copy the context it needs; do not just point back.
+1. Create one follow-up ticket holding all undelivered ACs (several only if they are separate deliverables). Write it with the authoring rules (§8): the description template, the original's batch, labels and project, summary `<summary> (follow-up to FLOW-123)`, and a "related" relation to FLOW-123. Copy the context it needs; do not just point back.
 2. In FLOW-123's description, append ` → moved to FLOW-130` to each moved AC. Never delete or reword the original AC.
 3. For each ticket FLOW-123 blocks that needs moved functionality, add the relation FLOW-130 "blocks" `<ticket>`. Keep the existing FLOW-123 relation.
 4. List the follow-ups in the PR (§4.5), without a closing word.

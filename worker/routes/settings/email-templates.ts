@@ -7,6 +7,7 @@ import {
   archiveEmailTemplate,
   createEmailTemplate,
   emailFillForEvent,
+  emailFillForLead,
   emailFillForInfluencer,
   listEmailTemplates,
   noteEmailDrafted,
@@ -35,7 +36,8 @@ export function emailTemplateRoutes(options: { withDb?: RunWithDb; resolveActor?
     if (audience && !audience.success) throw new ApiError(400, "INVALID_REQUEST", "Unknown audience.");
     return c.json(await record(c, (db, actor) => listEmailTemplates(db, actor, audience?.data)));
   });
-  // ?eventId= fills a Clients template; ?influencerId= an Influencers one.
+  // ?eventId= or ?leadId= fills a Clients template; ?influencerId= an
+  // Influencers one.
   // The record functions check the audience's own permission.
   routes.get("/fill", reader, async (c) => {
     const influencerId = c.req.query("influencerId");
@@ -43,6 +45,12 @@ export function emailTemplateRoutes(options: { withDb?: RunWithDb; resolveActor?
       const id = uuid.safeParse(influencerId);
       if (!id.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid influencer id.");
       return c.json(await record(c, (db, actor) => emailFillForInfluencer(db, actor, id.data)));
+    }
+    const leadId = c.req.query("leadId");
+    if (leadId !== undefined) {
+      const id = uuid.safeParse(leadId);
+      if (!id.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid lead id.");
+      return c.json(await record(c, (db, actor) => emailFillForLead(db, actor, id.data)));
     }
     const eventId = uuid.safeParse(c.req.query("eventId"));
     if (!eventId.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid event id.");

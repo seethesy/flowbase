@@ -1,9 +1,10 @@
+import { ClipboardList } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   offsetLabel,
   taskTemplateLineKinds,
@@ -28,6 +29,8 @@ import { tasksApi } from "../../services/tasks";
 import { allPages, inventoryApi } from "../../services/core";
 import { sopsApi } from "../../services/sops";
 import { ListSelect } from "../common/list-fields";
+import { AddedAutomaticallyTo, AssigneeChoice } from "../settings/automatic-tasks";
+import { assigneeOf, assigneeValue } from "../settings/automatic-tasks-draft";
 import { T, useCopy, LabelT, joined } from "../../app/copy";
 import "./tasks.css";
 
@@ -65,6 +68,8 @@ type Draft = {
   when: "before" | "on" | "after";
   time: string;
   position: string;
+  // Who gets the task: "nobody", "salespeople" or "person:<id>".
+  assignee: string;
 };
 const blankItem = (): Draft => ({
   title: "",
@@ -73,6 +78,7 @@ const blankItem = (): Draft => ({
   when: "before",
   time: "",
   position: "",
+  assignee: "nobody",
 });
 const toDraft = (item: TaskTemplate["items"][number]): Draft => ({
   id: item.id,
@@ -82,6 +88,7 @@ const toDraft = (item: TaskTemplate["items"][number]): Draft => ({
   when: item.offsetDays < 0 ? "before" : item.offsetDays > 0 ? "after" : "on",
   time: item.time ?? "",
   position: item.position ?? "",
+  assignee: assigneeValue(item),
 });
 const offsetOf = (draft: Draft) => {
   const days = Math.round(Number(draft.days) || 0);
@@ -103,7 +110,6 @@ function TemplateEditor({
   const [sopId, setSopId] = useState(template?.sopId ?? "");
   const [matchCatalogId, setMatchCatalogId] = useState(template?.matchCatalogId ?? "");
   const [matchLineKind, setMatchLineKind] = useState(template?.matchLineKind ?? "");
-  const [matchEventType, setMatchEventType] = useState(template?.matchEventType ?? "");
   const services = useResource(["inventory", "service-options"], () => allPages((cursor) => inventoryApi.list({ kind: "service" }, cursor)), { reference: true });
   const sops = useResource(["sops", "options"], () => sopsApi.list(), { reference: true });
   const [items, setItems] = useState<Draft[]>(
@@ -122,7 +128,10 @@ function TemplateEditor({
       sopId: sopId || null,
       matchCatalogId: matchCatalogId || null,
       matchLineKind: (matchLineKind || null) as TaskTemplate["matchLineKind"],
-      matchEventType: matchEventType.trim() || null,
+      // Which events it adds itself to is set in Settings › Events ›
+      // Automatic tasks; a new template starts Off.
+      autoAdd: template?.autoAdd ?? "off",
+      autoEventTypes: template?.autoEventTypes ?? [],
       items: items.map((item) => ({
         ...(item.id ? { id: item.id } : {}),
         title: item.title,
@@ -130,6 +139,7 @@ function TemplateEditor({
         offsetDays: offsetOf(item),
         time: item.time || null,
         position: item.position || null,
+        ...assigneeOf(item.assignee),
       })),
     };
     try {
@@ -175,20 +185,18 @@ function TemplateEditor({
           {(sops.data ?? []).map((sop) => <option key={sop.id} value={sop.id}>{sop.title} ({sop.category})</option>)}
         </Dropdown>
       </FormField>
-      <FormField label={<T id="task-templates.template-editor.service-offering">Service offering</T>} hint={<T id="task-templates.template-editor.automatically-apply-when-a-mapped">Automatically apply when a mapped proposal contains this offering.</T>}>
+      <AddedAutomaticallyTo template={template} />
+      <FormField label={<T id="task-templates.template-editor.service-offering">Service offering</T>} hint={<T id="task-templates.template-editor.automatically-apply-when-a-mapped">Added automatically only when a mapped proposal contains this offering.</T>}>
         <Dropdown value={matchCatalogId} onChange={(e) => setMatchCatalogId(e.target.value)}>
           <option value="">Any offering</option>
           {(services.data ?? []).map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
         </Dropdown>
       </FormField>
-      <FormField label={<T id="task-templates.template-editor.proposal-line-type">Proposal line type</T>} hint={<T id="task-templates.template-editor.automatically-apply-when-a-mapped-2">Automatically apply when a mapped proposal contains this line type.</T>}>
+      <FormField label={<T id="task-templates.template-editor.proposal-line-type">Proposal line type</T>} hint={<T id="task-templates.template-editor.automatically-apply-when-a-mapped-2">Added automatically only when a mapped proposal contains this line type.</T>}>
         <Dropdown value={matchLineKind} onChange={(e) => setMatchLineKind(e.target.value)}>
           <option value="">Any type</option>
           {taskTemplateLineKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
         </Dropdown>
-      </FormField>
-      <FormField label={<T id="task-templates.template-editor.event-type">Event type</T>} hint={<T id="task-templates.template-editor.automatically-apply-to-events-of">Automatically apply to events of this type. Leave all three matches blank for a manual template.</T>}>
-        <input maxLength={100} value={matchEventType} onChange={(e) => setMatchEventType(e.target.value)} />
       </FormField>
       <ol className="template-items">
         {items.map((item, index) => (
@@ -248,6 +256,8 @@ function TemplateEditor({
                 onChange={(value) => edit(index, { position: value })}
               />
             </FormField>
+            <AssigneeChoice title={item.title || `Task ${index + 1}`} manage value={item.assignee}
+              onChange={(assignee) => edit(index, { assignee })} />
             <p className="template-offset">
               <OffsetText offsetDays={offsetOf(item)} time={item.time || null} />
             </p>
@@ -273,7 +283,22 @@ function TemplateEditor({
 export function TaskTemplates() {
   const { can } = usePermissions();
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
-  const [editing, setEditing] = useState<TaskTemplate | "new" | null>(null);
+  const [editing, setEditingState] = useState<TaskTemplate | "new" | null>(null);
+  // ?edit=<id> and ?new=1 (Settings › Events › Automatic tasks' Edit
+  // template and New template) open the editor, over one already open;
+  // closing it clears them.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("new") ? "new" : templates.data?.find((template) => template.id === params.get("edit")) ?? null;
+  const open = asked ?? editing;
+  const setEditing = (next: TaskTemplate | "new" | null) => {
+    setEditingState(next);
+    if (!next && (params.has("edit") || params.has("new"))) setParams((now) => {
+      const updated = new URLSearchParams(now);
+      updated.delete("edit");
+      updated.delete("new");
+      return updated;
+    }, { replace: true });
+  };
   const [error, setError] = useState("");
   const manage = can("tasks.templates");
   if (templates.error) return <ErrorText message={templates.error} />;
@@ -329,11 +354,7 @@ export function TaskTemplates() {
               </p>
             )}
             {template.sopId && <p><Link to={`/sops/${template.sopId}`}><T id="task-templates.task-templates.library-sop">Library SOP</T></Link></p>}
-            {(template.matchCatalogId || template.matchLineKind || template.matchEventType) && <p className="muted"><T id="task-templates.task-templates.automatic-match" values={{ join: [
-              template.matchCatalogId && "service offering",
-              template.matchLineKind && `${template.matchLineKind} line`,
-              template.matchEventType && `${template.matchEventType} event`,
-            ].filter(Boolean).join(" · ") }}>{"Automatic match: {join}"}</T></p>}
+            <AddedAutomaticallyTo template={template} />
             <ul className="task-lines">
               {template.items.map((item) => (
                 <li key={item.id} className="task-line">
@@ -349,13 +370,14 @@ export function TaskTemplates() {
           </Section>
         ))
       ) : (
-        <EmptyState title={<T id="task-templates.task-templates.no-task-templates">No task templates</T>} description={<T id="task-templates.task-templates.templates-you-add-appear-here">Templates you add appear here.</T>} />
+        <EmptyState icon={ClipboardList} title={<T id="task-templates.task-templates.no-task-templates">No task templates</T>} />
       )}
       </Block>
       </PageGrid>
-      {editing && (
+      {open && (
         <TemplateEditor
-          template={editing === "new" ? null : editing}
+          key={open === "new" ? "new" : open.id}
+          template={open === "new" ? null : open}
           onClose={() => setEditing(null)}
           onSaved={templates.reload}
         />

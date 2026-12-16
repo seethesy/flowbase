@@ -1,9 +1,10 @@
+import { BookOpen } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import type { ColumnDef } from "@tanstack/react-table";
-import type { SopSummary } from "../../../shared/sops";
+import type { Sop, SopSummary } from "../../../shared/sops";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { JSONContent } from "@tiptap/core";
 import { usePermissions } from "../../app/permissions";
@@ -19,7 +20,12 @@ import { T, useCopy } from "../../app/copy";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
-import { Pencil } from "lucide-react";
+import { LayoutItem } from "../../app/live-edit/layout-row";
+import { RecordHeaderActions } from "../../components/shared/record-header";
+import {
+  EditingMark, firstProblem, focusField, PageEditActions, RecordTitleInput, usePageEdit,
+  type EditCheck, type EditProblem, type PageEdit,
+} from "../../components/shared/page-edit";
 
 export function SopLibrary() {
   const allCategoriesPlaceholder = useCopy("sops.sop-library.all-categories.placeholder", "Area");
@@ -67,7 +73,11 @@ export function SopLibrary() {
       {!sops.data ? <LoadingSkeleton /> :
         <DataTable search={false} copyKey="sops.library" exportName="sops" data={sops.data} columns={columns} refreshing={sops.refreshing}
           onRow={(row) => navigate(`/sops/${row.id}`)}
-          empty={{ title: <T id="sops.sop-library.no-sops-found">No SOPs yet</T>, description: <T id="sops.sop-library.no-sops-description">Add the first with New SOP.</T> }}
+          empty={{
+            title: <T id="sops.sop-library.no-sops-found">No SOPs yet.</T>,
+            icon: BookOpen,
+            action: { label: <T id="sops.sop-library.new-sop">New SOP</T>, to: "/sops/new", allowed: "sops.write" },
+          }}
           selection={{ rowId: (row) => row.id, ...deletable }} />}
     </Section>
     </Block>
@@ -80,52 +90,55 @@ export function SopDetail() {
   return <SopRecord key={id} id={id} />;
 }
 
-// A different SOP (including New) starts a fresh record editor, while the shared
+type SopDraft = { title: string; category: string; content: JSONContent };
+const sopDraftOf = (sop: Sop): SopDraft => ({ title: sop.title, category: sop.category, content: sop.content });
+// What Save changes checks, in reading order: the title (the page title), then
+// Procedure's category.
+const sopChecks: EditCheck<SopDraft>[] = [
+  (draft) => !draft.title.trim() && { field: "title", message: "Title is required." },
+  (draft) => !draft.category.trim() && { field: "category", message: "Procedure › Category: enter a category." },
+];
+
+// A different SOP (including New) starts a fresh record page, while the shared
 // page layout continues to apply to all records.
 function SopRecord({ id }: { id: string }) {
-  const navigate = useNavigate();
+  return id === "new" ? <NewSop /> : <SopPage id={id} />;
+}
+
+// One Edit for the page (as on the client page): the title in the header,
+// the category and the procedure with its toolbar in Procedure; Save changes
+// saves a new version, listed in Edit history.
+function SopPage({ id }: { id: string }) {
   const { can } = usePermissions();
-  const creating = id === "new";
-  const sop = useResource(["sops", id], () => sopsApi.get(id), { enabled: !creating });
-  const [editing, setEditing] = useState(creating);
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState("");
-  const [content, setContent] = useState<JSONContent>(emptyRichText);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const sop = useResource(["sops", id], () => sopsApi.get(id));
   const [shownVersion, setShownVersion] = useState<number | null>(null);
-  if (creating && !can("sops.write")) return <ErrorText message="You cannot create SOPs." />;
+  const edit = usePageEdit({
+    record: sop.data,
+    canEdit: can("sops.write"),
+    draftOf: sopDraftOf,
+    checks: sopChecks,
+    save: (record, draft) => sopsApi.update(record.id, { ...draft, version: record.version }),
+    load: sopsApi.get,
+    onSaved: sop.replace,
+    what: "SOP",
+  });
   if (sop.error) return <ErrorText message={sop.error} />;
-  if (!creating && !sop.data) return <LoadingSkeleton />;
   const data = sop.data;
-  const beginEdit = () => {
-    if (!data) return;
-    setTitle(data.title); setCategory(data.category); setContent(data.content);
-    setEditing(true);
-  };
-  const save = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setError("");
-    try {
-      const saved = data
-        ? await sopsApi.update(id, { title, category, content, version: data.version })
-        : await sopsApi.create({ title, category, content });
-      if (data) sop.replace(saved);
-      else navigate(`/sops/${saved.id}`, { replace: true });
-      setEditing(false);
-    } catch (e) { setError((e as Error).message); }
-    finally { setBusy(false); }
-  };
-  const selected = data?.history.find((version) => version.version === shownVersion);
+  if (!data) return <LoadingSkeleton />;
+  const { draft } = edit;
+  const selected = data.history.find((version) => version.version === shownVersion);
   return <>
     <TrailBackLink to="/sops"><T id="sops.sop-detail.sop-library">← SOP library</T></TrailBackLink>
-    <PageHeader pageKey="sops.detail" title={creating ? <T id="sops.sop-detail.new-sop">New SOP</T> : data?.title ?? <T id="sops.sop-detail.sop">SOP</T>} />
-    <ErrorText message={error} />
-    {/* Option A. Procedure's Edit edits in the card; the page keeps
-        its glance, attachments and history while it does. */}
+    <PageHeader pageKey="sops.detail" eyebrowAside={<EditingMark edit={edit} />}
+      title={draft ? <SopTitleInput draft={draft} edit={edit} /> : data.title}>
+      {/* The record header rule: Edit, or Cancel and Save changes while editing. */}
+      <RecordHeaderActions edit={edit.canEdit && <LayoutItem id="sops.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>} />
+    </PageHeader>
+    <ErrorText message={edit.error} />
     <RecordPageLayout pageKey="sops.detail">
     <PageGrid pageKey="sops.detail"
       columns={{ above: ["at-a-glance"], columns: [["procedure"], ["attachments", "edit-history"]], weights: [2, 1] }}>
-    {data && <Block id="at-a-glance" name="At a glance" h={4}>
+    <Block id="at-a-glance" name="At a glance" h={4}>
       <AtAGlance source="sops" row={data as unknown as Record<string, unknown>} values={{
         owner: data.owner ?? "—",
         version: <T id="sops.glance.version" values={{ version: data.version }}>{"Version {version}"}</T>,
@@ -134,25 +147,14 @@ function SopRecord({ id }: { id: string }) {
         owner: data.category,
         updatedAt: data.history[0]?.editorName ?? undefined,
       }} />
-    </Block>}
-    <Block id="procedure" name="Procedure" h={18}>
-    {editing ? <Section title={<T id="sops.sop-detail.procedure">Procedure</T>}>
-      <form className="card-edit-form" onSubmit={save}>
-        <FormField label={<T id="sops.sop-detail.title">Title</T>}><input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></FormField>
-        <FormField label={<T id="sops.sop-detail.category">Category</T>}><input required maxLength={100} value={category} onChange={(e) => setCategory(e.target.value)} /></FormField>
-        <RichTextEditor label="SOP content" value={content} onChange={setContent} />
-        <div className="card-edit-actions">
-          {data && <Button type="button" variant="ghost" onClick={() => setEditing(false)}><T id="sops.sop-detail.cancel">Cancel</T></Button>}
-          <Button type="submit" disabled={busy}>{busy ? <T id="sops.sop-detail.saving">Saving…</T> : <T id="sops.sop-detail.save-sop">Save SOP</T>}</Button>
-        </div>
-      </form>
-    </Section> : data && <Section title={<T id="sops.sop-detail.procedure">Procedure</T>}
-      action={can("sops.write") && <Button variant="outline" onClick={beginEdit}><Pencil size={14} /><T id="sops.sop-detail.edit-sop">Edit</T></Button>}>
-      <RichTextView doc={data.content} />
-    </Section>}
     </Block>
-    {data && <Block id="attachments" name="Attachments" h={8}><Attachments recordType="sop" recordId={id} /></Block>}
-    {data && <Block id="edit-history" name="Edit history" h={12}>
+    <Block id="procedure" name="Procedure" h={18}>
+    <Section title={<T id="sops.sop-detail.procedure">Procedure</T>}>
+      {draft ? <SopFields draft={draft} edit={edit} /> : <RichTextView doc={data.content} />}
+    </Section>
+    </Block>
+    <Block id="attachments" name="Attachments" h={8}><Attachments recordType="sop" recordId={id} /></Block>
+    <Block id="edit-history" name="Edit history" h={12}>
       <Section title={<T id="sops.sop-detail.edit-history">Edit history</T>}>
         <ol>{data.history.map((version) => <li key={version.id}>
           <button type="button" onClick={() => setShownVersion(version.version)}>
@@ -161,8 +163,84 @@ function SopRecord({ id }: { id: string }) {
         </li>)}</ol>
         {selected && <div><h3><T id="sops.sop-detail.version-3" values={{ version: selected.version, title: selected.title }}>{"Version {version}: {title}"}</T></h3><p>{selected.category}</p><RichTextView doc={selected.content} /></div>}
       </Section>
-    </Block>}
+    </Block>
     </PageGrid>
     </RecordPageLayout>
   </>;
+}
+
+// New SOP: the same page, already editing, with nothing to discard: Cancel
+// goes back to the library and Save changes creates the SOP and opens it.
+function NewSop() {
+  const navigate = useNavigate();
+  const { can } = usePermissions();
+  const [draft, setDraft] = useState<SopDraft>({ title: "", category: "", content: emptyRichText });
+  const [problem, setProblem] = useState<EditProblem | null>(null);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  if (!can("sops.write")) return <ErrorText message="You cannot create SOPs." />;
+  const submit = async () => {
+    const found = firstProblem(draft, sopChecks);
+    setProblem(found);
+    if (found) {
+      setError(found.message);
+      focusField(found.field);
+      return false;
+    }
+    setSaving(true); setError("");
+    try {
+      const saved = await sopsApi.create(draft);
+      navigate(`/sops/${saved.id}`, { replace: true });
+      return true;
+    } catch (e) {
+      setError((e as Error).message);
+      return false;
+    } finally { setSaving(false); }
+  };
+  const edit = {
+    editing: true, dirty: false, saving,
+    start: () => undefined,
+    cancel: async () => navigate("/sops"),
+    submit,
+    set: <K extends keyof SopDraft>(key: K, value: SopDraft[K]) => setDraft((current) => ({ ...current, [key]: value })),
+    field: (key: string, required = false) => ({
+      "data-edit-field": key,
+      ...(problem?.field === key && { "aria-invalid": true }),
+      ...(required && { "aria-required": true }),
+    }),
+  };
+  return <>
+    <TrailBackLink to="/sops"><T id="sops.sop-detail.sop-library">← SOP library</T></TrailBackLink>
+    <PageHeader pageKey="sops.detail" recordName={<T id="sops.sop-detail.new-sop">New SOP</T>}
+      title={<SopTitleInput draft={draft} edit={edit} />}>
+      <RecordHeaderActions edit={<LayoutItem id="sops.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>} />
+    </PageHeader>
+    <ErrorText message={error} />
+    <RecordPageLayout pageKey="sops.detail">
+    <PageGrid pageKey="sops.detail"
+      columns={{ above: ["at-a-glance"], columns: [["procedure"], ["attachments", "edit-history"]], weights: [2, 1] }}>
+    <Block id="procedure" name="Procedure" h={18}>
+    <Section title={<T id="sops.sop-detail.procedure">Procedure</T>}>
+      <SopFields draft={draft} edit={edit} />
+    </Section>
+    </Block>
+    </PageGrid>
+    </RecordPageLayout>
+  </>;
+}
+
+type SopEdit = Pick<PageEdit<SopDraft>, "set" | "field">;
+function SopTitleInput({ draft, edit }: { draft: SopDraft; edit: SopEdit }) {
+  return <RecordTitleInput label="SOP title" value={draft.title} onChange={(title) => edit.set("title", title)} {...edit.field("title", true)} />;
+}
+// Procedure in Edit: the category and the procedure with its toolbar.
+function SopFields({ draft, edit }: { draft: SopDraft; edit: SopEdit }) {
+  return (
+    <div className="card-edit-form">
+      <FormField label={<T id="sops.sop-detail.category">Category</T>}>
+        <input maxLength={100} value={draft.category} onChange={(e) => edit.set("category", e.target.value)} {...edit.field("category", true)} />
+      </FormField>
+      <RichTextEditor label="SOP content" value={draft.content} onChange={(content) => edit.set("content", content)} />
+    </div>
+  );
 }

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, notExists, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
 import {
@@ -9,6 +9,8 @@ import {
   platformOfSource,
   profileUrl,
   socialLeadSources,
+  UNPOSTED_DAYS,
+  UNPOSTED_ROWS,
   type EventInfluencer,
   type EventInfluencerInput,
   type EventInfluencerPatch,
@@ -21,13 +23,15 @@ import {
   type InfluencerPost,
   type InfluencerPostInput,
   type SocialLead,
+  type UnpostedTags,
 } from "../../../shared/influencers";
 import { influencerChannelInputSchema } from "../../../shared/influencers";
 import { can } from "../../../shared/policy";
+import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/time";
 import { canSeeField, canSeePayments } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, users } from "../../db/schema";
+import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, leads, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
@@ -410,6 +414,26 @@ export async function removeInfluencerPost(db: Db, actor: Actor, eventId: string
   return listEventInfluencers(db, actor, eventId);
 }
 
+// Marketing › Overview's "Tagged, not posted yet": live tags of live
+// influencers on events the viewer can open, dated UNPOSTED_DAYS ago or later
+// (business days), with no live post. Most recent event first.
+export async function listUnpostedTags(db: DbLike, actor: Actor, now = new Date()): Promise<UnpostedTags> {
+  const since = businessTimeToUtc(addLocalDays(businessToday(now), -UNPOSTED_DAYS), "00:00");
+  const posted = db.select({ id: influencerPosts.id }).from(influencerPosts)
+    .where(and(eq(influencerPosts.eventInfluencerId, eventInfluencers.id), live(influencerPosts)));
+  const rows = await db
+    .select({ linkId: eventInfluencers.id, influencerId: influencers.id, name: influencers.name, eventId: events.id, eventTitle: events.title, startsAt: events.startsAt })
+    .from(eventInfluencers)
+    .innerJoin(influencers, and(eq(influencers.id, eventInfluencers.influencerId), live(influencers)))
+    .innerJoin(events, and(eq(events.id, eventInfluencers.eventId), isNull(events.archivedAt), visibleEvents(actor), gte(events.startsAt, since)))
+    .where(and(live(eventInfluencers), notExists(posted)))
+    .orderBy(desc(events.startsAt), asc(influencers.name), asc(eventInfluencers.id));
+  return {
+    count: rows.length,
+    rows: rows.slice(0, UNPOSTED_ROWS).map((row) => ({ ...row, startsAt: row.startsAt.toISOString() })),
+  };
+}
+
 // The influencer page's Events table: one row per tagged event the viewer can
 // open. Revenue is the event's invoice total, for those who may see its
 // financials; Tickets sold stays "—" until ticket sales are linked.
@@ -445,13 +469,14 @@ export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string)
       postCount: own.length,
       views: sum("views"),
       linkClicks: sum("linkClicks"),
+      lastPostedOn: own.reduce<string | null>((latest, post) => (post.postedOn && (!latest || post.postedOn > latest) ? post.postedOn : latest), null),
     };
   });
 }
 
 // ---- Social leads -----------------------------------------------------
 
-// Every live, non-internal lead whose source is Instagram, Facebook, TikTok or
+// Every live lead whose source is Instagram, Facebook, TikTok or
 // LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A
 // viewer with lead access sees only the leads that access allows; Marketing,
 // whose Leads level is none, sees every social lead's row (the view is theirs);
@@ -460,28 +485,27 @@ export async function listSocialLeads(db: DbLike, actor: Actor): Promise<SocialL
   const scoped = can(actor, "leads.read") ? visibleLeads(actor) : undefined;
   const rows = await db
     .select({
-      id: events.id,
-      source: events.source,
-      handle: events.socialHandle,
-      name: events.contactName,
-      phone: events.contactPhone,
-      email: events.contactEmail,
-      message: events.message,
-      notes: events.notes,
-      status: events.status,
-      createdAt: events.receivedAt,
-      salespersonId: events.assignedSalespersonId,
+      id: leads.id,
+      source: leads.source,
+      handle: leads.socialHandle,
+      name: leads.name,
+      phone: leads.phone,
+      email: leads.email,
+      message: leads.message,
+      notes: leads.notes,
+      status: leads.status,
+      createdAt: leads.receivedAt,
+      salespersonId: leads.assignedSalespersonId,
       salespersonName: users.name,
     })
-    .from(events)
-    .leftJoin(users, eq(users.id, events.assignedSalespersonId))
+    .from(leads)
+    .leftJoin(users, eq(users.id, leads.assignedSalespersonId))
     .where(and(
-      isNull(events.archivedAt),
-      eq(events.internal, false),
-      inArray(events.source, [...socialLeadSources]),
+      isNull(leads.archivedAt),
+      inArray(leads.source, [...socialLeadSources]),
       scoped,
     ))
-    .orderBy(desc(events.receivedAt), desc(events.id));
+    .orderBy(desc(leads.receivedAt), desc(leads.id));
   const handles = rows.map((row) => normalizeHandle(row.handle).toLowerCase()).filter(Boolean);
   const matches = handles.length
     ? await db.select({ handle: influencerChannels.handle, id: influencers.id, name: influencers.name })

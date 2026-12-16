@@ -44,6 +44,13 @@ export const uploadableProposalStages = pipelineStatuses.filter((stage) => stage
 
 // Every proposal opens its own page.
 export const proposalPath = (id: string) => `/proposals/${encodeURIComponent(id)}`;
+// The proposal editor's page.
+export const proposalEditorPath = (id: string) => `${proposalPath(id)}/edit`;
+// A lead's primary proposal, the one its page opens: the Active one, else the
+// most recently created; null when the lead has none.
+export function primaryProposal<T extends { active: boolean; createdAt: string }>(list: readonly T[]): T | null {
+  return list.find((proposal) => proposal.active) ?? [...list].sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0] ?? null;
+}
 // An old link (/events/<eventId>?proposal=<id>, from the old proposal drawer)
 // lands on the proposal's page: its path, or null when the address names none.
 export function legacyProposalRedirect(search: string): string | null {
@@ -72,25 +79,26 @@ export const proposalStageChangeSchema = z
   });
 export type ProposalStageChangeInput = z.input<typeof proposalStageChangeSchema>;
 
-// Bulk proposal import: an imported proposal takes its event's
-// status as its stage (Finished is past Closed, so Closed),
-// unless the row picks another; with no event, the usual first stage.
-export function importedProposalStage(eventStatus: string | null | undefined): ProposalStage {
-  if (eventStatus === "finished") return "closed";
-  return (proposalStages as readonly string[]).includes(eventStatus ?? "") ? (eventStatus as ProposalStage) : "p_creation";
+// Bulk proposal import: an imported proposal takes its lead's status as its
+// stage, unless the row picks another; with no lead, the usual first stage.
+export function importedProposalStage(leadStatus: string | null | undefined): ProposalStage {
+  return (proposalStages as readonly string[]).includes(leadStatus ?? "") ? (leadStatus as ProposalStage) : "p_creation";
 }
 export const proposalImportStageSchema = z.object({ stage: proposalStageSchema }).strict();
 export type ProposalImportStageInput = z.input<typeof proposalImportStageSchema>;
 
 export const proposalInputSchema = z.object({
   title: text(200).min(1, "Title is required."),
-  // Defaults to the event's salesperson; only Admin, Technical and the Sales
+  // Defaults to the lead's salesperson; only Admin, Technical and the Sales
   // Manager may pick someone else.
   assignedSalespersonId: id.nullable().optional(),
   notes: text(5000).default(""),
 });
 export type ProposalInput = z.input<typeof proposalInputSchema>;
-export const proposalCreateSchema = proposalInputSchema.extend({ eventId: id });
+// A proposal is made for a lead: name the lead, or its event.
+export const proposalCreateSchema = proposalInputSchema
+  .extend({ leadId: id.optional(), eventId: id.optional() })
+  .refine((value) => Boolean(value.leadId) !== Boolean(value.eventId), "Name the proposal's lead.");
 export type ProposalCreateInput = z.input<typeof proposalCreateSchema>;
 
 // Proposal files. The finalized proposal is uploaded as the Word export
@@ -203,7 +211,10 @@ export type ProposalStageChangeEntry = z.infer<
 
 export const proposalSchema = z.object({
   id,
-  eventId: id,
+  // The lead the proposal belongs to, and that lead's event while it has one
+  // that is not Canceled.
+  leadId: id,
+  eventId: id.nullable(),
   clientId: id.nullable(),
   title: z.string(),
   assignedSalesperson: z.object({ id, name: z.string() }).nullable(),
@@ -243,14 +254,16 @@ export const proposalDetailSchema = proposalSchema.extend({
 });
 export type ProposalDetail = z.infer<typeof proposalDetailSchema>;
 
-// The Proposals library: one file per event, the latest uploaded
-// version among its proposals, with no event details beyond the event's name.
+// The Proposals library: one file per proposal, its latest uploaded
+// version, with no details of its lead beyond the lead's name.
 export const proposalLibraryFileSchema = z.object({
   proposalId: id,
   title: z.string(),
   // Generate BEO is offered at Closing or Closed.
   stage: proposalStageSchema,
-  event: z.object({ id, name: z.string() }),
+  lead: z.object({ id, name: z.string() }),
+  // The lead's event, while it has one that isn't Canceled.
+  event: z.object({ id, name: z.string() }).nullable(),
   // Every proposal is listed; one with no uploaded version yet has
   // null version, upload time and files.
   versionId: id.nullable(),

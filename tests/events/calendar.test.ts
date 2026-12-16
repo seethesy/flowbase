@@ -8,13 +8,13 @@ import {
   builtInCalendarView,
   calendarEventStatuses,
   calendarFilterFromParams,
-  calendarFilterSchema,
   calendarFilterToParams,
   emptyCalendarFilter,
   hasCalendarFilterParams,
   matchesCalendarFilter,
   calendarGroupStatuses,
   calendarListStatuses,
+  calendarListStatusesFor,
   calendarSchema,
   calendarStatusGroup,
   calendarStatusGroupLabels,
@@ -33,7 +33,7 @@ const galaId = "e0000000-0000-4000-8000-000000000001";
 const gala = {
   id: galaId,
   title: "Fall gala",
-  status: "closed" as const,
+  status: "preparation" as const,
   start: "2026-09-17T17:00",
   end: "2026-09-17T22:00",
   clientName: "Juniper & Co.",
@@ -85,6 +85,7 @@ it("draws events by their New York wall-clock times and opens their pages", () =
           status: "todo",
           priority: "high",
           due: "2026-09-16T10:00",
+          dueHasTime: true,
           eventId: null,
         },
       ],
@@ -113,9 +114,9 @@ describe("event chips and the side panel", () => {
     expect(entry).toMatchObject({
       title: "Fall gala",
       display: "block",
-      // Closed is confirmed: a filled chip.
-      classNames: ["calendar-event", "calendar-status-closed", "calendar-group-confirmed", "calendar-confirmed"],
-      extendedProps: { eventId: galaId, status: "closed", group: "confirmed", pending: false },
+      // Preparation is confirmed: a filled chip.
+      classNames: ["calendar-event", "calendar-status-preparation", "calendar-group-confirmed", "calendar-confirmed"],
+      extendedProps: { eventId: galaId, status: "preparation", group: "confirmed", pending: false },
     });
     expect(calendarWhen(gala)).toBe("Sep 17, 2026, 5:00 PM");
     expect(calendarWhen({ start: "2026-11-28T00:05" })).toBe("Nov 28, 2026, 12:05 AM");
@@ -164,6 +165,7 @@ describe("calendar layers", () => {
           status: "todo",
           priority: "normal",
           due: "2026-09-17T09:00",
+          dueHasTime: true,
           eventId: galaId,
         },
       ],
@@ -307,43 +309,48 @@ describe("where Week and Day open", () => {
 });
 
 describe("calendar statuses", () => {
-  it("are Pending, Closed, Done and Lost, in that order", () => {
+  it("are Pending, Preparation, Finished and Canceled, in that order", () => {
     expect(calendarStatusGroups.map((group) => calendarStatusGroupLabels[group])).toEqual([
-      "Pending", "Closed", "Done", "Lost",
+      "Pending", "Preparation", "Finished", "Canceled",
     ]);
   });
 
-  it("groups Negotiation and Closing as Pending, then Closed, Done and Lost", () => {
-    for (const status of ["negotiation", "closing"])
-      expect(calendarStatusGroup(status), status).toBe("pending");
-    expect(calendarGroupStatuses.pending).toEqual(["negotiation", "closing"]);
-    expect(calendarStatusGroup("closed")).toBe("confirmed");
-    expect(calendarStatusGroup("preparation")).toBeNull();
-    // A link or saved view with the old Prep group shows Closed (the confirmed group).
+  it("gives each event status its own group", () => {
+    expect(calendarStatusGroup("pending")).toBe("pending");
+    expect(calendarGroupStatuses.pending).toEqual(["pending"]);
+    expect(calendarStatusGroup("preparation")).toBe("confirmed");
+    // A link that names an event status filters by its group.
     expect(calendarFilterFromParams(new URLSearchParams("status=preparation,done")).status).toEqual(["confirmed", "done"]);
-    expect(calendarFilterSchema.parse({ status: ["preparation", "confirmed"] }).status).toEqual(["confirmed"]);
     expect(calendarStatusGroup("finished")).toBe("done");
-    expect(calendarStatusGroup("lost")).toBe("lost");
+    expect(calendarStatusGroup("canceled")).toBe("lost");
   });
 
-  it("leaves Inquiry to Proposal Sent out of every calendar status", () => {
-    for (const status of ["inquiry", "pitching", "p_creation", "p_sent"]) {
+  it("leaves every lead status out of the calendar", () => {
+    for (const status of ["inquiry", "pitching", "p_creation", "p_sent", "negotiation", "closing", "closed", "lost"]) {
       expect(calendarStatusGroup(status), status).toBeNull();
       expect(calendarListStatuses as readonly string[]).not.toContain(status);
     }
   });
 
-  it("covers every status from Negotiation on once, and the table also lists Lost events", () => {
-    const early = ["inquiry", "pitching", "p_creation", "p_sent"];
-    expect(Object.values(calendarGroupStatuses).flat().sort()).toEqual(eventStatuses.filter((status) => !early.includes(status)).sort());
-    expect(calendarListStatuses).toEqual([...calendarEventStatuses, "lost"]);
+  it("covers every event status once, and the table also lists Canceled events", () => {
+    expect(Object.values(calendarGroupStatuses).flat().sort()).toEqual([...eventStatuses].sort());
+    expect(calendarEventStatuses).toEqual(["pending", "preparation", "finished"]);
+    expect(calendarListStatuses).toEqual([...calendarEventStatuses, "canceled"]);
   });
 
-  it("draws Negotiation and Closing chips alike as pending, and Finished as Done", () => {
+  it("the events table asks for Pending, Preparation and Finished, and for Canceled only when the filter names it", () => {
+    expect(calendarListStatusesFor([])).toEqual(["pending", "preparation", "finished"]);
+    expect(calendarListStatusesFor(["lost"])).toEqual(["canceled"]);
+    expect(calendarListStatusesFor(["pending", "lost"])).toEqual(["pending", "canceled"]);
+    // Canceled is the status filter's last option.
+    expect(calendarStatusGroups.at(-1)).toBe("lost");
+    expect(emptyCalendarFilter().status).toEqual([]);
+  });
+
+  it("draws a Pending chip as pending, and Finished as done", () => {
     const at = (status: Calendar["events"][number]["status"]) =>
       toCalendarEntries({ events: [{ ...gala, status }], staff: [], layers: noLayers })[0];
-    for (const status of ["negotiation", "closing"] as const)
-      expect(at(status).classNames).toEqual(expect.arrayContaining(["calendar-group-pending", "calendar-pending"]));
+    expect(at("pending").classNames).toEqual(expect.arrayContaining(["calendar-group-pending", "calendar-pending"]));
     expect(at("finished").classNames).toEqual(expect.arrayContaining(["calendar-group-done", "calendar-confirmed"]));
   });
 });
@@ -358,16 +365,16 @@ describe("calendar filters", () => {
   });
   const filter = (changes: Partial<ReturnType<typeof emptyCalendarFilter>>) => ({ ...emptyCalendarFilter(), ...changes });
 
-  it("shows Negotiation and Closing for Pending, then narrows to mine with Owner = me", () => {
-    const events = [at("negotiation", me), at("closing", other), at("closed", me)];
+  it("shows Pending events for Pending, then narrows to mine with Owner = me", () => {
+    const events = [at("pending", me), at("pending", other), at("preparation", me)];
     const pending = filter({ status: ["pending"] });
-    expect(events.filter((event) => matchesCalendarFilter(event, pending, me)).map((event) => event.status)).toEqual(["negotiation", "closing"]);
+    expect(events.filter((event) => matchesCalendarFilter(event, pending, me)).map((event) => event.status)).toEqual(["pending", "pending"]);
     const both = filter({ status: ["pending", "confirmed"], owner: ["me"] });
-    expect(events.filter((event) => matchesCalendarFilter(event, both, me)).map((event) => event.status)).toEqual(["negotiation", "closed"]);
+    expect(events.filter((event) => matchesCalendarFilter(event, both, me)).map((event) => event.status)).toEqual(["pending", "preparation"]);
   });
 
   it("treats an empty filter as all, and matches type, venue and staff", () => {
-    const event = at("closed", null);
+    const event = at("preparation", null);
     expect(matchesCalendarFilter(event, emptyCalendarFilter(), me)).toBe(true);
     expect(matchesCalendarFilter(event, filter({ type: ["Gala", "Wedding"] }), me)).toBe(true);
     expect(matchesCalendarFilter(event, filter({ type: ["Gala"] }), me)).toBe(false);
@@ -385,20 +392,20 @@ describe("calendar filters", () => {
     expect(calendarFilterFromParams(params)).toEqual(chosen);
   });
 
-  it("keeps every layer off as 'none', and reads an older single pipeline status", () => {
+  it("keeps every layer off as 'none', and reads a single event status", () => {
     const params = new URLSearchParams(calendarFilterToParams(emptyCalendarFilter()));
     expect(params.get("layers")).toBe("none");
     expect(calendarFilterFromParams(params).layers).toEqual([]);
-    expect(calendarFilterFromParams(new URLSearchParams("status=closing&layers=holds,shifts"))).toMatchObject({
-      status: ["pending"],
+    expect(calendarFilterFromParams(new URLSearchParams("status=preparation&layers=holds,shifts"))).toMatchObject({
+      status: ["confirmed"],
       layers: ["shifts"],
     });
     expect(hasCalendarFilterParams(new URLSearchParams("date=2026-11-01"))).toBe(false);
   });
 
   it("shows internal events by default and hides them with Internal events hidden", () => {
-    const internal = { ...at("closed", me), internal: true };
-    const plain = at("closed", me);
+    const internal = { ...at("preparation", me), internal: true };
+    const plain = at("preparation", me);
     expect(matchesCalendarFilter(internal, emptyCalendarFilter(), me)).toBe(true);
     const hidden = filter({ internal: "hidden" });
     expect(matchesCalendarFilter(internal, hidden, me)).toBe(false);

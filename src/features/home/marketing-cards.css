@@ -16,7 +16,12 @@
 .social-links-form input { width: 100%; }
 .social-links-form__custom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: 8px; align-items: center; }
 
-/* Canva designs card: preview tiles, title under each. */
+/* Canva designs card: preview tiles, title under each.
+   On Overview a chip per tab above the tiles, and each tile's tab under its
+   title. */
+.canva-designs__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.canva-designs__chip { --pill-bg: var(--surface); border-color: var(--border); font-size: 13px; padding: 4px 12px; min-height: 30px; }
+.canva-design__tab { overflow: hidden; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-overflow: ellipsis; text-transform: uppercase; letter-spacing: 0.02em; white-space: nowrap; }
 .canva-designs {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px;
   margin: 0; padding: 0; list-style: none;
@@ -37,3 +42,10 @@
 .canva-design-form input:not([type="file"]) { width: 100%; }
 .canva-design-form__preview { display: flex; align-items: center; gap: 12px; }
 .canva-design-form__preview img { width: 96px; height: 96px; border: 1px solid var(--border); border-radius: var(--radius); object-fit: cover; }
+
+/* A Marketing tab's header links: Notes (a dot while the tab's note
+   has text) and Designs (n), quiet beside the page's buttons. */
+.marketing-tab-links { display: inline-flex; align-items: center; gap: 14px; }
+.marketing-tab-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.marketing-tab-link:hover { color: var(--primary-text); text-decoration: underline; }
+.marketing-tab-link__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }

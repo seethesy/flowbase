@@ -19,8 +19,9 @@ export const contentStatusLabels: Record<ContentStatus, string> = {
   ready_to_post: "Ready to post",
   posted: "Posted",
 };
-// The filter buttons on the page: All, Ready to post, Posted (no New).
-export const contentStatusFilters = ["ready_to_post", "posted"] as const satisfies readonly ContentStatus[];
+// The filter buttons on the page: All, New, Ready to post, Posted. New is
+// where Marketing › Overview's "Content to review" card opens it.
+export const contentStatusFilters = ["new", "ready_to_post", "posted"] as const satisfies readonly ContentStatus[];
 
 // ---- Files -------------------------------------------------------------------
 
@@ -70,6 +71,13 @@ export const contentAlbumSchema = z.object({
   cover: z.string().url().nullable(),
 });
 export type ContentAlbum = z.infer<typeof contentAlbumSchema>;
+// How many of an album's items are in a status ("" counts them all).
+export function albumStatusCount(album: Pick<ContentAlbum, "count" | "readyCount" | "postedCount">, status: ContentStatus | ""): number {
+  if (status === "ready_to_post") return album.readyCount;
+  if (status === "posted") return album.postedCount;
+  if (status === "new") return album.count - album.readyCount - album.postedCount;
+  return album.count;
+}
 
 // General first, then event albums newest event first, then folders by name.
 export function sortAlbums<A extends Pick<ContentAlbum, "kind" | "name" | "date">>(albums: readonly A[]): A[] {
@@ -112,6 +120,12 @@ export const contentItemSchema = z.object({
   urlsExpireAt: timestamp.nullable(),
 });
 export type ContentItem = z.infer<typeof contentItemSchema>;
+
+// Marketing › Overview's "Content to review" card (GET /api/content/review):
+// how many items are New, and the newest CONTENT_REVIEW_ITEMS of them.
+export const CONTENT_REVIEW_ITEMS = 6;
+export const contentReviewSchema = z.object({ count: z.number().int().nonnegative(), items: z.array(contentItemSchema) });
+export type ContentReview = z.infer<typeof contentReviewSchema>;
 
 // Keeps only the items in a status; "" keeps every item.
 export const filterByStatus = <I extends { status: ContentStatus }>(items: readonly I[], status: ContentStatus | "") =>

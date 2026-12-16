@@ -3,9 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
   claimButton,
-  taskPriorities,
-  taskPriorityLabels,
-  taskPrioritySchema,
+  dueOf,
   taskRowState,
   taskStatuses,
   taskStatusLabels,
@@ -15,7 +13,7 @@ import {
   type TaskSummary,
 } from "../../../shared/tasks";
 import { mayManageTask } from "../../../shared/policy";
-import { businessTimeToUtc, formatBusinessDate, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
+import { formatBusinessDate, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
 import type { StaffMember } from "../../../shared/staff";
 import { usePermissions } from "../../app/permissions";
 import { LabelT, T } from "../../app/copy";
@@ -41,11 +39,12 @@ import "./tasks.css";
 const mayManage = (actor: ReturnType<typeof usePermissions>["actor"], task: TaskSummary) =>
   !!actor && mayManageTask(actor, { createdBy: task.creator?.id ?? null, managerIds: task.managers.map((person) => person.id) });
 
-// New York wall-clock "YYYY-MM-DDTHH:MM" for the Due cell's editor.
-const localDue = (dueAt: string | null) => {
-  if (!dueAt) return "";
-  const { date, time } = utcToBusinessTime(new Date(dueAt));
-  return `${date}T${time}`;
+// New York wall-clock "YYYY-MM-DDTHH:MM" for the Due cell's editor, the
+// date alone for a due with no time.
+const localDue = (task: Pick<TaskSummary, "dueAt" | "dueHasTime">) => {
+  if (!task.dueAt) return "";
+  const { date, time } = utcToBusinessTime(new Date(task.dueAt));
+  return task.dueHasTime ? `${date}T${time}` : date;
 };
 
 // The task page's Pick up, or Drop for an assignee (claimButton), colored.
@@ -260,35 +259,23 @@ export function TaskTable({
       // The date with its time beneath it.
       cell: ({ row }) => {
         // An overdue task says so above its date.
-        return row.original.dueAt ? <DueCell dueAt={row.original.dueAt} overdue={isOverdue(row.original.status, row.original.dueAt)} />
+        return row.original.dueAt ? <DueCell dueAt={row.original.dueAt} hasTime={row.original.dueHasTime} overdue={isOverdue(row.original.status, row.original.dueAt)} />
           : <T id="task-lists.dashboard-table.no-due-date">No due date</T>;
       },
       meta: {
-        csv: (task) => (task.dueAt ? dateTimeLabel(task.dueAt) : ""),
+        csv: (task) => (task.dueAt ? task.dueHasTime ? dateTimeLabel(task.dueAt) : formatBusinessDate(utcToBusinessTime(new Date(task.dueAt)).date) : ""),
         edit: "datetime",
         canEdit: (task) => mayManage(actor, task),
-        editValue: (task) => localDue(task.dueAt),
+        editValue: (task) => localDue(task),
         onEdit: (task, value) => {
           if (!value) return patch(task, { dueAt: null });
-          // A date alone keeps the task's time of day (5 PM when it had none).
-          const [date, time = localDue(task.dueAt).split("T")[1] || "17:00"] = value.split("T");
-          if (!isBusinessTime(date, time))
+          // A date alone keeps the task's time of day, or stays a date-only
+          // due (the end of that day) when it had none.
+          const [date, time = localDue(task).split("T")[1] || ""] = value.split("T");
+          if (time && !isBusinessTime(date, time))
             return Promise.reject(new Error("Pick a due time that exists in New York time."));
-          return patch(task, { dueAt: businessTimeToUtc(date, time).toISOString() });
+          return patch(task, dueOf(date, time));
         },
-      },
-    },
-    {
-      id: "priority",
-      header: "Priority",
-      accessorFn: (task) => taskPriorityLabels[task.priority],
-      cell: ({ row }) => <LabelT id="labels.task-priority" value={row.original.priority}>{taskPriorityLabels[row.original.priority]}</LabelT>,
-      meta: {
-        edit: "select",
-        canEdit: (task) => mayManage(actor, task),
-        editValue: (task) => task.priority,
-        editOptions: taskPriorities.map((value) => ({ value, label: taskPriorityLabels[value] })),
-        onEdit: (task, value) => patch(task, { priority: taskPrioritySchema.parse(value) }),
       },
     },
     {
@@ -322,7 +309,7 @@ export function TaskTable({
     },
     {
       id: "managers",
-      header: "Managers",
+      header: "Manager",
       accessorFn: (task) => task.managers.map((person) => person.name).join(", "),
       meta: {
         edit: "select",

@@ -41,7 +41,7 @@ import { lockItemRow } from "./inventory-common";
 
 // Consumable allocation and projected stock (ADR-12). What each event
 // needs of a consumable is stored as requirements; the allocation job turns the
-// requirements of events at Closed or later into allocations in booking order,
+// requirements of events in Preparation into allocations in booking order,
 // stores each event's shortage and order-by date, and runs in the background so a
 // request never carries the work. Everything that changes the answer asks for a
 // recompute of the affected item: an event's status, guest count or date, its
@@ -145,7 +145,7 @@ export async function requestEventRecompute(tx: DbLike, eventId: string) {
   for (const { category, tier } of tiers) await requestBarRecompute(tx, category, tier);
 }
 
-// Recomputes one consumable's allocations: every event at Closed or later that
+// Recomputes one consumable's allocations: every event in Preparation that
 // requires it, in booking order, against what is on hand and on order. Safe to
 // repeat; it locks the item so recomputes of one item run one at a time.
 export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()) {
@@ -234,7 +234,7 @@ export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()
           archivedAt: null,
         },
       });
-  // Events that no longer need it, or are no longer Closed.
+  // Events that no longer need it, or are no longer in Preparation.
   const current = results.map((result) => result.eventId);
   await tx
     .update(consumableAllocations)
@@ -433,7 +433,7 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
         ),
       );
   }
-  // Tier lines of events not Closed or later have no result.
+  // Tier lines of events not in Preparation have no result.
   const decided = new Map(results.tiers.map((result) => [result.lineId, result]));
   for (const { line } of tierLines) {
     const result = decided.get(line.id);

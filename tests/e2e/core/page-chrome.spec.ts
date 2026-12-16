@@ -16,10 +16,11 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 
 const header = (page: Page) => page.locator(".fixed-page-header");
 const invoiceId = "e5400000-0000-4000-8000-000000000731";
-// An event at Closing two weeks out: on the Events overview table and in Leads.
+// A Pending event two weeks out, with its lead at Closing: on the Events
+// overview table (opened on its month) and in Leads.
 const upcoming = () => {
   const date = addLocalDays(utcToBusinessTime(new Date()).date, 14);
-  return { ...fallGala(), id: "e0000000-0000-4000-8000-000000000731", title: "Winter social", status: "closing" as const,
+  return { ...fallGala(), id: "e0000000-0000-4000-8000-000000000731", title: "Winter social", status: "pending" as const,
     date, startTime: "12:00", startsAt: businessTimeToUtc(date, "12:00").toISOString() };
 };
 const box = async (locator: Locator) => (await locator.boundingBox())!;
@@ -76,7 +77,7 @@ test("the six tables show their last column or a fade, and the pager is one line
       template: baseInvoiceContent(), company: { name: "Example Catering", address: "100 Example Way", logo: null },
       eventTitle: "Fall gala", eventDate: "2026-11-14", clientName: "Juniper Example", recipient: "juniper@example.com" });
   });
-  for (const path of ["/leads", "/tasks/all", "/staff", "/inventory", "/events/overview", "/sales/invoices"]) {
+  for (const path of ["/leads", "/tasks/all", "/staff", "/inventory", `/events/overview?date=${upcoming().date}`, "/sales/invoices"]) {
     await page.goto(`/#${path}`);
     await expect(page.locator("tbody tr").first(), path).toBeVisible();
     const scroll = page.locator(".table-scroll").filter({ has: page.locator("tbody tr") }).first();
@@ -98,8 +99,8 @@ test("the six tables show their last column or a fade, and the pager is one line
 test("Bar says what belongs there, the filter message only with a filter, one filter row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory/bar");
-  await expect(page.getByRole("heading", { name: "No bar items yet" })).toBeVisible();
-  await expect(page.getByText("No records found")).toHaveCount(0);
+  await expect(page.getByText("No bar items yet.")).toBeVisible();
+  await expect(page.getByText(/match these filters/)).toHaveCount(0);
   const row = page.locator('.filter-row[data-filter-row="inventory-lists.bar-list"]');
   // Bar has ten controls, more than one 1280 px row holds next to the sidebar:
   // the filters take two rows; Clear, the Admin's add-filter button and the
@@ -118,8 +119,8 @@ test("Bar says what belongs there, the filter message only with a filter, one fi
   // The Distributor text filter is the fixed-width pill.
   expect(Math.round((await box(row.locator(".filter-search-pill").last())).width)).toBe(170);
   await page.getByPlaceholder("Distributor").fill("Nobody");
-  await expect(page.getByRole("heading", { name: "No records found" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No bar items yet" })).toHaveCount(0);
+  await expect(page.getByText("No bar items match these filters.")).toBeVisible();
+  await expect(page.getByText("No bar items yet.")).toHaveCount(0);
   await editorOpenFits(page, row);
 });
 
@@ -127,7 +128,7 @@ test("Contracts, Payment and Payroll say what belongs there", async ({ page }) =
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of ["/leads/contracts", "/leads/payment"]) {
     await page.goto(`/#${path}`);
-    await expect(page.getByRole("heading", { name: "Signed proposals appear here" })).toBeVisible();
+    await expect(page.locator(".empty-state").getByText("Signed proposals appear here")).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to Proposals" })).toHaveAttribute("href", "#/proposals");
   }
   await page.goto("/#/staffing/payroll");

@@ -1,4 +1,5 @@
-import { EmailText, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
+import {
+  created, EmailText, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { formatPhone } from "../../../shared/phone";
@@ -10,7 +11,7 @@ import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, Archive, RotateCcw, ExternalLink } from "lucide-react";
+import { Plus, ExternalLink } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   isPartnerType,
@@ -18,6 +19,7 @@ import {
   vendorMarketingStatusLabels,
   vendorMarketingStatusSchema,
   vendorTypeLabels,
+  vendorFieldsSchema,
   vendorTypeSchema,
   weekdayLabels,
   weekdaySchema,
@@ -47,8 +49,16 @@ import {
   ErrorText,
   FormDrawer,
   InfoItem,
+  AddField,
+  MissingBanner,
+  OptionalGroup,
+  RequiredGroup,
+  RequiredStatus,
+  useRequiredFields,
 } from "../../components/shared";
-import { CardEditActions, useRecordEdit } from "../../components/shared/record-edit";
+import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
+import { LayoutItem } from "../../app/live-edit/layout-row";
+import { RecordHeaderActions } from "../../components/shared/record-header";
 import { AtAGlance, UnlessInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { centsLabel, kindLabels, subtypeLabel } from "./inventory-labels";
@@ -252,14 +262,17 @@ const dollars = (cents: number | null) =>
 // There is deliberately no password field: portal passwords stay out of
 // Flowbase.
 type VendorContactRow = Row<VendorContactInput>;
-// A vendor's contacts as inputs: the create drawer and the page's Edit mode.
-// Null: hidden from this user, left alone.
+// A vendor's contacts as inputs: the create drawer and the page's Edit.
+// null: hidden from this user, left alone. `field` (the page's
+// Edit) marks each input so Save changes can point at it.
 function VendorContactRows({
   contacts,
   setContacts,
+  field,
 }: {
   contacts: VendorContactRow[] | null;
   setContacts: (change: (current: VendorContactRow[] | null) => VendorContactRow[] | null) => void;
+  field?: PageEdit<VendorDraft>["field"];
 }) {
   const updateContact = (
     key: string,
@@ -298,6 +311,7 @@ function VendorContactRows({
                     >
                       <input
                         value={contact[key] ?? ""}
+                        {...(key === "name" || key === "email" ? field?.(`contacts.${contact.key}.${key}`, key === "name") : {})}
                         onChange={(e) =>
                           updateContact(contact.key, key, e.target.value)
                         }
@@ -338,7 +352,7 @@ function VendorContactRows({
   );
 }
 
-// The vendor page's Edit mode.
+// The vendor page's Edit: every card's stored fields in one draft.
 type VendorDraft = {
   name: string;
   type: VendorType;
@@ -370,12 +384,31 @@ const vendorDraftOf = (vendor: VendorRecord): VendorDraft => ({
   handles: vendor.handles.map((handle) => ({ ...handle })),
   marketingStatus: vendor.marketingStatus,
 });
-const vendorDraftProblem = (draft: VendorDraft) => {
-  if (!draft.name.trim()) return "Name is required.";
-  if (draft.contacts?.some((contact) => !contact.name.trim())) return "Every contact needs a name.";
-  if (draft.handles.some((handle) => !handle.handle.trim())) return "Every handle needs a name or link.";
-  return null;
-};
+// What Save changes checks, in reading order: the name (the page title), then
+// the rail's cards top to bottom (Marketing, Ordering facts, Contacts).
+const vendorChecks: EditCheck<VendorDraft>[] = [
+  (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
+  (draft) => {
+    const at = draft.handles.findIndex((handle) => !handle.handle.trim());
+    return at >= 0 && { field: `handles.${at}`, message: `Marketing › Handle ${at + 1}: enter the handle or link.` };
+  },
+  (draft) => {
+    const checked = vendorFieldsSchema.shape.portalUrl.safeParse(draft.portalUrl);
+    return !checked.success && { field: "portalUrl", message: `Ordering facts › Vendor portal: ${checked.error.issues[0]?.message ?? "Enter the portal address, starting with https://."}` };
+  },
+  (draft) => {
+    const amount = Number(draft.minimumOrder);
+    return draft.minimumOrder.trim() !== "" && !(Number.isFinite(amount) && amount >= 0 && amount <= 1_000_000) &&
+      { field: "minimumOrder", message: "Ordering facts › Minimum order: enter an amount from $0 to $1,000,000." };
+  },
+  (draft) => {
+    const days = Number(draft.leadTimeDays);
+    return draft.leadTimeDays.trim() !== "" && !(Number.isInteger(days) && days >= 0 && days <= 365) &&
+      { field: "leadTimeDays", message: "Ordering facts › Lead time: enter whole days from 0 to 365." };
+  },
+  (draft) => contactsProblem(draft.contacts, { list: "contacts", card: "Contacts", row: "Vendor contact" }),
+];
+// One request through the vendor's update API.
 const saveVendorDraft = (vendor: VendorRecord, draft: VendorDraft) =>
   vendorsApi.update(vendor.id, {
     name: draft.name,
@@ -452,8 +485,10 @@ export function VendorForm({
       onChange={(e) => set(key)(e.target.value)}
     />
   );
+  const required = useRequiredFields({ name: Boolean(fields.name.trim()) });
+  const nameMissing = required.shows("name");
   const save = async () => {
-    if (!fields.name.trim()) return setError("Name is required.");
+    if (!required.attempt()) return document.getElementById("vendor-form-name")?.focus();
     if (contacts?.some((contact) => !contact.name.trim()))
       return setError("Every contact needs a name.");
     if (handles.some((handle) => !handle.handle.trim()))
@@ -490,11 +525,17 @@ export function VendorForm({
     setSaving(true);
     setError("");
     try {
-      onSaved(
-        vendor
-          ? await vendorsApi.update(vendor.id, input)
-          : await vendorsApi.create(input),
-      );
+      if (!vendor) {
+        const made = await vendorsApi.create(input);
+        // New vendor opens the new vendor's page, so the toast has no Open.
+        return created({
+          lead: <T id="vendors.new-vendor.vendor-created">Vendor created</T>,
+          name: made.name,
+          id: made.id,
+          done: () => { onSaved(made); onClose(); },
+        });
+      }
+      onSaved(await vendorsApi.update(vendor.id, input));
       onClose();
     } catch (e) {
       setError((e as Error).message);
@@ -502,24 +543,39 @@ export function VendorForm({
       setSaving(false);
     }
   };
+  // New vendor is an add form: Name in the Required box, then Type, the
+  // ordering facts, Delivery days, Ordering instructions and Notes, and
+  // Contacts last. A partner type has no ordering, so those fields stay out.
   return (
     <FormDrawer
+      add={!vendor}
       onClose={onClose}
       title={vendor ? <T id="vendors.vendor-form.edit-vendor">Edit vendor</T> : <T id="vendors.vendor-form.new-vendor">New vendor</T>}
-      description={<T id="vendors.vendor-form.saved-to-flowbase-portal-passwords">Saved to Flowbase. Portal passwords are never stored here.</T>}
       onSubmit={save}
       error={error}
       saving={saving}
-      saveLabel={<T id="vendors.vendor-form.save-vendor">Save vendor</T>}
+      footerNote={vendor ? undefined : <RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={vendor ? <T id="vendors.vendor-form.save-vendor">Save vendor</T> : <T id="vendors.vendor-form.create-vendor">Create vendor</T>}
       cancelLabel={<T id="vendors.vendor-form.cancel">Cancel</T>}
     >
-      <FormField label={<T id="vendors.vendor-form.name">Name *</T>}>
-        <input
-          value={fields.name}
-          onChange={(e) => set("name")(e.target.value)}
-          autoFocus
-        />
-      </FormField>
+      <RequiredGroup>
+        <AddField label={<T id="vendors.vendor-form.name">Name</T>} htmlFor="vendor-form-name" required errorId="vendor-form-name-error"
+          error={nameMissing ? <T id="vendors.vendor-form.name-missing">Enter the vendor's name.</T> : undefined}>
+          <input
+            id="vendor-form-name"
+            value={fields.name}
+            onChange={(e) => set("name")(e.target.value)}
+            autoFocus
+            aria-required="true"
+            aria-invalid={nameMissing || undefined}
+            aria-describedby={nameMissing ? "vendor-form-name-error" : undefined}
+          />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="vendors.vendor-form.banner">Fill in Name to create the vendor.</T>
+      </MissingBanner>}
+      <OptionalGroup>
       <FormField label={<T id="vendors.vendor-form.type">Type</T>}>
         <Dropdown
           value={type}
@@ -532,8 +588,22 @@ export function VendorForm({
           ))}
         </Dropdown>
       </FormField>
+      {partnerType && (
+        <FormField label={<T id="vendors.vendor-form.marketing-status">Status for Marketing</T>}>
+          <Dropdown aria-label="Status for Marketing" variant="field" value={marketingStatus}
+            options={vendorMarketingStatusSchema.options.map((option) => ({ value: option, label: vendorMarketingStatusLabels[option] }))}
+            onValueChange={(next) => setMarketingStatus(vendorMarketingStatusSchema.parse(next))} />
+        </FormField>
+      )}
+      {partnerType && (
+        <fieldset className="form-group">
+          <legend><T id="vendors.vendor-form.handles">Handles</T></legend>
+          <HandleRows handles={handles} onChange={setHandles} />
+        </fieldset>
+      )}
       <div className="form-grid">
-        {shows("portalUrl") && (<FormField label={<T id="vendors.vendor-form.vendor-portal-url">Vendor portal URL</T>}>
+        {shows("portalUrl") && (<FormField label={<T id="vendors.vendor-form.vendor-portal-url">Vendor portal URL</T>}
+          hint={<T id="vendors.vendor-form.portal-passwords">Portal passwords are never stored here.</T>}>
           {field("portalUrl", "url")}
         </FormField>
         )}
@@ -558,19 +628,6 @@ export function VendorForm({
         </FormField>
         )}
       </div>
-      {partnerType && (
-        <FormField label={<T id="vendors.vendor-form.marketing-status">Status for Marketing</T>}>
-          <Dropdown aria-label="Status for Marketing" variant="field" value={marketingStatus}
-            options={vendorMarketingStatusSchema.options.map((option) => ({ value: option, label: vendorMarketingStatusLabels[option] }))}
-            onValueChange={(next) => setMarketingStatus(vendorMarketingStatusSchema.parse(next))} />
-        </FormField>
-      )}
-      {partnerType && (
-        <fieldset className="form-group">
-          <legend><T id="vendors.vendor-form.handles">Handles</T></legend>
-          <HandleRows handles={handles} onChange={setHandles} />
-        </fieldset>
-      )}
       {!partnerType && <fieldset className="form-group">
         <legend><T id="vendors.vendor-form.delivery-days">Delivery days</T></legend>
         {weekdaySchema.options.map((day) => (
@@ -607,6 +664,7 @@ export function VendorForm({
       )}
       <h3 className="form-subheading"><T id="vendors.vendor-form.contacts">Contacts</T></h3>
       <VendorContactRows contacts={contacts} setContacts={setContacts} />
+      </OptionalGroup>
     </FormDrawer>
   );
 }
@@ -617,9 +675,17 @@ export function VendorDetail() {
   const navigate = useNavigate();
   const vendor = useResource(["vendors", id], () => vendorsApi.get(id));
   const [archive, setArchive] = useOpenFor(id);
-  const edit = useRecordEdit({
+  // A partner (photographer, videographer, event partner) has a
+  // Marketing card and no ordering; marketing.write edits it too.
+  const partner = vendor.data ? isPartnerType(vendor.data.type) : false;
+  const canWrite = can("inventory.write") || (partner && can("marketing.write"));
+  // One Edit for the page (as on the event and client pages): every card's
+  // stored fields in one draft, saved through the vendor's own update.
+  const edit = usePageEdit({
     record: vendor.data,
+    canEdit: canWrite,
     draftOf: vendorDraftOf,
+    checks: vendorChecks,
     save: saveVendorDraft,
     load: vendorsApi.get,
     onSaved: vendor.replace,
@@ -636,24 +702,23 @@ export function VendorDetail() {
       title={<T id="vendors.vendor-detail.no-access">You can't open this vendor</T>} />;
   const v = vendor.data;
   if (!v) return <LoadingSkeleton />;
-  const { draft, set, setDraft } = edit;
-  // A partner (photographer, videographer, event partner) has a
-  // Marketing card and no ordering; marketing.write edits it too.
-  const partner = isPartnerType(v.type);
-  const canWrite = can("inventory.write") || (partner && can("marketing.write"));
-  const text = (key: "name" | "portalUrl" | "orderCutoff" | "orderingInstructions" | "notes", label: string, rows = 0) =>
+  const { draft, set } = edit;
+  // marketing.write alone keeps a partner a partner (as the vendor form does).
+  const typeOptions = can("inventory.write") ? vendorTypeSchema.options : partnerVendorTypes;
+  const text = (key: "portalUrl" | "orderCutoff" | "orderingInstructions" | "notes", label: string, rows = 0) =>
     draft &&
     (rows ? (
-      <textarea aria-label={label} rows={rows} value={draft[key]} onChange={(event) => set(key, event.target.value)} />
+      <textarea aria-label={label} rows={rows} value={draft[key]} onChange={(event) => set(key, event.target.value)} {...edit.field(key)} />
     ) : (
-      <input aria-label={label} type={key === "portalUrl" ? "url" : "text"} value={draft[key]} onChange={(event) => set(key, event.target.value)} />
+      <input aria-label={label} type={key === "portalUrl" ? "url" : "text"} value={draft[key]} onChange={(event) => set(key, event.target.value)} {...edit.field(key)} />
     ));
+  // Each field's input. The name is edited in the page's title.
   const inputs: Partial<Record<string, ReactNode | null>> = draft
     ? {
-        name: text("name", "Vendor"),
+        name: null,
         type: (
           <Dropdown aria-label="Type" variant="field" value={draft.type}
-            options={vendorTypeSchema.options.map((option) => ({ value: option, label: vendorTypeLabels[option] }))}
+            options={typeOptions.map((option) => ({ value: option, label: vendorTypeLabels[option] }))}
             onValueChange={(next) => set("type", vendorTypeSchema.parse(next))} />
         ),
         portalUrl: text("portalUrl", "Vendor portal URL"),
@@ -678,10 +743,12 @@ export function VendorDetail() {
           </span>
         ),
         minimumOrderCents: (
-          <input aria-label="Minimum order ($)" type="number" step="any" value={draft.minimumOrder} onChange={(event) => set("minimumOrder", event.target.value)} />
+          <input aria-label="Minimum order ($)" type="number" step="any" min={0} value={draft.minimumOrder}
+            onChange={(event) => set("minimumOrder", event.target.value)} {...edit.field("minimumOrder")} />
         ),
         leadTimeDays: (
-          <input aria-label="Lead time (days)" type="number" value={draft.leadTimeDays} onChange={(event) => set("leadTimeDays", event.target.value)} />
+          <input aria-label="Lead time (days)" type="number" min={0} max={365} value={draft.leadTimeDays}
+            onChange={(event) => set("leadTimeDays", event.target.value)} {...edit.field("leadTimeDays")} />
         ),
         orderingInstructions: text("orderingInstructions", "Ordering instructions", 3),
         notes: text("notes", "Notes", 2),
@@ -693,48 +760,39 @@ export function VendorDetail() {
         updatedAt: null,
       }
     : {};
-  // Card edit. Each card's own Edit turns only that card into a
-  // form; one draft, saved through the vendor's own update.
+  // Every field box on the page (Ordering facts, and any "This record" card)
+  // edits the same draft.
   const editor = draft ? recordFieldEditor({ source: "vendors", inputs }) : null;
   const factInput = (field: string) => (field in inputs ? (inputs[field] ?? undefined) : undefined);
-  const cardActions = (card: string) => canWrite && (
-    <CardEditActions edit={edit} card={card} onSave={() => void edit.submit(vendorDraftProblem)} />
-  );
   const row = v as unknown as Record<string, unknown>;
-  const editingFacts = Boolean(draft) && edit.editingCard("vendor-facts");
   return (
     <>
       {back}
-      <div className="record-heading record-page-heading">
-      <PageHeader pageKey="vendors.detail" title={v.name}
+      <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
+      <PageHeader pageKey="vendors.detail" eyebrowAside={<EditingMark edit={edit} />}
+        title={draft
+          ? <RecordTitleInput label="Vendor name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
+          : v.name}
         titleAside={<>
           <span className="badge neutral"><LabelT id="labels.vendor-type" value={v.type}>{vendorTypeLabels[v.type]}</LabelT></span>
           {v.archivedAt && <span className="badge error"><T id="vendors.vendor-detail.archived">Archived</T></span>}
         </>}>
-        <div className="page-actions">
-          {canWrite && (
-            edit.editing ? null : v.archivedAt ? (
-              <Button
-                variant="outline"
-                onClick={async () =>
-                  vendor.replace(await vendorsApi.setArchived(v.id, false))
-                }
-              >
-                <RotateCcw size={14} />
-                <T id="vendors.vendor-detail.restore">Restore</T>
-              </Button>
-            ) : (
-              <Button variant="outline" onClick={() => setArchive(true)}>
-                <Archive size={14} />
-                <T id="vendors.vendor-detail.archive">Archive</T>
-              </Button>
-            )
-          )}
-        </div></PageHeader>
+        {/* The record header rule: Edit (Cancel and Save changes while
+            editing), then More with Archive (Restore once archived). */}
+        <RecordHeaderActions
+          edit={edit.canEdit && <LayoutItem id="vendors.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
+          more={[
+            canWrite && (v.archivedAt
+              ? { id: "restore", kind: "restore", text: "Restore", label: <T id="vendors.vendor-detail.restore">Restore</T>,
+                  onSelect: async () => vendor.replace(await vendorsApi.setArchived(v.id, false)) }
+              : { id: "archive", kind: "destructive", text: "Archive", label: <T id="vendors.vendor-detail.archive">Archive</T>,
+                  onSelect: () => setArchive(true) }),
+          ]} />
+      </PageHeader>
       </div>
       <ErrorText message={edit.error} />
       <RecordPageLayout pageKey="vendors.detail">
-        <RecordEditing source="vendors" editor={null}>
+        <RecordEditing source="vendors" editor={editor}>
         <PageGrid pageKey="vendors.detail" record={{ source: "vendors", id: v.id, row }}
           columns={{ above: ["at-a-glance"], columns: [["vendor-items"], ["vendor-marketing", "ordering-instructions", "vendor-facts", "vendor-contacts"]], weights: [2, 1] }}>
         <Block id="at-a-glance" name="At a glance" h={4}>
@@ -746,15 +804,14 @@ export function VendorDetail() {
           }} />
         </Block>
         {partner && <Block id="vendor-marketing" name="Marketing" w={6} h={8}>
-        <RecordEditing source="vendors" editor={draft && edit.editingCard("vendor-marketing") ? editor : null}>
-        <Section title={<T id="vendors.vendor-detail.marketing">Marketing</T>} action={cardActions("vendor-marketing")}>
-          {draft && edit.editingCard("vendor-marketing") ? (
+        <Section title={<T id="vendors.vendor-detail.marketing">Marketing</T>}>
+          {draft ? (
             <div className="info-grid">
-              <InfoItem label={<T id="vendors.vendor-form.marketing-status">Status for Marketing</T>} editing input={factInput("marketingStatus")}>
+              <InfoItem wide label={<T id="vendors.vendor-form.marketing-status">Status for Marketing</T>} editing input={factInput("marketingStatus")}>
                 {vendorMarketingStatusLabels[v.marketingStatus]}
               </InfoItem>
               <InfoItem wide label={<T id="vendors.vendor-form.handles">Handles</T>} editing
-                input={<HandleRows handles={draft.handles} onChange={(handles) => set("handles", handles)} />}>
+                input={<HandleRows handles={draft.handles} field={edit.field} onChange={(handles) => set("handles", handles)} />}>
                 <HandleChips handles={v.handles} />
               </InfoItem>
             </div>
@@ -765,29 +822,23 @@ export function VendorDetail() {
             <HandleChips handles={v.handles} />
           </>)}
         </Section>
-        </RecordEditing>
         </Block>}
         {!partner && <Block id="ordering-instructions" name="Ordering instructions" w={6} h={8}>
-        <RecordEditing source="vendors" editor={draft && edit.editingCard("ordering-instructions") ? editor : null}>
-        <Section title={<T id="vendors.vendor-detail.ordering-instructions">Ordering instructions</T>} action={cardActions("ordering-instructions")}>
-          {draft && edit.editingCard("ordering-instructions") ? (
+        <Section title={<T id="vendors.vendor-detail.ordering-instructions">Ordering instructions</T>}>
+          {draft ? (
             <InfoItem wide label={<T id="vendors.vendor-detail.ordering-instructions">Ordering instructions</T>} editing input={factInput("orderingInstructions")}>{v.orderingInstructions || "—"}</InfoItem>
           ) : (
             <p className="vendor-text">{v.orderingInstructions || "—"}</p>
           )}
         </Section>
-        </RecordEditing>
         </Block>}
         <Block id="vendor-facts" name={partner ? "Facts" : "Ordering facts"} w={6} h={16}>
-        <RecordEditing source="vendors" editor={editingFacts ? editor : null}>
         <FieldCard cardKey="vendor-facts" source="vendors" row={row}
           title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>}
-          action={cardActions("vendor-facts")}
           fields={["portalUrl", "accountNumber", "orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays", "notes"]}>
-        <Section title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>} action={cardActions("vendor-facts")}>
-          {editingFacts ? (
+        <Section title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>}>
+          {draft ? (
             <div className="info-grid">
-              <InfoItem label={<T id="vendors.vendor-form.name">Name *</T>} editing input={factInput("name")}>{v.name}</InfoItem>
               <InfoItem label={<T id="vendors.vendor-form.type">Type</T>} editing input={factInput("type")}>{vendorTypeLabels[v.type]}</InfoItem>
               {!partner && <>
               <InfoItem label={<T id="vendors.vendor-detail.vendor-portal">Vendor portal</T>} editing input={factInput("portalUrl")}>{v.portalUrl || "—"}</InfoItem>
@@ -837,13 +888,14 @@ export function VendorDetail() {
           </>)}
         </Section>
         </FieldCard>
-        </RecordEditing>
         </Block>
         <Block id="vendor-contacts" name="Contacts" w={6} h={10}>
-        <Section title={<T id="vendors.vendor-detail.contacts">Contacts</T>} action={v.contacts === null ? undefined : cardActions("vendor-contacts")}>
-          {draft && edit.editingCard("vendor-contacts") ? (
-            <VendorContactRows contacts={draft.contacts}
-              setContacts={(change) => setDraft((current) => (current ? { ...current, contacts: change(current.contacts) } : current))} />
+        <Section title={<T id="vendors.vendor-detail.contacts">Contacts</T>}>
+          {draft && draft.contacts !== null ? (
+            <div className="record-contact-rows">
+              <VendorContactRows contacts={draft.contacts} field={edit.field}
+                setContacts={(change) => edit.update("contacts", change)} />
+            </div>
           ) : v.contacts === null ? (
             <p className="muted"><T id="vendors.vendor-detail.vendor-contacts-are" values={{ hiddenNote: hiddenNote.toLowerCase() }}>{"Vendor contacts are {hiddenNote}"}</T></p>
           ) : v.contacts.length ? (

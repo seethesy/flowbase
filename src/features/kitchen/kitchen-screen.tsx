@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { BookOpen, ChefHat, FileText, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { KitchenEventMenuRow } from "../../../shared/kitchen-overview";
@@ -117,9 +117,8 @@ export function MenusPage() {
               <ErrorText message={eventMenus.error} />
               {!eventMenus.data && !eventMenus.error && <LoadingSkeleton />}
               {eventMenus.data && !eventMenus.data.rows.length && (
-                <EmptyState
-                  title={<T id="kitchen-screen.event-menus.empty.title">No upcoming event menus</T>}
-                  description={<T id="kitchen-screen.event-menus.empty.description">An event's kitchen menu shows here once it has a dish.</T>} />
+                <EmptyState icon={ChefHat}
+                  title={<T id="kitchen-screen.event-menus.empty.title">No upcoming event menus</T>} />
               )}
               {eventMenus.data && eventMenus.data.rows.length > 0 && (
                 <DataTable
@@ -161,14 +160,12 @@ export function MenusPage() {
             })}
           </ul>
           {menus.data && !shown.length && !booksOnly && (
-            <EmptyState
-              title={<T id="kitchen-screen.uploaded-files.empty.title">No menu files yet</T>}
-              description={<T id="kitchen-screen.uploaded-files.empty.description">Upload one, or set a document's type to Menu.</T>} />
+            <EmptyState icon={FileText}
+              title={<T id="kitchen-screen.uploaded-files.empty.title">No menu files yet</T>} />
           )}
           {menus.data && !shown.length && booksOnly && (
-            <EmptyState
-              title={<T id="kitchen-screen.uploaded-files.no-recipe-books.title">No recipe books yet</T>}
-              description={<T id="kitchen-screen.uploaded-files.no-recipe-books.description">Generate one here or from the client recipe book.</T>} />
+            <EmptyState icon={BookOpen}
+              title={<T id="kitchen-screen.uploaded-files.no-recipe-books.title">No recipe books yet</T>} />
           )}
           </Section>
         </Block>

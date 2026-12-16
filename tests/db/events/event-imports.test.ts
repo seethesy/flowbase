@@ -5,7 +5,6 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { clientContacts, clients, eventStatusHistory, events, importKeys } from "../../../worker/db/schema";
-import { selectLeads } from "../../../worker/records/leads/lead-columns";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -69,15 +68,19 @@ const eventNamed = async (title: string) => {
   expect(event, title).toBeDefined();
   return event;
 };
-// A lead and its event are one Events record: the lead is that
-// record under the lead's field names.
+// The lead a row made, by its event name, and that lead's event (null before
+// Closing).
 const leadOf = async (title: string) => {
-  const event = await eventNamed(title);
-  const [lead] = await selectLeads(db).where(eq(events.id, event.id));
-  return { event, lead };
+  const [lead] = await db.select().from(schema.leads).where(eq(schema.leads.eventName, title));
+  expect(lead, title).toBeDefined();
+  const [event] = await db.select().from(events).where(eq(events.leadId, lead.id));
+  return { lead, event: event ?? null };
 };
+const noLead = async (title: string) =>
+  expect(await db.select().from(schema.leads).where(eq(schema.leads.eventName, title))).toEqual([]);
 const snapshot = async () => ({
   events: await db.select().from(events),
+  leads: await db.select().from(schema.leads),
   clients: await db.select().from(clients),
   history: await db.select().from(eventStatusHistory),
 });
@@ -87,7 +90,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   await db.execute(
-    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
+    sql`truncate table influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, marketing_orders, canva_designs, invoices, event_inventory_links, event_card_choices, event_drinks, pull_list_pullers, closeout_lines, event_closeouts, truck_assignments, event_planning_outputs, pull_list_lines, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, client_contacts, client_salespeople, clients, import_keys, import_logs, ingest_receipts, jobs`,
   );
 });
 afterAll(async () => {
@@ -102,10 +105,11 @@ describe("Events importer", () => {
       [2, "create"], [3, "create"], [4, "create"], [5, "create"], [6, "create"], [7, "error"], [8, "create"], [9, "create"],
     ]);
     expect(plans.find((plan) => plan.rowNumber === 3)?.summary).toBe(
-      "Sample Gala · May 22, 2027, 6:00 PM · Closing · Sample Org · 1200 guests · event",
+      "Sample Gala · May 22, 2027, 6:00 PM · Closing · Sample Org · 1200 guests · lead, event and client (unless one matches)",
     );
     expect(plans.find((plan) => plan.rowNumber === 4)?.notes).toEqual(["No start time; set to 12:00 PM."]);
     expect(await db.select().from(events)).toEqual([]);
+    expect(await db.select().from(schema.leads)).toEqual([]);
   });
 
   it("a row repeated in the file merges into the first, and a same-day event of that name is a possible duplicate", async () => {
@@ -119,7 +123,7 @@ describe("Events importer", () => {
     expect((await dryRun([renamed]))[0].duplicates.map((match) => match.label)).toEqual(["Sample Spring Social on Apr 10, 2027"]);
   });
 
-  it("creates one record per row at the row's status, with the lead's source and channel; only Finished creates a client", async () => {
+  it("makes a lead per row at a lead status, with its event and client from Closing on, and an event with no lead per row at an event status", async () => {
     const { log } = await runImport(sheetRows());
     expect(log).toMatchObject({ created: 7, updated: 0, skipped: 0, failed: 1 });
 
@@ -131,35 +135,45 @@ describe("Events importer", () => {
       name: "Sample Person One",
       email: "one@example.com",
       eventDate: "2027-04-10",
+      startTime: "18:30",
       guestCount: 80,
+      location: "Sample Hall",
+      eventType: "Social",
       clientId: null,
     });
-    expect(social.event).toMatchObject({ status: "pitching", guestCount: 80, address: "Sample Hall", eventType: "Social", clientId: null });
-    // The sheet's notes land in the event's Notes as paragraphs.
-    expect(social.event.eventNotes).toEqual(paragraphsDoc("Wants a taco bar"));
-    expect(utcToBusinessTime(social.event.startsAt)).toEqual({ date: "2027-04-10", time: "18:30" });
+    // Before Closing a lead has no event; the sheet's notes are the lead's.
+    expect(social.event).toBeNull();
+    expect(social.lead.notes).toEqual(paragraphsDoc("Wants a taco bar"));
 
+    // At Closing the lead has its event, Pending, and the row's client with it.
     const gala = await leadOf("Sample Gala");
-    expect(gala.lead).toMatchObject({ status: "closing", channel: "import", source: "Events import", clientId: null });
-    expect(gala.lead.id).toBe(gala.event.id);
+    expect(gala.lead).toMatchObject({ status: "closing", channel: "import", source: "Events import", eventId: gala.event!.id });
+    expect(gala.event).toMatchObject({ status: "pending", guestCount: 1200, address: "Sample Ballroom", eventType: "Gala", clientId: gala.lead.clientId });
+    const [galaClient] = await db.select().from(clients).where(eq(clients.id, gala.lead.clientId!));
+    expect(galaClient).toMatchObject({ name: "Sample Org", kind: "organization" });
 
     const wedding = await leadOf("Sample Wedding");
-    expect(wedding.lead).toMatchObject({ status: "closed", clientId: null });
-    expect(utcToBusinessTime(wedding.event.startsAt).time).toBe("12:00");
-    // A sheet's "Preparation" imports as Closed.
-    expect((await leadOf("Sample Retreat")).lead).toMatchObject({ status: "closed", clientId: null });
+    expect(wedding.lead.status).toBe("closed");
+    expect(wedding.event).toMatchObject({ status: "preparation", clientId: wedding.lead.clientId });
+    expect(wedding.lead.clientId).not.toBeNull();
+    expect(utcToBusinessTime(wedding.event!.startsAt).time).toBe("12:00");
 
-    const reunion = await leadOf("Sample Reunion");
-    expect(reunion.lead.status).toBe("finished");
-    const [org] = await db.select().from(clients).where(eq(clients.id, reunion.event.clientId!));
+    // An event status makes an event with no lead: Preparation with no client, Finished with the row's.
+    await noLead("Sample Retreat");
+    expect(await eventNamed("Sample Retreat")).toMatchObject({ status: "preparation", leadId: null, clientId: null, channel: "import" });
+    await noLead("Sample Reunion");
+    const reunion = await eventNamed("Sample Reunion");
+    expect(reunion).toMatchObject({ status: "finished", leadId: null });
+    const [org] = await db.select().from(clients).where(eq(clients.id, reunion.clientId!));
     expect(org).toMatchObject({ name: "Sample Org Two", kind: "organization" });
     expect(await db.select({ name: clientContacts.name, email: clientContacts.email, role: clientContacts.role }).from(clientContacts).where(eq(clientContacts.clientId, org.id)))
       .toEqual([{ name: "Sample Person Seven", email: "seven@example.com", role: "primary_poc" }]);
 
     const picnic = await leadOf("Sample Picnic");
     expect(picnic.lead).toMatchObject({ status: "lost", lostReason: "Imported as Lost.", clientId: null });
+    expect(picnic.event).toBeNull();
     expect((await leadOf("Sample Lunch")).lead.status).toBe("inquiry");
-    expect(await db.select().from(clients)).toHaveLength(1);
+    expect(await db.select().from(clients)).toHaveLength(3);
     expect(await db.select().from(importKeys)).toHaveLength(7);
   });
 
@@ -167,8 +181,11 @@ describe("Events importer", () => {
     const [existing] = await db.insert(clients).values({ name: "Known Org", kind: "organization" }).returning({ id: clients.id });
     await db.insert(clientContacts).values({ clientId: existing.id, name: "Sample Person Two", role: "primary_poc", email: "TWO@example.com", phoneDigits: "" });
     await runImport(goodRows());
-    expect((await leadOf("Sample Gala")).event.clientId).toBe(existing.id);
-    expect(await db.select().from(clients)).toHaveLength(2);
+    const gala = await leadOf("Sample Gala");
+    expect(gala.lead.clientId).toBe(existing.id);
+    expect(gala.event!.clientId).toBe(existing.id);
+    // The matched client, the Closed row's own and the Finished row's own.
+    expect(await db.select().from(clients)).toHaveLength(3);
   });
 
   it("re-running the import changes nothing", async () => {
@@ -181,10 +198,11 @@ describe("Events importer", () => {
     expect(await snapshot()).toEqual(before);
   });
 
-  it("updates the same record when a row changes, and adds the client once it reaches Finished", async () => {
+  it("updates the same lead when a row changes, and gives it its event and client once the row says Finished", async () => {
     const rows = goodRows();
     await runImport(rows);
     const { lead, event } = await leadOf("Sample Spring Social");
+    expect(event).toBeNull();
     const changed = rows.map((row) =>
       row.rowNumber === 2 ? { ...row, values: { ...row.values, status: "Finished", guests: "95", start_time: "7pm" } } : row,
     );
@@ -192,12 +210,53 @@ describe("Events importer", () => {
     expect(log).toMatchObject({ created: 0, updated: 1, skipped: 6 });
     const after = await leadOf("Sample Spring Social");
     expect(after.lead.id).toBe(lead.id);
-    expect(after.event.id).toBe(event.id);
-    expect(after.lead).toMatchObject({ status: "finished", guestCount: 95 });
-    expect(after.event).toMatchObject({ status: "finished", guestCount: 95 });
-    expect(utcToBusinessTime(after.event.startsAt).time).toBe("19:00");
-    expect(after.event.clientId).not.toBeNull();
-    expect(await db.select().from(clients)).toHaveLength(2);
+    // A lead whose row says Finished is Closed, with its event Finished.
+    expect(after.lead).toMatchObject({ status: "closed", guestCount: 95, startTime: "19:00" });
+    expect(after.event).toMatchObject({ status: "finished", guestCount: 95, clientId: after.lead.clientId });
+    expect(utcToBusinessTime(after.event!.startsAt).time).toBe("19:00");
+    expect(after.lead.clientId).not.toBeNull();
+    expect(await db.select().from(clients)).toHaveLength(4);
     expect((await dryRun(changed)).every((plan) => plan.action === "skip")).toBe(true);
+  });
+
+  it("reads a key that points at a lead's event as the lead: the row updates the lead and, through it, the event", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 3);
+    await runImport(rows);
+    const { lead, event } = await leadOf("Sample Gala");
+    await db.update(importKeys).set({ recordId: event!.id }).where(eq(importKeys.recordId, lead.id));
+    // Unchanged, the row changes neither.
+    expect((await dryRun(rows)).map((plan) => plan.action)).toEqual(["skip"]);
+    expect((await runImport(rows)).log).toMatchObject({ created: 0, updated: 0, skipped: 1 });
+    expect((await leadOf("Sample Gala")).event).toEqual(event);
+
+    const changed = rows.map((row) => ({ ...row, values: { ...row.values, status: "Closed", guests: "900", start_time: "7pm", venue: "Sample Terrace" } }));
+    const { log } = await runImport(changed);
+    expect(log).toMatchObject({ created: 0, updated: 1, skipped: 0, failed: 0 });
+    const after = await leadOf("Sample Gala");
+    expect(after.lead).toMatchObject({ id: lead.id, status: "closed", guestCount: 900, startTime: "19:00", location: "Sample Terrace" });
+    // The same event, moved by its lead, with what the row changed and its own notes.
+    expect(after.event).toMatchObject({ id: event!.id, status: "preparation", guestCount: 900, address: "Sample Terrace", eventNotes: event!.eventNotes });
+    expect(utcToBusinessTime(after.event!.startsAt).time).toBe("19:00");
+    expect(await db.select().from(events)).toHaveLength(1);
+    const moves = await db.select().from(eventStatusHistory).where(eq(eventStatusHistory.eventId, event!.id));
+    expect(moves.find((row) => row.toStatus === "preparation")).toMatchObject({ reason: "Lead moved to Closed", manual: false });
+    expect((await dryRun(changed)).map((plan) => plan.action)).toEqual(["skip"]);
+  });
+
+  it("reports a Canceled row whose record is a lead, and cancels an event with no lead as its row says", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 3 || row.rowNumber === 9);
+    await runImport(rows);
+    const canceled = rows.map((row) => ({ ...row, values: { ...row.values, status: "Canceled" } }));
+    const reason = "This row's record is a lead, and a lead's event follows it: to cancel the event, give the row a lead status (Lost, or one before Closing).";
+    const plans = await dryRun(canceled);
+    expect(plans.map((plan) => [plan.rowNumber, plan.action])).toEqual([[3, "error"], [9, "update"]]);
+    expect(plans[0].errors).toEqual([reason]);
+    const { log, results } = await runImport(canceled);
+    expect(log).toMatchObject({ created: 0, updated: 1, failed: 1 });
+    expect(results.find((result) => result.rowNumber === 3)).toMatchObject({ outcome: "failed", error: reason });
+    const gala = await leadOf("Sample Gala");
+    expect(gala.lead.status).toBe("closing");
+    expect(gala.event!.status).toBe("pending");
+    expect((await eventNamed("Sample Retreat")).status).toBe("canceled");
   });
 });

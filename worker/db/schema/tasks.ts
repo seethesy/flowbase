@@ -1,7 +1,7 @@
 // Tasks, task lists, templates and SOPs.
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { taskPriorities, taskStatuses, taskTemplateLineKinds, taskTypes, type TaskFilter } from "../../../shared/tasks";
+import { taskPriorities, taskStatuses, taskTemplateAssignTo, taskTemplateAutoAdd, taskTemplateLineKinds, taskTypes, type TaskFilter } from "../../../shared/tasks";
 import { type JSONContent } from "@tiptap/core";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
@@ -50,7 +50,13 @@ export const tasks = pgTable(
       .notNull()
       .default("normal"),
     dueAt: timestamptz("due_at"),
+    // False for a due date with no time: due_at is then the last instant
+    // of that day in New York, so buckets and sorting read it as the end of
+    // the day; screens show the date alone.
+    dueHasTime: boolean("due_has_time").notNull().default(true),
     eventId: uuid("event_id"),
+    // The lead a follow-up was logged on (a plain id, like the other links).
+    leadId: uuid("lead_id"),
     clientId: uuid("client_id"),
     inventoryItemId: uuid("inventory_item_id"),
     // No BEO table yet; the id is stored as given.
@@ -72,6 +78,7 @@ export const tasks = pgTable(
       .on(table.eventId, table.templateItemId)
       .where(sql`${table.templateItemId} is not null`),
     index("tasks_event_idx").on(table.eventId),
+    index("tasks_lead_idx").on(table.leadId),
     index("tasks_created_by_idx").on(table.createdBy),
     oneOf("tasks_type_check", table.type, taskTypes),
     oneOf("tasks_status_check", table.status, taskStatuses),
@@ -151,7 +158,9 @@ export const taskViews = pgTable(
 ).enableRLS();
 // Task templates: reusable sets of tasks with due dates relative to an
 // event (shared/tasks.ts templateDueAt). Removing an item archives it, so tasks
-// already made from it stay matched to it.
+// already made from it stay matched to it. auto_add says which booked events the
+// template adds itself to: off, all (client events) or the types in
+// auto_event_types (shared/tasks.ts matchesProductionTemplate).
 export const taskTemplates = pgTable(
   "task_templates",
   {
@@ -161,13 +170,15 @@ export const taskTemplates = pgTable(
     sopId: uuid("sop_id").references(() => sops.id),
     matchCatalogId: uuid("match_catalog_id"),
     matchLineKind: text("match_line_kind", { enum: taskTemplateLineKinds }),
-    matchEventType: text("match_event_type"),
+    autoAdd: text("auto_add", { enum: taskTemplateAutoAdd }).notNull().default("off"),
+    autoEventTypes: jsonb("auto_event_types").$type<string[]>().notNull().default([]),
   },
   (table) => [
     uniqueIndex("task_templates_name_idx")
       .on(sql`lower(${table.name})`)
       .where(sql`${table.archivedAt} is null`),
     oneOf("task_templates_match_line_kind_check", table.matchLineKind, taskTemplateLineKinds),
+    oneOf("task_templates_auto_add_check", table.autoAdd, taskTemplateAutoAdd),
   ],
 ).enableRLS();
 export const taskTemplateItems = pgTable(
@@ -184,9 +195,14 @@ export const taskTemplateItems = pgTable(
     time: text("time"),
     position: text("position"),
     sortOrder: integer("sort_order").notNull().default(0),
+    // Who each task made from the item goes to: nobody (Needs delegation),
+    // the person assignee_id names, or the event's salespeople.
+    assignTo: text("assign_to", { enum: taskTemplateAssignTo }).notNull().default("nobody"),
+    assigneeId: uuid("assignee_id"),
   },
   (table) => [
     index("task_template_items_template_idx").on(table.templateId),
     oneOf("task_template_items_type_check", table.type, taskTypes),
+    oneOf("task_template_items_assign_to_check", table.assignTo, taskTemplateAssignTo),
   ],
 ).enableRLS();

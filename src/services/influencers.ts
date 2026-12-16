@@ -6,6 +6,7 @@ import {
   influencerListSchema,
   influencerSchema,
   socialLeadListSchema,
+  unpostedTagsSchema,
   type EventInfluencerInput,
   type EventInfluencerPatch,
   type InfluencerInput,
@@ -28,6 +29,8 @@ export const influencersApi = {
   events: (id: string) => request(influencerEventListSchema, at("influencers", id, "events")),
   activity: (id: string) => request(influencerActivityListSchema, at("influencers", id, "activity")),
   socialLeads: () => request(socialLeadListSchema, "/api/marketing/social-leads"),
+  // Marketing › Overview's "Tagged, not posted yet".
+  unposted: () => request(unpostedTagsSchema, "/api/influencers/unposted"),
 };
 
 // The event page's Influencers card: every answer is the event's whole list.

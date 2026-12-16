@@ -6,8 +6,9 @@ Where things are in Flowbase, and which doc owns each subject. Read the row you 
 
 - **Agents:** [AGENTS.md](AGENTS.md) (same text as [CLAUDE.md](CLAUDE.md)) → [docs/agents-workflow.md](docs/agents-workflow.md): tickets, branches, PRs, tests, the hard rules and the shared building blocks.
 - **How it fits together:** [docs/architecture.md](docs/architecture.md#system-layout-and-request-path) (layers, request path, ADRs, policy, freshness).
+- **Screens and styling:** [docs/design-standards.md](docs/design-standards.md): how every screen looks and behaves, and the token rules. Read it before any frontend change.
 - **Build, database, CI, deploy:** [docs/development.md](docs/development.md). Setup and the feature tour: [README.md](README.md).
-- **Agent skills** in `.claude/skills/` (Codex: `.agents/skills/`; layout in [agents workflow §9](docs/agents-workflow.md#9-agent-skills)): `refine-decision` (settle a plan's decisions), `create-issues` (Linear issues), `implement-batch` and `implement-epic`, `combine-prs`, `ui-audit`, `repo-audit`, `flowbase-manual-tasks`.
+- **Agent skills** in `.claude/skills/` (Codex: `.agents/skills/`; layout in [agents workflow §9](docs/agents-workflow.md#9-agent-skills)): `refine-decision` (settle a plan's decisions), `create-issues` (Linear issues), `implement-batch` and `implement-epic`, `combine-prs`, `ui-audit`, `gen-ui-ux` (mockups and prototypes), `repo-audit`, `flowbase-manual-tasks`.
 
 ## System layout
 
@@ -38,6 +39,8 @@ Docs in `docs/features/` describe current behaviour. Tests for a feature are in 
 | Feature | Area | Entry points | Docs | Main tests |
 | --- | --- | --- | --- | --- |
 | Leads: inbox, dashboard, contracts and payment lists | `leads` | `src/features/leads/`, `worker/routes/leads/leads.ts` | [Leads](docs/features/leads.md) | `tests/e2e/leads/leads.spec.ts`, `tests/db/leads/leads.test.ts` |
+| Lead page (`/leads/:id`): cards, status picker, proposal card, event banner | `leads` | `src/features/leads/lead-detail.tsx`, `src/features/leads/lead-cards.tsx`, `src/features/leads/lead-status-change.tsx` | [Leads](docs/features/leads.md) | `tests/e2e/leads/lead-page.spec.ts`, `tests/leads/lead-page.test.tsx` |
+| Lead statuses, and the event and BEO a lead gets at Closing or Closed | `leads` | `worker/records/leads/lead-status.ts`, `worker/records/leads/lead-event.ts`, `worker/records/sales/proposal-lead.ts`, `shared/leads.ts` | [Leads](docs/features/leads.md), [Core records](docs/features/core-records.md) | `tests/db/leads/lead-event.test.ts`, `tests/db/leads/lead-event-split-migration.test.ts`, `tests/db/sales/pipeline-sync.test.ts` |
 | Lead intake: webhooks, website form, collector | `leads` | `worker/routes/leads/ingest.ts`, `worker/ingest/`, `collector/` | [Machine ingestion](docs/features/machine-ingestion.md), [collector](collector/README.md) | `tests/db/leads/ingest.test.ts`, `tests/leads/collector.test.ts` |
 | Clients, venues and events (records, lifecycle, history, event page, internal events, salespeople) | `sales`, `events` | `worker/routes/core/records.ts`, `src/features/events/event-detail.tsx`, `src/features/sales/clients.tsx` | [Core records](docs/features/core-records.md) | `tests/e2e/events/event-page.spec.ts`, `tests/db/events/event-salespeople.test.ts` |
 | Proposals, editor and proposal reading | `sales` | `src/features/sales/proposal-page.tsx`, `src/features/sales/structured-editor/`, `worker/routes/sales/proposals.ts` | [Core records](docs/features/core-records.md), [Leads › Proposal reading rules](docs/features/leads.md#proposal-reading-rules) | `tests/e2e/sales/structured-proposal.spec.ts`, `tests/db/sales/proposals.test.ts` |
@@ -58,7 +61,7 @@ Docs in `docs/features/` describe current behaviour. Tests for a feature are in 
 | Attachments, documents, photos, content library | `documents` | `src/features/documents/`, `src/features/home/content-library.tsx`, `worker/routes/documents/` | [Attachments](docs/features/attachments.md), [Printable documents](docs/features/printable-documents.md) | `tests/db/documents/content.test.ts`, `tests/e2e/documents/attachments.spec.ts` |
 | Notes and area notes | `documents` | `src/features/notes/`, `worker/routes/notes.ts` | [Notes](docs/features/notes.md) | `tests/e2e/documents/notes.spec.ts` |
 | Marketing: socials, influencers, partners, events, orders, Canva | `home` | `src/features/home/heading-overview.tsx`, `src/features/home/influencers.tsx`, `worker/routes/home/marketing.ts` | [Marketing](docs/features/marketing.md) | `tests/db/home/influencers.test.ts`, `tests/e2e/home/marketing-lists.spec.ts` |
-| Dashboard, global search, operational reports | `home` | `src/features/home/dashboard.tsx`, `src/features/home/search.tsx`, `worker/routes/home/` | [Global search](docs/features/global-search.md), [Time tracking](docs/features/time-tracking.md) (reports) | `tests/db/home/search.test.ts`, `tests/e2e/home/home-reports.spec.ts` |
+| Dashboard, global search, operational reports | `home` | `src/features/home/dashboard.tsx`, `src/features/home/search.tsx`, `worker/routes/home/` | [Home Dashboard](docs/features/home-dashboard.md), [Global search](docs/features/global-search.md), [Time tracking](docs/features/time-tracking.md) (reports) | `tests/db/home/search.test.ts`, `tests/db/home/dashboard-layout.test.ts`, `tests/e2e/home/home-reports.spec.ts`, `tests/e2e/home/personal-dashboard.spec.ts` |
 | Notifications (bell, email, SMS) | `home` | `src/features/home/notifications.tsx`, `worker/notifications/fanout.ts` | [Notifications](docs/features/notifications.md) | `tests/db/home/notifications.test.ts` |
 | Messages and announcements | `home` | `src/features/home/messages.tsx`, `worker/routes/home/messages.ts` | [Messages](docs/features/messages.md) | `tests/db/home/messages.test.ts`, `tests/e2e/home/messages.spec.ts` |
 | Help guides, What's new, changelog, releases | `home` | `src/features/help/`, `src/features/home/whats-new.tsx`, `changelog/` | [Help guides](docs/features/help-guides.md), [What's new](docs/features/whats-new.md) | `tests/e2e/home/help-guides.spec.ts`, `tests/core/changelog.test.ts` |
@@ -88,7 +91,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Notifications fan-out | `worker/notifications/fanout.ts`, `shared/notifications.ts` | [Notifications](docs/features/notifications.md) |
 | File storage (presigned uploads) | `worker/attachments/`, `src/services/attachments.ts` | [Attachments](docs/features/attachments.md) |
 | Text search | `shared/text-search.ts`, `worker/records/core/text-search.ts` | [Global search](docs/features/global-search.md) |
-| Page grid, blocks, page headers | `src/app/live-edit/page-grid.tsx`, `src/app/live-edit/page-header.tsx` | [Page layouts](docs/page-layouts.md) |
+| Page grid, blocks, page headers (record header rule: main action, Edit, Documents, More) | `src/app/live-edit/page-grid.tsx`, `src/app/live-edit/page-header.tsx`, `src/components/shared/record-header.tsx` | [Page layouts](docs/page-layouts.md) |
 | Screen wording (`T`, `Plural`, `useCopy`) | `src/app/copy.tsx`, `shared/live-edit-renames.ts` | [Live text editing](docs/live-text-editing.md) |
 | Tables (`DataTable`: search, paging, selection, columns, CSV) | `src/components/shared/index.tsx`, `src/components/shared/table-search.ts` | [Page layouts › Tables](docs/page-layouts.md#tables), [List export](docs/features/list-export.md) |
 | Drawers and forms (`FormDrawer`, `DetailDrawer`, `ErrorText`) | `src/components/shared/index.tsx`, `src/components/shared/error-text.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement), [Page layouts](docs/page-layouts.md) |
@@ -99,7 +102,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Print and PDF | `src/components/print/print-document.tsx`, `src/features/documents/render/pdf.ts` | [Printable documents](docs/features/printable-documents.md) |
 | Rich text | `src/components/rich-text/` | [README › Architecture](README.md#architecture) |
 | Email templates | `shared/email-templates.ts`, `worker/routes/settings/email-templates.ts` | [Business settings](docs/features/business-settings.md#settings--templates--email-templates) |
-| Design tokens and z-index layers | `src/styles/tokens.css` | [Development › Design tokens](docs/development.md#design-tokens) |
+| Design tokens and z-index layers | `src/styles/tokens.css` | [Design standards › Tokens in code](docs/design-standards.md#tokens-in-code) |
 
 ## Architecture and cross-feature workflows
 

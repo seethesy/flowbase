@@ -1,3 +1,4 @@
+import { CalendarDays, ClipboardList, LayoutGrid, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { LayoutHeader } from "../../app/live-edit/layout-deletion";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
@@ -7,15 +8,18 @@ import type { Role } from "../../../shared/access";
 import { taskRowState, type TaskSummary } from "../../../shared/tasks";
 import { useAuth } from "../../app/auth";
 import { useResource } from "../../app/useResource";
-import { Button, PageHeader, LoadingSkeleton, RoleText, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, EmptyState, PageHeader, LoadingSkeleton, RoleText, ErrorText, RecordBubble, confirmDialog } from "../../components/shared";
 import { WarningTriangle } from "../events/record-warnings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { StatusPill } from "../../components/ui/status-pill";
 import { roleLabel } from "../../services/users";
 import { request } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
-import { T } from "../../app/copy";
-import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { T, useLiveEdit } from "../../app/copy";
+import { Block, blockVisible, PageGrid, type GridParts } from "../../app/live-edit/page-grid";
+import { adminDashboardCards, dashboardColumnsOf, offeredPart, withUnoffered, type DashboardLayout } from "../../../shared/dashboard-layout";
+import { dashboardLayoutApi } from "../../services/dashboard-layout";
+import { DashboardColumns, DashboardCustomize } from "./dashboard-columns";
 import "./dashboard.css";
 import { formatBusinessDate, formatBusinessInstant } from "../../../shared/time";
 
@@ -23,11 +27,11 @@ const day = (value: string | null) => value ? formatBusinessDate(value) : "—";
 const time = formatBusinessInstant;
 
 // A card with no rows says so in one line.
-const Empty = ({ children }: { children: ReactNode }) => <p className="dashboard-card__empty">{children}</p>;
+const Empty = ({ icon, children }: { icon: LucideIcon; children: ReactNode }) => <EmptyState icon={icon} title={children} />;
 
 function TaskRows({ rows, toggle, href, eventHref, pickUp, showAssignee = true }: { rows: TaskSummary[]; toggle: (task: TaskSummary) => void; href: (id: string) => string; eventHref: (id: string) => string; pickUp?: (task: TaskSummary) => void; showAssignee?: boolean }) {
   const now = new Date();
-  if (!rows.length) return <Empty><T id="dashboard.home.no-tasks">No tasks here.</T></Empty>;
+  if (!rows.length) return <Empty icon={ClipboardList}><T id="dashboard.home.no-tasks">No tasks here.</T></Empty>;
   return <ul className="dashboard-task-list">{rows.map((task) => <li key={task.id} className={task.status === "done" ? "completed" : ""}>
     <RoundCheck aria-label={`${task.status === "done" ? "Reopen" : "Complete"} ${task.title}`} checked={task.status === "done"} onChange={() => toggle(task)} />
     <span><RecordBubble kind="task" id={task.id} to={href(task.id)}>{task.title}</RecordBubble><small>{showAssignee && <>{task.assignees.map((person) => person.name).join(", ") || <T id="dashboard.home.unassigned">Unassigned</T>} · </>}{task.eventTitle && task.eventId ? <RecordBubble kind="event" id={task.eventId} to={eventHref(task.eventId)}>{task.eventTitle}</RecordBubble> : task.eventTitle ?? <T id="dashboard.home.no-event">No event</T>}</small></span>
@@ -39,8 +43,29 @@ function TaskRows({ rows, toggle, href, eventHref, pickUp, showAssignee = true }
   </li>)}</ul>;
 }
 
+const PAGE_KEY = "dashboard.home";
+// Every card the Dashboard's code has, shown or not this time.
+const CARD_IDS = ["approvals", "my-leads", "my-tasks", "all-tasks", "upcoming-events", "working-staff"];
+
+// The Dashboard's own arrangement with no saved Admin layout
+// (dashboard.css), as columns: Waiting for your approval on top of the first.
+function codeColumns(cards: readonly string[], hasLeads: boolean, hasAll: boolean): string[][] {
+  const [left, right] = hasLeads
+    ? hasAll ? [["my-leads", "upcoming-events", "working-staff"], ["my-tasks", "all-tasks"]] : [["my-leads", "upcoming-events"], ["my-tasks", "working-staff"]]
+    : hasAll ? [["my-tasks", "all-tasks"], ["upcoming-events", "working-staff"]] : [["my-tasks", "working-staff"], ["upcoming-events"]];
+  const placed = new Set(["approvals", ...left, ...right]);
+  return [["approvals", ...left, ...cards.filter((id) => !placed.has(id))], right];
+}
+
 export function Dashboard() {
   const role = useAuth()?.user.role;
+  const live = useLiveEdit();
+  // The person's own arrangement (null: the Admin's layout) and Customize.
+  const personal = useResource(["home", "dashboard-layout"], () => dashboardLayoutApi.get());
+  const [customizing, setCustomizing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [customizeError, setCustomizeError] = useState("");
+  const leaveCustomize = () => { setCustomizing(false); setCustomizeError(""); };
   const [params, setParams] = useSearchParams();
   const selectedRole = (params.get("role") ?? "").split(",").filter(Boolean);
   const dashboard = useResource(["home", "dashboard", role], () => request(homeDashboardSchema, "/api/home/dashboard"));
@@ -67,12 +92,61 @@ export function Dashboard() {
   };
   const data: HomeDashboard | undefined = dashboard.data;
   const all = data?.allTasks?.filter((row) => !selectedRole.length || selectedRole.some((value) => row.assigneeRoles.includes(value as Role))) ?? [];
+  // The person's own layout waits for its first load (a failed load
+  // shows the Admin's layout).
+  const ownLoading = personal.data === undefined && !personal.error;
+  const save = async (layout: DashboardLayout) => {
+    setSaving(true);
+    setCustomizeError("");
+    try {
+      personal.replace(await dashboardLayoutApi.save(layout));
+      leaveCustomize();
+    } catch (cause) { setCustomizeError((cause as Error).message); }
+    finally { setSaving(false); }
+  };
+  const reset = async () => {
+    const ok = await confirmDialog({
+      title: <T id="dashboard.home.customize.reset-title">Reset your Dashboard?</T>,
+      body: <T id="dashboard.home.customize.reset-body">Your Dashboard goes back to the layout everyone else sees.</T>,
+      confirmLabel: <T id="dashboard.home.customize.reset-confirm">Reset</T>,
+    });
+    if (!ok) return;
+    setSaving(true);
+    setCustomizeError("");
+    try {
+      await dashboardLayoutApi.reset();
+      personal.replace(null);
+      leaveCustomize();
+    } catch (cause) { setCustomizeError((cause as Error).message); }
+    finally { setSaving(false); }
+  };
+  // The cards as this person arranged them, or Customize. Only cards
+  // their role sees (and the code drew this time) are drawn or offered; the
+  // others keep their places when they save.
+  const arrange = (parts: GridParts) => {
+    const offered = (id: string) => {
+      const block = parts.doc.blocks.find((each) => each.id === id);
+      return Boolean(block && blockVisible(PAGE_KEY, block, parts.role) && (block.kind !== "builtin" || parts.content.has(id)));
+    };
+    const cards = adminDashboardCards(parts.saved ? parts.doc : null, CARD_IDS);
+    const base: DashboardLayout = personal.data ?? {
+      columns: parts.saved ? dashboardColumnsOf(parts.doc, cards) : codeColumns(cards, data?.myLeads !== null, data?.allTasks !== null),
+      hidden: [],
+    };
+    if (customizing)
+      return <DashboardCustomize pageKey={PAGE_KEY} parts={parts} start={offeredPart(base, offered)} saving={saving} error={customizeError}
+        onDone={(layout) => void save(withUnoffered(layout, base, offered))} onCancel={leaveCustomize} onReset={() => void reset()} />;
+    return <DashboardColumns pageKey={PAGE_KEY} parts={parts} layout={offeredPart(base, offered)} />;
+  };
+  const own = !live.editing && (customizing || Boolean(personal.data));
   return <>
-    <PageHeader pageKey="dashboard.home" title={<T id="dashboard.home.title">Dashboard</T>} subtitle={role ? <RoleText role={role} /> : ""} />
+    <PageHeader pageKey="dashboard.home" title={<T id="dashboard.home.title">Dashboard</T>} subtitle={role ? <RoleText role={role} /> : ""}>
+      {!customizing && <Button variant="outline" onClick={() => setCustomizing(true)} disabled={!data || ownLoading}><LayoutGrid size={16} aria-hidden="true" /><T id="dashboard.home.customize">Customize</T></Button>}
+    </PageHeader>
     {error && <p role="alert">{error}</p>}
-    {dashboard.error ? <ErrorText message={dashboard.error} /> : !data ? <LoadingSkeleton /> :
+    {dashboard.error ? <ErrorText message={dashboard.error} /> : !data || ownLoading ? <LoadingSkeleton /> :
       <div className={`dashboard-cards ${data.myLeads === null ? "dashboard-cards--no-leads" : ""} ${data.allTasks === null ? "dashboard-cards--no-all" : ""}`}>
-        <PageGrid pageKey="dashboard.home">
+        <PageGrid pageKey="dashboard.home" arrange={own ? arrange : undefined}>
         {/* approvers see how many requests wait for them, linking to Inventory › Order › Approvals. */}
         {!!data.approvalsWaiting && <Block id="approvals" name="Waiting for your approval" w={12} h={4}><section className="dashboard-card dashboard-card--approvals" aria-label="Waiting for your approval"><LayoutHeader headerKey="approvals.title" name="Waiting for your approval header"><header><h2><T id="dashboard.home.waiting-for-your-approval">Waiting for your approval</T> <span data-testid="approvals-waiting">{data.approvalsWaiting}</span></h2><Link to={to("/inventory/order/approvals")}><T id="dashboard.home.review-approvals">Review</T></Link></header></LayoutHeader>
           <p className="muted"><T id="dashboard.home.approvals-hint">Order lists, proposals and profile changes that need your decision.</T></p></section></Block>}
@@ -83,8 +157,8 @@ export function Dashboard() {
             <td className="lead-warning-cell">{!!lead.warnings?.length && <WarningTriangle warnings={lead.warnings}
               footer={<T id="dashboard.home.open-to-dismiss">Open the record to dismiss.</T>} />}</td>
             <td>{lead.clientId ? <RecordBubble kind="client" id={lead.clientId}>{lead.client}</RecordBubble>
-              : lead.client ? <RecordBubble kind="lead" id={lead.id} to={to(`/events/${lead.id}`)}>{lead.client}</RecordBubble> : null}</td><td>{lead.event && lead.eventId ? <RecordBubble kind="event" id={lead.eventId} to={to(`/events/${lead.eventId}`)}>{lead.event}</RecordBubble> : lead.event || "—"}</td><td>{day(lead.date)}</td><td><StatusPill status={lead.status} /></td>
-          </tr>)}</tbody></table>{!data.myLeads.length && <Empty><T id="dashboard.home.no-leads">No open leads assigned to you.</T></Empty>}</div></section></Block>}
+              : lead.client ? <RecordBubble kind="lead" id={lead.id} to={to(`/leads/${lead.id}`)}>{lead.client}</RecordBubble> : null}</td><td>{lead.event && lead.eventId ? <RecordBubble kind="event" id={lead.eventId} to={to(`/events/${lead.eventId}`)}>{lead.event}</RecordBubble> : lead.event || "—"}</td><td>{day(lead.date)}</td><td><StatusPill status={lead.status} /></td>
+          </tr>)}</tbody></table>{!data.myLeads.length && <Empty icon={UserPlus}><T id="dashboard.home.no-leads">No open leads assigned to you.</T></Empty>}</div></section></Block>}
         <Block id="my-tasks" name="My Tasks" w={6} h={12}><section className="dashboard-card dashboard-card--my-tasks"><LayoutHeader headerKey="my-tasks.title" name="My Tasks header"><header><h2><T id="dashboard.home.my-tasks">My Tasks</T> <span>{data.myTasks.filter((task) => task.status !== "done").length}</span></h2><Link to={to("/tasks?mine=true")}><T id="dashboard.home.view-all-tasks">View all</T></Link></header></LayoutHeader>
           <div className="dashboard-card__scroll"><TaskRows rows={data.myTasks} showAssignee={false} toggle={(task) => void toggle(task)} href={(id) => to(`/tasks/${id}`)} eventHref={(id) => to(`/events/${id}`)} /></div></section></Block>
         {data.allTasks !== null && <Block id="all-tasks" name="All Tasks" w={6} h={12}><section className="dashboard-card dashboard-card--all-tasks"><LayoutHeader headerKey="all-tasks.title" name="All Tasks header"><header><h2><T id="dashboard.home.all-tasks">All Tasks</T> <span>{all.filter((row) => row.task.status !== "done").length}</span></h2><Dropdown multiple checkboxes searchable aria-label="Filter All Tasks by role" value={selectedRole} placeholder={<T id="dashboard.home.all-roles">All roles</T>} onValueChange={(values) => setParams(values.length ? { role: values.join(",") } : {})}
@@ -94,11 +168,11 @@ export function Dashboard() {
 
           <div className="dashboard-card__scroll"><table><thead><tr><th><T id="dashboard.home.event-date">Date</T></th><th><T id="dashboard.home.event-name">Event</T></th><th><T id="dashboard.home.venue">Venue</T></th><th><T id="dashboard.home.guests">Guests</T></th></tr></thead><tbody>{data.upcomingEvents.map((event) => <tr key={event.id}>
             <td>{day(event.date)}</td><td><RecordBubble kind="event" id={event.id} to={to(`/events/${event.id}`)}>{event.event}</RecordBubble></td><td>{event.venue ?? "—"}</td><td>{event.guests ?? "—"}</td>
-          </tr>)}</tbody></table>{!data.upcomingEvents.length && <Empty><T id="dashboard.home.no-upcoming-events">No upcoming events.</T></Empty>}</div></section></Block>
+          </tr>)}</tbody></table>{!data.upcomingEvents.length && <Empty icon={CalendarDays}><T id="dashboard.home.no-upcoming-events">No upcoming events.</T></Empty>}</div></section></Block>
         <Block id="working-staff" name="Working Staff" w={6} h={12}><section className="dashboard-card dashboard-card--staff"><LayoutHeader headerKey="working-staff.title" name="Working Staff header"><header><h2><T id="dashboard.home.working-staff">Working Staff</T></h2><Link to={to("/staff")}><T id="dashboard.home.view-all-staff">View all</T></Link></header></LayoutHeader>
           <div className="dashboard-card__scroll"><table><thead><tr><th><T id="dashboard.home.staff-name">Name</T></th><th><T id="dashboard.home.position">Position</T></th><th><T id="dashboard.home.since">Since</T></th></tr></thead><tbody>{data.workingStaff.map((person, index) => <tr key={`${person.id}:${index}`}>
             <td><RecordBubble kind="person" id={person.id} to={to(`/staff/${person.id}`)}>{person.name}</RecordBubble></td><td>{person.position}</td><td>{time(person.since)}</td>
-          </tr>)}</tbody></table>{!data.workingStaff.length && <Empty><T id="dashboard.home.no-working-staff">No one is working right now.</T></Empty>}</div></section></Block>
+          </tr>)}</tbody></table>{!data.workingStaff.length && <Empty icon={Users}><T id="dashboard.home.no-working-staff">No one is working right now.</T></Empty>}</div></section></Block>
         </PageGrid>
       </div>}
   </>;

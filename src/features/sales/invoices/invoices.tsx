@@ -1,9 +1,9 @@
-import { Dialog, discardChanges } from "../../../components/shared/dialog";
+import { Dialog } from "../../../components/shared/dialog";
 import { Dropdown } from "../../../components/ui/Dropdown";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, ExternalLink, Info, Mail, Pencil, Phone, Plus, Send as SendIcon, Trash2 } from "lucide-react";
-import { invoiceStatuses, type Invoice, type InvoiceContent } from "../../../../shared/invoices";
+import { Check, Info, Mail, Phone, Plus, Receipt, Trash2, Wallet } from "lucide-react";
+import { invoiceStatuses, type Invoice } from "../../../../shared/invoices";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod, formatCents } from "../../../../shared/payments";
 import { personPoc } from "../../../../shared/core-records";
 import { clientFields } from "../../../../shared/fields/clients";
@@ -16,10 +16,13 @@ import { InvoiceStatus } from "./invoice-status";
 import { LabelT, Plural, T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { LayoutItem } from "../../../app/live-edit/layout-row";
+import { TrailBackLink } from "../../../app/navigation-trail";
+import { RecordHeaderActions } from "../../../components/shared/record-header";
+import { EventDocsMenu } from "../../events/event-docs";
 import { GlanceTiles, RecordPageLayout } from "../../../app/live-edit/record-page";
-import { Button, DataTable, ErrorText, FilterBar, FormField, LoadingSkeleton, PageHeader, SearchInput, Section, RecordBubble } from "../../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, FormField, LoadingSkeleton, PageHeader, SearchInput, Section, RecordBubble, EmptyState } from "../../../components/shared";
 import { useFilterSet } from "../../../components/filter-row";
-import { UnsavedLeaveGuard } from "../../../components/shared/record-edit";
+import { EditingMark, PageEditActions, usePageEdit } from "../../../components/shared/page-edit";
 import { initials } from "../../../components/record-display";
 import { clientsApi, eventsApi } from "../../../services/core";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
@@ -27,7 +30,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { invoicesApi } from "../../../services/invoices";
 import { documentsApi } from "../../../services/documents";
 import { paymentsApi } from "../../../services/payments";
-import { invoiceFigures, withInvoicePart, type InvoicePart } from "./invoice-model";
+import { invoiceChecks, invoiceContentOf, invoiceDraftOf, invoiceFigures, type InvoiceDraft, type InvoiceDraftAdjustment, type InvoiceDraftLine } from "./invoice-model";
 import "./invoices.css";
 
 export function InvoicesPage() {
@@ -62,7 +65,8 @@ export function InvoicesPage() {
           Actions column stays in view at the table's right edge. */}
       <div className="invoices-table">
         <DataTable search={false} data={rows} columns={invoiceColumns(viewPdf, setPay)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
-          empty={{ title: <T id="invoices.empty">No invoices yet</T>, description: <T id="invoices.empty-description">An invoice is made when a proposal is signed.</T> }} />
+          tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
+          empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
       </div>
       {pay && <PayInvoice invoice={pay} onClose={() => setPay(null)} onPaid={() => { setPay(null); resource.reload(); void queryClient.invalidateQueries({ queryKey: ["invoices"] }); void queryClient.invalidateQueries({ queryKey: ["event-payments", pay.eventId] }); }} />}
     </>}
@@ -113,12 +117,11 @@ function daysFromToday(date: string): ReactNode {
       : <Plural id="invoices.glance.days-ago" count={-days} one="{count} day ago" other="{count} days ago" />;
 }
 
-const money = (cents: number) => (cents / 100).toFixed(2);
-const cents = (value: string) => Math.round(Number(value) * 100);
-
-// The Invoice page: the Option A record page. Line items, Fees,
-// discounts and taxes, and Payment instructions are three cards, each with its
-// own Edit while the invoice is Pending; there is no separate Review screen.
+// The Invoice page: the Option A record page; there is no separate
+// Review screen. One Edit in the header, while the invoice is
+// Pending, makes Line items, Fees, discounts and taxes and Payment
+// instructions editable together; Save changes saves them in one update, so
+// the stored PDF is refreshed and the history written once.
 function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace: (invoice: Invoice) => void; reload: () => void }) {
   const newAdjustment = useCopy("invoices.new-adjustment", "Adjustment");
   const sendReason = useCopy("invoices.send-unavailable", "Sending is unavailable until email and Square invoice delivery are connected.");
@@ -127,59 +130,31 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
   const client = useResource(["clients", clientId], () => clientsApi.get(clientId!), { enabled: Boolean(clientId) });
   const payments = useResource(["event-payments", invoice.eventId], () => paymentsApi.get(invoice.eventId));
   const history = useResource(["invoice", invoice.id, "history"], () => invoicesApi.history(invoice.id));
-  const [part, setPart] = useState<InvoicePart | null>(null);
-  const [draft, setDraft] = useState<InvoiceContent>(invoice.content);
   const [paying, setPaying] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const editable = invoice.status === "pending";
-  const dirty = part !== null && JSON.stringify(draft[part]) !== JSON.stringify(invoice.content[part]);
-  // While a card is a form, its figures follow the draft.
-  const shown = part ? withInvoicePart(invoice.content, part, draft) : invoice.content;
-  const figures = invoiceFigures(shown, invoice.paidToDate);
-  const start = (next: InvoicePart) => { setError(""); setDraft(invoice.content); setPart(next); };
-  const cancel = async () => {
-    if (dirty && !(await discardChanges())) return;
-    setPart(null);
-    setError("");
-  };
-  const save = async () => {
-    if (!part) return;
-    setBusy(true);
-    setError("");
-    try {
-      replace(await invoicesApi.save(invoice.id, withInvoicePart(invoice.content, part, draft), invoice.updatedAt));
-      setPart(null);
-      reload();
-      history.reload();
-    } catch (cause) {
-      setError((cause as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const editAction = (which: InvoicePart) => !editable || (part !== null && part !== which) ? undefined
-    : part === which
-      ? which === "lines"
-        ? <Button variant="outline" onClick={() => setDraft({ ...draft, lines: [...draft.lines, { id: crypto.randomUUID(), section: "", description: "", amountCents: 0 }] })}>
-          <Plus size={14} /><T id="invoices.add-line">Add line</T></Button>
-        : which === "adjustments"
-          ? <Button variant="outline" onClick={() => setDraft({ ...draft, adjustments: [...draft.adjustments, { label: newAdjustment, amountCents: 0 }] })}>
-            <Plus size={14} /><T id="invoices.add-adjustment">Add fee, discount or tax</T></Button>
-          : undefined
-      : <Button variant="outline" onClick={() => start(which)}><Pencil size={14} /><T id="shared.record-edit.edit">Edit</T></Button>;
-  // Cancel and Save at the card's foot, with the PDF note.
-  const footer = <div className="card-edit-actions invoice-edit-actions">
-    <UnsavedLeaveGuard dirty={dirty} />
-    <small><T id="invoices.pdf-refresh">The stored PDF refreshes after saving.</T></small>
-    <Button type="button" variant="ghost" onClick={() => void cancel()}><T id="shared.record-edit.cancel">Cancel</T></Button>
-    <Button type="submit" disabled={busy}><T id="shared.record-edit.save">Save</T></Button>
-  </div>;
-  const submit = (formEvent: FormEvent) => { formEvent.preventDefault(); void save(); };
-  const setLine = (index: number, change: Partial<InvoiceContent["lines"][number]>) =>
-    setDraft({ ...draft, lines: draft.lines.map((one, i) => i === index ? { ...one, ...change } : one) });
-  const setAdjustment = (index: number, change: Partial<InvoiceContent["adjustments"][number]>) =>
-    setDraft({ ...draft, adjustments: draft.adjustments.map((one, i) => i === index ? { ...one, ...change } : one) });
+  // Only a Pending invoice changes (the API refuses a sent or paid one).
+  const edit = usePageEdit<Invoice, InvoiceDraft>({
+    record: invoice,
+    canEdit: invoice.status === "pending",
+    draftOf: (record) => invoiceDraftOf(record.content),
+    checks: invoiceChecks,
+    // One request, from the version Edit started on (a stale save reloads).
+    save: (record, draft) => invoicesApi.save(record.id, invoiceContentOf(draft), record.updatedAt),
+    load: (invoiceId) => invoicesApi.get(invoiceId),
+    onSaved: (next) => { replace(next); reload(); history.reload(); },
+    what: "invoice",
+  });
+  const { draft } = edit;
+  // While editing, the figures follow the draft as it is typed.
+  const figures = invoiceFigures(draft ? invoiceContentOf(draft) : invoice.content, invoice.paidToDate);
+  const setLine = (id: string, change: Partial<InvoiceDraftLine>) =>
+    edit.update("lines", (lines) => lines.map((one) => one.id === id ? { ...one, ...change } : one));
+  const setAdjustment = (key: string, change: Partial<InvoiceDraftAdjustment>) =>
+    edit.update("adjustments", (rows) => rows.map((one) => one.key === key ? { ...one, ...change } : one));
+  const addLine = draft && <Button variant="outline" onClick={() => edit.update("lines", (lines) => [...lines, { id: crypto.randomUUID(), section: "", description: "", amount: "" }])}>
+    <Plus size={14} /><T id="invoices.add-line">Add line</T></Button>;
+  const addAdjustment = draft && <Button variant="outline" onClick={() => edit.update("adjustments", (rows) => [...rows, { key: crypto.randomUUID(), label: newAdjustment, amount: "" }])}>
+    <Plus size={14} /><T id="invoices.add-adjustment">Add fee, discount or tax</T></Button>;
   const contact = client.data ? client.data.contacts.find((one) => one.id === event.data?.pocContactId) ?? personPoc(client.data.contacts) ?? client.data.contacts[0] : undefined;
   const kind = client.data ? <LabelT id="labels.client-kind" value={client.data.kind}>{clientFields.fields.find((field) => field.key === "kind")?.options?.labels?.[client.data.kind] ?? client.data.kind}</LabelT> : null;
   const method = invoice.method ? paymentMethodLabels[invoice.method] : null;
@@ -199,26 +174,31 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
   const linkToClient = clientId ? <RecordBubble kind="client" id={clientId}>{invoice.clientName}</RecordBubble> : invoice.clientName;
   const linkToEvent = <RecordBubble kind="event" id={invoice.eventId}>{invoice.eventTitle}</RecordBubble>;
   return <>
-    <PageHeader pageKey="sales.invoice" title={invoice.number}>
-      <LayoutItem id="sales.invoice.status" name="Status"><InvoiceStatus status={invoice.status} /></LayoutItem>
-      <LayoutItem id="sales.invoice.view-pdf" name="View PDF">
-        <Button variant="outline" onClick={() => { setError(""); openInvoicePdf(invoice).catch((cause: Error) => setError(cause.message)); }}>
-          <ExternalLink size={14} /><T id="invoices.view-pdf">View PDF</T></Button>
-      </LayoutItem>
-      {/* connect delivery; until then Send says why on hover. */}
-      <LayoutItem id="sales.invoice.send" name="Send">
-        <span className="invoice-send" title={sendReason} data-copy-id="invoices.send-unavailable">
-          <Button variant="outline" disabled aria-describedby="invoice-send-reason"><SendIcon size={14} />
-            {invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T>}</Button>
-          <span id="invoice-send-reason" className="sr-only">{sendReason}</span>
-        </span>
-      </LayoutItem>
-      {invoice.status !== "paid" && <LayoutItem id="sales.invoice.mark-paid" name="Mark paid">
-        <Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => setPaying(true)}>
-          <Check size={14} /><T id="invoices.mark-paid">Mark paid</T></Button>
-      </LayoutItem>}
+    {/* The back row the other records have; it also takes Collapse. */}
+    <TrailBackLink to="/sales/invoices"><T id="invoices.back">← Invoices</T></TrailBackLink>
+    {/* The record header rule: the status beside the number, Mark paid as the
+        main action, Edit (Cancel and Save changes while editing), Documents
+        (the event's, this invoice marked) and More. */}
+    <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
+    <PageHeader pageKey="sales.invoice" eyebrowAside={<EditingMark edit={edit} />} title={invoice.number} titleAside={<InvoiceStatus status={invoice.status} />}>
+      <RecordHeaderActions
+        main={invoice.status !== "paid" && <LayoutItem id="sales.invoice.mark-paid" name="Mark paid">
+          <Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => setPaying(true)}>
+            <Check size={14} /><T id="invoices.mark-paid">Mark paid</T></Button>
+        </LayoutItem>}
+        edit={edit.canEdit && <LayoutItem id="sales.invoice.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
+        documents={<EventDocsMenu eventId={invoice.eventId} current="invoice" />}
+        more={[
+          { id: "view-pdf", text: "View PDF", label: <T id="invoices.view-pdf">View PDF</T>,
+            onSelect: () => { setError(""); openInvoicePdf(invoice).catch((cause: Error) => setError(cause.message)); } },
+          // Connect delivery; until then Send is greyed out and says why.
+          { id: "send", text: invoice.status === "sent" ? "Resend" : "Send", disabled: true, hint: sendReason, onSelect: () => undefined,
+            label: invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T> },
+        ]}
+      />
     </PageHeader>
-    <ErrorText message={error} />
+    </div>
+    <ErrorText message={error || edit.error} />
     <RecordPageLayout pageKey="sales.invoice">
     <PageGrid pageKey="sales.invoice"
       columns={{ above: ["at-a-glance"], columns: [["document", "adjustments", "payment-instructions"], ["client", "event", "payments", "history"]], weights: [2, 1] }}>
@@ -229,80 +209,80 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
           { key: "eventDate", label: <T id="invoices.glance.event-date">Event date</T>, value: formatBusinessWeekdayDate(invoice.eventDate), subline: daysFromToday(invoice.eventDate) },
           { key: "total", label: <T id="invoices.glance.total">Total</T>, value: formatCents(figures.total), subline: method },
           // The server's balance (the list's and Mark paid's), or the
-          // draft's while a card is being edited.
-          { key: "balanceDue", label: <T id="invoices.glance.balance-due">Balance due</T>, value: formatCents(part ? figures.balanceDue : invoice.balanceDue),
+          // draft's while the page is being edited.
+          { key: "balanceDue", label: <T id="invoices.glance.balance-due">Balance due</T>, value: formatCents(draft ? figures.balanceDue : invoice.balanceDue),
             subline: invoice.paidToDate > 0 ? <T id="invoices.glance.after-paid" values={{ amount: formatCents(invoice.paidToDate) }}>{"after {amount} paid"}</T> : null },
-          { key: "status", label: <T id="invoices.glance.status">Status</T>, value: <InvoiceStatus status={invoice.status} />,
-            subline: invoice.sentAt ? <T id="invoices.glance.sent-on" values={{ date: formatBusinessWeekdayDate(invoice.sentAt) }}>{"Sent {date}"}</T> : <T id="invoices.glance.not-sent">Not sent yet</T> },
+          // The status shows once, beside the number; the glance says when it went out.
+          { key: "sent", label: <T id="invoices.glance.sent">Sent</T>,
+            value: invoice.sentAt ? formatBusinessWeekdayDate(invoice.sentAt) : <T id="invoices.glance.not-sent">Not sent yet</T> },
         ]} />
       </Block>
       {/* The block keeps its id ("document") so a saved arrangement keeps its place. */}
       <Block id="document" name="Line items" h={12}>
-        <Section title={<T id="invoices.line-items">Line items</T>} action={editAction("lines")}>
-          <form className={part === "lines" ? "card-edit-form" : undefined} aria-label={part === "lines" ? "Edit line items" : undefined} onSubmit={submit}>
-            {invoice.needsLines && part !== "lines" && <p className="task-empty"><T id="invoices.needs-lines">Needs lines</T></p>}
-            <div className="table-card"><div className="table-scroll"><table className="invoice-lines" aria-label="Line items">
-              <thead><tr>
-                <th><T id="invoices.section">Section</T></th>
-                <th><T id="invoices.description">Description</T></th>
-                <th className="numeric"><T id="invoices.amount">Amount</T></th>
-                {part === "lines" && <th><span className="sr-only"><T id="invoices.remove-line">Remove line</T></span></th>}
-              </tr></thead>
-              <tbody>
-                {(part === "lines" ? draft : invoice.content).lines.map((line, index) => part === "lines"
-                  ? <tr key={line.id}>
-                    <td><input aria-label="Section" value={line.section} maxLength={100} onChange={(e) => setLine(index, { section: e.target.value })} /></td>
-                    <td><input aria-label="Description" value={line.description} maxLength={2000} required onChange={(e) => setLine(index, { description: e.target.value })} /></td>
-                    <td className="numeric"><input aria-label="Amount" type="number" step="0.01" min="0" value={money(line.amountCents)} onChange={(e) => setLine(index, { amountCents: cents(e.target.value) })} /></td>
-                    <td><Button type="button" variant="destructive-ghost" aria-label={`Remove line ${index + 1}`} onClick={() => setDraft({ ...draft, lines: draft.lines.filter((_, i) => i !== index) })}><Trash2 size={14} /></Button></td>
-                  </tr>
-                  : <tr key={line.id}><td>{line.section}</td><td className="invoice-line-description">{line.description}</td><td className="numeric">{formatCents(line.amountCents)}</td></tr>)}
-              </tbody>
-              <tfoot><tr>
-                <th colSpan={2}><T id="invoices.subtotal">Subtotal</T></th>
-                <td className="numeric" data-invoice-figure="subtotal">{formatCents(figures.subtotal)}</td>
-                {part === "lines" && <td />}
-              </tr></tfoot>
-            </table></div></div>
-            {part === "lines" && footer}
-          </form>
+        <Section title={<T id="invoices.line-items">Line items</T>} action={addLine || undefined}>
+          {invoice.needsLines && !draft && <p className="muted"><T id="invoices.needs-lines">Needs lines</T></p>}
+          <div className="table-card"><div className="table-scroll"><table className="invoice-lines" aria-label="Line items">
+            <thead><tr>
+              <th><T id="invoices.section">Section</T></th>
+              <th><T id="invoices.description">Description</T></th>
+              <th className="numeric"><T id="invoices.amount">Amount</T></th>
+              {draft && <th><span className="sr-only"><T id="invoices.remove-line">Remove line</T></span></th>}
+            </tr></thead>
+            <tbody>
+              {draft
+                ? draft.lines.map((line, index) => <tr key={line.id}>
+                  <td><input aria-label="Section" value={line.section} maxLength={100} onChange={(e) => setLine(line.id, { section: e.target.value })} /></td>
+                  <td><input aria-label="Description" value={line.description} maxLength={2000} onChange={(e) => setLine(line.id, { description: e.target.value })}
+                    {...edit.field(`lines.${line.id}.description`, true)} /></td>
+                  <td className="numeric"><input aria-label="Amount" type="number" step="0.01" min="0" placeholder="0.00" value={line.amount} onChange={(e) => setLine(line.id, { amount: e.target.value })}
+                    {...edit.field(`lines.${line.id}.amount`, true)} /></td>
+                  <td><Button type="button" variant="destructive-ghost" aria-label={`Remove line ${index + 1}`}
+                    onClick={() => edit.update("lines", (lines) => lines.filter((one) => one.id !== line.id))}><Trash2 size={14} /></Button></td>
+                </tr>)
+                : invoice.content.lines.map((line) => <tr key={line.id}><td>{line.section}</td><td className="invoice-line-description">{line.description}</td><td className="numeric">{formatCents(line.amountCents)}</td></tr>)}
+            </tbody>
+            <tfoot><tr>
+              <th colSpan={2}><T id="invoices.subtotal">Subtotal</T></th>
+              <td className="numeric" data-invoice-figure="subtotal">{formatCents(figures.subtotal)}</td>
+              {draft && <td />}
+            </tr></tfoot>
+          </table></div></div>
+          {draft && <p className="invoice-pdf-note"><T id="invoices.pdf-refresh">The stored PDF refreshes after saving.</T></p>}
         </Section>
       </Block>
       <Block id="adjustments" name="Fees, discounts and taxes" h={8}>
-        <Section title={<T id="invoices.adjustments">Fees, discounts and taxes</T>} action={editAction("adjustments")}>
-          <form className={part === "adjustments" ? "card-edit-form" : undefined} aria-label={part === "adjustments" ? "Edit fees, discounts and taxes" : undefined} onSubmit={submit}>
-            <div className="table-card"><div className="table-scroll"><table className="invoice-adjustments" aria-label="Fees, discounts and taxes">
-              <thead><tr>
-                <th><T id="invoices.label-column">Label</T></th>
-                <th className="numeric"><T id="invoices.amount">Amount</T></th>
-                {part === "adjustments" && <th><span className="sr-only"><T id="invoices.remove-adjustment">Remove adjustment</T></span></th>}
-              </tr></thead>
-              <tbody>
-                {(part === "adjustments" ? draft : invoice.content).adjustments.map((line, index) => part === "adjustments"
-                  ? <tr key={index}>
-                    <td><input aria-label="Fee, discount or tax" value={line.label} maxLength={100} required onChange={(e) => setAdjustment(index, { label: e.target.value })} /></td>
-                    <td className="numeric"><input aria-label="Amount" type="number" step="0.01" value={money(line.amountCents)} onChange={(e) => setAdjustment(index, { amountCents: cents(e.target.value) })} /></td>
-                    <td><Button type="button" variant="destructive-ghost" aria-label={`Remove ${line.label}`} onClick={() => setDraft({ ...draft, adjustments: draft.adjustments.filter((_, i) => i !== index) })}><Trash2 size={14} /></Button></td>
-                  </tr>
-                  : <tr key={index}><td>{line.label}</td><td className="numeric">{formatCents(line.amountCents)}</td></tr>)}
-              </tbody>
-              <tfoot><tr>
-                <th><T id="invoices.total">Total</T></th>
-                <td className="numeric" data-invoice-figure="total">{formatCents(figures.total)}</td>
-                {part === "adjustments" && <td />}
-              </tr></tfoot>
-            </table></div></div>
-            {part === "adjustments" && footer}
-          </form>
+        <Section title={<T id="invoices.adjustments">Fees, discounts and taxes</T>} action={addAdjustment || undefined}>
+          <div className="table-card"><div className="table-scroll"><table className="invoice-adjustments" aria-label="Fees, discounts and taxes">
+            <thead><tr>
+              <th><T id="invoices.label-column">Label</T></th>
+              <th className="numeric"><T id="invoices.amount">Amount</T></th>
+              {draft && <th><span className="sr-only"><T id="invoices.remove-adjustment">Remove adjustment</T></span></th>}
+            </tr></thead>
+            <tbody>
+              {draft
+                ? draft.adjustments.map((line) => <tr key={line.key}>
+                  <td><input aria-label="Fee, discount or tax" value={line.label} maxLength={100} onChange={(e) => setAdjustment(line.key, { label: e.target.value })}
+                    {...edit.field(`adjustments.${line.key}.label`, true)} /></td>
+                  <td className="numeric"><input aria-label="Amount" type="number" step="0.01" placeholder="0.00" value={line.amount} onChange={(e) => setAdjustment(line.key, { amount: e.target.value })}
+                    {...edit.field(`adjustments.${line.key}.amount`, true)} /></td>
+                  <td><Button type="button" variant="destructive-ghost" aria-label={`Remove ${line.label}`}
+                    onClick={() => edit.update("adjustments", (rows) => rows.filter((one) => one.key !== line.key))}><Trash2 size={14} /></Button></td>
+                </tr>)
+                : invoice.content.adjustments.map((line, index) => <tr key={index}><td>{line.label}</td><td className="numeric">{formatCents(line.amountCents)}</td></tr>)}
+            </tbody>
+            <tfoot><tr>
+              <th><T id="invoices.total">Total</T></th>
+              <td className="numeric" data-invoice-figure="total">{formatCents(figures.total)}</td>
+              {draft && <td />}
+            </tr></tfoot>
+          </table></div></div>
         </Section>
       </Block>
       <Block id="payment-instructions" name="Payment instructions" h={6}>
-        <Section title={<T id="invoices.payment-instructions">Payment instructions</T>} action={editAction("paymentText")}>
-          {part === "paymentText"
-            ? <form className="card-edit-form" aria-label="Edit payment instructions" onSubmit={submit}>
-              <textarea aria-label="Payment instructions" rows={4} maxLength={4000} value={draft.paymentText} onChange={(e) => setDraft({ ...draft, paymentText: e.target.value })} />
-              {footer}
-            </form>
+        <Section title={<T id="invoices.payment-instructions">Payment instructions</T>}>
+          {draft
+            ? <textarea className="invoice-payment-input" aria-label="Payment instructions" rows={4} maxLength={4000} value={draft.paymentText}
+              onChange={(e) => edit.set("paymentText", e.target.value)} {...edit.field("paymentText")} />
             : <p className="invoice-payment-text">{invoice.content.paymentText || "—"}</p>}
         </Section>
       </Block>
@@ -338,7 +318,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
                 <td>{formatBusinessWeekdayDate(payment.receivedOn)}<small className="invoice-payment-method">{paymentMethodLabels[payment.method]}{payment.reference && ` · ${payment.reference}`}</small></td>
                 <td className="numeric">{formatCents(payment.amountCents)}</td>
               </tr>)
-                : <tr><td colSpan={2} className="task-empty"><T id="invoices.no-payments">No payments recorded yet.</T></td></tr>}
+                : <tr><td colSpan={2}><EmptyState compact icon={Wallet} title={<T id="invoices.no-payments">No payments recorded yet.</T>} /></td></tr>}
             </tbody>
             <tfoot><tr><th><T id="invoices.outstanding">Balance due</T></th><td className="numeric" data-invoice-figure="balance">{formatCents(invoice.balanceDue)}</td></tr></tfoot>
           </table></div></div>

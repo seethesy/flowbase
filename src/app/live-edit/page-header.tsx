@@ -2,6 +2,7 @@ import { Children, cloneElement, Fragment, isValidElement, lazy, useState, type 
 import { Allowed, usePermissions } from "../permissions";
 import { canCountItem, canMoveItem } from "../../../shared/policy";
 import { RecordEditActions, recordEditActions, UnsavedLeaveGuard } from "../../components/shared/record-edit";
+import { RecordHeaderActions, recordHeaderActions } from "../../components/shared/record-header";
 import { shownText, T, useLiveEdit } from "../copy";
 import { useRegisterPageTitle } from "./page-title";
 import { usePageLayout, usePageLayoutContext, type PageLayout } from "./layout-state";
@@ -35,6 +36,8 @@ function flatten(children: ReactNode, permissions: ReturnType<typeof usePermissi
   return Children.toArray(children).flatMap((child) => {
     if (!isValidElement<{ children?: ReactNode }>(child)) return [child];
     if (child.type === RecordEditActions) return flatten(recordEditActions(child.props as ComponentProps<typeof RecordEditActions>), permissions);
+    // The record header rule (main action, Edit, Documents, More), one item each.
+    if (child.type === RecordHeaderActions) return flatten(recordHeaderActions(child.props as ComponentProps<typeof RecordHeaderActions>), permissions);
     if (child.type === Allowed) {
       const props = child.props as ComponentProps<typeof Allowed>;
       const actor = permissions.actor;
@@ -57,10 +60,11 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   const permissions = usePermissions();
   const state = layout?.doc?.pageHeader;
   const recordNames: Record<string, string> = {
-    "events.detail": "Event", "events.operations": "Event operations", "staff.detail": "Staff member", "tasks.detail": "Task", "sales.invoice": "Invoice",
+    "events.detail": "Event", "leads.detail": "Lead", "events.operations": "Event operations", "staff.detail": "Staff member", "tasks.detail": "Task", "sales.invoice": "Invoice",
     "proposals.detail": "Proposal", "proposals.editor": "Proposal", "events.beo": "BEO editor", "beo.detail": "BEO", "clients.detail": "Client",
     "venues.detail": "Venue", "vendors.detail": "Vendor", "recipes.detail": "Recipe", "sops.detail": "SOP",
     "inventory.order-detail": "Order list", "notes.doc": "Note", "inventory.detail": "Inventory item",
+    "marketing.influencer": "Influencer",
   };
   const nameDefault = (layout && recordNames[layout.pageKey]) ?? headerText(title);
   const pageName = recordName ?? (layout ? <T id={`page-header.${layout.pageKey}.name`}>{nameDefault}</T> : eyebrow ?? title);

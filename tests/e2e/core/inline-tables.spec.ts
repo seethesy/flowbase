@@ -1,8 +1,8 @@
 import { test, expect } from "../auth-fixture";
 import { juniper, fallGala, chairs, consumable } from "../fixtures";
-import { browserDb, seedInventory, seedRecords } from "../database";
+import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
 import { utcToBusinessTime } from "../../../shared/time";
-import { attachments, orderLists, proposals } from "../../../worker/db/schema";
+import { attachments, proposals } from "../../../worker/db/schema";
 import type { Locator, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { saveAndExit, startEditing, tableSettings } from "../live-edit";
@@ -65,8 +65,8 @@ test("venue table saves an inline address", async ({ page }) => {
   await page.goto("/#/sales/network?view=venues");
   await page.getByRole("button", { name: "New venue", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic venue");
-  await drawer.getByRole("button", { name: "Save venue" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic venue");
+  await drawer.getByRole("button", { name: "Create venue" }).click();
   await expect(page).toHaveURL(/#\/venues\/[^/]+$/);
   await page.goto("/#/sales/network?view=venues");
   const row = page.getByRole("row", { name: /Synthetic venue/ });
@@ -105,25 +105,25 @@ test("Inventory, Ingredient and Bar tables save inline item names", async ({ pag
 // only on the Task details page. Other inline edits stay.
 test("task list opens the task from its title, which is renamed on the Task details page", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Pack crates");
-  await drawer.getByRole("button", { name: "Add task" }).click();
+  await drawer.getByRole("button", { name: "Create task" }).click();
   const row = page.getByRole("region", { name: "Tasks" }).getByRole("row", { name: /Pack crates/ });
   await expect(row.getByRole("button", { name: "Rename Pack crates" })).toHaveCount(0);
   // The title opens the Task details page; no input appears.
   await row.getByRole("link", { name: "Pack crates" }).click();
   await expect(page).toHaveURL(/#\/tasks\/[0-9a-f-]{36}$/);
   await expect(page.locator("tbody tr input.table-edit-input")).toHaveCount(0);
-  // Rename it on the Task details page (the Details card's
-  // Edit); the list shows the new title.
-  const details = page.locator('[data-block-id="details"]');
-  await details.getByRole("button", { name: "Edit", exact: true }).click();
-  await details.getByRole("textbox", { name: "Task title", exact: true }).fill("Pack checked crates");
+  // Rename it on the Task details page (the header's Edit turns the
+  // title into an input); the list shows the new title.
+  const header = page.locator('[data-page-header="tasks.detail"]');
+  await header.getByRole("button", { name: "Edit", exact: true }).click();
+  await header.getByRole("textbox", { name: "Task title", exact: true }).fill("Pack checked crates");
   const saved = page.waitForResponse((response) =>
     response.url().includes("/api/tasks/") && response.request().method() === "PATCH",
   );
-  await details.getByRole("button", { name: "Save", exact: true }).click();
+  await header.getByRole("button", { name: "Save changes", exact: true }).click();
   expect((await saved).ok()).toBeTruthy();
   await expect(page.getByRole("heading", { name: "Pack checked crates", level: 1 })).toBeVisible();
   await page.goto("/#/tasks/all");
@@ -132,10 +132,12 @@ test("task list opens the task from its title, which is renamed on the Task deta
 
 test("SOP library saves an inline title", async ({ page }) => {
   await page.goto("/#/sops/new");
-  await page.getByLabel("Title").fill("Set up tables");
+  await page.getByLabel("SOP title", { exact: true }).fill("Set up tables");
   await page.getByLabel("Category").fill("Production");
   await page.getByRole("textbox", { name: "SOP content" }).fill("Inspect each table.");
-  await page.getByRole("button", { name: "Save SOP" }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  // Saved: the new SOP's own page (the title input already reads as the heading).
+  await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Set up tables", level: 1 })).toBeVisible();
   await page.goto("/#/sops");
   const row = page.getByRole("row", { name: /Set up tables/ });
@@ -151,8 +153,8 @@ test("vendor table opens a vendor from its name", async ({ page }) => {
   await page.goto("/#/vendors");
   await page.getByRole("button", { name: "New vendor", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic distributor");
-  await drawer.getByRole("button", { name: "Save vendor" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic distributor");
+  await drawer.getByRole("button", { name: "Create vendor" }).click();
   await expect(page).toHaveURL(/#\/vendors\/[^/]+$/);
   await page.goto("/#/vendors");
   const row = page.getByRole("row", { name: /Synthetic distributor/ });
@@ -165,8 +167,8 @@ test("recipe table saves an inline dish name", async ({ page }) => {
   await page.goto("/#/recipes");
   await page.getByRole("button", { name: "New recipe", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic dish");
-  await drawer.getByRole("button", { name: "Save recipe" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic dish");
+  await drawer.getByRole("button", { name: "Create recipe" }).click();
   await expect(page).toHaveURL(/#\/recipes\/[^/]+$/);
   await page.goto("/#/recipes");
   const row = page.getByRole("row", { name: /Synthetic dish/ });
@@ -208,15 +210,16 @@ test("Inventory, Ingredient and Bar tables save the remaining item fields inline
   await expect(await cellOf(page, /Synthetic spirit/, "Distributor")).toHaveText("Synthetic distributor");
 });
 
-test("All tasks saves a task's priority and position in place", async ({ page }) => {
+test("All tasks saves a task's position in place", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Title").fill("Stack chairs");
-  await drawer.getByRole("button", { name: "Add task" }).click();
+  await drawer.getByRole("textbox", { name: "Title" }).fill("Stack chairs");
+  await drawer.getByRole("button", { name: "Create task" }).click();
   await expect(drawer).toHaveCount(0);
-  // All tasks is the task table: Priority and Position edit in place.
-  await pickInline(page, (await cellOf(page, /Stack chairs/, "Priority")).getByRole("button"), "High", "/api/tasks/");
+  // All tasks is the task table: Position edits in place, and there is no
+  // Priority column.
+  await expect(page.getByRole("columnheader", { name: /Priority/ })).toHaveCount(0);
   const saved = page.waitForResponse((response) =>
     response.url().includes("/api/tasks/") && response.request().method() === "PATCH",
   );
@@ -225,7 +228,6 @@ test("All tasks saves a task's priority and position in place", async ({ page })
   await page.locator("tbody tr input.table-edit-input").press("Enter");
   expect((await saved).ok()).toBeTruthy();
   await page.reload();
-  await expect(await cellOf(page, /Stack chairs/, "Priority")).toHaveText("High");
   await expect(await cellOf(page, /Stack chairs/, "Position")).toHaveText("Server");
 });
 
@@ -233,7 +235,7 @@ test("the Sales tracker renames a proposal in place and the name persists", asyn
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const proposalId = "f0000000-0000-4000-8000-000000000075";
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", notes: "Keep these notes" });
+    await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", notes: "Keep these notes" });
   });
   // The Sales tracker is under Sales › Analytics.
   await page.goto("/#/sales/analytics");
@@ -246,28 +248,6 @@ test("the Sales tracker renames a proposal in place and the name persists", asyn
   // The save kept the proposal's notes.
   await expect.poll(() => browserDb(async (db) =>
     (await db.select({ notes: proposals.notes }).from(proposals))[0]?.notes)).toBe("Keep these notes");
-});
-
-test("Purchasing saves an order line's note on blur", async ({ page }) => {
-  const herb = consumable("Synthetic herb");
-  await seedInventory({ items: [herb] });
-  const listId = await browserDb(async (db) => {
-    const [row] = await db.insert(orderLists).values({ fromDate: "2026-11-01", toDate: "2026-11-30", status: "draft",
-      lines: [{ itemId: herb.id, itemName: "Synthetic herb", vendorId: null, vendorName: "Synthetic vendor",
-        orderingInstructions: "", quantity: 2, purchaseUnit: "case", shortage: 2,
-        orderBy: null, eventIds: [], eventTitles: [], note: "" }] }).returning();
-    return row.id;
-  });
-  await page.goto(`/#/inventory/orders/${listId}`);
-  const note = page.getByLabel("Note for Synthetic herb");
-  await note.fill("Ask for the large bunches");
-  const saved = page.waitForResponse((response) =>
-    response.url().includes(`/api/order-lists/${listId}`) && response.request().method() === "PUT",
-  );
-  await note.press("Enter");
-  expect((await saved).ok()).toBeTruthy();
-  await page.reload();
-  await expect(page.getByLabel("Note for Synthetic herb")).toHaveValue("Ask for the large bunches");
 });
 
 // How an ingredient is bought, saved inline and still there after a reload.
@@ -291,11 +271,12 @@ test("Ingredients save how an item is bought inline", async ({ page }) => {
 test("event table changes an event's status with the pill dropdown", async ({ page }) => {
   const event = { ...fallGala(), date: utcToBusinessTime(new Date()).date };
   await seedRecords({ clients: [juniper()], events: [event] });
-  // A client's Events card (the calendar's table is read-only).
+  // A client's Events card (the calendar's table is read-only). The seeded
+  // event has the lead it was made from, so its picker offers Pending.
   await page.goto(`/#/clients/${juniper().id}`);
-  await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Negotiation", `/api/events/${event.id}/status`, "POST");
+  await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Pending", `/api/events/${event.id}/status`, "POST");
   await page.reload();
-  await expect(page.getByRole("combobox", { name: "Status for Fall gala" })).toHaveAttribute("data-value", "negotiation");
+  await expect(page.getByRole("combobox", { name: "Status for Fall gala" })).toHaveAttribute("data-value", "pending");
 });
 
 test("an event's Tasks section changes a task's status in place", async ({ page }) => {
@@ -306,7 +287,7 @@ test("an event's Tasks section changes a task's status in place", async ({ page 
   await page.getByRole("button", { name: "Add task", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Fold napkins");
-  await drawer.getByRole("button", { name: "Add task" }).click();
+  await drawer.getByRole("button", { name: "Create task" }).click();
   await expect(drawer).toHaveCount(0);
   // The Tasks card is the shared task table.
   const tasks = page.getByRole("region", { name: "Event tasks" });

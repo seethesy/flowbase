@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "Client pages have one Edit at the top, like events: change the name, client facts and contacts together, then Save changes once. Long values in Client facts wrap instead of being cut off.", "area": "Other", "link": "/sales/network", "keys": ["FLOW-828"] },
+  { "kind": "Improved", "text": "Venue pages have one Edit at the top too: change the venue's facts, areas and contacts together, then Save changes once.", "area": "Other", "link": "/sales/network?view=venues", "keys": ["FLOW-829"] },
+  { "kind": "Improved", "text": "Vendor and partner pages have one Edit at the top: change the ordering facts, instructions, contacts, or a partner's handles and status together, then Save changes once.", "area": "Inventory", "link": "/vendors", "keys": ["FLOW-829"] }
+]

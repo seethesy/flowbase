@@ -23,7 +23,7 @@ import {
   WidthType,
   type ParagraphChild,
 } from "docx";
-import type { DocBlock, DocCell, DocInline, DocModel, DocPage, DocParagraph, DocTable } from "./doc-model";
+import { FALLBACK_FONT, fallbackPieces, keepsLines, keepsWithNext, POOR_GLYPHS, type DocBlock, type DocCell, type DocInline, type DocModel, type DocPage, type DocParagraph, type DocTable } from "./doc-model";
 
 // The .docx writer (the `docx` library, in the browser). US Letter with
 // one-inch margins; content width 6.5 in = 9360 twips. The Word editor saves edits
@@ -56,7 +56,7 @@ let frame = defaultFrame;
 
 const shade = (fill: string) => ({ type: ShadingType.CLEAR, fill, color: "auto" });
 
-function inline(part: DocInline): ParagraphChild {
+function inline(part: DocInline & { font?: string }): ParagraphChild {
   if (part.kind === "lineBreak") return new TextRun({ text: "", break: 1 });
   if (part.kind === "image") {
     const scale = part.width > frame.px ? frame.px / part.width : 1;
@@ -75,6 +75,7 @@ function inline(part: DocInline): ParagraphChild {
     size: part.size ? Math.round(part.size * 2) : undefined,
     color: part.color || undefined,
     shading: part.highlight ? shade(part.highlight) : undefined,
+    font: part.font,
   });
 }
 
@@ -90,6 +91,10 @@ function writeParagraph(block: DocParagraph, numbering: Numbering) {
     heading: block.heading ? headings[block.heading - 1] : undefined,
     alignment: block.align ? alignments[block.align] : undefined,
     spacing: block.spaceBefore ? { before: Math.round(block.spaceBefore * 20) } : undefined,
+    // The same keep-together as the layout (keepsWithNext,
+    // keepsLines), as Word's "keep with next" and "keep lines together".
+    keepNext: keepsWithNext(block) || undefined,
+    keepLines: keepsLines(block) || undefined,
     numbering: block.list
       ? {
           reference: block.list.type === "bullet" ? "flowbase-bullets" : block.list.type === "arrow" ? "flowbase-arrows" : "flowbase-numbers",
@@ -97,8 +102,18 @@ function writeParagraph(block: DocParagraph, numbering: Numbering) {
           ...(block.list.type === "number" && { instance: numbering.instance }),
         }
       : undefined,
-    children: block.content.map(inline),
+    children: block.content.flatMap(fallbackRuns).map(inline),
   });
+}
+
+// Characters the document's font draws poorly ("#" in Playfair
+// Display) print in the fallback font, as in the preview and the PDF.
+let poorGlyphs = "";
+function fallbackRuns(part: DocInline): (DocInline & { font?: string })[] {
+  if (part.kind !== "text" || !poorGlyphs) return [part];
+  const pieces = fallbackPieces(part.text, (char) => poorGlyphs.includes(char));
+  if (!pieces.some((piece) => piece.fallback)) return [part];
+  return pieces.map((piece) => ({ ...part, text: piece.text, ...(piece.fallback && { font: FALLBACK_FONT }) }));
 }
 
 const noBorder = { style: BorderStyle.NONE, size: 0, color: "auto" };
@@ -136,6 +151,7 @@ function writeTable(block: DocTable, numbering: Numbering) {
   // A structured document's tables say their borders per cell.
   const styled = block.rows.some((row) => row.cells.some((one) => one.strong || one.fill));
   let column = 0;
+  let keepRow = false;
   const writeCell = (one: DocCell) => {
     const span = one.colSpan ?? 1;
     const width = widths.slice(column, column + span).reduce((sum, value) => sum + value, 0);
@@ -150,7 +166,10 @@ function writeTable(block: DocTable, numbering: Numbering) {
         : styled ? { top: side, bottom: side, left: side, right: side } : undefined,
       // A cell needs at least one paragraph.
       children: (one.blocks.length ? one.blocks : [{ kind: "paragraph", content: [] } as DocParagraph]).map((inner) =>
-        writeParagraph(one.header ? { ...inner, content: inner.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) } : inner, numbering),
+        writeParagraph({
+          ...(one.header ? { ...inner, content: inner.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) } : inner),
+          ...(keepRow && { keepWithNext: true }),
+        }, numbering),
       ),
     });
   };
@@ -158,10 +177,15 @@ function writeTable(block: DocTable, numbering: Numbering) {
     width: { size: frame.twips, type: WidthType.DXA },
     columnWidths: widths,
     borders: borders(block.borders),
-    rows: block.rows.map((row) => {
+    // A row never splits, and each row keeps with the next, so a
+    // table that fits on a page moves to the next page whole (Word splits a
+    // longer one, repeating the heading rows) and the last row keeps a row above.
+    rows: block.rows.map((row, index) => {
       column = 0;
+      keepRow = index < block.rows.length - 1;
       return new TableRow({
         tableHeader: row.cells.every((one) => one.header) || undefined,
+        cantSplit: true,
         children: row.cells.map(writeCell),
       });
     }),
@@ -231,6 +255,7 @@ export function buildDocx(model: DocModel) {
     ...(page?.pageNumbers ? [new Paragraph({ alignment: AlignmentType.LEFT, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18 })] })] : []),
   ];
   const footer = footerOf();
+  poorGlyphs = page ? POOR_GLYPHS[page.font] ?? "" : "";
   try {
     return new Document({
       creator: "Flowbase",
@@ -265,6 +290,7 @@ export function buildDocx(model: DocModel) {
     });
   } finally {
     frame = defaultFrame;
+    poorGlyphs = "";
   }
 }
 

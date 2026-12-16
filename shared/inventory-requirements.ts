@@ -16,6 +16,13 @@ export function effectiveRatio(
   );
 }
 
+// Whether an item's own ratio is multiplied by the guest count: the Pull List
+// does that for Master supplies (used up at events) with a per-guest ratio,
+// so New item offers Ratio and Ratio basis only for them. Rentals, services,
+// bar items and ingredients are pulled or planned by their own quantities.
+export const scalesWithGuests = (item: { kind: string; subtype: string | null }) =>
+  item.kind === "consumable" && item.subtype === "supply";
+
 // What the expansion reads from an item. A full InventoryItem fits, and so does
 // a row loaded for just this purpose (event planning).
 export type RequirementItem = {

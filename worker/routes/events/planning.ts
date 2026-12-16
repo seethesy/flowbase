@@ -27,7 +27,7 @@ import {
   setManualRequirements,
 } from "../../records/inventory/allocations";
 import { getEventDrinks, setEventDrinks } from "../../records/events/drinks";
-import { draftEventProposals } from "../../records/sales/proposals";
+import { draftEventLeadProposals } from "../../records/sales/proposals";
 import {
   eventConflicts,
   eventReservations,
@@ -152,7 +152,7 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
     return c.json(await record(c, async (db, actor) => {
       const drinks = await setEventDrinks(db, actor, id, input);
       // The Active proposal's Drinks lines follow the card.
-      await draftEventProposals(db, c.env ?? {}, id);
+      await draftEventLeadProposals(db, c.env ?? {}, id);
       return drinks;
     }));
   });

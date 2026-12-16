@@ -36,7 +36,8 @@ test("a client beyond the first page is found by searching", async ({ page }) =>
   await picker.click();
   await page.locator(".fb-select-search").last().fill("Zinnia");
   await page.getByRole("listbox").last().getByRole("option", { name: "Zinnia Hall", exact: true }).click();
-  await expect(picker).not.toHaveAttribute("data-value", "");
+  // The chosen client shows as a bubble with × in place of the picker.
+  await expect(dialog.locator(".picked-bubble")).toContainText("Zinnia Hall");
 });
 
 // The pager fetches the next API page when a page needs its rows.

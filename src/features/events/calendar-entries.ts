@@ -7,8 +7,7 @@ import { addLocalDays, formatBusinessDate, formatBusinessMonth, formatBusinessTi
 // Times stay New York wall-clock strings; the calendar runs in UTC so it draws
 // them unchanged. Each entry carries the page it opens.
 
-// Negotiation and Closing aren't confirmed yet: the calendar shows
-// both as Pending. Closed and Finished are.
+// A Pending event isn't confirmed yet; Preparation and Finished ones are.
 export const isPendingStatus = (status: string) => calendarStatusGroup(status) === "pending";
 
 const plural = (count: number, one: string, many = `${one}s`) =>
@@ -160,7 +159,9 @@ export function toCalendarEntries(
       ? calendar.layers.tasks.map((task) => ({
           id: `task:${task.id}`,
           title: `Task: ${task.title}`,
-          start: task.due,
+          // A due with no time is an all-day entry on its date.
+          start: task.dueHasTime === false ? task.due.slice(0, 10) : task.due,
+          allDay: task.dueHasTime === false,
           classNames: ["calendar-layer", "calendar-task"],
           extendedProps: { path: `/tasks/${task.id}`, layer: "tasks" },
         }))
@@ -171,7 +172,8 @@ export function toCalendarEntries(
           .map((task) => ({
             id: `production:${task.id}`,
             title: `Production: ${task.title}`,
-            start: task.due,
+            start: task.dueHasTime === false ? task.due.slice(0, 10) : task.due,
+            allDay: task.dueHasTime === false,
             classNames: ["calendar-layer", "calendar-production"],
             extendedProps: { path: `/tasks/${task.id}`, layer: "production" },
           }))

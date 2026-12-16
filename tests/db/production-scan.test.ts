@@ -32,7 +32,7 @@ const taskIdFor = (n: number) => `a3070000-0000-4000-8000-${String(n).padStart(1
 async function addEvents(from: number, to: number) {
   for (let n = from; n <= to; n++) {
     const day = String(14 + (n % 13)).padStart(2, "0");
-    await db.insert(s.events).values({ id: eventIdFor(n), title: `Event ${n}`, clientId, productionLeadId: lead, status: "closed",
+    await db.insert(s.events).values({ id: eventIdFor(n), title: `Event ${n}`, clientId, productionLeadId: lead, status: "preparation",
       startsAt: businessTimeToUtc(`2026-11-${day}`, "18:00"), guestCount: 50 + n });
     await db.insert(s.tasks).values([
       { id: taskIdFor(n * 2), eventId: eventIdFor(n), type: "production", title: `Build ${n}`,

@@ -13,6 +13,7 @@ import {
   events,
   eventShifts,
   eventStaffSlots,
+  leads,
   notificationPreferences,
   notifications,
   taskAssignees,
@@ -58,6 +59,9 @@ const when = (instant: Date) => {
   const { date, time } = utcToBusinessTime(instant);
   return `${date} ${time}`;
 };
+// A task's due: date and time, or the date alone for a due with no time.
+const dueWhen = (task: { dueAt: Date | null; dueHasTime: boolean }) =>
+  task.dueHasTime ? when(task.dueAt!) : utcToBusinessTime(task.dueAt!).date;
 const ids = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 const payloadOf = (job: JobRow) => (job.payload ?? {}) as Record<string, unknown>;
@@ -161,7 +165,7 @@ const taskAssigned: Subscriber = async (job, db) => {
   const payload = payloadOf(job);
   const task = await openTask(db, payload.entityId);
   if (!task) return [];
-  const body = task.dueAt ? `Due ${when(task.dueAt)}` : "";
+  const body = task.dueAt ? `Due ${dueWhen(task)}` : "";
   const notActor = (userId: string) => userId !== payload.actorId;
   return [
     ...ids(payload.addedUserIds).filter(notActor).map((userId) => ({
@@ -221,7 +225,7 @@ const taskDueSoon: Subscriber = async (job, db) => {
   return (await assigneesOf(db, task.id)).map((userId) => ({
     userId,
     title: `Task due soon: ${task.title}`,
-    body: `Due ${when(task.dueAt!)}`,
+    body: `Due ${dueWhen(task)}`,
     link: `/tasks/${task.id}`,
   }));
 };
@@ -238,7 +242,7 @@ const taskDue: Subscriber = async (job, db) => {
   return [...people].map((userId) => ({
     userId,
     title: `Task overdue: ${task.title}`,
-    body: `Was due ${when(task.dueAt!)}`,
+    body: `Was due ${dueWhen(task)}`,
     link: `/tasks/${task.id}`,
   }));
 };
@@ -274,16 +278,15 @@ const leadAssigned: Subscriber = async (job, db) => {
   if (typeof payload.assignedSalespersonId !== "string" || typeof payload.entityId !== "string")
     return [];
   const [lead] = await db
-    .select({ id: events.id, name: events.contactName })
-    .from(events)
-    .where(eq(events.id, payload.entityId));
+    .select({ id: leads.id, name: leads.name })
+    .from(leads)
+    .where(eq(leads.id, payload.entityId));
   if (!lead) return [];
   return [{
     userId: payload.assignedSalespersonId,
     title: `Lead assigned: ${lead.name || "New lead"}`,
     body: "A lead has been assigned to you.",
-    // Every record opens the Event page.
-    link: `/events/${lead.id}`,
+    link: `/leads/${lead.id}`,
   }];
 };
 

@@ -52,13 +52,13 @@ describe("a new lead from a file", () => {
     expect((await readProposalPdf(blobOf(await syntheticPdf([{ kind: "paragraph", text: "Body" }])), pdfjs)).envelope).toBe(false);
   });
 
-  it("creates a BEO's event at Preparation with its client, and keeps Closed for Import BEO", () => {
+  it("creates a BEO's event in Preparation with its client", () => {
     const base = { fileName: "beo.pdf", newEvent: { title: "Sample", date: "2027-10-17", startTime: "15:00" } };
-    expect(beoImportInputSchema.parse(base).newEvent?.status).toBe("closed");
-    expect(beoImportInputSchema.parse({ ...base, newEvent: { ...base.newEvent, status: "closed", client: { name: "Sample Client" } } }).newEvent)
-      .toMatchObject({ status: "closed", client: { name: "Sample Client", phone: "", email: "" } });
-    // Preparation is gone.
-    expect(beoImportInputSchema.safeParse({ ...base, newEvent: { ...base.newEvent, status: "preparation" } }).success).toBe(false);
+    expect(beoImportInputSchema.parse(base).newEvent?.status).toBe("preparation");
+    expect(beoImportInputSchema.parse({ ...base, newEvent: { ...base.newEvent, status: "preparation", client: { name: "Sample Client" } } }).newEvent)
+      .toMatchObject({ status: "preparation", client: { name: "Sample Client", phone: "", email: "" } });
+    // No other status: a lead's statuses aren't an event's.
+    expect(beoImportInputSchema.safeParse({ ...base, newEvent: { ...base.newEvent, status: "closed" } }).success).toBe(false);
   });
 
   it("lists a created lead in the summary CSV", () => {

@@ -1,89 +1,83 @@
-/* The structured proposal editor. */
-.structured-editor { display: flex; flex-direction: column; gap: 12px; }
-.structured-editor-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-.structured-editor-crumbs { flex: 1 1 auto; }
-.structured-editor-state { color: var(--muted); font-size: 0.875rem; }
-.structured-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.structured-key { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; font-size: 0.8125rem; color: var(--muted); }
-.structured-key li { display: inline-flex; align-items: center; gap: 6px; }
-.structured-key-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--kind-color, var(--border)); background: var(--kind-soft, transparent); }
-.structured-kind-locked { --kind-color: var(--doc-locked); }
-.structured-kind-fields { --kind-color: var(--doc-field); }
-.structured-kind-priced, .structured-kind-team, .structured-kind-breakdown { --kind-color: var(--doc-priced); }
-.structured-kind-custom { --kind-color: var(--doc-custom); }
-.structured-kind-photos { --kind-color: var(--doc-photos); }
-.structured-key-swatch.structured-kind-locked { border-style: dashed; }
-.structured-editor-body { display: grid; grid-template-columns: minmax(160px, 220px) 1fr; gap: 16px; align-items: start; }
-@media (max-width: 720px) { .structured-editor-body { grid-template-columns: 1fr; } }
-.structured-editor-rail { position: sticky; top: 8px; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; background: var(--surface); }
-.structured-editor-rail h3 { margin: 0 0 6px; font-size: 0.875rem; }
-.structured-editor-rail ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font-size: 0.875rem; }
-.structured-rail-item::marker { color: var(--kind-color); }
-.structured-rail-custom li { display: flex; align-items: center; gap: 6px; }
-.structured-rail-custom li[draggable="true"] { cursor: grab; border-radius: 4px; }
-.structured-rail-custom li:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
-.structured-rail-custom li.structured-rail-drop { box-shadow: inset 0 2px 0 var(--primary); }
-.structured-rail-grip { flex: none; color: var(--muted); }
-.structured-rail-hint { margin: 0 0 6px; font-size: 0.75rem; }
-.structured-rail-custom a { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.structured-editor-blocks { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.structured-block { border: 2px solid var(--kind-color, var(--border)); border-radius: var(--radius); padding: 10px 14px; background: var(--surface); }
-.structured-block > h3 { margin: 0 0 6px; font-size: 0.95rem; }
-.structured-block.structured-kind-locked { border-style: dashed; background: var(--soft); }
-.structured-lock-label { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 6px; color: var(--muted); font-size: 0.8125rem; }
-.structured-fields { display: grid; grid-template-columns: minmax(110px, max-content) 1fr; gap: 6px 12px; margin: 8px 0; }
-.structured-field { display: contents; }
-/* A document's own fields keep the document's text (not the default label styling). */
-.structured-field dt { font-weight: 600; align-self: center; font-size: inherit; text-transform: none; letter-spacing: normal; color: inherit; }
-.structured-field dd { font-size: inherit; font-weight: inherit; color: inherit; }
-.structured-field dd { margin: 0; }
-.structured-field dd input, .structured-field dd select { border-color: var(--doc-field); }
-.structured-field-readonly { display: inline-flex; gap: 8px; align-items: baseline; }
-.structured-schedule { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-.structured-schedule h4 { margin: 0; }
-.structured-schedule-row { display: grid; grid-template-columns: minmax(90px, 160px) 1fr auto auto auto; gap: 6px; align-items: center; }
-.structured-custom-list { display: flex; flex-direction: column; gap: 10px; }
-.structured-custom { border: 1px solid var(--doc-custom); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-.structured-custom-head { display: flex; gap: 6px; align-items: center; }
-.structured-custom-head input { flex: 1 1 auto; font-weight: 600; }
-.structured-custom-lines { display: flex; flex-direction: column; gap: 4px; }
-.structured-custom-line { display: grid; grid-template-columns: 1fr 110px auto auto; gap: 6px; align-items: center; }
-.structured-photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
-.structured-photo { display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--doc-photos); border-radius: var(--radius); padding: 6px; }
-.structured-photo img, .structured-photo-missing { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--soft); }
-.structured-photo-picker ul { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.structured-photo-picker button { padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
-.structured-photo-picker img { display: block; width: 72px; height: 54px; object-fit: cover; border-radius: 6px; }
-.structured-page-break { border: 0; border-top: 2px dashed var(--border-dark); margin: 4px 0; }
-.structured-preview { display: flex; flex-direction: column; gap: 8px; background: var(--soft); border-radius: var(--radius); padding: 8px; }
-.structured-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; position: sticky; top: 0; z-index: var(--z-page-sticky); background: var(--soft); padding: 4px 0; }
-.rich-view p { margin: 0 0 6px; }
+/* The structured proposal editor. The frame, cards,
+   chips, rows and tables it shares with the BEO editor are in
+   editor-chrome.css; this file keeps what is inside each section. */
+.structured-page-break { border: 0; border-top: 2px dashed var(--border-dark); margin: 0 var(--space-2); }
+.doc-card .rich-view { font-size: 0.8125rem; }
+.rich-view p { margin: 0 0 4px; }
 .rich-view h4 { margin: 4px 0; }
 .rich-view-table td { border: 1px solid var(--border); padding: 2px 6px; }
-.rich-field { display: flex; flex-direction: column; gap: 4px; }
+.rich-field { display: flex; flex-direction: column; gap: var(--space-1); }
 .rich-field-tools { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
-.rich-field-content { min-height: 72px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.rich-field-content { min-height: 72px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); }
+.doc-card .rich-field-content { min-height: 48px; font-size: 0.8125rem; }
 .rich-field-content:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.rich-field-content p { margin: 0 0 4px; }
 .rich-field-content table td, .rich-field-content table th { border: 1px solid var(--border); padding: 2px 6px; min-width: 40px; }
 .template-token { display: inline-block; padding: 0 4px; border-radius: 4px; background: var(--soft); color: var(--doc-field); font-weight: 600; }
+.structured-preview { display: flex; flex-direction: column; gap: var(--space-2); background: var(--soft); border-radius: var(--radius); padding: var(--space-2); }
+.structured-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); position: sticky; top: 0; z-index: var(--z-page-sticky); background: var(--soft); padding: var(--space-1) 0; }
+
+/* Fields: label and value side by side, two to a row when there is room;
+   the client, place and times take the whole row. */
+.structured-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 6px var(--space-4); margin: 0; }
+.structured-field { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: var(--space-2); min-width: 0; }
+.structured-field--wide { grid-column: 1 / -1; }
+/* A document's own fields keep the document's text (not the uppercase field labels). */
+.structured-field dt { font-size: 0.8125rem; font-weight: 600; text-transform: none; letter-spacing: normal; color: var(--muted); }
+.structured-field dd { margin: 0; min-width: 0; font-size: 0.8125rem; font-weight: inherit; color: inherit; }
+.structured-field-readonly { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
+.structured-schedule { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); align-items: stretch; }
+.structured-schedule > .btn { align-self: flex-start; }
+/* Controls side by side keep 6px apart: still clear of each other with the
+   page editor open, which draws the page smaller. */
+.structured-schedule-row { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr) auto auto auto; gap: 6px; align-items: center; }
+
+/* Custom sections: one inner card each; priced lines as a compact table. */
+.structured-custom-list { display: flex; flex-direction: column; gap: var(--space-2); align-items: stretch; }
+.structured-custom-list > .btn { align-self: flex-start; }
+.structured-custom { border: 1px solid var(--border); border-radius: 7px; padding: var(--space-2) 10px; display: flex; flex-direction: column; gap: 6px; }
+.structured-custom-head { display: flex; gap: 6px; align-items: center; }
+.structured-custom-head input { flex: 1 1 auto; font-weight: 600; }
+.structured-custom-lines { display: flex; flex-direction: column; gap: 0; align-items: stretch; }
+.structured-custom-lines > .btn { align-self: flex-start; margin-top: var(--space-1); }
+.structured-custom-line { display: grid; grid-template-columns: minmax(0, 1fr) 110px 90px auto; gap: 6px; align-items: center; padding: 2px 6px; border-bottom: 1px solid var(--border); }
+.structured-custom-row:nth-child(odd) { background: var(--soft); }
+.structured-custom-amount { text-align: right; font-variant-numeric: tabular-nums; }
+/* The column headings over custom section lines and custom items. */
+.structured-custom-columns, .priced-custom-columns { font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+
+.structured-photos { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; }
+.structured-photo-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-2); align-self: stretch; }
+.structured-photo { display: flex; flex-direction: column; gap: var(--space-1); border: 1px solid var(--border); border-radius: 7px; padding: 6px; }
+.structured-photo img, .structured-photo-missing { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; background: var(--soft); }
+.structured-photo-picker ul { list-style: none; margin: var(--space-1) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.structured-photo-picker button { padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; cursor: pointer; }
+.structured-photo-picker img { display: block; width: 72px; height: 54px; object-fit: cover; border-radius: 6px; }
+
 /* Priced sections, price lock, searches and the estimated breakdown. */
-.priced-section { display: flex; flex-direction: column; gap: 8px; }
-.priced-section h4 { margin: 6px 0 0; }
-.priced-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.price-lock { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--doc-priced); background: var(--soft); color: var(--doc-priced); font-size: 0.8125rem; cursor: pointer; }
-.price-lock-open { background: var(--doc-priced); color: var(--surface); }
-.price-text { display: inline-block; min-width: 72px; color: var(--muted); }
-.price-input, .qty-input { width: 96px; border-color: var(--doc-priced); }
-.priced-formula { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
-.priced-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.priced-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.priced-section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.priced-section-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.price-lock { cursor: pointer; }
+.price-text { display: inline-block; min-width: 64px; font-variant-numeric: tabular-nums; }
+.price-input, .qty-input { width: 88px; }
+.priced-formula-words { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.priced-formula-words .price-text { min-width: 0; }
+.priced-list .btn-icon { flex: none; }
 .priced-row .priced-name { flex: 1 1 auto; }
-.priced-row-custom input { flex: 1 1 140px; }
-.priced-row-tools { display: inline-flex; gap: 2px; margin-left: auto; }
-.priced-table { width: 100%; border-collapse: collapse; }
-.priced-table th, .priced-table td { padding: 3px 6px; text-align: left; vertical-align: middle; }
-.priced-total { margin: 0; text-align: right; }
-.priced-custom-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; padding: 8px; border: 1px solid var(--doc-priced); border-radius: var(--radius); }
+.doc-row.priced-row > input { flex: 1 1 auto; min-width: 0; }
+/* A custom item: handle, name, details with the Custom chip, price, Remove;
+   the headings sit over the same columns. */
+.priced-section .priced-row-custom { display: grid; grid-template-columns: 22px minmax(0, 2fr) minmax(0, 3fr) 88px 28px; gap: var(--space-2); align-items: center; }
+.priced-row-custom input { min-width: 0; }
+.priced-row-custom .price-text { min-width: 0; }
+.priced-section .priced-custom-columns { padding: 0 4px; border: 1px solid transparent; }
+.priced-custom-columns > :first-child { grid-column: 2; }
+.priced-custom-details { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.priced-custom-details > input { flex: 1 1 auto; }
+.priced-row-tools { display: inline-flex; gap: 6px; margin-left: auto; }
+.priced-table input { min-width: 0; }
+.doc-table-tools { width: 1%; white-space: nowrap; }
+.priced-custom-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-end; padding: var(--space-2) 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--soft); }
 .priced-custom-form label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8125rem; }
 .search-add { position: relative; max-width: 420px; }
 .search-add input { width: 100%; }
@@ -92,28 +86,97 @@
 .search-add-list li.active { background: var(--soft); }
 .search-add-list li[aria-disabled="true"] { color: var(--muted); cursor: default; }
 .breakdown-section th, .breakdown-section td { background: var(--soft); }
+.breakdown-editor tbody th { font-size: 0.8125rem; color: var(--text); font-weight: 600; }
 .breakdown-subtotal th, .breakdown-subtotal td, .breakdown-total th, .breakdown-total td { font-weight: 700; border-top: 1px solid var(--border-dark); }
 .applies-to summary { cursor: pointer; font-size: 0.8125rem; }
-.applies-to label { display: flex; align-items: center; gap: 4px; font-size: 0.8125rem; }
+.applies-to label { display: flex; align-items: center; gap: var(--space-1); font-size: 0.8125rem; }
 
-/* Drinks, one card per package. */
-.drink-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.drink-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
-.drink-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.drink-card-price { margin-left: auto; font-weight: 600; }
+/* Drinks, one card per package: name, type and price; the price
+   formula; the drinks as chips. */
+.drink-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.drink-cards:empty { display: none; }
+.drink-card { border: 1px solid var(--border); border-radius: 7px; padding: var(--space-2) 10px; display: flex; flex-direction: column; gap: 6px; }
+.drink-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.drink-card-name { font-size: 0.875rem; }
+.drink-card-price { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
 .drink-type-non-alcoholic { --pill-bg: var(--drink-non-alcoholic-bg); --pill-fg: var(--drink-non-alcoholic-fg); }
 .drink-type-alcoholic { --pill-bg: var(--drink-alcoholic-bg); --pill-fg: var(--drink-alcoholic-fg); }
-.drink-lines { list-style: none; margin: 0; padding: 0 0 0 12px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.875rem; }
-.drink-lines li { display: inline-flex; align-items: center; gap: 2px; }
-.drinks-custom h4 { margin: 4px 0; }
+.drink-formula { font-size: 0.8125rem; color: var(--muted); }
+.priced-formula.drink-formula { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) 6px; }
+.drink-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) 6px; font-size: 0.8125rem; }
+.drink-lines li { display: inline-flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; min-height: 26px; border: 1px solid var(--border); border-radius: 6px; }
+.drink-lines li .btn-icon { width: 22px; min-height: 22px; padding: 4px; }
+.drinks-custom h4 { margin: var(--space-1) 0; }
 
-/* The Team. */
-.team-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.team-member { border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 10px; }
-.team-member-head { display: flex; align-items: center; gap: 4px; }
-.team-member-head > span { flex: 1 1 auto; }
-.team-member p { margin: 4px 0 0; white-space: pre-wrap; }
+/* The Team, as small cards. */
+.team-section { display: flex; flex-direction: column; gap: var(--space-2); }
+.team-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-2); }
+.team-list:empty { display: none; }
+.team-member { border: 1px solid var(--border); border-radius: 7px; padding: 6px 10px; min-width: 0; font-size: 0.8125rem; }
+.team-member-head { display: flex; align-items: center; gap: var(--space-1); }
+.team-member-name { flex: 1 1 auto; min-width: 0; }
+.team-member p { margin: var(--space-1) 0 0; white-space: pre-wrap; }
 /* New from template's picker: one button per template, grouped. */
 .template-picker-heading { margin: var(--space-3) 0 var(--space-2); font-size: 0.95rem; }
 .template-picker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .template-picker-list .button, .template-picker-list button { width: 100%; justify-content: flex-start; }
+
+/* A phone's preview takes the whole screen: a back
+   arrow, its title and Download at the top. */
+.structured-preview--phone { position: fixed; inset: 0; z-index: var(--z-lifted); overflow-y: auto; border-radius: 0; padding: 0 var(--space-3) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+.structured-preview--phone .structured-preview-bar { gap: var(--space-2); border-bottom: 1px solid var(--border); }
+.structured-preview--phone .structured-preview-bar .btn { min-height: 44px; }
+.structured-preview--phone .structured-preview-bar .btn-icon { width: 44px; }
+.structured-preview-title { flex: 1 1 auto; min-width: 0; font-size: 1rem; overflow-wrap: anywhere; }
+/* The actions (Download; on a BEO also Request approval, Saved PDF, Approve)
+   beside the title, or on a row of their own under it when they don't fit. */
+.structured-preview-actions { display: inline-flex; flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); max-width: 100%; margin-left: auto; }
+.structured-preview-actions .download-menu > summary { min-height: 44px; }
+.structured-preview-actions .download-menu-items { left: auto; right: 0; }
+
+/* On a phone each section is one column: fields are label-left
+   rows, tables are stacked rows, nothing is wider than the screen. */
+@media (max-width: 640px) {
+  .structured-editor :is(input, textarea, .fb-select) { max-width: 100%; }
+  .structured-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .structured-field { grid-template-columns: 96px minmax(0, 1fr); padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .structured-field:last-child { border-bottom: 0; }
+  .structured-field dt, .structured-field dd { font-size: 0.875rem; }
+  .structured-field dd > input { width: 100%; }
+  .structured-field .time-input > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+  /* Schedule: the time and the buttons on one line, what happens under them. */
+  .structured-schedule-row { grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: var(--space-1) var(--space-2); padding-bottom: var(--space-1); border-bottom: 1px solid var(--border); }
+  .structured-schedule-row > input:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .structured-schedule > .btn, .structured-custom-list > .btn, .structured-photos > .btn, .breakdown-editor .form-actions > .btn { width: 100%; justify-content: center; }
+  .structured-custom { padding: var(--space-2); }
+  .structured-custom-head input { min-width: 0; }
+  /* Photos two to a row. */
+  .structured-photo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .structured-photo > span { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .structured-photo-picker img { width: 88px; height: 66px; }
+  .team-list { grid-template-columns: minmax(0, 1fr); }
+  .search-add { max-width: none; }
+  .search-add-list li { display: flex; align-items: center; min-height: 44px; }
+  .applies-to summary { display: flex; align-items: center; }
+  .applies-to label { min-height: 44px; }
+  /* The estimated breakdown: a line per section and total; each discount or
+     fee a small block (label and Remove, kind and amount type, amount and what
+     it applies to, then what it comes to). */
+  .breakdown-editor .priced-table, .breakdown-editor .priced-table tbody { display: block; }
+  .breakdown-editor .priced-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; gap: var(--space-1) var(--space-2); align-items: center; padding: var(--space-2) 0; }
+  .breakdown-editor .priced-table td, .breakdown-editor .priced-table th { display: block; padding: 0; min-width: 0; background: none; }
+  .breakdown-editor .priced-table tr > td:nth-child(1) { grid-column: 1 / 3; }
+  .breakdown-editor .priced-table tr > td:nth-child(7) { grid-column: 3; grid-row: 1; }
+  .breakdown-editor .priced-table tr > td:nth-child(2) { grid-column: 1; }
+  .breakdown-editor .priced-table tr > td:nth-child(3) { grid-column: 2 / 4; }
+  .breakdown-editor .priced-table tr > td:nth-child(4) { grid-column: 1; }
+  .breakdown-editor .priced-table tr > td:nth-child(5) { grid-column: 2 / 4; }
+  .breakdown-editor .priced-table tr > td:nth-child(6) { grid-column: 1 / -1; text-align: right; font-variant-numeric: tabular-nums; }
+  .breakdown-editor .priced-table td > input, .breakdown-editor .priced-table td > .fb-select { width: 100%; }
+  .breakdown-editor .priced-table tr:is(.breakdown-section, .breakdown-subtotal, .breakdown-total) { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 10px; }
+  .breakdown-editor .priced-table tr:is(.breakdown-section, .breakdown-subtotal, .breakdown-total) > td:empty { display: none; }
+  .breakdown-editor .priced-table tr:is(.breakdown-section, .breakdown-subtotal, .breakdown-total) > td { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .breakdown-editor .priced-table tr.breakdown-section { background: var(--soft); border-bottom-color: var(--surface); }
+  .breakdown-editor .priced-table tr:is(.breakdown-subtotal, .breakdown-total) { border-top: 1px solid var(--border-dark); }
+  .breakdown-editor .form-actions { display: flex; flex-direction: column; gap: var(--space-2); }
+}

@@ -7,8 +7,9 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead } from "../../../shared/influencers";
+import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead, UnpostedTags } from "../../../shared/influencers";
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
+import type { EventCardState } from "../../../shared/event-cards";
 
 // Influencers, their event tags and posts, the Social
 // leads view and the influencer Email button's fill and activity
@@ -136,7 +137,7 @@ describe("influencers", () => {
 describe("event tags and posts", () => {
   it("tags an influencer on an event, sums their posts and lists the event on their page", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
-    const night = await newEvent("Synthetic movie night", { guestCount: 80, status: "closed", assignedSalespersonId: ids.seller });
+    const night = await newEvent("Synthetic movie night", { guestCount: 80, status: "preparation", assignedSalespersonId: ids.seller });
     const tagged = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers`, {
       influencerId: influencer.id, roles: ["posted", "attended"], note: "Two reels",
     }, 201);
@@ -147,8 +148,8 @@ describe("event tags and posts", () => {
     expect((await marketer.call("POST", `/api/events/${night}/influencers`, { influencerId: influencer.id })).status).toBe(409);
 
     const link = tagged[0].id;
-    await marketer.send("POST", `/api/events/${night}/influencers/${link}/posts`, { url: "https://www.instagram.com/p/one/", platform: "instagram", views: 2000, likes: 150, linkClicks: 12 }, 201);
-    const withPosts = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers/${link}/posts`, { platform: "tiktok", views: 1500, linkClicks: 8 }, 201);
+    await marketer.send("POST", `/api/events/${night}/influencers/${link}/posts`, { url: "https://www.instagram.com/p/one/", platform: "instagram", postedOn: "2026-11-01", views: 2000, likes: 150, linkClicks: 12 }, 201);
+    const withPosts = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers/${link}/posts`, { platform: "tiktok", postedOn: "2026-11-03", views: 1500, linkClicks: 8 }, 201);
     expect(withPosts[0].posts).toHaveLength(2);
 
     const edited = await marketer.send<EventInfluencer[]>("PATCH", `/api/events/${night}/influencers/${link}`, { roles: ["hosted"], note: "" });
@@ -157,7 +158,7 @@ describe("event tags and posts", () => {
     // The influencer's page: the event with its numbers; worked with us now.
     const events = await marketer.send<InfluencerEvent[]>("GET", `/api/influencers/${influencer.id}/events`);
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ eventId: night, title: "Synthetic movie night", guestCount: 80, roles: ["hosted"], postCount: 2, views: 3500, linkClicks: 20 });
+    expect(events[0]).toMatchObject({ eventId: night, title: "Synthetic movie night", guestCount: 80, roles: ["hosted"], postCount: 2, views: 3500, linkClicks: 20, lastPostedOn: "2026-11-03" });
     // No invoice yet, and Marketing may not see payments anyway.
     expect(events[0].revenueCents).toBeNull();
     const refreshed = await marketer.send<Influencer>("GET", `/api/influencers/${influencer.id}`);
@@ -180,13 +181,53 @@ describe("event tags and posts", () => {
   });
 });
 
+// With no choice of its own, an event shows the Influencers card only
+// when it is on Marketing › Events or has someone tagged; the event's own
+// choice wins both ways.
+describe("the event page's Influencers card", () => {
+  const hidden = async (eventId: string) => (await admin.send<EventCardState>("GET", `/api/events/${eventId}/cards`)).hidden;
+
+  it("shows on a marketing event and on an event with someone tagged, and nowhere else", async () => {
+    const plain = await newEvent("Synthetic plain dinner");
+    const popUp = await newEvent("Synthetic pop-up", { marketing: true });
+    const tasting = await newEvent("Synthetic tasting");
+    // Not a marketing event and no one tagged.
+    expect(await hidden(plain)).toContain("influencers");
+    // On Marketing › Events, even with no one tagged.
+    expect(await hidden(popUp)).not.toContain("influencers");
+    // Someone tagged and no choice stored.
+    const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+    const [tag] = await marketer.send<EventInfluencer[]>("POST", `/api/events/${tasting}/influencers`, { influencerId: influencer.id }, 201);
+    expect(await hidden(tasting)).not.toContain("influencers");
+    // A removed tag no longer counts.
+    await marketer.send("DELETE", `/api/events/${tasting}/influencers/${tag.id}`);
+    expect(await hidden(tasting)).toContain("influencers");
+  });
+
+  it("follows the event's own choice over the rule", async () => {
+    const plain = await newEvent("Synthetic plain dinner");
+    const tasting = await newEvent("Synthetic tasting");
+    const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+    await marketer.send("POST", `/api/events/${tasting}/influencers`, { influencerId: influencer.id }, 201);
+    const shown = await admin.send<EventCardState>("PUT", `/api/events/${plain}/cards`, { cards: { influencers: true } });
+    expect(shown.hidden).not.toContain("influencers");
+    const off = await admin.send<EventCardState>("PUT", `/api/events/${tasting}/cards`, { cards: { influencers: false } });
+    expect(off.hidden).toContain("influencers");
+    expect(await hidden(tasting)).toContain("influencers");
+    // Canva designs is a card the event can hide too.
+    expect((await admin.send<EventCardState>("PUT", `/api/events/${plain}/cards`, { cards: { "canva-designs": false } })).hidden).toContain("canva-designs");
+  });
+});
+
 describe("social leads", () => {
   it("lists leads from a social source with their handle, matches a saved influencer, and follows lead scope", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
-    await newEvent("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", contactName: "Synthetic Lead", contactEmail: "lead@example.com", contactPhone: "202-555-0199", message: "Can you do 40 people?", status: "inquiry", assignedSalespersonId: ids.seller });
-    await newEvent("Office party", { source: "TikTok", socialHandle: "party.planner", contactName: "Other Lead", status: "closed", assignedSalespersonId: ids.otherSeller });
-    await newEvent("Phone lead", { source: "Phone", contactName: "Phone Lead", status: "inquiry" });
-    await newEvent("Lost one", { source: "Facebook", contactName: "Lost Lead", status: "lost" });
+    const newLead = (eventName: string, values: Partial<typeof schema.leads.$inferInsert>) =>
+      db.insert(schema.leads).values({ eventName, ...values });
+    await newLead("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", name: "Synthetic Lead", email: "lead@example.com", phone: "202-555-0199", message: "Can you do 40 people?", status: "negotiation", assignedSalespersonId: ids.seller });
+    await newLead("Office party", { source: "TikTok", socialHandle: "party.planner", name: "Other Lead", status: "closed", assignedSalespersonId: ids.otherSeller });
+    await newLead("Phone lead", { source: "Phone", name: "Phone Lead", status: "negotiation" });
+    await newLead("Lost one", { source: "Facebook", name: "Lost Lead", status: "lost" });
 
     const all = await marketer.send<SocialLead[]>("GET", "/api/marketing/social-leads");
     expect(all.map((lead) => [lead.source, lead.handle, lead.name, lead.closed])).toEqual([
@@ -241,5 +282,44 @@ describe("the influencer Email button", () => {
     // template is not even visible to someone without clients.read.
     expect((await marketer.call("POST", `/api/email-templates/${clientsTemplate.id}/used`, { influencerId: influencer.id })).status).toBe(404);
     expect((await marketer.call("GET", "/api/email-templates/fill?influencerId=not-an-id")).status).toBe(400);
+  });
+});
+
+describe("Marketing › Overview's Tagged, not posted yet", () => {
+  const daysFromNow = (days: number) => new Date(Date.now() + days * 86_400_000);
+  it("lists tags with no post on events from 60 days ago on, most recent event first, and drops one once a post is recorded", async () => {
+    const sunnyEats = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
+    const quiet = await marketer.send<Influencer>("POST", "/api/influencers", { name: "Quiet Creator" }, 201);
+    const coming = await newEvent("Synthetic coming night", { startsAt: daysFromNow(5) });
+    const recent = await newEvent("Synthetic recent night", { startsAt: daysFromNow(-10) });
+    const old = await newEvent("Synthetic old night", { startsAt: daysFromNow(-90) });
+    const tag = async (eventId: string, influencerId: string) =>
+      (await marketer.send<EventInfluencer[]>("POST", `/api/events/${eventId}/influencers`, { influencerId }, 201))
+        .find((row) => row.influencerId === influencerId)!.id;
+    const comingSunny = await tag(coming, sunnyEats.id);
+    await tag(recent, quiet.id);
+    const recentSunny = await tag(recent, sunnyEats.id);
+    await tag(old, quiet.id);
+
+    const before = await marketer.send<UnpostedTags>("GET", "/api/influencers/unposted");
+    expect(before.count).toBe(3);
+    expect(before.rows.map((row) => [row.eventTitle, row.name])).toEqual([
+      ["Synthetic coming night", "Sunny Eats"],
+      ["Synthetic recent night", "Quiet Creator"],
+      ["Synthetic recent night", "Sunny Eats"],
+    ]);
+    expect(before.rows[0]).toMatchObject({ linkId: comingSunny, influencerId: sunnyEats.id, eventId: coming });
+
+    // Recording a post takes the tag off the card.
+    await marketer.send("POST", `/api/events/${recent}/influencers/${recentSunny}/posts`, { platform: "instagram", views: 900 }, 201);
+    const after = await marketer.send<UnpostedTags>("GET", "/api/influencers/unposted");
+    expect(after.count).toBe(2);
+    expect(after.rows.map((row) => row.linkId)).not.toContain(recentSunny);
+
+    // Only events the viewer can open count: a salesperson sees their own.
+    expect(await seller.send<UnpostedTags>("GET", "/api/influencers/unposted")).toEqual({ count: 0, rows: [] });
+    // An archived event's tags leave too.
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(sql`${schema.events.id} = ${coming}`);
+    expect((await marketer.send<UnpostedTags>("GET", "/api/influencers/unposted")).count).toBe(1);
   });
 });

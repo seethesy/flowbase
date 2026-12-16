@@ -51,18 +51,59 @@
 @media (max-width: 760px) {
   .channel-row, .channel-row--link { grid-template-columns: 1fr 1fr; }
 }
+/* In a card narrower than a row needs (the influencer page's Edit
+   in a narrow column), two fields a line, Remove at the start of its own. */
+.channel-rows { container: channel-rows / inline-size; }
+@container channel-rows (max-width: 560px) {
+  .channel-row, .channel-row--link { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .channel-row > button { justify-self: start; }
+}
+@container channel-rows (max-width: 300px) {
+  .channel-row, .channel-row--link { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The influencer page's Edit: the channels under the profile's
+   fields, and Notes as one box. */
+.influencer-channels-edit { display: grid; gap: 6px; margin: 0 0 12px; }
+.influencer-notes-input { width: 100%; }
 
 /* The event page's Influencers card. */
-.event-influencers { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-.event-influencer { display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid var(--border); }
-.event-influencer:last-child { border-bottom: 0; }
-.event-influencer__head { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-.event-influencer__head .badge { text-transform: none; }
-.event-influencer__note { margin: 0; color: var(--muted); white-space: pre-wrap; }
-.event-influencer__posts { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+/* One row per person, its ⋯ menu on the right; the note and the
+   posts indented under it, one line each. An empty card is one quiet line.
+   The row is one line: the name, the largest channel and the post count,
+   the name cut with "…" when room runs short. In a card narrower than the
+   full row (the page's right column) the channel shows its icon and
+   followers without the handle (the influencer's page lists it); in a very
+   narrow one the channel and count wrap under the name. */
+.event-influencers { margin: 0; padding: 0; list-style: none; display: grid; container: event-influencers / inline-size; }
+.event-influencer { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.event-influencer:first-child { padding-top: 0; }
+.event-influencer:last-child { border-bottom: 0; padding-bottom: 0; }
+.event-influencer__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.event-influencer__who { display: flex; align-items: center; gap: 4px 6px; min-width: 0; }
+.event-influencer__who > .channel-chip { flex: 0 1 auto; min-width: 0; }
+.event-influencer__who > .channel-chip > :is(svg, small) { flex: none; }
+.event-influencer__handle { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.event-influencer__count { flex: none; color: var(--muted); white-space: nowrap; }
+/* The ⋯ alone says it opens a menu, as on the other row menus. */
+.event-influencer__menu.fb-select { flex: none; min-height: 32px; padding: 4px 8px; gap: 4px; }
+.event-influencer__menu .fb-select__chevron { display: none; }
+@container event-influencers (max-width: 399px) {
+  .event-influencer__handle { display: none; }
+  .event-influencer__who > .channel-chip { flex: none; }
+}
+@container event-influencers (max-width: 259px) {
+  .event-influencer__who { flex-wrap: wrap; }
+}
+.event-influencer__note,
+.event-influencer__posts,
+.event-influencer__totals { margin: 0 0 0 var(--space-5); }
+.event-influencer__note { color: var(--muted); white-space: pre-wrap; font-size: 0.8125rem; }
+.event-influencer__posts { padding: 0; list-style: none; display: grid; gap: 2px; }
 .event-influencer__posts li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 0.875rem; }
 .event-influencer__posts small { color: var(--muted); }
-.event-influencer__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .event-influencer__totals { color: var(--muted); font-size: 0.8125rem; }
+.event-influencers__empty { margin: 0; }
+.btn.event-influencers-tag { min-height: 32px; padding-block: 5px; }
 .influencer-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .post-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }

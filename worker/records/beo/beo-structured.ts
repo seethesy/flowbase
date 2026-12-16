@@ -1,9 +1,10 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { DOWNLOAD_URL_SECONDS, UPLOAD_URL_SECONDS } from "../../../shared/attachments";
 import { beoSectionSchema } from "../../../shared/beo";
 import {
+  beoRecipeIds,
   beoSectionChanges,
   beoTimelineRows,
   buildBeoDocument,
@@ -19,11 +20,11 @@ import { pictureUrls } from "../../attachments/records";
 import { writeAudit } from "../../audit/log";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
-import { attachments, beoChanges, beos, events, proposals, proposalVersions, truckAssignments, trucks, users } from "../../db/schema";
+import { attachments, beoChanges, beos, events, proposals, proposalVersions, recipes, truckAssignments, trucks, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
-import { draftValuesFor } from "../sales/proposal-drafts";
+import { eventDocumentValuesFor } from "../sales/proposal-drafts";
 import { liveDrinks, profileOf, rentalsFromLinked } from "../sales/proposal-structured";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { getTimeline } from "../events/event-timeline";
@@ -71,11 +72,22 @@ async function transportationOf(db: DbLike, eventId: string) {
   return ((await findBeo(db, eventId))?.transportationNotes ?? "").slice(0, 500);
 }
 
-async function fromEvent(db: DbLike, actor: Actor, eventId: string) {
-  const values = ((await draftValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
+// The BEO note of each of these recipes that has one, by recipe id.
+async function recipeNotesFor(db: DbLike, recipeIds: string[]): Promise<Record<string, string>> {
+  if (!recipeIds.length) return {};
+  const rows = await db.select({ id: recipes.id, beoNote: recipes.beoNote }).from(recipes).where(inArray(recipes.id, recipeIds));
+  return Object.fromEntries(rows.filter((row) => row.beoNote.trim()).map((row) => [row.id, row.beoNote]));
+}
+
+// The event's values, drinks, linked inventory and trucks now, and the BEO
+// notes of the recipes the version's menu and the drinks bring (a line new to
+// the BEO starts with its recipe's note).
+async function fromEvent(db: DbLike, actor: Actor, eventId: string, version: Pick<Version, "document">) {
+  const values = ((await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
   const { drinks } = await liveDrinks(db, eventId);
   const rentals = await rentalsFromLinked(db as Db, actor, eventId);
-  return { values, drinks, rentals, transportation: await transportationOf(db, eventId) };
+  const recipeNotes = await recipeNotesFor(db, beoRecipeIds({ catering: version.document.catering, drinks, staffing: [], rentals: [] }));
+  return { values, drinks, rentals, recipeNotes, transportation: await transportationOf(db, eventId) };
 }
 
 // Generate BEO on a proposal whose current version is structured. A BEO
@@ -84,7 +96,7 @@ export async function generateStructuredBeo(tx: DbLike, actor: Actor, eventId: s
   await lockVisibleEvent(tx, actor, eventId);
   const created = await ensureBeoDraft(tx, actor.userId, eventId);
   const beo = (await findBeo(tx, eventId, true))!;
-  const live = await fromEvent(tx, actor, eventId);
+  const live = await fromEvent(tx, actor, eventId, version);
   const input = { version: { proposalId: version.proposalId, versionId: version.id, versionNumber: version.number, document: version.document }, ...live };
   const document = beo.document
     ? resyncBeoDocument(structuredDocumentSchema.parse(beo.document), input)
@@ -140,8 +152,8 @@ export async function structuredBeoPdf(db: DbLike, env: Partial<Bindings>, event
 export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string): Promise<StructuredBeo> {
   await findVisibleEvent(db, actor, eventId);
   const { beo, document: stored } = await structuredRow(db, eventId);
-  const [event] = await db.select({ title: events.title, guestCount: events.guestCount }).from(events).where(eq(events.id, eventId));
-  const values = ((await draftValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
+  const [event] = await db.select({ title: events.title, guestCount: events.guestCount, leadId: events.leadId }).from(events).where(eq(events.id, eventId));
+  const values = ((await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
   const document = { ...withEventTimeline(stored, await getTimeline(db, actor, eventId)), values };
   const template = await publishedTemplateVersion(db, document.templateVersionId);
   const builtFrom = document.beo?.builtFrom ?? null;
@@ -180,6 +192,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
     context: {
       proposalId: proposal?.id ?? builtFrom?.proposalId ?? beo.id,
       proposalTitle: proposal?.title ?? "",
+      leadId: event?.leadId ?? null,
       eventId,
       eventTitle: event?.title ?? "",
       versionId: null,
@@ -201,6 +214,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
     changedSinceApproval,
     savedPdf: await savedPdf(db, env, eventId),
     canEdit: can(actor, "events.write"),
+    recipeNotes: await recipeNotesFor(db, beoRecipeIds(document)),
   };
 }
 
@@ -213,7 +227,7 @@ export async function resyncStructuredBeo(db: Db, actor: Actor, eventId: string,
   const builtFrom = stored.beo?.builtFrom;
   const latest = builtFrom ? await currentStructuredVersion(db, builtFrom.proposalId) : null;
   if (!latest) throw new ApiError(409, "NOT_STRUCTURED", "The proposal has no structured version to re-sync from.");
-  const live = await fromEvent(db, actor, eventId);
+  const live = await fromEvent(db, actor, eventId, latest);
   return {
     document: resyncBeoDocument(current, {
       version: { proposalId: latest.proposalId, versionId: latest.id, versionNumber: latest.number, document: latest.document }, ...live,

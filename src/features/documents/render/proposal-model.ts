@@ -8,7 +8,8 @@ import {
   type TemplateBlock,
   type TemplateStyle,
 } from "../../../../shared/document-template";
-import { breakdownRows, drinkGroups, type StructuredDocument } from "../../../../shared/structured-document";
+import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
+import { beoLineKey, drinkLineKeys } from "../../../../shared/structured-beo";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { tiptapToModel } from "../../sales/proposal-editor/tiptap-doc";
 import {
@@ -51,6 +52,10 @@ export type RenderInput = {
   // A BEO's parts changed since its approval (structured.* change
   // keys without the prefix), marked on their headings.
   changedParts?: ReadonlySet<string>;
+  // The house format without its prices: no price line, formula or
+  // dollar amount in the menu or drinks (names and drink lists still print).
+  // Nothing in the app sets it yet.
+  hidePrices?: boolean;
 };
 
 // Category names in the breakdown (Food, Drinks, …).
@@ -69,6 +74,18 @@ export const CUSTOM_ITEM_NOTES_SIZE = 9;
 export const CUSTOM_ITEM_NOTES_COLOR = "6b7280";
 // Images are measured in CSS pixels; a point is 4/3 of a pixel.
 const PX_PER_PT = 4 / 3;
+
+// The house format's money: whole dollars without cents ($2,025),
+// anything else to the cent ($12.50); counts to two decimals (1.5 servings).
+export const money = (cents: number) => (Number.isInteger(cents / 100) ? formatCents(cents).replace(/\.00$/, "") : formatCents(cents));
+const count = (value: number) => String(Math.round(value * 100) / 100);
+
+// A BEO line's note, in italics, its line breaks kept.
+const noteRuns = (note: string): DocInline[] =>
+  note.trim().split(/\r?\n/).flatMap((line, index): DocInline[] => [...(index ? [{ kind: "lineBreak" } as const] : []), text(line.trimEnd(), { italic: true })]);
+// A line with its note under it, in the same paragraph so the note lines up
+// with the line's text.
+const withNote = (content: DocInline[], note: string): DocInline[] => (note ? [...content, { kind: "lineBreak" }, ...noteRuns(note)] : content);
 
 // "7:00 PM" → "7pm", "6:30 PM" → "6:30pm".
 export const compactTime = (time: string) => {
@@ -118,6 +135,18 @@ class Builder {
   get beo() {
     return this.input.document.documentType === "beo" ? this.input.document.beo : null;
   }
+  // A proposal template with a menu layout prints in the house
+  // format (custom items, drinks, the team); one saved before the choice
+  // prints exactly as it did then.
+  get house() {
+    return !this.beo && this.style.menuLayout !== undefined;
+  }
+  get prices() {
+    return !this.input.hidePrices;
+  }
+  get highlight() {
+    return hex(this.style.highlight);
+  }
   // Sub-headings: underlined with the template's highlight.
   sub(title: string) {
     this.body.push(paragraph([text(title, { underline: true, highlight: hex(this.style.highlight) })], { heading: 3, spaceBefore: 4 }));
@@ -125,10 +154,21 @@ class Builder {
   para(content: DocInline[] | string, options: Omit<DocParagraph, "kind" | "content"> = {}) {
     this.body.push(paragraph(content, options));
   }
+  // A page break only when something printed since the last one.
+  pageBreak() {
+    const last = this.body.at(-1);
+    if (last && last.kind !== "pageBreak") this.body.push({ kind: "pageBreak" });
+  }
+  // The last paragraph prints on the same page as the next one.
+  keepLast() {
+    const last = this.body.at(-1);
+    if (last?.kind === "paragraph") this.body[this.body.length - 1] = { ...last, keepWithNext: true };
+  }
 
   // Tables: header row with black borders, bold centered; body cells light grey
   // borders, centered; category rows light yellow; total rows darker yellow, bold.
-  table(head: string[], rows: ({ cells: string[]; kind?: "category" | "total" })[], widths?: number[]) {
+  // A row's note prints in italics under its first cell's text.
+  table(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string })[], widths?: number[]) {
     const center = (value: string, style: Omit<DocRun, "kind" | "text"> = {}) => [paragraph([text(value, style)], { align: "center" })];
     const made: DocTable = {
       kind: "table",
@@ -140,8 +180,10 @@ class Builder {
           if (row.kind === "category" && row.cells.length === 1)
             return { cells: [{ blocks: center(row.cells[0], { bold: true }), colSpan: head.length, fill: hex(this.style.categoryFill) }] };
           return {
-            cells: row.cells.map((value) => ({
-              blocks: center(value, row.kind === "total" ? { bold: true } : {}),
+            cells: row.cells.map((value, index) => ({
+              blocks: index === 0 && row.note
+                ? [paragraph(withNote([text(value)], row.note), { align: "center" })]
+                : center(value, row.kind === "total" ? { bold: true } : {}),
               ...(row.kind === "category" && { fill: hex(this.style.categoryFill) }),
               ...(row.kind === "total" && { fill: hex(this.style.totalFill), strong: true }),
             })),
@@ -168,6 +210,19 @@ class Builder {
       this.body.push(one.kind === "paragraph" && one.heading && one.heading <= 2
         ? { ...one, heading: 2, align: one.align ?? "center", spaceBefore: 10, content: one.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) }
         : one);
+    if (block.signatureLines && !this.beo) this.signatures();
+  }
+
+  // The contract's last lines: a signature and a date line for the
+  // client (their name beneath) and for the company (the salesperson's name
+  // beneath). They stay on one page with the contract's last paragraph.
+  signatures() {
+    this.keepLast();
+    const sides = [["Client signature", this.values.clientName], ["Company signature", this.values.salesperson]] as const;
+    sides.forEach(([label, name], index) => {
+      this.para([text(`${label} `), text("_".repeat(32)), text("   Date "), text("_".repeat(14))], { spaceBefore: 26, keepWithNext: true });
+      this.para([text((name ?? "").trim(), { size: 9 })], index < sides.length - 1 ? { keepWithNext: true } : {});
+    });
   }
 
   fields(block: BlockOf<"fields">) {
@@ -196,7 +251,11 @@ class Builder {
     this.section(block.heading);
     for (const member of members) {
       const title = member.title.trim();
-      this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], { spaceBefore: 6 });
+      // The house format underlines the name and title, the bio beneath.
+      // The name stays on the page with the bio.
+      const options = { spaceBefore: 6, ...(member.bio.trim() ? { keepWithNext: true } : {}) };
+      if (this.house) this.para([text(title ? `${member.name.trim()} – ${title}` : member.name.trim(), { underline: true })], options);
+      else this.para([text(member.name.trim(), { bold: true }), ...(title ? [text(` · ${title}`)] : [])], options);
       if (member.bio.trim()) this.para(member.bio.trim());
     }
   }
@@ -223,23 +282,32 @@ class Builder {
   beoPart(block: BlockOf<"priced">, beo: NonNullable<StructuredDocument["beo"]>) {
     const doc = this.input.document;
     const heading = block.heading || pricedSectionLabels[block.section];
+    // Each line's note, in italics under it; a line with none prints as before.
+    const noteOf = (key: string) => (beo.lineNotes[key] ?? "").trim();
     switch (block.section) {
       case "catering_quote": {
         const { menuItems, customItems } = doc.catering;
         if (block.optional && !menuItems.length && !customItems.length) return;
         const guests = (this.values.guestCount ?? "").trim();
         this.section(guests ? `${heading} for ${guests} guests` : heading, "menu", "kitchen-notes");
-        const groups = new Map<string, string[]>();
-        for (const item of menuItems) if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), item.name.trim()]);
-        for (const [group, names] of groups) {
-          if (group) this.sub(group);
-          for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
+        const groups = new Map<string, { name: string; note: string }[]>();
+        for (const item of menuItems)
+          if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), { name: item.name.trim(), note: noteOf(beoLineKey.menu(item)) }]);
+        for (const [group, dishes] of groups) {
+          // A group's heading stays with its first dish, and a
+          // line with its note.
+          if (group) {
+            this.sub(group);
+            this.keepLast();
+          }
+          for (const dish of dishes) this.para(withNote([text(dish.name)], dish.note), { list: { type: "bullet", level: 0 }, ...(dish.note && { keepLines: true }) });
           const note = (beo.kitchenNotes[group] ?? "").trim();
           if (note) this.para([text("Kitchen notes: ", { bold: true }), text(note, { italic: true })]);
         }
         for (const item of customItems) {
           if (!item.name.trim()) continue;
-          this.para([text(item.name.trim(), { bold: true })], { spaceBefore: 4 });
+          const note = noteOf(beoLineKey.custom(item));
+          this.para(withNote([text(item.name.trim(), { bold: true })], note), { spaceBefore: 4, ...(note && { keepLines: true }) });
           if (item.details.trim()) this.para(item.details.trim(), { list: { type: "bullet", level: 0 } });
         }
         return;
@@ -248,22 +316,30 @@ class Builder {
         if (block.optional && !doc.drinks.length) return;
         this.section(heading, "drinks");
         for (const pack of doc.drinks) {
-          this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4 });
-          for (const line of pack.lines) if (line.trim()) this.para(line.trim(), { list: { type: "bullet", level: 0 } });
+          const keys = drinkLineKeys(pack);
+          const drinks = pack.lines.flatMap((line, at) => (line.trim() ? [{ name: line.trim(), note: noteOf(keys[at]) }] : []));
+          // A package's name and its drinks print as one run, each
+          // drink with its note.
+          this.para([text(pack.name.trim(), { bold: true })], { spaceBefore: 4, ...(drinks.length > 0 && { keepWithNext: true }) });
+          drinks.forEach((drink, at) => this.para(withNote([text(drink.name)], drink.note), {
+            list: { type: "bullet", level: 0 },
+            ...(at < drinks.length - 1 && { keepWithNext: true }),
+            ...(drink.note && { keepLines: true }),
+          }));
         }
         return;
       case "staffing":
         if (block.optional && !doc.staffing.length) return;
         this.section(heading, "staff");
         if (doc.staffing.length)
-          this.table(["Position", "# of staff", "Hours"], doc.staffing.map((line) => ({ cells: [line.position, String(line.count), String(line.hours)] })), [3, 1, 1]);
+          this.table(["Position", "# of staff", "Hours"], doc.staffing.map((line) => ({ cells: [line.position, String(line.count), String(line.hours)], note: noteOf(beoLineKey.staff(line)) })), [3, 1, 1]);
         return;
       case "rentals": {
         const lines = doc.rentals.filter((line) => line.quantity > 0);
         if (block.optional && !lines.length) return;
         this.section(heading, "setup");
         if (lines.length)
-          this.table(["Item", "Details", "Qty"], lines.map((line) => ({ cells: [line.item, line.details, String(line.quantity)] })), [3, 3, 1]);
+          this.table(["Item", "Details", "Qty"], lines.map((line) => ({ cells: [line.item, line.details, String(line.quantity)], note: noteOf(beoLineKey.setup(line)) })), [3, 3, 1]);
         return;
       }
       case "fees":
@@ -282,7 +358,10 @@ class Builder {
       fees: doc.fees.length > 0,
     };
     if (block.optional && !has[block.section]) return;
-    this.section(block.heading || pricedSectionLabels[block.section]);
+    const heading = block.heading || pricedSectionLabels[block.section];
+    if (this.house && block.section === "drinks") return this.houseDrinks(heading);
+    if (this.house && block.section === "catering_quote" && this.style.menuLayout === "centred") return this.centredCatering(heading);
+    this.section(heading);
     switch (block.section) {
       case "catering_quote": return this.catering();
       case "drinks": return this.drinks();
@@ -294,7 +373,7 @@ class Builder {
 
   catering() {
     const { perGuestCents, menuItems, customItems } = this.input.document.catering;
-    if (perGuestCents !== null) this.para([text(`${formatCents(perGuestCents)} per guest`, { bold: true })], { align: "center" });
+    if (perGuestCents !== null && this.prices) this.para([text(`${formatCents(perGuestCents)} per guest`, { bold: true })], { align: "center" });
     // Menu items as a list (no prices), under their group's sub-heading.
     const groups = new Map<string, string[]>();
     for (const item of menuItems) if (item.name.trim()) groups.set(item.group.trim(), [...(groups.get(item.group.trim()) ?? []), item.name.trim()]);
@@ -302,6 +381,7 @@ class Builder {
       if (group) this.sub(group);
       for (const name of names) this.para(name, { list: { type: "bullet", level: 0 } });
     }
+    if (this.house) return this.customItems();
     // Custom items: the name and its price (none when it has no price),
     // with the notes as a smaller grey subtitle on the item's own
     // line block.
@@ -321,10 +401,82 @@ class Builder {
     for (const group of drinkGroups(this.input.document.drinks)) {
       this.sub(group.label);
       for (const pack of group.packages) {
-        this.para([text(pack.name.trim(), { bold: true }), text(` ${formatCents(pack.priceCents)}`)], { spaceBefore: 4 });
+        // The package's name stays on the page with its first drink.
+        this.para([text(pack.name.trim(), { bold: true }), text(` ${formatCents(pack.priceCents)}`)],
+          { spaceBefore: 4, ...(pack.lines.some((line) => line.trim()) ? { keepWithNext: true } : {}) });
         for (const line of pack.lines) if (line.trim()) this.para(line.trim(), { list: { type: "bullet", level: 0 } });
       }
     }
+  }
+
+  // --- The house format ------------------------------------------------------------
+
+  // Centred list: the heading with the Food total, one highlighted price
+  // line ("Menu $45 x 45 guests = $2,025"), then each dish on its own line in
+  // the editor's order, then the custom items, all centred.
+  centredCatering(heading: string) {
+    const { catering } = this.input.document;
+    const total = cateringCents(catering, this.input.guestCount);
+    this.section(this.prices && total ? `${heading} ${money(total)}` : heading);
+    if (this.prices && catering.perGuestCents !== null) {
+      const per = catering.perGuestCents;
+      const guests = this.input.guestCount;
+      const formula = guests ? ` ${money(per)} x ${guests} guests = ${money(per * guests)}` : ` ${money(per)} per guest`;
+      this.para([text("Menu", { bold: true, underline: true, highlight: this.highlight }), text(formula, { bold: true, highlight: this.highlight })], { align: "center", spaceBefore: 4 });
+    }
+    for (const item of catering.menuItems) if (item.name.trim()) this.para(item.name.trim(), { align: "center" });
+    this.customItems("center");
+  }
+
+  // A custom item: a highlighted line with its name underlined and its price
+  // in bold (no price: the name alone), then its details in italics beneath.
+  customItems(align?: "center") {
+    let first = true;
+    for (const item of this.input.document.catering.customItems) {
+      if (!item.name.trim()) continue;
+      const price = this.prices && item.priceCents !== null ? [text(` ${money(item.priceCents)}`, { bold: true, highlight: this.highlight })] : [];
+      // The name stays on the page with its details.
+      this.para([text(item.name.trim(), { bold: true, underline: true, highlight: this.highlight }), ...price],
+        { ...(align && { align }), spaceBefore: first ? 10 : 6, ...(item.details.trim() ? { keepWithNext: true } : {}) });
+      if (item.details.trim()) this.para([text(item.details.trim(), { italic: true })], align ? { align } : {});
+      first = false;
+    }
+  }
+
+  // Only the packages on the proposal (the event's chosen ones), centred:
+  // NON-ALCOHOLIC DRINKS and ALCOHOL PACKAGE, each with its total; a package
+  // is its name underlined with its formula and total, then its drinks on one
+  // line. Alcohol packages are numbered.
+  houseDrinks(heading: string) {
+    const groups = drinkGroups(this.input.document.drinks);
+    if (!groups.length) return this.section(heading);
+    for (const group of groups) {
+      this.section(this.prices ? `${group.label} ${money(drinksTotalCents(group.packages))}` : group.label);
+      group.packages.forEach((pack, index) => {
+        const drinks = pack.lines.map((line) => line.trim()).filter(Boolean);
+        // The package's line stays on the page with its drinks.
+        this.para([
+          ...(pack.alcoholic ? [text(`${index + 1}. `)] : []),
+          text(pack.name.trim(), { underline: true }),
+          ...this.drinkFormula(pack),
+        ], { align: "center", spaceBefore: 4, ...(drinks.length > 0 && { keepWithNext: true }) });
+        if (drinks.length) this.para(drinks.join(" · "), { align: "center" });
+      });
+    }
+  }
+
+  // " $10 per guest x 45 guests = $450", " package = $300"; nothing when the
+  // package has no price or prices are hidden.
+  drinkFormula(pack: DrinkPackageCopy): DocRun[] {
+    const pricing = pack.pricing;
+    if (!this.prices || pricing?.priceCents === null) return [];
+    const guests = this.input.guestCount ?? 0;
+    const price = money(pricing?.priceCents ?? 0);
+    const words = !pricing || pricing.mode === "single" ? "package"
+      : pricing.mode === "per_guest" ? `${price} per guest x ${guests} guests`
+        : pricing.mode === "per_serving_hourly" ? `${price} per person x ${guests} guests x ${count(pricing.servingsPerGuestPerHour)} servings per hr x ${count(pack.barHours)} hrs`
+          : `${price} per person x ${guests} guests x ${count(pricing.servingsPerGuest)} servings`;
+    return [text(` ${words} = `), text(money(pack.priceCents), { bold: true })];
   }
 
   staffing() {
@@ -368,11 +520,17 @@ class Builder {
     for (const section of this.input.document.customSections) {
       this.section(section.title, "custom");
       this.body.push(...fillRuns(tiptapToModel(section.content), this.values));
-      if (section.lines.length && !this.beo)
+      const lines = section.lines.filter((line) => line.name.trim() || line.amountCents !== null);
+      if (!lines.length || this.beo) continue;
+      // A line with no amount has an empty amount cell; with no
+      // amount on any line the section is a plain list, with no Amount column
+      // or Total row.
+      if (pricedCustomLines(section).length)
         this.table(["Item", "Amount"], [
-          ...section.lines.map((line) => ({ cells: [line.name, formatCents(line.amountCents)] })),
-          { cells: ["Total", formatCents(section.lines.reduce((sum, line) => sum + line.amountCents, 0))], kind: "total" as const },
+          ...lines.map((line) => ({ cells: [line.name, line.amountCents === null ? "" : formatCents(line.amountCents)] })),
+          { cells: ["Total", formatCents(customSectionCents(section))], kind: "total" as const },
         ]);
+      else for (const line of lines) this.para(line.name.trim(), { list: { type: "bullet", level: 0 } });
     }
   }
 
@@ -479,10 +637,12 @@ export function buildProposalModel(input: RenderInput): DocModel {
       case "custom": builder.custom(); break;
       case "photos": builder.photos(block); break;
       case "breakdown": builder.breakdown(block); break;
-      case "page_break": builder.body.push({ kind: "pageBreak" }); break;
+      case "page_break": builder.pageBreak(); break;
     }
   }
   open();
+  // No page break at the end (nothing follows it).
+  while (builder.body.at(-1)?.kind === "pageBreak") builder.body.pop();
   const inch = (value: number) => Math.round(value * PT_PER_IN * 10) / 10;
   return {
     header: builder.header,

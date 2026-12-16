@@ -49,7 +49,14 @@ it("fills event notes from the three old fields and strips them from saved layou
     })}::jsonb)`;
     await client`insert into field_availability (record_type, unavailable) values ('event', ${JSON.stringify(["guestRestrictions", "dressCode"])}::jsonb)`;
 
-    await migrate(db, { migrationsFolder: "drizzle" });
+    // The rest of the range these rows belong to: up to the migration that
+    // splits the single record into leads and events, which has its own test.
+    const split = journal.entries.findIndex((entry: { tag: string }) => entry.tag.endsWith("_lead_event_split"));
+    expect(split).toBeGreaterThan(fill);
+    const until = journal.entries.slice(0, split);
+    await writeFile(join(folder, "meta/_journal.json"), JSON.stringify({ ...journal, entries: until }));
+    for (const entry of until.slice(fill)) await copyFile(`drizzle/${entry.tag}.sql`, join(folder, `${entry.tag}.sql`));
+    await migrate(db, { migrationsFolder: folder });
 
     const bold = (text: string) => ({ type: "paragraph", content: [{ type: "text", text, marks: [{ type: "bold" }] }] });
     const line = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });

@@ -84,7 +84,7 @@ export async function assignTruck(db: Db, actor: Actor, eventId: string, input: 
       description: `Driver and loaders for ${truck.name}.`, type: "prep", status: "todo", priority: "normal", needsApproval: false,
       dueAt: (pull?.scheduledAt ?? departsAt).toISOString(),
       assigneeIds: [...new Set([input.driverId, ...input.loaderIds].filter((id): id is string => Boolean(id)))],
-      overseerId: null, managerIds: event.productionLeadId ? [event.productionLeadId] : undefined, eventId, clientId: null, inventoryItemId: null,
+      overseerId: null, managerIds: event.productionLeadId ? [event.productionLeadId] : undefined, eventId, leadId: null, clientId: null, inventoryItemId: null,
       beoId: null, sopId: null, position: null, checklist: [],
     });
     const [assignment] = await tx.insert(truckAssignments).values({

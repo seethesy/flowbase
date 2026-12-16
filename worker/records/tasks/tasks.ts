@@ -22,8 +22,8 @@ import {
   dueBucket,
   dueBounds,
   NEEDS_DELEGATION_DAYS,
+  storedDueAt,
   taskFilterValues,
-  taskPriorityLabels,
   taskStatusLabels,
   taskTypeLabels,
   type ChecklistItemUpdate,
@@ -45,6 +45,7 @@ import {
   clients,
   events,
   jobs,
+  leads,
   taskAssignees,
   taskManagers,
   taskChecklistItems,
@@ -59,6 +60,8 @@ import { approvesEveryTask, can, mayApproveTask, mayManageTask, taskScope } from
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { findVisibleClient } from "../sales/clients";
 import { findVisibleEvent, visibleEvents } from "../events/events";
+import { leadTitle } from "../leads/lead-columns";
+import { findVisibleLead, visibleLeads } from "../leads/leads";
 import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import { findItem } from "../inventory/inventory-items";
@@ -111,12 +114,11 @@ function dueIn(bucket: TaskDueBucket, now: Date): SQL | undefined {
 
 // All tasks' Search box, over what its table shows by default: the
 // task, its event (only one the viewer may open), assignees, managers, status,
-// priority, type and position. It only narrows what the viewer sees anyway.
+// type and position. It only narrows what the viewer sees anyway.
 function searchWhere(actor: Actor, search: string) {
   const person = (table: typeof taskAssignees | typeof taskManagers) =>
     sql`exists (select 1 from ${table} inner join ${users} on ${users.id} = ${table.userId} where ${table.taskId} = ${tasks.id} and ${table.archivedAt} is null and ${contains(users.name, search)})`;
   const statuses = labelMatches(taskStatusLabels, search);
-  const priorities = labelMatches(taskPriorityLabels, search);
   const types = labelMatches(taskTypeLabels, search);
   return or(
     contains(tasks.title, search),
@@ -125,7 +127,6 @@ function searchWhere(actor: Actor, search: string) {
     person(taskAssignees),
     person(taskManagers),
     statuses.length ? inArray(tasks.status, statuses) : undefined,
-    priorities.length ? inArray(tasks.priority, priorities) : undefined,
     types.length ? inArray(tasks.type, types) : undefined,
   );
 }
@@ -147,6 +148,13 @@ function listWhere(actor: Actor, filter: TaskListFilter, now: Date) {
         ? undefined
         : ne(tasks.status, "done"),
     filter.eventId ? inArray(tasks.eventId, taskFilterValues(filter.eventId)) : undefined,
+    // A lead's tasks, only for a lead the viewer may open (as the lead itself).
+    filter.leadId
+      ? and(
+          inArray(tasks.leadId, taskFilterValues(filter.leadId)),
+          sql`exists (select 1 from ${leads} where ${leads.id} = ${tasks.leadId} and ${visibleLeads(actor) ?? sql`true`})`,
+        )
+      : undefined,
     // Any of the chosen assignees, or nobody when Unassigned is chosen too.
     filter.assigneeId || filter.unassigned
       ? or(...taskFilterValues(filter.assigneeId).map(assignedTo), filter.unassigned ? unassigned : undefined)
@@ -247,8 +255,15 @@ async function assertManagers(db: DbLike, ids: string[]) {
 async function assertLinks(
   db: DbLike,
   actor: Actor | null,
-  links: { eventId?: string | null; clientId?: string | null; inventoryItemId?: string | null; sopId?: string | null },
+  links: { eventId?: string | null; leadId?: string | null; clientId?: string | null; inventoryItemId?: string | null; sopId?: string | null },
 ) {
+  if (links.leadId) {
+    if (actor) await findVisibleLead(db, actor, links.leadId);
+    else {
+      const [row] = await db.select({ id: leads.id }).from(leads).where(eq(leads.id, links.leadId));
+      if (!row) throw notFound("Lead");
+    }
+  }
   if (links.eventId) {
     if (actor) await findVisibleEvent(db, actor, links.eventId);
     else {
@@ -311,6 +326,7 @@ function snapshotOf(
     status: row.status,
     priority: row.priority,
     dueAt: row.dueAt?.toISOString() ?? null,
+    dueHasTime: row.dueHasTime,
     assigneeIds: [...assigneeIds].sort(),
     managerIds: [...managerIds].sort(),
     eventId: row.eventId,
@@ -384,7 +400,7 @@ async function emitCompleted(db: DbLike, actor: Actor | null, taskId: string) {
 export async function createTask(
   db: DbLike,
   actor: Actor | null,
-  input: Omit<NewTask, "sopId" | "notes" | "needsApproval"> & { sopId?: string | null; notes?: string; needsApproval?: boolean },
+  input: Omit<NewTask, "sopId" | "notes" | "needsApproval" | "dueHasTime"> & { sopId?: string | null; notes?: string; needsApproval?: boolean; dueHasTime?: boolean },
   { templateItemId = null }: { templateItemId?: string | null } = {},
 ): Promise<string> {
   const managerIds = input.managerIds ?? (input.overseerId ? [input.overseerId] : await defaultManagerIds(db));
@@ -406,8 +422,10 @@ export async function createTask(
       status: input.status,
       priority: input.priority,
       needsApproval: input.needsApproval ?? false,
-      dueAt: input.dueAt ? new Date(input.dueAt) : null,
+      dueAt: storedDueAt(input.dueAt ?? null, input.dueHasTime ?? true),
+      dueHasTime: input.dueAt ? input.dueHasTime ?? true : true,
       eventId: input.eventId,
+      leadId: input.leadId ?? null,
       clientId: input.clientId,
       inventoryItemId: input.inventoryItemId,
       beoId: input.beoId,
@@ -467,10 +485,12 @@ const managedFields: (keyof TaskUpdate)[] = [
   "priority",
   "needsApproval",
   "dueAt",
+  "dueHasTime",
   "assigneeIds",
   "overseerId",
   "managerIds",
   "eventId",
+  "leadId",
   "clientId",
   "inventoryItemId",
   "beoId",
@@ -508,6 +528,7 @@ export async function updateTask(
   if (actor && (patch.managerIds !== undefined || patch.overseerId !== undefined)) await assertManagers(db, nextManagers);
   await assertLinks(db, actor, {
     eventId: patch.eventId !== row.eventId ? patch.eventId : undefined,
+    leadId: patch.leadId !== row.leadId ? patch.leadId : undefined,
     clientId: patch.clientId !== row.clientId ? patch.clientId : undefined,
     inventoryItemId:
       patch.inventoryItemId !== row.inventoryItemId
@@ -536,6 +557,7 @@ export async function updateTask(
     needsApproval: patch.needsApproval,
     priority: patch.priority,
     eventId: patch.eventId,
+    leadId: patch.leadId,
     clientId: patch.clientId,
     inventoryItemId: patch.inventoryItemId,
     beoId: patch.beoId,
@@ -547,8 +569,15 @@ export async function updateTask(
     .set({
       // Drizzle leaves undefined fields unchanged.
       ...fields,
+      // A new due has a time unless the patch says otherwise; dueHasTime
+      // alone turns the current due into a date-only one or back.
       ...(patch.dueAt !== undefined && {
-        dueAt: patch.dueAt ? new Date(patch.dueAt) : null,
+        dueAt: storedDueAt(patch.dueAt, patch.dueHasTime ?? true),
+        dueHasTime: patch.dueAt ? patch.dueHasTime ?? true : true,
+      }),
+      ...(patch.dueAt === undefined && patch.dueHasTime !== undefined && row.dueAt && {
+        dueAt: storedDueAt(row.dueAt.toISOString(), patch.dueHasTime),
+        dueHasTime: patch.dueHasTime,
       }),
       ...(status !== undefined && completion(row, status, by, now)),
       ...(status !== undefined && status !== row.status && { statusChangedAt: now }),
@@ -929,6 +958,13 @@ async function toSummaries(
         ).map((row) => [row.id, row])
       : [],
   );
+  const leadIds = [...new Set(rows.flatMap((row) => (row.leadId ? [row.leadId] : [])))];
+  const leadTitles = new Map(
+    leadIds.length
+      ? (await db.select({ id: leads.id, eventName: leads.eventName, name: leads.name }).from(leads)
+          .where(and(inArray(leads.id, leadIds), visibleLeads(actor)))).map((row) => [row.id, leadTitle(row.eventName, row.name)])
+      : [],
+  );
   const person = await peopleOf(db, [
     ...assigned.map((row) => row.userId),
     ...managers.map((row) => row.userId),
@@ -947,6 +983,7 @@ async function toSummaries(
       priority: row.priority,
       needsApproval: row.needsApproval,
       dueAt: row.dueAt?.toISOString() ?? null,
+      dueHasTime: row.dueHasTime,
       assignees: (assignedBy.get(row.id) ?? []).map((a) => person(a.userId)!),
       overseer: (managersBy.get(row.id) ?? []).map((m) => person(m.userId)!),
       managers: (managersBy.get(row.id) ?? []).map((m) => person(m.userId)!),
@@ -954,6 +991,8 @@ async function toSummaries(
       eventId: row.eventId,
       eventTitle: row.eventId ? (titles.get(row.eventId)?.title ?? null) : null,
       eventDate: eventDateOf(row.eventId ? titles.get(row.eventId) : undefined),
+      leadId: row.leadId,
+      leadTitle: row.leadId ? (leadTitles.get(row.leadId) ?? null) : null,
       clientId: row.clientId,
       inventoryItemId: row.inventoryItemId,
       beoId: row.beoId,
@@ -1098,7 +1137,7 @@ function needsDelegationWhere(now: Date) {
   return and(
     unassigned,
     or(
-      sql`exists (select 1 from ${events} where ${events.id} = ${tasks.eventId} and ${events.archivedAt} is null and ${events.status} <> 'lost' and ${events.startsAt} >= ${from.toISOString()}::timestamptz and ${events.startsAt} < ${until.toISOString()}::timestamptz)`,
+      sql`exists (select 1 from ${events} where ${events.id} = ${tasks.eventId} and ${events.archivedAt} is null and ${events.status} <> 'canceled' and ${events.startsAt} >= ${from.toISOString()}::timestamptz and ${events.startsAt} < ${until.toISOString()}::timestamptz)`,
       and(isNull(tasks.eventId), or(isNull(tasks.dueAt), lte(tasks.dueAt, until))),
     ),
   );

@@ -1,10 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarDays, CircleDollarSign, TrendingUp, Trophy } from "lucide-react";
+import { CalendarDays, Check, CircleDollarSign, TrendingUp, Trophy } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { T } from "../../app/copy";
-import { ErrorText, KpiCard, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
+import { ErrorText, KpiCard, LoadingSkeleton, PageHeader, RecordBubble, Section, EmptyState } from "../../components/shared";
 import { proposalPath } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/payments";
 import { formatBusinessDate } from "../../../shared/time";
@@ -93,20 +93,20 @@ function SalesTiles({ data }: { data: Overview }) {
 }
 
 function NeedsAction({ items }: { items: Overview["needsAction"] }) {
-  if (!items.length) return <p className="muted"><T id="sales.overview.nothing-needs-action">Nothing needs action.</T></p>;
+  if (!items.length) return <EmptyState icon={Check} title={<T id="sales.overview.nothing-needs-action">Nothing needs action.</T>} />;
   return (
     <ul className="sales-needs-action" aria-label="Needs action">
       {items.map((item) => (
         <li key={`${item.kind}:${item.id}`}>
           {item.kind === "proposal" ? <RecordBubble kind="proposal" id={item.id} to={proposalPath(item.id)}>{item.title}</RecordBubble>
-            : item.kind === "contract" ? <RecordBubble kind="event" id={item.eventId}>{item.title}</RecordBubble>
+            : item.kind === "contract" ? <RecordBubble kind="event" id={item.eventId ?? item.id}>{item.title}</RecordBubble>
             : <RecordBubble kind="invoice" id={item.id}>{item.title}</RecordBubble>}
           <span className="sales-needs-action__why">
             {item.kind === "proposal" ? <T id="sales.overview.waiting-on-reply">Proposal waiting on a reply</T>
               : item.kind === "contract" ? <T id="sales.overview.contract-not-signed">Contract not signed</T>
               : <T id="sales.overview.invoice-due" values={{ amount: formatCents(item.amountCents ?? 0) }}>{"Invoice due: {amount}"}</T>}
           </span>
-          <span className="sales-needs-action__date">{formatBusinessDate(item.eventStartsAt)}</span>
+          {item.eventStartsAt && <span className="sales-needs-action__date">{formatBusinessDate(item.eventStartsAt)}</span>}
         </li>
       ))}
     </ul>
