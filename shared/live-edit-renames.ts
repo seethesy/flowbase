@@ -32,6 +32,8 @@ export const liveEditRenames: LiveEditRenames = {
     "events.new-event.all-filled": "shared.add-form.all-filled",
     "events.new-event.banner-count.one": "shared.add-form.banner-count.one",
     "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
+    // New proposal is on the lead page's Proposal card.
+    "event-proposals.event-proposals-section.new-proposal": "lead-detail.proposal.new",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
     // Add staff without an account is the add form "New staff member
@@ -161,6 +163,12 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // The Operations page has no lead cards and no Edit: a lead is edited
+      // on its own page.
+      "events.event-detail.save",
+      "events.operations.edit",
+      "events.operations.lead",
+      "events.operations.lead-summary",
       // An empty table, card or list says one line: its second line is
       // gone (some moved to the table's info tip under their own key).
       "app-shell.hidden-page.description",
@@ -1255,6 +1263,15 @@ export const liveEditRenames: LiveEditRenames = {
       "events.preparation/review",
       "events.operations/planning",
       "events.detail/inventory",
+      // The lead's cards are on the lead page; the event page has one
+      // read-only Lead card.
+      "events.operations/lead",
+      "events.operations/lead-assignment",
+      "events.operations/lead-contact",
+      "events.operations/lead-duplicates",
+      "events.operations/lead-notes",
+      "events.operations/lead-payload",
+      "events.operations/lead-source",
       // These tools moved to Event operations.
       "events.detail/beo",
       "events.detail/booking",

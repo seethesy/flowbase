@@ -75,10 +75,8 @@
 .not-set { color: var(--muted); font-weight: 400; }
 .event-header-readonly { min-height: 36px; display: inline-flex; align-items: center; }
 
-/* A booked event's lead cards, folded into one Lead card on its
-   Operations page. */
-.operations-lead-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-.operations-lead-cards > .panel { margin: 0; }
+/* Under a Canceled event's status: why, and the way to its lead. */
+.event-canceled-note { margin: var(--space-1) 0 0; color: var(--muted); font-size: 0.875rem; }
 
 /* The name and Edit / Documents / More share one row at desktop
    widths; the line under the name stays under the name. */

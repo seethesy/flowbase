@@ -17,7 +17,8 @@ const when = formatBusinessDateTime;
 const day = formatBusinessDate;
 
 // The communication log of a lead, client or event: newest first with
-// who logged each entry, and a form to log a call, email, text, meeting or note. A
+// who logged each entry (an event's log also lists its lead's entries, each
+// marked "On lead"), and a form to log a call, email, text, meeting or note. A
 // next follow-up date creates a task for the salesperson. The form
 // stays folded behind "Log a conversation" until it is wanted, and folds again
 // once the entry is saved.
@@ -130,6 +131,8 @@ export function CommunicationLog({ target }: { target: CommunicationTarget }) {
                     {when(entry.occurredAt)}
                     {entry.loggedByName ? ` · ${entry.loggedByName}` : ""}
                   </small>
+                  {/* On an event's log: an entry logged on the event's lead. */}
+                  {entry.fromLead && <>{" "}<span className="badge neutral"><T id="communications.communication-log.on-lead">On lead</T></span></>}
                 </p>
                 <p>{entry.summary}</p>
                 {entry.followUpDate && (

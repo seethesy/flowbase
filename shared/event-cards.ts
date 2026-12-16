@@ -25,6 +25,9 @@ export type EventCard = { id: string; name: string; group: EventCardGroup };
 // In the dropdown's order. New cards register here so they appear in the
 // dropdown and in the defaults (Drinks, pull lists).
 export const eventCards: readonly EventCard[] = [
+  // The lead the event was made from. Only an event with a lead has
+  // the card, so the Cards menu lists it only there.
+  { id: "lead", name: "Lead", group: "Lead" },
   { id: "event-notes", name: "Notes", group: "Event" },
   { id: "venue", name: "Venue", group: "Event" },
   // The poster card. With no choice it follows the event: shown on

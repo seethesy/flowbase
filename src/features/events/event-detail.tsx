@@ -11,7 +11,7 @@ import { formatPhone } from "../../../shared/phone";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { contactRoleLabels, eventStatusSchema, isInternalEventType, type Client, type FlowEvent } from "../../../shared/core-records";
+import { contactRoleLabels, isInternalEventType, type Client, type FlowEvent } from "../../../shared/core-records";
 import { type HubSection } from "../../../shared/event-hub";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { preparationApi } from "../../services/preparation";
@@ -38,7 +38,6 @@ import { RecordHeaderActions } from "../../components/shared/record-header";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { fieldAvailable } from "../../../shared/field-availability";
-import { useUnsentCheck } from "./unsent-check";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { refreshCards } from "../../components/custom-card";
 import { T, LabelT, Plural, useCopy } from "../../app/copy";
@@ -46,13 +45,11 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 import { copySlug } from "../../../shared/copy";
 import { legacyProposalRedirect } from "../../../shared/proposals";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
-import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { statusLabels, when } from "./event-list";
 import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
 import { PosterCard } from "./poster-card";
-import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
-import { RecordWarnings } from "./record-warnings";
-import { leadsApi } from "../../services/leads";
+import { EventStatusBand } from "./event-status";
+import { EventLeadCard } from "./event-lead";
 import { EventNotesBody } from "./event-notes";
 import { VersionHistoryButton, type VersionHistorySource } from "../notes/version-history";
 import { QuickClient } from "./quick-client";
@@ -203,20 +200,12 @@ export function EventDetail() {
   // saved through the production-leads route (its own permission and checks).
   const [leads, setLeads] = useState<{ productionLeadId: string | null; assistantLeadIds: string[] } | null>(null);
   const { actor, can } = usePermissions();
-  // The record's warnings for the triangle beside its status: the
-  // lead's own detail, without the lead cards this page doesn't show. An
-  // internal event never has one.
-  const internalEvent = Boolean(hub.data?.event.internal);
-  const warnings = useResource(["leads", id, "warnings"], () => leadsApi.get(id), {
-    enabled: Boolean(hub.data) && !internalEvent && can("leads.read"),
-  });
   // Canva designs tagged with this event (a movie poster), for
   // anyone with marketing.read; the card shows only when there are some.
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState("");
   const [statusError, setStatusError] = useState("");
-  const unsent = useUnsentCheck();
   const requiredText = useCopy("events.event-detail.required", "Required.");
   const noLead = useCopy("events.event-detail.no-production-lead", "Not named");
   const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
@@ -247,9 +236,6 @@ export function EventDetail() {
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
     section?.scrollIntoView({ block: "start" });
   }, [tab, loaded, cards.data]);
-  // A lead is this record, so its lead cards are here.
-  // The page's Edit edits the lead's fields too.
-
   const back = (
     <TrailBackLink to="/events/overview">
       <T id="events.event-detail.all-events">← All events</T>
@@ -606,13 +592,8 @@ export function EventDetail() {
           ))}
         </Section>
       ),
-    proposal: () => (
-      <EventProposalsSection
-        key={`proposal:${e.id}`}
-        event={e}
-        onEventChanged={() => hub.reload()}
-      />
-    ),
+    // The lead's proposals, read-only; an event made without a lead has none.
+    proposal: () => <EventProposalsSection key={`proposal:${e.id}`} event={e} />,
     production: () => <EventProductionSection key={`production:${e.id}`} eventId={e.id} />,
     // The page's Edit shows the role rows; the add row needs no Edit.
     staff: () => (
@@ -623,54 +604,14 @@ export function EventDetail() {
     ),
     payments: () => <EventPaymentsSection key={`payments:${e.id}`} event={e} />,
   };
-  const statusBand = (      <div className="record-summary"><div>
-          <div className="record-heading-meta">
-            {/* the status changes here, for Admin or the event's
-                salesperson (any status); others see the pill.
-                It works with or without Edit. */}
-            {canChangeStatus ? (
-              <StatusSelect
-                label="Event status"
-                value={e.status}
-                includeEventStages
-                internal={Boolean(e.internal)}
-                options={statusOptionsFor(e)}
-                onChange={async (value) => {
-                  setStatusError("");
-                  const status = eventStatusSchema.parse(value);
-                  // A record marked Lost keeps why (the lead's lost reason).
-                  // It asks to confirm; the reason is optional.
-                  // An internal event's Canceled asks with no reason box.
-                  const reason = await askStatusReason(e, status);
-                  if (reason === null) return;
-                  const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {
-                    try {
-                      const saved = await eventsApi.setStatus(e.id, { status, reason, paymentMethod });
-                      setEvent(saved);
-                      // A save from Edit after this starts from the new version.
-                      if (draft) setDraftVersion(saved.updatedAt);
-                    } catch (cause) {
-                      setStatusError((cause as Error).message);
-                    }
-                  };
-                  // P Sent or Closed before the proposal is sent or
-                  // the contract signed asks first (never for an internal event).
-                  // Closing asks for an optional payment method.
-                  if (e.internal) await save({});
-                  else await unsent.check(e.id, status, save);
-                }}
-              />
-            ) : (
-              <StatusPill status={e.status} internal={Boolean(e.internal)} />
-            )}
-            {/* the record's warnings, a triangle right of the status. */}
-            {warnings.data && !e.internal && <RecordWarnings lead={warnings.data} onChanged={(lead) => warnings.replace(lead)} />}
-            {internal && <InternalTag />}
-            {e.archivedAt && <span className="badge error"><T id="events.event-detail.archived">Archived</T></span>}
-          </div>
-          <ErrorText message={statusError} />
-          {unsent.alert}
-        </div></div>
+  // The status changes beside the name, with or without Edit.
+  const statusBand = (
+    <EventStatusBand event={e} canChangeStatus={canChangeStatus} internal={internal}
+      onSaved={(saved) => {
+        setEvent(saved);
+        // A save from Edit after this starts from the new version.
+        if (draft) setDraftVersion(saved.updatedAt);
+      }} />
   );
   // The line under the name: date, start–end, venue and address,
   // guests and the salesperson, each with a small icon. Edit turns it into
@@ -784,6 +725,7 @@ export function EventDetail() {
 
       </div>
       <ErrorText message={editError} />
+      <ErrorText message={statusError} />
       {editing && <UnsavedLeaveGuard dirty={dirty} />}
       {/* the page's one Edit also edits This record cards,
           which the ops page's Edit did before it went. */}
@@ -791,14 +733,20 @@ export function EventDetail() {
       <RecordPageLayout pageKey="events.detail">
       <PageGrid
         pageKey="events.detail"
-        columns={{ columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] }}
+        columns={{ columns: [["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"], ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"]], above: ["at-a-glance"], weights: [2, 1] }}
         record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
         // The hub's sections, as block ids (key manifest).
-        blockIds={["at-a-glance", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
+        blockIds={["at-a-glance", "lead", "venue", "event-details", "event-notes", "client", "proposal", "payments", "rental-pull-list", "bar-pull-list", "misc-pull-list", "kitchen-menu", "drinks", "production", "staff", "poster", "canva-designs", "influencers"]}
         hiddenHere={hiddenHere}
         onVisibleIds={setVisibleIds}
       >
         {<Block id="at-a-glance" name="At a glance" h={4}><EventGlance event={e} /></Block>}
+        {/* The lead the event was made from; an event made without one has no Lead card. */}
+        {e.lead && <Block id="lead" name="Lead" h={4}>
+          <div className="event-hub-section" data-hub-section="lead">
+            <FoldableSections defaultOpen><EventLeadCard lead={e.lead} /></FoldableSections>
+          </div>
+        </Block>}
         {<Block id="venue" name="Venue" h={2}><FoldableSections defaultOpen={false}><Section title={<T id="events.event-detail.venue">Venue</T>}>
           {e.venue ? <RecordBubble kind="venue" id={e.venue.id}>{e.venue.name}</RecordBubble> : <T id="events.event-detail.no-venue">No venue</T>}
           <p>{e.address || notSet}</p>
@@ -810,7 +758,9 @@ export function EventDetail() {
             Shown on marketing events and events with someone tagged
             unless the event's Cards say otherwise (hiddenCardsOf). */}
         {can("marketing.read") && <Block id="influencers" name="Influencers" h={4}><EventInfluencersCard eventId={e.id} /></Block>}
-        {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section)).flatMap((section) => section === "details"
+        {sections.filter((section) => ["details", "client", "proposal", "payments", "pull_list", "kitchen_menu", "production", "staff"].includes(section))
+          // Proposals belong to the lead: no lead, no Proposals card.
+          .filter((section) => section !== "proposal" || Boolean(e.leadId)).flatMap((section) => section === "details"
           ? detailBlocks.map((block) => (
             <Block key={block.id} id={block.id} name={block.name} h={block.h}>
               <div className="event-hub-section" data-hub-section={block.id === "event-details" ? "details" : block.id.replace(/-/g, "_")}>
