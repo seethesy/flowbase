@@ -14,6 +14,7 @@ Single source of truth for Claude Code and Codex when implementing FLOW tickets 
 | Labels | Only `batch` (every issue), `epic` (every issue in an epic) and one of `comp-1` to `comp-5` (the complexity of the issue's batch, the same on every issue in it). No type, status or topic labels; never a sub-issue |
 | Batches and epics | Every issue is in one batch. Its title starts `epic-<slug> batch-<slug>` (the epic part only for an issue in an epic), then the outcome. An epic is a Linear project grouping several batches delivered as one PR (§5.1) |
 | Feature areas | Linear projects numbered E00 onwards (e.g. "E00 Platform Foundation"); not epics |
+| Assignee | Issues for a coding agent have no assignee and no agent delegate; only manual tasks are assigned to the developer |
 | Manual tasks | Title ends with "(manual)": work only the developer does (setup, secrets, external configuration, manual checks), assigned to the developer's Linear user. Agents don't implement them; the `flowbase-manual-tasks` skill reviews them and writes the developer's steps. |
 | Linear access | Linear MCP server `https://mcp.linear.app/mcp`. Claude Code reads it from the repo's `.mcp.json` (server `linear`; no token: each person signs in once with OAuth through `/mcp`). Codex registers the same server in its own config. Cloud sessions use the Claude project's Linear connector. |
 | Repo visibility | **Public** (ADR-27). Everything you commit or write in a PR is public. |
