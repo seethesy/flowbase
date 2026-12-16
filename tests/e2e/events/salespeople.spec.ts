@@ -25,6 +25,9 @@ const eventRow = async (id: string) => (await browserDb((db) => db.select().from
 const salespeopleOf = async (id: string) =>
   (await browserDb((db) => db.select().from(s.eventSalespeople).where(eq(s.eventSalespeople.eventId, id)).orderBy(s.eventSalespeople.position)))
     .map((row) => row.userId);
+const leadSalespeopleOf = async (id: string) =>
+  (await browserDb((db) => db.select().from(s.leadSalespeople).where(eq(s.leadSalespeople.leadId, id)).orderBy(s.leadSalespeople.position)))
+    .map((row) => row.userId);
 
 test("Edit picks Jamie and Jenna; both show as bubbles and Jamie is the Lead", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -64,7 +67,7 @@ test("the Leads table shows both salespeople and Owner = Jenna lists the shared 
   const own = lead({ name: "Noah Kim", assignedSalespersonId: jamie.id });
   await seedLeads([shared, own]);
   await nameSalespeople();
-  await browserDb((db) => db.insert(s.eventSalespeople).values({ eventId: shared.id, userId: jenna.id, position: 1 }));
+  await browserDb((db) => db.insert(s.leadSalespeople).values({ leadId: shared.id, userId: jenna.id, position: 1 }));
   await page.goto("/#/leads");
   const row = page.getByRole("row").filter({ has: page.getByRole("link", { name: "Maya Ortiz", exact: true }) });
   await expect(row.getByRole("link", { name: "Jamie Lee" })).toBeVisible();
@@ -95,7 +98,7 @@ test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staf
   await pickSalespeople(form, ["Jenna Cho", "Jamie Lee"]);
   await form.getByRole("button", { name: "Create lead" }).click();
   await expect(form).toHaveCount(0);
-  const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Priya Shah")));
+  const [row] = await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.name, "Priya Shah")));
   expect(row.assignedSalespersonId).toBe(jenna.id);
-  expect(await salespeopleOf(row.id)).toEqual([jenna.id, jamie.id]);
+  expect(await leadSalespeopleOf(row.id)).toEqual([jenna.id, jamie.id]);
 });

@@ -4,10 +4,9 @@ import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 
-// The Events record is the one source. A new client on the event
-// shows on its proposal and BEO, and the BEO editor's guest count writes the
-// record. Synthetic client and event only.
-test("the event's client and the BEO's guest count reach every place that shows them", async ({ page }) => {
+// A proposal shows its lead's client and a BEO its event's, and the BEO
+// editor's guest count writes the event. Synthetic client and event only.
+test("a new client reaches the lead's proposal and the event's BEO, and the BEO's guest count the event", async ({ page }) => {
   const maple = { ...juniper(), id: "c0000000-0000-4000-8000-000000000395", name: "Maple Studio", contacts: [] };
   await seedRecords({ clients: [juniper(), maple], events: [fallGala()] });
   const proposalId = await browserDb(async (db) => {
@@ -16,13 +15,17 @@ test("the event's client and the BEO's guest count reach every place that shows 
       .values({ leadId: leadIdOf(fallGala().id), clientId: null, title: "Gala dinner" }).returning();
     return proposal.id;
   });
-  // A proposal takes its client from the record, whatever was written.
+  // A proposal takes its client from its lead, whatever was written.
   const clientOf = () => browserDb(async (db) =>
     (await db.select({ clientId: s.proposals.clientId }).from(s.proposals).where(eq(s.proposals.id, proposalId)))[0].clientId);
   expect(await clientOf()).toBe(juniper().id);
 
-  // The event's client changes; its proposal and BEO follow.
-  await browserDb((db) => db.update(s.events).set({ clientId: maple.id, pocContactId: null }).where(eq(s.events.id, fallGala().id)));
+  // The client changes on the lead and on its event: the proposal follows its
+  // lead, the BEO its event.
+  await browserDb(async (db) => {
+    await db.update(s.leads).set({ clientId: maple.id, pocContactId: null }).where(eq(s.leads.id, leadIdOf(fallGala().id)));
+    await db.update(s.events).set({ clientId: maple.id, pocContactId: null }).where(eq(s.events.id, fallGala().id));
+  });
   expect(await clientOf()).toBe(maple.id);
   // The event's BEO card is on its Operations page.
   await page.goto(`/#/events/${fallGala().id}/operations`);
