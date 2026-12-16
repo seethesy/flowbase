@@ -141,10 +141,11 @@ it("shows a Canceled event's pill and why, with Open lead and no picker, on both
   }
 });
 
-it("keeps Scheduled, Done and Canceled for an internal event", async () => {
+it("keeps Scheduled, Done and Canceled for an internal event, and shows no Lead card for the lead it once had", async () => {
   const user = userEvent.setup();
-  mount({ event: { ...event, internal: true, eventType: "Internal" }, sections: ["details"] });
+  mount({ event: { ...withLead("preparation", "closed"), internal: true, eventType: "Internal" }, sections: ["details"] });
   expect(await optionTexts(user, await statusPicker())).toEqual(["Scheduled", "Done", "Canceled"]);
+  expect(screen.queryByRole("heading", { name: "Lead" })).not.toBeInTheDocument();
 });
 
 it("has no lead cards and no Edit on Operations, and marks the lead's conversations On lead", async () => {

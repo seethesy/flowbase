@@ -1,22 +1,22 @@
 import { choose, optionTexts } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { leadIdOf, seedRecords } from "../database";
 import { DOCX_TYPE, docxExportHint } from "../../../shared/proposals";
 
-// Proposals on the event hub, as the seeded Admin on the real Worker
-// and database: create one, move its manual stages, refuse a file that isn't a.
-// Docx or PDF before anything is sent, and lose it without losing the event.
+// Proposals on the lead page's Proposal card, as the seeded Admin on the real
+// Worker and database: create one, move its manual stages, refuse a file that
+// isn't a .docx or PDF before anything is sent, and lose it without losing the event.
 
 test("tracks proposal stages independently of the event", async ({
   page,
 }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await expect(
-    page.getByRole("heading", { name: "Proposals", exact: true }),
+    page.getByRole("heading", { name: "Proposal", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("No proposals yet.")).toBeVisible();
+  await expect(page.getByText("No proposal yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
@@ -79,15 +79,14 @@ test("tracks proposal stages independently of the event", async ({
   const row = page.getByRole("listitem", { name: "Gala dinner" });
   await expect(row).toContainText("Lost");
   await expect(row).toContainText("No version yet");
-  // A lost proposal never moves the event, and an event already Closed stays
-  // there as its proposal moves forward.
+  // A lost proposal never moves the event: one in Preparation stays there.
   await expect(
-    page.locator(".record-heading").getByText("Closed", { exact: true }),
-  ).toBeVisible();
+    page.locator(".record-heading").getByRole("combobox", { name: "Event status" }),
+  ).toHaveAttribute("data-value", "preparation");
 });
 
 // A new version that can't reach storage shows the storage message
-// on the event's Proposals, and its pending version is cancelled. E2E has no file
+// on the proposal's page, and its pending version is cancelled. E2E has no file
 // storage, so the version routes and the storage PUT are mocked.
 test("a version upload that can't reach storage shows the storage message", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -103,7 +102,7 @@ test("a version upload that can't reach storage shows the storage message", asyn
         uploads: [{ name: "docx", url: `${url.origin}/storage-mock/proposal.docx`, headers: { "Content-Type": DOCX_TYPE } }] } });
     return route.fulfill({ json: { id: versionId, cancelled: true } });
   });
-  await page.goto(`/#/events/${fallGala().id}`);
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
   await form.getByLabel("Title *").fill("Storage check");

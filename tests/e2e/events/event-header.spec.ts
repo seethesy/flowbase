@@ -102,16 +102,15 @@ test("an internal event shows Edit, Documents and More, and More has no Email", 
   expect(items.at(-1)).toBe("Archive");
 });
 
-test("Event operations shows Edit, Documents and More; More › Open event opens the event", async ({ page }) => {
+test("Event operations shows Documents and More; More › Open event opens the event", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}/operations`);
   const header = page.locator('[data-page-header="events.operations"]');
   await expect(header.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
-  expect(await actions(header)).toEqual(["events.operations.edit-lead", "events.docs.menu", "record-header.more"]);
-  // Edit is the former Edit lead: it turns the lead cards into inputs.
-  await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  await expect(header.getByRole("button", { name: "Edit lead", exact: true })).toHaveCount(0);
+  expect(await actions(header)).toEqual(["events.docs.menu", "record-header.more"]);
+  // Nothing on Operations is edited from the header: the lead has its own page.
+  await expect(header.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
   expect(await optionTexts(more(header))).toEqual(["Open event"]);
   await startEditing(page);
   await expectNoCrowding(header);

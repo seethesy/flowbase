@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { lead } from "../fixtures";
 import { browserDb, seedLeads } from "../database";
@@ -90,6 +91,21 @@ test("Open proposal opens the proposal editor for the lead's proposal", async ({
   await expect(card(page, "Proposal").getByRole("button", { name: "New proposal" })).toBeVisible();
   await card(page, "Proposal").getByRole("link", { name: "Open proposal" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}/edit`));
+});
+
+test("a lead with no proposal: New proposal makes one on the lead and opens its page", async ({ page }) => {
+  const lena = lead({ name: "Lena Lead", status: "inquiry", eventName: "Lena's brunch" });
+  await seedLeads([lena]);
+  await page.goto(`/#/leads/${lena.id}`);
+  await expect(card(page, "Proposal")).toContainText("No proposal yet.");
+  await expect(card(page, "Proposal").getByRole("link", { name: "Open proposal" })).toHaveCount(0);
+  await card(page, "Proposal").getByRole("button", { name: "New proposal" }).click();
+  const form = page.getByRole("dialog", { name: "New proposal" });
+  await expect(form.getByLabel("Title *")).toHaveValue("Lena's brunch");
+  await form.getByRole("button", { name: "Save proposal" }).click();
+  await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
+  const rows = await browserDb((db) => db.select().from(s.proposals).where(eq(s.proposals.leadId, lena.id)));
+  expect(rows).toHaveLength(1);
 });
 
 test("an old event link to a record that is a lead lands on the lead's page", async ({ page }) => {

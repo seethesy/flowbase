@@ -741,8 +741,8 @@ export function EventDetail() {
         onVisibleIds={setVisibleIds}
       >
         {<Block id="at-a-glance" name="At a glance" h={4}><EventGlance event={e} /></Block>}
-        {/* The lead the event was made from; an event made without one has no Lead card. */}
-        {e.lead && <Block id="lead" name="Lead" h={4}>
+        {/* The lead the event was made from; an event made without one, or an internal event, has no Lead card. */}
+        {e.lead && !e.internal && <Block id="lead" name="Lead" h={4}>
           <div className="event-hub-section" data-hub-section="lead">
             <FoldableSections defaultOpen><EventLeadCard lead={e.lead} /></FoldableSections>
           </div>

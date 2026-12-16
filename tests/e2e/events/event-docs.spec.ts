@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
-import { fallGala, juniper, lead } from "../fixtures";
-import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
+import { fallGala, juniper } from "../fixtures";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import * as s from "../../../worker/db/schema";
@@ -130,21 +130,6 @@ const ensure = (page: import("@playwright/test").Page, id: string, type: string)
 const count = (table: typeof s.proposals | typeof s.beos | typeof s.invoices, eventId: string) =>
   browserDb(async (db) => (await db.select({ id: table.id }).from(table)
     .where(table === s.proposals ? eq(s.proposals.leadId, leadIdOf(eventId)) : eq((table as typeof s.beos).eventId, eventId))).length);
-
-test("on a lead with no proposal, Not created yet makes one from the default template and opens it", async ({ page }) => {
-  const fresh = lead({ name: "Lena Lead", guestCount: 60, status: "inquiry" });
-  await seedLeads([fresh]);
-  await page.goto(`/#/events/${fresh.id}`);
-  await openDocs(page);
-  await expect(button(page, "proposal")).toContainText("Not created yet");
-  await button(page, "proposal").click();
-  await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]+\/edit\?new=template$/);
-  // The structured editor's New from template, filled from the lead.
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
-  await expect(page.getByRole("spinbutton", { name: "# of Guests" })).toHaveValue("60");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await count(s.proposals, fresh.id)).toBe(1);
-});
 
 test("BEO and Invoice are made from the menu and open their pages", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });

@@ -259,10 +259,10 @@ test("the header shows Edit, Documents and More; Documents opens the BEO, whose 
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
 });
 
-test("moving the event to Closing asks only for a payment method, shown on the event and pre-selected for a payment", async ({ page }) => {
+test("moving a lead to Closing asks only for a payment method, shown on its event and pre-selected for a payment", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "negotiation" }] });
-  await page.goto(`/#/events/${fallGala().id}`);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+  await page.goto(`/#/leads/${fallGala().id}`);
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
   const chooseClosing = async () => {
     await status.click();
     await page.getByRole("listbox").last().getByRole("option", { name: "Closing", exact: true }).click();
@@ -278,9 +278,9 @@ test("moving the event to Closing asks only for a payment method, shown on the e
   await choose(confirm.getByLabel("Payment method"), { label: "Zelle" });
   await confirm.getByRole("button", { name: "Confirm" }).click();
   await expect(status).toHaveAttribute("data-value", "closing");
-  // The payment method is among the full event facts on Operations.
-  // The payment method is in the event page's Event details.
-  await page.goto(`/#/events/${fallGala().id}`);
+  // The payment method is in the Event details of the event the move made.
+  await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
+  await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
   await expect(page.locator("section.panel", { has: page.getByRole("heading", { name: "Event details", exact: true }) }).first()).toContainText("Zelle");
   // Recording a payment pre-selects it.
   await page.getByRole("button", { name: "Record payment" }).first().click();
