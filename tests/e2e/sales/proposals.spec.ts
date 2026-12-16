@@ -20,9 +20,9 @@ test("tracks proposal stages independently of the event", async ({
 
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
-  await expect(form.getByLabel("Title *")).toHaveValue("Fall gala");
-  await form.getByLabel("Title *").fill("Gala dinner");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  await expect(form.getByLabel("Title")).toHaveValue("Fall gala");
+  await form.getByLabel("Title").fill("Gala dinner");
+  await form.getByRole("button", { name: "Create proposal" }).click();
 
   // A new proposal opens on its own page.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
@@ -106,8 +106,8 @@ test("a version upload that can't reach storage shows the storage message", asyn
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title *").fill("Storage check");
-  await form.getByRole("button", { name: "Save proposal" }).click();
+  await form.getByLabel("Title").fill("Storage check");
+  await form.getByRole("button", { name: "Create proposal" }).click();
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const drawer = page.locator("#main-content");
   await drawer.getByLabel("Upload version (.docx or PDF)").setInputFiles({
