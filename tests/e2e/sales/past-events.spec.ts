@@ -4,8 +4,9 @@ import { seedRecords, type SeedEvent } from "../database";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 
 // Sales › Past Events on the real Worker and database: events
-// dated before today that reached Closed are Past, the rest are Lost, newest
-// first; today's and later events are in neither.
+// dated before today that were booked (Preparation or Finished) are Past, the
+// rest (still Pending, or Canceled) are Lost, newest first; today's and later
+// events are in neither.
 
 const today = () => utcToBusinessTime(new Date()).date;
 const event = (n: number, title: string, days: number, status: SeedEvent["status"]) => ({
@@ -21,10 +22,10 @@ test("Past Events splits past events into Past and Lost, newest first", async ({
     clients: [juniper()],
     events: [
       event(1, "Older finished", -30, "finished"),
-      event(2, "Newer closed", -3, "closed"),
-      event(3, "Never closed", -10, "negotiation"),
-      event(4, "Marked lost", -5, "lost"),
-      event(5, "Upcoming closed", 4, "closed"),
+      event(2, "Newer closed", -3, "preparation"),
+      event(3, "Never closed", -10, "pending"),
+      event(4, "Marked lost", -5, "canceled"),
+      event(5, "Upcoming closed", 4, "preparation"),
     ],
   });
   await page.goto("/#/sales/past-events");

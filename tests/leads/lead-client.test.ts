@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { leadClientName, leadEventLabel, leadHasWarnings } from "../../src/features/leads/lead-client";
+import { leadClientName, leadLabel, leadHasWarnings } from "../../src/features/leads/lead-client";
 
-// The Leads and Sales tables' Client and Event columns.
-const row = (overrides: { clientName?: string | null; name?: string; eventName?: string; eventType?: string; title?: string }) => ({
+// The Leads and Sales tables' Client and Lead columns.
+const row = (overrides: { clientName?: string | null; name?: string; eventName?: string; eventType?: string }) => ({
   clientName: overrides.clientName ?? null,
   name: overrides.name ?? "",
   eventName: overrides.eventName,
   eventType: overrides.eventType ?? "",
-  latestEvent: overrides.title === undefined ? null : { id: "a0000000-0000-4000-8000-000000000001", title: overrides.title, startsAt: "2026-12-05T17:00:00.000Z" },
 });
 
 describe("Client column", () => {
@@ -28,14 +27,14 @@ describe("Row warnings", () => {
   });
 });
 
-describe("Event column", () => {
+describe("Lead column", () => {
   it("keeps a real event name", () => {
-    expect(leadEventLabel(row({ name: "Maya Ortiz", title: "Ortiz wedding" }))).toBe("Ortiz wedding");
+    expect(leadLabel(row({ name: "Maya Ortiz", eventName: "Ortiz wedding" }))).toBe("Ortiz wedding");
   });
   it("shows the event type or Inquiry (null) instead of the person's name", () => {
-    expect(leadEventLabel(row({ name: "Maya Ortiz", title: "Maya Ortiz" }))).toBeNull();
-    expect(leadEventLabel(row({ name: "maya ortiz ", title: "Maya Ortiz", eventType: "Wedding" }))).toBe("Wedding");
-    expect(leadEventLabel(row({ name: "", title: "New inquiry" }))).toBeNull();
-    expect(leadEventLabel(row({ name: "", eventName: "" }))).toBeNull();
+    expect(leadLabel(row({ name: "Maya Ortiz", eventName: "Maya Ortiz" }))).toBeNull();
+    expect(leadLabel(row({ name: "maya ortiz ", eventName: "Maya Ortiz", eventType: "Wedding" }))).toBe("Wedding");
+    expect(leadLabel(row({ name: "", eventName: "New inquiry" }))).toBeNull();
+    expect(leadLabel(row({ name: "", eventName: "" }))).toBeNull();
   });
 });

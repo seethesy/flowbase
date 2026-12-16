@@ -540,6 +540,41 @@ describe("the lead record", () => {
     expect(await listed("heading=sales&status=lost")).toEqual(["Gone"]);
     expect(await admin.get<FlowEvent[]>("/api/events?heading=events")).toEqual([]);
   });
+
+  it("list rows carry the lead's event with its status, and its proposals' total", async () => {
+    const booked = await seed({ name: "Booked", eventName: "Booked gala" });
+    const open = await seed({ name: "Open" });
+    const gone = await seed({ name: "Gone" });
+    for (const status of ["negotiation", "closing"])
+      await admin.post<Lead>(`/api/leads/${booked}/status`, { status });
+    for (const status of ["closing", "lost"])
+      await admin.post<Lead>(`/api/leads/${gone}/status`, { status });
+    await admin.post<Lead>(`/api/leads/${open}/status`, { status: "negotiation" });
+    // Two live proposals count, a Lost one and an archived one don't.
+    const priced = async (leadId: string, totalCents: number, extra: Partial<typeof proposals.$inferInsert> = {}) => {
+      const [proposal] = await db.insert(proposals).values({ leadId, title: `Proposal ${totalCents}`, active: false, ...extra }).returning();
+      const [version] = await db.insert(schema.proposalVersions).values({
+        proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
+        docx: { key: `p/${proposal.id}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
+        pricing: { lines: [], percentRows: [], subtotalCents: totalCents, totalCents },
+      }).returning();
+      await db.update(proposals).set({ currentVersionId: version.id }).where(eq(proposals.id, proposal.id));
+    };
+    await priced(booked, 250_000);
+    await priced(booked, 100_000);
+    await priced(booked, 999_999, { stage: "lost" });
+    await priced(booked, 888_888, { archivedAt: new Date() });
+    const rows = await admin.get<Lead[]>("/api/leads?heading=sales&status=negotiation,closing,lost");
+    const row = (id: string) => rows.find((lead) => lead.id === id)!;
+    expect(row(booked).event).toMatchObject({ name: "Booked gala", status: "pending", canceled: false });
+    expect(row(booked).proposalTotalCents).toBe(350_000);
+    expect(row(open).event).toBeNull();
+    expect(row(open).proposalTotalCents).toBeNull();
+    expect(row(gone).event).toMatchObject({ status: "canceled", canceled: true });
+    // Sorting by the total puts a lead with no proposal first.
+    const sorted = await admin.get<Lead[]>("/api/leads?heading=sales&status=negotiation,closing&sort=proposalTotal&direction=asc");
+    expect(sorted.map((lead) => lead.id)).toEqual([open, booked]);
+  });
 });
 
 // A record reaching P Creation by any path, with no open proposal, gets

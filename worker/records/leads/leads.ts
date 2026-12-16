@@ -7,6 +7,7 @@ import {
   ilike,
   inArray,
   isNull,
+  ne,
   or,
   sql,
   type SQL,
@@ -41,7 +42,7 @@ import {
 import { clientEventType, isInternalEventType } from "../../../shared/core-records";
 import { listHistoryPage, writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { approvalRequests, beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, users, venues } from "../../db/schema";
+import { approvalRequests, beos, clientContacts, clients, events, leads, leadStatusHistory, proposals, proposalVersions, users, venues } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can, leadScope, mayCloseLead, type Scope } from "../../policy";
@@ -463,6 +464,8 @@ export async function listLeads(
     // The Event column: the lead's event, by name.
     latestEvent: sql`lower(coalesce((select e.title from events e where e.id = ${leads.eventId}), ''))`,
     event: sql`lower(coalesce((select e.title from events e where e.id = ${leads.eventId}), ''))`,
+    proposalTotal: sql`coalesce((select sum((v.pricing ->> 'totalCents')::bigint) from proposals p join proposal_versions v on v.id = p.current_version_id
+      where p.lead_id = ${leads.id} and p.archived_at is null and p.stage <> 'lost'), -1)`,
   };
   const sortColumn = filter.sort ? sortColumns[filter.sort] : undefined;
   if (filter.sort && !sortColumn) throw new ApiError(400, "INVALID_REQUEST", "Unknown sort column.");
@@ -532,6 +535,7 @@ export async function listLeads(
   for (const proposal of proposalRows) if (!latestProposal.has(proposal.leadId))
     latestProposal.set(proposal.leadId, { ...proposal, eventId: liveEventId(proposal.leadId) });
   const latestBeo = await latestBeosForLeads(db, rows);
+  const proposalTotals = can(actor, "proposals.read") ? await proposalTotalsOfLeads(db, ids) : new Map<string, number>();
   // The Client column shows the record's client when it has one.
   const clientIds = [...new Set(rows.flatMap((row) => (row.clientId ? [row.clientId] : [])))];
   const clientNames = new Map(
@@ -548,8 +552,23 @@ export async function listLeads(
     clientName: (row.clientId && clientNames.get(row.clientId)) || null,
     latestProposal: latestProposal.get(row.id) ?? null,
     latestBeo: latestBeo.get(row.id) ?? null,
+    proposalTotalCents: proposalTotals.get(row.id) ?? null,
     ...warningFlags(warnings.get(row.id)),
     warnings: warnings.get(row.id) ?? [] })));
+}
+
+// Each lead's proposal total: its proposals' current versions added up,
+// leaving out Lost and archived proposals; a version with no pricing adds 0. A
+// lead with no such proposal has no entry.
+async function proposalTotalsOfLeads(db: DbLike, ids: string[]): Promise<Map<string, number>> {
+  if (!ids.length) return new Map();
+  const rows = await db
+    .select({ leadId: proposals.leadId, cents: sql<number>`coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)::float8` })
+    .from(proposals)
+    .leftJoin(proposalVersions, eq(proposalVersions.id, proposals.currentVersionId))
+    .where(and(inArray(proposals.leadId, ids), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
+    .groupBy(proposals.leadId);
+  return new Map(rows.map((row) => [row.leadId, Number(row.cents)]));
 }
 
 // A lead the actor may see; otherwise 404, never 403.

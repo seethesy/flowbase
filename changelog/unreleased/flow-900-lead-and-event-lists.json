@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "Leads › Overview and Sales › Pipeline list leads: a row opens the lead, and a new Event column shows the lead's event with its status once it has one.", "area": "Leads", "link": "/sales/pipeline", "keys": ["FLOW-900"] }
+]

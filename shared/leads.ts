@@ -340,6 +340,10 @@ export const leadSchema = z.object({
   latestProposal: z.object({ id, leadId: id, eventId: id.nullable(), title: z.string() }).nullable().optional(),
   // The latest BEO of the lead's events, for the Leads table link.
   latestBeo: leadBeoSchema.nullable().optional(),
+  // List rows only: the total of the lead's proposals' current versions
+  // (proposals not Lost or archived), in cents; null with no such proposal, or
+  // for a role that may not read proposals.
+  proposalTotalCents: z.number().nullable().optional(),
   possibleDuplicate: z.boolean().optional(),
   notes: sopContentSchema.nullable().optional(),
   lostReason: z.string(),

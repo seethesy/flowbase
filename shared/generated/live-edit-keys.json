@@ -2752,6 +2752,7 @@
     "leads.inbox.beo-version": [
       "version"
     ],
+    "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
     "leads.inbox.deselect-all": [],
     "leads.inbox.eyebrow": [],
