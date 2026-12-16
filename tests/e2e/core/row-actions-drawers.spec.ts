@@ -43,7 +43,7 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
 });
 
-test("proposal, event proposal and Deleted records rows show an outlined red Delete", async ({ page }) => {
+test("proposal, lead proposal and Deleted records rows show an outlined red Delete", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
@@ -57,11 +57,12 @@ test("proposal, event proposal and Deleted records rows show an outlined red Del
   await expect(libraryDelete).toHaveClass(/btn-danger-outline/);
   await editorOpenFits(page, libraryDelete);
 
-  await page.goto(`/#/events/${fallGala().id}`);
-  const eventDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" });
-  await expect(eventDelete).toHaveClass(/btn-danger-outline/);
+  // The lead page's Proposal card; the event page's rows have no Delete.
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
+  const leadDelete = page.locator(".proposal-row", { hasText: "Gala proposal" }).getByRole("button", { name: "Delete Gala proposal" });
+  await expect(leadDelete).toHaveClass(/btn-danger-outline/);
   // It still asks first.
-  await eventDelete.click();
+  await leadDelete.click();
   await page.getByRole("button", { name: "Delete proposal" }).click();
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
 

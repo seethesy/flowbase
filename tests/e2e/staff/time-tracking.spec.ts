@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "../auth-fixture";
 import type { ActivitySessionInput } from "../../../shared/time-tracking";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { leadIdOf, seedRecords } from "../database";
 
 // Automatic time tracking in a real browser with a fake clock: idle and
 // visibility rules, and at most one tracking request per minute.
@@ -144,7 +144,8 @@ test("time in a proposal is credited to the proposal, then to its event", async 
     }
   };
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto(`/#/events/${fallGala().id}`);
+  // A proposal is made on the lead's page.
+  await page.goto(`/#/leads/${leadIdOf(fallGala().id)}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
   await form.getByLabel("Title *").fill("Gala dinner");
@@ -178,7 +179,7 @@ test("time in a proposal is credited to the proposal, then to its event", async 
       seconds: (Date.parse(s.endedAt) - Date.parse(s.startedAt)) / SECOND,
     }));
   };
-  // Real seconds pass while the proposal is created, so a short event session may
+  // Real seconds pass while the proposal is created, so a short lead session may
   // come first; the proposal's session and the event's after it are what count.
   const afterCreating = () =>
     latest().slice(latest().findIndex((s) => s.recordType === "proposal"));

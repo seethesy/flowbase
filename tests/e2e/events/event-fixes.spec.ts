@@ -182,24 +182,13 @@ test("Lost from the lead page asks first; no reason is needed, and a typed one i
   }).toEqual(["lost", "Chose a smaller venue"]);
 });
 
-test("Lost from the lead inbox and a client's Events table asks first, with no reason", async ({ page }) => {
+test("Lost from the lead inbox asks first, with no reason", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await page.goto("/#/leads");
   await choose(page.getByRole("combobox", { name: "Status for Maya Ortiz" }), { label: "Lost" });
   await page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" }).getByRole("button", { name: "Mark lost", exact: true }).click();
-  await expect.poll(async () => (await eventRow(maya.id)).status).toBe("lost");
-
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "pitching" }] });
-  await page.goto(`/#/clients/${juniper().id}`);
-  await choose(page.getByRole("combobox", { name: "Status for Fall gala" }), { label: "Lost" });
-  const ask = page.getByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
-  await ask.getByRole("textbox", { name: "Reason (optional)" }).fill("Budget cut");
-  await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
-  await expect.poll(async () => {
-    const saved = await eventRow();
-    return [saved.status, saved.lostReason];
-  }).toEqual(["lost", "Budget cut"]);
+  await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].status).toBe("lost");
 });
 
 // The Event details card's Edit with the page editor open at 1280×800.
