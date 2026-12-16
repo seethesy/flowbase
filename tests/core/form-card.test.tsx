@@ -107,8 +107,6 @@ describe("forms as centered cards", () => {
 
   it("makes every form that isn't a FormDrawer a card too", () => {
     for (const file of [
-      "src/features/settings/users.tsx",
-      "src/features/staff/staff.tsx",
       "src/features/inventory/order-lists.tsx",
       "src/features/documents/documents.tsx",
       "src/features/documents/photos.tsx",

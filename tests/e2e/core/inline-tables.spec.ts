@@ -167,8 +167,8 @@ test("recipe table saves an inline dish name", async ({ page }) => {
   await page.goto("/#/recipes");
   await page.getByRole("button", { name: "New recipe", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic dish");
-  await drawer.getByRole("button", { name: "Save recipe" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic dish");
+  await drawer.getByRole("button", { name: "Create recipe" }).click();
   await expect(page).toHaveURL(/#\/recipes\/[^/]+$/);
   await page.goto("/#/recipes");
   const row = page.getByRole("row", { name: /Synthetic dish/ });

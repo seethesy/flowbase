@@ -48,6 +48,12 @@ import {
   ErrorText,
   FormDrawer,
   InfoItem,
+  AddField,
+  MissingBanner,
+  OptionalGroup,
+  RequiredGroup,
+  RequiredStatus,
+  useRequiredFields,
 } from "../../components/shared";
 import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
 import { LayoutItem } from "../../app/live-edit/layout-row";
@@ -478,8 +484,10 @@ export function VendorForm({
       onChange={(e) => set(key)(e.target.value)}
     />
   );
+  const required = useRequiredFields({ name: Boolean(fields.name.trim()) });
+  const nameMissing = required.shows("name");
   const save = async () => {
-    if (!fields.name.trim()) return setError("Name is required.");
+    if (!required.attempt()) return document.getElementById("vendor-form-name")?.focus();
     if (contacts?.some((contact) => !contact.name.trim()))
       return setError("Every contact needs a name.");
     if (handles.some((handle) => !handle.handle.trim()))
@@ -528,24 +536,39 @@ export function VendorForm({
       setSaving(false);
     }
   };
+  // New vendor is an add form: Name in the Required box, then Type, the
+  // ordering facts, Delivery days, Ordering instructions and Notes, and
+  // Contacts last. A partner type has no ordering, so those fields stay out.
   return (
     <FormDrawer
+      add={!vendor}
       onClose={onClose}
       title={vendor ? <T id="vendors.vendor-form.edit-vendor">Edit vendor</T> : <T id="vendors.vendor-form.new-vendor">New vendor</T>}
-      description={<T id="vendors.vendor-form.saved-to-flowbase-portal-passwords">Saved to Flowbase. Portal passwords are never stored here.</T>}
       onSubmit={save}
       error={error}
       saving={saving}
-      saveLabel={<T id="vendors.vendor-form.save-vendor">Save vendor</T>}
+      footerNote={vendor ? undefined : <RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={vendor ? <T id="vendors.vendor-form.save-vendor">Save vendor</T> : <T id="vendors.vendor-form.create-vendor">Create vendor</T>}
       cancelLabel={<T id="vendors.vendor-form.cancel">Cancel</T>}
     >
-      <FormField label={<T id="vendors.vendor-form.name">Name *</T>}>
-        <input
-          value={fields.name}
-          onChange={(e) => set("name")(e.target.value)}
-          autoFocus
-        />
-      </FormField>
+      <RequiredGroup>
+        <AddField label={<T id="vendors.vendor-form.name">Name</T>} htmlFor="vendor-form-name" required errorId="vendor-form-name-error"
+          error={nameMissing ? <T id="vendors.vendor-form.name-missing">Enter the vendor's name.</T> : undefined}>
+          <input
+            id="vendor-form-name"
+            value={fields.name}
+            onChange={(e) => set("name")(e.target.value)}
+            autoFocus
+            aria-required="true"
+            aria-invalid={nameMissing || undefined}
+            aria-describedby={nameMissing ? "vendor-form-name-error" : undefined}
+          />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="vendors.vendor-form.banner">Fill in Name to create the vendor.</T>
+      </MissingBanner>}
+      <OptionalGroup>
       <FormField label={<T id="vendors.vendor-form.type">Type</T>}>
         <Dropdown
           value={type}
@@ -558,8 +581,22 @@ export function VendorForm({
           ))}
         </Dropdown>
       </FormField>
+      {partnerType && (
+        <FormField label={<T id="vendors.vendor-form.marketing-status">Status for Marketing</T>}>
+          <Dropdown aria-label="Status for Marketing" variant="field" value={marketingStatus}
+            options={vendorMarketingStatusSchema.options.map((option) => ({ value: option, label: vendorMarketingStatusLabels[option] }))}
+            onValueChange={(next) => setMarketingStatus(vendorMarketingStatusSchema.parse(next))} />
+        </FormField>
+      )}
+      {partnerType && (
+        <fieldset className="form-group">
+          <legend><T id="vendors.vendor-form.handles">Handles</T></legend>
+          <HandleRows handles={handles} onChange={setHandles} />
+        </fieldset>
+      )}
       <div className="form-grid">
-        {shows("portalUrl") && (<FormField label={<T id="vendors.vendor-form.vendor-portal-url">Vendor portal URL</T>}>
+        {shows("portalUrl") && (<FormField label={<T id="vendors.vendor-form.vendor-portal-url">Vendor portal URL</T>}
+          hint={<T id="vendors.vendor-form.portal-passwords">Portal passwords are never stored here.</T>}>
           {field("portalUrl", "url")}
         </FormField>
         )}
@@ -584,19 +621,6 @@ export function VendorForm({
         </FormField>
         )}
       </div>
-      {partnerType && (
-        <FormField label={<T id="vendors.vendor-form.marketing-status">Status for Marketing</T>}>
-          <Dropdown aria-label="Status for Marketing" variant="field" value={marketingStatus}
-            options={vendorMarketingStatusSchema.options.map((option) => ({ value: option, label: vendorMarketingStatusLabels[option] }))}
-            onValueChange={(next) => setMarketingStatus(vendorMarketingStatusSchema.parse(next))} />
-        </FormField>
-      )}
-      {partnerType && (
-        <fieldset className="form-group">
-          <legend><T id="vendors.vendor-form.handles">Handles</T></legend>
-          <HandleRows handles={handles} onChange={setHandles} />
-        </fieldset>
-      )}
       {!partnerType && <fieldset className="form-group">
         <legend><T id="vendors.vendor-form.delivery-days">Delivery days</T></legend>
         {weekdaySchema.options.map((day) => (
@@ -633,6 +657,7 @@ export function VendorForm({
       )}
       <h3 className="form-subheading"><T id="vendors.vendor-form.contacts">Contacts</T></h3>
       <VendorContactRows contacts={contacts} setContacts={setContacts} />
+      </OptionalGroup>
     </FormDrawer>
   );
 }

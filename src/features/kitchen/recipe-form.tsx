@@ -1,6 +1,6 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { usePermissions } from "../../app/permissions";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Plus } from "lucide-react";
 import { type InventoryItem } from "../../../shared/inventory";
 import { dietaryTagHints, type Recipe, type RecipeInput } from "../../../shared/recipes";
@@ -10,7 +10,7 @@ import { canSeeField } from "../../../shared/visibility";
 import { allPages, inventoryApi, recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
-import { Button, FormField, FormDrawer } from "../../components/shared";
+import { AddField, Button, FormField, FormDrawer, HintTip, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useInAddForm, useRequiredFields } from "../../components/shared";
 import { firstProblem, type EditCheck, type EditProblem, type PageEdit } from "../../components/shared/page-edit";
 import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -58,10 +58,15 @@ function TagChoices({
   onChange: (value: string[]) => void;
 }) {
   const hinted = options.filter((option) => hints?.[option.label]);
+  // In an add form the hints sit behind an ⓘ beside the legend.
+  const tipped = useInAddForm() && hints && hinted.length > 0;
   return (
     <fieldset className="form-group" aria-label={label}>
       <legend>
         <T id={`recipes.tag-choices.${copySlug(label)}`}>{label}</T>
+        {tipped && <HintTip field={label}>{hinted.map((option, index) => (
+          <Fragment key={option.label}>{index > 0 && <br />}{option.label}: {hints[option.label]}</Fragment>
+        ))}</HintTip>}
       </legend>
       <div className="recipe-tag-choices">
         {options.map((option) => (
@@ -80,7 +85,7 @@ function TagChoices({
           </label>
         ))}
       </div>
-      {hints && hinted.length > 0 && (
+      {!tipped && hints && hinted.length > 0 && (
         <ul className="muted">
           {hinted.map((option) => (
             <li key={option.label}>
@@ -202,20 +207,12 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
 export type RecipeDraftEdit = Pick<PageEdit<RecipeDraft>, "set" | "update" | "field"> & { draft: RecipeDraft };
 
 // Dish: category, subcategory, other menu categories, description, BEO note,
-// yield, portion size and Active; the name too where there is no title to type
-// it in (the New recipe drawer).
-export function RecipeDishFields({ edit, withName = false }: { edit: RecipeDraftEdit; withName?: boolean }) {
+// yield, portion size and Active. The page's title holds the name, and New
+// recipe its Required box.
+export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set, field } = edit;
   const settings = useBusinessSettings();
   return <>
-      {withName && <FormField label={<T id="recipes.recipe-form.name">Name *</T>}>
-        <input
-          value={draft.name}
-          onChange={(e) => set("name", e.target.value)}
-          autoFocus
-          {...field("name", true)}
-        />
-      </FormField>}
       <FormField label={<T id="recipes.recipe-form.category">Category</T>}>
         <Dropdown
           aria-label="Category"
@@ -503,8 +500,11 @@ export function RecipeTagFields({ edit }: { edit: RecipeDraftEdit }) {
   </>;
 }
 
-// A new recipe opens in a drawer with every part; Save recipe creates it. A
-// saved recipe is changed on its page, in the page's Edit.
+// New recipe is an add form: Name in the Required box, then the dish
+// (category, subcategory, other menu categories, description, BEO note, yield,
+// portion size, Active), Ingredients, Method and the allergens and dietary tags
+// under Optional, every hint behind an ⓘ; Create recipe creates it. A saved
+// recipe is changed on its page, in the page's Edit.
 export function RecipeForm({
   onClose,
   onSaved,
@@ -524,6 +524,8 @@ export function RecipeForm({
   const [problem, setProblem] = useState<EditProblem | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const required = useRequiredFields({ name: Boolean(draft.name.trim()) });
+  const nameMissing = required.shows("name");
   const update: RecipeDraftEdit["update"] = (key, change) =>
     setDraft((current) => ({ ...current, [key]: change(current[key]) }));
   const edit: RecipeDraftEdit = {
@@ -537,6 +539,7 @@ export function RecipeForm({
     }),
   };
   const save = async () => {
+    if (!required.attempt()) return document.getElementById("new-recipe-name")?.focus();
     const found = firstProblem(draft, recipeChecks);
     setProblem(found);
     if (found) return setError(found.message);
@@ -555,21 +558,42 @@ export function RecipeForm({
   };
   return (
     <FormDrawer
+      add
       onClose={onClose}
       title={<T id="recipes.recipe-form.new-recipe">New recipe</T>}
       onSubmit={save}
       error={error}
       saving={saving}
-      saveLabel={<T id="recipes.recipe-form.save-recipe">Save recipe</T>}
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={<T id="recipes.recipe-form.create-recipe">Create recipe</T>}
       cancelLabel={<T id="recipes.recipe-form.cancel">Cancel</T>}
     >
-      <RecipeDishFields edit={edit} withName />
-      <h3 className="form-subheading"><T id="recipes.recipe-form.ingredients">Ingredients</T></h3>
-      <RecipeIngredientFields edit={edit} showCost={showCost} />
-      <h3 className="form-subheading"><T id="recipes.recipe-form.method">Method</T></h3>
-      <RecipeMethodFields edit={edit} />
-      <h3 className="form-subheading"><T id="recipes.recipe-form.allergens-and-dietary-tags">Allergens and dietary tags</T></h3>
-      <RecipeTagFields edit={edit} />
+      <RequiredGroup>
+        <AddField label={<T id="recipes.recipe-form.name">Name</T>} htmlFor="new-recipe-name" required errorId="new-recipe-name-error"
+          error={nameMissing ? <T id="recipes.recipe-form.name-missing">{"Enter the recipe's name."}</T> : undefined}>
+          <input
+            id="new-recipe-name"
+            value={draft.name}
+            onChange={(e) => edit.set("name", e.target.value)}
+            autoFocus
+            aria-required="true"
+            aria-invalid={nameMissing || undefined}
+            aria-describedby={nameMissing ? "new-recipe-name-error" : undefined}
+          />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="recipes.recipe-form.banner">Fill in Name to create the recipe.</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        <RecipeDishFields edit={edit} />
+        <h3 className="form-subheading"><T id="recipes.recipe-form.ingredients">Ingredients</T></h3>
+        <RecipeIngredientFields edit={edit} showCost={showCost} />
+        <h3 className="form-subheading"><T id="recipes.recipe-form.method">Method</T></h3>
+        <RecipeMethodFields edit={edit} />
+        <h3 className="form-subheading"><T id="recipes.recipe-form.allergens-and-dietary-tags">Allergens and dietary tags</T></h3>
+        <RecipeTagFields edit={edit} />
+      </OptionalGroup>
     </FormDrawer>
   );
 }

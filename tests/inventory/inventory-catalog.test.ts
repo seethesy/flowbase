@@ -10,6 +10,7 @@ import {
   heldRentals,
   itemRequirements,
   kitRequirements,
+  scalesWithGuests,
 } from "../../shared/inventory-requirements";
 import { serializeFields } from "../../shared/visibility";
 import type { Actor } from "../../shared/access";
@@ -284,5 +285,20 @@ describe("kits, services and supply requirements", () => {
         itemInputSchema.safeParse({ kind: "service", name: "Service", service })
           .success,
       ).toBe(false);
+  });
+});
+
+describe("ratios scaled by the guest count", () => {
+  it("scales only Master supplies, the items the Pull List multiplies by guests", () => {
+    expect(scalesWithGuests({ kind: "consumable", subtype: "supply" })).toBe(true);
+    for (const [kind, subtype] of [
+      ["rental", "equipment"],
+      ["rental", "glassware"],
+      ["rental", "decor"],
+      ["service", null],
+      ["consumable", "bar"],
+      ["consumable", "ingredient"],
+    ] as const)
+      expect(scalesWithGuests({ kind, subtype })).toBe(false);
   });
 });

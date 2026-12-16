@@ -120,7 +120,7 @@ test("creates a bar item without a location", async ({ page }) => {
   await page.getByRole("button", { name: "New bar item", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel(/^(Location|Storage)/)).toHaveCount(0);
-  await dialog.getByLabel("Name *", { exact: true }).fill("Tito's Vodka");
+  await dialog.getByLabel("Name", { exact: true }).fill("Tito's Vodka");
   await choose(dialog.getByRole("combobox", { name: "Bar category", exact: true }), "Liquor");
   await choose(dialog.getByLabel(/^Subcategory/), "Vodka");
   await dialog.getByLabel(/^Brand \/ varietal/).fill("Tito's");
@@ -131,7 +131,7 @@ test("creates a bar item without a location", async ({ page }) => {
   await dialog.getByLabel(/^One each is about/).fill("750");
   await choose(dialog.getByLabel(/^Each size unit/), "ml");
   await dialog.getByLabel("Distributor", { exact: true }).fill("Imperio");
-  await dialog.getByRole("button", { name: "Save item" }).click();
+  await dialog.getByRole("button", { name: "Create bar item" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Tito's Vodka", exact: true }),

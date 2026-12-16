@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
-import { kitRequirements } from "../../../shared/inventory-requirements";
+import { kitRequirements, scalesWithGuests } from "../../../shared/inventory-requirements";
 import { editsPullList, managesPullList } from "../../../shared/policy";
 import {
   describeRegeneration,
@@ -223,7 +223,7 @@ async function proposalPullLines(
     }
     const item = catalog.get(line.catalogId);
     if (!item) continue;
-    const plannedQuantity = item.subtype === "supply" && item.ratioBasis === "per_guest" &&
+    const plannedQuantity = scalesWithGuests(item) && item.ratioBasis === "per_guest" &&
       item.ratioQuantity !== null
       ? Math.round((line.quantity ?? 1) * item.ratioQuantity * guests * 10_000) / 10_000
       : line.quantity;

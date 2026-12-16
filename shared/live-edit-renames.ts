@@ -34,6 +34,12 @@ export const liveEditRenames: LiveEditRenames = {
     "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
+    // Add staff without an account is the add form "New staff member
+    // without an account", main button Create staff member.
+    "staff.add-staff-form.add-staff-without-account": "staff.add-staff-form.title",
+    "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
+    // New recipe's main button is Create recipe.
+    "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
     // Settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.
@@ -167,6 +173,10 @@ export const liveEditRenames: LiveEditRenames = {
       "task-lists.new-task-drawer.priority",
       "task-lists.new-task-drawer.when-you-assign-someone-else",
       "task-lists.task-dashboard-page.manager",
+      // New vendor and New item have no line under the title; the portal
+      // note sits behind the vendor portal field's ⓘ.
+      "vendors.vendor-form.saved-to-flowbase-portal-passwords",
+      "inventory-item-form.item-form-fields.saved-to-flowbase",
       // A template's list row says Live vN or Draft; "Draft changes"
       // is gone (the builder still says "Draft not published").
       "templates.list.draft",
