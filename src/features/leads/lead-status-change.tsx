@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import type { Actor } from "../../../shared/access";
 import type { Lead, LeadStatus } from "../../../shared/leads";
+import { mayOverrideLeadStatus } from "../../../shared/policy";
 import type { PaymentMethod } from "../../../shared/payments";
 import { T } from "../../app/copy";
 import { showToast } from "../../components/shared/toast";
@@ -12,6 +14,13 @@ import { useUnsentCheck } from "../events/unsent-check";
 // payment method; P Sent and Closed ask first when no proposal is sent or no
 // payment recorded. A change that makes the lead's event (the first move to
 // Closing or Closed) says "Event created", with Open going to the event.
+// Several leads moved at once (a list's selection) ask only Lost's question,
+// once for them all, and say how many events were made.
+
+// Admin and the lead's salespeople may set any status from any status; anyone
+// else moves a lead along the pipeline's own steps.
+export const overridesLeadStatus = (actor: Actor | null | undefined, lead: Pick<Lead, "assignedSalespersonId" | "salespeople">) =>
+  Boolean(actor && mayOverrideLeadStatus(actor, [lead.assignedSalespersonId, ...(lead.salespeople ?? []).map((person) => person.id)]));
 
 // What the toast says for the event a status change just made.
 export const eventCreatedToast = (event: { id: string; name: string }) => ({
@@ -21,6 +30,14 @@ export const eventCreatedToast = (event: { id: string; name: string }) => ({
   check: true,
 });
 
+// What it says when one change of several leads made more than one event.
+export const eventsCreatedToast = (count: number) => ({
+  lead: <T id="leads.status-change.events-created" values={{ count }}>{"{count} events created"}</T>,
+  check: true,
+});
+
+type ManyLead = Pick<Lead, "id" | "assignedSalespersonId" | "salespeople">;
+
 export function useLeadStatusChange({ onSaved, onError }: {
   // The lead as the change left it.
   onSaved: (lead: Lead) => void;
@@ -29,6 +46,11 @@ export function useLeadStatusChange({ onSaved, onError }: {
   // `override`: the lead's own page, where Admin and the lead's salespeople
   // may set any status from any status.
   change: (lead: Pick<Lead, "id" | "name">, status: LeadStatus, options?: { override?: boolean }) => Promise<void>;
+  // Several leads to one status. `override`: who of them the viewer may move
+  // from any status. The leads as the change left them (those that failed are
+  // left out, and the first reason goes to onError), or null when the person
+  // backed out of Lost's question. onSaved isn't called: reload once.
+  changeMany: (leads: readonly ManyLead[], status: LeadStatus, options?: { override?: (lead: ManyLead) => boolean }) => Promise<Lead[] | null>;
   // The question a change is waiting on; render it once on the screen.
   alert: ReactNode;
 } {
@@ -52,5 +74,19 @@ export function useLeadStatusChange({ onSaved, onError }: {
     }
     await unsent.check(lead.id, status, ({ paymentMethod }) => void save({ paymentMethod }));
   };
-  return { change, alert: unsent.alert };
+  const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean } = {}) => {
+    onError("");
+    const reason = status === "lost" ? await confirmLost({ count: leads.length }) : "";
+    if (reason === null) return null;
+    const results = await Promise.allSettled(leads.map((lead) =>
+      leadsApi.setStatus(lead.id, { status, reason, ...(options.override?.(lead) && { override: true }) })));
+    const saved = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+    const made = saved.flatMap((lead) => (lead.eventCreated ? [lead.eventCreated] : []));
+    if (made.length === 1) showToast(eventCreatedToast(made[0]));
+    else if (made.length > 1) showToast(eventsCreatedToast(made.length));
+    const failed = results.find((result) => result.status === "rejected");
+    if (failed) onError((failed.reason as Error).message);
+    return saved;
+  };
+  return { change, changeMany, alert: unsent.alert };
 }

@@ -92,7 +92,7 @@ test("a Closed lead shows its event with a Preparation pill, and the bubble open
   await expect(page).toHaveURL(new RegExp(`#/events/${booked.id}$`));
 });
 
-test("picking Closing in a row makes the lead's event, shown with Pending", async ({ page }) => {
+test("picking Closing in a row makes the lead's event, with an Event created toast, shown with Pending", async ({ page }) => {
   const open = record(3, "Delgado 40th birthday", "negotiation");
   await seedRecords({ events: [open] });
   await page.goto("/#/sales/pipeline");
@@ -106,8 +106,26 @@ test("picking Closing in a row makes the lead's event, shown with Pending", asyn
   expect(answer.ok()).toBeTruthy();
   const made = ((await answer.json()) as { eventCreated?: { id: string } | null }).eventCreated;
   expect(made?.id).toBeTruthy();
+  // The lead page's toast, with Open going to the event.
+  const toast = page.locator(".app-toast");
+  await expect(toast).toContainText("Event created");
+  await expect(toast.getByRole("link", { name: "Open" })).toHaveAttribute("href", new RegExp(`#/events/${made!.id}$`));
   await expect(row.locator(".lead-event .status-pill")).toHaveText("Pending");
   await expect(row.locator(".lead-event").getByRole("link")).toHaveAttribute("href", new RegExp(`#/events/${made!.id}$`));
+});
+
+test("moving two selected leads to Closing makes both events and says so once", async ({ page }) => {
+  const first = record(5, "Quay supper", "negotiation");
+  const second = record(6, "Park Ave gala", "negotiation");
+  await seedRecords({ events: [first, second] });
+  await page.goto("/#/sales/pipeline");
+  for (const title of [first.title, second.title])
+    await rowOf(page, title).getByRole("cell").nth(2).click({ modifiers: ["ControlOrMeta"] });
+  await expect(page.getByText("2 selected")).toBeVisible();
+  await choose(page.getByRole("combobox", { name: "Change selected status" }), "closing");
+  await expect(page.locator(".app-toast")).toContainText("2 events created");
+  for (const title of [first.title, second.title])
+    await expect(rowOf(page, title).locator(".lead-event .status-pill")).toHaveText("Pending");
 });
 
 test("Lost leads show behind the filter, with Canceled for the event they had", async ({ page }) => {

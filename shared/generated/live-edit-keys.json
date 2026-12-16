@@ -2830,6 +2830,9 @@
     "leads.payment.received": [],
     "leads.payment.title": [],
     "leads.status-change.event-created": [],
+    "leads.status-change.events-created": [
+      "count"
+    ],
     "list-fields.list-checkboxes.archived": [
       "label"
     ],
