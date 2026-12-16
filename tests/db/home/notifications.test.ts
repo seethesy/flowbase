@@ -304,10 +304,8 @@ describe("fan-out", () => {
   });
 
   it("notifies only the newly assigned salesperson about a lead", async () => {
-    // A lead is an Events record at Inquiry.
-    const [lead] = await db.insert(schema.events).values({
-      title: "Juniper inquiry", startsAt: new Date("2026-12-05T17:00:00Z"), dateTbd: true,
-      channel: "manual", source: "Manual", contactName: "Juniper inquiry",
+    const [lead] = await db.insert(schema.leads).values({
+      channel: "manual", source: "Manual", name: "Juniper inquiry",
       createdBy: people.admin, updatedBy: people.admin,
     }).returning();
     await admin.send("POST", `/api/leads/${lead.id}/assign`, {
@@ -316,8 +314,7 @@ describe("fan-out", () => {
     await drain();
     expect(await notificationsOf("sam")).toMatchObject([{
       type: "lead_assigned", title: "Lead assigned: Juniper inquiry",
-      // Every record opens the Event page.
-      link: `/events/${lead.id}`,
+      link: `/leads/${lead.id}`,
     }]);
     await admin.send("POST", `/api/leads/${lead.id}/assign`, {
       assignedSalespersonId: people.sam,

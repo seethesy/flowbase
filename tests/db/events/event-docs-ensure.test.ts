@@ -7,7 +7,7 @@ import * as schema from "../../../worker/db/schema";
 import { actorFor } from "../../../shared/access";
 import { creatableEventDocTypes } from "../../../shared/event-hub";
 import { ensureEventDoc, getEventDocs } from "../../../worker/records/events/event-docs";
-import { proposalsOfRecord } from "../lead-of-event";
+import { leadOfEvent, proposalsOfRecord } from "../lead-of-event";
 
 // The Documents menu's "Not created yet" rows. Making a document is
 // idempotent under concurrent calls, follows each type's permission and is
@@ -39,6 +39,8 @@ async function event(values: Partial<typeof schema.events.$inferInsert> = {}) {
     title: "Docs gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation",
     contactName: "Alex Example", contactEmail: "alex@example.com", paymentMethod: "zelle", guestCount: 40, ...values,
   }).returning();
+  // The event of a lead: its proposal is the lead's.
+  await leadOfEvent(db, row.id);
   return row;
 }
 

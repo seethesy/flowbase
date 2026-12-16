@@ -137,9 +137,9 @@ describe("holds", () => {
     const gala = await event("Gala", "2026-10-01T12:00:00.000Z", "pending");
     await place(admin, gala.id, plates, 10);
     expect((await holdsOf(gala.id))[0].status).toBe("tentative");
-    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "closed" });
+    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "preparation" });
     expect((await holdsOf(gala.id))[0].status).toBe("confirmed");
-    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "lost" });
+    await admin.send("POST", `/api/events/${gala.id}/status`, { status: "canceled" });
     expect((await holdsOf(gala.id))[0].status).toBe("released");
     // A Lost event doesn't take new holds.
     const refused = await admin.call("POST", `/api/events/${gala.id}/reservations`, { itemId: plates, quantity: 5 });

@@ -89,8 +89,8 @@ afterAll(async () => {
 
 describe("creating an internal event", () => {
   it("starts at Scheduled with no client, and refuses one", async () => {
-    const event = await newEvent({ ...internal, status: "inquiry" });
-    expect(event).toMatchObject({ internal: true, eventType: "Internal", status: "closed", client: null });
+    const event = await newEvent({ ...internal, status: "pending" });
+    expect(event).toMatchObject({ internal: true, eventType: "Internal", status: "preparation", client: null });
     const owner = await newClient();
     const refused = await call("POST", "/api/events", { title: "Staff meal", date: "2026-12-12", startTime: "12:00", ...internal, clientId: owner.id });
     expect(refused.status).toBe(400);
@@ -121,15 +121,15 @@ describe("creating an internal event", () => {
 describe("internal statuses", () => {
   it("moves only between Scheduled, Done and Canceled", async () => {
     const event = await newEvent(internal);
-    expect((await call("POST", `/api/events/${event.id}/status`, { status: "negotiation" })).status).toBe(400);
+    expect((await call("POST", `/api/events/${event.id}/status`, { status: "pending" })).status).toBe(400);
     expect((await json<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "finished" }, 200)).status).toBe("finished");
-    expect((await json<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "lost", reason: "Rained out" }, 200)).status).toBe("lost");
+    expect((await json<FlowEvent>("POST", `/api/events/${event.id}/status`, { status: "canceled", reason: "Rained out" }, 200)).status).toBe("canceled");
     expect(await db.select().from(schema.invoices).where(eq(schema.invoices.eventId, event.id))).toEqual([]);
   });
 });
 
 describe("off Leads, Pipeline and Sales", () => {
-  it("leaves the Leads list, the Needs review filter and has no warnings", async () => {
+  it("has no lead: an event made in the app is on no lead list, and making a lead's event internal archives the lead", async () => {
     const lead = await createLead(db, {
       channel: "webhook",
       source: "Bark",
@@ -140,21 +140,21 @@ describe("off Leads, Pipeline and Sales", () => {
       eventDate: null,
     });
     expect(await leadIds("?needsReview=true")).toEqual([lead.id]);
-    const plain = await newEvent({ title: "Plain party", status: "closed" });
-    expect((await save(lead.id, internal)).status).toBe(200);
-    expect(await leadIds()).toEqual([plain.id]);
-    // The internal one left the filter; the plain event was added in the app,
-    // so it isn't flagged although it has no email or phone.
+    // An event made in the app has no lead.
+    await newEvent({ title: "Plain party", status: "preparation" });
+    expect(await leadIds()).toEqual([lead.id]);
+    // The lead gets its event at Closing; making that event internal archives the lead.
+    const closing = await json<Lead>("POST", `/api/leads/${lead.id}/status`, { status: "closing", override: true }, 200);
+    expect((await save(closing.event!.id, internal)).status).toBe(200);
+    expect(await leadIds()).toEqual([]);
     expect(await leadIds("?needsReview=true")).toEqual([]);
-    // The record itself still opens (the Operations page's lead cards).
-    expect((await json<Lead>("GET", `/api/leads/${lead.id}`)).warnings).toEqual([]);
   });
 });
 
 describe("changing the type to Internal", () => {
   it("clears the client, moves to Scheduled and archives the sales records, in History", async () => {
     const owner = await newClient();
-    const event = await newEvent({ title: "Juniper party", clientId: owner.id, status: "negotiation" });
+    const event = await newEvent({ title: "Juniper party", clientId: owner.id, status: "pending" });
     await json("POST", `/api/events/${event.id}/payments/schedule`, { kind: "balance", label: "Balance", amountCents: 50_000, dueDate: "2026-12-01" });
     await json("POST", `/api/events/${event.id}/payments`, { method: "check", amountCents: 25_000, receivedOn: "2026-11-01", reference: "check #1" });
     const preview = await json<InternalArchive>("GET", `/api/events/${event.id}/internal-archive`);
@@ -165,7 +165,7 @@ describe("changing the type to Internal", () => {
     const saved = (await response.json()) as FlowEvent;
     expect(saved.internalArchived).toEqual(preview);
     const after = await getEvent(event.id);
-    expect(after).toMatchObject({ internal: true, status: "closed", client: null });
+    expect(after).toMatchObject({ internal: true, status: "preparation", client: null });
     expect(await json<InternalArchive>("GET", `/api/events/${event.id}/internal-archive`))
       .toEqual({ proposals: 0, invoices: 0, paymentScheduleItems: 0, payments: 0 });
     const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.eventId, event.id));
@@ -215,12 +215,18 @@ describe("the built-in Internal event type", () => {
 
 describe("changing the type", () => {
   it("to Internal archives a proposal and clears the client, in History", async () => {
-    const owner = await newClient();
-    const event = await newEvent({ title: "Juniper party", clientId: owner.id, status: "negotiation", eventType: "Wedding" });
-    await json("POST", "/api/proposals", { eventId: event.id, title: "Juniper party" });
+    // A lead with a proposal gets its event, and a client with it, at Closing.
+    const lead = await createLead(db, {
+      channel: "webhook", source: "Bark", sourceLeadId: "bark-juniper", name: "Juniper Example", email: "juniper@example.com",
+      eventName: "Juniper party", eventType: "Wedding", eventDate: "2026-12-12",
+    });
+    await json("POST", "/api/proposals", { leadId: lead.id, title: "Juniper party" });
+    const closing = await json<Lead>("POST", `/api/leads/${lead.id}/status`, { status: "closing", override: true }, 200);
+    const event = closing.event!;
+    expect((await getEvent(event.id)).client).not.toBeNull();
     expect((await json<InternalArchive>("GET", `/api/events/${event.id}/internal-archive`)).proposals).toBe(1);
     expect((await save(event.id, internal)).status).toBe(200);
-    expect(await getEvent(event.id)).toMatchObject({ internal: true, eventType: "Internal", client: null, status: "closed" });
+    expect(await getEvent(event.id)).toMatchObject({ internal: true, eventType: "Internal", client: null, status: "preparation" });
     const [proposal] = await db.select().from(schema.proposals).where(proposalsOfRecord(event.id));
     expect(proposal.archivedAt).not.toBeNull();
     const history = await json<HistoryEntry[]>("GET", `/api/events/${event.id}/history`);
@@ -256,7 +262,7 @@ describe("changing the type", () => {
 describe("the Staffing sheet's Internal check", () => {
   it("adds an event of type Internal, and checking or clearing it changes the type", async () => {
     const shift = await json<SheetEvent>("POST", "/api/schedule/sheet/events", { title: "Prep day", date: "2026-12-14", internal: true });
-    expect(shift).toMatchObject({ internal: true, status: "closed" });
+    expect(shift).toMatchObject({ internal: true, status: "preparation" });
     expect((await getEvent(shift.id)).eventType).toBe("Internal");
     const plain = await json<SheetEvent>("POST", "/api/schedule/sheet/events", { title: "Corporate lunch", date: "2026-12-14" });
     expect((await getEvent(plain.id)).eventType).toBe("");
@@ -294,7 +300,7 @@ describe("moving existing events to the Internal type", () => {
     expect(await typeHistory(meal)).toEqual([{ changes: { eventType: { before: "", after: "Internal" } }, by: null }]);
     expect(await typeHistory(typed)).toEqual([]);
     // The client event stays one, with its client and sales records.
-    expect(await getEvent(party)).toMatchObject({ internal: false, eventType: "", client: { id: owner.id }, status: "negotiation" });
+    expect(await getEvent(party)).toMatchObject({ internal: false, eventType: "", client: { id: owner.id }, status: "pending" });
     expect(await typeHistory(party)).toEqual([{ changes: { eventType: { before: "internal", after: "" } }, by: null }]);
     const [item] = await db.select().from(schema.paymentScheduleItems).where(eq(schema.paymentScheduleItems.eventId, party));
     expect(item.archivedAt).toBeNull();

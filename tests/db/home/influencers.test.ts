@@ -222,10 +222,12 @@ describe("the event page's Influencers card", () => {
 describe("social leads", () => {
   it("lists leads from a social source with their handle, matches a saved influencer, and follows lead scope", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
-    await newEvent("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", contactName: "Synthetic Lead", contactEmail: "lead@example.com", contactPhone: "202-555-0199", message: "Can you do 40 people?", status: "pending", assignedSalespersonId: ids.seller });
-    await newEvent("Office party", { source: "TikTok", socialHandle: "party.planner", contactName: "Other Lead", status: "preparation", assignedSalespersonId: ids.otherSeller });
-    await newEvent("Phone lead", { source: "Phone", contactName: "Phone Lead", status: "pending" });
-    await newEvent("Lost one", { source: "Facebook", contactName: "Lost Lead", status: "canceled" });
+    const newLead = (eventName: string, values: Partial<typeof schema.leads.$inferInsert>) =>
+      db.insert(schema.leads).values({ eventName, ...values });
+    await newLead("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", name: "Synthetic Lead", email: "lead@example.com", phone: "202-555-0199", message: "Can you do 40 people?", status: "negotiation", assignedSalespersonId: ids.seller });
+    await newLead("Office party", { source: "TikTok", socialHandle: "party.planner", name: "Other Lead", status: "closed", assignedSalespersonId: ids.otherSeller });
+    await newLead("Phone lead", { source: "Phone", name: "Phone Lead", status: "negotiation" });
+    await newLead("Lost one", { source: "Facebook", name: "Lost Lead", status: "lost" });
 
     const all = await marketer.send<SocialLead[]>("GET", "/api/marketing/social-leads");
     expect(all.map((lead) => [lead.source, lead.handle, lead.name, lead.closed])).toEqual([

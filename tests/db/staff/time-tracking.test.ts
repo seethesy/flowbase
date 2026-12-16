@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { activitySessions } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
@@ -435,15 +436,15 @@ describe("time tracking", () => {
   it("reports time per proposal and counts proposal and task time toward the event", async () => {
     const { gala, brunch } = await seed();
     const dinner = await admin.post<ProposalDetail>("/api/proposals", {
-      eventId: gala.id,
+      leadId: await leadOfEvent(db, gala.id),
       title: "Gala dinner",
     });
     const cocktails = await admin.post<ProposalDetail>("/api/proposals", {
-      eventId: gala.id,
+      leadId: await leadOfEvent(db, gala.id),
       title: "Cocktail hour",
     });
     const brunchMenu = await admin.post<ProposalDetail>("/api/proposals", {
-      eventId: brunch.id,
+      leadId: await leadOfEvent(db, brunch.id),
       title: "Brunch menu",
     });
     const [task] = await db
@@ -495,6 +496,7 @@ describe("time tracking", () => {
     expect(all.proposals).toEqual([
       {
         proposalId: dinner.id,
+        leadId: dinner.leadId,
         title: "Gala dinner",
         eventId: gala.id,
         eventTitle: "Fall gala",
@@ -503,6 +505,7 @@ describe("time tracking", () => {
       },
       {
         proposalId: brunchMenu.id,
+        leadId: brunchMenu.leadId,
         title: "Brunch menu",
         eventId: brunch.id,
         eventTitle: "Board brunch",
@@ -511,6 +514,7 @@ describe("time tracking", () => {
       },
       {
         proposalId: cocktails.id,
+        leadId: cocktails.leadId,
         title: "Cocktail hour",
         eventId: gala.id,
         eventTitle: "Fall gala",

@@ -322,11 +322,11 @@ describe("Google Calendar sync", () => {
     expect(google.calls.filter((call) => call.endsWith("/primary/events")).length).toBe(lists);
   });
 
-  it("copies the events the person sees, updates changes and removes Lost events", async () => {
+  it("copies the events the person sees, updates changes and removes Canceled events", async () => {
     await connect("sam");
     const gala = await event("Gala", "pending", "sam");
     const brunch = await event("Brunch", "preparation", "sam", 20);
-    await event("Inquiry only", "pending", "sam");
+    await event("Called off", "canceled", "sam");
     await event("Sue's party", "preparation", "sue");
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 2, removed: 0, more: false });
     const copies = copiesOf("sam");
@@ -345,7 +345,7 @@ describe("Google Calendar sync", () => {
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 1, removed: 0, more: false });
     expect(copiesOf("sam").map((copy) => copy.body.summary).sort()).toEqual(["Brunch", "Winter Gala"]);
 
-    // Lost, or deleted in Flowbase: removed from Google.
+    // Canceled, or deleted in Flowbase: removed from Google.
     await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, gala.id));
     await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, brunch.id));
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 0, removed: 2, more: false });
@@ -427,8 +427,8 @@ describe("Google Calendar sync", () => {
 
     await db.delete(schema.jobs);
     const registry = createJobRegistry();
-    const handler = registry.get("event:event.closed")!;
-    await handler({ id: crypto.randomUUID(), type: "event:event.closed", payload: {} } as never, { db, env });
+    const handler = registry.get("event:event.preparation")!;
+    await handler({ id: crypto.randomUUID(), type: "event:event.preparation", payload: {} } as never, { db, env });
     const queued = await db
       .select({ payload: schema.jobs.payload })
       .from(schema.jobs)

@@ -180,7 +180,7 @@ const runJobs = async () => {
 // event can be closed out.
 const startPlanning = async (eventId: string) => {
   await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, eventId));
-  await sam.send("POST", `/api/events/${eventId}/status`, { status: "closed" });
+  await sam.send("POST", `/api/events/${eventId}/status`, { status: "preparation" });
   await runJobs();
 };
 const pullLines = async (eventId: string) =>

@@ -23,7 +23,7 @@ import {
   type StaffingSheet,
 } from "../../../shared/schedule";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
-import { eventInputSchema, internalEventType, type FlowEvent } from "../../../shared/core-records";
+import { bookedEventStatuses, defaultEventStatus, eventInputSchema, internalEventType, type EventStatus, type FlowEvent } from "../../../shared/core-records";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/schema";
@@ -48,9 +48,9 @@ const today = () => utcToBusinessTime(new Date()).date;
 const dateOf = (instant: Date) => utcToBusinessTime(instant).date;
 const clock = (instant: Date) => formatBusinessTime(utcToBusinessTime(instant).time).replace(":00 ", "").replace(" ", "");
 
-// The sheet shows booked events (Closed onward) and internal shifts, plus any
-// other event that already has roles (the staffing plan of booked jobs).
-const BOOKED = ["closed", "finished"] as const;
+// The sheet shows booked events (Preparation onward) and internal shifts, plus
+// any other event that already has roles (the staffing plan of booked jobs).
+const BOOKED: readonly EventStatus[] = bookedEventStatuses;
 // How far back "Show past" reaches.
 const PAST_DAYS = 90;
 
@@ -206,7 +206,7 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
   const byEvent = new Map<string, SheetRole[]>();
   for (const row of roles) byEvent.set(row.event.id, [...(byEvent.get(row.event.id) ?? []), toRole(row, names)]);
   const shown: SheetEvent[] = rows
-    .filter(({ event }) => (BOOKED as readonly string[]).includes(event.status) || event.internal || byEvent.has(event.id))
+    .filter(({ event }) => BOOKED.includes(event.status) || event.internal || byEvent.has(event.id))
     .map(({ event }) => ({
       id: event.id,
       title: event.title,
@@ -242,10 +242,10 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
 // with no phases or roles (Developer, 2026-12-06). Internal shifts are events too.
 export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
   requireEditor(actor);
-  // Closed is an internal event's Scheduled. Internal checked gives the
+  // Preparation is an internal event's Scheduled. Internal checked gives the
   // event the Internal type, which makes it internal.
   const created = await createEvent(db, actor, eventInputSchema.parse({
-    title: input.title, date: input.date, startTime: "09:00", status: "closed",
+    title: input.title, date: input.date, startTime: "09:00", status: defaultEventStatus,
     eventType: input.internal ? internalEventType : "",
   }));
   return sheetEvent(db, actor, created.id);

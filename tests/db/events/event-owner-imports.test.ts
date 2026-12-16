@@ -4,7 +4,8 @@ import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { events, importKeys, jobs, users } from "../../../worker/db/schema";
+import { events, importKeys, jobs, users, leads } from "../../../worker/db/schema";
+import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
@@ -161,7 +162,7 @@ describe("Event owners importer", () => {
     expect(after.map(strip)).toEqual(before.map(strip));
     expect(await db.select().from(importKeys)).toEqual([]);
     // Each reassignment notifies, as a reassignment does.
-    const assigned = await db.select().from(jobs).where(eq(jobs.type, "event:lead.assigned"));
+    const assigned = await db.select().from(jobs).where(eq(jobs.type, "event:event.updated"));
     expect(assigned.map((job) => (job.payload as { entityId: string }).entityId).sort())
       .toEqual([event.movieDec5, event.movieDec12, event.gala].sort());
 
@@ -183,7 +184,8 @@ describe("Event owners importer", () => {
     const owners = await admin<{ id: string }[]>("GET", "/api/leads/owners");
     expect(owners.map((owner) => owner.id)).toEqual(expect.arrayContaining([ids.orsolya, ids.wrenna, ids.pell]));
     expect(owners.map((owner) => owner.id)).not.toContain(ids.gone);
-    await admin("POST", "/api/leads/assign", { leadIds: [event.lunch], assignedSalespersonId: ids.orsolya });
-    expect(await ownerOf(event.lunch)).toBe(ids.orsolya);
+    const leadId = await leadOfEvent(db, event.lunch);
+    await admin("POST", "/api/leads/assign", { leadIds: [leadId], assignedSalespersonId: ids.orsolya });
+    expect((await db.select({ owner: leads.assignedSalespersonId }).from(leads).where(eq(leads.id, leadId)))[0].owner).toBe(ids.orsolya);
   });
 });
