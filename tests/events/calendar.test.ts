@@ -14,6 +14,7 @@ import {
   matchesCalendarFilter,
   calendarGroupStatuses,
   calendarListStatuses,
+  calendarListStatusesFor,
   calendarSchema,
   calendarStatusGroup,
   calendarStatusGroupLabels,
@@ -335,6 +336,15 @@ describe("calendar statuses", () => {
     expect(Object.values(calendarGroupStatuses).flat().sort()).toEqual([...eventStatuses].sort());
     expect(calendarEventStatuses).toEqual(["pending", "preparation", "finished"]);
     expect(calendarListStatuses).toEqual([...calendarEventStatuses, "canceled"]);
+  });
+
+  it("the events table asks for Pending, Preparation and Finished, and for Canceled only when the filter names it", () => {
+    expect(calendarListStatusesFor([])).toEqual(["pending", "preparation", "finished"]);
+    expect(calendarListStatusesFor(["lost"])).toEqual(["canceled"]);
+    expect(calendarListStatusesFor(["pending", "lost"])).toEqual(["pending", "canceled"]);
+    // Canceled is the status filter's last option.
+    expect(calendarStatusGroups.at(-1)).toBe("lost");
+    expect(emptyCalendarFilter().status).toEqual([]);
   });
 
   it("draws a Pending chip as pending, and Finished as done", () => {

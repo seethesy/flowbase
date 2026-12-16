@@ -89,7 +89,7 @@ test("Past events searches every event, not only the page shown, and clearing re
 databaseTest("a Salesperson's All tasks search finds only what their role can see", async ({ page }) => {
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
   // An event nobody assigned to them: they can't open it, though its task is on their list.
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), title: "Marigold gala", date: addLocalDays(today(), 5), status: "negotiation" }] });
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), title: "Marigold gala", date: addLocalDays(today(), 5), status: "pending" }] });
   await addTasks(["Iron linens"], { eventId: fallGala().id });
   await addTasks(chores);
   await mockBrowserAuth(page, { userId: salesperson.id });

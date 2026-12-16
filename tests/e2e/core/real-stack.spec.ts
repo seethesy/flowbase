@@ -35,7 +35,7 @@ for (const role of ["admin", "salesperson"] as const) {
         id: seedId(30, 2),
         title: "Other salesperson event",
         clientId: seedId(30, 1),
-        // At Negotiation, so Events › Overview's table lists it (there is
+        // Pending, so Events › Overview's table lists it (there is
         // no /events list); the page opens on its month.
         status: "pending",
         startsAt: businessTimeToUtc(otherEventDate, "18:00"),

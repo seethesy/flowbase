@@ -1,6 +1,6 @@
 {
-  "id": "4517e9b1-5f0a-46c0-beef-9164cfd7ed13",
-  "prevId": "c54e5f98-f5b8-4dd0-9d8d-4a40f4a3dcba",
+  "id": "2722d41a-1e64-4f89-9ed4-41370bfa05c3",
+  "prevId": "4517e9b1-5f0a-46c0-beef-9164cfd7ed13",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1515,7 +1515,7 @@
       "checkConstraints": {
         "field_availability_record_type_check": {
           "name": "field_availability_record_type_check",
-          "value": "\"field_availability\".\"record_type\" in ('event', 'client')"
+          "value": "\"field_availability\".\"record_type\" in ('lead', 'event', 'client')"
         }
       },
       "isRLSEnabled": true

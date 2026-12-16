@@ -181,7 +181,7 @@ test("dragging over date cells selects rows; Delete rows asks, then moves the ev
   await name.fill("Prep day");
   await name.press("Enter");
   await expect.poll(async () => browserDb(async (db) =>
-    db.select({ status: s.events.status }).from(s.events).where(eq(s.events.title, "Prep day")))).toEqual([{ status: "closed" }]);
+    db.select({ status: s.events.status }).from(s.events).where(eq(s.events.title, "Prep day")))).toEqual([{ status: "preparation" }]);
   const dates = [gala, lunch, brunch].map((id) => rowOf(page, id).locator(".sheet-day"));
   await expect(page.getByRole("button", { name: "Delete rows" })).toBeDisabled();
   await dates[0].click();
@@ -218,7 +218,7 @@ test("Add event, then Internal checked, makes an event of type Internal; clearin
   await name.fill("Pickup run");
   await name.press("Enter");
   const added = async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Pickup run"))))[0];
-  await expect.poll(async () => (await added())?.status).toBe("closed");
+  await expect.poll(async () => (await added())?.status).toBe("preparation");
   const row = rowOf(page, (await added()).id);
   const internal = row.getByRole("checkbox", { name: "Internal" });
   // The check follows the saved event, so it turns on only after the
@@ -226,7 +226,7 @@ test("Add event, then Internal checked, makes an event of type Internal; clearin
   await internal.click();
   await expect(internal).toBeChecked();
   await expect.poll(async () => (await added()).eventType).toBe("Internal");
-  expect(await added()).toMatchObject({ internal: true, status: "closed" });
+  expect(await added()).toMatchObject({ internal: true, status: "preparation" });
   await internal.click();
   await answerDialog(page, "Make it a client event");
   await expect(internal).not.toBeChecked();
@@ -356,6 +356,21 @@ test("the sheet opens read-only in View; Edit shows the editing bar and inputs, 
   await startEditing(page);
   await expectNoCrowding(page.locator(".sheet-toolbar").first());
   await expectNoCrowding(rowOf(page, gala).locator(".sheet-view-role").first());
+});
+
+test("the sheet and the Grid show a Pending event and hide a Canceled one", async ({ page }) => {
+  await seedShifts();
+  const pending = "c4100000-0000-4000-8000-0000000000f4";
+  const canceled = "c4100000-0000-4000-8000-0000000000f5";
+  await browserDb((db) => db.insert(s.events).values([
+    { id: pending, title: "Pending supper", startsAt: on(5, "18:00"), status: "pending" },
+    { id: canceled, title: "Canceled picnic", startsAt: on(6, "12:00"), status: "canceled" },
+  ]));
+  await page.goto("/#/staffing/schedule");
+  await expect(rowOf(page, gala)).toBeVisible();
+  await expect(rowOf(page, pending)).toContainText("Pending supper");
+  await expect(rowOf(page, canceled)).toHaveCount(0);
+  await expect(page.getByText("Canceled picnic")).toHaveCount(0);
 });
 
 test("an event bubble on the sheet opens the event's page", async ({ page }) => {

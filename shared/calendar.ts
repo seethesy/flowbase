@@ -37,8 +37,9 @@ export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
 
 // The calendar's legend, chips and status filter name each event status by a
 // group key, in this order; saved filters and links hold those keys. The
-// upcoming-events table also lists Canceled events (calendarListStatuses); the
-// calendar grid keeps its statuses.
+// events table below the calendar lists a Canceled event only when the status
+// filter names Canceled (calendarListStatusesFor); the calendar grid keeps its
+// statuses.
 export const calendarStatusGroups = ["pending", "confirmed", "done", "lost"] as const;
 export type CalendarStatusGroup = (typeof calendarStatusGroups)[number];
 export const calendarStatusGroupLabels: Record<CalendarStatusGroup, string> = {
@@ -54,6 +55,10 @@ export const calendarGroupStatuses: Record<CalendarStatusGroup, readonly EventSt
   lost: ["canceled"],
 };
 export const calendarListStatuses = [...calendarEventStatuses, "canceled"] as const satisfies readonly EventStatus[];
+// The event statuses the events table asks for: those of the groups the status
+// filter has ticked, or Pending, Preparation and Finished with none ticked.
+export const calendarListStatusesFor = (groups: readonly CalendarStatusGroup[]): EventStatus[] =>
+  groups.length ? groups.flatMap((group) => [...calendarGroupStatuses[group]]) : [...calendarEventStatuses];
 // The calendar status an event shows as; null for statuses the calendar leaves out.
 export function calendarStatusGroup(status: string): CalendarStatusGroup | null {
   return calendarStatusGroups.find((group) => (calendarGroupStatuses[group] as readonly string[]).includes(status)) ?? null;

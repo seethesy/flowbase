@@ -23,7 +23,7 @@ import {
   type StaffingSheet,
 } from "../../../shared/schedule";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
-import { bookedEventStatuses, defaultEventStatus, eventInputSchema, internalEventType, type EventStatus, type FlowEvent } from "../../../shared/core-records";
+import { defaultEventStatus, listedEventStatuses, eventInputSchema, internalEventType, type EventStatus, type FlowEvent } from "../../../shared/core-records";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/schema";
@@ -48,9 +48,9 @@ const today = () => utcToBusinessTime(new Date()).date;
 const dateOf = (instant: Date) => utcToBusinessTime(instant).date;
 const clock = (instant: Date) => formatBusinessTime(utcToBusinessTime(instant).time).replace(":00 ", "").replace(" ", "");
 
-// The sheet shows booked events (Preparation onward) and internal shifts, plus
-// any other event that already has roles (the staffing plan of booked jobs).
-const BOOKED: readonly EventStatus[] = bookedEventStatuses;
+// The sheet shows the events the Events lists show (Pending, Preparation and
+// Finished), internal ones included; a Canceled event is left out.
+const LISTED: readonly EventStatus[] = listedEventStatuses;
 // How far back "Show past" reaches.
 const PAST_DAYS = 90;
 
@@ -194,7 +194,7 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
   requireEditor(actor);
   const from = options.past ? addLocalDays(today(), -PAST_DAYS) : today();
   const rows = await db.select({ event: events }).from(events)
-    .where(and(isNull(events.archivedAt), ne(events.status, "canceled"), gte(events.startsAt, startOfDay(from))))
+    .where(and(isNull(events.archivedAt), inArray(events.status, [...LISTED]), gte(events.startsAt, startOfDay(from))))
     .orderBy(asc(events.startsAt), asc(events.title));
   const eventIds = rows.map((row) => row.event.id);
   const roles = eventIds.length ? await db.select(roleSelect).from(eventStaffSlots)
@@ -206,7 +206,6 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
   const byEvent = new Map<string, SheetRole[]>();
   for (const row of roles) byEvent.set(row.event.id, [...(byEvent.get(row.event.id) ?? []), toRole(row, names)]);
   const shown: SheetEvent[] = rows
-    .filter(({ event }) => BOOKED.includes(event.status) || event.internal || byEvent.has(event.id))
     .map(({ event }) => ({
       id: event.id,
       title: event.title,

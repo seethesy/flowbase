@@ -5,10 +5,9 @@ import { PageHeader } from "../../components/shared";
 import { salesHeadingDefaultStatuses, salesHeadingStatuses } from "../../../shared/leads";
 import { useLeadTable } from "../leads/lead-inbox";
 
-// Sales › Pipeline: the leads table limited to the Sales
-// heading's statuses (every status after Pitching), with Lost behind
-// the status filter. It sat under Sales › Overview's tiles until then, and is the
-// only list of records at P creation, P sent and Lost.
+// Sales › Pipeline: the leads table limited to the Sales heading's statuses
+// (P Creation to Closed), with Lost behind the status filter. Each row is a
+// lead and shows its event, once it has one, in the Event column.
 export function SalesPipeline() {
   const { can } = usePermissions();
   return (

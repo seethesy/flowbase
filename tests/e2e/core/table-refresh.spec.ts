@@ -34,7 +34,7 @@ async function holdResponses(page: Page, pattern: string) {
 }
 
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
-const brunch = () => ({ ...gala(), id: "e0000000-0000-4000-8000-0000000006f5", title: "Harvest brunch", date: "2026-09-24", status: "negotiation" as const });
+const brunch = () => ({ ...gala(), id: "e0000000-0000-4000-8000-0000000006f5", title: "Harvest brunch", date: "2026-09-24", status: "pending" as const });
 
 test("Events: a sort keeps the rows and asks nothing; a filter dims them under the bar until the new rows arrive", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), brunch()] });

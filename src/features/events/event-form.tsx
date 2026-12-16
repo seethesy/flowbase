@@ -102,8 +102,9 @@ export function EventTypePicker({ value, onChange, id }: { value: string; onChan
 // The New event form, on the shared add-form pieces: a Required box
 // (Title, Date, Start time) and an Optional group (Event type, Client,
 // Salespeople, End time, Venue, Address). Everything else (point of contact,
-// arrival, event details, areas) is set on the event page. A new event starts
-// Closed, or Scheduled when its type is Internal.
+// arrival, event details, areas) is set on the event page. The form has no
+// status field: a new event starts at Preparation (Scheduled when its type is
+// Internal) and has no lead.
 type Required = "title" | "date" | "startTime";
 
 export function EventForm({ onClose, onSaved, initial }: {
@@ -283,7 +284,7 @@ export function EventForm({ onClose, onSaved, initial }: {
           </AddField>
           <p className="new-event__note">{internal
             ? <T id="events.new-event.later-internal">Status starts at Scheduled. Arrival time and the event details are set later on the event page.</T>
-            : <T id="events.new-event.later">Status starts at Closed. Point of contact, arrival time and the event details are set later on the event page.</T>}</p>
+            : <T id="events.new-event.later">Status starts at Preparation. Point of contact, arrival time and the event details are set later on the event page.</T>}</p>
         </OptionalGroup>
       </div>
     </FormDrawer>

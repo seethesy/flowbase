@@ -73,9 +73,11 @@ beforeEach(async () => {
     { id: ids.gala, title: "Fall gala", startsAt: on(3, "17:00"), address: "1 Gala Way", arrivesAt: on(3, "15:30") },
     { id: ids.brunch, title: "Spring brunch", startsAt: on(10, "09:00") },
     { id: ids.old, title: "Old party", startsAt: on(-5, "18:00") },
-    // Booked with no roles yet shows on the sheet; a Pending event with none doesn't.
+    // A Preparation or Pending event with no roles yet shows on the sheet; a
+    // Canceled one never does.
     { id: ids.booked, title: "Winter lunch", startsAt: on(5, "12:00"), status: "preparation" },
     { id: ids.lead, title: "Maybe party", startsAt: on(6, "12:00"), status: "pending" },
+    { title: "Called off", startsAt: on(7, "12:00"), status: "canceled" },
   ]);
   const shifts = await db.insert(schema.eventShifts).values([
     { eventId: ids.gala, kind: "event_day", startsAt: on(3, "16:00"), endsAt: on(3, "23:00") },
@@ -114,10 +116,11 @@ const sheetOf = async (who: keyof typeof people = "admin", past = false) =>
   as(who)<StaffingSheet>(`/api/schedule/sheet${past ? "?past=1" : ""}`);
 const rowOf = (sheet: StaffingSheet, id: string) => sheet.events.find((event) => event.id === id)!;
 
-it("the sheet lists booked events and events with roles, with their roles and names", async () => {
+it("the sheet lists Pending, Preparation and Finished events, never a Canceled one, with their roles and names", async () => {
   for (const who of ["admin", "manager"] as const) {
     const sheet = await sheetOf(who);
-    expect(sheet.events.map((event) => event.title)).toEqual(["Fall gala", "Winter lunch", "Spring brunch"]);
+    expect(sheet.events.map((event) => event.title)).toEqual(["Fall gala", "Winter lunch", "Maybe party", "Spring brunch"]);
+    expect(rowOf(sheet, ids.lead).status).toBe("pending");
     expect(rowOf(sheet, ids.gala).roles.map((role) => [role.position, role.name])).toEqual([["Server", "Pat"], ["Bartender", ""]]);
   }
   expect((await sheetOf("admin", true)).events.map((event) => event.title)).toContain("Old party");

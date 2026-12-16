@@ -11,13 +11,12 @@ export function InternalTag() {
 }
 
 // The statuses its Status dropdown offers: Scheduled, Done and Canceled for an
-// internal event, else the whole pipeline.
+// internal event, else every event status.
 export const statusOptionsFor = (event: { internal?: boolean }): readonly EventStatus[] =>
   event.internal ? internalEventStatuses : eventStatusSchema.options;
 
-// What a status change asks first: Lost asks to confirm with an optional
-// reason; an internal event's Canceled asks to confirm, with no
-// reason box. The reason, or null when the person backed out.
+// What a status change asks first: Canceled asks to confirm, with no reason
+// box. "" to go ahead, or null when the person backed out.
 export async function askStatusReason(event: { title: string; internal?: boolean }, status: EventStatus): Promise<string | null> {
   if (status !== "canceled") return "";
   return (await confirmCanceled(event.title)) ? "" : null;

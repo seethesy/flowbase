@@ -80,6 +80,13 @@
   --status-closed-fg: #ffffff;
   --status-lost-bg: #3f3f3f;
   --status-lost-fg: #ffffff;
+  /* An event's statuses, muted pastels; Canceled takes the neutral tone. */
+  --status-pending-bg: #fbe4a7;
+  --status-pending-fg: #463b29;
+  --status-preparation-bg: #f3d9d5;
+  --status-preparation-fg: #8c3a31;
+  --status-finished-bg: #e2e8e3;
+  --status-finished-fg: #20543f;
   /* Task table rows: pastel backgrounds under --text (all above 4.5:1). */
   --task-overdue-bg: #fde4e1;
   --task-today-bg: #fdf3c8;
@@ -263,9 +270,6 @@
   --spacing-padding-label: #15803d;
   --stale-border: #dc2626;
   /* Calendar layers, tooltips and status pills. */
-  /* Done: a darker version of Finished's --status-finished-bg. */
-  --calendar-done-bg: #4b5a53;
-  --calendar-done-fg: #ffffff;
   --calendar-dot-fallback: #9aa5a0;
   --calendar-google: #1a73e8;
   --calendar-kitchen-bg: #fde8e4;
@@ -282,8 +286,6 @@
   --calendar-task-border: #f59e0b;
   --calendar-task-fg: #78350f;
   --status-cancelled-bg: #3f3f46;
-  --status-finished-bg: #e2e8e3;
-  --status-preparation-fg: #20543f;
   --status-received-bg: #20543f;
   --status-submitted-bg: #ede9fe;
   --status-submitted-fg: #6d28d9;
@@ -548,6 +550,12 @@
     --status-negotiation-fg: #d0c2ad;
     --status-closing-bg: #462924;
     --status-closing-fg: #ffab9e;
+    --status-pending-bg: #372b0b;
+    --status-pending-fg: #d0c2ad;
+    --status-preparation-bg: #3f2623;
+    --status-preparation-fg: #f5b3aa;
+    --status-finished-bg: #292e2a;
+    --status-finished-fg: #9cd2b9;
     --task-overdue-bg: #372523;
     --task-today-bg: #2e2706;
     --task-done-bg: #202e23;
@@ -647,8 +655,6 @@
     --calendar-task-bg: #2f2705;
     --calendar-task-border: #674720;
     --calendar-task-fg: #fdaf8a;
-    --status-finished-bg: #292e2a;
-    --status-preparation-fg: #9cd2b9;
     --status-submitted-bg: #2b2737;
     --status-submitted-fg: #c5b9fc;
     --activity-1-bg: #25282c;

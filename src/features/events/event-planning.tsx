@@ -336,7 +336,7 @@ function NeedRow({
         </span>
       )}
       {need.shortage === 0 && <span className="status-pill status-pill--success planning-badge ok"><T id="event-planning.need-row.covered">Covered</T></span>}
-      {need.shortage === null && <span className="muted"><T id="event-planning.need-row.allocated-once-the-event-is">Allocated once the event is Closed</T></span>}
+      {need.shortage === null && <span className="muted"><T id="event-planning.need-row.allocated-once-the-event-is">Allocated once the event is in Preparation</T></span>}
       {canEdit && (
         <Button variant="destructive-ghost" aria-label={`Remove ${need.itemName}`} onClick={onRemove}>
           <Trash2 size={14} />

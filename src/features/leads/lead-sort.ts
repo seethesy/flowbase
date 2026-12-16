@@ -24,16 +24,20 @@ const sortValues: Record<string, (lead: Lead) => SortValue> = {
   createdAt: (lead) => time(lead.createdAt),
   // The Client column shows the client, else the contact.
   name: (lead) => text(lead.clientName || lead.name),
-  eventName: (lead) => text(lead.latestEvent?.title ?? lead.eventName),
-  latestEvent: (lead) => text(lead.latestEvent?.title ?? lead.eventName),
+  eventName: (lead) => text(lead.eventName),
+  // The Event column: the lead's event by name, a lead with none first.
+  event: (lead) => text(lead.event?.name),
+  latestEvent: (lead) => text(lead.event?.name),
   phone: (lead) => text(lead.phone),
   email: (lead) => text(lead.email),
-  eventDate: (lead) => time(lead.latestEvent?.startsAt ?? lead.eventDate),
+  eventDate: (lead) => time(lead.eventDate),
   notes: (lead) => text(notesText(lead.notes)),
   source: (lead) => text(lead.source),
   channel: (lead) => text(lead.channel),
   assignedSalespersonId: (lead) => lead.assignedSalespersonId ?? "",
   latestProposal: (lead) => text(lead.latestProposal?.title),
+  // A lead with no proposal sorts below a $0 one.
+  proposalTotal: (lead) => lead.proposalTotalCents ?? -1,
   latestBeo: (lead) => lead.latestBeo?.status ?? "",
   guestCount: (lead) => lead.guestCount ?? 0,
   eventType: (lead) => text(lead.eventType),

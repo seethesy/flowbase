@@ -17,11 +17,12 @@
   border-color: transparent;
   color: var(--status-fg, var(--text));
 }
-/* Calendar statuses: Pending in Negotiation's color, Confirmed in
-   Closed's, Done a darker Finished (white text, 7:1). */
-.calendar-panel .calendar-group-pending { --status-bg: var(--status-negotiation-bg); --status-fg: var(--status-negotiation-fg); --status-dot: var(--calendar-pending-dot); }
-.calendar-panel .calendar-group-confirmed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
-.calendar-panel .calendar-group-done { --status-bg: var(--calendar-done-bg); --status-fg: var(--calendar-done-fg); }
+/* Calendar statuses take the event status pills' colours: Pending,
+   Preparation (the confirmed group) and Finished (done). A dot is drawn in the
+   status's text colour, so it shows on the grid. */
+.calendar-panel .calendar-group-pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); --status-dot: var(--calendar-pending-dot); }
+.calendar-panel .calendar-group-confirmed { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); --status-dot: var(--status-preparation-fg); }
+.calendar-panel .calendar-group-done { --status-bg: var(--status-finished-bg); --status-fg: var(--status-finished-fg); --status-dot: var(--status-finished-fg); }
 /* Pending events: no fill, a dot in the status color before the
    time and name, as Google Calendar shows them. Confirmed ones keep the fill. */
 .calendar-panel .calendar-event.calendar-pending {
@@ -117,11 +118,12 @@
     white-space: nowrap;
   }
 }
-/* The legend's and filter's calendar status pills. */
-.status-pill--calendar-pending { --status-bg: var(--status-negotiation-bg); --status-fg: var(--status-negotiation-fg); }
-.status-pill--calendar-confirmed { --status-bg: var(--status-closed-bg); --status-fg: var(--status-closed-fg); }
-.status-pill--calendar-preparation { --status-bg: var(--soft); --status-fg: var(--status-preparation-fg); }
-.status-pill--calendar-done { --status-bg: var(--calendar-done-bg); --status-fg: var(--calendar-done-fg); }
+/* The legend's, week cards' and events table's calendar status pills, in the
+   event status pills' colours; Canceled is the neutral pill. */
+.status-pill--calendar-pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); }
+.status-pill--calendar-confirmed { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); }
+.status-pill--calendar-done { --status-bg: var(--status-finished-bg); --status-fg: var(--status-finished-fg); }
+.status-pill--calendar-lost { --status-bg: var(--tone-neutral-bg); --status-fg: var(--tone-neutral-fg); }
 .calendar-legend {
   display: flex;
   flex-wrap: wrap;

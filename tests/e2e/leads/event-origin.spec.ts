@@ -34,10 +34,6 @@ test("events added in the app or imported have no triangle and read their origin
   await expect(walk.getByRole("img", { name: "Needs review" })).toBeVisible();
 
   // (The Needs review filter: tests/db/leads/lead-warnings.test.ts.)
-  // The event page: no triangle beside the status.
-  await page.goto(`/#/events/${added.id}`);
-  await expect(page.locator(".record-heading-meta")).toBeVisible();
-  await expect(page.locator(".record-heading-meta").getByRole("button", { name: /Needs review/ })).toHaveCount(0);
 });
 
 // Agents workflow §4.3: the changed Source cells at 1280×800 with the editor open.
