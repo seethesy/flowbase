@@ -91,6 +91,8 @@ If the environment offers a structured question tool, use it for questions with 
 
 Then wait. Accept partial answers. After each reply, record what was settled, check it against earlier answers, and work out what is now ready to ask. Reopen a settled decision only when new evidence, a changed preference or a conflict requires it, and say why.
 
+When a question is about how an interface looks or behaves and words would not settle it, offer a mockup (a static image) or prototype (an interactive page) of its options; make one only when the user asks for it or says yes, and use the `gen-ui-ux` skill for it if the repository has it.
+
 While asking, test the plan: assumptions, feasibility, failure modes, scope creep, simpler alternatives, downstream effects. For technical plans consider architecture, existing behaviour, compatibility, security, data integrity, performance, maintainability and verification, but only where the answer could change a decision.
 
 **When the user says "you decide".** That is explicit delegation, so decide. State each choice with a one-line reason under Assumptions and defaults, and flag any that would be expensive to reverse so they can veto it. What you may not do is settle a blocking decision without telling them.

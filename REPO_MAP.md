@@ -6,8 +6,9 @@ Where things are in Flowbase, and which doc owns each subject. Read the row you 
 
 - **Agents:** [AGENTS.md](AGENTS.md) (same text as [CLAUDE.md](CLAUDE.md)) → [docs/agents-workflow.md](docs/agents-workflow.md): tickets, branches, PRs, tests, the hard rules and the shared building blocks.
 - **How it fits together:** [docs/architecture.md](docs/architecture.md#system-layout-and-request-path) (layers, request path, ADRs, policy, freshness).
+- **Screens and styling:** [docs/design-standards.md](docs/design-standards.md): how every screen looks and behaves, and the token rules. Read it before any frontend change.
 - **Build, database, CI, deploy:** [docs/development.md](docs/development.md). Setup and the feature tour: [README.md](README.md).
-- **Agent skills** in `.claude/skills/` (Codex: `.agents/skills/`; layout in [agents workflow §9](docs/agents-workflow.md#9-agent-skills)): `refine-decision` (settle a plan's decisions), `create-issues` (Linear issues), `implement-batch` and `implement-epic`, `combine-prs`, `ui-audit`, `repo-audit`, `flowbase-manual-tasks`.
+- **Agent skills** in `.claude/skills/` (Codex: `.agents/skills/`; layout in [agents workflow §9](docs/agents-workflow.md#9-agent-skills)): `refine-decision` (settle a plan's decisions), `create-issues` (Linear issues), `implement-batch` and `implement-epic`, `combine-prs`, `ui-audit`, `gen-ui-ux` (mockups and prototypes), `repo-audit`, `flowbase-manual-tasks`.
 
 ## System layout
 
@@ -99,7 +100,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Print and PDF | `src/components/print/print-document.tsx`, `src/features/documents/render/pdf.ts` | [Printable documents](docs/features/printable-documents.md) |
 | Rich text | `src/components/rich-text/` | [README › Architecture](README.md#architecture) |
 | Email templates | `shared/email-templates.ts`, `worker/routes/settings/email-templates.ts` | [Business settings](docs/features/business-settings.md#settings--templates--email-templates) |
-| Design tokens and z-index layers | `src/styles/tokens.css` | [Development › Design tokens](docs/development.md#design-tokens) |
+| Design tokens and z-index layers | `src/styles/tokens.css` | [Design standards › Tokens in code](docs/design-standards.md#tokens-in-code) |
 
 ## Architecture and cross-feature workflows
 
