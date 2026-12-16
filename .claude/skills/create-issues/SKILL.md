@@ -18,7 +18,7 @@ This skill writes and maintains issues. It never implements them.
 | Mode | When | Also read | You deliver |
 |---|---|---|---|
 | Draft (default) | Asked to write, plan or split work | none | Issue text in the conversation and open questions |
-| Publish | Asked to create or file the issues | `references/publishing.md` | The batch blocker table and open questions (see Delivery) |
+| Publish | Asked to create or file the issues | `references/publishing.md` | The issues filed, the recommended batch sequence and open questions (see Delivery) |
 | Update | Asked to change an existing issue | `references/publishing.md` | The edit if asked, otherwise the proposed text; then as Publish |
 | Audit | Asked to review issues or a backlog | `references/audit.md` | Findings per issue, readiness, and a score where it applies |
 
@@ -216,11 +216,11 @@ Invented facts, contradictory requirements, an outcome nobody can verify, and ci
 
 ## Delivery
 
-Keep the reply to the user extremely brief. Output only:
+The user reads the issues in Linear, so the reply holds only what they must act on. Output only these, in this order, leaving out any that is empty:
 
-- relevant artifacts (drafts in Draft mode, mockup links, audit findings in Audit mode);
-- questions the user must answer, each with options and a recommendation;
-- after publishing or updating, a table of which batch is blocked by which (`Batch | Blocked by`, one row per affected batch, `none` where nothing blocks it);
-- anything you could not access or verify that changes what the user should do.
+- **Questions the user must answer**, each with options and a recommendation, and its mockup link where it has one.
+- **Issues filed or changed** (Publish and Update): one line each, the identifier and title, grouped by batch. In Draft mode this is the draft text instead, and in Audit mode the findings.
+- **Recommended sequence** (Publish and Update): one table of the affected batches in the order you recommend building them, with the epic each belongs to and the batches that block it: `Order | Batch | Epic | Blocked by`. Write `none` where nothing blocks a batch, and leave the Epic column out when no batch is in an epic.
+- Anything you could not access or verify that changes what the user should do, one line each.
 
-Do not list the issues you filed or changed, and do not summarize or describe what you did; the user reads the issues in Linear. Readiness states, dependencies and the executable frontier stay in your own checks and in the issues, not in the reply. Never claim something was created, labelled or linked unless you read it back from Linear.
+Write nothing else: no opening or closing line, no summary or description of what you did, no restated requirements, no readiness states and no offers of further work. Readiness states, dependencies between single issues and the executable frontier stay in your own checks and in the issues. Never claim something was created, labelled or linked unless you read it back from Linear.
