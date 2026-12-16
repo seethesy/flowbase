@@ -25,7 +25,7 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3 } from "../../worker/fake-s3";
-import { proposalsOfRecord } from "../lead-of-event";
+import { leadOfEvent, proposalsOfRecord } from "../lead-of-event";
 
 // Proposals through the real API and database: the record and its stages
 // and immutable file versions.
@@ -114,12 +114,16 @@ const newEvent = async (title = "Fall gala") => {
     kind: "organization",
     contacts: [],
   });
-  return sam.send<FlowEvent>("POST", "/api/events", {
+  const event = await sam.send<FlowEvent>("POST", "/api/events", {
     title,
     date: "2026-11-14",
     startTime: "18:00",
     clientId: juniper.id,
+    status: "pending",
   });
+  // The event of a lead at Closing: proposals belong to the lead.
+  await leadOfEvent(db, event.id);
+  return event;
 };
 const newProposal = (event: FlowEvent, title = "Gala dinner", as = sam) =>
   as.send<ProposalDetail>("POST", "/api/proposals", {
