@@ -15,6 +15,7 @@ import {
   type UniqueIdentifier,
 } from "@dnd-kit/core";
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from "lucide-react";
+import { SegmentedControl, type SegmentedOption } from "../../components/ui/segmented-control";
 import {
   dashboardColumnCounts,
   hideCard,
@@ -53,6 +54,9 @@ import { Button, ErrorText } from "../../components/shared";
 // them with the keyboard), and hide or show cards. Only cards their role sees
 // are drawn or offered (`layout` holds only those); on a phone the columns
 // stack in order (dashboard.css).
+
+type ColumnChoice = "1" | "2" | "3";
+const COLUMN_OPTIONS: readonly SegmentedOption<ColumnChoice>[] = dashboardColumnCounts.map((count) => ({ value: String(count) as ColumnChoice, label: String(count) }));
 
 const columnId = (index: number) => `column:${index}`;
 const isColumn = (id: UniqueIdentifier) => String(id).startsWith("column:");
@@ -237,13 +241,11 @@ export function DashboardCustomize({ pageKey, parts, start, onDone, onCancel, on
   return (
     <div className="dashboard-customize">
       <div className="dashboard-customize-bar" role="toolbar" aria-label="Customize dashboard">
-        <fieldset className="dashboard-column-count">
-          <legend><T id="dashboard.home.customize.columns">Columns</T></legend>
-          {dashboardColumnCounts.map((count) => (
-            <button key={count} type="button" aria-pressed={layout.columns.length === count} aria-label={`${count} ${count === 1 ? "column" : "columns"}`}
-              onClick={() => change(withColumnCount(layout, count))}>{count}</button>
-          ))}
-        </fieldset>
+        <span className="dashboard-column-count">
+          <span aria-hidden="true" className="dashboard-column-count__label"><T id="dashboard.home.customize.columns">Columns</T></span>
+          <SegmentedControl label="Columns" value={String(layout.columns.length) as ColumnChoice} options={COLUMN_OPTIONS}
+            onChange={(next) => change(withColumnCount(layout, Number(next)))} />
+        </span>
         <span className="dashboard-customize-actions">
           <Button variant="outline" onClick={onReset} disabled={saving}><T id="dashboard.home.customize.reset">Reset to default</T></Button>
           <Button variant="outline" onClick={onCancel} disabled={saving}><T id="dashboard.home.customize.cancel">Cancel</T></Button>

@@ -17,6 +17,8 @@ const staff = seedUsers.find((user) => user.role === "staff")!;
 
 const customize = (page: Page) => page.getByRole("button", { name: "Customize", exact: true });
 const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Customize dashboard" });
+const columnChoice = (page: Page, count: string) =>
+  toolbar(page).getByRole("radiogroup", { name: "Columns" }).getByRole("radio", { name: count, exact: true });
 const column = (page: Page, n: number) => page.getByRole("group", { name: `Column ${n}`, exact: true });
 const card = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const announcement = (page: Page) => page.getByTestId("dashboard-move-announcement");
@@ -49,7 +51,7 @@ async function dragTo(page: Page, name: string, target: ReturnType<typeof column
 test("a person picks 3 columns, drags My Tasks to column 3 and hides Working Staff; it stays after a reload and on another browser, and nobody else's changes", async ({ page, browser, isMobile }) => {
   test.skip(isMobile, "Dragging between columns is a wide-screen layout.");
   await openCustomize(page);
-  await toolbar(page).getByRole("button", { name: "3 columns" }).click();
+  await columnChoice(page, "3").click();
   await expect(column(page, 3)).toContainText("Drag a card here.");
   await dragTo(page, "My Tasks", column(page, 3));
   await expect(column(page, 3).getByRole("group", { name: "My Tasks", exact: true })).toBeVisible();
@@ -94,7 +96,7 @@ test("a person picks 3 columns, drags My Tasks to column 3 and hides Working Sta
 
 test("moves a card between columns with only the keyboard, announcing each move", async ({ page }) => {
   await openCustomize(page);
-  await toolbar(page).getByRole("button", { name: "2 columns" }).click();
+  await columnChoice(page, "2").click();
   const handle = page.getByRole("button", { name: "Move My Tasks", exact: true });
   await handle.focus();
   await page.keyboard.press("Space");
@@ -194,7 +196,7 @@ test("at phone width a 3-column layout shows as one column in column order, and 
   }
 
   await customize(page).click();
-  await expect(toolbar(page).getByRole("button", { name: "3 columns" })).toBeHidden();
+  await expect(columnChoice(page, "3")).toBeHidden();
   await page.getByRole("button", { name: "Move My Tasks up" }).click();
   await expect(announcement(page)).toHaveText("My Tasks, column 1, position 2 of 2");
   await page.getByRole("button", { name: "Hide Working Staff" }).click();
@@ -207,7 +209,7 @@ test("Customize with 3 columns is uncrowded at 1280×800, and the header's Custo
   test.skip(isMobile, "The editor is a desktop tool.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await openCustomize(page);
-  await toolbar(page).getByRole("button", { name: "3 columns" }).click();
+  await columnChoice(page, "3").click();
   await expectNoCrowding(toolbar(page));
   for (const tools of await page.locator(".dashboard-card-tools").all()) await expectNoCrowding(tools);
   await expectNoCrowding(page.getByRole("region", { name: "Hidden cards" }));
