@@ -53,8 +53,8 @@ import { loadMatrix } from "../settings/permissions";
 //
 // Write: a "Flowbase events" calendar is created in the user's account on
 // connect. A sync job upserts every event the user may see on the Flowbase
-// calendar (Negotiation and later) and removes the ones that left it
-// (Lost, deleted, no longer visible). Event changes queue a sync for every
+// calendar (Pending and later) and removes the ones that left it
+// (Canceled, deleted, no longer visible). Event changes queue a sync for every
 // connected user, and the cron sweep queues one every 15 minutes.
 
 export const GOOGLE_SYNC_JOB = "google_calendar.sync";
@@ -403,7 +403,7 @@ export async function syncUserCalendar(db: Db, env: Bindings | undefined, userId
     }
     result.upserted += 1;
   }
-  // Events that left the user's calendar (Lost, deleted, no longer theirs, or
+  // Events that left the user's calendar (Canceled, deleted, no longer theirs, or
   // out of the window) are removed from Google.
   for (const link of links) {
     if (wanted.has(link.eventId)) continue;

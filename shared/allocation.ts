@@ -275,7 +275,7 @@ export const requirementSchema = z.object({
   source: z.string(),
   // What the event needs now (per guest × guests for the per_guest basis).
   required: z.number(),
-  // From the last recompute; null until the event is Closed or later and the job has run.
+  // From the last recompute; null until the event is in Preparation and the job has run.
   allocated: z.number().nullable(),
   shortage: z.number().nullable(),
   projectedStock: z.number().nullable(),

@@ -29,9 +29,9 @@ const salesManagerText = (people: SalespersonRef[] | undefined) =>
 import { eventDrinksFor } from "../events/drinks";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 
-// Kitchen › Overview: one row per event the viewer may open
-// that starts today through the next 14 days (New York time) at Negotiation or
-// later, never Lost. Sorted by date, food ready time, event.
+// Kitchen › Overview: one row per event the viewer may open that is Pending,
+// in Preparation or Finished and starts today through the next 14 days (New
+// York time). Sorted by date, food ready time, event.
 
 // Active Kitchen Lead and Kitchen Staff users, custom roles based on them too
 const kitchenStaff = () =>

@@ -238,8 +238,8 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
     phases: event.staffingPhases, notes: event.staffingNotes, roles: [] };
 }
 
-// + Add event: a minimal, booked event (Closed: a confirmed job, not a lead),
-// with no phases or roles (Developer, 2026-12-06). Internal shifts are events too.
+// + Add event: a minimal event in Preparation (a confirmed job, with no lead),
+// with no phases or roles. Internal shifts are events too.
 export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
   requireEditor(actor);
   // Preparation is an internal event's Scheduled. Internal checked gives the

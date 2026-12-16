@@ -173,7 +173,7 @@ export async function getProductionOverview(db: DbLike, actor: Actor, days: Prod
   const startAt = businessTimeToUtc(first, "00:00");
   const endAt = businessTimeToUtc(end, "00:00");
   const [eventRows, taskRows, pullRows, truckWindows, shiftRows, shortageRows, orderRows] = await Promise.all([
-    // Only records the Events heading shows (Negotiation onward).
+    // Only events the Events heading shows (Pending onward).
     db.select({ id: events.id }).from(events).where(and(isNull(events.archivedAt), inArray(events.status, [...eventsHeadingStatuses]), gte(events.startsAt, startAt), lt(events.startsAt, endAt))),
     db.select({ id: tasks.eventId }).from(tasks).where(and(gte(tasks.dueAt, startAt), lt(tasks.dueAt, endAt), isNull(tasks.archivedAt))),
     db.select({ id: pullLists.eventId }).from(pullLists).where(and(gte(pullLists.scheduledAt, startAt), lt(pullLists.scheduledAt, endAt), isNull(pullLists.archivedAt))),
