@@ -15,6 +15,12 @@ Where Flowbase's facts and past decisions live, so you read them before asking. 
 - Never ask the developer to look something up in the code or docs; read it yourself. Questions about running something locally belong to you too: never run Playwright, the full suite, the DB tests or `npm run build` to answer one (§3).
 - Anything the developer has to check or do by hand is written as Windows PowerShell steps that say exactly where each runs.
 
+## Mockups and prototypes
+
+- A mockup is a static PNG of the screen; a prototype is a live, interactive page (published as an artifact in Claude projects). Make one only when the developer asks for it, or after a yes to your offer, and only the kind asked.
+- Make it with the `gen-ui-ux` skill (`.claude/skills/gen-ui-ux/`): it holds Flowbase's design standards and how to build, render and deliver mockups. Draw each option of the question it illustrates, labelled with the question's letters, and attach the PNGs (and a prototype's link) to the round that asks it.
+- Never commit them; the repository is public.
+
 ## Hand-off
 
 - This skill never writes to Linear, the repository or production. When the developer wants issues, hand the consolidated outcome to the `create-issues` skill: its plan message must still settle every open item before filing, because new FLOW issues carry no Developer Questions.
