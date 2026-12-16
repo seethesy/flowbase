@@ -5,6 +5,7 @@ import { juniper } from "../fixtures";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
+import { builtin, putLayout, row, rowsDoc, viewBlock } from "../settings/page-grid-helpers";
 import { seedUsers } from "../../../worker/db/seed";
 
 // The one empty look: an icon in a soft green circle, one line, the card's
@@ -23,10 +24,13 @@ async function expectCentred(card: Locator, look: Locator) {
 
 test("an empty All tasks card shows the clipboard, No tasks yet. and New task, at the same height", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
+  // All tasks laid out in a row of its own: the card fills its cell.
   await page.goto("/#/tasks");
-  const card = page.getByRole("region", { name: "All Tasks" });
-  // The card's cell in the page grid: its size is the card's.
-  const cell = page.locator(".page-grid-block").filter({ has: card }).last();
+  const saved = await putLayout(page, "tasks.dashboard", rowsDoc([row([10000], 4000)], [builtin("all-tasks", 0, 0)]));
+  expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+  await page.reload();
+  const cell = viewBlock(page, "tasks.dashboard", "all-tasks");
+  const card = cell.getByRole("region", { name: "All Tasks" });
   const look = empty(card);
   await expect(look.locator(".empty-state__icon svg.lucide-clipboard-list")).toBeVisible();
   await expect(look.locator(".empty-state__text")).toHaveText("No tasks yet.");
