@@ -401,4 +401,56 @@ describe("existing events", () => {
     const kept = rows.find((row) => row.title === "booked")?.booked_at;
     expect(new Date(kept).toISOString()).toBe(bookedAt.toISOString());
   });
+
+  it("clears booked_at stamped at Negotiation and keeps older booked dates", async () => {
+    const owner = await sam.json<Client>(
+      "POST",
+      "/api/clients",
+      { name: "Juniper & Co.", kind: "organization", contacts: [] },
+      201,
+    );
+    const signed = new Date("2026-10-01T15:00:00.000Z");
+    const stamped = new Date("2026-10-23T15:00:00.000Z");
+    // The status checks reject the statuses these rows had, so they are
+    // written with the checks lifted, in a transaction that is rolled back.
+    const rollback = new Error("rollback");
+    let rows: postgres.Row[] = [];
+    await client
+      .begin(async (tx) => {
+        await tx`alter table events drop constraint events_status_check`;
+        await tx`alter table event_status_history drop constraint event_status_history_from_status_check`;
+        await tx`alter table event_status_history drop constraint event_status_history_to_status_check`;
+        const insert = async (title: string, bookedAt: Date | null) => {
+          const [row] = await tx`insert into events (title, starts_at, client_id, status, booked_at)
+            values (${title}, now(), ${owner.id}, 'closed', ${bookedAt?.toISOString() ?? null}::timestamptz)
+            returning id`;
+          return row.id as string;
+        };
+        // Reaching Negotiation wrote the history row in the same transaction as booked_at.
+        const atNegotiation = await insert("at negotiation", stamped);
+        await tx`insert into event_status_history (event_id, from_status, to_status, created_at)
+          values (${atNegotiation}, 'p_sent', 'negotiation', ${new Date(stamped.getTime() + 20).toISOString()}::timestamptz)`;
+        // Converted from the booked status; its history came later.
+        const old = await insert("old", signed);
+        await tx`insert into event_status_history (event_id, from_status, to_status, created_at)
+          values (${old}, 'closed', 'finished', ${stamped.toISOString()}::timestamptz)`;
+        await insert("none", null);
+        await tx.unsafe(
+          readFileSync("drizzle/0016_booked_at_first_contract.sql", "utf8"),
+        );
+        rows = [...(await tx`select title, booked_at from events order by title`)];
+        throw rollback;
+      })
+      .catch((error: unknown) => {
+        if (error !== rollback) throw error;
+      });
+    expect(
+      Object.fromEntries(
+        rows.map((row) => [
+          row.title,
+          row.booked_at && new Date(row.booked_at).toISOString(),
+        ]),
+      ),
+    ).toEqual({ "at negotiation": null, none: null, old: signed.toISOString() });
+  });
 });
