@@ -338,12 +338,12 @@ describe("leads", () => {
     });
     await sam.send("POST", `/api/leads/${id}/status`, { status: "pitching" });
     await sam.send("POST", `/api/leads/${id}/status`, { status: "p_creation" });
-    // No Convert step: Closing is a status change like the others.
     await sam.send("POST", `/api/leads/${id}/status`, { status: "closing" });
 
     const rows = await leadRows(id);
     expect(rows.map((row) => [row.action, row.createdBy])).toEqual([
       ["update", people.admin],
+      ["update", people.sam],
       ["update", people.sam],
       ["update", people.sam],
       ["update", people.sam],
@@ -359,17 +359,15 @@ describe("leads", () => {
     expect(rows[2].changes).toEqual({
       status: { before: "pitching", after: "p_creation" },
     });
-    expect(rows[3].changes).toEqual({
+    // Closing also gives the lead its client, made with its event: two rows.
+    expect(rows.slice(3).find((row) => row.changes.status)?.changes).toEqual({
       status: { before: "p_creation", after: "closing" },
     });
 
     const history = await sam.get<HistoryEntry[]>(`/api/leads/${id}/history`);
-    expect(history.map((entry) => entry.changes.status?.after ?? "assigned")).toEqual([
-      "closing",
-      "p_creation",
-      "pitching",
-      "assigned",
-    ]);
+    const entries = history.map((entry) => entry.changes.status?.after ?? (entry.changes.assignedSalespersonId ? "assigned" : "client"));
+    expect(entries.slice(0, 2).sort()).toEqual(["client", "closing"]);
+    expect(entries.slice(2)).toEqual(["p_creation", "pitching", "assigned"]);
     // Raw source payloads never reach the history.
     expect(JSON.stringify(history)).not.toContain("raw-source-data");
     // A salesperson who can't see the lead can't see its history.

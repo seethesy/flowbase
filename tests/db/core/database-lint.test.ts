@@ -18,12 +18,12 @@ afterAll(async () => {
   await client.end();
 });
 
-it("pins the search path of the four trigger functions", async () => {
+it("pins the search path of the lead trigger functions", async () => {
   const rows = await client<{ name: string; config: string[] | null }[]>`
     select p.proname as name, p.proconfig as config from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname in ('flow_375_leads_read_only', 'proposals_follow_event', 'events_sync_proposals', 'lead_warning_dismissals_follow_event')
+    where n.nspname = 'public' and p.proname in ('leads_sync_proposals', 'leads_sync_salespeople', 'proposals_follow_lead', 'lead_warning_dismissals_follow_lead')
     order by p.proname`;
-  expect(rows.map((row) => row.name)).toEqual(["events_sync_proposals", "flow_375_leads_read_only", "lead_warning_dismissals_follow_event", "proposals_follow_event"]);
+  expect(rows.map((row) => row.name)).toEqual(["lead_warning_dismissals_follow_lead", "leads_sync_proposals", "leads_sync_salespeople", "proposals_follow_lead"]);
   for (const row of rows) expect(row.config).toEqual(["search_path=public, pg_temp"]);
 });
 
