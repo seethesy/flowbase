@@ -9,6 +9,7 @@ import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema 
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema } from "../../shared/home-dashboard";
+import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";
 import { copyOverridesSchema } from "../../shared/copy";
@@ -214,6 +215,9 @@ export function responseSchema(
     return shiftRowSchema.array();
   }
   if (resource === "home" && id === "dashboard") return homeDashboardSchema;
+  // A person's own Dashboard arrangement: GET answers with it or null, PUT
+  // with what was saved. DELETE answers 204.
+  if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
   if (resource === "home" && id === "my-shifts") return z.object({ count: z.number().int() });
   if (resource === "home" && id === "kitchen") return z.object({ menus: z.number().int(), openOrderLists: z.number().int() });
   if (resource === "home" && id === "kitchen-orders") return z.array(z.object({ id: z.string(), fromDate: z.string(), toDate: z.string(), status: z.string() }));

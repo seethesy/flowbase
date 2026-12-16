@@ -5,6 +5,7 @@ import { roles } from "../../../shared/access";
 import { areaKeys, levels } from "../../../shared/role-permissions";
 import { userStatuses } from "../../../shared/users";
 import { appearances } from "../../../shared/appearance";
+import type { DashboardLayout } from "../../../shared/dashboard-layout";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 
 // Every table: spread baseColumns() and finish with .enableRLS() (see conventions.ts).
@@ -79,6 +80,16 @@ export const users = pgTable(
     oneOf("users_appearance_check", table.appearance, appearances),
   ],
 ).enableRLS();
+// Each person's own home Dashboard arrangement (shared/dashboard-layout.ts):
+// one row per person, gone with them. No row means the Admin's layout.
+export const dashboardLayouts = pgTable("dashboard_layouts", {
+  ...baseColumns(),
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  layout: jsonb("layout").$type<DashboardLayout>().notNull(),
+}).enableRLS();
 // Roles and permissions: the level (none, read, own, write) each role
 // has in each area. The Worker loads it per request (cached, invalidated on
 // save) and shared/policy.ts reads it; rows are seeded from the built-in rules,
