@@ -1,4 +1,4 @@
-import { CalendarDays, ClipboardList, UserPlus, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, ClipboardList, LayoutGrid, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { LayoutHeader } from "../../app/live-edit/layout-deletion";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
@@ -8,15 +8,18 @@ import type { Role } from "../../../shared/access";
 import { taskRowState, type TaskSummary } from "../../../shared/tasks";
 import { useAuth } from "../../app/auth";
 import { useResource } from "../../app/useResource";
-import { Button, EmptyState, PageHeader, LoadingSkeleton, RoleText, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, EmptyState, PageHeader, LoadingSkeleton, RoleText, ErrorText, RecordBubble, confirmDialog } from "../../components/shared";
 import { WarningTriangle } from "../events/record-warnings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { StatusPill } from "../../components/ui/status-pill";
 import { roleLabel } from "../../services/users";
 import { request } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
-import { T } from "../../app/copy";
-import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { T, useLiveEdit } from "../../app/copy";
+import { Block, blockVisible, PageGrid, type GridParts } from "../../app/live-edit/page-grid";
+import { adminDashboardCards, dashboardColumnsOf, offeredPart, withUnoffered, type DashboardLayout } from "../../../shared/dashboard-layout";
+import { dashboardLayoutApi } from "../../services/dashboard-layout";
+import { DashboardColumns, DashboardCustomize } from "./dashboard-columns";
 import "./dashboard.css";
 import { formatBusinessDate, formatBusinessInstant } from "../../../shared/time";
 
@@ -40,8 +43,29 @@ function TaskRows({ rows, toggle, href, eventHref, pickUp, showAssignee = true }
   </li>)}</ul>;
 }
 
+const PAGE_KEY = "dashboard.home";
+// Every card the Dashboard's code has, shown or not this time.
+const CARD_IDS = ["approvals", "my-leads", "my-tasks", "all-tasks", "upcoming-events", "working-staff"];
+
+// The Dashboard's own arrangement with no saved Admin layout
+// (dashboard.css), as columns: Waiting for your approval on top of the first.
+function codeColumns(cards: readonly string[], hasLeads: boolean, hasAll: boolean): string[][] {
+  const [left, right] = hasLeads
+    ? hasAll ? [["my-leads", "upcoming-events", "working-staff"], ["my-tasks", "all-tasks"]] : [["my-leads", "upcoming-events"], ["my-tasks", "working-staff"]]
+    : hasAll ? [["my-tasks", "all-tasks"], ["upcoming-events", "working-staff"]] : [["my-tasks", "working-staff"], ["upcoming-events"]];
+  const placed = new Set(["approvals", ...left, ...right]);
+  return [["approvals", ...left, ...cards.filter((id) => !placed.has(id))], right];
+}
+
 export function Dashboard() {
   const role = useAuth()?.user.role;
+  const live = useLiveEdit();
+  // The person's own arrangement (null: the Admin's layout) and Customize.
+  const personal = useResource(["home", "dashboard-layout"], () => dashboardLayoutApi.get());
+  const [customizing, setCustomizing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [customizeError, setCustomizeError] = useState("");
+  const leaveCustomize = () => { setCustomizing(false); setCustomizeError(""); };
   const [params, setParams] = useSearchParams();
   const selectedRole = (params.get("role") ?? "").split(",").filter(Boolean);
   const dashboard = useResource(["home", "dashboard", role], () => request(homeDashboardSchema, "/api/home/dashboard"));
@@ -68,12 +92,61 @@ export function Dashboard() {
   };
   const data: HomeDashboard | undefined = dashboard.data;
   const all = data?.allTasks?.filter((row) => !selectedRole.length || selectedRole.some((value) => row.assigneeRoles.includes(value as Role))) ?? [];
+  // The person's own layout waits for its first load (a failed load
+  // shows the Admin's layout).
+  const ownLoading = personal.data === undefined && !personal.error;
+  const save = async (layout: DashboardLayout) => {
+    setSaving(true);
+    setCustomizeError("");
+    try {
+      personal.replace(await dashboardLayoutApi.save(layout));
+      leaveCustomize();
+    } catch (cause) { setCustomizeError((cause as Error).message); }
+    finally { setSaving(false); }
+  };
+  const reset = async () => {
+    const ok = await confirmDialog({
+      title: <T id="dashboard.home.customize.reset-title">Reset your Dashboard?</T>,
+      body: <T id="dashboard.home.customize.reset-body">Your Dashboard goes back to the layout everyone else sees.</T>,
+      confirmLabel: <T id="dashboard.home.customize.reset-confirm">Reset</T>,
+    });
+    if (!ok) return;
+    setSaving(true);
+    setCustomizeError("");
+    try {
+      await dashboardLayoutApi.reset();
+      personal.replace(null);
+      leaveCustomize();
+    } catch (cause) { setCustomizeError((cause as Error).message); }
+    finally { setSaving(false); }
+  };
+  // The cards as this person arranged them, or Customize. Only cards
+  // their role sees (and the code drew this time) are drawn or offered; the
+  // others keep their places when they save.
+  const arrange = (parts: GridParts) => {
+    const offered = (id: string) => {
+      const block = parts.doc.blocks.find((each) => each.id === id);
+      return Boolean(block && blockVisible(PAGE_KEY, block, parts.role) && (block.kind !== "builtin" || parts.content.has(id)));
+    };
+    const cards = adminDashboardCards(parts.saved ? parts.doc : null, CARD_IDS);
+    const base: DashboardLayout = personal.data ?? {
+      columns: parts.saved ? dashboardColumnsOf(parts.doc, cards) : codeColumns(cards, data?.myLeads !== null, data?.allTasks !== null),
+      hidden: [],
+    };
+    if (customizing)
+      return <DashboardCustomize pageKey={PAGE_KEY} parts={parts} start={offeredPart(base, offered)} saving={saving} error={customizeError}
+        onDone={(layout) => void save(withUnoffered(layout, base, offered))} onCancel={leaveCustomize} onReset={() => void reset()} />;
+    return <DashboardColumns pageKey={PAGE_KEY} parts={parts} layout={offeredPart(base, offered)} />;
+  };
+  const own = !live.editing && (customizing || Boolean(personal.data));
   return <>
-    <PageHeader pageKey="dashboard.home" title={<T id="dashboard.home.title">Dashboard</T>} subtitle={role ? <RoleText role={role} /> : ""} />
+    <PageHeader pageKey="dashboard.home" title={<T id="dashboard.home.title">Dashboard</T>} subtitle={role ? <RoleText role={role} /> : ""}>
+      {!customizing && <Button variant="outline" onClick={() => setCustomizing(true)} disabled={!data || ownLoading}><LayoutGrid size={16} aria-hidden="true" /><T id="dashboard.home.customize">Customize</T></Button>}
+    </PageHeader>
     {error && <p role="alert">{error}</p>}
-    {dashboard.error ? <ErrorText message={dashboard.error} /> : !data ? <LoadingSkeleton /> :
+    {dashboard.error ? <ErrorText message={dashboard.error} /> : !data || ownLoading ? <LoadingSkeleton /> :
       <div className={`dashboard-cards ${data.myLeads === null ? "dashboard-cards--no-leads" : ""} ${data.allTasks === null ? "dashboard-cards--no-all" : ""}`}>
-        <PageGrid pageKey="dashboard.home">
+        <PageGrid pageKey="dashboard.home" arrange={own ? arrange : undefined}>
         {/* approvers see how many requests wait for them, linking to Inventory › Order › Approvals. */}
         {!!data.approvalsWaiting && <Block id="approvals" name="Waiting for your approval" w={12} h={4}><section className="dashboard-card dashboard-card--approvals" aria-label="Waiting for your approval"><LayoutHeader headerKey="approvals.title" name="Waiting for your approval header"><header><h2><T id="dashboard.home.waiting-for-your-approval">Waiting for your approval</T> <span data-testid="approvals-waiting">{data.approvalsWaiting}</span></h2><Link to={to("/inventory/order/approvals")}><T id="dashboard.home.review-approvals">Review</T></Link></header></LayoutHeader>
           <p className="muted"><T id="dashboard.home.approvals-hint">Order lists, proposals and profile changes that need your decision.</T></p></section></Block>}

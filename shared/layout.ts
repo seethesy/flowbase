@@ -73,6 +73,7 @@ const blockId = z
   .string()
   .max(60)
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use an id such as lead-facts.");
+export const blockIdSchema = blockId;
 
 // Layout-only lifecycle: record values never live in these tombstones.
 export const deletionSchema = z.object({

@@ -19,10 +19,13 @@ const READS = ["GET", "HEAD", "OPTIONS"];
 // their own topics (publishMessagePings), never to everyone.
 const UNSHARED = /^\/api\/(demo|dev|auth|notifications|messages)\//;
 // Writes that change nothing anyone else sees: the activity
-// tracker's minute-by-minute session posts and the read-only
+// tracker's minute-by-minute session posts, a person's own Dashboard
+// arrangement and the read-only
 // regeneration previews, which only compute what a regeneration would do.
 const NO_PING = [
   /^\/api\/time\/sessions\/?$/,
+  // A person's own Dashboard arrangement.
+  /^\/api\/home\/dashboard-layout\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];
