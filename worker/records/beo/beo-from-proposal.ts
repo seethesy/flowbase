@@ -50,30 +50,33 @@ export async function generateBeoFromProposal(db: Db, actor: Actor, proposalId: 
     .where(and(eq(proposalMappings.proposalId, proposalId), isNull(proposalMappings.archivedAt)));
   if (!proposal.currentVersionId || mapped?.versionId !== proposal.currentVersionId)
     throw new ApiError(409, "MAPPING_REQUIRED", "Review and confirm the proposal's current version before generating the BEO.");
-  const mapping = mapped.data;
-  await db.transaction(async (tx) => {
-    await lockVisibleEvent(tx, actor, eventId);
-    const before = await findBeo(tx, eventId, true);
-    await applyEventFields(tx, actor, eventId, mapping);
-    await generateKitchenMenu(tx, actor, eventId);
-    await addTimelineEntries(tx, actor, eventId, proposalId, mapping);
-    const created = await ensureBeoDraft(tx, actor.userId, eventId);
-    // An existing BEO is updated from this proposal; changes after approval
-    // are logged and marked.
-    if (!created) await syncBeo(tx, actor, eventId);
-    const beo = (await findBeo(tx, eventId, true))!;
-    await tx.update(beos)
-      .set({ sourceProposalId: proposalId, sourceVersionId: mapping.versionId, updatedBy: actor.userId })
-      .where(eq(beos.id, beo.id));
-    await writeAudit(tx, actor, {
-      entityType: "beo",
-      entityId: beo.id,
-      action: created ? "create" : "update",
-      before: before ? { sourceProposalId: before.sourceProposalId, sourceVersionId: before.sourceVersionId } : null,
-      after: { sourceProposalId: proposalId, sourceVersionId: mapping.versionId, fromProposal: proposal.title },
-    });
-  });
+  await db.transaction((tx) => buildBeoFromMapping(tx, actor, eventId, proposal, mapped.data));
   return getBeo(db, actor, eventId);
+}
+
+// The event's BEO from a proposal's confirmed mapping, inside the caller's
+// transaction (Generate BEO, and a lead's event being made).
+export async function buildBeoFromMapping(tx: DbLike, actor: Actor, eventId: string, proposal: { id: string; title: string }, mapping: ProposalMapping) {
+  await lockVisibleEvent(tx, actor, eventId);
+  const before = await findBeo(tx, eventId, true);
+  await applyEventFields(tx, actor, eventId, mapping);
+  await generateKitchenMenu(tx, actor, eventId);
+  await addTimelineEntries(tx, actor, eventId, proposal.id, mapping);
+  const created = await ensureBeoDraft(tx, actor.userId, eventId);
+  // An existing BEO is updated from this proposal; changes after approval
+  // are logged and marked.
+  if (!created) await syncBeo(tx, actor, eventId);
+  const beo = (await findBeo(tx, eventId, true))!;
+  await tx.update(beos)
+    .set({ sourceProposalId: proposal.id, sourceVersionId: mapping.versionId, updatedBy: actor.userId })
+    .where(eq(beos.id, beo.id));
+  await writeAudit(tx, actor, {
+    entityType: "beo",
+    entityId: beo.id,
+    action: created ? "create" : "update",
+    before: before ? { sourceProposalId: before.sourceProposalId, sourceVersionId: before.sourceVersionId } : null,
+    after: { sourceProposalId: proposal.id, sourceVersionId: mapping.versionId, fromProposal: proposal.title },
+  });
 }
 
 // The mapping's event fields, written only where they differ.

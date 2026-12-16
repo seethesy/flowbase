@@ -834,6 +834,8 @@ async function changeStatus(
     manual: boolean;
     // null when the system made the change.
     actor: Actor | null;
+    // The event's lead made the change: the lead isn't moved back.
+    fromLead?: boolean;
   },
 ) {
   const from = current.status;
@@ -884,6 +886,12 @@ async function changeStatus(
   }
   // An internal event has no client or invoice.
   if (current.internal) return;
+  // An event and its lead never disagree: Pending is the lead at Closing,
+  // Preparation the lead at Closed, in the same save.
+  if (current.leadId && !change.fromLead && (to === "pending" || to === "preparation")) {
+    const { followEventStatus } = await import("../leads/lead-event");
+    await followEventStatus(tx, current.leadId, to, { reason, manual, actor });
+  }
   // An event reaching Finished without a client gets its lead's client, or
   // one made from its lead's contact.
   if (to === "finished") {
@@ -899,7 +907,7 @@ async function changeStatus(
 export async function changeEventStatus(
   tx: DbLike,
   id: string,
-  change: { to: EventStatus; reason: string; manual: boolean; actor: Actor | null },
+  change: { to: EventStatus; reason: string; manual: boolean; actor: Actor | null; fromLead?: boolean },
 ) {
   const current = await lockEvent(tx, id);
   if (current.status === change.to) throw sameStatus(change.to);

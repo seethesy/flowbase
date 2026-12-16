@@ -6,6 +6,8 @@ import { forbidden } from "../../hono";
 import { can } from "../../policy";
 import { linkImportedClient } from "../leads/client-link";
 import { insertImportedLead } from "../leads/leads";
+import { syncLeadEvent } from "../leads/lead-event";
+import { hasEventAt } from "../../../shared/leads";
 
 // "Create new lead" in the bulk proposal import: the lead a past proposal file
 // is for, from what the file says, at the proposal's stage, with its client
@@ -26,6 +28,8 @@ export async function createImportedLead(db: Db, actor: Actor, input: z.output<t
       status: input.status,
     });
     const client = await linkImportedClient(tx, actor, { kind: "lead", id: leadId }, input.client);
+    // A lead imported at Closing or Closed has its event from the start.
+    if (hasEventAt(input.status)) await syncLeadEvent(tx, leadId, { to: input.status, actor });
     return { leadId, ...client };
   });
 }

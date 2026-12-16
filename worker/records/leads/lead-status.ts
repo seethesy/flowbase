@@ -12,7 +12,8 @@ import { leadSnapshot } from "./lead-audit";
 
 // A lead's status changes. Every change, a person's or the system's, records
 // who, when and why in lead_status_history, writes the lead's audit row and
-// emits lead.status_changed, all in the caller's transaction.
+// emits lead.status_changed, all in the caller's transaction. The lead's event
+// is made or moved in the same transaction.
 
 export type LeadStatusMove = {
   to: LeadStatus;
@@ -22,6 +23,8 @@ export type LeadStatusMove = {
   actor: Actor | null;
   // Picked with a move to Closing; kept for the lead's event.
   paymentMethod?: PaymentMethod | null;
+  // The lead's event made the change: the event isn't moved back.
+  fromEvent?: boolean;
 };
 
 // The event a status change just made, for the "Event created" notice.
@@ -82,7 +85,12 @@ export async function changeLeadStatusTx(tx: DbLike, id: string, change: LeadSta
     const { startProposalAtPCreation } = await import("../sales/proposals");
     await startProposalAtPCreation(tx, actor, id);
   }
-  return { from, eventCreated: null };
+  // The lead's event is made the first time the lead reaches Closing or Closed
+  // and follows it from then on (lead-event.ts).
+  if (change.fromEvent) return { from, eventCreated: null };
+  const { syncLeadEvent } = await import("./lead-event");
+  const eventCreated = await syncLeadEvent(tx, id, { to, actor, paymentMethod: change.paymentMethod });
+  return { from, eventCreated };
 }
 
 // The system moving a lead along the forward chain, for the features that drive
