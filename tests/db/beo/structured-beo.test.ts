@@ -159,8 +159,8 @@ describe("structured BEO", () => {
     };
     await saveBeo(event.id, edited);
 
-    // A new version adding 10 guests (the editor's fields save to the lead) and a menu item.
-    await send("PUT", `/api/leads/${proposal.leadId}`, { guestCount: 55 });
+    // A new version adding 10 guests (the editor's fields save to the lead and its event) and a menu item.
+    await send("PUT", `/api/leads/${proposal.leadId}`, { guestCount: 55, throughProposal: true });
     const again = await send<StructuredContext>("GET", `/api/proposals/${proposal.id}/structured`);
     await saveVersion(proposal.id, { ...again.document, values: again.values,
       catering: { ...document.catering, menuItems: [...document.catering.menuItems, { id: "m9", recipeId: null, name: "Synthetic dish 9", group: "Desserts" }] } });

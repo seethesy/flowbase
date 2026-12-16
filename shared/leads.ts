@@ -462,6 +462,9 @@ export const leadUpdateSchema = z.object({
   // The lead's client and its point of contact there.
   clientId: id.nullable().optional(),
   pocContactId: id.nullable().optional(),
+  // Set by the proposal screens: the event details changed in this save are
+  // written to the lead's event too, when it has one that isn't Canceled.
+  throughProposal: z.boolean().optional(),
   // Financials: only someone who may see the lead's budget may set it.
   budget: text(BUDGET_MAX).optional(),
   message: text(10_000).optional(),

@@ -6,13 +6,14 @@ import type { PaymentMethod } from "../../../shared/payments";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
-import type { DbLike } from "../../db/client";
+import type { Db, DbLike } from "../../db/client";
 import { beos, eventStatusHistory, events, leads, leadSalespeople, proposalMappings, proposals, proposalVersions } from "../../db/schema";
+import { ApiError } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
-import { ensureBeoDraft, findBeo } from "../beo/beo";
+import { ensureBeoDraft, findBeo, syncBeo } from "../beo/beo";
 import { buildBeoFromMapping } from "../beo/beo-from-proposal";
 import { currentStructuredVersion, generateStructuredBeo } from "../beo/beo-structured";
-import { changeEventStatus, eventSnapshot, instants, lockEvent, savePaymentMethod } from "../events/events";
+import { changeEventStatus, eventSnapshot, getEvent, instants, lockEvent, savePaymentMethod, updateEvent } from "../events/events";
 import { syncEventHolds } from "../events/holds";
 import { startEventPreparation } from "../events/planning";
 import { requestEventRecompute } from "../inventory/allocations";
@@ -198,4 +199,69 @@ async function makeBeo(tx: DbLike, owner: Actor, eventId: string, proposal: Sour
     await tx.update(beos)
       .set({ sourceProposalId: proposal.id, sourceVersionId: proposal.currentVersionId })
       .where(eq(beos.eventId, eventId));
+}
+
+// The event details a proposal's editor changes (its header fields and Edit
+// fields) are saved on the lead and, when the lead has an event that isn't
+// Canceled or archived, on that event too: an edit of the event by the same
+// person, with its history, planning and BEO checks. `prior` is the lead as it
+// was before the save; only what the save changed is written, so anything
+// edited on the event since stays. An event the person can't open is left as
+// it is, and a lead's date or start time cleared leaves the event's.
+export async function writeProposalDetailsToEvent(db: Db, actor: Actor, leadId: string, prior: LeadRow) {
+  const [lead] = await db.select().from(leads).where(eq(leads.id, leadId));
+  if (!lead?.eventId) return;
+  const [row] = await db
+    .select({ id: events.id, status: events.status })
+    .from(events)
+    .where(and(eq(events.id, lead.eventId), isNull(events.archivedAt)));
+  if (!row || row.status === "canceled") return;
+  const title = leadTitle(lead.eventName, lead.name);
+  const changes = {
+    ...(title !== leadTitle(prior.eventName, prior.name) && { title }),
+    ...(lead.eventType !== prior.eventType && { eventType: lead.eventType }),
+    ...(lead.eventDate !== prior.eventDate && lead.eventDate && { date: lead.eventDate }),
+    ...(lead.startTime !== prior.startTime && lead.startTime && { startTime: lead.startTime }),
+    ...(lead.endTime !== prior.endTime && { endTime: lead.endTime }),
+    ...(lead.guestCount !== prior.guestCount && { guestCount: lead.guestCount }),
+    ...(lead.location !== prior.location && { address: lead.location }),
+    ...(lead.venueId !== prior.venueId && { venueId: lead.venueId }),
+    ...(lead.clientId !== prior.clientId && { clientId: lead.clientId }),
+    ...(lead.pocContactId !== prior.pocContactId && { pocContactId: lead.pocContactId }),
+  };
+  if (!Object.keys(changes).length) return;
+  let event;
+  try {
+    event = await getEvent(db, actor, row.id);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return;
+    throw error;
+  }
+  await updateEvent(db, actor, row.id, {
+    title: event.title,
+    date: event.date,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    clientId: event.client?.id ?? null,
+    pocContactId: event.pocContactId,
+    venueId: event.venue?.id ?? null,
+    address: event.address,
+    eventType: event.eventType,
+    serviceType: event.serviceType,
+    foodServiceStyle: event.foodServiceStyle,
+    guestCount: event.guestCount,
+    servingsCount: event.servingsCount,
+    dressCode: event.dressCode,
+    arrivalTime: event.arrivalTime,
+    status: event.status,
+    ...changes,
+    updatedAt: event.updatedAt,
+  });
+  // As after any edit of the event: its BEO is compared with its last
+  // snapshot. A failed check never fails the save.
+  try {
+    await db.transaction((tx) => syncBeo(tx, actor, row.id));
+  } catch (error) {
+    console.error(JSON.stringify({ event: "beo_sync_failed", eventId: row.id, message: error instanceof Error ? error.message : String(error) }));
+  }
 }
