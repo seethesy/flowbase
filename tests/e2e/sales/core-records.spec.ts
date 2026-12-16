@@ -226,22 +226,21 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(page.getByRole("spinbutton", { name: "Guests" })).toHaveCount(0);
   await expect(eventBasics(page)).toContainText("120 guests");
 
-  // The status is a pill picker under the title.
+  // The status is a pill picker under the title. An event made here has no
+  // lead: it starts at Preparation and offers Preparation and Finished.
   const status = page.locator("#main-content").getByRole("combobox", { name: "Event status" });
+  await expect(status).toHaveAttribute("data-value", "preparation");
   await status.click();
-  // Lost asks to confirm, with an optional reason.
-  await page.getByRole("option", { name: "Lost" }).click();
-  const lost = page.getByRole("alertdialog", { name: /as Lost\?$/ });
-  await lost.getByRole("textbox", { name: "Reason (optional)" }).fill("Went with another caterer");
-  await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
-  await expect(status).toHaveAttribute("data-value", "lost");
+  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Preparation", "Finished"]);
+  await page.getByRole("option", { name: "Finished", exact: true }).click();
+  await expect(status).toHaveAttribute("data-value", "finished");
   await expect(page.getByRole("heading", { name: "Status", exact: true })).toHaveCount(0);
   // The History card is on Operations.
   // The areas are in the event page's Event details.
   await expect(page.getByText("Inside Tent, Outside Tent", { exact: true })).toBeVisible();
   await page.goto(`${page.url().split("?")[0]}/operations`);
   const history = page.getByRole("list", { name: "Status history" });
-  await expect(history.getByText("Closed → Lost")).toBeVisible();
+  await expect(history.getByText("Preparation → Finished")).toBeVisible();
 });
 
 // A save made from a copy another page has since changed is refused,
