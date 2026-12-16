@@ -1,3 +1,4 @@
+import { FileText, StickyNote, Users } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -20,7 +21,7 @@ import { daysBetween } from "../../../shared/sub-rentals";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { optimistic } from "../../app/optimistic";
-import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
 import { InfoItem } from "../../components/shared/record-edit";
 import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck } from "../../components/shared/page-edit";
 import { confirmDialog } from "../../components/shared/dialog";
@@ -54,7 +55,7 @@ function AssignmentHistory({ history }: { history: { data?: Awaited<ReturnType<t
   if (!history.data) return <LoadingSkeleton />;
   // Newest first.
   const entries = [...history.data].sort((a, b) => b.at.localeCompare(a.at));
-  if (!entries.length) return <p className="task-empty"><T id="tasks.task-detail.no-assignments-yet">Nobody has been assigned yet.</T></p>;
+  if (!entries.length) return <EmptyState compact icon={Users} title={<T id="tasks.task-detail.no-assignments-yet">Nobody has been assigned yet.</T>} />;
   return <ul className="task-history" aria-label="Assignment history">{entries.map((entry) => <li key={entry.id}>
     {entry.user.name} · {entry.action === "added" ? <T id="tasks.task-detail.assigned">Assigned</T> : <T id="tasks.task-detail.removed">Removed</T>}
     {entry.actor && <> · <T id="tasks.task-detail.history-by" values={{ name: entry.actor.name }}>{"by {name}"}</T></>} · {dateTimeLabel(entry.at)}
@@ -208,7 +209,7 @@ function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | nu
         {facts}
         {task.description && <p className="task-description info-item--wide">{task.description}</p>}
       </dl>
-      : <p className="task-empty"><T id="tasks.task-detail.no-description">No description.</T></p>}
+      : <EmptyState compact icon={FileText} title={<T id="tasks.task-detail.no-description">No description.</T>} />}
   </Section>;
 }
 
@@ -403,7 +404,7 @@ export function TaskDetail() {
             ? <textarea className="task-notes-input" aria-label="Task notes" rows={5} maxLength={5000} value={draft.notes}
               onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />
             : data.notes ? <p className="task-notes">{data.notes}</p>
-              : <p className="task-empty"><T id="tasks.task-detail.no-notes">No notes yet.</T></p>}
+              : <EmptyState compact icon={StickyNote} title={<T id="tasks.task-detail.no-notes">No notes yet.</T>} />}
         </Section>
       </Block>
       <Block id="assignments" name="Assignment history" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment history</T>}>

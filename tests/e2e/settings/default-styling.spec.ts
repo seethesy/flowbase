@@ -94,11 +94,11 @@ test.describe("organizers fill their row", () => {
     expect((await putLayout(page, "venues.list", rowsDoc([row([10000], 5000)], [builtin("list", 0, 0)]))).status).toBe(200);
     await page.reload();
     const block = viewBlock(page, "venues.list", "list");
-    const empty = block.locator(".empty");
+    const empty = block.locator(".empty-state");
     await expect(empty).toBeVisible();
     const card = block.locator(".table-card");
     const [box, cardBox, emptyBox, icon, text] = await Promise.all([
-      block.boundingBox(), card.boundingBox(), empty.boundingBox(), empty.locator("svg").boundingBox(), empty.locator("h3").boundingBox(),
+      block.boundingBox(), card.boundingBox(), empty.boundingBox(), empty.locator(".empty-state__icon").boundingBox(), empty.locator(".empty-state__text").boundingBox(),
     ]);
     expect(Math.round(box!.height)).toBe(450);
     // The table's card reaches the bottom of the cell (the pager inside it at

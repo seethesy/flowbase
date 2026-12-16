@@ -21,9 +21,8 @@ test("the page's Edit turns Notes into one editor; a heading, bold, underline an
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const notes = notesCard(page);
-  // The empty card's dashed box.
-  await expect(notes.locator(".empty-box")).toContainText("No notes yet");
-  await expect(notes.locator(".empty-box")).toContainText("Press Edit to add some.");
+  // The empty card's one line.
+  await expect(notes.locator(".empty-state")).toContainText("No notes yet. Press Edit to add some.");
   await expect(notes.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await editEvent(page);
   // One editor, no field labels inside the card.

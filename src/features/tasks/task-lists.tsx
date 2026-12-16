@@ -1,3 +1,4 @@
+import { ClipboardList } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -16,7 +17,7 @@ import { preparationApi } from "../../services/preparation";
 import { T, useCopy } from "../../app/copy";
 import { NewTaskDrawer, useActiveStaff, useUpcomingEvents } from "./task-form";
 import { TaskTable } from "./task-table";
-import { MultiFilter, SavedViewsMenu, type FilterState } from "../../components/filter-row";
+import { filterStateSet, MultiFilter, SavedViewsMenu, type FilterState } from "../../components/filter-row";
 import { RoundCheck } from "../../components/ui/round-check";
 import "./tasks.css";
 
@@ -189,14 +190,16 @@ export function TaskList() {
         <ErrorText message={list.error} />
       ) : !list.data ? (
         <LoadingSkeleton />
-      ) : list.data.length || term || search.value || list.refreshing ? (
+      ) : list.data.length || term || search.value || list.refreshing || filterStateSet(filters) ? (
         // The same task table as the Tasks subtab's cards. With a
-        // search it stays, so its box can be cleared.
+        // search or a filter it stays, so it says no tasks match and
+        // offers Clear filters.
         <div role="region" aria-label="Tasks">
           <TaskTable tasks={list.data} staff={staff} copyKey="tasks.all.table" onChanged={list.reload} onError={setError} paging={list} search={search} />
         </div>
       ) : (
-        <EmptyState title={<T id="task-lists.task-list.no-tasks">No tasks</T>} description={<T id="task-lists.task-list.no-tasks-match-these-filters">No tasks match these filters.</T>} />
+        <EmptyState icon={ClipboardList} title={<T id="task-lists.task-list.no-tasks">No tasks yet.</T>}
+          action={{ label: <T id="task-lists.task-list.new-task">New task</T>, onClick: () => setAdding(true) }} />
       )}
       </Block>
       </PageGrid>
@@ -299,7 +302,7 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
             paging={list} hidden={["eventTitle", "managers", "type", "position"]} />
         </div>
       ) : (
-        <p className="task-empty"><T id="task-lists.event-tasks-section.no-tasks-on-this-event">No tasks on this event yet.</T></p>
+        <EmptyState icon={ClipboardList} title={<T id="task-lists.event-tasks-section.no-tasks-on-this-event">No tasks on this event yet.</T>} />
       )}
       {/* Mounted only when open: its staff and event pickers load nothing until then. */}
       {adding && (

@@ -8,6 +8,7 @@ import {
 } from "react";
 import { recordSchemas } from "../../shared/records";
 import { createRecordService, type RecordService } from "../services/records";
+import { showToast } from "../components/shared/toast";
 
 function useCollection<T extends { id: string }>(service: RecordService<T>) {
   const [records, setRecords] = useState<T[]>([]);
@@ -35,23 +36,19 @@ function useStore() {
   const clients = useCollection(services.clients);
   const proposals = useCollection(services.proposals);
   const inventory = useCollection(services.inventory);
-  const [toast, setToast] = useState("");
   return {
     clients,
     proposals,
     inventory,
-    toast,
-    notify: (message: string) => {
-      setToast(message);
-      window.setTimeout(() => setToast(""), 4500);
-    },
+    // A short message in the app's toast.
+    notify: (message: string) => showToast({ text: message }),
   };
 }
 type Store = ReturnType<typeof useStore>;
 const Context = createContext<Store | null>(null);
 export function DemoProvider({ children }: { children: ReactNode }) {
   const store = useStore();
-  return <Context.Provider value={store}>{children}{store.toast && <div role="status" className="toast">{store.toast}</div>}</Context.Provider>;
+  return <Context.Provider value={store}>{children}</Context.Provider>;
 }
 // Mount only on screens which still consume fixtures. The services retain edits
 // when users visit real-record screens and return during the same session.

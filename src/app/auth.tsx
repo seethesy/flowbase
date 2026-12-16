@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -24,6 +25,7 @@ import { queryClient } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
 import { cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";
 import { syncOfflineBeos } from "../offline/sync";
+import { entranceReady } from "./entrance";
 
 // Loads the roles and permissions matrix so `can` in the browser
 // answers like the API does, and which roles see each sidebar heading and tab,
@@ -303,6 +305,10 @@ export function AuthGate({ children }: { children: ReactNode }) {
     if (signOutError)
       setError("Sign-out could not be completed. Please retry.");
   };
+  // Signed out: the dark logo screen crossfades into the sign-in page.
+  useLayoutEffect(() => {
+    if (!loading && !user) entranceReady("sign-in");
+  }, [loading, user]);
   if (loading) return <p role="status">Checking your session…</p>;
   if (user)
     return (

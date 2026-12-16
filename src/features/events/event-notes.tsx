@@ -3,8 +3,8 @@ import { RichTextView } from "../../components/rich-text/RichTextView";
 import { emptyRichText, type RichTextDoc } from "../../components/rich-text/extensions";
 import { isRichTextEmpty } from "../../../shared/rich-text-plain";
 import { T } from "../../app/copy";
-import { EmptyBox } from "../../components/shared/empty-box";
-import { FileText } from "lucide-react";
+import { EmptyState } from "../../components/shared/empty-state";
+import { StickyNote } from "lucide-react";
 
 // The event's Notes card body: one rich-text block with no built-in
 // headings. View mode shows the formatted notes ("No notes yet" when empty);
@@ -16,12 +16,8 @@ export function EventNotesBody({ notes, editing, onChange }: {
   onChange: (notes: RichTextDoc) => void;
 }) {
   if (editing) return <RichTextEditor label="Event notes" value={notes ?? emptyRichText} onChange={onChange} />;
-  // An empty Notes card says what goes here and how to add it.
+  // An empty Notes card says how to add them.
   if (isRichTextEmpty(notes))
-    return (
-      <EmptyBox icon={<FileText size={18} />} title={<T id="events.event-detail.no-notes">No notes yet</T>}>
-        <T id="events.event-notes.empty-hint">Allergies, transport and anything the team should know. Press Edit to add some.</T>
-      </EmptyBox>
-    );
+    return <EmptyState icon={StickyNote} title={<T id="events.event-detail.no-notes">No notes yet. Press Edit to add some.</T>} />;
   return <RichTextView doc={notes} className="event-notes-text" />;
 }

@@ -1,3 +1,4 @@
+import { Tag } from "lucide-react";
 import { confirmDialog } from "../../components/shared/dialog";
 import { useState, type ReactNode } from "react";
 import { T, useCopy } from "../../app/copy";
@@ -82,11 +83,9 @@ export function PricingPage() {
         </FilterBar>
         <ErrorText message={error} />
         {prices.error ? <ErrorText message={prices.error} /> : prices.loading && !prices.data ? <LoadingSkeleton /> :
-          shown.length === 0 ? <EmptyState
-            title={<T id="sales.pricing.empty.title">No prices yet</T>}
-            description={manage
-              ? <T id="sales.pricing.empty.admin">Add packages, per-guest rates, minimums and fees with New price.</T>
-              : <T id="sales.pricing.empty.description">Prices the Admin adds will show here.</T>} /> :
+          shown.length === 0 ? <EmptyState icon={Tag}
+            title={<T id="sales.pricing.empty.title">No prices yet.</T>}
+            action={manage ? { label: <T id="sales.pricing.new-price">New price</T>, onClick: () => setEditing("new") } : undefined} /> :
             groupPrices(shown).map((group) => (
               <section key={group.category} className="price-group" aria-label={priceCategoryLabels[group.category]}>
                 <h2>{categoryHeadings[group.category]}</h2>

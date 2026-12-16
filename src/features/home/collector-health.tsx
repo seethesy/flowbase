@@ -1,10 +1,11 @@
+import { Activity, MessageSquare } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { formatPhone } from "../../../shared/phone";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { useState } from "react";
 import { z } from "zod";
 import { useResource } from "../../app/useResource";
-import { Button, Section } from "../../components/shared";
+import { Button, Section, EmptyState } from "../../components/shared";
 import { request } from "../../services/core";
 import { usePermissions } from "../../app/permissions";
 import { T } from "../../app/copy";
@@ -51,7 +52,7 @@ export function CollectorHealthPage() {
     {error && <p role="alert">{error}</p>}
     {health.error && <p role="alert"><T id="collector-health.collector-health-page.unable-to-load-collector-health">Unable to load collector health.</T></p>}
     {health.data?.length === 0 && <Section title={<T id="collector-health.collector-health-page.sites">Collector sites</T>}>
-      <p className="settings-empty"><T id="collector-health.collector-health-page.no-runs">No collector runs yet.</T></p>
+      <EmptyState compact icon={Activity} title={<T id="collector-health.collector-health-page.no-runs">No collector runs yet.</T>} />
     </Section>}
     {health.data?.map((site) => <Section key={site.site} title={site.site}>
       <p><T id="collector-health.collector-health-page.status">{"Status: "}</T><strong>{site.status.replaceAll("_", " ")}</strong><T id="collector-health.collector-health-page.last-successful-run">{" · Last successful run: "}</T>{site.lastSuccessfulAt ?? <T id="collector-health.collector-health-page.never">Never</T>}<T id="collector-health.collector-health-page.latest-leads" values={{ value: site.leadsFound ?? "—" }}>{" · Latest leads: {value}"}</T></p>
@@ -75,7 +76,7 @@ export function SmsOutboxPage() {
     <Block id="sms" name="SMS outbox" h={10}><Section title={<T id="collector-health.collector-health-page.sms-outbox">SMS outbox</T>}>
       <p className="settings-hint"><T id="collector-health.collector-health-page.stub-messages-are-recorded-here">Stub messages are recorded here; no text is sent.</T></p>
       {sms.error && <p role="alert"><T id="collector-health.collector-health-page.unable-to-load-sms-outbox">Unable to load SMS outbox.</T></p>}
-      {sms.data?.length === 0 && <p className="settings-empty"><T id="collector-health.collector-health-page.no-messages">No messages yet.</T></p>}
+      {sms.data?.length === 0 && <EmptyState compact icon={MessageSquare} title={<T id="collector-health.collector-health-page.no-messages">No messages yet.</T>} />}
       <ul>{sms.data?.map((message) => <li key={message.id}>{formatBusinessDateTime(message.createdAt)} · {formatPhone(message.mobile)} · {message.status} · {message.body}</li>)}</ul>
     </Section></Block>
   </PageGrid>;

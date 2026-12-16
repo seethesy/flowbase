@@ -18,7 +18,7 @@ test("Ingredients: no Legacy category, optional columns hidden until Columns sho
   await expect(header(page, "Legacy category")).toHaveCount(0);
   for (const name of optional) await expect(header(page, name)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "New ingredient", exact: true }).click();
+  await page.getByRole("button", { name: "New ingredient", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("combobox", { name: "Category", exact: true })).toBeVisible();
   await expect(dialog.getByText("Legacy category")).toHaveCount(0);

@@ -6,7 +6,7 @@ import { sops, tasks } from "../../../worker/db/schema";
 
 test("creates, links, and opens an SOP from a task", async ({ page }) => {
   await page.goto("/#/sops");
-  await page.getByRole("link", { name: "New SOP" }).click();
+  await page.getByRole("link", { name: "New SOP" }).first().click();
   // New SOP is the SOP page already in Edit: the title in the
   // header, Category and the procedure in Procedure, Save changes in the header.
   await page.getByRole("textbox", { name: "SOP title" }).fill("Truck loading procedure");
@@ -16,7 +16,7 @@ test("creates, links, and opens an SOP from a task", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Truck loading procedure" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Edit history" })).toBeVisible();
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title").fill("Load the truck");
   // The New task form has no SOP field.

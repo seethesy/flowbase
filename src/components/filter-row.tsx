@@ -104,6 +104,12 @@ export function useTableFiltering(table: string | undefined): boolean {
   );
   return table ? filtering.has(table) : false;
 }
+// Each filter row's Clear, by its table, so the table's own empty
+// look can offer "Clear filters" too.
+const clearers = new Map<string, () => void>();
+export function clearTableFilters(table: string) {
+  clearers.get(table)?.();
+}
 
 // A table's Columns editor and Export CSV: in its filter row's actions when it
 // has one, else a toolbar above the table. `inline`: else in place,
@@ -150,6 +156,13 @@ export function FilterRowEnd({
     if (state) state.apply(state.empty);
     if (picksTable) setPickedFor(picksTable, []);
   };
+  useEffect(() => {
+    if (!table) return;
+    clearers.set(table, clear);
+    return () => {
+      if (clearers.get(table) === clear) clearers.delete(table);
+    };
+  });
   const clearLabel = useCopy("shared.filter-row.clear-all", "Clear all filters");
   const savedViews = views && table && state ? <SavedViews table={table} picks={picksTable} state={state} /> : null;
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Pencil } from "lucide-react";
+import { Pencil, StickyNote } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { queryClient } from "../../app/queryClient";
@@ -140,7 +140,7 @@ export function TabNotes() {
       )}>
       {notes.error ? <ErrorText message={notes.error} />
         : !notes.data ? <LoadingSkeleton />
-        : !shown.length ? <EmptyState title={<T id="tab-notes.empty">No tab has notes yet</T>} description={<T id="tab-notes.empty-hint">Add a note for a tab to keep its plans and reminders here.</T>} />
+        : !shown.length ? <EmptyState icon={StickyNote} title={<T id="tab-notes.empty">No tab has notes yet</T>} />
         : (
           <div className="tab-notes">
             {shown.map((note) => (

@@ -10,7 +10,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { AddField, ErrorText, FormDrawer, HintTip, InsideRecordLink, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { AddField, created, ErrorText, FormDrawer, HintTip, InsideRecordLink, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { eventsApi } from "../../services/core";
 import { staffApi } from "../../services/staff";
 import { tasksApi } from "../../services/tasks";
@@ -159,7 +159,7 @@ export function NewTaskDrawer({
     }
     setSaving(true);
     try {
-      await tasksApi.create({
+      const task = await tasksApi.create({
         title: title.trim(),
         type,
         notes,
@@ -171,8 +171,13 @@ export function NewTaskDrawer({
         // or you when you may manage tasks.
         ...(delegates || mayManage ? { managerIds: selectedManagers } : {}),
       });
-      onCreated();
-      onClose();
+      return created({
+        lead: <T id="task-lists.new-task-drawer.task-added">Task added</T>,
+        name: task.title,
+        href: `/tasks/${task.id}`,
+        id: task.id,
+        done: () => { onCreated(); onClose(); },
+      });
     } catch (err) {
       setError((err as Error).message);
     } finally {

@@ -14,7 +14,7 @@ test("the Admin adds and edits prices that a salesperson then sees", async ({ pa
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Sales\s*\/\s*Pricing/);
   await expect(page.getByText("No prices yet")).toBeVisible();
 
-  await page.getByRole("button", { name: "New price" }).click();
+  await page.getByRole("button", { name: "New price" }).first().click();
   let drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name *").fill("Buffet package");
   await choose(drawer.getByRole("combobox", { name: "Charged" }), "per_guest");
@@ -22,7 +22,7 @@ test("the Admin adds and edits prices that a salesperson then sees", async ({ pa
   await drawer.getByRole("button", { name: "Save price" }).click();
   await expect(page.getByRole("row", { name: /Buffet package/ })).toContainText("$45.00 per guest");
 
-  await page.getByRole("button", { name: "New price" }).click();
+  await page.getByRole("button", { name: "New price" }).first().click();
   drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name *").fill("Service charge");
   await choose(drawer.getByRole("combobox", { name: "Category" }), "fee");

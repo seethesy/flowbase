@@ -26,7 +26,7 @@ for (const entry of [
       path = page.url();
     } else if (path === "task") {
       await page.goto("/#/tasks/all");
-      await page.getByRole("button", { name: "New task" }).click();
+      await page.getByRole("button", { name: "New task" }).first().click();
       const form = page.getByRole("dialog");
       await form.getByLabel("Title", { exact: true }).fill("Sample task");
       await form.getByRole("button", { name: "Create task" }).click();

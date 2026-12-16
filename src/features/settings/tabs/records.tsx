@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, List } from "lucide-react";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { Button, FormField, Section } from "../../../components/shared";
+import { Button, FormField, Section, EmptyState } from "../../../components/shared";
 import { usePermissions } from "../../../app/permissions";
 import { listKeys, listLabels, type ListKey, type ListValue } from "../../../../shared/settings";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
@@ -206,8 +206,8 @@ function ListSettings() {
             )}
           </li>
         ))}
-        {!active.length && <li className="settings-empty"><T id="settings.list-settings.no-values-yet">No values yet.</T></li>}
       </ul>
+      {!active.length && <EmptyState compact icon={List} title={<T id="settings.list-settings.no-values-yet">No values yet.</T>} />}
       <form
         className="settings-inline"
         noValidate

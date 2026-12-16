@@ -8,7 +8,7 @@ import { QuickClient } from "./quick-client";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { AddField, ErrorText, FormDrawer, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { AddField, created, ErrorText, FormDrawer, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { eventScope } from "../../../shared/policy";
@@ -105,9 +105,9 @@ export function EventForm({ onClose, onSaved, initial }: {
   const clientTerm = useDebounced(clientSearch.trim());
   const clients = useResource(["clients", "search", clientTerm],
     async () => (await clientsApi.list({ search: clientTerm || undefined })).rows, { reference: true, keepPrevious: true });
-  const [created, setCreated] = useState<Client | null>(null);
+  const [newClient, setNewClient] = useState<Client | null>(null);
   const [picked, setPicked] = useState<Client | null>(null);
-  const chosen = [created, picked].find((client) => client?.id === draft.clientId);
+  const chosen = [newClient, picked].find((client) => client?.id === draft.clientId);
   const clientOptions = [...(chosen && !clients.data?.some((client) => client.id === chosen.id) ? [chosen] : []), ...(clients.data ?? [])];
   const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true });
   const venue = draft.venueId ? venues.data?.find((each) => each.id === draft.venueId) : undefined;
@@ -135,8 +135,14 @@ export function EventForm({ onClose, onSaved, initial }: {
     setSaving(true);
     setError("");
     try {
-      onSaved(await eventsApi.create(input));
-      onClose();
+      const event = await eventsApi.create(input);
+      // New event opens the new event's page, so the toast has no Open.
+      return created({
+        lead: <T id="events.new-event.event-created">Event created</T>,
+        name: event.title,
+        id: event.id,
+        done: () => { onSaved(event); onClose(); },
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -153,7 +159,7 @@ export function EventForm({ onClose, onSaved, initial }: {
   const invalid = (key: Required) => ({ "aria-invalid": shows(key) || undefined, "aria-describedby": shows(key) ? `new-event-${key}-error` : undefined });
   const clearClient = () => {
     setPicked(null);
-    setCreated(null);
+    setNewClient(null);
     setDraft((current) => ({ ...current, clientId: "", pocContactId: null }));
   };
 
@@ -229,7 +235,7 @@ export function EventForm({ onClose, onSaved, initial }: {
                     setDraft((current) => ({ ...current, internal: false, clientId: value, pocContactId: null }));
                   }} />}
               {!draft.internal && <QuickClient link onCreated={(client) => {
-                setCreated(client);
+                setNewClient(client);
                 setDraft((current) => ({ ...current, internal: false, clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }));
               }} />}
             </div>

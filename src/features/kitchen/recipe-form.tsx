@@ -10,7 +10,7 @@ import { canSeeField } from "../../../shared/visibility";
 import { allPages, inventoryApi, recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
-import { AddField, Button, FormField, FormDrawer, HintTip, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useInAddForm, useRequiredFields } from "../../components/shared";
+import { AddField, Button, created, FormField, FormDrawer, HintTip, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useInAddForm, useRequiredFields } from "../../components/shared";
 import { firstProblem, type EditCheck, type EditProblem, type PageEdit } from "../../components/shared/page-edit";
 import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -547,9 +547,17 @@ export function RecipeForm({
     setError("");
     try {
       const saved = await recipesApi.create(recipeInputOf(draft, undefined, showCost));
-      void queryClient.invalidateQueries({ queryKey: ["recipes"] });
-      onSaved(saved);
-      onClose();
+      // New recipe opens the new recipe's page, so the toast has no Open.
+      return created({
+        lead: <T id="recipes.new-recipe.recipe-created">Recipe created</T>,
+        name: saved.name,
+        id: saved.id,
+        done: () => {
+          void queryClient.invalidateQueries({ queryKey: ["recipes"] });
+          onSaved(saved);
+          onClose();
+        },
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {

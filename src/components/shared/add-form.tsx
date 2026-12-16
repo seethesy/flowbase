@@ -3,6 +3,7 @@ import { Info, X } from "lucide-react";
 import { Plural, T, useCopy } from "../../app/copy";
 import { nodeText } from "../ui/Dropdown";
 import { InsideRecordLink, RecordBubble, type RecordKind } from "./record-bubble";
+import { useJustCreated } from "./created";
 import "./add-form.css";
 
 // The pieces every add form ("New <record>", main button "Create <record>")
@@ -144,8 +145,10 @@ export function MissingBanner({ count, children }: { count: number; children?: R
 export function PickedBubble({ kind, id, children, onRemove }: { kind: Exclude<RecordKind, "beo">; id: string; children: ReactNode; onRemove: () => void }) {
   const name = nodeText(children);
   const remove = useCopy("shared.add-form.remove", "Remove {name}", { name });
+  // A record made from inside the form (Create client) glows as it is picked.
+  const fresh = useJustCreated().has(id);
   return (
-    <span className="picked-bubble">
+    <span className={fresh ? "picked-bubble created-glow" : "picked-bubble"}>
       <InsideRecordLink><RecordBubble kind={kind} id={id} oneLine>{children}</RecordBubble></InsideRecordLink>
       <button type="button" className="picked-bubble__remove" aria-label={remove} onClick={onRemove}>
         <X size={12} aria-hidden="true" />

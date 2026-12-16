@@ -74,14 +74,14 @@ describe("the table's Search box", () => {
     await waitFor(() => expect(range()).toContain("1–25 of 30"));
   });
 
-  it("says No rows match, and the × button clears the search", async () => {
+  it("says no records match these filters, and the × button clears the search", async () => {
     render(<TestAuth><DataTable data={make(12)} columns={columns} copyKey="test.search" /></TestAuth>);
     await userEvent.type(box()!, "nowhere at all");
-    await waitFor(() => expect(screen.getByText("No rows match")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("No records match these filters.")).toBeTruthy());
     // The box stays, so the search can be cleared.
     await userEvent.click(screen.getByRole("button", { name: "Clear search" }));
     await waitFor(() => expect(bodyRows()).toBe(12));
-    expect(screen.queryByText("No rows match")).toBeNull();
+    expect(screen.queryByText("No records match these filters.")).toBeNull();
   });
 
   it("starts the search again from page 1", async () => {

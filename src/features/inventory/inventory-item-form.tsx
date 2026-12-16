@@ -11,7 +11,7 @@ import { allPages, inventoryApi, inventoryChangesApi, sectionsApi } from "../../
 import { StaleReload, isStale } from "../../components/stale-reload";
 import { vendorsApi } from "../../services/vendors";
 import { useResource } from "../../app/useResource";
-import { AddField, FormField, ErrorText, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { AddField, created, FormField, ErrorText, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { scalesWithGuests } from "../../../shared/inventory-requirements";
 import { useShownFields } from "../../app/live-edit/field-card";
 import { useBusinessSettings } from "../../services/settings";
@@ -33,6 +33,8 @@ type ItemFormProps = {
   preset?: { kind: "consumable"; subtype: "bar" | "ingredient" };
   onClose: () => void;
   onSaved: (item: InventoryItem) => void;
+  // onSaved opens the new item's page, so the toast has no Open.
+  opensPage?: boolean;
 };
 
 // Edits reload the current version when the save was made from a stale copy
@@ -63,6 +65,7 @@ function ItemFormFields({
   preset,
   onClose,
   onSaved,
+  opensPage = false,
   conflict,
   onStale,
 }: ItemFormProps & { conflict: string; onStale: () => Promise<void> }) {
@@ -160,14 +163,17 @@ function ItemFormFields({
         setNotice("Submitted for Admin approval. The published item is unchanged until approval.");
         return;
       }
-      onSaved(
-        item
-          ? await inventoryApi.update(item.id, {
-              ...payload,
-              updatedAt: item.updatedAt,
-            })
-          : await inventoryApi.create(payload),
-      );
+      if (!item) {
+        const made = await inventoryApi.create(payload);
+        return created({
+          lead: opensPage ? <T id="inventory.new-item.item-created">Item created</T> : <T id="inventory.new-item.item-added">Item added</T>,
+          name: made.name,
+          href: opensPage ? undefined : `/inventory/${made.id}`,
+          id: made.id,
+          done: () => { onSaved(made); onClose(); },
+        });
+      }
+      onSaved(await inventoryApi.update(item.id, { ...payload, updatedAt: item.updatedAt }));
       onClose();
     } catch (e) {
       if (item && isStale(e)) {

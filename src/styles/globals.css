@@ -1208,12 +1208,6 @@ td[data-actions] > * {
 .info-tip:focus-within .info-tip-text {
   display: block;
 }
-/* An empty table's way to add the first one. */
-.empty-action {
-  display: flex;
-  justify-content: center;
-  margin-top: 14px;
-}
 .filter-bar select {
   font-size: 11px;
   min-height: 39px;
@@ -1479,28 +1473,6 @@ tbody tr.table-row-openable {
   gap: 6px;
   /* "Rows per page" never wraps. */
   white-space: nowrap;
-}
-.empty {
-  text-align: center;
-  padding: 40px 20px;
-  color: var(--muted);
-}
-.empty > svg {
-  margin: 0 auto 12px;
-  color: var(--empty-icon);
-}
-.empty h3 {
-  color: var(--text);
-  font-size: 13px;
-  margin: 8px 0;
-}
-.empty p {
-  font-size: 11px;
-}
-/* A message may be its title alone; nothing below the last line,
-   so it sits in the middle of its space. */
-.empty > :last-child {
-  margin-bottom: 0;
 }
 /* A page with nothing for the viewer's role, and a record the
    role can't open: centred, short, one way out. */
@@ -2216,12 +2188,6 @@ dl > div > dd,
   margin-left: auto;
   background: var(--tiny-chip-bg);
   color: var(--tiny-chip-fg);
-}
-.kanban-column .empty {
-  padding: 30px 5px;
-}
-.kanban-column .empty p {
-  font-size: 10px;
 }
 .item-placeholder {
   width: 62px;
@@ -3626,13 +3592,13 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   flex-direction: column;
 }
-:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > :is(.empty, .task-empty):last-child,
-:is(.page-grid-block, .layout-block-body) .panel > :is(.empty, .task-empty, .layout-card-empty):last-child,
-:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> :is(.empty, .task-empty, .layout-card-empty):only-child),
-:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child > :is(.empty, .task-empty, .layout-card-empty):only-child {
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body) > .empty-state:last-child,
+:is(.page-grid-block, .layout-block-body) .panel > .empty-state:last-child,
+:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> .empty-state:only-child),
+:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child > .empty-state:only-child {
   flex: 1 0 auto;
 }
-:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> :is(.empty, .task-empty, .layout-card-empty):only-child) {
+:is(.page-grid-block, .layout-block-body) .panel > div:not([class]):last-child:has(> .empty-state:only-child) {
   display: flex;
   flex-direction: column;
 }
@@ -3652,7 +3618,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 /* A table's card: an empty message takes the space under the header row and
    the pager sits at the card's bottom. A wrapper with its own class around
    just the table's card (the Events list) passes the fill on too. */
-:is(.page-grid-block, .layout-block-body) .table-card > .empty {
+:is(.page-grid-block, .layout-block-body) .table-card > .empty-state {
   flex: 1 0 auto;
 }
 :is(.page-grid-block, .layout-block-body) .table-card > .pagination {
@@ -3669,7 +3635,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   display: flex;
   flex-direction: column;
 }
-:is(.page-grid-block, .layout-block-body) :is(.empty, .task-empty, .layout-card-empty) {
+:is(.page-grid-block, .layout-block-body) .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -7193,19 +7159,6 @@ button.layout-delete.layout-delete--words {
 }
 .card-chip--warn { background: var(--tone-warning-bg); color: var(--warning); }
 .card-chip--good { background: var(--tone-success-bg); color: var(--success); }
-.empty-box {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px dashed var(--border);
-  border-radius: 10px;
-  color: var(--text, inherit);
-}
-.empty-box__icon { flex: 0 0 auto; display: inline-flex; color: var(--muted); padding-top: 2px; }
-.empty-box__text { min-width: 0; overflow-wrap: anywhere; }
-.empty-box__title { display: block; font-size: 14px; font-weight: 600; }
-.empty-box__text p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 
 /* A help guide's data-guide anchor around a control that can't carry the
    attribute itself, such as the Start stock count menu. */

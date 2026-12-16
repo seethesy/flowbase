@@ -1,4 +1,5 @@
-import { EmailText, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
+import {
+  created, EmailText, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { formatPhone } from "../../../shared/phone";
@@ -524,11 +525,17 @@ export function VendorForm({
     setSaving(true);
     setError("");
     try {
-      onSaved(
-        vendor
-          ? await vendorsApi.update(vendor.id, input)
-          : await vendorsApi.create(input),
-      );
+      if (!vendor) {
+        const made = await vendorsApi.create(input);
+        // New vendor opens the new vendor's page, so the toast has no Open.
+        return created({
+          lead: <T id="vendors.new-vendor.vendor-created">Vendor created</T>,
+          name: made.name,
+          id: made.id,
+          done: () => { onSaved(made); onClose(); },
+        });
+      }
+      onSaved(await vendorsApi.update(vendor.id, input));
       onClose();
     } catch (e) {
       setError((e as Error).message);

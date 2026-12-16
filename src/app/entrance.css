@@ -1,0 +1,57 @@
+/* The first-load entrance (entrance.ts): while <html> has .entrance, the
+   sidebar draws down from the top, its links fade in after it, and the page
+   area fades in. --entrance-delay is when the dark screen starts to fade. */
+.entrance .sidebar {
+  animation: entrance-draw 560ms cubic-bezier(0.3, 0.7, 0.2, 1) var(--entrance-delay, 0ms) both;
+}
+.entrance .sidebar > * {
+  animation: entrance-fade 300ms ease-out calc(var(--entrance-delay, 0ms) + 380ms) both;
+}
+.entrance .app-main {
+  animation: entrance-fade 440ms ease-out calc(var(--entrance-delay, 0ms) + 440ms) both;
+}
+@keyframes entrance-draw {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes entrance-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Moving to another page crossfades the page area only (page-transition.ts):
+   the old page fades out in about 120 ms and the new one fades in over about
+   160 ms from 60 ms; the sidebar and the top header stay still. The page area
+   is named only while a page change is running. */
+:root:active-view-transition {
+  view-transition-name: none;
+}
+:root:active-view-transition #main-content {
+  view-transition-name: main-content;
+}
+/* Clicks reach the page while it changes. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(main-content) {
+  animation-duration: 220ms;
+}
+::view-transition-old(main-content),
+::view-transition-new(main-content) {
+  height: 100%;
+  object-fit: none;
+  object-position: top left;
+}
+::view-transition-old(main-content) {
+  animation: entrance-fade 120ms ease-out reverse both;
+}
+::view-transition-new(main-content) {
+  animation: entrance-fade 160ms ease-in 60ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

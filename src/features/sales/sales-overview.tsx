@@ -1,10 +1,10 @@
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarDays, CircleDollarSign, TrendingUp, Trophy } from "lucide-react";
+import { CalendarDays, Check, CircleDollarSign, TrendingUp, Trophy } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { T } from "../../app/copy";
-import { ErrorText, KpiCard, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
+import { ErrorText, KpiCard, LoadingSkeleton, PageHeader, RecordBubble, Section, EmptyState } from "../../components/shared";
 import { proposalPath } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/payments";
 import { formatBusinessDate } from "../../../shared/time";
@@ -93,7 +93,7 @@ function SalesTiles({ data }: { data: Overview }) {
 }
 
 function NeedsAction({ items }: { items: Overview["needsAction"] }) {
-  if (!items.length) return <p className="muted"><T id="sales.overview.nothing-needs-action">Nothing needs action.</T></p>;
+  if (!items.length) return <EmptyState icon={Check} title={<T id="sales.overview.nothing-needs-action">Nothing needs action.</T>} />;
   return (
     <ul className="sales-needs-action" aria-label="Needs action">
       {items.map((item) => (

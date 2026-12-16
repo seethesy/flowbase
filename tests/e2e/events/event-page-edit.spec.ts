@@ -62,12 +62,12 @@ test("Edit, change the name, start time, venue and food service style, Save: all
   await expect(card(page, "Event details")).toContainText("Plated");
 });
 
-test("an empty Notes card shows the dashed No notes yet box; an empty field shows Not set", async ({ page }) => {
+test("an empty Notes card shows the No notes yet empty look; an empty field shows Not set", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
-  const empty = card(page, "Notes").locator(".empty-box");
+  const empty = card(page, "Notes").locator(".empty-state");
   await expect(empty).toContainText("No notes yet");
-  await expect(empty).toHaveCSS("border-top-style", "dashed");
+  await expect(empty.locator(".empty-state__icon")).toBeVisible();
   // The fixture has no service type, dress code or arrival time.
   const details = card(page, "Event details");
   await expect(details.locator(".not-set").first()).toHaveText("Not set");
