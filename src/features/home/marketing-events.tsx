@@ -17,6 +17,7 @@ import {
   eventStatusLabelFor,
   eventStatusLabels,
   eventStatuses,
+  internalEventType,
   internalStatusLabels,
   isInternalStatus,
   type EventStatus,
@@ -150,7 +151,7 @@ export function MarketingEventsTable() {
             empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
         )}
       {create && (
-        <EventForm initial={{ internal: true, marketing: true }} onClose={() => setCreate(false)}
+        <EventForm initial={{ eventType: internalEventType, marketing: true }} onClose={() => setCreate(false)}
           onSaved={(event) => { events.reload(); navigate(`/events/${event.id}`); }} />
       )}
     </>

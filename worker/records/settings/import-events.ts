@@ -1,3 +1,4 @@
+import { clientEventType } from "../../../shared/core-records";
 import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
@@ -40,7 +41,8 @@ const rowValues = (row: EventImportRow) => ({
   contactPhone: row.phone,
   guestCount: row.guestCount,
   address: row.venue,
-  eventType: row.eventType,
+  // An imported event is a client event: an Internal type reads as none.
+  eventType: clientEventType(row.eventType),
   message: row.notes,
   // The notes text as paragraphs in the event's notes block.
   eventNotes: paragraphsDoc(row.notes),

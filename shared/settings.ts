@@ -3,6 +3,7 @@ import { defaultHiddenEventCards } from "./event-cards";
 import { email, id, text } from "./schema-primitives";
 import { allergenLabels, ingredientCategories, ratioBasisSchema } from "./inventory";
 import { defaultLeadSources } from "./leads";
+import { internalEventType, isInternalEventType } from "./core-records";
 import { historyEntrySchema } from "./audit";
 import { defaultDietaryTags, defaultRecipeCategories } from "./recipes";
 import { defaultPhotoTags } from "./photos";
@@ -66,7 +67,8 @@ export const defaultListValues: Record<ListKey, readonly string[]> = {
     "Pull/Load crew",
     "Decor/Setup crew",
   ],
-  event_type: ["Corporate", "Wedding", "Private"],
+  // Internal is built in (isBuiltInListValue) and always listed last.
+  event_type: ["Corporate", "Wedding", "Private", internalEventType],
   service_type: ["Full Service"],
   food_service_style: ["Stationed", "Buffet", "Plated"],
   dress_code: [],
@@ -102,12 +104,18 @@ export function inventoryCategoryList(item: {
   return "rental_category";
 }
 
+// A built-in value can't be renamed or archived and is listed last. The one
+// built-in value is the Event types list's Internal: choosing it makes an event
+// internal.
+export const isBuiltInListValue = (value: { listKey: ListKey; label: string }) =>
+  value.listKey === "event_type" && isInternalEventType(value.label);
 export const listValueSchema = z.object({
   id,
   listKey: listKeySchema,
   label: z.string(),
   sortOrder: z.number().int(),
   archived: z.boolean(),
+  builtIn: z.boolean().optional(),
 });
 export type ListValue = z.infer<typeof listValueSchema>;
 const label = text(100).min(1, "Enter a value.");
@@ -295,6 +303,7 @@ export const fallbackSettings: BusinessSettings = {
         label,
         sortOrder: index,
         archived: false,
+        builtIn: isBuiltInListValue({ listKey: key, label }),
       })),
     ]),
   ) as Record<ListKey, ListValue[]>,
@@ -303,6 +312,16 @@ export const fallbackSettings: BusinessSettings = {
 // The options a form offers: active values, plus the record's current value when
 // it is archived or was entered before the list existed, so saving an old record
 // never drops its value.
+// An event's type choices: the Event types list as listOptions gives it,
+// with the built-in Internal last.
+export function eventTypeOptions(values: readonly ListValue[] | undefined, current = "") {
+  const options = listOptions(values, current);
+  return [
+    ...options.filter((option) => !isInternalEventType(option.label)),
+    ...options.filter((option) => isInternalEventType(option.label)),
+  ];
+}
+
 export function listOptions(
   values: readonly ListValue[] | undefined,
   current: string | readonly string[] = [],

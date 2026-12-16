@@ -23,7 +23,7 @@ import {
   type StaffingSheet,
 } from "../../../shared/schedule";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
-import { eventInputSchema, type FlowEvent } from "../../../shared/core-records";
+import { eventInputSchema, internalEventType, type FlowEvent } from "../../../shared/core-records";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/schema";
@@ -241,9 +241,11 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
 // with no phases or roles (Developer, 2026-12-06). Internal shifts are events too.
 export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
   requireEditor(actor);
-  // Closed is an internal event's Scheduled.
+  // Closed is an internal event's Scheduled. Internal checked gives the
+  // event the Internal type, which makes it internal.
   const created = await createEvent(db, actor, eventInputSchema.parse({
-    title: input.title, date: input.date, startTime: "09:00", status: "closed", internal: input.internal,
+    title: input.title, date: input.date, startTime: "09:00", status: "closed",
+    eventType: input.internal ? internalEventType : "",
   }));
   return sheetEvent(db, actor, created.id);
 }
@@ -265,24 +267,30 @@ export function eventInputOf(event: FlowEvent) {
 // entry. The event page's Staffing card saves Notes through it too.
 async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pick<SheetEventUpdate, "internal" | "phases" | "notes">) {
   const sheetFields = {
-    ...(input.internal !== undefined && { internal: input.internal }),
     ...(input.phases !== undefined && { staffingPhases: input.phases }),
     ...(input.notes !== undefined && { staffingNotes: input.notes }),
   };
-  if (!Object.keys(sheetFields).length) return;
+  if (!Object.keys(sheetFields).length && input.internal === undefined) return;
   await db.transaction(async (tx) => {
     const before = await lockVisibleEvent(tx, actor, eventId);
-    await tx.update(events).set({ ...sheetFields, updatedBy: actor.userId }).where(eq(events.id, eventId));
-    // The sheet's Internal check turns Internal on as the event page
-    // does: the client is cleared, sales records archived (the sheet asks first)
-    // and the status moves to the nearest internal one.
-    const made = input.internal && !before.internal ? await makeInternal(tx, actor, eventId) : null;
+    // The Internal check changes the event's type: checked, it becomes
+    // Internal; cleared, the event has no type and is a client event again.
+    const typeChange: { internal?: boolean; eventType?: string } = input.internal !== undefined && input.internal !== before.internal
+      ? { internal: input.internal, eventType: input.internal ? internalEventType : "" }
+      : {};
+    await tx.update(events).set({ ...sheetFields, ...typeChange, updatedBy: actor.userId }).where(eq(events.id, eventId));
+    // Checking it makes the event internal as the event page does: the client
+    // is cleared, sales records archived (the sheet asks first) and the status
+    // moves to the nearest internal one.
+    const made = typeChange.internal ? await makeInternal(tx, actor, eventId) : null;
     await writeAudit(tx, actor, {
       entityType: "event", entityId: eventId, action: "update",
-      before: { internal: before.internal, staffingPhases: before.staffingPhases.join("\n"), staffingNotes: before.staffingNotes,
+      before: { internal: before.internal, eventType: before.eventType,
+        staffingPhases: before.staffingPhases.join("\n"), staffingNotes: before.staffingNotes,
         ...(made?.text && { salesRecordsArchived: null }) },
       after: {
-        internal: input.internal ?? before.internal,
+        internal: typeChange.internal ?? before.internal,
+        eventType: typeChange.eventType ?? before.eventType,
         staffingPhases: (input.phases ?? before.staffingPhases).join("\n"),
         staffingNotes: input.notes ?? before.staffingNotes,
         ...(made?.text && { salesRecordsArchived: made.text }),

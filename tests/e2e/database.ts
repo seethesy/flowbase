@@ -148,7 +148,8 @@ export async function seedRecords(
           clientId: row.client?.id ?? null,
           pocContactId: row.pocContactId,
           address: row.address,
-          eventType: row.eventType,
+          // An event is internal exactly when its type is Internal.
+          eventType: row.internal ? "Internal" : row.eventType,
           serviceType: row.serviceType,
           foodServiceStyle: row.foodServiceStyle,
           guestCount: row.guestCount,

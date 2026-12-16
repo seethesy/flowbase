@@ -192,6 +192,14 @@ export const isInternalStatus = (status: string): status is InternalEventStatus 
 // before Closed is Scheduled, Finished is Done and Lost is Canceled.
 export const internalStatusFor = (status: EventStatus): InternalEventStatus =>
   status === "finished" ? "finished" : status === "lost" ? "lost" : "closed";
+// The Event types list's built-in Internal value (any case) is the type of an
+// internal event: an event is internal exactly when its type is Internal.
+export const internalEventType = "Internal";
+export const isInternalEventType = (label: string) =>
+  label.trim().toLowerCase() === internalEventType.toLowerCase();
+// The type a client-only record (a lead, an imported event) keeps: Internal
+// would make it internal, so it reads as no type.
+export const clientEventType = (label: string) => (isInternalEventType(label) ? "" : label);
 // The status as the record shows it: an internal event's own words.
 export const eventStatusLabelFor = (event: { status: EventStatus; internal?: boolean }) =>
   event.internal && isInternalStatus(event.status) ? internalStatusLabels[event.status] : eventStatusLabels[event.status];
@@ -274,7 +282,8 @@ export const eventInputSchema = z.object({
   // through POST /api/events/<id>/status.
   status: eventStatusSchema.default("inquiry"),
   // An internal event (no client, proposal, invoice or warnings;
-  // Scheduled, Done and Canceled only). Omitted keeps it (false on create).
+  // Scheduled, Done and Canceled only) is one whose eventType is Internal: the
+  // type decides. `internal` may still be sent, but only to agree with the type.
   internal: z.boolean().optional(),
   // "Show on Marketing › Events". Omitted keeps it (false on create).
   marketing: z.boolean().optional(),

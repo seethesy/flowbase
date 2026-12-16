@@ -85,7 +85,7 @@ afterAll(async () => {
 });
 
 const newEvent = (body: Record<string, unknown> = {}) =>
-  admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2027-01-15", startTime: "19:00", internal: true, marketing: true, ...body }, 201);
+  admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2027-01-15", startTime: "19:00", eventType: "Internal", marketing: true, ...body }, 201);
 
 describe("Marketing › Events", () => {
   it("lists only flagged events, upcoming first, past on request", async () => {

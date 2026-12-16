@@ -1,9 +1,11 @@
 import { AddressInput } from "./address-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
+import { useBusinessSettings } from "../../services/settings";
+import { eventTypeOptions } from "../../../shared/settings";
 import { TimeInput } from "../../components/shared/time-input";
 import { useRef, useState, type ReactNode } from "react";
-import type { Client, EventInput, FlowEvent } from "../../../shared/core-records";
+import { isInternalEventType, type Client, type EventInput, type FlowEvent } from "../../../shared/core-records";
 import { QuickClient } from "./quick-client";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
@@ -51,8 +53,6 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
   // the API takes the client's salesperson.
   ...(event ? { salespeopleIds: event.salespeople?.map((person) => person.id) ?? (event.assignedSalespersonId ? [event.assignedSalespersonId] : []) } : {}),
   status: event?.status ?? "inquiry",
-  // The Internal event switch (New event and the page's Edit).
-  internal: event?.internal ?? false,
   // Listed on Marketing › Events.
   marketing: event?.marketing ?? false,
 });
@@ -60,35 +60,58 @@ export const draftOf = (event?: FlowEvent, clientId = ""): Draft => ({
 export const countOf = (value: string) =>
   value.trim() === "" ? null : Math.max(0, Math.round(Number(value)));
 
-// The client picker's first choice, "Internal (no client)": picking
-// it turns the Internal switch on and clears the client and point
-// of contact; while Internal is on the box reads "Internal". Picking a real
-// client turns Internal off again.
-export const INTERNAL_CLIENT = "__internal__";
-export function internalClientOption() {
-  return {
-    value: INTERNAL_CLIENT,
-    label: <span className="internal-client-option">
-      <T id="events.client.internal-option">Internal (no client)</T>
-      <small><T id="events.client.internal-hint">Training, staff meals, marketing events…</T></small>
-    </span>,
-    text: "Internal (no client) Training, staff meals, marketing events",
-  };
-}
+// An event is internal exactly when its type is the built-in Internal. Its
+// Client reads "Internal" and can't be changed; to give it a client, change
+// the type first.
+export const isInternalDraft = (draft: Pick<EventDraft, "eventType">) => isInternalEventType(draft.eventType ?? "");
+// The draft with a new event type. Choosing Internal clears the client and
+// point of contact; leaving Internal for another type, or clearing it, leaves
+// Client empty for a pick. Between two client types the client stays.
+export const withEventType = <D extends Pick<EventDraft, "eventType" | "clientId" | "pocContactId">>(draft: D, eventType: string): D => ({
+  ...draft,
+  eventType,
+  ...((isInternalEventType(eventType) || isInternalDraft(draft)) && { clientId: "", pocContactId: null }),
+});
 export const InternalClientText = () => <T id="events.client.internal">Internal</T>;
+export const InternalClientHint = () => <T id="events.client.internal-no-client">Internal events have no client.</T>;
+// The Client box of an internal event: "Internal", read-only.
+export function InternalClientBox({ id }: { id?: string }) {
+  const text = useCopy("events.client.internal", "Internal");
+  return <input id={id} className="internal-client-box" aria-label="Client" readOnly value={text} />;
+}
+
+// The Event types list as a searchable picker: Not set, the list's values,
+// then the built-in Internal after a divider. Choosing Internal makes the
+// event internal.
+export function EventTypePicker({ value, onChange, id }: { value: string; onChange: (value: string) => void; id?: string }) {
+  const types = useBusinessSettings().lists.event_type;
+  return (
+    <Dropdown id={id} aria-label="Event type" variant="field" searchable value={value} onValueChange={onChange}
+      options={[
+        { value: "", label: <T id="events.event-type.not-set">Not set</T>, text: "Not set" },
+        ...eventTypeOptions(types, value).map((option) => ({
+          value: option.label,
+          label: option.archived ? `${option.label} (archived)` : option.label,
+          text: option.label,
+          divider: isInternalEventType(option.label) || undefined,
+        })),
+      ]} />
+  );
+}
 
 // The New event form, on the shared add-form pieces: a Required box
-// (Title, Date, Start time) and an Optional group (Client, Salespeople, End
-// time, Venue, Address). Everything else (point of contact, arrival, event
-// details, areas) is set on the event page. A new event starts Closed.
+// (Title, Date, Start time) and an Optional group (Event type, Client,
+// Salespeople, End time, Venue, Address). Everything else (point of contact,
+// arrival, event details, areas) is set on the event page. A new event starts
+// Closed, or Scheduled when its type is Internal.
 type Required = "title" | "date" | "startTime";
 
 export function EventForm({ onClose, onSaved, initial }: {
   onClose: () => void;
   onSaved: (event: FlowEvent) => void;
-  // How the form starts, e.g. Marketing › Events' New event turns
-  // Internal and "Show on Marketing › Events" on.
-  initial?: Partial<Pick<Draft, "internal" | "marketing">>;
+  // How the form starts, e.g. Marketing › Events' New event starts with
+  // the Internal type and "Show on Marketing › Events" on.
+  initial?: Partial<Pick<Draft, "eventType" | "marketing">>;
 }) {
   const searchClients = useCopy("events.new-event.client.placeholder", "Search clients or contacts");
   const searchVenues = useCopy("events.new-event.venue.placeholder", "Search venues");
@@ -112,6 +135,11 @@ export function EventForm({ onClose, onSaved, initial }: {
   const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true });
   const venue = draft.venueId ? venues.data?.find((each) => each.id === draft.venueId) : undefined;
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((current) => ({ ...current, [key]: value }));
+  const internal = isInternalDraft(draft);
+  const setType = (eventType: string) => {
+    if (isInternalEventType(eventType)) setPicked(null);
+    setDraft((current) => withEventType(current, eventType));
+  };
 
   const required = useRequiredFields<Required>({
     title: Boolean(draft.title.trim()),
@@ -125,8 +153,8 @@ export function EventForm({ onClose, onSaved, initial }: {
     const input: EventInput = {
       ...draft,
       title: draft.title.trim(),
-      clientId: draft.internal ? null : draft.clientId || null,
-      pocContactId: draft.internal ? null : draft.pocContactId ?? null,
+      clientId: internal ? null : draft.clientId || null,
+      pocContactId: internal ? null : draft.pocContactId ?? null,
       guestCount: null,
       servingsCount: null,
       // Left empty, the API takes the client's salesperson.
@@ -180,10 +208,6 @@ export function EventForm({ onClose, onSaved, initial }: {
     >
       <div ref={form}>
         {(clients.error || venues.error) && <ErrorText message={clients.error ?? venues.error ?? ""} />}
-        {/* an internal event has no client, so Client hides
-            while it's on; it starts Scheduled (stored Closed). */}
-        <InternalSwitch checked={Boolean(draft.internal)}
-          onChange={(internal) => setDraft((current) => ({ ...current, internal, ...(internal && { clientId: "", pocContactId: null }) }))} />
         <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(marketing) => set("marketing", marketing)} />
         <RequiredGroup>
           <AddField label={<T id="events.new-event.title">Title</T>} htmlFor="new-event-title" required {...errorProps("title")}>
@@ -205,20 +229,22 @@ export function EventForm({ onClose, onSaved, initial }: {
           <T id="events.new-event.banner" values={{ fields: missing.map((key) => nameOf[key]).join(missing.length === 2 ? " and " : ", ") }}>{"Fill in {fields} to create the event."}</T>
         </MissingBanner>}
         <OptionalGroup>
-          {/* "Internal (no client)" is the first choice; while Internal
-              is on (here or by the switch) the box reads "Internal". A
-              chosen client shows as its bubble, with × to clear it. */}
-          <AddField label={<T id="events.event-form-fields.client">Client</T>}>
+          {/* The type decides whether the event is internal. */}
+          <AddField label={<T id="events.event-form-fields.event-type">Event type</T>} htmlFor="new-event-eventType">
+            <EventTypePicker id="new-event-eventType" value={draft.eventType ?? ""} onChange={setType} />
+          </AddField>
+          {/* While the type is Internal the box reads "Internal" and can't
+              be changed. A chosen client shows as its bubble, with × to clear it. */}
+          <AddField label={<T id="events.event-form-fields.client">Client</T>} htmlFor={internal ? "new-event-client" : undefined}
+            hint={internal ? <InternalClientHint /> : undefined}>
             <div className="new-event__client">
-              {chosen && !draft.internal
+              {internal
+                ? <InternalClientBox id="new-event-client" />
+                : chosen
                 ? <PickedBubble kind="client" id={chosen.id} onRemove={clearClient}>{chosen.name}</PickedBubble>
-                : <Dropdown aria-label="Client" variant="field" searchable value={draft.internal ? INTERNAL_CLIENT : draft.clientId} placeholder={searchClients}
-                  summary={draft.internal ? <InternalClientText /> : undefined}
+                : <Dropdown aria-label="Client" variant="field" searchable value={draft.clientId} placeholder={searchClients}
                   onQueryChange={setClientSearch}
                   options={[
-                    internalClientOption(),
-                    // "No client" only while Internal is on, so the box shows its placeholder.
-                    ...(draft.internal ? [{ value: "", label: <T id="events.new-event.no-client">No client</T>, text: "No client" }] : []),
                     ...clientOptions.map((client) => ({
                       value: client.id,
                       label: client.name,
@@ -226,17 +252,12 @@ export function EventForm({ onClose, onSaved, initial }: {
                       text: [client.name, ...client.contacts.map((contact) => contact.name)].join(" · "),
                     }))]}
                   onValueChange={(value) => {
-                    if (value === INTERNAL_CLIENT) {
-                      setPicked(null);
-                      setDraft((current) => ({ ...current, internal: true, clientId: "", pocContactId: null }));
-                      return;
-                    }
                     setPicked(clientOptions.find((client) => client.id === value) ?? null);
-                    setDraft((current) => ({ ...current, internal: false, clientId: value, pocContactId: null }));
+                    setDraft((current) => ({ ...current, clientId: value, pocContactId: null }));
                   }} />}
-              {!draft.internal && <QuickClient link onCreated={(client) => {
+              {!internal && <QuickClient link onCreated={(client) => {
                 setNewClient(client);
-                setDraft((current) => ({ ...current, internal: false, clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }));
+                setDraft((current) => ({ ...current, clientId: client.id, pocContactId: client.contacts[0]?.id ?? null }));
               }} />}
             </div>
           </AddField>
@@ -260,26 +281,12 @@ export function EventForm({ onClose, onSaved, initial }: {
             hint={<T id="events.new-event.address-hint">{"Leave empty to use the venue's address."}</T>}>
             <AddressInput id="new-event-address" aria-label="Address" value={draft.address ?? ""} onChange={(value) => set("address", value)} />
           </AddField>
-          <p className="new-event__note">{draft.internal
+          <p className="new-event__note">{internal
             ? <T id="events.new-event.later-internal">Status starts at Scheduled. Arrival time and the event details are set later on the event page.</T>
             : <T id="events.new-event.later">Status starts at Closed. Point of contact, arrival time and the event details are set later on the event page.</T>}</p>
         </OptionalGroup>
       </div>
     </FormDrawer>
-  );
-}
-
-// The Internal event switch, on New event and in the event page's Edit.
-export function InternalSwitch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
-  return (
-    <label className="internal-switch" data-checked={checked || undefined}>
-      <RoundCheck role="switch" aria-label="Internal event" checked={checked} disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)} />
-      <span className="internal-switch__text">
-        <strong><T id="events.internal-switch.label">Internal event</T></strong>
-        <small><T id="events.internal-switch.hint">Training, staff meals, pickups. No client, proposal or invoice; stays off Leads, Pipeline and Sales.</T></small>
-      </span>
-    </label>
   );
 }
 

@@ -6,13 +6,13 @@ import { choose, optionTexts } from "../dropdown";
 import { answerDialog } from "../dialog";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { editEvent, eventHeader } from "../event-page";
+import { editEvent, eventHeader, saveEvent } from "../event-page";
 import * as s from "../../../worker/db/schema";
 
-// Internal events: training, staff meals and pickups. No client,
-// proposal or invoice; Scheduled, Done or Canceled; an Internal tag on the
-// page, the calendar and the Events table; off Leads, Pipeline and Sales.
-// Invented data only.
+// Internal events: training, staff meals and pickups. An event is internal
+// when its Event type is the built-in Internal. No client, proposal or
+// invoice; Scheduled, Done or Canceled; an Internal tag on the page, the
+// calendar and the Events table; off Leads, Pipeline and Sales. Invented data only.
 const training = () => ({
   ...fallGala(),
   id: "e0000000-0000-4000-8000-000000000775",
@@ -26,18 +26,32 @@ const training = () => ({
 const gala = () => ({ ...fallGala(), date: "2026-09-17", startTime: "17:00", endTime: "22:00" });
 const eventRow = async (id: string) => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, id))))[0];
 
-test("New event with Internal on shows Internal as the client and makes an internal event at Scheduled", async ({ page }) => {
+test("New event: choosing Internal as the event type shows Internal as the client and makes an internal event at Scheduled", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New event" }).click();
   const form = page.getByRole("dialog", { name: "New event" });
-  const internal = form.getByRole("switch", { name: "Internal event" });
-  await expect(internal).not.toBeChecked();
-  await expect(form.getByRole("combobox", { name: "Client" })).toBeVisible();
-  await internal.check();
-  // The Client box stays and reads "Internal" (a client turns Internal off).
-  await expect(form.getByRole("combobox", { name: "Client" })).toHaveText("Internal");
+  // No Internal event switch, and the client picker has no Internal choice.
+  await expect(form.getByRole("switch", { name: "Internal event" })).toHaveCount(0);
+  await expect(form.getByRole("switch", { name: "Show on Marketing › Events" })).toBeVisible();
+  const client = form.getByRole("combobox", { name: "Client" });
+  expect((await optionTexts(client)).some((text) => /Internal/.test(text))).toBe(false);
+  // Internal is last in Event type, after the list's own values.
+  const type = form.getByRole("combobox", { name: "Event type" });
+  const types = await optionTexts(type);
+  expect(types.at(-1)).toBe("Internal");
+  expect(types).toContain("Wedding");
+  await choose(type, "Internal");
+  // Client reads "Internal" and can't be changed; Create client hides.
+  const box = form.getByRole("textbox", { name: "Client" });
+  await expect(box).toHaveValue("Internal");
+  await expect(box).toHaveAttribute("readonly", "");
+  await expect(form.getByRole("button", { name: /New client/ })).toHaveCount(0);
   await expect(form.getByText(/Status starts at Scheduled/)).toBeVisible();
+  // At 1280×800 with Internal chosen, the labels and the Client box don't crowd.
+  for (const label of await form.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expectNoCrowding(form.locator(".new-event__client"));
 
   await form.getByRole("textbox", { name: "Title" }).fill("Staff holiday meal");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
@@ -51,7 +65,22 @@ test("New event with Internal on shows Internal as the client and makes an inter
 
   await expect(page.getByRole("heading", { name: "Staff holiday meal", level: 1 })).toBeVisible();
   const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Staff holiday meal")));
-  expect(row).toMatchObject({ internal: true, status: "closed", clientId: null });
+  expect(row).toMatchObject({ internal: true, eventType: "Internal", status: "closed", clientId: null });
+});
+
+test("New event: another type after Internal makes Client a picker again, empty", async ({ page }) => {
+  await seedRecords({ clients: [juniper()] });
+  await page.goto("/#/events/overview");
+  await page.getByRole("button", { name: "New event" }).click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  await choose(form.getByRole("combobox", { name: "Client" }), { label: "Juniper & Co." });
+  await expect(form.locator(".picked-bubble")).toContainText("Juniper & Co.");
+  const type = form.getByRole("combobox", { name: "Event type" });
+  await choose(type, "Internal");
+  await expect(form.getByRole("textbox", { name: "Client" })).toHaveValue("Internal");
+  await choose(type, "Wedding");
+  await expect(form.getByRole("combobox", { name: "Client" })).toBeVisible();
+  await expect(form.locator(".picked-bubble")).toHaveCount(0);
 });
 
 test("an internal event's page: Internal event name, the tag, its three statuses and only the BEO in Documents", async ({ page }) => {
@@ -85,24 +114,62 @@ test("an internal event's page: Internal event name, the tag, its three statuses
   await cancelEditing(page);
 });
 
-test("turning Internal on in Edit asks first, then archives the sales records and clears the client", async ({ page }) => {
+test("Edit: Event type Internal on a client event with a proposal asks, names it, then archives it and clears the client", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [gala()] });
-  await browserDb((db) => db.insert(s.payments).values({ eventId: gala().id, method: "check", amountCents: 25_000, receivedOn: "2026-09-01" }));
+  await browserDb((db) => db.insert(s.proposals).values({ eventId: gala().id, clientId: juniper().id, title: "Gala proposal" }));
   await page.goto(`/#/events/${gala().id}`);
   await editEvent(page);
-  const internal = eventHeader(page).getByRole("switch", { name: "Internal event" });
-  await internal.check();
-  await eventHeader(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  // No Internal event switch in Edit; Event type is the one way.
+  await expect(eventHeader(page).getByRole("switch", { name: "Internal event" })).toHaveCount(0);
+  const details = page.locator('[data-block-id="event-details"]').first();
+  const client = details.getByRole("combobox", { name: "Client" });
+  expect((await optionTexts(client)).some((text) => /Internal/.test(text))).toBe(false);
+  const type = details.getByRole("combobox", { name: "Event type" });
+  // Cancel leaves the type as it was.
+  await choose(type, "Internal");
   const confirm = page.getByRole("alertdialog");
   await expect(confirm).toContainText("Make this an internal event?");
-  await expect(confirm).toContainText("1 payment will be archived.");
+  await expect(confirm).toContainText("1 proposal will be archived.");
+  await answerDialog(page, "Cancel");
+  await expect(type).toContainText("Gala");
+  await expect(client).toContainText("Juniper & Co.");
+  await choose(type, "Internal");
   await answerDialog(page, "Archive and make internal");
-  await expect(eventHeader(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
+  // Client reads Internal and can't be changed.
+  await expect(details.getByRole("textbox", { name: "Client" })).toHaveValue("Internal");
+  await expect(details.getByRole("combobox", { name: "Client" })).toHaveCount(0);
+  // At 1280×800 in Edit, the changed fields don't crowd.
+  await expectNoCrowding(details);
+  await saveEvent(page);
   await expect(page.locator(".eyebrow").first()).toHaveText("Internal event");
-  const row = await eventRow(gala().id);
-  expect(row).toMatchObject({ internal: true, clientId: null, status: "closed" });
-  const [payment] = await browserDb((db) => db.select().from(s.payments).where(eq(s.payments.eventId, gala().id)));
-  expect(payment.archivedAt).not.toBeNull();
+  await expect(page.locator(".record-heading-meta").getByText("Internal", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toHaveCount(0);
+  expect(await eventRow(gala().id)).toMatchObject({ internal: true, eventType: "Internal", clientId: null, status: "closed" });
+  const [proposal] = await browserDb((db) => db.select().from(s.proposals).where(eq(s.proposals.eventId, gala().id)));
+  expect(proposal.archivedAt).not.toBeNull();
+});
+
+test("Edit: another Event type on an internal event asks to make it a client event, then a client can be picked", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [training()] });
+  await page.goto(`/#/events/${training().id}`);
+  await editEvent(page);
+  const details = page.locator('[data-block-id="event-details"]').first();
+  const type = details.getByRole("combobox", { name: "Event type" });
+  await choose(type, "Wedding");
+  await expect(page.getByRole("alertdialog")).toContainText("Make this a client event?");
+  // Keeping it internal changes nothing.
+  await answerDialog(page, "Keep it internal");
+  await expect(type).toHaveText("Internal");
+  await expect(details.getByRole("textbox", { name: "Client" })).toHaveValue("Internal");
+  await choose(type, "Wedding");
+  await answerDialog(page, "Make it a client event");
+  const client = details.getByRole("combobox", { name: "Client" });
+  await choose(client, { label: "Juniper & Co." });
+  await expect(client).toContainText("Juniper & Co.");
+  await saveEvent(page);
+  await expect.poll(async () => (await eventRow(training().id)).internal).toBe(false);
+  expect(await eventRow(training().id)).toMatchObject({ eventType: "Wedding", clientId: juniper().id });
 });
 
 test("the calendar and its table tag internal events, and Internal events hidden leaves them out", async ({ page }) => {

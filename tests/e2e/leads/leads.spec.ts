@@ -427,9 +427,9 @@ test("New lead asks for Source and Name, groups the rest under Contact and Event
 // and leaves out Internal (a lead is always a client event). The type is
 // saved on the lead's event.
 test("New lead's Event type offers the Event types list without Internal, and the lead's event keeps the chosen type", async ({ page }) => {
+  // The list already holds the built-in Internal, last.
   await browserDb((db) => db.insert(listValues).values([
     { listKey: "event_type", label: "Barn dance", sortOrder: 10 },
-    { listKey: "event_type", label: "Internal", sortOrder: 11 },
   ]));
   await page.goto("/#/leads");
   await page.getByRole("button", { name: "New lead", exact: true }).first().click();

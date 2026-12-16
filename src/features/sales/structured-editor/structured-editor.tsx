@@ -13,7 +13,7 @@ import type { ProposalTemplateChoice } from "../../../../shared/document-templat
 import { formatCents, parseDollars } from "../../../../shared/proposal-pricing";
 import { drinksTotalCents, estimatedBreakdown, rentalLineCents, staffingLineCents, withoutBlankCustomLines, type CustomSection, type DocumentPhoto, type ScheduleRow, type StructuredContext, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatBusinessDateTime } from "../../../../shared/time";
-import type { FlowEvent } from "../../../../shared/core-records";
+import { isInternalEventType, type FlowEvent } from "../../../../shared/core-records";
 import { T, useCopy } from "../../../app/copy";
 import { queryClient } from "../../../app/queryClient";
 import { useResource } from "../../../app/useResource";
@@ -570,7 +570,7 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
       case "eventTitle":
         return <input aria-label="Event title" value={draft.title} maxLength={200} disabled={disabled} onChange={(change) => set({ title: change.target.value })} onBlur={blur} />;
       case "eventType":
-        return <ListSelect label="Event type" list="event_type" value={draft.eventType ?? ""} onChange={(value) => set({ eventType: value }, true)} />;
+        return <ListSelect label="Event type" list="event_type" leaveOut={isInternalEventType} value={draft.eventType ?? ""} onChange={(value) => set({ eventType: value }, true)} />;
     }
   };
 

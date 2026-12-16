@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowDown, ArrowUp, List } from "lucide-react";
+import { ArrowDown, ArrowUp, List, Lock } from "lucide-react";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { Button, FormField, Section, EmptyState } from "../../../components/shared";
+import { Button, FormField, Section, EmptyState, HintTip } from "../../../components/shared";
 import { usePermissions } from "../../../app/permissions";
 import { listKeys, listLabels, type ListKey, type ListValue } from "../../../../shared/settings";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
@@ -97,15 +97,19 @@ function ListSettings() {
   const values = key === "skills" ? [] : (settings.lists[key] ?? []);
   const active = values.filter((value) => !value.archived);
   const archived = values.filter((value) => value.archived);
+  // A built-in value (Event types' Internal) stays last, with no rename,
+  // archive or move.
+  const movable = active.filter((value) => !value.builtIn);
+  const builtIn = active.filter((value) => value.builtIn);
   const move = (value: ListValue, by: -1 | 1) => {
-    const ids = active.map((item) => item.id);
+    const ids = movable.map((item) => item.id);
     const from = ids.indexOf(value.id);
     const to = from + by;
     if (to < 0 || to >= ids.length) return;
     [ids[from], ids[to]] = [ids[to], ids[from]];
     if (key === "skills") return;
     void save.run(
-      () => settingsApi.order(key, [...ids, ...archived.map((item) => item.id)]),
+      () => settingsApi.order(key, [...ids, ...builtIn.map((item) => item.id), ...archived.map((item) => item.id)]),
       "Order saved.",
     );
   };
@@ -133,7 +137,7 @@ function ListSettings() {
       </FormField></LayoutRow>
       {key === "skills" ? <SkillsSettings /> : <>
       <ul className="settings-list" aria-label={listLabels[key]}>
-        {active.map((value, index) => (
+        {movable.map((value, index) => (
           <li key={value.id}>
             {renaming?.id === value.id ? (
               <form
@@ -177,7 +181,7 @@ function ListSettings() {
                     variant="outline"
                     size="icon"
                     aria-label={`Move ${value.label} down`}
-                    disabled={save.busy || index === active.length - 1}
+                    disabled={save.busy || index === movable.length - 1}
                     onClick={() => move(value, 1)}
                   >
                     <ArrowDown size={14} />
@@ -204,6 +208,15 @@ function ListSettings() {
                 </LayoutRow></span>
               </>
             )}
+          </li>
+        ))}
+        {builtIn.map((value) => (
+          <li key={value.id} className="settings-list__built-in">
+            <span className="settings-built-in">
+              <Lock size={14} aria-hidden="true" />
+              <span>{value.label}</span>
+              <HintTip field={value.label}><T id="settings.list-settings.built-in-hint">Built in. Choosing it makes an event internal.</T></HintTip>
+            </span>
           </li>
         ))}
       </ul>

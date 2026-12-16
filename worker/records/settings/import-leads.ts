@@ -4,7 +4,7 @@ import type { importLeadInputSchema } from "../../../shared/import-file-match";
 import type { Db } from "../../db/client";
 import { forbidden } from "../../hono";
 import { can } from "../../policy";
-import { eventInputSchema } from "../../../shared/core-records";
+import { clientEventType, eventInputSchema } from "../../../shared/core-records";
 import { insertEvent } from "../events/events";
 import { linkImportedClient } from "../leads/client-link";
 
@@ -25,7 +25,7 @@ export async function createImportedLead(db: Db, actor: Actor, input: z.output<t
       ...(input.startTime ? {} : { timeNote: "Start time not in the imported file" }),
       guestCount: input.guestCount,
       address: input.address,
-      eventType: input.eventType,
+      eventType: clientEventType(input.eventType),
       status: input.status,
     }), "import");
     const client = await linkImportedClient(tx, actor, eventId, input.client);

@@ -1,3 +1,4 @@
+import { clientEventType } from "../../../shared/core-records";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
@@ -70,7 +71,8 @@ async function createImportedEvent(tx: DbLike, actor: Actor, input: NonNullable<
     title: input.title,
     ...instants({ date: input.date, startTime: input.startTime, endTime: input.endTime }),
     address: input.address,
-    eventType: input.eventType,
+    // A BEO's event is a client event: an Internal type reads as none.
+    eventType: clientEventType(input.eventType),
     guestCount: input.guestCount,
     // Someone who works only their own events owns what they import, so they
     // can open it.

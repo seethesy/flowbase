@@ -13,12 +13,15 @@ export function ListSelect({
   onChange,
   empty = "—",
   label,
+  leaveOut,
 }: {
   list: ListKey;
   value: string;
   onChange: (value: string) => void;
   empty?: string;
   label?: string;
+  // Values this form never offers (a proposal's event can't take Internal).
+  leaveOut?: (label: string) => boolean;
 }) {
   const settings = useBusinessSettings();
   return (
@@ -28,7 +31,7 @@ export function ListSelect({
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="">{empty}</option>
-      {listOptions(settings.lists[list], value).map((option) => (
+      {listOptions(settings.lists[list], value).filter((option) => option.label === value || !leaveOut?.(option.label)).map((option) => (
         <option key={option.label} value={option.label}>
           {option.archived ? `${option.label} (archived)` : option.label}
         </option>

@@ -32,8 +32,10 @@ const movieNight = () => ({
 async function newEventFromTab(page: Page, title: string) {
   await page.getByRole("button", { name: "New event" }).click();
   const form = page.getByRole("dialog", { name: "New event" });
-  // Both switches start on here.
-  await expect(form.getByRole("switch", { name: "Internal event" })).toBeChecked();
+  // Here it starts with Event type Internal (Client reads Internal) and
+  // "Show on Marketing › Events" on.
+  await expect(form.getByRole("combobox", { name: "Event type" })).toHaveText("Internal");
+  await expect(form.getByRole("textbox", { name: "Client" })).toHaveValue("Internal");
   await expect(form.getByRole("switch", { name: "Show on Marketing › Events" })).toBeChecked();
   await form.getByRole("textbox", { name: "Title" }).fill(title);
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");

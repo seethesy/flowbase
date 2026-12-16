@@ -201,7 +201,10 @@ export function EventHistorySection({
                           ? <T id="event-activity.event-history-section.changed">{" changed"}</T>
                           : field === "notesRestoredFrom"
                             ? <>: {shown(field, change.after)}</>
-                            : <>: {shown(field, change.before)} → {shown(field, change.after)}</>}
+                            // A type given to an event that had none.
+                            : field === "eventType" && !change.before && change.after
+                              ? <T id="event-activity.event-history-section.set-to" values={{ value: shown(field, change.after) }}>{": set to {value}"}</T>
+                              : <>: {shown(field, change.before)} → {shown(field, change.after)}</>}
                       </li>
                     ))}
                   </ul>
