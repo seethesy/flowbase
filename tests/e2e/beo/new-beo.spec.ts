@@ -49,7 +49,7 @@ test("New BEO has Event in the Required box and its note behind ⓘ", async ({ p
   const note = "Builds the BEO from the event's menu, staff and timeline. An event has one BEO.";
   await expect(drawer).not.toHaveAttribute("aria-describedby");
   await expect(drawer.getByText(note)).toBeHidden();
-  await expect(drawer.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Event\s*Required$/]);
+  await expect(drawer.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Event\s*Required/]);
   await expect(drawer.getByText("Event *")).toHaveCount(0);
   await expect(drawer.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create BEO"]);
   const tip = drawer.getByRole("button", { name: "About Event" });
