@@ -1,8 +1,15 @@
 import { eventStatusLabels } from "../core-records";
-import { leadChannelLabels } from "../leads";
 import { paymentMethodLabels } from "../payments";
 import { nested, type SourceDef } from "./types";
 
+// The lead's fields the Events source once listed too. They are on the Leads
+// source only; a saved layout that still names one on an event reads without
+// it (removedFields in shared/layout.ts), and a label renamed on one shows on
+// the lead's field (shared/live-edit-renames.ts).
+export const leadOwnedEventFields = ["source", "channel", "receivedAt", "firstRespondedAt", "lostReason"] as const;
+
+// An event's own fields. The inquiry, contact, source and budget fields are
+// its lead's, on the Leads source.
 export const eventFields: SourceDef = {
   key: "events",
   label: "Events",
@@ -85,20 +92,6 @@ export const eventFields: SourceDef = {
       sortable: true,
       filterable: true,
     },
-    // The lead fields every record has. The contact and budget stay
-    // on the Leads source, where their visibility rules apply.
-    { key: "source", label: "Source", type: "text", sortable: true, filterable: true },
-    {
-      key: "channel",
-      label: "Channel",
-      type: "status",
-      options: { labels: leadChannelLabels, copyId: "labels.lead-channel" },
-      sortable: true,
-      filterable: true,
-    },
-    { key: "receivedAt", label: "Received", type: "datetime", sortable: true, filterable: true },
-    { key: "firstRespondedAt", label: "First response", type: "datetime", sortable: true, filterable: true },
-    { key: "lostReason", label: "Lost reason", type: "text" },
     { key: "dateTbd", label: "No date yet", type: "boolean", filterable: true },
     { key: "bookedAt", label: "Booked", type: "datetime", sortable: true, filterable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },

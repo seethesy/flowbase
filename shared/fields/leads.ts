@@ -12,8 +12,8 @@ export const leadFields: SourceDef = {
   readAction: "leads.read",
   listPath: "/api/leads",
   detailPath: (id) => `/api/leads/${encodeURIComponent(id)}`,
-  // A lead is an Events record and opens the Event page.
-  recordRoute: (row) => (typeof row.id === "string" ? `/events/${row.id}` : null),
+  // A lead opens its own page.
+  recordRoute: (row) => (typeof row.id === "string" ? `/leads/${row.id}` : null),
   titleField: "name",
   relations: [
     {
@@ -26,7 +26,7 @@ export const leadFields: SourceDef = {
       key: "proposals",
       label: "Proposals",
       source: "proposals",
-      path: (id) => `/api/proposals?eventId=${encodeURIComponent(id)}`,
+      path: (id) => `/api/proposals?leadId=${encodeURIComponent(id)}`,
     },
   ],
   fields: [

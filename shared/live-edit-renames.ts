@@ -135,6 +135,13 @@ export const liveEditRenames: LiveEditRenames = {
     "events.quick-client.phone.placeholder": "events.quick-client.phone",
     // New lead's main button is Create lead.
     "lead-entry.new-lead-form.save-lead": "lead-entry.new-lead-form.create-lead",
+    // The lead's fields are on the Leads source only: a label renamed on one
+    // while the Events source listed it too shows on the lead's field.
+    "fields.events.source": "fields.leads.source",
+    "fields.events.channel": "fields.leads.channel",
+    "fields.events.receivedat": "fields.leads.receivedat",
+    "fields.events.firstrespondedat": "fields.leads.firstrespondedat",
+    "fields.events.lostreason": "fields.leads.lostreason",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.

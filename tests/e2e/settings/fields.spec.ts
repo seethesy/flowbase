@@ -1,41 +1,87 @@
-import { test, expect } from "../auth-fixture";
-import { lead } from "../fixtures";
-import { seedLeads } from "../database";
+import { eq } from "drizzle-orm";
+import { test, expect, type Page } from "../auth-fixture";
+import { fallGala, juniper } from "../fixtures";
+import { browserDb, seedRecords } from "../database";
+import { startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { putLayout } from "./page-grid-helpers";
+import { fieldAvailability, uiLayout } from "../../../worker/db/schema";
+import { emptyLayout } from "../../../shared/layout";
 
-// Settings › Fields: an Admin makes Budget unavailable for Events; it
-// leaves the Event page and has no Edit input, its value is kept, and making it
-// available again brings it back.
-const card = (page: import("@playwright/test").Page, name: string) =>
-  page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
+// Settings › Fields: Lead, Event and Client are separate record types, each
+// with its own fields and its own Available toggles.
+const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("table", { name: `${type} fields` });
+const pick = (page: Page, type: "Lead" | "Event" | "Client") =>
+  page.getByRole("radiogroup", { name: "Record type" }).getByRole("radio", { name: type, exact: true }).click();
+const fieldNames = async (page: Page, type: "Lead" | "Event" | "Client") =>
+  (await fieldsOf(page, type).locator("tbody tr td:first-child").allTextContents()).map((text) => text.trim());
 
-test("an unavailable field leaves the Event page and Edit mode, and comes back when re-enabled", async ({ page }) => {
-  const seeded = lead({ name: "Maya Ortiz", source: "Bark", budget: "$12,000" });
-  await seedLeads([seeded]);
-  await page.goto(`/#/events/${seeded.id}/operations`);
-  await expect(card(page, "Lead contact")).toContainText("$12,000");
-
+test("Lead and Event are two record types: Source and Budget are a lead's, and Event lists neither", async ({ page, isMobile }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/settings?view=events");
-  const events = page.getByRole("table", { name: "Event fields" });
+  const types = page.getByRole("radiogroup", { name: "Record type" });
+  await expect(types.getByRole("radio")).toHaveText(["Lead", "Event", "Client"]);
+
+  await pick(page, "Lead");
+  await expect(fieldsOf(page, "Lead")).toBeVisible();
+  const lead = await fieldNames(page, "Lead");
+  expect(lead).toEqual(expect.arrayContaining(["Source", "Budget", "Email", "Phone", "Message"]));
+  expect(lead).not.toContain("Dress code");
   // A required field's toggle is disabled.
-  await expect(events.getByRole("checkbox", { name: "Event available", exact: true }).first()).toBeDisabled();
-  await events.getByRole("checkbox", { name: "Budget available", exact: true }).uncheck();
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Client available", exact: true })).toBeDisabled();
 
-  // Gone from the Event page; no input in Edit mode.
-  await page.goto(`/#/events/${seeded.id}/operations`);
-  await expect(card(page, "Lead contact")).toBeVisible();
-  await expect(card(page, "Lead contact")).not.toContainText("Budget");
-  // The ops page's header Edit (was Edit lead) edits the lead cards.
-  await page.locator(".record-heading").getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(card(page, "Lead contact").getByRole("textbox", { name: "Budget" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await pick(page, "Event");
+  await expect(fieldsOf(page, "Event")).toBeVisible();
+  const event = await fieldNames(page, "Event");
+  expect(event).toEqual(expect.arrayContaining(["Event", "Venue", "Dress code", "Guests"]));
+  for (const name of ["Source", "Budget", "Email", "Phone", "Message", "Channel"]) expect(event, name).not.toContain(name);
+  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Event available", exact: true })).toBeDisabled();
 
-  // Available again, the stored value shows where it was.
+  test.skip(isMobile, "The editor is a desktop tool.");
+  await startEditing(page);
+  await expectNoCrowding(types);
+});
+
+test("a field made unavailable on Lead stays available on Event, and the save is kept", async ({ page }) => {
   await page.goto("/#/settings?view=events");
-  await page.getByRole("table", { name: "Event fields" }).getByRole("checkbox", { name: "Budget available", exact: true }).check();
+  await pick(page, "Lead");
+  await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Guests available", exact: true }).uncheck();
+  await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget available", exact: true }).uncheck();
+  // Switching type keeps the draft.
+  await pick(page, "Event");
+  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests available", exact: true })).toBeChecked();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
-  await page.goto(`/#/events/${seeded.id}/operations`);
-  await expect(card(page, "Lead contact")).toContainText("$12,000");
+  const rows = await browserDb((db) => db.select({ type: fieldAvailability.recordType, unavailable: fieldAvailability.unavailable }).from(fieldAvailability));
+  expect(Object.fromEntries(rows.map((row) => [row.type, row.unavailable]))).toEqual({ lead: ["budget", "guestCount"] });
+
+  await page.reload();
+  await pick(page, "Lead");
+  await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget available", exact: true })).not.toBeChecked();
+  await pick(page, "Event");
+  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests available", exact: true })).toBeChecked();
+  // The Events table keeps its Guests column.
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), date: "2026-09-17" }] });
+  await page.goto("/#/events/overview?date=2026-09-17");
+  await expect(page.locator(".calendar-events-table thead th").filter({ hasText: "Guests" })).toBeVisible();
+});
+
+test("an Event page layout saved with a lead's field opens without it and saves again", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  // A layout saved while the event's fields listed the lead's Source.
+  await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["status", "source", "date"] } }));
+  await page.goto(`/#/events/${fallGala().id}`);
+  const tiles = page.locator(".at-a-glance .glance-tile");
+  await expect(tiles).toHaveCount(2);
+  await expect(page.locator('.at-a-glance .glance-tile[data-glance="source"]')).toHaveCount(0);
+  // The page's layout as it was read saves.
+  const read = await page.evaluate(async () => {
+    const token = JSON.parse(localStorage.getItem("sb-test-auth-token") ?? "{}").access_token as string;
+    const response = await fetch("/api/layout/events.detail", { headers: { Authorization: `Bearer ${token}` } });
+    return (await response.json()) as { layout: { glance?: string[] } };
+  });
+  expect(read.layout.glance).toEqual(["status", "date"]);
+  expect((await putLayout(page, "events.detail", read.layout)).status).toBe(200);
+  const [row] = await browserDb((db) => db.select().from(uiLayout).where(eq(uiLayout.pageKey, "events.detail")));
+  expect((row.layout as { glance?: string[] }).glance).toEqual(["status", "date"]);
 });
