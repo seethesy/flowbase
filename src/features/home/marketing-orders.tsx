@@ -6,6 +6,7 @@ import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
+  created,
   AddField, Button, DataTable, EmptyState, ErrorText, FilterBar, FormDrawer, FormField, LoadingSkeleton, MissingBanner, OptionalGroup,
   PickedBubble, RecordBubble, RequiredGroup, RequiredStatus, useRequiredFields,
 } from "../../components/shared";
@@ -242,8 +243,14 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     setSaving(true);
     setError("");
     try {
-      await marketingApi.createOrder(input);
-      onSaved();
+      const order = await marketingApi.createOrder(input);
+      return created({
+        lead: <T id="marketing-orders.form.order-added">Order added</T>,
+        name: order.title,
+        href: `/marketing/orders?order=${order.id}`,
+        id: order.id,
+        done: onSaved,
+      });
     } catch (cause) {
       setError(errorText(cause));
     } finally {

@@ -138,6 +138,10 @@
   --drawer-shadow: #14251c1c;
   --dropdown-shadow: #20362618;
   --empty-icon: #92a58f;
+  --empty-icon-bg: #edf4ef;
+  /* A just-created row's pale green glow, and the add form's "Added" button. */
+  --created-glow: #d3ebdc;
+  --added-bg: #166534;
   --error-message-bg: #fef2f2;
   --float-shadow: rgb(0 0 0 / 0.2);
   --focus-ring: #80ac92;
@@ -577,6 +581,9 @@
     --drawer-shadow: rgb(0 0 0 / 33%);
     --dropdown-shadow: rgb(0 0 0 / 28%);
     --empty-icon: #b1c4ae;
+    --empty-icon-bg: #1f2b24;
+    --created-glow: #1d4630;
+    --added-bg: #1f7047;
     --error-message-bg: #2c2323;
     --float-shadow: rgb(0 0 0 / 60%);
     --focus-ring: #80ac92;

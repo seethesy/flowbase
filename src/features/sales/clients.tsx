@@ -1,5 +1,5 @@
 import { fieldAvailable } from "../../../shared/field-availability";
-import { EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { formatPhone } from "../../../shared/phone";
@@ -8,7 +8,7 @@ import { Allowed, usePermissions } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Plus, TriangleAlert } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -387,6 +387,8 @@ function ClientFormFields({
     [],
   );
   const [saving, setSaving] = useState(false);
+  // Create anyway, after a possible duplicate.
+  const anyway = useRef(false);
   const nameId = useId();
   // A Person client is named for its Primary POC, so its name isn't
   // entered separately; switching to Organization keeps that name, now editable.
@@ -430,14 +432,17 @@ function ClientFormFields({
     setSaving(true);
     setError("");
     try {
-      onSaved(
-        client
-          ? await clientsApi.update(client.id, {
-              ...input,
-              updatedAt: client.updatedAt,
-            })
-          : await clientsApi.create(input),
-      );
+      if (!client) {
+        const made = await clientsApi.create(input);
+        // New client opens the new client's page, so the toast has no Open.
+        return created({
+          lead: <T id="clients.new-client.client-created">Client created</T>,
+          name: made.name,
+          id: made.id,
+          done: () => { onSaved(made); onClose(); },
+        });
+      }
+      onSaved(await clientsApi.update(client.id, { ...input, updatedAt: client.updatedAt }));
       onClose();
     } catch (e) {
       if (client && isStale(e)) {
@@ -456,7 +461,11 @@ function ClientFormFields({
       add={!client}
       onClose={onClose}
       title={client ? <T id="clients.client-form-fields.edit-client">Edit client</T> : <T id="clients.client-form-fields.new-client">New client</T>}
-      onSubmit={() => save(false)}
+      onSubmit={() => {
+        const allowDuplicate = anyway.current;
+        anyway.current = false;
+        return save(allowDuplicate);
+      }}
       before={<ErrorText message={conflict} />}
       error={error}
       saving={saving}
@@ -479,11 +488,12 @@ function ClientFormFields({
               </li>
             ))}
           </ul>
+          {/* Submits the form, so Create anyway plays the same check. */}
           <Button
-            type="button"
+            type="submit"
             variant="outline"
             disabled={saving}
-            onClick={() => void save(true)}
+            onClick={() => { anyway.current = true; }}
           >
             <T id="clients.client-form-fields.create-anyway">Create anyway</T>
           </Button>

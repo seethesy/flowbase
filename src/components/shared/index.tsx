@@ -20,6 +20,7 @@ import {
   ArrowUpRight,
   Download,
   Info,
+  Check,
 } from "lucide-react";
 import {
   createTable,
@@ -52,6 +53,9 @@ export { AutoGrowTextarea, autoGrowHeight } from "./auto-grow-textarea";
 export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, type RecordKind } from "./record-bubble";
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";
+import { finishCreate, isCreated, useJustCreated } from "./created";
+export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate, isCreated, markCreated, useJustCreated, type Created } from "./created";
+export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from "./toast";
 export { ErrorText };
 import { AddFormScope, HintTip, useInAddForm } from "./add-form";
 export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
@@ -826,6 +830,13 @@ function DataTableView<Row>({
     return typeof pageRows.find((row) => row.getValue(column.id) != null)?.getValue(column.id) === "number";
   }).map((column) => column.id));
   const pageIds = selection ? pageRows.map((row) => selection.rowId(row.original)) : [];
+  // A row this person just created drops in and glows (./created.ts).
+  const justCreated = useJustCreated();
+  const createdClass = (row: Row) => {
+    if (!justCreated.size) return "";
+    const id = selection ? selection.rowId(row) : (row as { id?: unknown }).id;
+    return typeof id === "string" && justCreated.has(id) ? "table-row--created" : "";
+  };
   const selecting = useTableSelection(selection && rowHref ? { ...selection, ctrlOpens: true } : selection, pageIds);
   const exportCsv = async (name: string) => {
     if (!exportAll) return downloadCsv(csvFileName(name), tableCsv(table, actor));
@@ -881,7 +892,7 @@ function DataTableView<Row>({
             <li key={row.id} tabIndex={onRow ? 0 : undefined}
               {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
                 : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
-              className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? ""].filter(Boolean).join(" ")}>
+              className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ")}>
               {cards(row.original)}
             </li>
           )).flatMap((card, index) => {
@@ -941,7 +952,7 @@ function DataTableView<Row>({
                    control in a cell (or in a dropdown menu it opened). */
                 {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
                   : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
-                className={[selecting.rowProps(index).className, onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? ""].filter(Boolean).join(" ") || undefined}
+                className={[selecting.rowProps(index).className, onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ") || undefined}
               >
                 {row.getVisibleCells().map((cell, i) => (
                   <td key={cell.id} data-numeric={numericColumns.has(cell.column.id) || undefined} data-actions={cell.column.id === "actions" || undefined}
@@ -1152,18 +1163,29 @@ export function DetailDrawer({
 // A drawer footer's contents: a note on the left, Cancel, then the
 // primary button that submits the form `form` (its id). For DetailDrawer's
 // `footer` when a drawer can't use FormDrawer.
-export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled }: {
+// `added`: the record was just created, so the primary button shows a green
+// check with "Added" (keeping its width) until the form closes.
+export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, saveDisabled, added = false }: {
   form: string;
   note?: ReactNode;
   onCancel: () => void;
   cancelLabel: ReactNode;
   saveLabel: ReactNode;
   saveDisabled?: boolean;
+  added?: boolean;
 }) {
+  const primary = useRef<HTMLButtonElement>(null);
+  const [width, setWidth] = useState<number>();
+  useLayoutEffect(() => {
+    if (added && primary.current) setWidth(primary.current.getBoundingClientRect().width);
+  }, [added]);
   return <>
     {note && <span className="form-actions__note">{note}</span>}
-    <Button variant="outline" type="button" onClick={onCancel}>{cancelLabel}</Button>
-    <Button type="submit" form={form} disabled={saveDisabled}>{saveLabel}</Button>
+    <Button variant="outline" type="button" onClick={onCancel} disabled={added}>{cancelLabel}</Button>
+    <Button ref={primary} type="submit" form={form} disabled={saveDisabled && !added} aria-disabled={added || undefined}
+      className={added ? "btn-added" : undefined} style={added && width ? { minWidth: width } : undefined}>
+      {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></> : saveLabel}
+    </Button>
   </>;
 }
 // A create/edit form, a centered card since the card, a form whose submit calls
@@ -1217,18 +1239,26 @@ export function FormDrawer({
   children: ReactNode;
 }) {
   const formId = useId();
+  // An add form whose onSubmit returns created(...): the check on the
+  // button, then the form closes and the record is announced (./created.ts).
+  const [added, setAdded] = useState(false);
+  const submit = async (form: HTMLFormElement) => {
+    if (added) return;
+    const result = await onSubmit(form);
+    if (isCreated(result)) finishCreate(result, setAdded);
+  };
   return (
     <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
       card={size ?? (wide ? "lg" : "md")} failed={error}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
-        saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} />}>
+        saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} added={added} />}>
       <form
         id={formId}
         className={className}
         noValidate={noValidate}
         onSubmit={(e) => {
           e.preventDefault();
-          void onSubmit(e.currentTarget);
+          void submit(e.currentTarget);
         }}
       >
         {before}

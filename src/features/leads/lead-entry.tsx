@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { BUDGET_MAX, SOCIAL_HANDLE_MAX, defaultLeadSources, leadEventTypeOptions, socialLeadSources, type Lead } from "../../../shared/leads";
 import { leadsApi } from "../../services/leads";
 import { useBusinessSettings } from "../../services/settings";
-import { AddField, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { AddField, created, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { useListLabels } from "../common/list-fields";
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
@@ -78,8 +78,7 @@ export function NewLeadForm({
     setSaving(true);
     setError("");
     try {
-      onCreated(
-        await leadsApi.create({
+      const lead = await leadsApi.create({
           source,
           name,
           phone,
@@ -93,9 +92,14 @@ export function NewLeadForm({
           message,
           socialHandle: social ? socialHandle : "",
           ...(picksSalespeople && salespeopleIds.length ? { salespeopleIds } : {}),
-        }),
-      );
-      onClose();
+      });
+      return created({
+        lead: <T id="lead-entry.new-lead-form.lead-added">Lead added</T>,
+        name: lead.name,
+        href: `/leads/${lead.id}`,
+        id: lead.id,
+        done: () => { onCreated(lead); onClose(); },
+      });
     } catch (e) {
       setError((e as Error).message);
     } finally {

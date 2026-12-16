@@ -22,7 +22,7 @@ import {
 import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
-import { DetailDrawer, LoadingIndicator, RoleText, TopLoadingBar, usePhone } from "../shared";
+import { DetailDrawer, LoadingIndicator, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -602,6 +602,7 @@ export function AppShell() {
           </span>
         </footer>
       </div>
+      <ToastHost />
       <LiveEditLayer />
       {guideOverlay && <Suspense fallback={null}><GuideOverlay /></Suspense>}
       {mobile && (

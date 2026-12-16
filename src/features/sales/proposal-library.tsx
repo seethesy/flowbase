@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FileText, Info, LayoutGrid, List } from "lucide-react";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { SegmentedControl } from "../../components/ui/segmented-control";
-import { EmptyState, FilterBar, LoadingSkeleton, PageHeader, SearchInput, ErrorText, rowOpenProps } from "../../components/shared";
+import { EmptyState, FilterBar, LoadingSkeleton, PageHeader, SearchInput, ErrorText, rowOpenProps, useJustCreated } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
@@ -82,6 +82,8 @@ export function ProposalLibrary() {
   const gridLabel = useCopy("proposals.library.grid-view", "Grid");
   const { actor } = usePermissions();
   const files = useResource(["proposals", "files"], proposalsApi.files);
+  // The proposal just added glows in the list.
+  const fresh = useJustCreated();
   // With no default structured proposal template, the Admin is
   // asked to set one up.
   const isAdmin = actor?.role === "admin";
@@ -134,7 +136,7 @@ export function ProposalLibrary() {
             <th><T id="proposals.library.event">Event</T></th>
             <th><span className="sr-only"><T id="proposals.library.actions">Actions</T></span></th>
           </tr></thead>
-          <tbody>{rows.map((row) => <tr key={row.proposalId} className="table-row-openable" tabIndex={0}
+          <tbody>{rows.map((row) => <tr key={row.proposalId} className={fresh.has(row.proposalId) ? "table-row-openable table-row--created" : "table-row-openable"} tabIndex={0}
             aria-label={`Open ${row.title}`} {...openRow(row)}>
             {/* Renamed only on the event page, never here. */}
             <td>{row.title} <Labels row={row} /></td>
@@ -148,7 +150,7 @@ export function ProposalLibrary() {
           </tr>)}</tbody>
         </table></div>
         : <ul className="proposal-file-grid" aria-label="Proposal files">{rows.map((row) => <li key={row.proposalId}
-          className="proposal-file-card proposal-file-card--openable" tabIndex={0} {...openRow(row)}>
+          className={fresh.has(row.proposalId) ? "proposal-file-card proposal-file-card--openable created-glow" : "proposal-file-card proposal-file-card--openable"} tabIndex={0} {...openRow(row)}>
           <FileText size={28} aria-hidden />
           <strong>{row.title}</strong>
           <Labels row={row} />

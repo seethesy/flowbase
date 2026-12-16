@@ -8,6 +8,7 @@ import { T, useCopy } from "../../app/copy";
 import { Allowed } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
+  created,
   AddField,
   Button,
   DataTable,
@@ -535,8 +536,14 @@ export function InfluencerForm({ onClose, onSaved }: { onClose: () => void; onSa
     setSaving(true);
     setError("");
     try {
-      onSaved(await influencersApi.create(payload));
-      onClose();
+      const saved = await influencersApi.create(payload);
+      // New influencer opens the new influencer's page, so the toast has no Open.
+      return created({
+        lead: <T id="influencer-form.influencer-created">Influencer created</T>,
+        name: saved.name,
+        id: saved.id,
+        done: () => { onSaved(saved); onClose(); },
+      });
     } catch (cause) {
       setError((cause as Error).message);
     } finally {

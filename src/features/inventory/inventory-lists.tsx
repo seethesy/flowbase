@@ -416,6 +416,7 @@ export function InventoryList() {
       </PageGrid>
       {create && (
         <ItemForm
+          opensPage
           onClose={() => setCreate(false)}
           onSaved={(item) => navigate(`/inventory/${item.id}`)}
         />

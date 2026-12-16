@@ -30,6 +30,7 @@ import {
   RequiredGroup,
   RequiredStatus,
   useRequiredFields,
+  created,
 } from "../../components/shared";
 import { paymentsApi } from "../../services/payments";
 import { date } from "./event-format";
@@ -308,8 +309,8 @@ export function EventPaymentsSection({ event }: { event: FlowEvent }) {
           defaultMethod={event.paymentMethod}
           onClose={() => setPayForm(false)}
           onSave={async (input) => {
-            payments.replace(await paymentsApi.record(event.id, input));
-            setPayForm(false);
+            const result = await paymentsApi.record(event.id, input);
+            return () => { payments.replace(result); setPayForm(false); };
           }}
         />
       )}
@@ -413,7 +414,8 @@ function PaymentDrawer({
   // The event's payment method, pre-selected (still changeable).
   defaultMethod?: PaymentMethod | null;
   onClose: () => void;
-  onSave: (input: PaymentInput) => Promise<void>;
+  // Records the payment; the returned function shows it and closes the form.
+  onSave: (input: PaymentInput) => Promise<() => void>;
 }) {
   const [method, setMethod] = useState<PaymentMethod>(defaultMethod ?? "card");
   const [amount, setAmount] = useState("");
@@ -443,12 +445,18 @@ function PaymentDrawer({
         if (!required.attempt() || cents === null) return document.getElementById(`${id}-${missing[0] ?? "amount"}`)?.focus();
         try {
           setError("");
-          await onSave({
+          const done = await onSave({
             method,
             amountCents: cents,
             receivedOn,
             reference: reference.trim(),
             note: note.trim(),
+          });
+          // A payment has no page of its own: the toast has no Open.
+          return created({
+            lead: <T id="event-payments.payment-drawer.payment-recorded">Payment recorded</T>,
+            name: formatCents(cents),
+            done,
           });
         } catch (err) {
           setError((err as Error).message);
