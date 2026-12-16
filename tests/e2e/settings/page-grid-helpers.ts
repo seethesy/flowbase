@@ -39,7 +39,7 @@ export const stacked = (id: string, y: number, at: number, sub: number, x = 0, w
 // cards the layout never placed; `hide` are placed but hidden (no cell, as
 // the editor's Hide leaves them).
 export const eventLeftColumn = ["event-details", "proposal", "kitchen-menu", "drinks", "production", "payments"];
-export const eventRightColumn = ["client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"];
+export const eventRightColumn = ["lead", "client", "event-notes", "venue", "poster", "canva-designs", "influencers", "staff", "rental-pull-list", "bar-pull-list", "misc-pull-list"];
 // `heights`: a card's sub-row height set by hand, in basis points of the
 // 900 px screen (the left column's default is 2000, the right's 1500).
 export function eventColumnsDoc({ leave = [], hide = [], heights = {} }: { leave?: string[]; hide?: string[]; heights?: Record<string, number> } = {}): LayoutDocV5 {
