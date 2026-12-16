@@ -291,8 +291,9 @@ export const eventLeadSchema = z.object({
   name: z.string(),
   status: pipelineStatusSchema,
   contactName: z.string(),
-  email: z.string(),
-  phone: z.string(),
+  // Null for a viewer who may not see a lead's contact details.
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
   source: z.string(),
   receivedAt: timestamp,
 });

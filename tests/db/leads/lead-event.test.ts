@@ -9,7 +9,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { FlowEvent } from "../../../shared/core-records";
+import { eventSchema, type FlowEvent } from "../../../shared/core-records";
 import type { Lead } from "../../../shared/leads";
 import type { ProposalDetail } from "../../../shared/proposals";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
@@ -550,5 +550,18 @@ describe("the Events list", () => {
     expect(await ids("&status=pending,preparation,finished")).toEqual([pending, preparation, finished].sort());
     expect(await ids("&status=canceled")).toEqual([canceled]);
     expect(await ids("&status=pending,canceled")).toEqual([pending, canceled].sort());
+  });
+});
+
+describe("an event's lead, for a viewer who may not see a lead's contact details", () => {
+  it("comes with who inquired and the status, no email or phone, and fits the event's contract", async () => {
+    const lead = await newLead({ phone: "2025550100" });
+    await move(lead, "closing");
+    const [event] = await eventsOf(lead.id);
+    const marketing = as("c8970000-0000-4000-8000-000000000003", "marketing");
+    const seen = await marketing.send<FlowEvent>("GET", `/api/events/${event.id}`);
+    expect(seen.lead).toMatchObject({ id: lead.id, contactName: "Jordan Example", status: "closing", email: null, phone: null });
+    expect(eventSchema.safeParse(seen).error?.issues ?? []).toEqual([]);
+    expect((await admin.send<FlowEvent>("GET", `/api/events/${event.id}`)).lead).toMatchObject({ email: "jordan@example.test", phone: "2025550100" });
   });
 });

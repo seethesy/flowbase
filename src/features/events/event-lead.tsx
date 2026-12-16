@@ -3,7 +3,7 @@ import type { EventLead } from "../../../shared/core-records";
 import { formatPhone } from "../../../shared/phone";
 import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
-import { Button, InfoItem, Section } from "../../components/shared";
+import { InfoItem, Section } from "../../components/shared";
 import { hidden } from "../../components/record-display";
 import { StatusPill } from "../../components/ui/status-pill";
 import { businessDate } from "../leads/lead-shared";
@@ -15,13 +15,10 @@ import { businessDate } from "../leads/lead-shared";
 export function EventLeadCard({ lead }: { lead: EventLead }) {
   const { can } = usePermissions();
   // Contact details the viewer may not see come back empty (null).
-  const email = lead.email as string | null;
-  const phone = lead.phone as string | null;
+  const { email, phone } = lead;
   return (
     <Section title={<T id="events.lead-card.title">Lead</T>} action={can("leads.read") && (
-      <Button variant="outline" asChild>
-        <Link to={`/leads/${lead.id}`}><T id="events.lead-card.open">Open lead</T></Link>
-      </Button>
+      <Link to={`/leads/${lead.id}`}><T id="events.lead-card.open">Open lead</T></Link>
     )}>
       <div className="info-grid">
         <InfoItem label={<T id="events.lead-card.name">Name</T>}>{lead.name}</InfoItem>
