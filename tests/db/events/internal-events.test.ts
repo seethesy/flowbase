@@ -206,6 +206,9 @@ describe("the built-in Internal event type", () => {
     // A second Internal can't be added.
     expect((await call("POST", "/api/settings/lists/event_type", { label: "internal" })).status).toBe(409);
     await json("POST", `/api/settings/values/${added.id}/archive`, undefined, 200);
+    // Archived values still list in Settings: take it away, so files that
+    // run later on this database see only the seeded types.
+    await db.delete(schema.listValues).where(eq(schema.listValues.id, added.id));
   });
 });
 
