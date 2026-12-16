@@ -221,11 +221,15 @@ test("Add event, then Internal checked, makes an event of type Internal; clearin
   await expect.poll(async () => (await added())?.status).toBe("closed");
   const row = rowOf(page, (await added()).id);
   const internal = row.getByRole("checkbox", { name: "Internal" });
-  await internal.check();
+  // The check follows the saved event, so it turns on only after the
+  // server answers: click it, then wait for the change.
+  await internal.click();
+  await expect(internal).toBeChecked();
   await expect.poll(async () => (await added()).eventType).toBe("Internal");
   expect(await added()).toMatchObject({ internal: true, status: "closed" });
-  await internal.uncheck();
+  await internal.click();
   await answerDialog(page, "Make it a client event");
+  await expect(internal).not.toBeChecked();
   await expect.poll(async () => (await added()).internal).toBe(false);
   expect((await added()).eventType).toBe("");
 });
