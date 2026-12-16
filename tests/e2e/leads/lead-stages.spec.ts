@@ -75,7 +75,7 @@ test("a Closed lead shows its event with a Preparation pill, and the bubble open
   await page.goto("/#/sales/pipeline");
   const table = page.locator("table.lead-pipeline-table");
   for (const name of ["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal total", "Status", "Event"])
-    await expect(table.getByRole("columnheader", { name, exact: true })).toHaveCount(1);
+    await expect(table.locator("thead").getByRole("button", { name, exact: true })).toHaveCount(1);
   const row = rowOf(page, "Okafor wedding");
   await expect(row.getByRole("combobox")).toHaveAttribute("data-value", "closed");
   const event = row.locator(".lead-event");

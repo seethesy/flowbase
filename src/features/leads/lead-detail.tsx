@@ -12,7 +12,7 @@ import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, FoldableSections, LoadingSkeleton, PageHeader, RecordLoadError } from "../../components/shared";
 import { discardChanges } from "../../components/shared/dialog";
-import { RecordEditActions } from "../../components/shared/record-edit";
+import { PageEditActions } from "../../components/shared/page-edit";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { leadsApi } from "../../services/leads";
@@ -95,8 +95,10 @@ export function LeadDetail() {
     try {
       await cards.edit.save();
       setEditing(false);
+      return true;
     } catch {
       // The card shows why.
+      return false;
     } finally {
       setSaving(false);
     }
@@ -124,11 +126,10 @@ export function LeadDetail() {
       <div className="record-heading record-page-heading" data-editing={editing || undefined}>
         <PageHeader pageKey="leads.detail" title={leadTitle(l)} titleAside={statusBand}
           eyebrowAside={editing && <T id="lead-detail.lead-detail.editing">{" · Editing"}</T>}>
-          {/* The record header rule: one Edit for the page; Cancel and Save take its place while editing. */}
+          {/* The record header rule: one Edit for the page; Cancel and Save changes take its place while editing. */}
           <RecordHeaderActions
             edit={canEdit && <LayoutItem id="leads.detail.edit" name="Edit">
-              <RecordEditActions editing={editing} dirty={cards.edit.dirty} saving={saving}
-                onEdit={() => setEditing(true)} onSave={() => void saveEditing()} onCancel={() => void cancelEditing()} />
+              <PageEditActions edit={{ editing, dirty: cards.edit.dirty, saving, start: () => setEditing(true), cancel: cancelEditing, submit: saveEditing }} />
             </LayoutItem>}
           />
         </PageHeader>
