@@ -101,7 +101,7 @@ describe("pipeline sync", () => {
     expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${second.id}`)).assignedSalesperson?.id).toBe(people.sue);
   });
 
-  it("writes a proposal's salesperson to the lead's event too, unless it is Canceled", async () => {
+  it("writes a proposal's salesperson to the lead's event too, Canceled or not", async () => {
     await db.insert(schema.users).values({ id: people.sue, email: "sue@pipeline-sync.example", name: "Sue Seller", role: "salesperson", mobile: "2025550172", status: "active" }).onConflictDoNothing();
     const lead = await newLead();
     const first = await newProposal(lead);
@@ -120,11 +120,11 @@ describe("pipeline sync", () => {
     expect(onEvent).toEqual([{ userId: people.sue }, { userId: people.sam }]);
     expect(onEvent).toEqual(onLead);
 
-    // Back before Closing the event is Canceled and keeps what it had.
+    // Back before Closing the event is Canceled and still shares the lead's list.
     await setStatus(lead, "negotiation");
     await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, notes: "", assignedSalespersonId: people.sam });
     expect((await record(lead.id)).assignedSalespersonId).toBe(people.sam);
-    expect(await sellerOf()).toBe(people.sue);
+    expect(await sellerOf()).toBe(people.sam);
   });
 
   it("moves the proposals to the salesperson a manager assigns the lead to", async () => {

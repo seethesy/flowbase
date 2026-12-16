@@ -93,6 +93,10 @@ async function scratch<T>(name: string, run: (client: Sql, db: ReturnType<typeof
   }
 }
 
+// A Notes document: one paragraph per line.
+const doc = (...lines: string[]) => ({ type: "doc", content: lines.map((line) =>
+  (line ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" })) });
+
 // One record of the single pipeline, as the app wrote it before the split.
 async function record(client: Sql, row: {
   id: string; title: string; status: string; channel?: string; internal?: boolean; contact?: boolean; client?: boolean;
@@ -154,6 +158,12 @@ async function seed(client: Sql) {
   await record(client, { id: ids.inquiryTbd, title: "Inquiry without a date", status: "inquiry", dateTbd: true });
   await record(client, { id: ids.inquiryStructured, title: "Inquiry with a built proposal", status: "p_creation" });
   await record(client, { id: ids.finishedWithLead, title: "Finished", status: "finished", client: true });
+  // As the Events importer wrote a Finished row: its own source and row key,
+  // the file it came from, the sheet's notes as the message and as Notes, the
+  // client's name as the contact, and the client made from the row.
+  await client`update events set source = 'Events import', source_lead_id = 'imported finished|2031-06-14', message = 'Synthetic sheet notes',
+    raw_payload = '{"importId":"synthetic","fileName":"events.csv"}'::jsonb, contact_name = 'Synthetic Client Co', client_id = ${ids.client},
+    event_notes = ${JSON.stringify(doc("Synthetic sheet notes"))}::jsonb where id = ${ids.importedFinished}`;
   // The app-made contact of a booked event repeats its client's point of contact.
   await client`update events set contact_name = 'Synthetic Poc', contact_email = 'poc@split.example', contact_phone = '(555) 010-0199',
     contact_phone_digits = '5550100199' where id = ${ids.closedNoLead}`;
@@ -438,6 +448,91 @@ it("keeps the event of a record before Closing that holds something only an even
     expect(await client`select status, event_id from leads where id = ${bare}`).toEqual([{ status: "pitching", event_id: null }]);
   });
 });
+
+it("reads an imported record by what it holds, not by what the importer wrote on every row", async () => {
+  await scratch("split_imports", async (client, db) => {
+    const at = (n: number) => `c0ffee00-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
+    const rows = { closedSame: at(1), closedOther: at(2), inquiry: at(3), finishedMessage: at(4), lostBare: at(5) };
+    const company = at(20);
+    await client`insert into clients (id, name, kind) values (${company}, 'Synthetic Import Co', 'organization')`;
+    await client`insert into client_contacts (client_id, name, role, email, phone, phone_digits)
+      values (${company}, 'Synthetic Planner', 'primary_poc', 'planner@import.example', '(555) 010-0144', '5550100144')`;
+    // Every row as the importer wrote it: channel, source, row key, file and
+    // the sheet's notes as the message and as Notes.
+    const imported = (id: string, title: string, status: string, contact: { name: string; email?: string; phone?: string }, notes: string | null) =>
+      client`insert into events (id, title, starts_at, status, channel, source, source_lead_id, raw_payload, message, event_notes,
+          contact_name, contact_email, contact_phone, contact_phone_digits, client_id)
+        values (${id}, ${title}, '2031-06-14T22:00:00Z', ${status}, 'import', 'Events import', ${`${title}|2031-06-14`},
+          '{"importId":"synthetic","fileName":"events.csv"}'::jsonb, ${notes ?? ""}, ${notes ? JSON.stringify(doc(...notes.split("\n"))) : null}::jsonb,
+          ${contact.name}, ${contact.email ?? ""}, ${contact.phone ?? ""}, ${(contact.phone ?? "").replace(/\D/g, "")},
+          ${status === "inquiry" ? null : company})`;
+    await imported(rows.closedSame, "Imported closed", "closed", { name: "Synthetic Planner", email: "Planner@import.example", phone: "(555) 010-0144" }, "Synthetic load-in at 3");
+    await imported(rows.closedOther, "Imported closed, other contact", "closed", { name: "Synthetic Cousin", email: "cousin@import.example" }, null);
+    await imported(rows.inquiry, "Imported inquiry", "inquiry", { name: "Synthetic Caller", email: "caller@import.example" }, "Synthetic first line\n\nSynthetic third line");
+    await imported(rows.finishedMessage, "Imported finished", "finished", { name: "Synthetic Import Co" }, null);
+    await imported(rows.lostBare, "Imported lost", "lost", { name: "Synthetic Import Co" }, null);
+    // Its Notes were cleared by hand; the sheet's notes are still its message.
+    await client`update events set message = ${"Synthetic gate code\n\nSynthetic call on arrival"} where id = ${rows.finishedMessage}`;
+    await client`insert into import_logs (id, module, file_name, status) values (${at(30)}, 'events', 'events.csv', 'completed')`;
+    await client`insert into import_keys (module, external_key, record_id, import_id) values ('events', 'imported closed, other contact|2031-06-14', ${rows.closedOther}, ${at(30)})`;
+
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    const event = async (id: string) => (await client`select status, lead_id, event_notes from events where id = ${id}`)[0];
+    const leadOf = async (eventId: string) => (await client`select id, status from leads where event_id = ${eventId}`)[0];
+    // A contact that only repeats one of the client's contacts: the event only.
+    expect(await event(rows.closedSame)).toMatchObject({ status: "preparation", lead_id: null, event_notes: doc("Synthetic load-in at 3") });
+    expect(await event(rows.finishedMessage)).toMatchObject({ status: "finished", lead_id: null });
+    expect(await event(rows.lostBare)).toMatchObject({ status: "canceled", lead_id: null });
+    expect(await client`select id from leads where id in ${client([rows.closedSame, rows.finishedMessage, rows.lostBare])}`).toEqual([]);
+    // Someone else as its contact: a lead and its event.
+    expect((await event(rows.closedOther)).status).toBe("preparation");
+    expect(await leadOf(rows.closedOther)).toMatchObject({ status: "closed" });
+    // Before Closing: a lead under the record's id, with the sheet's notes as its notes.
+    expect(await event(rows.inquiry)).toBeUndefined();
+    expect((await client`select status, event_id, message, notes from leads where id = ${rows.inquiry}`)[0]).toEqual({
+      status: "inquiry", event_id: null, message: "Synthetic first line\n\nSynthetic third line",
+      notes: doc("Synthetic first line", "", "Synthetic third line"),
+    });
+    // An event with no lead and no Notes of its own shows its message as its Notes.
+    expect((await event(rows.finishedMessage)).event_notes).toEqual(doc("Synthetic gate code", "", "Synthetic call on arrival"));
+    expect((await event(rows.lostBare)).event_notes).toBeNull();
+  });
+}, 120_000);
+
+it("keeps the event of a record whose rows hold its id without a key, and drops a lead's calendar links", async () => {
+  await scratch("split_unkeyed", async (client, db) => {
+    const at = (n: number) => `c0ffee00-0000-4000-8000-0000000002${String(n).padStart(2, "0")}`;
+    const rows = { asked: at(1), answered: at(2), paid: at(3), used: at(4), onCalendar: at(5) };
+    const person = at(20);
+    await client`insert into users (id, email, role, mobile, name) values (${person}, 'person@unkeyed.example', 'admin', '555-0131', 'Synthetic person')`;
+    for (const [n, id] of Object.values(rows).entries())
+      await client`insert into events (id, title, starts_at, status, channel, contact_name) values (${id}, ${`Synthetic inquiry ${n}`}, now(), 'inquiry', 'manual', 'Synthetic Person')`;
+    await client`insert into readiness_questions (event_id, question) values (${rows.asked}, 'Synthetic question')`;
+    await client`insert into readiness_responses (event_id, check_key, signature, state, responded_by, responded_at)
+      values (${rows.answered}, 'synthetic', 'synthetic', 'answered', ${person}, now())`;
+    await client`insert into staff_pay_exceptions (staff_full_name, event_id, amount_cents) values ('Synthetic Staff', ${rows.paid}, 2500)`;
+    await client`insert into bar_inventory_items (id, kind, subtype, name) values (${at(30)}, 'consumable', 'bar', 'Synthetic rum')`;
+    await client`insert into inventory_locations (id, name, kind) values (${at(31)}, 'Synthetic shelf', 'storage')`;
+    await client`insert into stock_movements (item_id, type, quantity, section_id, link_type, link_id) values (${at(30)}, 'consume', -1, ${at(31)}, 'event', ${rows.used})`;
+    await client`insert into google_calendar_connections (id, user_id) values (${at(40)}, ${person})`;
+    await client`insert into google_calendar_event_links (connection_id, event_id, google_event_id, fingerprint) values (${at(40)}, ${rows.onCalendar}, 'synthetic', 'synthetic')`;
+
+    await migrate(db, { migrationsFolder: "drizzle" });
+
+    for (const id of [rows.asked, rows.answered, rows.paid, rows.used]) {
+      const [kept] = await client`select status, lead_id from events where id = ${id}`;
+      expect(kept, id).toMatchObject({ status: "canceled" });
+      expect((await client`select status, event_id from leads where id = ${kept.lead_id}`)[0]).toEqual({ status: "inquiry", event_id: id });
+    }
+    expect((await client`select event_id from readiness_questions`)[0].event_id).toBe(rows.asked);
+    expect((await client`select event_id from staff_pay_exceptions`)[0].event_id).toBe(rows.paid);
+    // Only on a calendar: a lead, with nothing left pointing at an event that is gone.
+    expect(await client`select id from events where id = ${rows.onCalendar}`).toEqual([]);
+    expect((await client`select status, event_id from leads where id = ${rows.onCalendar}`)[0]).toEqual({ status: "inquiry", event_id: null });
+    expect(await client`select id from google_calendar_event_links`).toEqual([]);
+  });
+}, 120_000);
 
 it("leaves the database untouched when the move cannot finish", async () => {
   await scratch("split_rollback", async (client, db, folder, journal) => {

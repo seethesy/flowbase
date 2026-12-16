@@ -31,22 +31,27 @@ import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-stat
 // before Closing, or to Lost, cancels its event (the BEO, staffing, pull list
 // and payments stay); a lead that returns to Closing or Closed gets the same
 // event back. A Finished event is over and stays Finished whatever its lead
-// does. There is never a second event, or a second BEO.
+// does. There is never a second event, or a second BEO. The BEO, with what the
+// lead's proposal holds for the event, is made with the event, whoever or
+// whatever made the move; an event that comes back from Canceled without ever
+// having had a BEO (a record that held event details before it was ever at
+// Closing) gets it then.
 
 // The lead's status change moves its event, inside the same transaction.
 // Answers the event when this change made it.
 export async function syncLeadEvent(
   tx: DbLike,
   leadId: string,
-  change: { to: LeadStatus; actor: Actor | null; paymentMethod?: PaymentMethod | null },
+  change: { to: LeadStatus; actor: Actor | null; by?: Actor | null; paymentMethod?: PaymentMethod | null },
 ): Promise<LeadEventCreated | null> {
   const [lead] = await tx.select().from(leads).where(eq(leads.id, leadId));
   if (!lead) return null;
   const { to, actor } = change;
+  const doer = actor ?? change.by ?? null;
   const paymentMethod = to === "closing" ? change.paymentMethod : null;
   if (!lead.eventId) {
     if (!hasEventAt(to)) return null;
-    const created = await makeEvent(tx, lead, eventStatusForLead(to), actor);
+    const created = await makeEvent(tx, lead, eventStatusForLead(to), actor, doer);
     if (paymentMethod) await savePaymentMethod(tx, actor, created.id, paymentMethod);
     return created;
   }
@@ -60,6 +65,12 @@ export async function syncLeadEvent(
       actor,
       fromLead: true,
     });
+  // Back from Canceled: the BEO it never had is made now.
+  if (event.status === "canceled" && want !== "canceled") {
+    await makeBeoOnce(tx, lead, event.id, doer);
+    await syncEventHolds(tx, event.id, { reevaluateAll: true });
+    await requestEventRecompute(tx, event.id);
+  }
   if (paymentMethod) await savePaymentMethod(tx, actor, event.id, paymentMethod);
   return null;
 }
@@ -89,7 +100,7 @@ export async function followEventStatus(
 // its Active one, else its newest. A lost proposal is never the source.
 async function beoProposal(tx: DbLike, leadId: string) {
   const [row] = await tx
-    .select({ id: proposals.id, title: proposals.title, currentVersionId: proposals.currentVersionId })
+    .select({ id: proposals.id, title: proposals.title, currentVersionId: proposals.currentVersionId, createdBy: proposals.createdBy })
     .from(proposals)
     .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
     .orderBy(sql`(${proposals.stage} = 'closed') desc`, desc(proposals.active), desc(proposals.createdAt))
@@ -97,7 +108,7 @@ async function beoProposal(tx: DbLike, leadId: string) {
   return row ?? null;
 }
 
-async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: Actor | null): Promise<LeadEventCreated> {
+async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: Actor | null, doer: Actor | null): Promise<LeadEventCreated> {
   const name = leadTitle(lead.eventName, lead.name);
   // The matched client, else one made from the lead's contact.
   const clientId = await ensureLeadClient(tx, actor, lead.id);
@@ -144,16 +155,7 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
   await emitDomainEvent(tx, { name: "event.created", entityId: event.id });
   await emitDomainEvent(tx, { name: "lead.event_created", entityId: lead.id, data: { eventId: event.id, status } });
 
-  // What the proposal held for the event (drinks, linked inventory, staffing)
-  // is written to it, and the BEO is made, once. These steps act as the person
-  // who moved the lead; when the system moved it, as the lead's salesperson.
-  const ownerId = actor?.userId ?? lead.assignedSalespersonId ?? lead.createdBy;
-  if (ownerId) {
-    const owner: Actor = { userId: ownerId, role: "admin" };
-    const proposal = await beoProposal(tx, lead.id);
-    if (proposal) await applyProposal(tx, owner, event.id, proposal);
-    await makeBeo(tx, owner, event.id, proposal);
-  }
+  await makeBeoOnce(tx, lead, event.id, doer);
   await syncEventHolds(tx, event.id, { reevaluateAll: true });
   await requestEventRecompute(tx, event.id);
   // Automatic tasks and the other preparation steps run the first time the
@@ -163,6 +165,22 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
 }
 
 type SourceProposal = NonNullable<Awaited<ReturnType<typeof beoProposal>>>;
+
+// What the proposal held for the event (drinks, linked inventory, staffing)
+// is written to it, and the BEO is made: once, for an event that never had a
+// BEO (a deleted one counts). These steps act as the person who moved the
+// lead, or whose action moved it; else as the lead's salesperson, whoever
+// added the lead, or whoever made the proposal. With nobody at all, the BEO is
+// still made, as a draft of the event that nobody owns.
+async function makeBeoOnce(tx: DbLike, lead: LeadRow, eventId: string, doer: Actor | null) {
+  const [had] = await tx.select({ id: beos.id }).from(beos).where(eq(beos.eventId, eventId)).limit(1);
+  if (had) return;
+  const proposal = await beoProposal(tx, lead.id);
+  const ownerId = doer?.userId ?? lead.assignedSalespersonId ?? lead.createdBy ?? proposal?.createdBy ?? null;
+  const owner: Actor | null = ownerId ? { userId: ownerId, role: "admin" } : null;
+  if (owner && proposal) await applyProposal(tx, owner, eventId, proposal);
+  await makeBeo(tx, owner, eventId, proposal);
+}
 
 const confirmedMapping = async (tx: DbLike, proposal: SourceProposal) => {
   const [mapped] = await tx.select().from(proposalMappings)
@@ -177,7 +195,8 @@ async function applyProposal(tx: DbLike, owner: Actor, eventId: string, proposal
   if (version?.document) await applyDocumentToEvent(tx, owner, eventId, structuredDocumentSchema.parse(version.document));
   const mapping = await confirmedMapping(tx, proposal);
   if (mapping) {
-    // Staffing slots need the event's end time; without one they wait for it.
+    // Staffing slots need the event's end time (a mapping with staffing isn't
+    // saved before the lead has one); an end time cleared since leaves them out.
     const [event] = await tx.select({ endsAt: events.endsAt }).from(events).where(eq(events.id, eventId));
     await applyMappingToEvent(tx, owner, proposal.id, eventId, event?.endsAt ? mapping : { ...mapping, staffing: [] });
   }
@@ -186,15 +205,15 @@ async function applyProposal(tx: DbLike, owner: Actor, eventId: string, proposal
 // The event's BEO, made with the event: from the proposal's structured
 // version or its confirmed mapping, else a draft of the event as it stands
 // (blank when the lead has no proposal).
-async function makeBeo(tx: DbLike, owner: Actor, eventId: string, proposal: SourceProposal | null) {
+async function makeBeo(tx: DbLike, owner: Actor | null, eventId: string, proposal: SourceProposal | null) {
   if (await findBeo(tx, eventId, true)) return;
-  if (proposal) {
+  if (proposal && owner) {
     const structured = await currentStructuredVersion(tx, proposal.id);
     if (structured) return generateStructuredBeo(tx, owner, eventId, structured);
     const mapping = await confirmedMapping(tx, proposal);
     if (mapping) return buildBeoFromMapping(tx, owner, eventId, proposal, mapping);
   }
-  await ensureBeoDraft(tx, owner.userId, eventId);
+  await ensureBeoDraft(tx, owner?.userId ?? null, eventId);
   if (proposal?.currentVersionId)
     await tx.update(beos)
       .set({ sourceProposalId: proposal.id, sourceVersionId: proposal.currentVersionId })
@@ -204,11 +223,13 @@ async function makeBeo(tx: DbLike, owner: Actor, eventId: string, proposal: Sour
 // The event details a proposal's editor changes (its header fields and Edit
 // fields) are saved on the lead and, when the lead has an event that isn't
 // Canceled or archived, on that event too: an edit of the event by the same
-// person, with its history, planning and BEO checks. `prior` is the lead as it
-// was before the save; only what the save changed is written, so anything
-// edited on the event since stays. An event the person can't open is left as
-// it is, and a lead's date or start time cleared leaves the event's.
-export async function writeProposalDetailsToEvent(db: Db, actor: Actor, leadId: string, prior: LeadRow) {
+// person, with its history, planning and BEO checks, inside the transaction
+// that saves the lead, so the two are saved together or not at all. `prior` is
+// the lead as it was before the save; only what the save changed is written,
+// so anything edited on the event since stays. An event the person can't open
+// is left as it is, and a lead's date or start time cleared leaves the event's.
+export async function writeProposalDetailsToEvent(tx: DbLike, actor: Actor, leadId: string, prior: LeadRow) {
+  const db = tx as unknown as Db;
   const [lead] = await db.select().from(leads).where(eq(leads.id, leadId));
   if (!lead?.eventId) return;
   const [row] = await db
@@ -258,9 +279,9 @@ export async function writeProposalDetailsToEvent(db: Db, actor: Actor, leadId: 
     updatedAt: event.updatedAt,
   });
   // As after any edit of the event: its BEO is compared with its last
-  // snapshot. A failed check never fails the save.
+  // snapshot. A failed check never fails the save (it is undone on its own).
   try {
-    await db.transaction((tx) => syncBeo(tx, actor, row.id));
+    await db.transaction((inner) => syncBeo(inner, actor, row.id));
   } catch (error) {
     console.error(JSON.stringify({ event: "beo_sync_failed", eventId: row.id, message: error instanceof Error ? error.message : String(error) }));
   }

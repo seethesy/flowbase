@@ -25,6 +25,9 @@ export type LeadStatusMove = {
   paymentMethod?: PaymentMethod | null;
   // The lead's event made the change: the event isn't moved back.
   fromEvent?: boolean;
+  // The person whose action set off a change the system made (moving or
+  // signing a proposal): what the change makes for the event is theirs.
+  by?: Actor | null;
 };
 
 // The event a status change just made, for the "Event created" notice.
@@ -89,7 +92,7 @@ export async function changeLeadStatusTx(tx: DbLike, id: string, change: LeadSta
   // and follows it from then on (lead-event.ts).
   if (change.fromEvent) return { from, eventCreated: null };
   const { syncLeadEvent } = await import("./lead-event");
-  const eventCreated = await syncLeadEvent(tx, id, { to, actor, paymentMethod: change.paymentMethod });
+  const eventCreated = await syncLeadEvent(tx, id, { to, actor, by: change.by, paymentMethod: change.paymentMethod });
   return { from, eventCreated };
 }
 
@@ -103,7 +106,7 @@ export const automaticNextLeadStatuses = (from: LeadStatus): LeadStatus[] => {
   return [chain[index + 1], "lost"];
 };
 
-export async function advanceLeadStatus(tx: DbLike, id: string, to: LeadStatus, reason = "") {
+export async function advanceLeadStatus(tx: DbLike, id: string, to: LeadStatus, reason = "", by: Actor | null = null) {
   const current = await lockLead(tx, id);
   const allowed = automaticNextLeadStatuses(current.status);
   if (!allowed.includes(to)) {
@@ -118,5 +121,5 @@ export async function advanceLeadStatus(tx: DbLike, id: string, to: LeadStatus, 
       { allowed },
     );
   }
-  return changeLeadStatusTx(tx, id, { to, reason, manual: false, actor: null });
+  return changeLeadStatusTx(tx, id, { to, reason, manual: false, actor: null, by });
 }

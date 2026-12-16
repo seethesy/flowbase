@@ -80,7 +80,7 @@ export function partsContent(parts: BeoParts, mode: BeoContent["runOfShow"]["mod
 // settings' cleanup template as its checklist.
 export async function seedParts(
   tx: DbLike,
-  actor: { userId: string },
+  actor: { userId: string | null },
   beo: { id: string; eventId: string },
   areaNames: string[],
 ) {

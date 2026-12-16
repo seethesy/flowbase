@@ -4,6 +4,8 @@ import { salespersonRoleKeys } from "../../../shared/role-permissions";
 import type { DbLike } from "../../db/client";
 import { clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, users } from "../../db/schema";
 import { ApiError } from "../../hono";
+import { writeAudit } from "../../audit/log";
+import { emitDomainEvent } from "../../jobs/queue";
 
 // Who may be picked as a client's, lead's or event's salesperson:
 // active people with an account whose role may be a salesperson
@@ -17,10 +19,13 @@ export type SalespersonRef = { id: string; name: string };
 
 // An event has a list of salespeople, in order (event_salespeople); the first
 // is the lead salesperson, which events.assigned_salesperson_id mirrors. A lead
-// has its own list (lead_salespeople and leads.assigned_salesperson_id), which
-// its event takes when it is made. These helpers read and write the lists; a
-// row written only through the column is brought in step by the
-// events_sync_salespeople and leads_sync_salespeople triggers.
+// has its list too (lead_salespeople and leads.assigned_salesperson_id). A lead
+// and its event share one list: the event takes the lead's when it is made, and
+// from then on writing either list here writes the other in the same
+// transaction, whatever the event's status, so whoever may open the one may
+// open the other. These helpers read and write the lists; a row written only
+// through the column is brought in step by the events_sync_salespeople and
+// leads_sync_salespeople triggers.
 
 // Each event's salespeople, in order, by event id (no entry: none).
 export async function salespeopleOf(db: DbLike, eventIds: readonly string[]): Promise<Map<string, SalespersonRef[]>> {
@@ -80,15 +85,17 @@ export async function requireSalespeople(db: DbLike, userIds: readonly string[])
 
 // Replaces the event's list with these people, in this order, and sets the
 // column to the first (null for none). Inside the caller's transaction, with
-// the event locked. Returns the ids before and after; the caller audits.
+// the event locked. Returns the ids before and after; the caller audits the
+// event. The event's lead gets the same list, with its own history row.
 // `validate` checks the people against salespersonUsers (off for writes that
-// copy an existing salesperson, such as a client's).
+// copy an existing salesperson, such as a client's). `linked: false` is the
+// lead's own write reaching its event, which doesn't write back.
 export async function writeEventSalespeople(
   tx: DbLike,
   actor: Actor | null,
   eventId: string,
   userIds: readonly string[],
-  options: { validate?: boolean } = {},
+  options: { validate?: boolean; linked?: boolean } = {},
 ): Promise<{ previous: string[]; next: string[] }> {
   const next = distinctIds(userIds);
   if (options.validate) await requireSalespeople(tx, next);
@@ -104,7 +111,31 @@ export async function writeEventSalespeople(
   // nothing. Written even when the list is unchanged, so a stale column heals.
   await tx.update(events).set({ assignedSalespersonId: next[0] ?? null, ...(actor && { updatedBy: actor.userId }) })
     .where(and(eq(events.id, eventId), sql`${events.assignedSalespersonId} is distinct from ${next[0] ?? null}::uuid`));
+  if (options.linked !== false) {
+    const [event] = await tx.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
+    if (event?.leadId) await shareWithLead(tx, actor, event.leadId, next);
+  }
   return { previous, next };
+}
+
+// The event's list written to its lead, recorded in the lead's history.
+async function shareWithLead(tx: DbLike, actor: Actor | null, leadId: string, userIds: readonly string[]) {
+  if ((await leadSalespersonIdsOf(tx, leadId)).join(",") === userIds.join(",")) return;
+  const { leadSnapshot } = await import("../leads/lead-audit");
+  const before = await leadSnapshot(tx, leadId);
+  await writeLeadSalespeople(tx, actor, leadId, userIds, { linked: false });
+  await writeAudit(tx, actor, { entityType: "lead", entityId: leadId, action: "update", before, after: await leadSnapshot(tx, leadId) });
+  await emitDomainEvent(tx, { name: "lead.updated", entityId: leadId, data: { reason: "Salespeople changed on the event" } });
+}
+
+// The lead's list written to its event, recorded in the event's history.
+async function shareWithEvent(tx: DbLike, actor: Actor | null, eventId: string, userIds: readonly string[]) {
+  if ((await salespersonIdsOf(tx, eventId)).join(",") === userIds.join(",")) return;
+  const { eventSnapshot } = await import("../events/events");
+  const before = await eventSnapshot(tx, eventId);
+  await writeEventSalespeople(tx, actor, eventId, userIds, { linked: false });
+  await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
+  await emitDomainEvent(tx, { name: "event.updated", entityId: eventId, data: { reason: "Salespeople changed on the lead" } });
 }
 
 // Makes this person the event's lead salesperson, keeping the others after
@@ -153,13 +184,15 @@ export const leadNoSalesperson: SQL = sql`not exists (select 1 from ${leadSalesp
 
 // Replaces the lead's list with these people, in this order, and sets the
 // column to the first (null for none). Inside the caller's transaction, with
-// the lead locked. Returns the ids before and after; the caller audits.
+// the lead locked. Returns the ids before and after; the caller audits the
+// lead. The lead's event gets the same list, with its own history row
+// (`linked: false` is the event's own write reaching its lead).
 export async function writeLeadSalespeople(
   tx: DbLike,
   actor: Actor | null,
   leadId: string,
   userIds: readonly string[],
-  options: { validate?: boolean } = {},
+  options: { validate?: boolean; linked?: boolean } = {},
 ): Promise<{ previous: string[]; next: string[] }> {
   const next = distinctIds(userIds);
   if (options.validate) await requireSalespeople(tx, next);
@@ -173,6 +206,10 @@ export async function writeLeadSalespeople(
   }
   await tx.update(leads).set({ assignedSalespersonId: next[0] ?? null, ...(actor && { updatedBy: actor.userId }) })
     .where(and(eq(leads.id, leadId), sql`${leads.assignedSalespersonId} is distinct from ${next[0] ?? null}::uuid`));
+  if (options.linked !== false) {
+    const [lead] = await tx.select({ eventId: leads.eventId }).from(leads).where(eq(leads.id, leadId));
+    if (lead?.eventId) await shareWithEvent(tx, actor, lead.eventId, next);
+  }
   return { previous, next };
 }
 

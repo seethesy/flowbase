@@ -148,6 +148,15 @@ describe("off Leads, Pipeline and Sales", () => {
     expect((await save(closing.event!.id, internal)).status).toBe(200);
     expect(await leadIds()).toEqual([]);
     expect(await leadIds("?needsReview=true")).toEqual([]);
+    // The deleted lead is not the event's lead any more, also once the event is a client's again.
+    expect(await getEvent(closing.event!.id)).toMatchObject({ internal: true, lead: null, leadId: null });
+    expect((await save(closing.event!.id, { eventType: "Wedding" })).status).toBe(200);
+    expect(await getEvent(closing.event!.id)).toMatchObject({ internal: false, lead: null, leadId: null });
+    expect((await json<FlowEvent[]>("GET", "/api/events?heading=events")).map((event) => [event.id, event.leadId])).toEqual(
+      expect.arrayContaining([[closing.event!.id, null]]),
+    );
+    // With no lead to follow, it is canceled on the event.
+    expect((await json<FlowEvent>("POST", `/api/events/${closing.event!.id}/status`, { status: "canceled", reason: "Called off" }, 200)).status).toBe("canceled");
   });
 });
 

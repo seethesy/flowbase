@@ -218,4 +218,45 @@ describe("Events importer", () => {
     expect(await db.select().from(clients)).toHaveLength(4);
     expect((await dryRun(changed)).every((plan) => plan.action === "skip")).toBe(true);
   });
+
+  it("reads a key that points at a lead's event as the lead: the row updates the lead and, through it, the event", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 3);
+    await runImport(rows);
+    const { lead, event } = await leadOf("Sample Gala");
+    await db.update(importKeys).set({ recordId: event!.id }).where(eq(importKeys.recordId, lead.id));
+    // Unchanged, the row changes neither.
+    expect((await dryRun(rows)).map((plan) => plan.action)).toEqual(["skip"]);
+    expect((await runImport(rows)).log).toMatchObject({ created: 0, updated: 0, skipped: 1 });
+    expect((await leadOf("Sample Gala")).event).toEqual(event);
+
+    const changed = rows.map((row) => ({ ...row, values: { ...row.values, status: "Closed", guests: "900", start_time: "7pm", venue: "Sample Terrace" } }));
+    const { log } = await runImport(changed);
+    expect(log).toMatchObject({ created: 0, updated: 1, skipped: 0, failed: 0 });
+    const after = await leadOf("Sample Gala");
+    expect(after.lead).toMatchObject({ id: lead.id, status: "closed", guestCount: 900, startTime: "19:00", location: "Sample Terrace" });
+    // The same event, moved by its lead, with what the row changed and its own notes.
+    expect(after.event).toMatchObject({ id: event!.id, status: "preparation", guestCount: 900, address: "Sample Terrace", eventNotes: event!.eventNotes });
+    expect(utcToBusinessTime(after.event!.startsAt).time).toBe("19:00");
+    expect(await db.select().from(events)).toHaveLength(1);
+    const moves = await db.select().from(eventStatusHistory).where(eq(eventStatusHistory.eventId, event!.id));
+    expect(moves.find((row) => row.toStatus === "preparation")).toMatchObject({ reason: "Lead moved to Closed", manual: false });
+    expect((await dryRun(changed)).map((plan) => plan.action)).toEqual(["skip"]);
+  });
+
+  it("reports a Canceled row whose record is a lead, and cancels an event with no lead as its row says", async () => {
+    const rows = goodRows().filter((row) => row.rowNumber === 3 || row.rowNumber === 9);
+    await runImport(rows);
+    const canceled = rows.map((row) => ({ ...row, values: { ...row.values, status: "Canceled" } }));
+    const reason = "This row's record is a lead, and a lead's event follows it: to cancel the event, give the row a lead status (Lost, or one before Closing).";
+    const plans = await dryRun(canceled);
+    expect(plans.map((plan) => [plan.rowNumber, plan.action])).toEqual([[3, "error"], [9, "update"]]);
+    expect(plans[0].errors).toEqual([reason]);
+    const { log, results } = await runImport(canceled);
+    expect(log).toMatchObject({ created: 0, updated: 1, failed: 1 });
+    expect(results.find((result) => result.rowNumber === 3)).toMatchObject({ outcome: "failed", error: reason });
+    const gala = await leadOf("Sample Gala");
+    expect(gala.lead.status).toBe("closing");
+    expect(gala.event!.status).toBe("pending");
+    expect((await eventNamed("Sample Retreat")).status).toBe("canceled");
+  });
 });

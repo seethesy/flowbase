@@ -89,24 +89,31 @@ SELECT e."id" AS "event_id", e."status" AS "old_status", e."internal",
   e."lead_id" AS "retired_lead_id",
   EXISTS (SELECT 1 FROM "proposals" p WHERE p."event_id" = e."id") AS "has_proposals",
   -- Lead details: it came in as a lead, or carries something only a lead has.
-  -- A contact that only repeats the client's point of contact (as migration
-  -- 0099 filled it for events that never were leads) is not a lead detail.
+  -- A contact that only repeats one of the client's contacts (as migration 0099
+  -- filled it for events that never were leads, and as an import wrote it) is
+  -- not a lead detail. On a record that came from an import, what the importer
+  -- itself wrote on every row (its source and row key, the file it came from
+  -- and the sheet's notes as the message) is not one either.
   (e."channel" IN ('collector', 'webhook', 'manual')
     OR e."lead_id" IS NOT NULL
     OR e."purchased"
-    OR btrim(e."source") <> '' OR btrim(e."source_lead_id") <> '' OR btrim(e."source_lead_url") <> ''
-    OR btrim(e."message") <> '' OR btrim(e."budget") <> '' OR btrim(e."social_handle") <> ''
-    OR e."notes" IS NOT NULL OR e."raw_payload" IS NOT NULL
+    OR (e."channel" <> 'import' AND (btrim(e."source") <> '' OR btrim(e."source_lead_id") <> '' OR btrim(e."source_lead_url") <> ''
+      OR btrim(e."message") <> '' OR e."raw_payload" IS NOT NULL))
+    OR btrim(e."budget") <> '' OR btrim(e."social_handle") <> ''
+    OR e."notes" IS NOT NULL
     OR e."merged_into_event_id" IS NOT NULL
     OR EXISTS (SELECT 1 FROM "events" m WHERE m."merged_into_event_id" = e."id")
-    OR (btrim(e."contact_email") <> '' AND lower(btrim(e."contact_email")) IS DISTINCT FROM lower(btrim(COALESCE(poc."email", ''))))
-    OR (e."contact_phone_digits" <> '' AND e."contact_phone_digits" IS DISTINCT FROM COALESCE(poc."phone_digits", ''))
-    OR (btrim(e."contact_name") <> '' AND lower(btrim(e."contact_name")) NOT IN (lower(btrim(COALESCE(poc."name", ''))), lower(btrim(COALESCE(c."name", '')))))
+    OR (btrim(e."contact_email") <> '' AND NOT EXISTS (SELECT 1 FROM "client_contacts" k
+      WHERE k."client_id" = e."client_id" AND lower(btrim(k."email")) = lower(btrim(e."contact_email"))))
+    OR (e."contact_phone_digits" <> '' AND NOT EXISTS (SELECT 1 FROM "client_contacts" k
+      WHERE k."client_id" = e."client_id" AND k."phone_digits" = e."contact_phone_digits"))
+    OR (btrim(e."contact_name") <> '' AND lower(btrim(e."contact_name")) <> lower(btrim(COALESCE(c."name", '')))
+      AND NOT EXISTS (SELECT 1 FROM "client_contacts" k
+        WHERE k."client_id" = e."client_id" AND lower(btrim(k."name")) = lower(btrim(e."contact_name"))))
   ) AS "has_lead_fields",
   false AS "has_event_rows",
   NULL::text AS "kind", NULL::uuid AS "lead_id", NULL::timestamptz AS "split_at"
 FROM "events" e
-LEFT JOIN "client_contacts" poc ON poc."id" = e."poc_contact_id"
 LEFT JOIN "clients" c ON c."id" = e."client_id";
 --> statement-breakpoint
 CREATE UNIQUE INDEX "split_events_event_idx" ON "split_events" ("event_id");
@@ -136,6 +143,15 @@ BEGIN
   END LOOP;
 END $$;
 --> statement-breakpoint
+-- So do the rows that hold the event's id without a foreign key: its readiness
+-- questions and answers, its pay exceptions and the stock it used.
+UPDATE "split_events" s SET "has_event_rows" = true
+WHERE NOT s."has_event_rows"
+  AND (EXISTS (SELECT 1 FROM "readiness_questions" t WHERE t."event_id" = s."event_id")
+    OR EXISTS (SELECT 1 FROM "readiness_responses" t WHERE t."event_id" = s."event_id")
+    OR EXISTS (SELECT 1 FROM "staff_pay_exceptions" t WHERE t."event_id" = s."event_id")
+    OR EXISTS (SELECT 1 FROM "stock_movements" t WHERE t."link_type" = 'event' AND t."link_id" = s."event_id"));
+--> statement-breakpoint
 -- Drinks, linked inventory and holds entered on the record count as event-side
 -- rows too, unless its proposal's current version is a structured document:
 -- that document carries its own copy, which fills the event when one is made.
@@ -154,11 +170,14 @@ WHERE NOT s."has_event_rows"
 -- What was entered in the event's own fields (its Notes card, staffing notes,
 -- time note, dress code, service details, payment method, arrival time,
 -- production lead, poster, the Marketing switch) has no place on a lead, so a
--- record holding any of it keeps its events row as well.
+-- record holding any of it keeps its events row as well. The Notes of a record
+-- that came from an import are the sheet's notes, which its lead takes as its
+-- own notes (below), so they keep no events row.
 UPDATE "split_events" s SET "has_event_rows" = true
 FROM "events" e
 WHERE e."id" = s."event_id" AND NOT s."has_event_rows"
-  AND (e."event_notes" IS NOT NULL OR btrim(e."staffing_notes") <> '' OR btrim(e."time_note") <> ''
+  AND ((e."event_notes" IS NOT NULL AND NOT (e."channel" = 'import' AND e."notes" IS NULL))
+    OR btrim(e."staffing_notes") <> '' OR btrim(e."time_note") <> ''
     OR btrim(e."dress_code") <> '' OR btrim(e."service_type") <> '' OR btrim(e."food_service_style") <> ''
     OR e."servings_count" IS NOT NULL OR e."payment_method" IS NOT NULL OR e."arrives_at" IS NOT NULL
     OR e."production_lead_id" IS NOT NULL OR e."poster_attachment_id" IS NOT NULL OR e."marketing" IS TRUE);
@@ -229,7 +248,8 @@ ALTER TABLE "leads" ADD CONSTRAINT "leads_channel_check" CHECK ("leads"."channel
 -- The leads. A record with no date yet has no event date or times; an Internal
 -- type reads as none (a lead is a client event). A Finished record's lead is
 -- Closed. An internal event's lead only keeps its archived proposals, so it is
--- archived too.
+-- archived too. The lead of a record that came from an import takes the sheet's
+-- notes (the record's Notes) as its notes, where the importer writes them.
 INSERT INTO "leads" ("id", "created_at", "updated_at", "created_by", "updated_by", "archived_at",
   "received_at", "channel", "source", "source_lead_id", "source_lead_url", "purchased",
   "name", "email", "phone", "phone_digits",
@@ -246,7 +266,7 @@ SELECT s."lead_id", e."created_at", e."updated_at", e."created_by", e."updated_b
   CASE WHEN e."date_tbd" THEN NULL ELSE to_char(e."starts_at" AT TIME ZONE 'America/New_York', 'HH24:MI') END,
   CASE WHEN e."date_tbd" OR e."ends_at" IS NULL THEN NULL ELSE to_char(e."ends_at" AT TIME ZONE 'America/New_York', 'HH24:MI') END,
   e."guest_count", e."address", e."venue_id", e."poc_contact_id", e."budget", e."message", e."social_handle",
-  e."notes", e."raw_payload",
+  COALESCE(e."notes", CASE WHEN e."channel" = 'import' THEN e."event_notes" END), e."raw_payload",
   CASE WHEN s."old_status" = 'finished' THEN 'closed' ELSE s."old_status" END,
   e."lost_reason", e."first_responded_at", e."assigned_salesperson_id", e."client_id",
   CASE WHEN s."kind" = 'pair' THEN s."event_id" END,
@@ -392,6 +412,18 @@ UPDATE "events" e SET
 FROM "split_events" s
 WHERE s."event_id" = e."id" AND s."kind" IN ('event', 'pair');
 --> statement-breakpoint
+-- A record that is now only an event has no lead to show its message (the
+-- sheet's notes of an imported row): where the event has no Notes of its own,
+-- the message becomes its Notes, one paragraph per line.
+UPDATE "events" e SET "event_notes" = jsonb_build_object('type', 'doc', 'content', (
+  SELECT jsonb_agg(
+    CASE WHEN part.line = '' THEN jsonb_build_object('type', 'paragraph')
+      ELSE jsonb_build_object('type', 'paragraph', 'content', jsonb_build_array(jsonb_build_object('type', 'text', 'text', part.line))) END
+    ORDER BY part.n)
+  FROM regexp_split_to_table(btrim(e."message", E' \t\r\n'), E'\r?\n') WITH ORDINALITY AS part(line, n)))
+FROM "split_events" s
+WHERE s."event_id" = e."id" AND s."kind" = 'event' AND e."event_notes" IS NULL AND btrim(e."message", E' \t\r\n') <> '';
+--> statement-breakpoint
 -- An event whose history doesn't end at its status (no rows, or its last move
 -- was among the lead statuses) gets the row that brings it there.
 INSERT INTO "event_status_history" ("event_id", "from_status", "to_status", "reason", "manual")
@@ -407,6 +439,8 @@ WHERE (SELECT h."to_status" FROM "event_status_history" h WHERE h."event_id" = e
 -- use for.
 UPDATE "events" e SET "merged_into_event_id" = NULL
 FROM "split_events" s WHERE s."event_id" = e."id" AND s."kind" = 'lead' AND e."merged_into_event_id" IS NOT NULL;
+--> statement-breakpoint
+DELETE FROM "google_calendar_event_links" x USING "split_events" s WHERE s."event_id" = x."event_id" AND s."kind" = 'lead';
 --> statement-breakpoint
 DELETE FROM "event_salespeople" x USING "split_events" s WHERE s."event_id" = x."event_id" AND s."kind" = 'lead';
 --> statement-breakpoint

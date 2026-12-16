@@ -413,6 +413,30 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect(confirmed.status).toBe("confirmed");
   });
 
+  it("signs nothing when the lead has no event to hold the contract: the proposal stays as it was", async () => {
+    const event = await newEvent();
+    const proposal = await newProposal(event);
+    const [item] = await insertItems(db, { name: "Chairs", kind: "rental", category: "Furniture" });
+    const first = await upload(proposal, { docx: docx() });
+    await setMapping(proposal.id, mapping(first.versions[0].id, "100", item.id));
+    await approve((await submit(proposal.id)).approval!.id);
+    await sendProposal(proposal.id);
+    // A lost lead (its event Canceled) whose proposal is still out with the client.
+    const lead = await leadOf(event);
+    expect((await admin.call("POST", `/api/leads/${lead.id}/status`, { status: "lost", reason: "Went elsewhere", override: true })).status).toBe(200);
+    await db.update(schema.proposals).set({ stage: "p_sent" }).where(eq(schema.proposals.id, proposal.id));
+    const contract = { signedAt: "2026-11-02T12:00:00.000Z", clientSigner: "Client", salespersonSigner: "Sam", cardOnFile: false, cardLast4: null, attachmentId: null, noFullCardNumberConfirmed: false };
+    const refused = await sam.call("POST", `/api/proposals/${proposal.id}/contracts`, contract);
+    expect(refused.status, await refused.clone().text()).toBe(409);
+    expect((await refused.json()).error.code).toBe("NO_EVENT");
+    const [stored] = await db.select().from(schema.proposals).where(eq(schema.proposals.id, proposal.id));
+    expect(stored.stage).toBe("p_sent");
+    expect(await db.select().from(schema.contracts)).toEqual([]);
+    expect((await db.select().from(schema.proposalStageHistory).where(eq(schema.proposalStageHistory.proposalId, proposal.id)))
+      .filter((row) => row.toStage === "closed")).toEqual([]);
+    expect((await leadOf(event)).status).toBe("lost");
+  });
+
   it("returns a rejected version to revisions and notifies its salesperson with the comment", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);
@@ -607,6 +631,31 @@ describe("proposal review and mapping", () => {
     expect(slots).toHaveLength(1);
     expect(slots[0].assigneeId).toBe(people.kit);
     expect(await sam.send("GET", path)).toMatchObject({ paymentSchedule: [{ value: "Deposit $500 due at signing" }] });
+  });
+});
+
+describe("staffing mapped before the lead has its event", () => {
+  it("asks for the event end time first, and makes the slots with the event", async () => {
+    const lead = await sam.send<Lead>("POST", "/api/leads", {
+      name: "Jordan Example", email: "jordan@example.test", source: "Phone", eventName: "Fall gala", eventDate: "2026-11-14",
+    });
+    const proposal = await upload(await sam.send<ProposalDetail>("POST", "/api/proposals", { leadId: lead.id, title: "Gala dinner" }), { docx: docx() });
+    const mapping = {
+      versionId: proposal.versions[0].id, totalCents: 100_000, fields: {}, lines: [],
+      staffing: [{ position: "Server", count: 2, sourceBlockId: null }], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
+    };
+    const path = `/api/proposals/${proposal.id}/mapping`;
+    const refused = await sam.call("PUT", path, mapping);
+    expect(refused.status).toBe(400);
+    expect((await refused.json()).error).toMatchObject({ code: "EVENT_TIME_REQUIRED", message: "Set the event end time before mapping staffing slots." });
+    expect(await db.select().from(schema.proposalMappings)).toEqual([]);
+    // Without staffing it saves; with an end time on the lead, staffing does too.
+    expect((await sam.call("PUT", path, { ...mapping, staffing: [] })).status).toBe(200);
+    await db.update(schema.leads).set({ startTime: "18:00", endTime: "22:00" }).where(eq(schema.leads.id, lead.id));
+    expect((await sam.call("PUT", path, mapping)).status).toBe(200);
+    expect(await db.select().from(schema.eventStaffSlots)).toEqual([]);
+    expect((await admin.call("POST", `/api/leads/${lead.id}/status`, { status: "closing", reason: "", override: true })).status).toBe(200);
+    expect((await db.select().from(schema.eventStaffSlots)).map((slot) => slot.position)).toEqual(["Server", "Server"]);
   });
 });
 

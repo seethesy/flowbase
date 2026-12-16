@@ -52,7 +52,7 @@ import {
 import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can, eventScope } from "../../policy";
-import { eventSnapshot, findVisibleEvent, savePaymentMethod } from "../events/events";
+import { findVisibleEvent, savePaymentMethod } from "../events/events";
 import { advanceLeadStatus, changeLeadStatusTx } from "../leads/lead-status";
 import { auditLead, leadSnapshot } from "../leads/lead-audit";
 import { liveEventOfLead, liveEventOfLeadSql, proposalLead, requireLeadClient, requireVisibleProposalLead, visibleProposals } from "./proposal-lead";
@@ -62,7 +62,7 @@ import { indexBy } from "../core/paging";
 import { markPlanningStale } from "../events/planning-stale";
 import { draftUnfinished } from "../../../shared/proposal-drafts";
 import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
-import { salespersonIdsOf, setLeadSalesperson, writeEventSalespeople } from "./salespeople";
+import { setLeadSalesperson } from "./salespeople";
 import { leadTitle } from "../leads/lead-columns";
 import { bookedEventStatuses } from "../../../shared/core-records";
 
@@ -628,7 +628,7 @@ export async function syncProposalsFromLead(
 // (from any page, import or merge), and a proposal always takes them from its
 // lead. Choosing a salesperson on a proposal writes the lead: the person
 // becomes its first salesperson; its other salespeople stay after them. The
-// lead's event (unless it is Canceled) takes the same person first.
+// lead's event shares the lead's list, so it takes the same.
 async function setProposalSalesperson(tx: DbLike, actor: Actor, leadId: string, salespersonId: string | null) {
   const [lead] = await tx.select({ salesperson: leads.assignedSalespersonId }).from(leads)
     .where(eq(leads.id, leadId)).for("update");
@@ -637,15 +637,6 @@ async function setProposalSalesperson(tx: DbLike, actor: Actor, leadId: string, 
   await setLeadSalesperson(tx, actor, leadId, salespersonId);
   await auditLead(tx, actor, leadId, before);
   await emitDomainEvent(tx, { name: "lead.updated", entityId: leadId, data: { reason: "Synced from proposal" } });
-  const eventId = await liveEventOfLead(tx, leadId);
-  if (!eventId) return;
-  const current = await salespersonIdsOf(tx, eventId);
-  const next = salespersonId === null ? [] : [salespersonId, ...current.filter((id) => id !== salespersonId)];
-  if (current.join(",") === next.join(",")) return;
-  const eventBefore = await eventSnapshot(tx, eventId);
-  await writeEventSalespeople(tx, actor, eventId, next);
-  await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before: eventBefore, after: await eventSnapshot(tx, eventId) });
-  await emitDomainEvent(tx, { name: "event.updated", entityId: eventId, data: { reason: "Synced from proposal" } });
 }
 
 // Locked so two changes to the same proposal can't both succeed.
@@ -708,7 +699,7 @@ async function changeStage(
       const start = chain.indexOf(lead.status as PipelineStatus);
       const end = chain.indexOf(to);
       if (start >= 0) for (let index = start + 1; index <= end; index++)
-        await advanceLeadStatus(tx, current.leadId, chain[index], SYNCED_FROM_PROPOSAL);
+        await advanceLeadStatus(tx, current.leadId, chain[index], SYNCED_FROM_PROPOSAL, actor);
     }
   }
 }

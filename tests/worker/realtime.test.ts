@@ -197,6 +197,11 @@ it("covers role, status and permission changes with the areas sessions re-check"
   expect(routeAreas("/api/leads/36000000-0000-4000-8000-000000000003/status")).toEqual(
     expect.arrayContaining(["leads", "clients", "events"]),
   );
+  // Moving or signing a proposal moves its lead, which can make the lead's event.
+  const proposal = "/api/proposals/36000000-0000-4000-8000-000000000003";
+  for (const path of [`${proposal}/stage`, `${proposal}/import-stage`, `${proposal}/contracts`])
+    expect(routeAreas(path), path).toEqual(expect.arrayContaining(["proposals", "leads", "events", "clients", "tasks", "sales"]));
+  expect(routeAreas(proposal)).toEqual(["proposals", "leads", "events", "sales"]);
   expect(routeAreas("/api/imports/events")).toBeNull();
 });
 

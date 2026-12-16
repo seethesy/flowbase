@@ -744,11 +744,9 @@ export async function assignLead(
 
 export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput) {
   const recordId = (await findVisibleLead(db, actor, id)).id;
-  let prior: LeadRow | undefined;
   const { throughProposal, ...fields } = input;
   await db.transaction(async (tx) => {
     const row = await lockVisibleLead(tx, actor, recordId);
-    prior = row;
     // The budget is a financial; whoever can't see it can't set it.
     if (input.budget !== undefined &&
       !canSeeField(actor, "financials", { assignedSalespersonId: row.assignedSalespersonId,
@@ -795,12 +793,13 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     }).where(eq(leads.id, recordId));
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, { name: "lead.updated", entityId: recordId });
+    // An edit made through the proposal reaches the lead's event, in the same
+    // save: if the event can't take it, the lead isn't changed either.
+    if (throughProposal) {
+      const { writeProposalDetailsToEvent } = await import("./lead-event");
+      await writeProposalDetailsToEvent(tx, actor, recordId, row);
+    }
   });
-  // An edit made through the proposal reaches the lead's event.
-  if (throughProposal && prior) {
-    const { writeProposalDetailsToEvent } = await import("./lead-event");
-    await writeProposalDetailsToEvent(db, actor, recordId, prior);
-  }
   return getLead(db, actor, recordId);
 }
 
