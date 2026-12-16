@@ -4,7 +4,7 @@ Where Flowbase's facts and past decisions live, so you read them before asking. 
 
 ## Read before asking
 
-- **Binding decisions:** the ADR table in `docs/architecture.md` ("binding for every FLOW issue"). A plan that breaks an ADR is raised once in the opening, with the ADR number; never asked as if it were open.
+- **Binding decisions:** the ADR table in `docs/architecture.md` ("binding for every FLOW issue"). A plan that breaks an ADR is raised once before the first question, with the ADR number; never asked as if it were open.
 - **Current behaviour:** `docs/features/<area>.md` for the area the plan touches, `docs/page-layouts.md` and `docs/live-text-editing.md` for screens, then the code and tests they point to. Read only the area the plan needs (`docs/agents-workflow.md` §3).
 - **Earlier decisions and planned work:** search the FLOW team in Linear for issues on the same feature. Their Requirements cite answers as "(Q7 A)"; don't ask a settled question again, and name an issue the plan overlaps or reverses.
 - Never read or quote real business data from `Flowbase-Data` to frame a question (ADR-27).
@@ -24,4 +24,4 @@ Where Flowbase's facts and past decisions live, so you read them before asking. 
 ## Hand-off
 
 - This skill never writes to Linear, the repository or production. When the developer wants issues, hand the consolidated outcome to the `create-issues` skill: its plan message must still settle every open item before filing, because new FLOW issues carry no Developer Questions.
-- When the developer asks to keep the outcome, save it as a document they can open; don't commit it to the repository, which is public.
+- Save the outcome as a document the developer can open; never commit it to the repository, which is public.
