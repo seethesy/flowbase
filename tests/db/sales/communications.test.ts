@@ -125,9 +125,8 @@ describe("follow-up tasks", () => {
       summary: "Wants a tasting before booking.",
       followUpDate: "2026-11-20",
     });
-    // A lead is an Events record: its log is that record's log.
     expect(entry).toMatchObject({
-      eventId: leadId,
+      leadId,
       kind: "call",
       loggedByName: "Admin",
       followUpDate: "2026-11-20",
