@@ -179,8 +179,7 @@ export function EventTable({
           options={statusOptionsFor(row.original)}
           onChange={async (value) => {
             const status = eventStatusSchema.parse(value);
-            // Lost asks to confirm, with an optional reason; an
-            // internal event's Canceled asks with none.
+            // Canceled asks to confirm first.
             const reason = await askStatusReason(row.original, status);
             if (reason === null) return;
             const save = async ({ paymentMethod }: { paymentMethod?: PaymentMethod | null }) => {

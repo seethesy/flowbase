@@ -248,7 +248,8 @@ export async function listEvents(
     // Sales › Past Events: dated before today in New York and
     // booked (past: Preparation or Finished) or not (lost), newest first.
     period?: EventPeriod;
-    // The Events heading's lists show Pending, Preparation and Finished.
+    // The Events heading's lists show Pending, Preparation and Finished, and
+    // Canceled only when `statuses` asks for it.
     heading?: "events";
   },
   page: PageRequest = {},
@@ -278,7 +279,9 @@ export async function listEvents(
         filter.statuses?.length
           ? inArray(events.status, filter.statuses)
           : filter.period || filter.archived ? undefined : ne(events.status, "canceled"),
-        filter.heading === "events" ? inEventsHeading() : undefined,
+        // The Events heading leaves Canceled out unless the status filter
+        // names it (its Canceled option).
+        filter.heading === "events" && !filter.statuses?.includes("canceled") ? inEventsHeading() : undefined,
         filter.from
           ? gte(events.startsAt, businessTimeToUtc(filter.from, "00:00"))
           : undefined,

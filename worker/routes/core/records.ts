@@ -167,7 +167,8 @@ export function recordRoutes(options: {
       to: queryParam(c, "to"),
       search: queryParam(c, "search"),
       period: eventPeriodSchema.safeParse(c.req.query("period")).data,
-      // ?heading=events: only what the Events heading lists.
+      // ?heading=events: only what the Events heading lists (Canceled only
+      // when ?status= names it).
       heading: c.req.query("heading") === "events" ? ("events" as const) : undefined,
       // ?status=a,b: events in any of these statuses; unknown values are ignored.
       statuses: (c.req.query("status") ?? "")

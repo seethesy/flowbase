@@ -9,7 +9,7 @@ Kitchen › Overview (`/kitchen/overview`; `src/features/kitchen/kitchen-overvie
 
 Kitchen › Menus (`/kitchen/menus`; `MenusPage` in `src/features/kitchen/kitchen-screen.tsx`) has two groups under one **Type** filter (Event, Seasonal, Recipe books):
 
-- **Event menus:** `GET /api/kitchen/menus` (`getKitchenEventMenus`) lists each event the viewer may open from today on (New York time) at Negotiation or later, never Lost, whose kitchen menu has at least one live dish line, sorted by start then event: Event, Date, Dishes (live lines) and Updated (the menu's or a line's latest change). A row opens the event's kitchen menu page. The table is `kitchen-screen.event-menus` in `layoutTables`. It shows with no Type chosen or with Event; an empty list is the shared empty state.
+- **Event menus:** `GET /api/kitchen/menus` (`getKitchenEventMenus`) lists each event the viewer may open from today on (New York time) that is Pending, in Preparation or Finished (never Canceled), whose kitchen menu has at least one live dish line, sorted by start then event: Event, Date, Dishes (live lines) and Updated (the menu's or a line's latest change). A row opens the event's kitchen menu page. The table is `kitchen-screen.event-menus` in `layoutTables`. It shows with no Type chosen or with Event; an empty list is the shared empty state.
 - **Uploaded files:** every Document of type Menu as cards: one linked to an event is an Event menu, a stored client recipe book a Recipe book, any other Seasonal. Open PDF opens the file; In Documents its page. Empty lists use the shared empty state.
 
 ## Kitchen menu page

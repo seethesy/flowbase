@@ -273,9 +273,9 @@ test("event table changes an event's status with the pill dropdown", async ({ pa
   await seedRecords({ clients: [juniper()], events: [event] });
   // A client's Events card (the calendar's table is read-only).
   await page.goto(`/#/clients/${juniper().id}`);
-  await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Negotiation", `/api/events/${event.id}/status`, "POST");
+  await pickInline(page, page.getByRole("combobox", { name: "Status for Fall gala" }), "Pending", `/api/events/${event.id}/status`, "POST");
   await page.reload();
-  await expect(page.getByRole("combobox", { name: "Status for Fall gala" })).toHaveAttribute("data-value", "negotiation");
+  await expect(page.getByRole("combobox", { name: "Status for Fall gala" })).toHaveAttribute("data-value", "pending");
 });
 
 test("an event's Tasks section changes a task's status in place", async ({ page }) => {

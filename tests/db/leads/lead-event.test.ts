@@ -312,3 +312,23 @@ describe("events without a lead", () => {
     expect(await db.select().from(schema.leads)).toEqual([]);
   });
 });
+
+describe("the Events list", () => {
+  it("shows Pending, Preparation and Finished events, a Canceled one only when the status filter names it, and no lead before Closing", async () => {
+    const make = async (title: string, status: string) => {
+      const event = await sam.send<FlowEvent>("POST", "/api/events", { title, date: "2027-04-02", startTime: "18:00" }, 201);
+      if (status !== "preparation") await admin.send("POST", `/api/events/${event.id}/status`, { status, reason: "" });
+      return event.id;
+    };
+    const pending = await make("Pending supper", "pending");
+    const preparation = await make("Preparation lunch", "preparation");
+    const finished = await make("Finished brunch", "finished");
+    const canceled = await make("Canceled picnic", "canceled");
+    await move(await newLead(), "negotiation");
+    const ids = async (query: string) => (await admin.send<FlowEvent[]>("GET", `/api/events?heading=events${query}`)).map((event) => event.id).sort();
+    expect(await ids("")).toEqual([pending, preparation, finished].sort());
+    expect(await ids("&status=pending,preparation,finished")).toEqual([pending, preparation, finished].sort());
+    expect(await ids("&status=canceled")).toEqual([canceled]);
+    expect(await ids("&status=pending,canceled")).toEqual([pending, canceled].sort());
+  });
+});

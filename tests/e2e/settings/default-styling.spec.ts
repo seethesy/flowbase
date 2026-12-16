@@ -234,7 +234,7 @@ test.describe("one table look", () => {
 test.describe("one look per element", () => {
   test("an event's status is the same bubble in its header, At a glance, the Events table and the calendar's legend, uncrowded with the editor open", async ({ page }) => {
     await page.setViewportSize(desktop);
-    const event = { ...fallGala(), status: "negotiation" as const };
+    const event = { ...fallGala(), status: "pending" as const };
     await seedRecords({ clients: [juniper()], events: [event] });
     // The event page's At a glance shows Status (not a default tile).
     await browserDb((db) => db.insert(uiLayout).values({ pageKey: "events.detail", layout: { ...emptyLayout(), glance: ["status", "date"] } }));
@@ -247,12 +247,12 @@ test.describe("one look per element", () => {
       });
     await page.goto(`/#/events/${event.id}`);
     const header = page.locator(".record-heading-meta .status-pill").first();
-    await expect(header).toContainText("Negotiation");
+    await expect(header).toContainText("Pending");
     const headerShape = await bubbleShape(header);
     expect(headerShape).toMatch(/ 6px$/);
     // Its At a glance tile.
     const tile = page.locator(".at-a-glance .glance-tile .status-pill").first();
-    await expect(tile).toContainText("Negotiation");
+    await expect(tile).toContainText("Pending");
     expect(await bubbleShape(tile)).toBe(headerShape);
     expect(await tile.evaluate((element) => getComputedStyle(element).backgroundColor))
       .toBe(await header.evaluate((element) => getComputedStyle(element).backgroundColor));

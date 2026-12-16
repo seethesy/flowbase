@@ -25,25 +25,31 @@ const gala = () => ({
 });
 
 // The Events screen's Overview tab.
-test("draws events at Negotiation or later as chips at their New York times, month by month", async ({ page }) => {
+test("draws events as chips at their New York times, month by month, and never a lead or a Canceled event", async ({ page }) => {
   const pitching = { ...gala(), id: "e0000000-0000-4000-8000-0000000000f1", title: "Early pitch", status: "pitching" as const };
-  const lost = { ...gala(), id: "e0000000-0000-4000-8000-0000000000f2", title: "Lost dinner", status: "lost" as const };
-  await seedRecords({ clients: [juniper()], events: [gala(), pitching, lost] });
+  const canceled = { ...gala(), id: "e0000000-0000-4000-8000-0000000000f2", title: "Canceled dinner", status: "canceled" as const };
+  await seedRecords({ clients: [juniper()], events: [gala(), pitching, canceled] });
   await page.goto("/#/events/overview?date=2026-09-17");
   await expect(page.getByRole("heading", { name: "Events calendar", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "September 2026" })).toBeVisible();
   const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
-  await expect(day.locator(".calendar-event.calendar-status-closed")).toContainText("Fall gala");
+  await expect(day.locator(".calendar-event.calendar-status-preparation")).toContainText("Fall gala");
   await expect(day).toContainText(/5:00/);
-  // Earlier stages and Lost never show on the calendar; the table below
-  // also lists Lost events.
+  // A lead with no event never shows. A Canceled event never shows on the
+  // calendar, and the table below lists it only when the filter asks.
   await expect(page.getByText("Early pitch")).toHaveCount(0);
-  await expect(page.locator(".calendar-panel").getByText("Lost dinner")).toHaveCount(0);
-  await expect(page.locator(".calendar-events-table").getByRole("row", { name: /Lost dinner/ })).toContainText("Lost");
-  // The Status filter offers the calendar's statuses.
-  await page.getByRole("combobox", { name: "Status", exact: true }).click();
-  await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Closed", "Done", "Lost"]);
+  await expect(page.getByText("Canceled dinner")).toHaveCount(0);
+  // The Status filter offers the event statuses, Canceled last, none ticked.
+  const status = page.getByRole("combobox", { name: "Status", exact: true });
+  await status.click();
+  const options = page.getByRole("listbox").last().getByRole("option");
+  await expect(options).toHaveText(["Pending", "Preparation", "Finished", "Canceled"]);
+  await expect(options.and(page.locator('[aria-selected="true"]'))).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await choose(status, ["Canceled"]);
+  await expect(page.locator(".calendar-events-table").getByRole("row", { name: /Canceled dinner/ })).toContainText("Canceled");
+  await expect(page.locator(".calendar-panel").getByText("Canceled dinner")).toHaveCount(0);
+  await choose(status, []);
 
   await page.getByRole("button", { name: "Next month" }).click();
   await expect(page.getByRole("heading", { name: "October 2026" })).toBeVisible();
@@ -91,7 +97,7 @@ test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page })
 
 // Confirmed events are filled chips; pending ones are a dot and text.
 test("draws confirmed events filled and pending events as a dot with no fill", async ({ page }) => {
-  const pending = { ...gala(), id: "e0000000-0000-4000-8000-0000000002f4", title: "Pending lunch", status: "negotiation" as const };
+  const pending = { ...gala(), id: "e0000000-0000-4000-8000-0000000002f4", title: "Pending lunch", status: "pending" as const };
   await seedRecords({ clients: [juniper()], events: [gala(), pending] });
   await page.goto("/#/events/overview?date=2026-09-17");
   const confirmed = page.locator(".calendar-event", { hasText: "Fall gala" });
@@ -192,7 +198,7 @@ test("the events table lists the events in view and follows navigation and filte
 
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(table.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
-  await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending", "Closed"]);
+  await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending", "Preparation"]);
   await expect(row).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Owner", exact: true }), [salesperson.id]);
   await expect(row).toBeVisible();
@@ -200,18 +206,18 @@ test("the events table lists the events in view and follows navigation and filte
   await page.reload();
   await expect(row).toBeVisible();
   // A row opens the event's page; its name is a real link.
-  await expect(row.getByRole("link", { name: /Closed/ })).toHaveAttribute("href", `#/events/${fallGala().id}`);
+  await expect(row.getByRole("link", { name: /Fall gala/ })).toHaveAttribute("href", `#/events/${fallGala().id}`);
   await row.getByRole("cell").nth(2).click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}$`));
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("a Lost event in the table opens its page too", async ({ page }) => {
-  const lostOne = { ...gala(), id: "e0000000-0000-4000-8000-0000000005f2", title: "Lost supper", status: "lost" as const };
-  await seedRecords({ clients: [juniper()], events: [lostOne] });
-  await page.goto("/#/events/overview?date=2026-09-17");
-  await page.locator(".calendar-events-table").getByRole("row", { name: /Lost supper/ }).getByRole("cell").nth(3).click();
-  await expect(page).toHaveURL(new RegExp(`#/events/${lostOne.id}$`));
+test("a Canceled event in the table opens its page too", async ({ page }) => {
+  const canceledOne = { ...gala(), id: "e0000000-0000-4000-8000-0000000005f2", title: "Canceled supper", status: "canceled" as const };
+  await seedRecords({ clients: [juniper()], events: [canceledOne] });
+  await page.goto("/#/events/overview?date=2026-09-17&status=lost");
+  await page.locator(".calendar-events-table").getByRole("row", { name: /Canceled supper/ }).getByRole("cell").nth(3).click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${canceledOne.id}$`));
 });
 
 test("toggles calendar layers through the layers dropdown without reloading the page", async ({ page }) => {
@@ -322,14 +328,14 @@ test("opens with the layers in the address checked in the layers dropdown", asyn
 // Every filter is a multi-select; OR within, AND across; the address
 // reproduces the view; role defaults and saved personal views.
 test("filters by several statuses and narrows to mine, and a link reproduces the view", async ({ page }) => {
-  const at = (n: number, title: string, status: "negotiation" | "closing" | "closed", owner: string | null) =>
+  const at = (n: number, title: string, status: "pending" | "preparation", owner: string | null) =>
     ({ ...gala(), id: `e0000000-0000-4000-8000-0000000006f${n}`, title, status, assignedSalespersonId: owner });
   await seedRecords({
     clients: [juniper()],
     events: [
-      at(1, "Negotiating dinner", "negotiation", seedUsers[0].id),
-      at(2, "Closing lunch", "closing", salesperson.id),
-      at(3, "Confirmed gala", "closed", seedUsers[0].id),
+      at(1, "Negotiating dinner", "pending", seedUsers[0].id),
+      at(2, "Closing lunch", "pending", salesperson.id),
+      at(3, "Confirmed gala", "preparation", seedUsers[0].id),
     ],
   });
   await page.goto("/#/events/overview?date=2026-09-17");
@@ -523,7 +529,7 @@ test("hovering or tabbing to a calendar entry shows its full name and time", asy
 test("This week and Next week are cards side by side with their own counts", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.clock.setFixedTime(new Date("2026-12-02T17:00:00Z"));
-  const on = (id: string, title: string, date: string, status: "closed" | "negotiation" = "closed") => ({
+  const on = (id: string, title: string, date: string, status: "preparation" | "pending" = "preparation") => ({
     ...gala(),
     id: `e0000000-0000-4000-8000-0000000006${id}`,
     title,
@@ -538,7 +544,7 @@ test("This week and Next week are cards side by side with their own counts", asy
       on("f3", "Day eight dinner", "2026-12-10"),
       on("f4", "Day fourteen party", "2026-12-16"),
       on("f5", "Day fifteen party", "2026-12-17"),
-      on("f6", "Pending day three", "2026-12-05", "negotiation"),
+      on("f6", "Pending day three", "2026-12-05", "pending"),
     ],
   });
   await page.goto("/#/events/overview?date=2026-12-02");
@@ -595,56 +601,60 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   await expectNoCrowding(page.getByTestId("calendar-next-week"));
 });
 
-// The calendar groups events as Pending, Closed, Done (
-// Prep went with the Preparation status); the table shows those
-// statuses (and Lost) and no status line.
-test("groups events into Pending, Closed, Done and Lost", async ({ page }) => {
-  const at = (n: number, title: string, status: "inquiry" | "p_sent" | "negotiation" | "closing" | "finished" | "lost") =>
+// The calendar names each event by its status, in the status pills'
+// colours; a lead with no event never shows, and a Canceled event only in the
+// table, when the filter asks.
+test("shows events as Pending, Preparation and Finished, in the status pills' colours", async ({ page }) => {
+  const at = (n: number, title: string, status: "inquiry" | "p_sent" | "negotiation" | "pending" | "closing" | "finished" | "canceled") =>
     ({ ...gala(), id: `e0000000-0000-4000-8000-0000000004f${n}`, title, status });
   await seedRecords({
     clients: [juniper()],
     events: [
-      gala(), at(1, "Negotiating dinner", "negotiation"), at(2, "Closing lunch", "closing"), at(3, "Finished brunch", "finished"), at(4, "Lost tasting", "lost"),
-      // Inquiry to Proposal Sent never show in the Events tab.
-      at(5, "Inquiry picnic", "inquiry"), at(6, "Proposal sent social", "p_sent"),
+      gala(), at(1, "Pending dinner", "pending"), at(2, "Closing lunch", "closing"), at(3, "Finished brunch", "finished"), at(4, "Canceled tasting", "canceled"),
+      // A lead before Closing has no event.
+      at(5, "Inquiry picnic", "inquiry"), at(6, "Proposal sent social", "p_sent"), at(7, "Negotiating supper", "negotiation"),
     ],
   });
   await page.goto("/#/events/overview?date=2026-09-17");
   // The status legend under the month grid.
   const legend = page.getByTestId("calendar-legend");
-  await expect(legend.locator(".status-pill")).toHaveText(["Pending", "Closed", "Done"]);
+  await expect(legend.locator(".status-pill")).toHaveText(["Pending", "Preparation", "Finished"]);
   const grid = (await page.locator(".calendar-panel.calendar-month").boundingBox())!;
   expect((await legend.boundingBox())!.y).toBeGreaterThanOrEqual(grid.y + grid.height - 1);
   const statuses = page.locator(".calendar-events-table");
   await expect(statuses.getByRole("row", { name: /Closing lunch/ }).locator(".status-pill")).toHaveText("Pending");
-  await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveText("Closed");
-  await expect(statuses.getByRole("row", { name: /Finished brunch/ }).locator(".status-pill")).toHaveText("Done");
-  await expect(statuses.getByRole("row", { name: /Lost tasting/ }).locator(".status-pill")).toHaveText("Lost");
-  // No Inquiry to Proposal Sent event anywhere in the Events tab.
-  for (const title of ["Inquiry picnic", "Proposal sent social"]) {
+  await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveText("Preparation");
+  await expect(statuses.getByRole("row", { name: /Finished brunch/ }).locator(".status-pill")).toHaveText("Finished");
+  await expect(statuses.getByRole("row", { name: /Canceled tasting/ })).toHaveCount(0);
+  // No lead before Closing anywhere in the Events tab.
+  for (const title of ["Inquiry picnic", "Proposal sent social", "Negotiating supper"]) {
     await expect(statuses.getByRole("row", { name: new RegExp(title) })).toHaveCount(0);
     await expect(page.locator(".calendar-event", { hasText: title })).toHaveCount(0);
   }
   await expect(statuses.getByRole("row", { name: /Closing lunch/ }).locator(".status-pill")).toHaveCSS("background-color", "rgb(251, 228, 167)");
-  // Negotiation and Closing both draw as Pending, with Negotiation's dot.
-  for (const title of ["Negotiating dinner", "Closing lunch"]) {
+  await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveCSS("background-color", "rgb(243, 217, 213)");
+  await expect(statuses.getByRole("row", { name: /Fall gala/ }).locator(".status-pill")).toHaveCSS("color", "rgb(140, 58, 49)");
+  await expect(statuses.getByRole("row", { name: /Finished brunch/ }).locator(".status-pill")).toHaveCSS("background-color", "rgb(226, 232, 227)");
+  // A Pending event draws as a dot with no fill.
+  for (const title of ["Pending dinner", "Closing lunch"]) {
     const chip = page.locator(".calendar-event", { hasText: title });
     await expect(chip).toHaveClass(/calendar-group-pending/);
     await expect(chip.locator(".calendar-dot")).toHaveCSS("background-color", "rgb(217, 165, 20)");
   }
-  // Finished draws as Done, in the darker color.
+  // Preparation and Finished chips are filled in their pill's colour.
+  await expect(page.locator(".calendar-event", { hasText: "Fall gala" })).toHaveCSS("background-color", "rgb(243, 217, 213)");
   const done = page.locator(".calendar-event", { hasText: "Finished brunch" });
   await expect(done).toHaveClass(/calendar-group-done/);
-  await expect(done).toHaveCSS("background-color", "rgb(75, 90, 83)");
-  // Pending filters the calendar and the table to Negotiation and Closing.
+  await expect(done).toHaveCSS("background-color", "rgb(226, 232, 227)");
+  // Pending filters the calendar and the table to Pending events.
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(page).toHaveURL(/status=pending/);
   const table = page.locator(".calendar-events-table");
-  await expect(table.getByRole("row", { name: /Negotiating dinner/ })).toBeVisible();
+  await expect(table.getByRole("row", { name: /Pending dinner/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Closing lunch/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Finished brunch/ })).toHaveCount(0);
-  // Pending is Negotiation and Closing only.
+  // Pending never brings in a lead with no event.
   await expect(table.getByRole("row", { name: /Inquiry picnic/ })).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Proposal sent social/ })).toHaveCount(0);
   await expect(page.locator(".calendar-event", { hasText: "Fall gala" })).toHaveCount(0);
