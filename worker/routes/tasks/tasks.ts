@@ -49,6 +49,8 @@ import {
 import {
   applyTaskTemplate,
   archiveTaskTemplate,
+  backfillTemplate,
+  previewTemplateBackfill,
   createTaskTemplate,
   getTaskTemplate,
   listTaskTemplates,
@@ -122,7 +124,18 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
       return c.body(null, 204);
     },
   );
-  // Applying creates unassigned tasks on the event: for people who delegate.
+  // Adding the template's missing tasks to the upcoming booked events it
+  // matches: GET previews the counts and adds nothing; POST adds them.
+  routes.get("/templates/:id/backfill", requirePermission("tasks.templates"), async (c) => {
+    const id = templateId(c);
+    return c.json(await record(c, (db) => previewTemplateBackfill(db, id)));
+  });
+  routes.post("/templates/:id/backfill", requirePermission("tasks.templates"), async (c) => {
+    const id = templateId(c);
+    return c.json(await record(c, (db) => db.transaction((tx) => backfillTemplate(tx, id))));
+  });
+  // Applying creates the template's tasks on the event, each for its item's
+  // assignee: for people who delegate.
   routes.post(
     "/templates/:id/apply",
     requirePermission("tasks.delegate"),

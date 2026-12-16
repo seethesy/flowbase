@@ -1217,6 +1217,11 @@ export const liveEditRenames: LiveEditRenames = {
       "venues.venue-form-fields.stored-for-future-tax-use",
       // New lead has no line under the title.
       "lead-entry.new-lead-form.log-a-lead-that-didn",
+      // A task template's Event type match is Settings › Events ›
+      // Automatic tasks' "Add automatically to".
+      "task-templates.template-editor.event-type",
+      "task-templates.template-editor.automatically-apply-to-events-of",
+      "task-templates.task-templates.automatic-match",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.

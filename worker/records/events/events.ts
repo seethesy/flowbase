@@ -645,9 +645,11 @@ export async function createEvent(
   const id = await db.transaction(async (tx) => {
     const id = await insertEvent(tx, actor, input);
     // An event made Closed from New event is booked: its preparation
-    // steps run once, as a change to Closed does. Imports and the
-    // Schedule's + Add event don't run them.
-    if (options.book && input.status === "closed") {
+    // steps run once, as a change to Closed does. An internal event starts
+    // Scheduled (Closed) whatever status was sent, so it is booked too. Imports
+    // and the Schedule's + Add event don't run them.
+    const [made] = options.book ? await tx.select({ status: events.status }).from(events).where(eq(events.id, id)) : [];
+    if (made?.status === "closed") {
       const { startEventPreparation } = await import("./planning");
       await startEventPreparation(tx, id, actor);
     }
@@ -705,6 +707,12 @@ export async function updateEvent(
     });
     await emitDomainEvent(tx, { name: "event.updated", entityId: id });
     if (made) await moveToInternalStatus(tx, actor, id);
+    // A booked event that changes type gets the automatic tasks its new type
+    // adds. Imported here, as task templates import this module.
+    if (current.eventType !== input.eventType) {
+      const { applyTemplatesForTypeChange } = await import("../tasks/task-templates");
+      await applyTemplatesForTypeChange(tx, id, current.eventType);
+    }
     const causes = [
       current.guestCount !== input.guestCount && "Guest count changed",
       current.servingsCount !== input.servingsCount && "Servings count changed",

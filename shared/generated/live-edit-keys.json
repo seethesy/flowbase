@@ -4144,6 +4144,81 @@
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
+    "settings.automatic-tasks.add-to": [],
+    "settings.automatic-tasks.added-to": [
+      "value"
+    ],
+    "settings.automatic-tasks.all-events": [],
+    "settings.automatic-tasks.all-events-hint": [],
+    "settings.automatic-tasks.assignee": [],
+    "settings.automatic-tasks.assignee-for": [
+      "title"
+    ],
+    "settings.automatic-tasks.assignee.nobody": [],
+    "settings.automatic-tasks.assignee.salespeople": [],
+    "settings.automatic-tasks.backfill.body.one": [
+      "count"
+    ],
+    "settings.automatic-tasks.backfill.body.other": [
+      "count"
+    ],
+    "settings.automatic-tasks.backfill.confirm.one": [
+      "count"
+    ],
+    "settings.automatic-tasks.backfill.confirm.other": [
+      "count"
+    ],
+    "settings.automatic-tasks.backfill.done": [
+      "events",
+      "tasks"
+    ],
+    "settings.automatic-tasks.backfill.not-now": [],
+    "settings.automatic-tasks.backfill.title.one": [
+      "count"
+    ],
+    "settings.automatic-tasks.backfill.title.other": [
+      "count"
+    ],
+    "settings.automatic-tasks.change": [],
+    "settings.automatic-tasks.choose-types": [],
+    "settings.automatic-tasks.condition-both": [
+      "line",
+      "service"
+    ],
+    "settings.automatic-tasks.condition-line": [
+      "line"
+    ],
+    "settings.automatic-tasks.condition-offering": [],
+    "settings.automatic-tasks.condition-service": [
+      "service"
+    ],
+    "settings.automatic-tasks.due.after.one": [
+      "count"
+    ],
+    "settings.automatic-tasks.due.after.other": [
+      "count"
+    ],
+    "settings.automatic-tasks.due.before.one": [
+      "count"
+    ],
+    "settings.automatic-tasks.due.before.other": [
+      "count"
+    ],
+    "settings.automatic-tasks.due.event-day": [],
+    "settings.automatic-tasks.due.event-start": [],
+    "settings.automatic-tasks.edit-template": [],
+    "settings.automatic-tasks.empty": [],
+    "settings.automatic-tasks.empty-new": [],
+    "settings.automatic-tasks.event-types": [],
+    "settings.automatic-tasks.hint": [],
+    "settings.automatic-tasks.new-template": [],
+    "settings.automatic-tasks.no-types": [],
+    "settings.automatic-tasks.off": [],
+    "settings.automatic-tasks.pick-types": [
+      "name"
+    ],
+    "settings.automatic-tasks.save": [],
+    "settings.automatic-tasks.title": [],
     "settings.company-settings.address": [],
     "settings.company-settings.company-email": [],
     "settings.company-settings.company-name": [],
@@ -5235,9 +5310,6 @@
     ],
     "task-templates.offset.event-day": [],
     "task-templates.task-templates.archive": [],
-    "task-templates.task-templates.automatic-match": [
-      "join"
-    ],
     "task-templates.task-templates.edit": [],
     "task-templates.task-templates.library-sop": [],
     "task-templates.task-templates.new-template": [],
@@ -5247,7 +5319,6 @@
     "task-templates.task-templates.task-templates": [],
     "task-templates.task-templates.tasks": [],
     "task-templates.template-editor.add-another-task": [],
-    "task-templates.template-editor.automatically-apply-to-events-of": [],
     "task-templates.template-editor.automatically-apply-when-a-mapped": [],
     "task-templates.template-editor.automatically-apply-when-a-mapped-2": [],
     "task-templates.template-editor.blank-the-event-s-start": [],
@@ -5258,7 +5329,6 @@
     "task-templates.template-editor.edit": [
       "name"
     ],
-    "task-templates.template-editor.event-type": [],
     "task-templates.template-editor.https.placeholder": [],
     "task-templates.template-editor.library-sop": [],
     "task-templates.template-editor.new-task-template": [],
@@ -5730,6 +5800,7 @@
     "settings.default-settings.beo-field.",
     "settings.default-settings.readiness-kind.",
     "settings.deleted-records.",
+    "settings.events.",
     "settings.import-log.",
     "settings.locations.",
     "settings.settings-history.",
@@ -6384,6 +6455,12 @@
       "blocks": [
         "filters",
         "table"
+      ],
+      "fieldCards": []
+    },
+    "settings.automatic-tasks": {
+      "blocks": [
+        "automatic-tasks"
       ],
       "fieldCards": []
     },

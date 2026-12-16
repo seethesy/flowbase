@@ -324,7 +324,7 @@ describe("service offerings in event planning", () => {
     const arch = await service("Large Balloon Arch", []);
     const { event } = await eventWith([line("L1", "service", "Large Balloon Arch", { quantity: 1, catalogId: arch.id })]);
     await admin.send("POST", "/api/tasks/templates", {
-      name: "Balloon arch build", matchCatalogId: arch.id,
+      name: "Balloon arch build", matchCatalogId: arch.id, autoAdd: "all",
       items: [{ title: "Inflate balloons", type: "production", offsetDays: -1, time: "09:00" }],
     }, 201);
     await startPlanning(event.id);

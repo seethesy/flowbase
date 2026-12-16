@@ -7,6 +7,7 @@ import {
   taskSchema,
   taskSummarySchema,
   taskTemplateSchema,
+  templateBackfillSchema,
   taskViewSchema,
   type ChecklistItemUpdate,
   type ClaimInput,
@@ -83,6 +84,10 @@ export const tasksApi = {
     request(taskTemplateSchema, template(id), "PUT", input),
   archiveTemplate: (id: string) =>
     request(z.null(), template(id, "archive"), "POST", {}),
+  // The upcoming booked events the template now matches: what adding its
+  // missing tasks would do, then doing it.
+  previewBackfill: (id: string) => request(templateBackfillSchema, template(id, "backfill")),
+  backfill: (id: string) => request(templateBackfillSchema, template(id, "backfill"), "POST", {}),
   applyTemplate: (id: string, eventId: string) =>
     request(applyTemplateResultSchema, template(id, "apply"), "POST", { eventId }),
 };
