@@ -7,9 +7,9 @@ const openNewVenue = async (page: Page) => {
   await page.getByRole("button", { name: "New venue", exact: true }).click();
   await page
     .getByRole("dialog")
-    .getByLabel("Name *", { exact: true })
+    .getByLabel("Name", { exact: true })
     .fill("The Glasshouse");
-  await page.getByRole("button", { name: "Save venue" }).click();
+  await page.getByRole("button", { name: "Create venue" }).click();
   await expect(
     page.getByRole("heading", { name: "The Glasshouse", level: 1 }),
   ).toBeVisible();

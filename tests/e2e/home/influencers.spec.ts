@@ -181,8 +181,8 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   const dialog = page.getByRole("dialog", { name: "New lead" });
   await expect(dialog.getByRole("combobox", { name: /Source/ })).toContainText("Instagram");
   await dialog.getByRole("textbox", { name: "Handle" }).fill("@second.lead");
-  await dialog.getByRole("textbox", { name: "Name *" }).fill("Second Lead");
-  await dialog.getByRole("button", { name: "Save lead" }).click();
+  await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Second Lead");
+  await dialog.getByRole("button", { name: "Create lead" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Second Lead/ })).toContainText("@second.lead");
 

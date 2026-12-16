@@ -1,7 +1,12 @@
 import { choose } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { browserDb, seedRecords } from "../database";
+import { eq } from "drizzle-orm";
+import { events, payments } from "../../../worker/db/schema";
+import { businessToday } from "../../../shared/time";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
 
 // Payment schedule and log: schedule a $1,500 deposit and a $3,500
 // balance, record the deposit, and see the $3,500 balance. A card number in the
@@ -33,13 +38,78 @@ test("records a payment against the schedule and refuses a card number", async (
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel("Method"), { label: "Zelle" });
   await dialog.getByLabel("Amount ($)").fill("1500");
-  await dialog.getByLabel("Reference").fill("4242 4242 4242 4242");
+  await dialog.getByRole("textbox", { name: "Reference", exact: true }).fill("4242 4242 4242 4242");
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(dialog.getByRole("alert")).toContainText("card number");
 
-  await dialog.getByLabel("Reference").fill("ZEL-8841");
+  await dialog.getByRole("textbox", { name: "Reference", exact: true }).fill("ZEL-8841");
   await dialog.getByRole("button", { name: "Record payment" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("payments-balance")).toHaveText("$3,500.00");
   await expect(page.getByText("ZEL-8841")).toBeVisible();
+});
+
+// Record payment keeps its own title and button. Amount and Date received
+// sit in the Required box; Method starts as the event's payment method and
+// Date received as today; the card-number warning sits behind Reference's ⓘ.
+test("Record payment marks Amount and Date received as required and keeps the card-number warning behind Reference's ⓘ", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb((db) => db.update(events).set({ paymentMethod: "check" }).where(eq(events.id, fallGala().id)));
+  await page.goto(`/#/events/${fallGala().id}`);
+  await page.getByRole("button", { name: "Record payment" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Record payment" });
+  // No line under the title.
+  await expect(dialog).not.toHaveAttribute("aria-describedby");
+  await expect(dialog.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Record payment"]);
+  await expect(dialog.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Amount \(\$\)\s*Required$/, /^Date received\s*Required$/]);
+  await expect(dialog.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Method", "Reference", "Note"]);
+  await expect(dialog.getByLabel("Date received", { exact: true })).toHaveValue(businessToday());
+  await expect(dialog.getByRole("combobox", { name: "Method", exact: true })).toHaveAttribute("data-value", "check");
+
+  // The warning shows on hover and on focus of Reference's ⓘ.
+  const warning = dialog.getByText("Never enter a card number. Use the last 4 digits or a confirmation code as the reference.");
+  await expect(warning).toBeHidden();
+  const tip = dialog.getByRole("button", { name: "About Reference" });
+  await tip.hover();
+  await expect(warning).toBeVisible();
+  await dialog.getByRole("textbox", { name: "Reference", exact: true }).hover();
+  await expect(warning).toBeHidden();
+  await tip.focus();
+  await expect(warning).toBeVisible();
+  await expect(tip).toHaveAccessibleDescription("Never enter a card number. Use the last 4 digits or a confirmation code as the reference.");
+
+  // No amount: the message under Amount, the banner, and nothing recorded.
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(dialog.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Enter an amount greater than $0."]);
+  await expect(dialog.getByRole("alert")).toHaveText(/^1 required field is empty\./);
+  await expect(dialog.getByLabel("Amount ($)", { exact: true })).toBeFocused();
+  expect(await browserDb((db) => db.select().from(payments).where(eq(payments.eventId, fallGala().id)))).toHaveLength(0);
+
+  // With an amount it records as before, with the event's method and today.
+  await dialog.getByLabel("Amount ($)", { exact: true }).fill("250");
+  await expect(dialog.getByText("Required fields filled")).toBeVisible();
+  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await expect(dialog).toBeHidden();
+  const [paid] = await browserDb((db) => db.select().from(payments).where(eq(payments.eventId, fallGala().id)));
+  expect(paid).toMatchObject({ amountCents: 25000, method: "check", receivedOn: businessToday() });
+});
+
+// At 1280×800: with the page editor open the Payments card's Record payment
+// button doesn't crowd (the form is modal, so the editor can't stay open
+// behind it); open, its Required box, labels and footer don't crowd.
+test("Record payment doesn't crowd at 1280×800, its button with the editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const opener = page.getByRole("button", { name: "Record payment" }).first();
+  await expect(opener).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(opener.locator(".."));
+  await cancelEditing(page);
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "Record payment" });
+  await expectNoCrowding(dialog.getByRole("region", { name: "Required" }));
+  for (const label of await dialog.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expectNoCrowding(dialog.locator(".form-actions"));
+  await expect(dialog.getByRole("button", { name: "Record payment" })).toBeInViewport();
 });

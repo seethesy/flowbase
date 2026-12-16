@@ -7,3 +7,5 @@
 .client-inputs > .quick-client-button { flex: none; white-space: nowrap; }
 .client-inputs > .quick-client,
 .client-inputs > .error-message { flex: 1 1 100%; }
+/* Create client's labelled fields: a little more room than the grid's gap. */
+.quick-client > .add-field { margin-bottom: var(--space-1); }

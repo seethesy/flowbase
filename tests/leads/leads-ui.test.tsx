@@ -209,13 +209,16 @@ it("saves a manual lead from the quick-entry form", async () => {
   const user = userEvent.setup();
   mount(<NewLeadForm onClose={onClose} onCreated={onCreated} />);
   const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Save lead" }));
-  expect(await within(dialog).findByRole("alert")).toHaveTextContent("Enter the lead's name.");
-  await user.type(within(dialog).getByLabelText("Name *"), "Priya Shah");
+  await user.click(within(dialog).getByRole("button", { name: "Create lead" }));
+  // The message sits under Name, with the shared banner at the top.
+  expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription("Enter the lead's name.");
+  expect(await within(dialog).findByRole("alert")).toHaveTextContent("1 required field is empty.");
+  expect(posts).toHaveLength(0);
+  await user.type(within(dialog).getByLabelText("Name"), "Priya Shah");
   await user.type(within(dialog).getByLabelText("Phone"), "202-555-0177");
   await user.type(within(dialog).getByLabelText("Guests"), "40");
   await user.type(within(dialog).getByLabelText("Budget"), "$1,500–2k");
-  await user.click(within(dialog).getByRole("button", { name: "Save lead" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create lead" }));
   await vi.waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
   expect(onClose).toHaveBeenCalled();
   expect(posts).toEqual([

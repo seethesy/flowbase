@@ -3,7 +3,9 @@ import { choose, optionTexts } from "../dropdown";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { chairs, juniper, lead } from "../fixtures";
-import { seedInventory, seedLeads, seedRecords } from "../database";
+import { browserDb, seedInventory, seedLeads, seedRecords } from "../database";
+import { eq } from "drizzle-orm";
+import { events, listValues } from "../../../worker/db/schema";
 import { answerDialog } from "../dialog";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -390,4 +392,81 @@ test("Leads and Sales overview show the event's client, a warning triangle inste
   const nameless = page.getByRole("row").filter({ hasText: "Birthday" });
   await expect(nameless).not.toContainText("Unnamed lead");
   await expect(nameless.getByRole("cell", { name: "Birthday", exact: true })).toBeVisible();
+});
+
+// New lead is an add form: Source (starting as Phone) and Name in the
+// Required box; the optional fields under Contact and Event, then Salespeople
+// and Notes; the message under Name after the first press.
+test("New lead asks for Source and Name, groups the rest under Contact and Event, and shows a missing name under it", async ({ page }) => {
+  await page.goto("/#/leads");
+  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New lead" });
+  // No line under the title.
+  await expect(form).not.toHaveAttribute("aria-describedby");
+  await expect(form.getByText(/didn't arrive on its own/)).toHaveCount(0);
+  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create lead"]);
+  await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Source\s*Required$/, /^Name\s*Required$/]);
+  await expect(form.locator(".add-field__label").filter({ hasText: "*" })).toHaveCount(0);
+  await expect(form.getByRole("combobox", { name: "Source", exact: true })).toHaveText(/Phone/);
+  await expect(form.getByRole("region", { name: "Contact", exact: true }).locator(".add-field__label > :first-child")).toHaveText(["Phone", "Email"]);
+  await expect(form.getByRole("region", { name: "Event", exact: true }).locator(".add-field__label > :first-child"))
+    .toHaveText(["Event date", "Guests", "Event type", "Location", "Budget"]);
+  await expect(form.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child"))
+    .toHaveText(["Phone", "Email", "Event date", "Guests", "Event type", "Location", "Budget", "Salespeople", "Notes"]);
+
+  await expect(form.locator(".add-field__error")).toHaveCount(0);
+  await form.getByRole("button", { name: "Create lead" }).click();
+  await expect(form.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Enter the lead's name."]);
+  await expect(form.getByRole("alert")).toHaveCount(1);
+  await expect(form.getByRole("alert")).toHaveText(/^1 required field is empty\./);
+  await expect(form.getByText("Fill in 1 required field")).toBeVisible();
+  await expect(form.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+});
+
+// Event type is picked from Settings › Lists › Event types, never typed,
+// and leaves out Internal (a lead is always a client event). The type is
+// saved on the lead's event.
+test("New lead's Event type offers the Event types list without Internal, and the lead's event keeps the chosen type", async ({ page }) => {
+  await browserDb((db) => db.insert(listValues).values([
+    { listKey: "event_type", label: "Barn dance", sortOrder: 10 },
+    { listKey: "event_type", label: "Internal", sortOrder: 11 },
+  ]));
+  await page.goto("/#/leads");
+  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New lead" });
+  const type = form.getByRole("combobox", { name: "Event type", exact: true });
+  expect(await optionTexts(type)).toEqual(["Not set", "Corporate", "Wedding", "Private", "Barn dance"]);
+  await expect(form.getByRole("textbox", { name: "Event type" })).toHaveCount(0);
+  await form.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic Hollis");
+  await choose(type, { label: "Barn dance" });
+  await expect(type).toHaveText(/Barn dance/);
+  await expect(form.getByText("Required fields filled")).toBeVisible();
+  await form.getByRole("button", { name: "Create lead" }).click();
+  await expect(form).toHaveCount(0);
+
+  const [row] = await browserDb((db) => db.select().from(events).where(eq(events.title, "Synthetic Hollis")));
+  expect(row.eventType).toBe("Barn dance");
+  expect(row.internal).toBe(false);
+  await page.goto(`/#/events/${row.id}`);
+  await expect(page.locator('[data-block-id="event-details"]')).toContainText("Barn dance");
+});
+
+// At 1280×800: with the page editor open the New lead button doesn't
+// crowd (the form is modal, so the editor can't stay open behind it); open,
+// its Required box, Event part, labels and footer don't crowd.
+test("New lead doesn't crowd at 1280×800, its button with the editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/leads");
+  const opener = page.getByRole("button", { name: "New lead", exact: true }).first();
+  await startEditing(page);
+  await expectNoCrowding(opener.locator(".."));
+  await cancelEditing(page);
+  await opener.click();
+  const form = page.getByRole("dialog", { name: "New lead" });
+  await expectNoCrowding(form.getByRole("region", { name: "Required" }));
+  await expectNoCrowding(form.getByRole("region", { name: "Contact", exact: true }));
+  await expectNoCrowding(form.getByRole("region", { name: "Event", exact: true }));
+  for (const label of await form.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expectNoCrowding(form.locator(".form-actions"));
+  await expect(form.getByRole("button", { name: "Create lead" })).toBeInViewport();
 });
