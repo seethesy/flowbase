@@ -40,7 +40,7 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // A lead's status change can make its event (with the client, the BEO and
   // the event's tasks) or move it, and takes the lead's proposals along.
   [/^\/api\/leads\/[^/]+\/status(\/|$)/, ["leads", "clients", "events", "proposals", "sales", "tasks", "inventory", "production"]],
-  [/^\/api\/leads(\/|$)/, ["leads", "proposals", "sales"]],
+  [/^\/api\/leads(\/|$)/, ["leads", "events", "proposals", "sales"]],
   [/^\/api\/ingest(\/|$)/, ["leads", "communications"]],
   [/^\/api\/communications(\/|$)/, ["communications"]],
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],

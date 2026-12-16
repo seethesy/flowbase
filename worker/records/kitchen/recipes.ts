@@ -476,7 +476,7 @@ export async function updateRecipe(
 }
 
 // A recipe on the menu of an upcoming event can't be deleted. Upcoming
-// means the event isn't Finished (or Lost, or deleted) yet. Returns the reason,
+// means the event isn't Finished (or Canceled, or deleted) yet. Returns the reason,
 // naming the events, or null.
 export async function recipeDeleteBlocked(db: DbLike, _actor: Actor, id: string): Promise<string | null> {
   const rows = await db.selectDistinct({ title: events.title })

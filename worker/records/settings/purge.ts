@@ -100,6 +100,7 @@ const reference = (table: string, column: string, label: string, nullable: boole
 const references: Record<string, Reference[]> = {
   events: [reference("staff_pay_exceptions", "event_id", "pay exceptions", true)],
   clients: [reference("tasks", "client_id", "tasks", true)],
+  venues: [reference("leads", "venue_id", "leads", true)],
   beos: [reference("tasks", "beo_id", "tasks", true)],
   ...Object.fromEntries(["master_inventory_items", "bar_inventory_items", "kitchen_ingredients"].map((items) => [items, [
     reference("tasks", "inventory_item_id", "tasks", true),
@@ -114,6 +115,8 @@ const references: Record<string, Reference[]> = {
     reference("kitchen_menu_line_assignees", "user_id", "kitchen menus", false),
     reference("events", "assigned_salesperson_id", "events", true),
     reference("event_salespeople", "user_id", "events", false),
+    reference("leads", "assigned_salesperson_id", "leads", true),
+    reference("lead_salespeople", "user_id", "leads", false),
     reference("events", "production_lead_id", "events", true),
     reference("clients", "assigned_salesperson_id", "clients", true),
     reference("client_salespeople", "user_id", "clients", false),

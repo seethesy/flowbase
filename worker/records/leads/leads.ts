@@ -725,8 +725,11 @@ export async function assignLead(
 
 export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUpdateInput) {
   const recordId = (await findVisibleLead(db, actor, id)).id;
+  let prior: LeadRow | undefined;
+  const { throughProposal, ...fields } = input;
   await db.transaction(async (tx) => {
     const row = await lockVisibleLead(tx, actor, recordId);
+    prior = row;
     // The budget is a financial; whoever can't see it can't set it.
     if (input.budget !== undefined &&
       !canSeeField(actor, "financials", { assignedSalespersonId: row.assignedSalespersonId,
@@ -738,7 +741,7 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     if (input.eventType && isInternalEventType(input.eventType))
       throw new ApiError(400, "INVALID_REQUEST", "A lead can't be internal: choose another event type.");
     const before = await leadSnapshot(tx, recordId);
-    const { eventTime, eventEndTime, receivedAt, phone, clientId, pocContactId, venueId, ...same } = input;
+    const { eventTime, eventEndTime, receivedAt, phone, clientId, pocContactId, venueId, ...same } = fields;
     // The client, and its point of contact there (a new client clears the old contact).
     const client: { clientId?: string | null; pocContactId?: string | null } = {};
     if (clientId !== undefined && clientId !== row.clientId) {
@@ -774,6 +777,11 @@ export async function updateLead(db: Db, actor: Actor, id: string, input: LeadUp
     await auditLead(tx, actor, recordId, before);
     await emitDomainEvent(tx, { name: "lead.updated", entityId: recordId });
   });
+  // An edit made through the proposal reaches the lead's event.
+  if (throughProposal && prior) {
+    const { writeProposalDetailsToEvent } = await import("./lead-event");
+    await writeProposalDetailsToEvent(db, actor, recordId, prior);
+  }
   return getLead(db, actor, recordId);
 }
 

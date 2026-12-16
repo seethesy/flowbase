@@ -47,10 +47,11 @@ describe("Events importer", () => {
     expect(at(6).status).toBe("inquiry");
   });
 
-  it("says whether a row makes a lead, an event, or an event and its client (Finished only)", () => {
-    expect(describeEventRow(at(2)).summary).toContain("· lead");
-    expect(describeEventRow(at(3)).summary).not.toContain("client");
-    expect(describeEventRow(at(4)).summary).not.toContain("client");
+  it("says whether a row makes a lead, an event, or its event and client too (Closing, Closed, Finished)", () => {
+    expect(describeEventRow(at(2)).summary).toMatch(/· lead$/);
+    // A lead at Closing or Closed has its event, and its client with it.
+    expect(describeEventRow(at(3)).summary).toMatch(/· lead, event and client \(unless one matches\)$/);
+    expect(describeEventRow(at(4)).summary).toMatch(/· lead, event and client \(unless one matches\)$/);
     expect(at(8).status).toBe("finished");
     expect(describeEventRow(at(8)).summary).toContain("event and client (unless one matches)");
     // An event status makes an event with no lead.

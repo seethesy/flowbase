@@ -101,6 +101,32 @@ describe("pipeline sync", () => {
     expect((await admin.send<ProposalDetail>("GET", `/api/proposals/${second.id}`)).assignedSalesperson?.id).toBe(people.sue);
   });
 
+  it("writes a proposal's salesperson to the lead's event too, unless it is Canceled", async () => {
+    await db.insert(schema.users).values({ id: people.sue, email: "sue@pipeline-sync.example", name: "Sue Seller", role: "salesperson", mobile: "2025550172", status: "active" }).onConflictDoNothing();
+    const lead = await newLead();
+    const first = await newProposal(lead);
+    await setStatus(lead, "closing");
+    const eventId = (await record(lead.id)).event!.id;
+    const sellerOf = async () =>
+      (await db.select({ id: schema.events.assignedSalespersonId }).from(schema.events).where(eq(schema.events.id, eventId)))[0].id;
+    expect(await sellerOf()).toBe(people.sam);
+    await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, notes: "", assignedSalespersonId: people.sue });
+    expect(await sellerOf()).toBe(people.sue);
+    // First on the event, as on the lead; the others stay behind them.
+    const onEvent = await db.select({ userId: schema.eventSalespeople.userId }).from(schema.eventSalespeople)
+      .where(eq(schema.eventSalespeople.eventId, eventId)).orderBy(schema.eventSalespeople.position);
+    const onLead = await db.select({ userId: schema.leadSalespeople.userId }).from(schema.leadSalespeople)
+      .where(eq(schema.leadSalespeople.leadId, lead.id)).orderBy(schema.leadSalespeople.position);
+    expect(onEvent).toEqual([{ userId: people.sue }, { userId: people.sam }]);
+    expect(onEvent).toEqual(onLead);
+
+    // Back before Closing the event is Canceled and keeps what it had.
+    await setStatus(lead, "negotiation");
+    await admin.send("PUT", `/api/proposals/${first.id}`, { title: first.title, notes: "", assignedSalespersonId: people.sam });
+    expect((await record(lead.id)).assignedSalespersonId).toBe(people.sam);
+    expect(await sellerOf()).toBe(people.sue);
+  });
+
   it("moves the proposals to the salesperson a manager assigns the lead to", async () => {
     const lead = await newLead();
     const first = await newProposal(lead);

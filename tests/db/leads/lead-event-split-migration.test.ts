@@ -418,6 +418,27 @@ it("turns every record of the single pipeline into a lead, an event or a linked 
   });
 }, 120_000);
 
+it("keeps the event of a record before Closing that holds something only an event has, such as its Notes", async () => {
+  await scratch("split_event_fields", async (client, db) => {
+    const noted = "c0ffee00-0000-4000-8000-000000000001";
+    const bare = "c0ffee00-0000-4000-8000-000000000002";
+    const notes = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Synthetic gate code" }] }] };
+    await client`insert into events (id, title, starts_at, status, channel, contact_name, event_notes) values
+      (${noted}, 'Noted inquiry', now(), 'inquiry', 'manual', 'Synthetic Person', ${JSON.stringify(notes)}::jsonb),
+      (${bare}, 'Bare inquiry', now(), 'pitching', 'manual', 'Synthetic Other', null)`;
+    await migrate(db, { migrationsFolder: "drizzle" });
+    // With Notes: the event stays, Canceled, with its notes, beside a lead with a new id.
+    const [kept] = await client`select status, event_notes, lead_id from events where id = ${noted}`;
+    expect(kept).toMatchObject({ status: "canceled", event_notes: notes });
+    const [lead] = await client`select id, status, event_id from leads where id = ${kept.lead_id}`;
+    expect(lead).toMatchObject({ status: "inquiry", event_id: noted });
+    expect(lead.id).not.toBe(noted);
+    // Without: a lead under the record's id, and no event.
+    expect(await client`select id from events where id = ${bare}`).toEqual([]);
+    expect(await client`select status, event_id from leads where id = ${bare}`).toEqual([{ status: "pitching", event_id: null }]);
+  });
+});
+
 it("leaves the database untouched when the move cannot finish", async () => {
   await scratch("split_rollback", async (client, db, folder, journal) => {
     await seed(client);

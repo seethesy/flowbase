@@ -31,10 +31,10 @@ import { paragraphsDoc, sameRichText } from "../../../shared/rich-text-plain";
 // status becomes a lead at that status (its event is made with it at Closing or
 // Closed, as in the app); a row whose status is an event status becomes an
 // event with no lead. The record is linked to the client its contact matches at
-// any status; a Finished row with none gets a client from the row. The import
-// key points at the record (the lead, or the event with no lead), so re-running
-// the file updates the same record and, when nothing in the row changed,
-// nothing at all.
+// any status; a row at Closing, Closed or Finished with none gets a client from
+// the row. The import key points at the record (the lead, or the event with no
+// lead), so re-running the file updates the same record and, when nothing in
+// the row changed, nothing at all.
 
 const source = "Events import";
 
@@ -117,10 +117,11 @@ async function setStatus(tx: DbLike, actor: Actor, id: string, row: EventImportR
     await changeEventStatus(tx, event.id, { to: "finished", reason: "Imported", manual: true, actor });
 }
 
-// The matching client, at any status; else, for a Finished row, the client from
-// the row with its contact as primary POC. Runs before the status is set, so the
-// record reaching Finished finds its client (and makes none of its own). Created
-// once: a re-run finds the record's client.
+// The matching client, at any status; else, for a row at Closing, Closed or
+// Finished, the client from the row with its contact as primary POC. Runs
+// before the status is set, so a lead getting its event, or an event reaching
+// Finished, finds its client (and makes none of its own). Created once: a
+// re-run finds the record's client.
 async function ensureClient(tx: DbLike, actor: Actor, id: string, row: EventImportRow) {
   const record = await requireRecord(tx, id);
   const link = record.kind === "lead"

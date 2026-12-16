@@ -268,6 +268,38 @@ describe("keeping the two in step", () => {
   });
 });
 
+describe("a change made through the proposal", () => {
+  it("reaches the lead's event, in the event's history; a direct edit of the lead does not", async () => {
+    const lead = await newLead();
+    await move(lead, "closing", { override: true });
+    const [event] = await eventsOf(lead.id);
+    const viaProposal = await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, {
+      guestCount: 95, eventDate: "2027-02-20", eventTime: "17:30", location: "9 Synthetic Pier", throughProposal: true,
+    });
+    expect(viaProposal).toMatchObject({ guestCount: 95, eventDate: "2027-02-20" });
+    const changed = await admin.send<FlowEvent>("GET", `/api/events/${event.id}`);
+    expect(changed).toMatchObject({ guestCount: 95, date: "2027-02-20", startTime: "17:30", address: "9 Synthetic Pier", title: event.title });
+    const history = await db.select().from(schema.auditLog)
+      .where(and(eq(schema.auditLog.entityType, "event"), eq(schema.auditLog.entityId, event.id), eq(schema.auditLog.action, "update")));
+    expect(history.some((row) => row.createdBy === people.sam && row.changes.guestCount?.after === 95)).toBe(true);
+
+    // The lead's own inquiry fields, edited outside the proposal, stay the lead's.
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { guestCount: 120 });
+    expect((await admin.send<FlowEvent>("GET", `/api/events/${event.id}`)).guestCount).toBe(95);
+  });
+
+  it("leaves a Canceled event as it is, also once the lead brings it back", async () => {
+    const lead = await newLead();
+    await move(lead, "closing", { override: true });
+    const [event] = await eventsOf(lead.id);
+    await move(lead, "negotiation", { override: true });
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { guestCount: 95, throughProposal: true });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ status: "canceled", guestCount: event.guestCount });
+    await move(lead, "closing", { override: true });
+    expect((await eventsOf(lead.id))[0]).toMatchObject({ id: event.id, status: "pending", guestCount: event.guestCount });
+  });
+});
+
 describe("other ways a lead reaches Closing or Closed", () => {
   it("makes one event per lead when a list moves several leads to Closing", async () => {
     const first = await newLead({ name: "Avery Example", email: "avery@example.test", eventName: "Spring lunch" });

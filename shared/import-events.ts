@@ -15,7 +15,8 @@ import { formatBusinessDate, formatBusinessTime } from "./time";
 // lead at that status; a lead at Closing or Closed has its event, as in the
 // app. A row whose status is an event status (Pending, Preparation, Finished,
 // Canceled) becomes an event with no lead. A row is linked to the client its
-// contact matches, at any status; only a Finished row creates a client.
+// contact matches, at any status; a row at Closing, Closed or Finished with no
+// match creates its client.
 
 export const eventImportFields: ImportField[] = [
   { key: "event", label: "Event", required: true, aliases: ["Event Name", "Title"] },
@@ -62,8 +63,11 @@ export const eventImportStatusLabels: Record<EventImportStatus, string> = { ...p
 export const importsAsLead = (status: EventImportStatus): status is PipelineStatus =>
   (pipelineStatuses as readonly string[]).includes(status);
 
-// Only a Finished row creates a client (when none matches).
-export const createsClient = (status: EventImportStatus) => status === "finished";
+// A row creates its client (when none matches) when its record has a client
+// by rule: a lead at Closing or Closed, whose client is made with its event,
+// and a Finished event.
+export const createsClient = (status: EventImportStatus) =>
+  status === "finished" || status === "closing" || status === "closed";
 
 const statusByName = new Map<string, EventImportStatus>(
   eventImportStatuses.flatMap((status): [string, EventImportStatus][] => [
@@ -179,7 +183,8 @@ export const eventExternalKey = (row: EventImportRow) =>
   `event:${key(row.clientName)}|${row.date}|${key(row.title)}`.slice(0, 200);
 
 export function describeEventRow(row: EventImportRow) {
-  const creates = createsClient(row.status) ? "event and client (unless one matches)" : importsAsLead(row.status) ? "lead" : "event";
+  const client = createsClient(row.status) ? " and client (unless one matches)" : "";
+  const creates = importsAsLead(row.status) ? (client ? `lead, event${client}` : "lead") : `event${client}`;
   return {
     summary: `${row.title} · ${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} · ${eventImportStatusLabels[row.status]} · ${row.clientName}${row.guestCount === null ? "" : ` · ${row.guestCount} guests`} · ${creates}`,
     notes: row.review,

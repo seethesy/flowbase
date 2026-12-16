@@ -151,6 +151,18 @@ WHERE NOT s."has_event_rows"
       WHERE d."event_id" = s."event_id" AND d."archived_at" IS NULL
         AND jsonb_typeof(kv.value) = 'array' AND jsonb_array_length(kv.value) > 0));
 --> statement-breakpoint
+-- What was entered in the event's own fields (its Notes card, staffing notes,
+-- time note, dress code, service details, payment method, arrival time,
+-- production lead, poster, the Marketing switch) has no place on a lead, so a
+-- record holding any of it keeps its events row as well.
+UPDATE "split_events" s SET "has_event_rows" = true
+FROM "events" e
+WHERE e."id" = s."event_id" AND NOT s."has_event_rows"
+  AND (e."event_notes" IS NOT NULL OR btrim(e."staffing_notes") <> '' OR btrim(e."time_note") <> ''
+    OR btrim(e."dress_code") <> '' OR btrim(e."service_type") <> '' OR btrim(e."food_service_style") <> ''
+    OR e."servings_count" IS NOT NULL OR e."payment_method" IS NOT NULL OR e."arrives_at" IS NOT NULL
+    OR e."production_lead_id" IS NOT NULL OR e."poster_attachment_id" IS NOT NULL OR e."marketing" IS TRUE);
+--> statement-breakpoint
 UPDATE "split_events" SET "kind" = CASE
   WHEN "internal" THEN CASE WHEN "has_proposals" THEN 'pair' ELSE 'event' END
   WHEN NOT "has_proposals" AND NOT "has_lead_fields" AND "old_status" IN ('closing', 'closed', 'finished', 'lost') THEN 'event'

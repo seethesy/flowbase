@@ -23,7 +23,7 @@ import { ensureBeoDraft } from "../beo/beo";
 import { events } from "../../db/schema";
 
 // An event's preparation steps. They run on their own, once,
-// when the event first reaches Closed; nobody presses a button. One small job per
+// when the event first reaches Preparation; nobody presses a button. One small job per
 // step keeps each inside the cron's CPU budget; each is retryable and idempotent.
 // A failed step shows on the event's History with Retry for the Admin.
 
@@ -119,10 +119,10 @@ const stepJob = (eventId: string, step: PlanningStep, attempt = "") => ({
   idempotencyKey: `${PLANNING_STEP_JOB}:${eventId}:${step}${attempt}`,
 });
 
-// Called inside the status change that moves an event to Closed. The
+// Called inside the status change that moves an event to Preparation. The
 // first time, it records the run and queues one job per step; after that it does
-// nothing, so reopening and closing again makes no second set. actor is null
-// when the system closed the event.
+// nothing, so an event that leaves Preparation and returns makes no second
+// set. actor is null when the system moved the event.
 export async function startEventPreparation(tx: DbLike, eventId: string, actor: Actor | null) {
   const by = actor?.userId ?? null;
   const [created] = await tx
