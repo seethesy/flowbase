@@ -5,7 +5,7 @@ test("Admin creates a category and type inside the New Item form and saves both"
   await page.goto("/#/inventory");
   await page.getByRole("button", { name: "New item", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Item *").fill("Synthetic rental item");
+  await dialog.getByLabel("Item", { exact: true }).fill("Synthetic rental item");
   const category = dialog.getByRole("combobox", { name: "Category", exact: true });
   await category.click();
   await dialog.getByRole("textbox", { name: "Add option" }).fill("Synthetic equipment");
@@ -16,7 +16,7 @@ test("Admin creates a category and type inside the New Item form and saves both"
   await dialog.getByRole("textbox", { name: "Add option" }).fill("Synthetic type");
   await dialog.getByRole("button", { name: "New type" }).click();
   await expect(type).toContainText("Synthetic type");
-  await dialog.getByRole("button", { name: "Save item" }).click();
+  await dialog.getByRole("button", { name: "Create item" }).click();
   await expect(dialog).toHaveCount(0);
   await page.reload();
   // The item page edits in place, from its header's Edit.

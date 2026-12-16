@@ -1,26 +1,28 @@
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Client, ClientInput } from "../../../shared/core-records";
-import { T, useCopy } from "../../app/copy";
+import { T } from "../../app/copy";
 import { Allowed } from "../../app/permissions";
-import { Button, ErrorText } from "../../components/shared";
+import { AddField, Button, ErrorText } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { ApiRequestError, clientsApi } from "../../services/core";
 import "./quick-client.css";
 
-// "Create client" on the event form and the event page: a name,
-// Person or Organization, and an email and phone for its Primary POC. The new
+// "Create client" on the event form and the event page: a name (the
+// one required field, its message under it when Add client is pressed without
+// it), Organization or Person (Organization first, as on New client), and an
+// email and phone for its Primary POC, each with a visible label. The new
 // client is chosen for the event. A possible duplicate asks once before adding.
 // `link` shows the opener as a small "+ New client" link (the New
 // event form). Elsewhere it is a one-line "+ New client" outline
 // button as tall as the client picker beside it (see quick-client.css).
 export function QuickClient({ onCreated, link = false }: { onCreated: (client: Client) => void; link?: boolean }) {
-  const namePlaceholder = useCopy("events.quick-client.name.placeholder", "Client name");
-  const emailPlaceholder = useCopy("events.quick-client.email.placeholder", "Email");
-  const phonePlaceholder = useCopy("events.quick-client.phone.placeholder", "Phone");
+  const id = useId();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [kind, setKind] = useState<Client["kind"]>("person");
+  const [kind, setKind] = useState<Client["kind"]>("organization");
+  // Set by Add client with no name; cleared once a name is typed.
+  const [nameMissing, setNameMissing] = useState(false);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [duplicate, setDuplicate] = useState(false);
@@ -29,14 +31,18 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
   const reset = () => {
     setOpen(false);
     setName("");
-    setKind("person");
+    setKind("organization");
+    setNameMissing(false);
     setEmail("");
     setPhone("");
     setDuplicate(false);
     setError("");
   };
   const save = async (allowDuplicate: boolean) => {
-    if (!name.trim()) return setError("Name is required.");
+    if (!name.trim()) {
+      setNameMissing(true);
+      return document.getElementById(`${id}-name`)?.focus();
+    }
     const input: ClientInput = {
       name: name.trim(),
       kind,
@@ -71,16 +77,25 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
         </Button>
       ) : (
         <div className="quick-client" role="group" aria-label="Create client">
-          <input aria-label="Client name" value={name} onChange={(e) => setName(e.target.value)}
-            placeholder={namePlaceholder} data-copy-id="events.quick-client.name.placeholder" />
-          <Dropdown aria-label="Client type" value={kind} onChange={(e) => setKind(e.target.value as Client["kind"])}>
-            <option value="person">Person</option>
-            <option value="organization">Organization</option>
-          </Dropdown>
-          <input aria-label="Client email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-            placeholder={emailPlaceholder} data-copy-id="events.quick-client.email.placeholder" />
-          <input aria-label="Client phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
-            placeholder={phonePlaceholder} data-copy-id="events.quick-client.phone.placeholder" />
+          <AddField label={<T id="events.quick-client.name">Client name</T>} htmlFor={`${id}-name`} required
+            error={nameMissing && !name.trim() ? <T id="events.quick-client.name-missing">Give the client a name.</T> : undefined}
+            errorId={`${id}-name-error`}>
+            <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} aria-required="true"
+              aria-invalid={(nameMissing && !name.trim()) || undefined}
+              aria-describedby={nameMissing && !name.trim() ? `${id}-name-error` : undefined} />
+          </AddField>
+          <AddField label={<T id="events.quick-client.type">Type</T>} htmlFor={`${id}-type`}>
+            <Dropdown id={`${id}-type`} aria-label="Client type" value={kind} onChange={(e) => setKind(e.target.value as Client["kind"])}>
+              <option value="organization">Organization</option>
+              <option value="person">Person</option>
+            </Dropdown>
+          </AddField>
+          <AddField label={<T id="events.quick-client.email">Email</T>} htmlFor={`${id}-email`}>
+            <input id={`${id}-email`} aria-label="Client email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </AddField>
+          <AddField label={<T id="events.quick-client.phone">Phone</T>} htmlFor={`${id}-phone`}>
+            <input id={`${id}-phone`} aria-label="Client phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </AddField>
           {duplicate && (
             <p role="alert" className="error-message">
               <T id="events.quick-client.possible-duplicate">A client with this name or contact may already exist.</T>

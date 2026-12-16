@@ -438,10 +438,15 @@ test("a dish with no note whose recipe has one offers Use recipe note, which cop
 type Box = { x: number; y: number; width: number; height: number };
 const boxOf = async (locator: { boundingBox: () => Promise<Box | null> }) => (await locator.boundingBox())!;
 const middle = (box: Box) => box.y + box.height / 2;
+// The page grid lifts cards a frame at a time as their contents load, so
+// both boxes are measured again until the page has settled.
 const sameRow = async (a: { boundingBox: () => Promise<Box | null> }, b: { boundingBox: () => Promise<Box | null> }) => {
-  const [first, second] = [await boxOf(a), await boxOf(b)];
-  expect(Math.abs(middle(first) - middle(second))).toBeLessThan(6);
-  return [first, second];
+  let boxes: Box[] = [];
+  await expect.poll(async () => {
+    boxes = [await boxOf(a), await boxOf(b)];
+    return Math.abs(middle(boxes[0]) - middle(boxes[1]));
+  }).toBeLessThan(6);
+  return boxes;
 };
 
 test("an overridden Menu has one compact row per dish with its controls at the end, in reading order", async ({ page }) => {

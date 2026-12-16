@@ -65,8 +65,8 @@ test("venue table saves an inline address", async ({ page }) => {
   await page.goto("/#/sales/network?view=venues");
   await page.getByRole("button", { name: "New venue", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic venue");
-  await drawer.getByRole("button", { name: "Save venue" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic venue");
+  await drawer.getByRole("button", { name: "Create venue" }).click();
   await expect(page).toHaveURL(/#\/venues\/[^/]+$/);
   await page.goto("/#/sales/network?view=venues");
   const row = page.getByRole("row", { name: /Synthetic venue/ });
@@ -153,8 +153,8 @@ test("vendor table opens a vendor from its name", async ({ page }) => {
   await page.goto("/#/vendors");
   await page.getByRole("button", { name: "New vendor", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic distributor");
-  await drawer.getByRole("button", { name: "Save vendor" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic distributor");
+  await drawer.getByRole("button", { name: "Create vendor" }).click();
   await expect(page).toHaveURL(/#\/vendors\/[^/]+$/);
   await page.goto("/#/vendors");
   const row = page.getByRole("row", { name: /Synthetic distributor/ });
@@ -167,8 +167,8 @@ test("recipe table saves an inline dish name", async ({ page }) => {
   await page.goto("/#/recipes");
   await page.getByRole("button", { name: "New recipe", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await drawer.getByLabel("Name *", { exact: true }).fill("Synthetic dish");
-  await drawer.getByRole("button", { name: "Save recipe" }).click();
+  await drawer.getByLabel("Name", { exact: true }).fill("Synthetic dish");
+  await drawer.getByRole("button", { name: "Create recipe" }).click();
   await expect(page).toHaveURL(/#\/recipes\/[^/]+$/);
   await page.goto("/#/recipes");
   const row = page.getByRole("row", { name: /Synthetic dish/ });

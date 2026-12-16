@@ -1,0 +1,6 @@
+[
+  { "kind": "Improved", "text": "New client and New venue mark Name as required, show a missing name under the field, and keep hints behind an ⓘ; a client can be created from its name alone.", "area": "Other", "link": "/sales/network", "keys": ["FLOW-860"] },
+  { "kind": "Improved", "text": "Create client on New event has labels on its fields, starts as Organization like New client, and shows a missing name under the field.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-860"] },
+  { "kind": "Improved", "text": "New lead marks Source and Name as required, groups the other fields under Contact and Event, and picks Event type from your Event types list.", "area": "Leads", "link": "/leads", "keys": ["FLOW-861"] },
+  { "kind": "Improved", "text": "Record payment marks Amount and Date received as required, shows a missing amount under the field, and keeps the card-number warning behind Reference's ⓘ.", "area": "Events", "keys": ["FLOW-862"] }
+]

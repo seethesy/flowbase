@@ -35,3 +35,5 @@
 .order-view dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
 .order-view dt { color: var(--muted); font-size: 0.875rem; }
 .order-view dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+/* New order's chosen Pickup by person: its bubble, on the line a list would use. */
+.order-form__picked { display: flex; align-items: center; min-height: 40px; min-width: 0; }

@@ -126,3 +126,22 @@ button.warning-triangle { cursor: pointer; }
 
 /* The note under the dashboard's By salesperson table. */
 .lead-dashboard-note { margin: 8px 0 0; font-size: 0.85rem; }
+
+/* New lead (lead-entry.tsx), on the shared add-form pieces: fields two
+   up (one column on a phone), and the Optional group's Contact and Event
+   parts under their own small headings. */
+.new-lead-form .new-lead__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-4);
+}
+.new-lead-form .new-lead__part { margin-bottom: var(--space-2); }
+.new-lead-form .new-lead__part-title {
+  margin: 0 0 var(--space-2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+@media (max-width: 520px) {
+  .new-lead-form .new-lead__row { grid-template-columns: minmax(0, 1fr); }
+}

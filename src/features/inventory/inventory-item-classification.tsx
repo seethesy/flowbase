@@ -24,9 +24,10 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { FieldInput, UnitSelect, type ItemFieldsProps } from "./inventory-item-form-parts";
 
-// The item form's identity and classification fields: name, code,
-// kind and stock tracking, subtype, Category and Type, the legacy or bar
-// category, unit, group, tier (with the bar's container and house pick) and color.
+// The item form's identity and classification fields: subitem, code,
+// Category and Type, kind and stock tracking, subtype, the legacy or bar
+// category, unit, group, tier (with the bar's container and house pick) and
+// color. New item puts the Item (or Name) itself in its Required box.
 export function ItemClassificationSection({
   form,
   editing,
@@ -73,32 +74,15 @@ export function ItemClassificationSection({
   const subtypes: readonly string[] = subtypesByKind[kind];
   // A Master inventory item: not a bar item or an ingredient.
   const master = !preset && !(kind === "consumable" && subtype !== "supply");
-  return (
-    <div className="form-grid">
-      {!inPage && master && <>
-        <FormField label={<T id="inventory-item-form.item-form-fields.item">Item *</T>}>
-          <input value={fields.item} onChange={(e) => form.setFields((current) => ({ ...current, item: e.target.value, name: [e.target.value.trim(), current.subitem.trim()].filter(Boolean).join(" – ") }))} autoFocus />
-        </FormField>
-        <FormField label={<T id="inventory-item-form.item-form-fields.subitem">Subitem</T>}>
-          <input value={fields.subitem} onChange={(e) => form.setFields((current) => ({ ...current, subitem: e.target.value, name: [current.item.trim(), e.target.value.trim()].filter(Boolean).join(" – ") }))} />
-        </FormField>
-      </>}
-      {!inPage && !master && <FormField label={<T id="inventory-item-form.item-form-fields.name">Name *</T>}>
-        <input
-          value={fields.name}
-          onChange={(e) => set("name")(e.target.value)}
-          autoFocus
-        />
-      </FormField>}
-      {!inPage && shows("code") && (<FormField label={<T id="inventory-item-form.item-form-fields.code-sku">Code / SKU</T>}><FieldInput form={form} name="code" /></FormField>)}
+  // What happens to its stock, which only an Admin picks for a new Master
+  // item: returned (rental), used up (supply) or not stocked (service).
+  const tracking = <>
       {master && (
         <FormField label={<T id="inventory-item-form.item-form-fields.kind">Kind</T>}>
           {/* Every Master item reads "Rental". */}
           <p><T id="inventory-item-form.item-form-fields.rental">Rental</T></p>
         </FormField>
       )}
-      {/* What happens to its stock, which only an Admin picks for a new Master
-          item: returned (rental), used up (supply) or not stocked (service). */}
       {master && can("inventory.sections") && (
         <FormField label={<T id="inventory-item-form.item-form-fields.stock-tracking">Stock tracking</T>}>
           <Dropdown
@@ -135,6 +119,8 @@ export function ItemClassificationSection({
           </Dropdown>
         </FormField>
       )}
+  </>;
+  const classified = <>
       <FormField label={<T id="inventory-item-form.item-form-fields.classification-category">Category</T>}>
         <Dropdown value={categoryId} onValueChange={(next) => { setCategoryId(next); setTypeId(""); }}
           creatable={can("inventory.sections") ? {
@@ -166,6 +152,19 @@ export function ItemClassificationSection({
           {types.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </Dropdown>
       </FormField>
+  </>;
+  return (
+    <div className="form-grid">
+      {/* New item's Item (or Name) sits in its Required box; the rest
+          follow most used first: Subitem, Code, Category and Type, then
+          stock tracking. The item page's Edit keeps kind first. */}
+      {!inPage && master && (
+        <FormField label={<T id="inventory-item-form.item-form-fields.subitem">Subitem</T>}>
+          <input value={fields.subitem} onChange={(e) => form.setFields((current) => ({ ...current, subitem: e.target.value, name: [current.item.trim(), e.target.value.trim()].filter(Boolean).join(" – ") }))} />
+        </FormField>
+      )}
+      {!inPage && shows("code") && (<FormField label={<T id="inventory-item-form.item-form-fields.code-sku">Code / SKU</T>}><FieldInput form={form} name="code" /></FormField>)}
+      {inPage ? <>{tracking}{classified}</> : <>{classified}{tracking}</>}
       {/* only Bar items show their free-text category (Bar category). */}
       {isBar && (
         <>

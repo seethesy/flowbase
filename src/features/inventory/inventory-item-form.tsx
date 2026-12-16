@@ -11,7 +11,8 @@ import { allPages, inventoryApi, inventoryChangesApi, sectionsApi } from "../../
 import { StaleReload, isStale } from "../../components/stale-reload";
 import { vendorsApi } from "../../services/vendors";
 import { useResource } from "../../app/useResource";
-import { FormField, ErrorText, FormDrawer } from "../../components/shared";
+import { AddField, FormField, ErrorText, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { scalesWithGuests } from "../../../shared/inventory-requirements";
 import { useShownFields } from "../../app/live-edit/field-card";
 import { useBusinessSettings } from "../../services/settings";
 import { usePermissions } from "../../app/permissions";
@@ -28,7 +29,8 @@ import { ItemConsumableSection } from "./inventory-item-consumable";
 
 type ItemFormProps = {
   item?: InventoryItem;
-  preset?: { kind: ItemKind; subtype: string };
+  // The Bar and Kitchen lists' New bar item and New ingredient.
+  preset?: { kind: "consumable"; subtype: "bar" | "ingredient" };
   onClose: () => void;
   onSaved: (item: InventoryItem) => void;
 };
@@ -132,16 +134,25 @@ function ItemFormFields({
     (row) =>
       row.category.toLowerCase() === fields.category.trim().toLowerCase(),
   );
+  // A Master inventory item is named by Item (and Subitem); a bar item or an
+  // ingredient by Name.
+  const master = !preset && !(kind === "consumable" && subtype !== "supply");
+  const required = useRequiredFields({ name: Boolean((master ? fields.item : fields.name).trim()) });
+  const nameMissing = required.shows("name");
+  const needsApproval = kind !== "consumable" && !can("rentals.apply_directly");
+  const formKind = preset?.subtype ?? "item";
   const save = async () => {
-    if (!fields.name.trim()) return setError("Name is required.");
+    if (!required.attempt()) return document.getElementById("new-item-name")?.focus();
+    // A ratio typed before the item became a kind without one isn't kept.
+    const sent = !item && !scalesWithGuests({ kind, subtype }) ? { ...fields, ratioQuantity: "" } : fields;
     const payload = buildItemInput({
-      kind, subtype, fields, categoryId, typeId, active, quoted, includes,
+      kind, subtype, fields: sent, categoryId, typeId, active, quoted, includes,
       addons, housePick, allergens, rentalCostsVisible, costHidden,
     });
     setSaving(true);
     setError("");
     try {
-      if (kind !== "consumable" && !can("rentals.apply_directly")) {
+      if (needsApproval) {
         if (!actor || !can("inventory.changes.request")) throw new Error("Your role can't propose Master inventory changes.");
         await inventoryChangesApi.submit(item
           ? [{ type: "replace", itemId: item.id, item: payload }]
@@ -168,26 +179,58 @@ function ItemFormFields({
       setSaving(false);
     }
   };
+  const titles = {
+    item: <T id="inventory-item-form.item-form-fields.new-item">New item</T>,
+    bar: <T id="inventory-item-form.new-item.new-bar-item">New bar item</T>,
+    ingredient: <T id="inventory-item-form.new-item.new-ingredient">New ingredient</T>,
+  };
+  const creates = {
+    item: <T id="inventory-item-form.new-item.create-item">Create item</T>,
+    bar: <T id="inventory-item-form.new-item.create-bar-item">Create bar item</T>,
+    ingredient: <T id="inventory-item-form.new-item.create-ingredient">Create ingredient</T>,
+  };
+  // New item is an add form: Item (or Name) in the Required box, then the
+  // rest most used first, prices and costs after Description. Ratio and
+  // Ratio basis show only for items the Pull List scales by guest count; an
+  // item that has a ratio keeps it.
   return (
     <FormDrawer
+      add={!item}
       onClose={onClose}
-      title={
-        item
-          ? <T id="inventory-item-form.item-form-fields.edit-item">Edit item</T>
-          : preset
-            ? `New ${preset.subtype === "bar" ? "bar item" : preset.subtype}`
-            : <T id="inventory-item-form.item-form-fields.new-item">New item</T>
-      }
-      description={<T id="inventory-item-form.item-form-fields.saved-to-flowbase">Saved to Flowbase.</T>}
+      title={item ? <T id="inventory-item-form.item-form-fields.edit-item">Edit item</T> : titles[formKind]}
       wide
       onSubmit={save}
       before={<ErrorText message={conflict} />}
       error={error}
       saving={saving}
-      saveLabel={<>{kind !== "consumable" && !can("rentals.apply_directly") ? <T id="inventory-item-form.item-form-fields.submit-for-approval">Submit for approval</T> : <T id="inventory-item-form.item-form-fields.save-item">Save item</T>}</>}
+      footerNote={item ? undefined : <RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={needsApproval ? <T id="inventory-item-form.item-form-fields.submit-for-approval">Submit for approval</T>
+        : item ? <T id="inventory-item-form.item-form-fields.save-item">Save item</T> : creates[formKind]}
       cancelLabel={<T id="inventory-item-form.item-form-fields.cancel">Cancel</T>}
     >
       {notice && <p role="status" className="success-message">{notice}</p>}
+      <RequiredGroup>
+        <AddField label={master ? <T id="inventory-item-form.new-item.item">Item</T> : <T id="inventory-item-form.new-item.name">Name</T>}
+          htmlFor="new-item-name" required errorId="new-item-name-error"
+          error={nameMissing ? <T id="inventory-item-form.new-item.name-missing">{"Enter the item's name."}</T> : undefined}>
+          <input
+            id="new-item-name"
+            value={master ? fields.item : fields.name}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (master)
+                setFields((current) => ({ ...current, item: value, name: [value.trim(), current.subitem.trim()].filter(Boolean).join(" – ") }));
+              else set("name")(value);
+            }}
+            autoFocus
+            aria-required="true"
+            aria-invalid={nameMissing || undefined}
+            aria-describedby={nameMissing ? "new-item-name-error" : undefined}
+          />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length} />}
+      <OptionalGroup>
       <ItemClassificationSection
         form={form}
         editing={Boolean(item)}
@@ -211,30 +254,6 @@ function ItemFormFields({
           onChange={(e) => set("description")(e.target.value)}
         />
       </FormField>)}
-      <div className="form-grid">
-        <FormField
-          label={<T id="inventory-item-form.item-form-fields.ratio">Ratio</T>}
-          hint={
-            defaultRatio
-              ? <T id="inventory-item-form.item-form-fields.leave-empty-to-use-category" values={{ quantity: defaultRatio.quantity, ratioBasisLabels: <LabelT id="labels.ratio-basis" value={defaultRatio.basis}>{ratioBasisLabels[defaultRatio.basis]}</LabelT> }}>{"Leave empty to use category default: {quantity} {ratioBasisLabels}"}</T>
-              : <T id="inventory-item-form.item-form-fields.e-g-2-per-guest">e.g. 2 per guest; leave empty for category default</T>
-          }
-        >
-          <FieldInput form={form} name="ratioQuantity" type="number" />
-        </FormField>
-        <FormField label={<T id="inventory-item-form.item-form-fields.ratio-basis">Ratio basis</T>}>
-          <Dropdown
-            value={fields.ratioBasis}
-            onChange={(e) => set("ratioBasis")(e.target.value)}
-          >
-            {ratioBasisSchema.options.map((basis) => (
-              <option key={basis} value={basis}>
-                {ratioBasisLabels[basis]}
-              </option>
-            ))}
-          </Dropdown>
-        </FormField>
-      </div>
       {kind === "rental" && (
         <ItemRentalSection
           form={form}
@@ -269,6 +288,30 @@ function ItemFormFields({
           storage={storage.data ?? []}
         />
       )}
+      {scalesWithGuests({ kind, subtype }) && <div className="form-grid">
+        <FormField
+          label={<T id="inventory-item-form.item-form-fields.ratio">Ratio</T>}
+          hint={
+            defaultRatio
+              ? <T id="inventory-item-form.item-form-fields.leave-empty-to-use-category" values={{ quantity: defaultRatio.quantity, ratioBasisLabels: <LabelT id="labels.ratio-basis" value={defaultRatio.basis}>{ratioBasisLabels[defaultRatio.basis]}</LabelT> }}>{"Leave empty to use category default: {quantity} {ratioBasisLabels}"}</T>
+              : <T id="inventory-item-form.item-form-fields.e-g-2-per-guest">e.g. 2 per guest; leave empty for category default</T>
+          }
+        >
+          <FieldInput form={form} name="ratioQuantity" type="number" />
+        </FormField>
+        <FormField label={<T id="inventory-item-form.item-form-fields.ratio-basis">Ratio basis</T>}>
+          <Dropdown
+            value={fields.ratioBasis}
+            onChange={(e) => set("ratioBasis")(e.target.value)}
+          >
+            {ratioBasisSchema.options.map((basis) => (
+              <option key={basis} value={basis}>
+                {ratioBasisLabels[basis]}
+              </option>
+            ))}
+          </Dropdown>
+        </FormField>
+      </div>}
       <label className="checkbox-filter">
         <RoundCheck
           checked={active}
@@ -276,6 +319,7 @@ function ItemFormFields({
         />
         <T id="inventory-item-form.item-form-fields.active">Active</T>
       </label>
+      </OptionalGroup>
     </FormDrawer>
   );
 }

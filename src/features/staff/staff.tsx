@@ -10,7 +10,7 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { formatPhone } from "../../../shared/phone";
 
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { usePermissions } from "../../app/permissions";
@@ -26,10 +26,15 @@ import { approvalsApi } from "../../services/approvals";
 import {
   Button,
   DataTable,
-  DetailDrawer,
-  DrawerFooter,
+  AddField,
   FilterBar,
+  FormDrawer,
   FormField,
+  MissingBanner,
+  OptionalGroup,
+  RequiredGroup,
+  RequiredStatus,
+  useRequiredFields,
   LoadingSkeleton,
   PageHeader,
   RecordBubble,
@@ -330,33 +335,48 @@ export function StaffDirectory() {
 
 // An Admin adds a staff member who has no Flowbase account: no
 // invite and no sign-in; their Role stays blank and they get no notifications.
+// An add form: Name in the Required box, Phone number and Positions optional.
 function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (member: StaffMember) => void }) {
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [positions, setPositions] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const formId = useId();
+  const required = useRequiredFields({ name: Boolean(name.trim()) });
+  const nameMissing = required.shows("name");
   const save = async () => {
-    if (!name.trim()) return setError("Name is required.");
+    if (!required.attempt()) return document.getElementById("new-staff-name")?.focus();
     setSaving(true); setError("");
     try { onSaved(await staffApi.create({ name: name.trim(), mobile: mobile.trim(), positions })); }
     catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
   };
   return (
-    <DetailDrawer card="md" open onClose={onClose}
-      title={<T id="staff.add-staff-form.add-staff-without-account">Add staff without an account</T>}
-      description={<T id="staff.add-staff-form.no-invite-no-sign-in">No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.</T>}
-      footer={<DrawerFooter form={formId} onCancel={onClose} cancelLabel={<T id="staff.add-staff-form.cancel">Cancel</T>}
-        saveLabel={<T id="staff.add-staff-form.add-staff">Add staff</T>} saveDisabled={saving} />}>
-      <form id={formId} className="settings-form" noValidate onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <ErrorText message={error} />
-        <FormField label="Name"><input value={name} maxLength={200} onChange={(event) => setName(event.target.value)} /></FormField>
-        <FormField label="Phone number"><input type="tel" value={mobile} maxLength={40} onChange={(event) => setMobile(event.target.value)} /></FormField>
-        <ListCheckboxes list="staff_position" legend="Positions" values={positions} onChange={setPositions} />
-      </form>
-    </DetailDrawer>
+    <FormDrawer add onClose={onClose}
+      title={<T id="staff.add-staff-form.title">New staff member without an account</T>}
+      titleHint={<T id="staff.add-staff-form.no-invite-no-sign-in">No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.</T>}
+      onSubmit={save} error={error} saving={saving}
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={<T id="staff.add-staff-form.create">Create staff member</T>}
+      cancelLabel={<T id="staff.add-staff-form.cancel">Cancel</T>}>
+      <RequiredGroup>
+        <AddField label={<T id="staff.add-staff-form.name">Name</T>} htmlFor="new-staff-name" required errorId="new-staff-name-error"
+          error={nameMissing ? <T id="staff.add-staff-form.name-missing">{"Enter the staff member's name."}</T> : undefined}>
+          <input id="new-staff-name" value={name} maxLength={200} autoFocus aria-required="true"
+            aria-invalid={nameMissing || undefined} aria-describedby={nameMissing ? "new-staff-name-error" : undefined}
+            onChange={(event) => setName(event.target.value)} />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="staff.add-staff-form.banner">Fill in Name to create the staff member.</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        <AddField label={<T id="staff.add-staff-form.phone-number">Phone number</T>} htmlFor="new-staff-mobile">
+          <input id="new-staff-mobile" type="tel" value={mobile} maxLength={40} onChange={(event) => setMobile(event.target.value)} />
+        </AddField>
+        <ListCheckboxes list="staff_position" legend={<T id="staff.add-staff-form.positions">Positions</T>} values={positions} onChange={setPositions} />
+      </OptionalGroup>
+    </FormDrawer>
   );
 }
 

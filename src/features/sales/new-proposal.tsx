@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
-import { Button, FormDrawer, FormField, UploadField } from "../../components/shared";
+import {
+  AddField, Button, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, UploadDropZone, useRequiredFields,
+} from "../../components/shared";
 import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
@@ -31,9 +33,11 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
   // it and never creates a second one.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const uploadError = useUploadError();
+  const required = useRequiredFields<"event" | "title">({ event: Boolean(event), title: Boolean(draft.title.trim()) });
+  const { missing, shows } = required;
   const save = async () => {
-    if (!event) return setError("Choose an event.");
-    const title = draft.title.trim() || event.title;
+    if (!required.attempt() || !event) return document.getElementById(`new-proposal-${missing[0]}`)?.focus();
+    const title = draft.title.trim();
     setSaving(true);
     setError("");
     try {
@@ -52,30 +56,48 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
       setSaving(false);
     }
   };
+  const titleMissing = shows("title");
+  const nameOf = { event: "Event", title: "Title" };
   return (
     <FormDrawer
+      add
       onClose={onClose}
       title={<T id="proposals.new-proposal.title">New proposal</T>}
-      description={<T id="proposals.new-proposal.description">Build the proposal in the proposal editor; Flowbase tracks its stages and versions.</T>}
       onSubmit={save}
       error={error}
       saving={saving}
-      saveLabel={<T id="proposals.new-proposal.save">Save proposal</T>}
+      // Nothing red until the first Create proposal.
+      footerNote={<RequiredStatus missing={missing.length} tried={required.tried} />}
+      saveLabel={<T id="proposals.new-proposal.save">Create proposal</T>}
       cancelLabel={<T id="proposals.new-proposal.cancel">Cancel</T>}
     >
-      <EventPicker value={event} onChange={(next) => {
-        setEvent(next);
-        if (next && !draft.title) setDraft({ ...draft, title: next.title });
-      }} />
-      <FormField label={<T id="proposals.new-proposal.proposal-title">Title *</T>}>
-        <input aria-label="Title" value={draft.title} maxLength={200} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-      </FormField>
-      <FormField label={<T id="proposals.new-proposal.notes">Notes</T>}>
-        <textarea aria-label="Notes" value={draft.notes} maxLength={5000} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
-      </FormField>
-      <UploadField heading={<T id="proposals.new-proposal.files">First version (optional)</T>}
-        hint={<T id="proposals.new-proposal.files-hint">A Word (.docx) file, a PDF, or one of each.</T>}
-        label="Proposal files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />
+      <RequiredGroup>
+        {/* Picking an event fills an empty Title with its name. */}
+        <EventPicker id="new-proposal-event" value={event}
+          error={shows("event") ? <T id="proposals.new-proposal.event-missing">Choose an event.</T> : undefined}
+          onChange={(next) => {
+            setEvent(next);
+            if (next && !draft.title) setDraft({ ...draft, title: next.title });
+          }} />
+        <AddField label={<T id="proposals.new-proposal.proposal-title">Title</T>} htmlFor="new-proposal-title" required
+          error={titleMissing ? <T id="proposals.new-proposal.title-missing">Give the proposal a title.</T> : undefined} errorId="new-proposal-title-error">
+          <input id="new-proposal-title" aria-label="Title" aria-required="true" value={draft.title} maxLength={200}
+            aria-invalid={titleMissing || undefined} aria-describedby={titleMissing ? "new-proposal-title-error" : undefined}
+            onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={missing.length}>
+        <T id="proposals.new-proposal.banner" values={{ fields: missing.map((key) => nameOf[key]).join(" and ") }}>{"Fill in {fields} to create the proposal."}</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        <AddField label={<T id="proposals.new-proposal.notes">Notes</T>} htmlFor="new-proposal-notes">
+          <textarea id="new-proposal-notes" aria-label="Notes" value={draft.notes} maxLength={5000} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} />
+        </AddField>
+        <AddField label={<T id="proposals.new-proposal.files">First version</T>}
+          hint={<T id="proposals.new-proposal.files-hint">A Word (.docx) file, a PDF, or one of each.</T>}>
+          <UploadDropZone label="Proposal files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />
+        </AddField>
+      </OptionalGroup>
     </FormDrawer>
   );
 }

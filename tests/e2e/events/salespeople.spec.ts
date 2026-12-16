@@ -92,7 +92,7 @@ test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staf
   await page.goto("/#/leads");
   await page.getByRole("button", { name: "New lead" }).click();
   const form = page.getByRole("dialog", { name: "New lead" });
-  await form.getByLabel("Name *").fill("Priya Shah");
+  await form.getByLabel("Name", { exact: true }).fill("Priya Shah");
   // The list has salespeople, never Kitchen Staff or Staff.
   const search = form.getByRole("combobox", { name: "Salespeople" });
   await search.click();
@@ -102,7 +102,7 @@ test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staf
   await expect(list.getByRole("option", { name: new RegExp(staffer.name.replace(/[()]/g, "\\$&")) })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await pickSalespeople(form, ["Jenna Cho", "Jamie Lee"]);
-  await form.getByRole("button", { name: "Save lead" }).click();
+  await form.getByRole("button", { name: "Create lead" }).click();
   await expect(form).toHaveCount(0);
   const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Priya Shah")));
   expect(row.assignedSalespersonId).toBe(jenna.id);

@@ -19,9 +19,9 @@ const marketer = () => seedUsers.find((user) => user.role === "marketing")!;
 const influencersTable = (page: Page) => page.getByRole("table");
 
 async function addInfluencer(page: Page, name: string, channels: { platform: string; handle: string; followers: string }[], favorite = false) {
-  await page.getByRole("button", { name: "Add influencer" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add influencer" });
-  await dialog.getByRole("textbox", { name: "Name *" }).fill(name);
+  await page.getByRole("button", { name: "New influencer" }).click();
+  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  await dialog.getByRole("textbox", { name: "Name" }).fill(name);
   await dialog.getByRole("textbox", { name: "Niche" }).fill("Food");
   await dialog.getByRole("textbox", { name: "Area" }).fill("Brooklyn");
   for (const [index, channel] of channels.entries()) {
@@ -32,7 +32,7 @@ async function addInfluencer(page: Page, name: string, channels: { platform: str
     await dialog.getByRole("spinbutton", { name: `Channel ${n} followers` }).fill(channel.followers);
   }
   if (favorite) await dialog.getByRole("checkbox", { name: "Favorite" }).check();
-  await dialog.getByRole("button", { name: "Save influencer" }).click();
+  await dialog.getByRole("button", { name: "Create influencer" }).click();
   await expect(dialog).toHaveCount(0);
   // Saving opens the new influencer's page; go back to the list.
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
@@ -88,6 +88,61 @@ test("an influencer with two channels is listed with the largest channel, starre
   await expect(page.getByText("Food · Queens")).toBeVisible();
 });
 
+// New influencer: no line under the title, Name in the Required box, the
+// rest optional with Photo link last, and the channel note behind Channels' ⓘ.
+test("New influencer has Name in the Required box, Create influencer, and the channel note behind ⓘ", async ({ page }) => {
+  await page.goto("/#/marketing/influencers");
+  await page.getByRole("button", { name: "New influencer" }).click();
+  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  const note = "Their handles and follower counts; the channel with the most followers is shown first.";
+  await expect(dialog).not.toHaveAttribute("aria-describedby");
+  await expect(dialog.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create influencer"]);
+  await expect(dialog.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Name\s*Required$/]);
+  await expect(dialog.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child"))
+    .toHaveText(["Niche", "Area", "Email", "Phone", "Channels", "Bio", "Notes", "Photo link"]);
+  await expect(dialog.getByRole("region", { name: "Optional" }).getByRole("checkbox")).toHaveCount(2);
+  await expect(dialog.getByText(note)).toBeHidden();
+  const tip = dialog.getByRole("button", { name: "About Channels" });
+  await expect(tip).toHaveAccessibleDescription(note);
+  await tip.hover();
+  await expect(dialog.getByText(note)).toBeVisible();
+});
+
+test("Create influencer with Name empty shows the message under Name and creates nothing", async ({ page }) => {
+  await page.goto("/#/marketing/influencers");
+  await page.getByRole("button", { name: "New influencer" }).click();
+  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  await expect(dialog.locator(".add-field__error")).toHaveCount(0);
+  await dialog.getByRole("textbox", { name: "Niche" }).fill("Food");
+  await dialog.getByRole("button", { name: "Create influencer" }).click();
+  await expect(dialog.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Enter a name."]);
+  await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: "Name" })).toBeFocused();
+  await expect(dialog).toBeVisible();
+  expect(await browserDb((db) => db.select().from(s.influencers))).toHaveLength(0);
+});
+
+// The form is a modal card, so the page editor can't be open behind it: the
+// New influencer button is checked with the editor open, the form at the
+// same size without it.
+test("New influencer at 1280×800: the button with the editor open, and the form's Required box", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/marketing/influencers");
+  const opener = page.getByRole("button", { name: "New influencer" });
+  await expect(opener).toBeVisible();
+  await startEditing(page);
+  await expect(opener).toBeVisible();
+  await expectNoCrowding(page.locator('[data-page-header="marketing.influencers"]').first());
+  await cancelEditing(page);
+  await opener.click();
+  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  const required = dialog.getByRole("region", { name: "Required" });
+  await expect(required).toBeVisible();
+  await expectNoCrowding(required);
+  for (const label of await dialog.locator(".add-field__label").all()) await expectNoCrowding(label);
+  await expect(dialog.getByRole("button", { name: "Create influencer" })).toBeInViewport();
+});
+
 test("a marketing.read-only user sees the list but can't add or star", async ({ page, browser }) => {
   await page.goto("/#/marketing/influencers");
   await addInfluencer(page, "Sunny Eats", [{ platform: "Instagram", handle: "@sunny.eats", followers: "48200" }]);
@@ -96,7 +151,7 @@ test("a marketing.read-only user sees the list but can't add or star", async ({ 
   await mockBrowserAuth(other, { userId: seedUsers.find((user) => user.role === "staff")!.id });
   await other.goto("/#/marketing/influencers");
   await expect(influencersTable(other).getByRole("row", { name: /Sunny Eats/ })).toBeVisible();
-  await expect(other.getByRole("button", { name: "Add influencer" })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "New influencer" })).toHaveCount(0);
   await expect(influencersTable(other).getByRole("button", { name: "Star Sunny Eats" })).toBeDisabled();
   await context.close();
 });
@@ -126,8 +181,8 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   const dialog = page.getByRole("dialog", { name: "New lead" });
   await expect(dialog.getByRole("combobox", { name: /Source/ })).toContainText("Instagram");
   await dialog.getByRole("textbox", { name: "Handle" }).fill("@second.lead");
-  await dialog.getByRole("textbox", { name: "Name *" }).fill("Second Lead");
-  await dialog.getByRole("button", { name: "Save lead" }).click();
+  await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Second Lead");
+  await dialog.getByRole("button", { name: "Create lead" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Second Lead/ })).toContainText("@second.lead");
 

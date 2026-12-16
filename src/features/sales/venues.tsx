@@ -8,7 +8,7 @@ import { Allowed, usePermissions } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -36,6 +36,12 @@ import {
   ErrorText,
   FormDrawer,
   InfoItem,
+  AddField,
+  MissingBanner,
+  OptionalGroup,
+  RequiredGroup,
+  RequiredStatus,
+  useRequiredFields,
 } from "../../components/shared";
 import { contactsProblem, EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck, type PageEdit } from "../../components/shared/page-edit";
 import { LayoutItem } from "../../app/live-edit/layout-row";
@@ -416,8 +422,11 @@ function VenueFormFields({
   >(venue ? (venue.contacts?.map(keyed) ?? null) : []);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const nameId = useId();
+  const required = useRequiredFields<"name">({ name: Boolean(name.trim()) });
+  const nameMissing = required.shows("name");
   const save = async () => {
-    if (!name.trim()) return setError("Name is required.");
+    if (!required.attempt()) return document.getElementById(nameId)?.focus();
     if (areas.some((area) => !area.name.trim()))
       return setError("Every area needs a name.");
     if (contacts?.some((contact) => !contact.name.trim()))
@@ -461,58 +470,80 @@ function VenueFormFields({
   };
   return (
     <FormDrawer
+      add={!venue}
       onClose={onClose}
       title={venue ? <T id="venues.venue-form-fields.edit-venue">Edit venue</T> : <T id="venues.venue-form-fields.new-venue">New venue</T>}
       onSubmit={save}
       before={<ErrorText message={conflict} />}
       error={error}
       saving={saving}
-      saveLabel={<T id="venues.venue-form-fields.save-venue">Save venue</T>}
+      // Nothing red until the first Create venue.
+      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
+      saveLabel={venue ? <T id="venues.venue-form-fields.save-venue">Save venue</T> : <T id="venues.new-venue.create">Create venue</T>}
       cancelLabel={<T id="venues.venue-form-fields.cancel">Cancel</T>}
     >
-      <FormField label={<T id="venues.venue-form-fields.name">Name *</T>}>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          autoFocus
-        />
-      </FormField>
-      {shows("address") && (<FormField label={<T id="venues.venue-form-fields.address">Address</T>}>
-        <AddressInput rows={2} aria-label="Address" value={address} onChange={setAddress} />
-      </FormField>
-      )}
-      {shows("jurisdiction") && (<FormField label={<T id="venues.venue-form-fields.jurisdiction">Jurisdiction</T>} hint={<T id="venues.venue-form-fields.stored-for-future-tax-use">Stored for future tax use.</T>}>
-        <Dropdown
-          value={jurisdiction}
-          onChange={(e) => setJurisdiction(e.target.value)}
-        >
-          <option value="">Not set</option>
-          {jurisdictionSchema.options.map((option) => (
-            <option key={option}>{option}</option>
-          ))}
-        </Dropdown>
-      </FormField>
-      )}
-      {shows("loadInNotes") && (<FormField label={<T id="venues.venue-form-fields.load-in-notes">Load-in notes</T>}>
-        <textarea
-          rows={2}
-          value={loadInNotes}
-          onChange={(e) => setLoadInNotes(e.target.value)}
-        />
-      </FormField>
-      )}
-      {shows("parkingNotes") && (<FormField label={<T id="venues.venue-form-fields.parking-notes">Parking notes</T>}>
-        <textarea
-          rows={2}
-          value={parkingNotes}
-          onChange={(e) => setParkingNotes(e.target.value)}
-        />
-      </FormField>
-      )}
-      <h3 className="form-subheading"><T id="venues.venue-form-fields.areas">Areas</T></h3>
-      <AreaRows areas={areas} setAreas={setAreas} />
-      <h3 className="form-subheading"><T id="venues.venue-form-fields.venue-contacts">Venue contacts</T></h3>
-      <VenueContactRows contacts={contacts} setContacts={setContacts} />
+      <RequiredGroup>
+        <AddField label={<T id="venues.venue-form-fields.name">Name</T>} htmlFor={nameId} required
+          error={nameMissing ? <T id="venues.new-venue.name-missing">Give the venue a name.</T> : undefined} errorId={`${nameId}-error`}>
+          <input
+            id={nameId}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-required="true"
+            aria-invalid={nameMissing || undefined}
+            aria-describedby={nameMissing ? `${nameId}-error` : undefined}
+            autoFocus
+          />
+        </AddField>
+      </RequiredGroup>
+      {required.tried && <MissingBanner count={required.missing.length}>
+        <T id="venues.new-venue.banner">Fill in Name to create the venue.</T>
+      </MissingBanner>}
+      <OptionalGroup>
+        {shows("address") && (
+          <AddField label={<T id="venues.venue-form-fields.address">Address</T>} htmlFor={`${nameId}-address`}>
+            <AddressInput id={`${nameId}-address`} rows={2} aria-label="Address" value={address} onChange={setAddress} />
+          </AddField>
+        )}
+        {shows("jurisdiction") && (
+          <AddField label={<T id="venues.venue-form-fields.jurisdiction">Jurisdiction</T>} htmlFor={`${nameId}-jurisdiction`}>
+            <Dropdown
+              id={`${nameId}-jurisdiction`}
+              value={jurisdiction}
+              onChange={(e) => setJurisdiction(e.target.value)}
+            >
+              <option value="">Not set</option>
+              {jurisdictionSchema.options.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </Dropdown>
+          </AddField>
+        )}
+        {shows("loadInNotes") && (
+          <AddField label={<T id="venues.venue-form-fields.load-in-notes">Load-in notes</T>} htmlFor={`${nameId}-load-in`}>
+            <textarea
+              id={`${nameId}-load-in`}
+              rows={2}
+              value={loadInNotes}
+              onChange={(e) => setLoadInNotes(e.target.value)}
+            />
+          </AddField>
+        )}
+        {shows("parkingNotes") && (
+          <AddField label={<T id="venues.venue-form-fields.parking-notes">Parking notes</T>} htmlFor={`${nameId}-parking`}>
+            <textarea
+              id={`${nameId}-parking`}
+              rows={2}
+              value={parkingNotes}
+              onChange={(e) => setParkingNotes(e.target.value)}
+            />
+          </AddField>
+        )}
+        <h3 className="form-subheading"><T id="venues.venue-form-fields.areas">Areas</T></h3>
+        <AreaRows areas={areas} setAreas={setAreas} />
+        <h3 className="form-subheading"><T id="venues.venue-form-fields.venue-contacts">Venue contacts</T></h3>
+        <VenueContactRows contacts={contacts} setContacts={setContacts} />
+      </OptionalGroup>
     </FormDrawer>
   );
 }

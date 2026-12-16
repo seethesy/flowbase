@@ -132,3 +132,6 @@
 }
 .picked-bubble__remove:hover { background: var(--hover-tint); color: var(--text); }
 .picked-bubble__remove:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* A drawer's title with its note behind ⓘ beside it. */
+.drawer-title { display: flex; align-items: center; gap: 6px; }

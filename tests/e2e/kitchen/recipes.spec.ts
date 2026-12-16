@@ -42,7 +42,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
 
   await page.getByRole("button", { name: "New recipe", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name *", { exact: true }).fill("Tuscan Chicken");
+  await dialog.getByLabel("Name", { exact: true }).fill("Tuscan Chicken");
   await dialog.getByLabel(/^Yield/).fill("100");
   const lines: [string, string, string][] = [
     ["Chicken Breast", "10", "50"],
@@ -77,7 +77,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     .getByRole("group", { name: "Allergens" })
     .getByLabel("Milk", { exact: true })
     .check();
-  await dialog.getByRole("button", { name: "Save recipe" }).click();
+  await dialog.getByRole("button", { name: "Create recipe" }).click();
   await expect(dialog).toHaveCount(0);
 
   await expect(
@@ -162,13 +162,13 @@ test("an allergen and a category added in Settings are used on a recipe", async 
   await page.goto("/#/recipes");
   await page.getByRole("button", { name: "New recipe", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name *", { exact: true }).fill("Coconut Pancakes");
+  await dialog.getByLabel("Name", { exact: true }).fill("Coconut Pancakes");
   await choose(dialog.getByLabel("Category", { exact: true }), { label: "Brunch" });
   await dialog
     .getByRole("group", { name: "Allergens" })
     .getByLabel("Coconut", { exact: true })
     .check();
-  await dialog.getByRole("button", { name: "Save recipe" }).click();
+  await dialog.getByRole("button", { name: "Create recipe" }).click();
   await expect(dialog).toHaveCount(0);
 
   await expect(
@@ -197,9 +197,9 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   await page.goto("/#/recipes");
   await page.getByRole("button", { name: "New recipe", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name *", { exact: true }).fill("Nut-free Salad");
+  await dialog.getByLabel("Name", { exact: true }).fill("Nut-free Salad");
   await dialog.getByRole("group", { name: "Dietary tags" }).getByLabel("Nut-free").check();
-  await dialog.getByRole("button", { name: "Save recipe" }).click();
+  await dialog.getByRole("button", { name: "Create recipe" }).click();
   await expect(dialog).toHaveCount(0);
   const recipeUrl = page.url();
 
@@ -316,4 +316,70 @@ test("a recipe's BEO note saves on its Dish card, apart from the Finishing note"
   expect(stored).toEqual({ beoNote: "Shake hard, double strain", finishingNote: "Lime wheel" });
   await startEditing(page);
   await expectNoCrowding(dishBlock);
+});
+
+// New recipe is an add form: Name in the Required box, no line under the
+// title, and every hint that sat under a field behind its ⓘ, in the same words.
+test("New recipe keeps its hints behind ⓘ and asks for a name under the field", async ({ page }) => {
+  const posted: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/api/recipes")) posted.push(request.url());
+  });
+  await page.goto("/#/recipes");
+  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New recipe" });
+  await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
+  const required = dialog.getByRole("region", { name: "Required" });
+  await expect(required.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  await expect(required.locator(".add-form__tag")).toHaveText(["Required"]);
+  expect(await required.textContent()).not.toContain("*");
+  // Category starts on Mains, under Optional.
+  await expect(dialog.getByRole("region", { name: "Optional" }).getByRole("combobox", { name: "Category", exact: true })).toContainText("Mains");
+  await expect(dialog.locator("small")).toHaveCount(0);
+  const hints: [string, string][] = [
+    ["Subcategory", "The menu's heading under the category, e.g. Pasta"],
+    ["Also listed under", "Other menu categories this dish appears in"],
+    ["BEO note", "Starts as this dish's note on every new BEO. For example how to make or plate it."],
+    ["Yield (servings)", "Leave empty if unknown; the dish can't be scaled without it"],
+    ["Portion size", "e.g. 6 oz"],
+    ["Steps", "One step per line, in order"],
+    ["Finishing note", "e.g. garnish with microgreens"],
+    ["Allergen note", "e.g. Dairy (in the dressing)"],
+  ];
+  for (const [field, hint] of hints) {
+    const tip = dialog.getByRole("button", { name: `About ${field}`, exact: true });
+    await expect(tip).toHaveAccessibleDescription(hint);
+    await expect(dialog.getByText(hint, { exact: true })).toBeHidden();
+  }
+  await dialog.getByRole("button", { name: "About Subcategory", exact: true }).hover();
+  await expect(dialog.getByText("The menu's heading under the category, e.g. Pasta", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "About Portion size", exact: true }).focus();
+  await expect(dialog.getByText("e.g. 6 oz", { exact: true })).toBeVisible();
+  // Nothing red before the first press; then the message under Name.
+  await expect(dialog.getByText("Enter the recipe's name.")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Create recipe" }).click();
+  await expect(required.getByText("Enter the recipe's name.")).toBeVisible();
+  await expect(required.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
+  await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
+  expect(posted).toEqual([]);
+  await expect(dialog).toBeVisible();
+});
+
+// The form at 1280×800: the Required box, the ⓘ labels and the footer don't
+// crowd (a modal drawer, so the editor can't be open behind it); the page's
+// New recipe button doesn't crowd with the editor open.
+test("New recipe doesn't crowd at 1280×800", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/recipes");
+  await page.getByRole("button", { name: "New recipe", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New recipe" });
+  await dialog.getByRole("button", { name: "Create recipe" }).click();
+  await expectNoCrowding(dialog.getByRole("region", { name: "Required" }));
+  for (const label of await dialog.locator(".add-field__label, .form-field--tipped").all()) await expectNoCrowding(label);
+  await expectNoCrowding(dialog.locator(".form-actions"));
+  await expect(dialog.getByRole("button", { name: "Create recipe" })).toBeInViewport();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(page.getByRole("button", { name: "New recipe", exact: true }).locator(".."));
 });

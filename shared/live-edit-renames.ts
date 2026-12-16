@@ -34,6 +34,12 @@ export const liveEditRenames: LiveEditRenames = {
     "events.new-event.banner-count.other": "shared.add-form.banner-count.other",
     // New task's main button is Create task.
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",
+    // Add staff without an account is the add form "New staff member
+    // without an account", main button Create staff member.
+    "staff.add-staff-form.add-staff-without-account": "staff.add-staff-form.title",
+    "staff.add-staff-form.add-staff": "staff.add-staff-form.create",
+    // New recipe's main button is Create recipe.
+    "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
     // Settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
     // Google Calendar's buttons moved from the calendar to My settings.
@@ -124,6 +130,12 @@ export const liveEditRenames: LiveEditRenames = {
     "proposal-page.event.salesperson": "proposal-page.event.salespeople",
     // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
+    // Create client's placeholders became its fields' visible labels.
+    "events.quick-client.name.placeholder": "events.quick-client.name",
+    "events.quick-client.email.placeholder": "events.quick-client.email",
+    "events.quick-client.phone.placeholder": "events.quick-client.phone",
+    // New lead's main button is Create lead.
+    "lead-entry.new-lead-form.save-lead": "lead-entry.new-lead-form.create-lead",
   },
   blocks: {
     // The staffing sheet and week Grid card replaces All shifts.
@@ -153,6 +165,7 @@ export const liveEditRenames: LiveEditRenames = {
       // Add forms have no line under the title, and a chosen venue is
       // cleared with its bubble's ×; people pickers say nothing after a name.
       "events.new-event.description",
+      "proposals.new-proposal.description",
       "events.new-event.no-venue",
       "shared.people-picker.no-account",
       // New task is Quick add: chips for Manager, Assignee, Due, Event and
@@ -166,6 +179,10 @@ export const liveEditRenames: LiveEditRenames = {
       "task-lists.new-task-drawer.priority",
       "task-lists.new-task-drawer.when-you-assign-someone-else",
       "task-lists.task-dashboard-page.manager",
+      // New vendor and New item have no line under the title; the portal
+      // note sits behind the vendor portal field's ⓘ.
+      "vendors.vendor-form.saved-to-flowbase-portal-passwords",
+      "inventory-item-form.item-form-fields.saved-to-flowbase",
       // A template's list row says Live vN or Draft; "Draft changes"
       // is gone (the builder still says "Draft not published").
       "templates.list.draft",
@@ -1146,6 +1163,10 @@ export const liveEditRenames: LiveEditRenames = {
       // The Marketing tabs' Notes cards gave way to Marketing ›
       // Notes' Tab notes, which name each note by its tab.
       "heading-overview.notes.title",
+      // New venue's Jurisdiction has no hint.
+      "venues.venue-form-fields.stored-for-future-tax-use",
+      // New lead has no line under the title.
+      "lead-entry.new-lead-form.log-a-lead-that-didn",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.
