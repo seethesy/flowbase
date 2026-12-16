@@ -154,7 +154,7 @@ test("vendor table opens a vendor from its name", async ({ page }) => {
   await page.getByRole("button", { name: "New vendor", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name", { exact: true }).fill("Synthetic distributor");
-  await drawer.getByRole("button", { name: "Save vendor" }).click();
+  await drawer.getByRole("button", { name: "Create vendor" }).click();
   await expect(page).toHaveURL(/#\/vendors\/[^/]+$/);
   await page.goto("/#/vendors");
   const row = page.getByRole("row", { name: /Synthetic distributor/ });
