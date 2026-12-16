@@ -49,7 +49,7 @@ Objective, Requirements, Acceptance Criteria (numbered `AC1:`, `AC2:`, ...), Tec
 
 ## People and agents
 
-- New issues are assigned to the developer (Sean in Linear), with no agent delegate. Keep that unless told otherwise.
+- New issues for a coding agent to implement have no assignee and no agent delegate. Only a manual issue (title ending "(manual)") is assigned to the developer (Sean in Linear).
 - **What hands issues to coding agents:** the developer, by naming issue keys or a batch in a request (`docs/agents-workflow.md` §4). No view or automation delegates work. Agents check blockers and unanswered questions themselves (§4.1). The decision gate is an unanswered question under Developer Questions on an older issue; no label marks it.
 
 ## Code hosting
