@@ -1,3 +1,4 @@
+import { Database } from "lucide-react";
 import { LayoutHeader } from "../app/live-edit/layout-deletion";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -16,7 +17,7 @@ import { usePageLayoutContext } from "../app/live-edit/layout-context";
 import { ApiRequestError } from "../services/core";
 import { OrganizerTable } from "./organizer-table";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
-import { ErrorText, FoldBody, LoadingIndicator, rowOpenProps, useCardFolding } from "./shared";
+import { EmptyState, ErrorText, FoldBody, LoadingIndicator, rowOpenProps, useCardFolding } from "./shared";
 
 // A custom card: a title, a source (this record, a related list or a
 // main list), and a table or boxes. The config is the same for everyone; the
@@ -159,17 +160,13 @@ export function CustomCard({ card, cardId, record, pageKey = "preview", preview 
           <T id="layout.custom-card.record-unavailable">The record this card shows is gone, or isn't yours to see.</T>
         </p>
       ) : !path ? (
-        <p className="muted layout-card-empty">
-          <T id="layout.custom-card.no-data">No data</T>
-        </p>
+        <EmptyState icon={Database} title={<T id="layout.custom-card.no-data">No data</T>} />
       ) : rows.error ? (
         <ErrorText message={(rows.error as Error).message} />
       ) : !rows.data ? (
         <LoadingIndicator />
       ) : !rows.data.length ? (
-        <p className="muted layout-card-empty">
-          <T id="layout.custom-card.no-data">No data</T>
-        </p>
+        <EmptyState icon={Database} title={<T id="layout.custom-card.no-data">No data</T>} />
       ) : problem === "no-fields" ? (
         <p role="alert" className="error-message">
           <T id="layout.custom-card.no-fields">None of this card's fields can be shown. Edit the card and choose its fields again.</T>

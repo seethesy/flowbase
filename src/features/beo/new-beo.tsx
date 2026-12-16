@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import type { FlowEvent } from "../../../shared/core-records";
 import { beoApi } from "../../services/beo";
 import { useResource } from "../../app/useResource";
-import { Button, FormDrawer, MissingBanner, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { Button, created, FormDrawer, MissingBanner, RequiredGroup, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";
 import { EventPicker } from "../events/event-picker";
@@ -36,8 +36,12 @@ export function NewBeoDrawer({ onClose }: { onClose: () => void }) {
     setError("");
     try {
       const beo = await beoApi.generate(event.id);
-      navigate(`/events/${event.id}/beo/${beo.id}`);
-      onClose();
+      // Create opens the BEO, so the toast has no Open.
+      return created({
+        lead: <T id="beo-list.new-beo.beo-created">BEO created</T>,
+        name: event.title,
+        done: () => { navigate(`/events/${event.id}/beo/${beo.id}`); onClose(); },
+      });
     } catch (cause) {
       setError((cause as Error).message);
     } finally {

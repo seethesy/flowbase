@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, ShoppingCart } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -228,8 +228,7 @@ export function OrderListDetail() {
     <Block id="vendors" name="Vendor orders" h={24}>
     {!lines.length ? (
       <Section title={<T id="order-lists.items.title">Items</T>}>
-        <EmptyState title={<T id="order-lists.items.empty">No items on this list yet</T>}
-          description={<T id="order-lists.items.empty-description">Add items at or below par from inventory, bar inventory or kitchen ingredients.</T>} />
+        <EmptyState icon={ShoppingCart} title={<T id="order-lists.items.empty">No items on this list yet</T>} />
         {addItems("default")}
         <p className="muted"><T id="order-lists.items.vendor-summary">Vendor totals show once items are added.</T></p>
       </Section>

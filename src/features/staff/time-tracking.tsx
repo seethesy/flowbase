@@ -2,7 +2,7 @@ import { proposalPath } from "../../../shared/proposals";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ChevronRight, Download } from "lucide-react";
+import { ChevronRight, Clock, Download } from "lucide-react";
 import { DateFilter, paramFilters, TableActions } from "../../components/filter-row";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -341,9 +341,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
                 </p>
               </>
             ) : (
-              <EmptyState
+              <EmptyState icon={Clock}
                 title={<T id="time-tracking.time-reports.no-time-recorded">No time recorded</T>}
-                description={<T id="time-tracking.time-reports.active-time-in-this-range">Active time in this range shows here.</T>}
               />
             )}
           </Section>
@@ -365,9 +364,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
                 exportName="time by date"
               />
             ) : (
-              <EmptyState
+              <EmptyState icon={Clock}
                 title={<T id="time-tracking.time-reports.no-time-recorded">No time recorded</T>}
-                description={<T id="time-tracking.time-reports.active-time-in-this-range">Active time in this range shows here.</T>}
               />
             )}
           </Section>
@@ -389,9 +387,8 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
                 exportName="time by event"
               />
             ) : (
-              <EmptyState
+              <EmptyState icon={Clock}
                 title={<T id="time-tracking.time-reports.no-event-time-yet">No event time yet</T>}
-                description={<T id="time-tracking.time-reports.time-spent-on-an-event">Time spent on an event, its proposals and its tasks in this range shows here.</T>}
               />
             )}
           </Section>

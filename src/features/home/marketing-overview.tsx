@@ -33,7 +33,7 @@ function OverviewCard({ title, count, footer, children }: { title: ReactNode; co
   );
 }
 
-const Empty = ({ children }: { children: ReactNode }) => <EmptyState title={children} description={null} />;
+const Empty = ({ children }: { children: ReactNode }) => <EmptyState title={children} />;
 
 // 1. The next events listed on Marketing › Events, soonest first.
 export function UpcomingEventsCard() {

@@ -370,8 +370,7 @@ test("an inquiry with no menu shows each empty pull list as Nothing to pull yet,
   for (const list of ["Rental", "Bar", "Misc"] as const) {
     const each = card(page, list);
     await each.scrollIntoViewIfNeeded();
-    await expect(each.getByText("Nothing to pull yet", { exact: true })).toBeVisible();
-    await expect(each.getByText("Lines appear when the event has a menu, drinks or rentals.")).toBeVisible();
+    await expect(each.getByText("Nothing to pull yet. Lines appear when the event has a menu, drinks or rentals.", { exact: true })).toBeVisible();
     await expect(each.getByText("Needs a check")).toHaveCount(0);
     await expect(each.getByText(/Readiness check/)).toHaveCount(0);
     await expect(each.getByRole("button", { name: "Print" })).toHaveCount(0);

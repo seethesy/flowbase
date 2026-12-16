@@ -1,5 +1,5 @@
 import { AddressInput } from "../events/address-input";
-import { EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { formatPhone } from "../../../shared/phone";
 import { useDeletable } from "../../app/live-edit/deletable";
@@ -449,14 +449,17 @@ function VenueFormFields({
     setSaving(true);
     setError("");
     try {
-      onSaved(
-        venue
-          ? await venuesApi.update(venue.id, {
-              ...input,
-              updatedAt: venue.updatedAt,
-            })
-          : await venuesApi.create(input),
-      );
+      if (!venue) {
+        const made = await venuesApi.create(input);
+        // New venue opens the new venue's page, so the toast has no Open.
+        return created({
+          lead: <T id="venues.new-venue.venue-created">Venue created</T>,
+          name: made.name,
+          id: made.id,
+          done: () => { onSaved(made); onClose(); },
+        });
+      }
+      onSaved(await venuesApi.update(venue.id, { ...input, updatedAt: venue.updatedAt }));
       onClose();
     } catch (e) {
       if (venue && isStale(e)) {

@@ -98,8 +98,8 @@ test("the six tables show their last column or a fade, and the pager is one line
 test("Bar says what belongs there, the filter message only with a filter, one filter row", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory/bar");
-  await expect(page.getByRole("heading", { name: "No bar items yet" })).toBeVisible();
-  await expect(page.getByText("No records found")).toHaveCount(0);
+  await expect(page.getByText("No bar items yet.")).toBeVisible();
+  await expect(page.getByText(/match these filters/)).toHaveCount(0);
   const row = page.locator('.filter-row[data-filter-row="inventory-lists.bar-list"]');
   // Bar has ten controls, more than one 1280 px row holds next to the sidebar:
   // the filters take two rows; Clear, the Admin's add-filter button and the
@@ -118,8 +118,8 @@ test("Bar says what belongs there, the filter message only with a filter, one fi
   // The Distributor text filter is the fixed-width pill.
   expect(Math.round((await box(row.locator(".filter-search-pill").last())).width)).toBe(170);
   await page.getByPlaceholder("Distributor").fill("Nobody");
-  await expect(page.getByRole("heading", { name: "No records found" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "No bar items yet" })).toHaveCount(0);
+  await expect(page.getByText("No bar items match these filters.")).toBeVisible();
+  await expect(page.getByText("No bar items yet.")).toHaveCount(0);
   await editorOpenFits(page, row);
 });
 
@@ -127,7 +127,7 @@ test("Contracts, Payment and Payroll say what belongs there", async ({ page }) =
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of ["/leads/contracts", "/leads/payment"]) {
     await page.goto(`/#${path}`);
-    await expect(page.getByRole("heading", { name: "Signed proposals appear here" })).toBeVisible();
+    await expect(page.locator(".empty-state").getByText("Signed proposals appear here")).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to Proposals" })).toHaveAttribute("href", "#/proposals");
   }
   await page.goto("/#/staffing/payroll");

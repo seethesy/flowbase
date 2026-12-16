@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { FilePlus2 } from "lucide-react";
+import { FilePlus2, FileText } from "lucide-react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { proposalPath, proposalUploadRefusal, uploadableProposalStages, type ProposalVersion } from "../../../../shared/proposals";
 import { useResource } from "../../../app/useResource";
@@ -81,8 +81,7 @@ export function ProposalEditorPage() {
           {detail.error ? <ErrorText message={detail.error} />
             : !detail.data || !version ? <LoadingSkeleton />
             // A PDF-only version has no Word file to show here.
-            : !version.docx ? <EmptyState title={<T id="proposal-editor.page.pdf-only">This version is a PDF</T>}
-                description={<T id="proposal-editor.page.pdf-only-hint">Only a Word (.docx) version can be edited in Flowbase. Upload a .docx version to edit it here.</T>} />
+            : !version.docx ? <EmptyState icon={FileText} title={<T id="proposal-editor.page.pdf-only">This version is a PDF. Upload a Word (.docx) version to edit it here.</T>} />
             : <WordVersionView key={version.id} proposalId={id} docx={version.docx} mayStart={mayStart} />}
         </Block>
       </PageGrid>

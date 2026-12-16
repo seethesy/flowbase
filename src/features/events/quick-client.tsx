@@ -1,9 +1,9 @@
-import { Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 import { useId, useState } from "react";
 import type { Client, ClientInput } from "../../../shared/core-records";
 import { T } from "../../app/copy";
 import { Allowed } from "../../app/permissions";
-import { AddField, Button, ErrorText } from "../../components/shared";
+import { AddField, Button, ErrorText, finishCreate } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { ApiRequestError, clientsApi } from "../../services/core";
 import "./quick-client.css";
@@ -27,8 +27,10 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
   const [phone, setPhone] = useState("");
   const [duplicate, setDuplicate] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
   const reset = () => {
+    setAdded(false);
     setOpen(false);
     setName("");
     setKind("organization");
@@ -58,8 +60,9 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
     setError("");
     try {
       const client = await clientsApi.create(input);
-      onCreated(client);
-      reset();
+      // The check on Add client, then the client is chosen and its bubble
+      // glows; no toast, since the person is still filling in the event.
+      finishCreate({ lead: null, id: client.id, quiet: true, done: () => { onCreated(client); reset(); } }, setAdded);
     } catch (e) {
       if (e instanceof ApiRequestError && e.code === "POSSIBLE_DUPLICATE") setDuplicate(true);
       else setError((e as Error).message);
@@ -103,10 +106,12 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
           )}
           <ErrorText message={error} />
           <span className="quick-client-actions">
-            <Button type="button" disabled={saving} onClick={() => void save(duplicate)}>
-              {duplicate ? <T id="events.quick-client.add-anyway">Add anyway</T> : <T id="events.quick-client.add-client">Add client</T>}
+            <Button type="button" disabled={saving && !added} aria-disabled={added || undefined} className={added ? "btn-added" : undefined}
+              onClick={() => { if (!added) void save(duplicate); }}>
+              {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></>
+                : duplicate ? <T id="events.quick-client.add-anyway">Add anyway</T> : <T id="events.quick-client.add-client">Add client</T>}
             </Button>
-            <Button type="button" variant="outline" onClick={reset}>
+            <Button type="button" variant="outline" onClick={reset} disabled={added}>
               <T id="events.quick-client.cancel">Cancel</T>
             </Button>
           </span>

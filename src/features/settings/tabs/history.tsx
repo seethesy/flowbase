@@ -1,3 +1,4 @@
+import { History } from "lucide-react";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
@@ -71,9 +72,8 @@ function SettingsHistory() {
     <Section title={<T id="settings.settings-history.recent-changes">Recent changes</T>} collapsible>
       {history.error && <ErrorText message="Unable to load the change history." />}
       {!history.data ? !history.error && <LoadingSkeleton /> : !all.length && !editing ? (
-        <EmptyState
+        <EmptyState icon={History}
           title={<T id="settings.settings-history.no-changes-yet">No changes yet</T>}
-          description={<T id="settings.settings-history.changes-to-settings-and-lists">Changes to settings and lists show here.</T>}
         />
       ) : <>
         <FilterBar table="settings.settings-history">

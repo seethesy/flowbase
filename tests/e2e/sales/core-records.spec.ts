@@ -21,7 +21,7 @@ const clientName = (page: Page) => recordHeader(page, "clients.detail").getByRol
 test("client create, edit, archive and restore", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).click();
+  await page.getByRole("button", { name: "New client", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Create client" }).click();
   await expect(dialog.locator(".add-field__error")).toHaveText(["Give the client a name."]);
@@ -65,7 +65,7 @@ test("client create, edit, archive and restore", async ({ page }) => {
 test("New client asks only for Name, keeps Tags' hint behind ⓘ and shows the missing name under the field", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).click();
+  await page.getByRole("button", { name: "New client", exact: true }).first().click();
   const form = page.getByRole("dialog", { name: "New client" });
   await expect(form).not.toHaveAttribute("aria-describedby");
   await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create client"]);
@@ -102,7 +102,7 @@ test("New client asks only for Name, keeps Tags' hint behind ⓘ and shows the m
 test("a client is created from its name alone, and a likely duplicate still warns with Create anyway", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).click();
+  await page.getByRole("button", { name: "New client", exact: true }).first().click();
   let form = page.getByRole("dialog", { name: "New client" });
   await form.getByLabel("Name", { exact: true }).fill("Synthetic Solo Co.");
   await expect(form.getByText("Required fields filled")).toBeVisible();
@@ -110,7 +110,7 @@ test("a client is created from its name alone, and a likely duplicate still warn
   await expect(page.getByRole("heading", { name: "Synthetic Solo Co.", level: 1 })).toBeVisible();
 
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).click();
+  await page.getByRole("button", { name: "New client", exact: true }).first().click();
   form = page.getByRole("dialog", { name: "New client" });
   await form.getByLabel("Name", { exact: true }).fill("Juniper Holdings");
   await form.getByLabel("Contact name *", { exact: true }).fill("Olivia B.");
@@ -163,7 +163,8 @@ test("New client and New venue don't crowd at 1280×800, their buttons with the 
     { path: "/sales/network?view=venues", open: "New venue" },
   ]) {
     await page.goto(`/#${path}`);
-    const opener = page.getByRole("button", { name: open, exact: true });
+    // The header's button (an empty list shows its own too).
+    const opener = page.getByRole("button", { name: open, exact: true }).first();
     await startEditing(page);
     await expectNoCrowding(opener.locator(".."));
     await cancelEditing(page);
@@ -282,7 +283,7 @@ test("a stale client save from a second page shows the conflict and the current 
 test("a Person client takes its POC's name, and renaming the POC renames it", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).click();
+  await page.getByRole("button", { name: "New client", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel("Type"), { label: "Person" });
   await expect(dialog.getByLabel("Name", { exact: true })).toHaveCount(0);

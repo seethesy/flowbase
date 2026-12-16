@@ -1,7 +1,7 @@
 import { confirmDeleteDocument } from "./confirm-delete";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { Download, Upload } from "lucide-react";
+import { Download, FileText, Upload } from "lucide-react";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader } from "../../components/shared";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
@@ -98,7 +98,7 @@ export function DocumentPage() {
       <PageGrid pageKey="documents.detail">
         <Block id="preview" name="Preview" w={12} h={30}>
           {current ? <DocumentPreview key={current.id} document={document} version={current} />
-            : <EmptyState title={<T id="documents.page.no-file">No file</T>} description={<T id="documents.page.no-file-hint">This document has no uploaded file.</T>} />}
+            : <EmptyState icon={FileText} title={<T id="documents.page.no-file">No file</T>} />}
         </Block>
         <Block id="history" name="History" w={12} h={6}>
           <details className="document-history">

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { Link, useSearchParams } from "react-router-dom";
 import { clsx } from "clsx";
-import { CheckCircle2, ChevronLeft, ChevronRight, Download, FolderInput, Image as ImageIcon, Play, Plus, Send, Trash2, Undo2, X } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Download, FolderInput, Image, Image as ImageIcon, Play, Plus, Send, Trash2, Undo2, X } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { Plural, T } from "../../app/copy";
@@ -291,8 +291,7 @@ export function ContentLibraryPage() {
       )}
       {items.loading && !items.data ? <LoadingSkeleton /> : shown.length === 0 ? (
         <section className="panel">
-          <EmptyState title={<T id="content.empty.title">No photos or videos yet.</T>}
-            description={<T id="content.empty.description">Drop files here or press Upload.</T>} />
+          <EmptyState icon={Image} title={<T id="content.empty.title">No photos or videos yet.</T>} />
         </section>
       ) : (
         <ul className="content-grid" aria-label="Photos and videos">

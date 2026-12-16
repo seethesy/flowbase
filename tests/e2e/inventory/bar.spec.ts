@@ -117,7 +117,7 @@ test("creates a bar item without a location", async ({ page }) => {
   await page.goto("/#/inventory/bar");
   await expect(page.getByRole("columnheader", { name: /^(Location|Storage)/ })).toHaveCount(0);
   await expect(page.getByLabel(/^All locations|^Location/)).toHaveCount(0);
-  await page.getByRole("button", { name: "New bar item", exact: true }).click();
+  await page.getByRole("button", { name: "New bar item", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel(/^(Location|Storage)/)).toHaveCount(0);
   await dialog.getByLabel("Name", { exact: true }).fill("Tito's Vodka");

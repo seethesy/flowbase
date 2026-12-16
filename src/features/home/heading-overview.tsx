@@ -1,3 +1,4 @@
+import { FileText, LayoutGrid } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
@@ -24,14 +25,10 @@ import "./heading-overview.css";
 // Until something is added, the page shows a short empty state.
 
 export function NothingYet() {
-  const { can } = usePermissions();
   return (
     <section className="panel">
-      <EmptyState
-        title={<T id="heading-overview.empty.title">Nothing here yet</T>}
-        description={can("layout.edit")
-          ? <T id="heading-overview.empty.admin">Click Edit page to add cards, tables and text to this page.</T>
-          : <T id="heading-overview.empty.description">Cards added to this page will show here.</T>}
+      <EmptyState icon={LayoutGrid}
+        title={<T id="heading-overview.empty.title">Nothing here yet.</T>}
       />
     </section>
   );
@@ -82,7 +79,7 @@ function RecentDocuments() {
       action={<Link to="/documents"><T id="heading-overview.recent-documents.view-all">View all</T></Link>}>
       {files.error ? <ErrorText message={files.error} />
         : !files.data ? <LoadingSkeleton />
-        : !recent.length ? <EmptyState title={<T id="heading-overview.recent-documents.empty">No documents yet</T>} description={null} />
+        : !recent.length ? <EmptyState icon={FileText} title={<T id="heading-overview.recent-documents.empty">No documents yet</T>} />
         : <ul className="recent-documents" aria-label="Recent documents">
           {recent.map((row) => (
             <li key={row.id}>

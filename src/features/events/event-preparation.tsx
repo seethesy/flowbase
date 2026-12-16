@@ -28,7 +28,7 @@ import {
 import { kitchenDisplayLabels, kitchenDisplays, type KitchenDisplay, type KitchenLine, type KitchenMenu } from "../../../shared/kitchen-menu";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { Button, EmptyBox, FormField, LoadingSkeleton, Section, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, EmptyState, FormField, LoadingSkeleton, Section, ErrorText, RecordBubble } from "../../components/shared";
 import { preparationApi } from "../../services/preparation";
 import { allPages, eventsApi, inventoryApi, recipesApi, sectionsApi } from "../../services/core";
 import { queryClient } from "../../app/queryClient";
@@ -743,11 +743,8 @@ export function EventPullListSection({ event, list: key }: { event: FlowEvent; l
         <p className="muted"><T id="event-preparation.event-pull-list-section.no-lines-match">No lines match.</T></p>
       )}
       {!searching && !hasLines ? (
-        // An empty card's dashed box says what to do. The
-        // same box whether or not the pull list was built yet.
-        <EmptyBox icon={<Package size={18} />} title={<T id="event-preparation.event-pull-list-section.nothing-to-pull-yet">Nothing to pull yet</T>}>
-          <T id="event-preparation.event-pull-list-section.nothing-to-pull-yet-hint">Lines appear when the event has a menu, drinks or rentals.</T>
-        </EmptyBox>
+        // The same empty look whether or not the pull list was built yet.
+        <EmptyState icon={Package} title={<T id="event-preparation.event-pull-list-section.nothing-to-pull-yet">Nothing to pull yet. Lines appear when the event has a menu, drinks or rentals.</T>} />
       ) : (
         <ul className="pull-lines" data-list={key}>
           {shownLines.map((line) => (

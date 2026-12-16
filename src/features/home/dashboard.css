@@ -10,7 +10,6 @@
 .dashboard-card header a { color: var(--primary-text); white-space: nowrap; }
 /* Cards grow to fit their rows. */
 .dashboard-card__scroll { overflow-x: auto; }
-.dashboard-card__empty { margin: 12px 0 4px; color: var(--muted); font-size: 12px; }
 .dashboard-card table { width: 100%; border-collapse: collapse; text-align: left; }
 .dashboard-card th, .dashboard-card td { padding: 8px; white-space: nowrap; }
 .dashboard-card tbody a:hover, .dashboard-task-list a:hover { color: var(--primary-text); text-decoration: underline; }

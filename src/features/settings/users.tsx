@@ -13,7 +13,7 @@ import {
 import { activeRoleKeys } from "../../../shared/access";
 import { useResource } from "../../app/useResource";
 import { request } from "../../services/core";
-import { AddField, Button, DataTable, ErrorText, FilterBar, FormDrawer, LoadingIndicator, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
+import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, LoadingIndicator, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
 
 import { roleLabel } from "../../services/users";
 import { rolesApi } from "../../services/roles";
@@ -43,13 +43,19 @@ const messageOf = (err: unknown, fallback: string) => (err instanceof Error ? er
 // Sends the invite in an Email, Role and Mobile number form and says what went
 // out. Shared by Settings › Staff's card and the Staff directory's Invite staff
 async function sendInvite(form: HTMLFormElement): Promise<string> {
+  return (await postInvite(form)).message;
+}
+async function postInvite(form: HTMLFormElement) {
   const parsed = inviteInputSchema.safeParse(Object.fromEntries(new FormData(form)));
   if (!parsed.success) throw new Error(parsed.error.issues[0].message);
   const sent = await request(userDeliverySchema, "/api/admin/users", "POST", parsed.data);
   form.reset();
-  return sent.delivery === "sign_in_link"
-    ? signInLinkSent
-    : "Invitation email sent. The account activates on first Google sign-in.";
+  return {
+    sent,
+    message: sent.delivery === "sign_in_link"
+      ? signInLinkSent
+      : "Invitation email sent. The account activates on first Google sign-in.",
+  };
 }
 
 function RoleChoice() {
@@ -74,7 +80,6 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const required = useRequiredFields<InviteField>({ email: Boolean(email.trim()), mobile: Boolean(mobile.trim()) });
   const emailInvalid = required.tried && Boolean(email.trim()) && !inviteInputSchema.shape.email.safeParse(email.trim()).success;
@@ -96,13 +101,16 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
     if (!filled || wrong) return document.getElementById(`invite-${wrong ?? required.missing[0]}`)?.focus();
     setBusy(true);
     setError("");
-    setNotice("");
     try {
-      setNotice(await sendInvite(form));
-      setEmail("");
-      setMobile("");
-      required.reset();
-      onSent();
+      const { sent } = await postInvite(form);
+      // An invite has no page of its own: the toast has no Open.
+      return created({
+        lead: sent.delivery === "sign_in_link"
+          ? <T id="users.invite-drawer.sign-in-link-sent">Sign-in link sent</T>
+          : <T id="users.invite-drawer.invite-sent">Invite sent</T>,
+        name: sent.email,
+        done: () => { onSent(); onClose(); },
+      });
     } catch (err) {
       setError(messageOf(err, "Unable to invite user."));
     } finally {
@@ -115,7 +123,6 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
       saveLabel={<T id="users.user-list.send-invite">Send invite</T>}
       cancelLabel={<T id="users.invite-drawer.close">Close</T>}>
-      {notice && <p role="status">{notice}</p>}
       <RequiredGroup>
         <AddField label={<T id="users.user-list.email">Email</T>} htmlFor="invite-email" required
           hint={<T id="users.invite-drawer.description">They get an email to sign in with Google. The account activates on first sign-in.</T>}

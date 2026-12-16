@@ -118,10 +118,6 @@ button.back-link {
   margin: 0 0 4px;
   font-size: 14px;
 }
-.task-empty {
-  color: var(--muted);
-  margin: 4px 0;
-}
 .task-form {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Facebook, Flame, Globe, Instagram, Linkedin, Music2, Palette, PartyPopper, Pencil, Plus, Ticket, type LucideIcon } from "lucide-react";
+import { Facebook, Flame, Globe, Instagram, Linkedin, type LucideIcon, Music2, Palette, PartyPopper, Pencil, Plus, Share2, Ticket } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { queryClient } from "../../app/queryClient";
@@ -103,7 +103,7 @@ export function SocialButtons({ compact = false }: { compact?: boolean }) {
   return (
     <Section title={<T id="marketing-socials.title">Social channels</T>} action={editButton}>
       {buttons.length ? list : (
-        <EmptyState title={<T id="marketing-socials.empty">No social links yet</T>} description={null} />
+        <EmptyState icon={Share2} title={<T id="marketing-socials.empty">No social links yet</T>} />
       )}
       {dialog}
     </Section>
@@ -240,7 +240,7 @@ function EventDesigns({ eventId }: { eventId: string }) {
       action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add design</T></Button>}>
       {designs.error ? <ErrorText message={designs.error} />
         : !designs.data ? <LoadingSkeleton />
-        : !designs.data.length ? <EmptyState title={<T id="canva-designs.empty">No Canva designs yet</T>} description={null} />
+        : !designs.data.length ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
         : <DesignTiles designs={designs.data} onEdit={writer ? setOpen : undefined} />}
       {open && (
         <DesignDialog design={open === "new" ? null : open} tab="events" eventId={eventId}
@@ -275,7 +275,7 @@ function AllDesigns() {
       action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add design</T></Button>}>
       {designs.error ? <ErrorText message={designs.error} />
         : !designs.data ? <LoadingSkeleton />
-        : !all.length ? <EmptyState title={<T id="canva-designs.empty">No Canva designs yet</T>} description={null} />
+        : !all.length ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
         : (
           <>
             <div className="canva-designs__chips" role="group" aria-label={chipsLabel}>
@@ -290,7 +290,7 @@ function AllDesigns() {
             </div>
             {shown.length
               ? <DesignTiles designs={shown} onEdit={writer ? setOpen : undefined} withTab />
-              : <EmptyState title={<T id="canva-designs.empty">No Canva designs yet</T>} description={null} />}
+              : <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />}
           </>
         )}
       {open && (

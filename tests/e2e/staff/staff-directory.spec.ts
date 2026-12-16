@@ -36,9 +36,11 @@ test("Invite staff sends an invite from the directory; More holds Add without an
   await drawer.getByLabel("Email", { exact: true }).fill("new@example.com");
   await drawer.getByLabel("Mobile number", { exact: true }).fill("2025550199");
   await drawer.getByRole("button", { name: "Send invite" }).click();
-  await expect(drawer.getByRole("status")).toHaveText("Invitation email sent. The account activates on first Google sign-in.");
+  // The check on the button, then the form closes and the toast names the email.
+  await expect(drawer.getByRole("button", { name: "Added" })).toBeVisible();
+  await expect(drawer).toBeHidden();
+  await expect(page.locator(".app-toast")).toHaveText(/^Invite sent · new@example\.com$/);
   expect(sent).toMatchObject({ email: "new@example.com", role: "staff", mobile: "2025550199" });
-  await page.keyboard.press("Escape");
   await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
   await expect(page.getByRole("dialog", { name: "New staff member without an account" })).toBeVisible();
   await page.keyboard.press("Escape");

@@ -24,6 +24,7 @@ import { staffApi } from "../../services/staff";
 import { messagesApi } from "../../services/messages";
 import { approvalsApi } from "../../services/approvals";
 import {
+  created,
   Button,
   DataTable,
   AddField,
@@ -347,7 +348,16 @@ function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (mem
   const save = async () => {
     if (!required.attempt()) return document.getElementById("new-staff-name")?.focus();
     setSaving(true); setError("");
-    try { onSaved(await staffApi.create({ name: name.trim(), mobile: mobile.trim(), positions })); }
+    try {
+      const member = await staffApi.create({ name: name.trim(), mobile: mobile.trim(), positions });
+      // Opens the new staff member's page, so the toast has no Open.
+      return created({
+        lead: <T id="staff.add-staff-form.staff-created">Staff member created</T>,
+        name: member.name,
+        id: member.id,
+        done: () => onSaved(member),
+      });
+    }
     catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
   };

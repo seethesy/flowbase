@@ -51,7 +51,7 @@ test("a table gets a Search box at 9 rows; typing narrows its rows and Esc resto
   await expect(all.locator("tbody tr")).toHaveCount(1);
   await expect(all.getByRole("row", { name: /Café order/ })).toBeVisible();
   await searchBox(all).fill("nothing like this");
-  await expect(all.getByText("No rows match")).toBeVisible();
+  await expect(all.getByText(/match these filters\./)).toBeVisible();
   await searchBox(all).press("Escape");
   await expect(searchBox(all)).toHaveValue("");
   await expect(all.locator("tbody tr")).toHaveCount(9);
@@ -98,7 +98,7 @@ databaseTest("a Salesperson's All tasks search finds only what their role can se
   const asked = page.waitForRequest((request) => /\/api\/tasks\?.*search=marigold/.test(request.url()));
   await searchBox(page).fill("marigold");
   await asked;
-  await expect(page.getByText("No rows match")).toBeVisible();
+  await expect(page.getByText("No tasks match these filters.")).toBeVisible();
   await searchBox(page).fill("linens");
   await expect(page.getByRole("row", { name: /Iron linens/ })).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(2);

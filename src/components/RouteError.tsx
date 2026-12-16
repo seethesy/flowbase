@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useRouteError } from "react-router-dom";
 import { T } from "../app/copy";
 import { isChunkLoadError, reloadForStaleChunk } from "../app/appUpdate";
+import { dismissSplash } from "../app/entrance";
 
 // A screen that failed to load. A screen chunk removed by a deploy
 // reloads the app once, which loads the new version; anything else shows a
@@ -12,6 +13,8 @@ export function RouteError() {
   useEffect(() => {
     if (!reloading) console.error(error);
   }, [error, reloading]);
+  // Nothing covers the message: not the first-load dark screen.
+  useEffect(() => dismissSplash(), []);
   if (reloading) {
     return <p role="status"><T id="app-update.route-error.loading-new-version">Loading the new version of Flowbase…</T></p>;
   }

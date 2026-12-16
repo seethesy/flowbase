@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import {
+  recordHref,
+  created,
   AddField, Button, FormDrawer, MissingBanner, OptionalGroup, RequiredGroup, RequiredStatus, UploadDropZone, useRequiredFields,
 } from "../../components/shared";
 import { Allowed } from "../../app/permissions";
@@ -48,8 +50,14 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
         onCreated();
       }
       if (files.length) await uploadProposalVersion(id, files);
-      onCreated();
-      onClose();
+      const made = id;
+      return created({
+        lead: <T id="new-proposal.proposal-added">Proposal added</T>,
+        name: title,
+        href: recordHref("proposal", made),
+        id: made,
+        done: () => { onCreated(); onClose(); },
+      });
     } catch (cause) {
       setError(uploadError(cause));
     } finally {

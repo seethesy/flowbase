@@ -1,6 +1,6 @@
 import { buildInvoiceModel } from "../../sales/invoices/invoice-model";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, GripVertical, Plus, Star, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, FileText, GripVertical, Plus, Star, Trash2, Upload } from "lucide-react";
 import {
   adjustmentTypes,
   blockKindLabelFor,
@@ -171,7 +171,7 @@ export function TemplatesTab() {
           </section>
         </Block>}
         {documents && <Block id="builder" name="Template builder" h={40}>
-          {builder ?? <EmptyState title={<T id="templates.builder.none">Pick a template</T>} />}
+          {builder ?? <EmptyState icon={FileText} title={<T id="templates.builder.none">Pick a template</T>} />}
         </Block>}
         {personal && <Block id="my-proposal-templates" name="My proposal templates" h={10}>
           <section className="template-list" aria-label="My proposal templates">

@@ -66,7 +66,7 @@ test("New event from the tab lists it with Scheduled, menu and schedule links", 
   await expect(table(page).getByText("Pop-up tasting")).toBeVisible();
   // Show past events is a filter: both are ahead, so the table says no rows match it.
   await page.getByRole("checkbox", { name: "Show past events" }).check();
-  await expect(page.getByText("No records found")).toBeVisible();
+  await expect(page.getByText(/match these filters\./)).toBeVisible();
   await expect(table(page).getByText("Pop-up tasting")).toHaveCount(0);
 });
 
@@ -310,7 +310,7 @@ test("Add partner saves a photographer with handles, shown on the tab and in Ven
   await expect(row.getByRole("link", { name: /Instagram/ })).toHaveAttribute("target", "_blank");
   // Filters: a status with no partner empties the table, which says no rows match.
   await choose(page.getByRole("combobox", { name: /^Status/ }), ["not_a_fit"]);
-  await expect(page.getByText("No records found")).toBeVisible();
+  await expect(page.getByText(/match these filters\./)).toBeVisible();
   await expect(row).toHaveCount(0);
   // Partners are vendors: the directory lists it too.
   await page.goto("/#/vendors");

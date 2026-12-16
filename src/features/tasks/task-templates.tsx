@@ -1,3 +1,4 @@
+import { ClipboardList } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -349,7 +350,7 @@ export function TaskTemplates() {
           </Section>
         ))
       ) : (
-        <EmptyState title={<T id="task-templates.task-templates.no-task-templates">No task templates</T>} description={<T id="task-templates.task-templates.templates-you-add-appear-here">Templates you add appear here.</T>} />
+        <EmptyState icon={ClipboardList} title={<T id="task-templates.task-templates.no-task-templates">No task templates</T>} />
       )}
       </Block>
       </PageGrid>

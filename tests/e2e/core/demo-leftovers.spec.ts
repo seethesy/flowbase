@@ -59,7 +59,7 @@ test("drawers say nothing about simulated changes and the footer nothing about s
   await page.goto("/#/sales/pricing");
   await expect(page.locator(".app-footer")).toBeVisible();
   await expect(page.locator(".app-footer")).not.toContainText(/sample data/i);
-  await page.getByRole("button", { name: "New price" }).click();
+  await page.getByRole("button", { name: "New price" }).first().click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByLabel("Name *")).toBeVisible();
   await expect(drawer).not.toContainText(/simulated/i);

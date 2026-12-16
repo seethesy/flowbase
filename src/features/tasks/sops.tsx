@@ -1,3 +1,4 @@
+import { BookOpen } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import { useState } from "react";
@@ -72,7 +73,11 @@ export function SopLibrary() {
       {!sops.data ? <LoadingSkeleton /> :
         <DataTable search={false} copyKey="sops.library" exportName="sops" data={sops.data} columns={columns} refreshing={sops.refreshing}
           onRow={(row) => navigate(`/sops/${row.id}`)}
-          empty={{ title: <T id="sops.sop-library.no-sops-found">No SOPs yet</T>, description: <T id="sops.sop-library.no-sops-description">Add the first with New SOP.</T> }}
+          empty={{
+            title: <T id="sops.sop-library.no-sops-found">No SOPs yet.</T>,
+            icon: BookOpen,
+            action: { label: <T id="sops.sop-library.new-sop">New SOP</T>, to: "/sops/new", allowed: "sops.write" },
+          }}
           selection={{ rowId: (row) => row.id, ...deletable }} />}
     </Section>
     </Block>

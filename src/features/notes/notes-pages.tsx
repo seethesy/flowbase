@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { Pin, PinOff, Undo2, X } from "lucide-react";
+import { Pin, PinOff, StickyNote, Undo2, X } from "lucide-react";
 import type { NoteDocSummary } from "../../../shared/notes";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -155,7 +155,7 @@ export function NotesListPage({ heading }: { heading: NotesHeading }) {
             <ErrorText message={notes.error || error} />
             {!notes.data && !notes.error && <LoadingSkeleton />}
             {notes.data && !notes.data.length && (
-              <EmptyState title={<T id="notes.list.empty">No notes yet</T>} description={<T id="notes.list.empty-description">Create one above, or add a Note to a page in live edit.</T>} />
+              <EmptyState icon={StickyNote} title={<T id="notes.list.empty">No notes yet</T>} />
             )}
             {notes.data && notes.data.length > 0 && (
               <ul className="notes-list__rows" aria-label="Notes">
