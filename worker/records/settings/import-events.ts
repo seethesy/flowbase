@@ -31,10 +31,10 @@ import { paragraphsDoc, sameRichText } from "../../../shared/rich-text-plain";
 // status becomes a lead at that status (its event is made with it at Closing or
 // Closed, as in the app); a row whose status is an event status becomes an
 // event with no lead. The record is linked to the client its contact matches at
-// any status; a Finished row with none gets a client from the row. The import
-// key points at the record (the lead, or the event with no lead), so re-running
-// the file updates the same record and, when nothing in the row changed,
-// nothing at all.
+// any status; a row at Closing, Closed or Finished with none gets a client from
+// the row. The import key points at the record (the lead, or the event with no
+// lead), so re-running the file updates the same record and, when nothing in
+// the row changed, nothing at all.
 
 const source = "Events import";
 

@@ -15,7 +15,8 @@ import { formatBusinessDate, formatBusinessTime } from "./time";
 // lead at that status; a lead at Closing or Closed has its event, as in the
 // app. A row whose status is an event status (Pending, Preparation, Finished,
 // Canceled) becomes an event with no lead. A row is linked to the client its
-// contact matches, at any status; only a Finished row creates a client.
+// contact matches, at any status; a row at Closing, Closed or Finished with no
+// match creates its client.
 
 export const eventImportFields: ImportField[] = [
   { key: "event", label: "Event", required: true, aliases: ["Event Name", "Title"] },
