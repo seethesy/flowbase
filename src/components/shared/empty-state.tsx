@@ -27,6 +27,7 @@ export function EmptyState({
   icon: Icon = Inbox,
   action,
   compact = false,
+  heading = false,
 }: {
   // The one line, e.g. "No tasks yet."
   title?: ReactNode;
@@ -37,6 +38,9 @@ export function EmptyState({
   // In a small box inside a card (a record's notes or a section of a
   // card): less space around it.
   compact?: boolean;
+  // The line is the page's heading: a whole page's message (a page
+  // hidden for the viewer's role), not a card's.
+  heading?: boolean;
 }) {
   const button = action && (action.to
     ? <Link className="btn btn-outline" to={action.to}>{action.label}</Link>
@@ -44,7 +48,7 @@ export function EmptyState({
   return (
     <div className={compact ? "empty-state empty-state--compact" : "empty-state"}>
       <span className="empty-state__icon" aria-hidden="true"><Icon size={compact ? 18 : 22} strokeWidth={1.75} /></span>
-      <p className="empty-state__text">{title}</p>
+      {heading ? <h2 className="empty-state__text">{title}</h2> : <p className="empty-state__text">{title}</p>}
       {button && (action.allowed
         ? <Allowed action={action.allowed}><div className="empty-state__action">{button}</div></Allowed>
         : <div className="empty-state__action">{button}</div>)}

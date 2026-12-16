@@ -24,7 +24,8 @@ test("a new tab shows the dark logo screen first, then draws the sidebar and fad
   await expect(splash(page).locator("img")).toHaveAttribute("src", "/brand/logo-128.png");
   await expect.poll(() => playing(page)).toBe(true);
   // The first page's data is asked for while the dark screen still shows.
-  expect(asked.length).toBeGreaterThan(0);
+  await expect.poll(() => asked.length).toBeGreaterThan(0);
+  await expect(splash(page)).toHaveCount(1);
   await expect(page.locator("html.entrance .sidebar")).toHaveCSS("animation-name", "entrance-draw");
   await expect(page.locator("html.entrance .app-main")).toHaveCSS("animation-name", "entrance-fade");
   // All done about 1.7 s after the app is ready.

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENTRANCE_PLAYED_KEY, entrancePlays, entranceReady, plainPath } from "../../src/app/entrance";
-import { startsPageTransition } from "../../src/app/page-transition";
+import { crossfadePageChanges, startsPageTransition } from "../../src/app/page-transition";
 
 // The first-load entrance plays once per browser tab, never with reduce
 // motion; page changes crossfade only when the path changes.
@@ -68,5 +68,22 @@ describe("page transitions", () => {
     expect(startsPageTransition("/tasks/", "/tasks")).toBe(false);
     expect(startsPageTransition("/tasks", -1)).toBe(false);
     expect(startsPageTransition("/tasks", null)).toBe(false);
+  });
+
+  it("swap the page in one synchronous render, Back and Forward included", () => {
+    let listener: ((state: unknown, options: Record<string, unknown>) => void) | undefined;
+    const router = {
+      state: { location: { pathname: "/tasks" } },
+      navigate: vi.fn(),
+      subscribe: (fn: typeof listener) => { listener = fn; return () => {}; },
+    };
+    crossfadePageChanges(router as unknown as Parameters<typeof crossfadePageChanges>[0]);
+    const seen: Record<string, unknown>[] = [];
+    router.subscribe((_state, options) => seen.push(options));
+    const opts = { currentLocation: {}, nextLocation: {} };
+    listener!({}, { viewTransitionOpts: opts });
+    listener!({}, { deletedFetchers: [] });
+    expect(seen[0]).toMatchObject({ viewTransitionOpts: opts, flushSync: true });
+    expect(seen[1]).not.toHaveProperty("flushSync");
   });
 });

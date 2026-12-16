@@ -134,7 +134,7 @@ export function HiddenPage({ first }: { first: string | null }) {
   const fits = useEditorFits();
   return (
     <section className="panel hidden-page">
-      <EmptyState icon={EyeOff}
+      <EmptyState icon={EyeOff} heading
         title={<T id="app-shell.hidden-page.title">Not available for your role</T>}
       />
       {first && (

@@ -36,5 +36,11 @@ export function crossfadePageChanges(router: Router): Router {
     const crossfade = canCrossfade() && startsPageTransition(router.state.location.pathname, to);
     return navigate(to, crossfade ? { ...options, viewTransition: true } : options);
   }) as Router["navigate"];
+  // Every crossfade, Back and Forward included, swaps the page in one
+  // synchronous render inside the transition, so a navigation that arrives
+  // while one plays never waits on the page before it.
+  const subscribe = router.subscribe;
+  router.subscribe = ((listener: Parameters<Router["subscribe"]>[0]) =>
+    subscribe((state, options) => listener(state, options.viewTransitionOpts ? { ...options, flushSync: true } : options))) as Router["subscribe"];
   return router;
 }

@@ -163,7 +163,8 @@ test("New client and New venue don't crowd at 1280×800, their buttons with the 
     { path: "/sales/network?view=venues", open: "New venue" },
   ]) {
     await page.goto(`/#${path}`);
-    const opener = page.getByRole("button", { name: open, exact: true });
+    // The header's button (an empty list shows its own too).
+    const opener = page.getByRole("button", { name: open, exact: true }).first();
     await startEditing(page);
     await expectNoCrowding(opener.locator(".."));
     await cancelEditing(page);

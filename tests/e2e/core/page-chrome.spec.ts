@@ -127,7 +127,7 @@ test("Contracts, Payment and Payroll say what belongs there", async ({ page }) =
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of ["/leads/contracts", "/leads/payment"]) {
     await page.goto(`/#${path}`);
-    await expect(page.getByRole("heading", { name: "Signed proposals appear here" })).toBeVisible();
+    await expect(page.locator(".empty-state").getByText("Signed proposals appear here")).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to Proposals" })).toHaveAttribute("href", "#/proposals");
   }
   await page.goto("/#/staffing/payroll");

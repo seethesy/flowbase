@@ -5,7 +5,6 @@ import { juniper } from "../fixtures";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
-import { block } from "../record-page";
 import { seedUsers } from "../../../worker/db/seed";
 
 // The one empty look: an icon in a soft green circle, one line, the card's
@@ -25,7 +24,7 @@ async function expectCentred(card: Locator, look: Locator) {
 test("an empty All tasks card shows the clipboard, No tasks yet. and New task, at the same height", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/tasks");
-  const card = block(page, "all-tasks");
+  const card = page.getByRole("region", { name: "All Tasks" });
   const look = empty(card);
   await expect(look.locator(".empty-state__icon svg.lucide-clipboard-list")).toBeVisible();
   await expect(look.locator(".empty-state__text")).toHaveText("No tasks yet.");
@@ -47,7 +46,7 @@ test("an empty All tasks card shows the clipboard, No tasks yet. and New task, a
 
 test("Needs approval shows the check and no button", async ({ page }) => {
   await page.goto("/#/tasks");
-  const look = empty(block(page, "needs-approval"));
+  const look = empty(page.getByRole("region", { name: "Needs Approval" }));
   await expect(look.locator(".empty-state__icon svg.lucide-check")).toBeVisible();
   await expect(look).toContainText("Nothing is waiting for your approval.");
   await expect(look.getByRole("button")).toHaveCount(0);
@@ -102,7 +101,7 @@ test("someone who can't add clients sees the empty Clients table with no New cli
 });
 
 for (const [where, path, look] of [
-  ["Tasks", "/#/tasks", (p: Page) => empty(block(p, "all-tasks"))],
+  ["Tasks", "/#/tasks", (p: Page) => empty(p.getByRole("region", { name: "All Tasks" }))],
   ["the Dashboard", "/#/", (p: Page) => empty(p.locator(".dashboard-card")).first()],
 ] as const) {
   test(`with the editor open at 1280×800 the empty look on ${where} doesn't crowd`, async ({ page }) => {
