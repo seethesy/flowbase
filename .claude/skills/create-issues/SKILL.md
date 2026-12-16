@@ -1,6 +1,6 @@
 ---
 name: create-issues
-description: Write, rewrite, split or audit Linear issues for coding work, so a developer or coding agent can pick one up and build it without coming back with questions. Use this whenever the user wants a ticket or issue drafted or filed in Linear, a feature, bug, refactor or technical plan turned into issues, a large piece of work broken into issues with dependencies, an existing issue tightened or brought up to standard, or a backlog checked for readiness, even if they say "ticket", "story", "task" or "backlog" and never name this skill. To settle open decisions by questioning the user first, use refine-decision; this skill writes the issues once the decisions are known.
+description: Write, rewrite, split or audit Linear issues for coding work, so a developer or coding agent can pick one up and build it without coming back with questions. Use this whenever the user wants a ticket or issue drafted or filed in Linear, a feature, bug, refactor or technical plan turned into issues, a large piece of work broken into issues with dependencies, an existing issue tightened or brought up to standard, or a backlog checked for readiness, even if they say "ticket", "story", "task" or "backlog" and never name this skill. When a request leaves material decisions open, this skill runs refine-decision on them first and writes the issues from its outcome.
 ---
 
 # Create Issues
@@ -38,11 +38,25 @@ A point is **material** when getting it wrong would change what gets built, who 
 1. **Scope.** Identify the objective, the deliverable, the repository, the team and project, and the mode. If a refine-decision outcome or other decision record is in the conversation, start from it (see "Starting from a refine-decision outcome") and skip rediscovery. Ask only for what you cannot find and cannot proceed without; carry other open points into the draft.
 2. **Check Linear for overlap.** Search titles and descriptions by feature name, synonyms and identifiers. Tell apart duplicates, related work and real prerequisites. If search is unavailable, say you could not check; do not assume the issue is new.
 3. **Read the repository.** Start with repository instructions (`AGENTS.md`, `CLAUDE.md`) and feature docs, then targeted source and tests. Verify paths, symbols, current behaviour, reusable utilities and contracts. Stop when you could answer the implementer's first three questions; do not tour unrelated modules. Without repository access, say so, leave Technical Context out, and mark the issue Unverified.
-4. **Derive requirements.** Capture explicit and necessarily implied behaviour: business rules, invariants, compatibility, error paths. Keep what the user approved separate from what you recommend. Escalate material choices as Developer Questions.
-5. **Decompose** (see "Splitting work").
-6. **Write** in the format below, leaving out sections that have nothing to say.
-7. **Check** against the quality gate and set a readiness state for each issue.
-8. **Deliver** (see "Delivery").
+4. **Settle open decisions with refine-decision.** Decide whether the request needs it (see "When to run refine-decision"). If it does, run the refine-decision skill on the open decisions before you write, giving it what steps 2 and 3 found as verified context so it does not research again, and write the issues from its outcome. If it does not, carry on.
+5. **Derive requirements.** Capture explicit and necessarily implied behaviour: business rules, invariants, compatibility, error paths. Keep what the user approved separate from what you recommend. Escalate material choices as Developer Questions.
+6. **Decompose** (see "Splitting work").
+7. **Write** in the format below, leaving out sections that have nothing to say.
+8. **Check** against the quality gate and set a readiness state for each issue.
+9. **Deliver** (see "Delivery").
+
+### When to run refine-decision
+
+Run it when the request leaves at least one material decision open that only the user can make, for example:
+
+- the request can reasonably be read more than one way, and the readings would build different things;
+- it asks for options, alternatives, mockups or a design choice (a layout, icons, wording, a flow);
+- it changes a game rule, a data contract, security, cost or architecture without saying how;
+- it contradicts or overlaps an existing issue, an approved decision or current behaviour that someone chose on purpose.
+
+Skip it when a refine-decision outcome or other decision record already covers the request, when the only open points are routine implementation choices (settle those by convention), or when the request is a clear, single-reading change such as removing a named element or fixing a described bug. Within one request, run it only on the items that need it and write the others straight away.
+
+If the user cannot answer before you must deliver (for example, they asked you to file and left), still run refine-decision's research and write its questions, each with options and a recommendation, and ask them. Where the workspace allows issues with open questions, file the affected issues with those questions under Developer Questions and the `needs-decision` label, and update them when the answers arrive; where it does not, hold those issues until the answers arrive and file the rest.
 
 ## How much to write
 
