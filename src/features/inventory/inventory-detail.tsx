@@ -511,12 +511,12 @@ export function InventoryDetail() {
   );
 }
 
-// The task templates that match this service: each is applied once
-// when an event with the service starts planning. The link is set
-// on the template.
+// The task templates that add themselves to events with this service: each
+// is applied once when such an event is booked. The link is set on the
+// template; one set to Off is only applied by hand.
 function ServiceTaskTemplates({ itemId }: { itemId: string }) {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
-  const linked = templates.data?.filter((template) => template.matchCatalogId === itemId) ?? [];
+  const linked = templates.data?.filter((template) => template.matchCatalogId === itemId && template.autoAdd !== "off") ?? [];
   return (
     <Section defaultOpen={false} title={<T id="inventory-detail.service-task-templates.task-templates">Task templates</T>}>
       {templates.error ? (

@@ -296,6 +296,7 @@ export const partBlocks: Record<string, PartKind> = {
   // controls, on the tabs that replaced Records.
   ...parts("settings.lists", "controls", ["lists"]),
   ...parts("settings.events", "controls", ["fields", "event-cards"]),
+  ...parts("settings.automatic-tasks", "controls", ["automatic-tasks"]),
   ...parts("settings.inventory", "controls", ["drink-packages"]),
   // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
