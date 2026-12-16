@@ -238,6 +238,8 @@ export const taskFilterSchema = z.object({
   assigneeId: anyOf(id).optional(),
   overseerId: anyOf(id).optional(),
   eventId: anyOf(id).optional(),
+  // The tasks linked to these leads.
+  leadId: anyOf(id).optional(),
   due: taskDueBucketSchema.optional(),
   // Tasks with nobody assigned.
   unassigned: z.enum(["true"]).optional(),

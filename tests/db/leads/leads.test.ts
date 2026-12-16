@@ -17,7 +17,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { Lead, LeadIntake } from "../../../shared/leads";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -574,6 +574,33 @@ describe("the lead record", () => {
     // Sorting by the total puts a lead with no proposal first.
     const sorted = await admin.get<Lead[]>("/api/leads?heading=sales&status=negotiation,closing&sort=proposalTotal&direction=asc");
     expect(sorted.map((lead) => lead.id)).toEqual([open, booked]);
+  });
+
+  it("lists a lead's tasks by lead, only for someone who may open the lead", async () => {
+    const sams = await seed({ name: "Sam's lead" });
+    const other = await seed({ name: "Other lead" });
+    await db.update(leads).set({ assignedSalespersonId: people.sam }).where(eq(leads.id, sams));
+    const made = await db.insert(schema.tasks).values([
+      { title: "Call back", type: "sales", leadId: sams },
+      { title: "Send menu", type: "sales", leadId: sams, status: "done" },
+      { title: "Other follow-up", type: "sales", leadId: other },
+      { title: "No lead", type: "sales" },
+    ]).returning({ id: schema.tasks.id });
+    try {
+      const titles = async (as: typeof admin, query: string) =>
+        (await as.get<{ title: string }[]>(`/api/tasks?${query}`)).map((task) => task.title).sort();
+      expect(await titles(admin, `leadId=${sams}&includeDone=true`)).toEqual(["Call back", "Send menu"]);
+      expect(await titles(admin, `leadId=${sams}`)).toEqual(["Call back"]);
+      expect(await titles(admin, `leadId=${other}&includeDone=true`)).toEqual(["Other follow-up"]);
+      // The lead's salesperson sees them; a salesperson who can't open the lead
+      // gets none, though an open unassigned task is otherwise theirs to see.
+      expect(await titles(sam, `leadId=${sams}&includeDone=true`)).toEqual(["Call back", "Send menu"]);
+      expect(await titles(sue, `leadId=${sams}&includeDone=true`)).toEqual([]);
+      expect(await titles(sue, "includeDone=true")).toEqual(expect.arrayContaining(["Call back", "No lead"]));
+      expect((await admin.call("GET", "/api/tasks?leadId=not-an-id")).status).toBe(400);
+    } finally {
+      await db.delete(schema.tasks).where(inArray(schema.tasks.id, made.map((task) => task.id)));
+    }
   });
 });
 

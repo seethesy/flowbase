@@ -20,7 +20,7 @@ export const leadFields: SourceDef = {
       key: "tasks",
       label: "Tasks",
       source: "tasks",
-      path: (id) => `/api/tasks?eventId=${encodeURIComponent(id)}&includeDone=true`,
+      path: (id) => `/api/tasks?leadId=${encodeURIComponent(id)}&includeDone=true`,
     },
     {
       key: "proposals",
