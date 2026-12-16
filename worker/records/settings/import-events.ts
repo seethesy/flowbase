@@ -22,7 +22,8 @@ import { changeEventStatus, eventChangedEffects, eventSnapshot, insertEvent } fr
 import { defineImportModule } from "./imports";
 import { leadSnapshot } from "../leads/lead-audit";
 import { createLead } from "../leads/leads";
-import { changeLeadStatusTx } from "../leads/lead-status";
+import { changeLeadStatusTx, lockLead } from "../leads/lead-status";
+import { writeProposalDetailsToEvent } from "../leads/lead-event";
 import { linkEventToMatchingClient, linkMatchingClient, type ClientTarget } from "../leads/client-link";
 import { phoneDigits } from "../core/sync";
 import { paragraphsDoc, sameRichText } from "../../../shared/rich-text-plain";
@@ -67,12 +68,16 @@ const eventValues = (row: EventImportRow) => ({
   eventNotes: paragraphsDoc(row.notes),
 });
 
-// The record a row imported before: the lead, or the event with no lead.
+// The record a row imported before: the lead, or the event with no lead. A key
+// that points at an event that has a lead reads as that lead: the row updates
+// the lead and, through it, the event.
 async function recordOf(db: DbLike, id: string): Promise<{ kind: "lead"; lead: LeadRow } | { kind: "event"; event: EventRow } | null> {
   const [lead] = await db.select().from(leads).where(eq(leads.id, id));
   if (lead) return { kind: "lead", lead };
   const [event] = await db.select().from(events).where(eq(events.id, id));
-  return event ? { kind: "event", event } : null;
+  if (!event) return null;
+  const [own] = event.leadId ? await db.select().from(leads).where(and(eq(leads.id, event.leadId), isNull(leads.archivedAt))) : [];
+  return own ? { kind: "lead", lead: own } : { kind: "event", event };
 }
 async function requireRecord(db: DbLike, id: string) {
   const record = await recordOf(db, id);
@@ -81,10 +86,11 @@ async function requireRecord(db: DbLike, id: string) {
 }
 
 // The status a lead takes from a row: the row's own, or for a row that now
-// carries an event status, the lead status that goes with it.
+// carries an event status, the lead status that goes with it. Canceled has
+// none: a lead's event is canceled by its lead (canceledByLead refuses the row).
 const leadStatusOf = (row: EventImportRow): LeadStatus =>
-  importsAsLead(row.status) ? row.status
-    : row.status === "pending" ? "closing" : row.status === "canceled" ? "lost" : "closed";
+  importsAsLead(row.status) ? row.status : row.status === "pending" ? "closing" : "closed";
+const canceledByLead = "This row's record is a lead, and a lead's event follows it: to cancel the event, give the row a lead status (Lost, or one before Closing).";
 // The status an event with no lead takes from a row.
 const eventStatusOf = (row: EventImportRow): EventStatus =>
   !importsAsLead(row.status) ? row.status
@@ -94,14 +100,16 @@ const eventStatusOf = (row: EventImportRow): EventStatus =>
 // walk through the pipeline. It is recorded like any status change, so a lead
 // row at P Creation starts its proposal and one at Closing or Closed has its
 // event. A lead whose row says Finished is Closed with its event Finished.
-async function setStatus(tx: DbLike, actor: Actor, id: string, row: EventImportRow) {
-  const record = await requireRecord(tx, id);
+async function setStatus(tx: DbLike, actor: Actor, key: string, row: EventImportRow) {
+  const record = await requireRecord(tx, key);
   if (record.kind === "event") {
     const to = eventStatusOf(row);
     if (record.event.status !== to)
-      await changeEventStatus(tx, id, { to, reason: "Imported", manual: true, actor });
+      await changeEventStatus(tx, record.event.id, { to, reason: "Imported", manual: true, actor });
     return;
   }
+  const id = record.lead.id;
+  if (row.status === "canceled") throw new ApiError(400, "INVALID_ROW", canceledByLead);
   const to = leadStatusOf(row);
   if (record.lead.status !== to) {
     await changeLeadStatusTx(tx, id, {
@@ -122,8 +130,9 @@ async function setStatus(tx: DbLike, actor: Actor, id: string, row: EventImportR
 // before the status is set, so a lead getting its event, or an event reaching
 // Finished, finds its client (and makes none of its own). Created once: a
 // re-run finds the record's client.
-async function ensureClient(tx: DbLike, actor: Actor, id: string, row: EventImportRow) {
-  const record = await requireRecord(tx, id);
+async function ensureClient(tx: DbLike, actor: Actor, key: string, row: EventImportRow) {
+  const record = await requireRecord(tx, key);
+  const id = record.kind === "lead" ? record.lead.id : record.event.id;
   const link = record.kind === "lead"
     ? await linkMatchingClient(tx, actor, id)
     : await linkEventToMatchingClient(tx, actor, id, { name: row.contactName || row.clientName, email: row.email, phone: row.phone });
@@ -188,17 +197,24 @@ const leadChanged = (lead: LeadRow, row: EventImportRow) => {
     field === "notes" ? !sameRichText(lead.notes, wanted.notes) : lead[field] !== wanted[field]);
 };
 
-async function updateRecord(tx: DbLike, actor: Actor, id: string, row: EventImportRow) {
-  const record = await requireRecord(tx, id);
+async function updateRecord(tx: DbLike, actor: Actor, key: string, row: EventImportRow) {
+  const record = await requireRecord(tx, key);
   if (record.kind === "lead") {
     if (!leadChanged(record.lead, row)) return;
+    const id = record.lead.id;
+    // Lead first, then its event: the order every change of the pair takes.
+    const prior = await lockLead(tx, id);
     const before = await leadSnapshot(tx, id);
     const wanted = leadValues(row);
     await tx.update(leads).set({ ...wanted, phoneDigits: phoneDigits(wanted.phone), updatedBy: actor.userId }).where(eq(leads.id, id));
     await writeAudit(tx, actor, { entityType: "lead", entityId: id, action: "update", before, after: await leadSnapshot(tx, id) });
     await emitDomainEvent(tx, { name: "lead.updated", entityId: id, data: { channel: "import", source } });
+    // The lead's event takes what the row changed (its name, date, time,
+    // guests, location and type), as a change made through the proposal does.
+    await writeProposalDetailsToEvent(tx, actor, id, prior);
     return;
   }
+  const id = record.event.id;
   const { start, details } = eventChanged(record.event, row);
   if (!start && !details) return;
   const before = await eventSnapshot(tx, id);
@@ -220,13 +236,14 @@ export const eventsImporter = defineImportModule<EventImportRow>({
   parse: parseEventRow,
   externalKey: eventExternalKey,
   describe: describeEventRow,
-  check: async (_db, _actor, row) => {
+  check: async (db, _actor, row, recordId) => {
     try {
       businessTimeToUtc(row.date, row.startTime);
-      return [];
     } catch {
       return [`${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} doesn't exist (a daylight saving change).`];
     }
+    const record = recordId && row.status === "canceled" ? await recordOf(db, recordId) : null;
+    return record?.kind === "lead" ? [canceledByLead] : [];
   },
   // Same event name on the same day, not imported from this row before: an
   // event, or a lead that has no event yet.
@@ -260,7 +277,7 @@ export const eventsImporter = defineImportModule<EventImportRow>({
     if (record.kind === "lead") {
       if (leadChanged(record.lead, row) || record.lead.status !== leadStatusOf(row) || (createsClient(row.status) && !record.lead.clientId)) return true;
       if (row.status !== "finished") return false;
-      const [event] = await db.select({ status: events.status }).from(events).where(eq(events.leadId, id));
+      const [event] = await db.select({ status: events.status }).from(events).where(eq(events.leadId, record.lead.id));
       return Boolean(event && event.status !== "finished");
     }
     const { start, details } = eventChanged(record.event, row);
