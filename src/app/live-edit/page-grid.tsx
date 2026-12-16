@@ -207,6 +207,19 @@ function TextBlock({ pageKey, block }: { pageKey: string; block: Extract<LayoutB
   return <p className="layout-text-body">{block.text}</p>;
 }
 
+// What a page's own arrangement draws from (PageGrid's `arrange`): its
+// layout (the Admin's, or the code default), whether the Admin saved one, the
+// code's blocks and their content, and whom it is shown to.
+export type GridParts = {
+  doc: LayoutDoc;
+  saved: boolean;
+  builtins: BuiltinBlock[];
+  content: Map<string, ReactNode>;
+  record: PageLayout["record"];
+  role: string | undefined;
+  actor: Actor | null;
+};
+
 export function PageGrid({
   pageKey,
   record = null,
@@ -215,8 +228,13 @@ export function PageGrid({
   hiddenHere = noneHidden,
   onVisibleIds,
   withheld = false,
+  arrange,
   children,
 }: {
+  // Outside live edit, draws the page's blocks its own way in place of
+  // the grid (a person's own Dashboard columns). Live edit still edits and
+  // shows the shared layout.
+  arrange?: (parts: GridParts) => ReactNode;
   // The code left the page's content out because the viewer's role
   // can't read it. With nothing else shown (no card the Admin added that the
   // role sees), the page says "Nothing here for your role".
@@ -277,6 +295,12 @@ export function PageGrid({
     if (roleSeesNothing(pageKey, authored, content, role, withheld))
       return <PageLayoutProvider value={layout}><NothingForRole /></PageLayoutProvider>;
   }
+  if (!layout.editing && arrange)
+    return (
+      <PageLayoutProvider value={layout}>
+        {arrange({ doc, saved: Boolean(layout.doc), builtins, content, record: layout.record, role, actor })}
+      </PageLayoutProvider>
+    );
   // No saved layout: the page as its code lays it out, minus the cards this role
   // can't read. Likewise a page with no blocks in its code
   // whose saved layout shows none (only header edits, or only cards the code
