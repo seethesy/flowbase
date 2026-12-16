@@ -69,6 +69,13 @@ const listOf = async (eventId: string) =>
 const columnOf = async (eventId: string) =>
   (await db.select({ owner: events.assignedSalespersonId }).from(events).where(eq(events.id, eventId)))[0].owner;
 
+// A lead keeps its own list (lead_salespeople) and mirror column.
+const leadListOf = async (leadId: string) =>
+  (await db.select({ userId: schema.leadSalespeople.userId }).from(schema.leadSalespeople)
+    .where(eq(schema.leadSalespeople.leadId, leadId)).orderBy(schema.leadSalespeople.position)).map((row) => row.userId);
+const leadColumnOf = async (leadId: string) =>
+  (await db.select({ owner: schema.leads.assignedSalespersonId }).from(schema.leads).where(eq(schema.leads.id, leadId)))[0].owner;
+
 const newEvent = (body: Record<string, unknown> = {}) =>
   admin.send<FlowEvent>("POST", "/api/events", { title: "Fall gala", date: "2026-10-17", startTime: "17:00", ...body }, 201);
 const saveEvent = async (event: FlowEvent, changes: Record<string, unknown>, status = 200) => {
@@ -183,7 +190,7 @@ describe("the API carries the list", () => {
     expect(leadSchema.safeParse(lead).success).toBe(true);
     expect(ids(lead.salespeople)).toEqual([people.jenna, people.jamie]);
     expect(lead.assignedSalespersonId).toBe(people.jenna);
-    expect(await listOf(lead.id)).toEqual([people.jenna, people.jamie]);
+    expect(await leadListOf(lead.id)).toEqual([people.jenna, people.jamie]);
     // A salesperson's own lead is theirs, whatever the body says.
     const own = await jamie.send<Lead>("POST", "/api/leads", { source: "Phone", name: "Walk in", salespeopleIds: [people.jenna] }, 201);
     expect(ids(own.salespeople)).toEqual([people.jamie]);
@@ -205,8 +212,8 @@ describe("the API carries the list", () => {
     // Bulk assign takes a list too, and an empty one clears.
     const other = await newLead([people.jamie]);
     await admin.send("POST", "/api/leads/assign", { leadIds: [lead, other], salespeopleIds: [] });
-    expect(await listOf(lead)).toEqual([]);
-    expect(await columnOf(other)).toBeNull();
+    expect(await leadListOf(lead)).toEqual([]);
+    expect(await leadColumnOf(other)).toBeNull();
     // A body naming nobody to assign is refused.
     expect((await admin.call("POST", `/api/leads/${lead}/assign`, {})).status).toBe(400);
   });
@@ -263,11 +270,9 @@ describe("a shared lead is each salesperson's", () => {
     const leadIds = async (who: typeof jamie, query = "") => ids(await who.get<Lead[]>(`/api/leads${query}`)).sort();
     expect(await leadIds(jamie)).toEqual([shared, jamiesOwn].sort());
     expect(await leadIds(jenna)).toEqual([shared]);
-    expect(ids(await jenna.get<FlowEvent[]>("/api/events"))).toEqual([shared]);
     // A salesperson with own-leads scope opens a lead where they are second.
     expect((await jenna.get<Lead>(`/api/leads/${shared}`)).id).toBe(shared);
     expect((await jenna.call("GET", `/api/leads/${jamiesOwn}`)).status).toBe(404);
-    expect((await jenna.call("GET", `/api/events/${shared}`)).status).toBe(200);
     // The Owner filter matches any salesperson; "unassigned" means nobody at all.
     expect(await leadIds(admin, `?assigned=${people.jenna}`)).toEqual([shared]);
     expect(await leadIds(admin, `?assigned=${people.jamie}`)).toEqual([shared, jamiesOwn].sort());
@@ -277,6 +282,13 @@ describe("a shared lead is each salesperson's", () => {
     expect(ids(home.myLeads ?? [])).toEqual([shared]);
     const jamiesHome = await jamie.get<HomeDashboard>("/api/home/dashboard");
     expect(ids(jamiesHome.myLeads ?? []).sort()).toEqual([shared, jamiesOwn].sort());
+    // The lead's event, made at Closing, has the same salespeople and is both people's too.
+    expect(await jenna.get<FlowEvent[]>("/api/events")).toEqual([]);
+    const closing = await admin.send<Lead>("POST", `/api/leads/${shared}/status`, { status: "closing", override: true });
+    const sharedEvent = closing.event!.id;
+    expect(await listOf(sharedEvent)).toEqual([people.jamie, people.jenna]);
+    expect(ids(await jenna.get<FlowEvent[]>("/api/events"))).toEqual([sharedEvent]);
+    expect((await jenna.call("GET", `/api/events/${sharedEvent}`)).status).toBe(200);
   });
 });
 

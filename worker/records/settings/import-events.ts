@@ -117,10 +117,11 @@ async function setStatus(tx: DbLike, actor: Actor, id: string, row: EventImportR
     await changeEventStatus(tx, event.id, { to: "finished", reason: "Imported", manual: true, actor });
 }
 
-// The matching client, at any status; else, for a Finished row, the client from
-// the row with its contact as primary POC. Runs before the status is set, so the
-// record reaching Finished finds its client (and makes none of its own). Created
-// once: a re-run finds the record's client.
+// The matching client, at any status; else, for a row at Closing, Closed or
+// Finished, the client from the row with its contact as primary POC. Runs
+// before the status is set, so a lead getting its event, or an event reaching
+// Finished, finds its client (and makes none of its own). Created once: a
+// re-run finds the record's client.
 async function ensureClient(tx: DbLike, actor: Actor, id: string, row: EventImportRow) {
   const record = await requireRecord(tx, id);
   const link = record.kind === "lead"
