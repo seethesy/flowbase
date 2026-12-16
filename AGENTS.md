@@ -6,6 +6,8 @@
 
 To find a feature's code, docs and tests, start at `REPO_MAP.md`; read only the docs it points you to.
 
+Before you write or change any frontend code (screens, components, stylesheets), read `docs/design-standards.md` and follow it.
+
 To write, split or audit FLOW issues in Linear, use the `create-issues` skill (`.claude/skills/create-issues/`, `.agents/skills/create-issues/` for Codex).
 
 To implement a batch of FLOW issues, use the `implement-batch` skill; to implement a whole Linear project (epic), use the `implement-epic` skill (`.claude/skills/<name>/`, `.agents/skills/<name>/` for Codex).
