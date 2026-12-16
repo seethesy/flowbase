@@ -79,7 +79,7 @@ test("adds, claims, completes and filters tasks, and saves a view", async ({
   const tasks = page.getByRole("region", { name: "Tasks" });
   await expect(tasks.locator("a.task-title")).toHaveText(["Load truck 2", "Polish chafing dishes"]);
 
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title").fill("Call the florist");
   await choose(form.getByLabel("Type"), { label: "Core team" });
@@ -122,7 +122,7 @@ test("adds, claims, completes and filters tasks, and saves a view", async ({
 // can't manage tasks get the configured default managers.
 test("New task starts with you as manager, no assignee, due today, and the saved default managers for others", async ({ page, browser }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   await expect(drawer.getByRole("textbox", { name: "Title" })).toBeFocused();
   await expect(drawer.locator(".task-quick__title .add-form__tag")).toHaveText("Required");
@@ -156,7 +156,7 @@ test("New task starts with you as manager, no assignee, due today, and the saved
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: kitchenLead.id });
   await other.goto("/#/tasks/all");
-  await other.getByRole("button", { name: "New task" }).click();
+  await other.getByRole("button", { name: "New task" }).first().click();
   await expect.poll(async () => (await other.getByRole("dialog").getByRole("combobox", { name: "Manager", exact: true }).getAttribute("data-value"))?.split(",").sort())
     .toEqual(named.map((user) => user.id).sort());
   await context.close();
@@ -167,7 +167,7 @@ test("New task starts with you as manager, no assignee, due today, and the saved
 databaseTest("New task starts with you as assignee for someone who can't assign others", async ({ page }) => {
   await mockBrowserAuth(page, { userId: partTimeStaff.id });
   await page.goto("/#/tasks");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   await expect.poll(async () => drawer.getByRole("combobox", { name: "Assignee", exact: true }).getAttribute("data-value")).toBe(partTimeStaff.id);
   await drawer.getByRole("textbox", { name: "Title" }).fill("Restock the napkins");
@@ -184,7 +184,7 @@ test("New task's Due menu offers Today, Tomorrow, a date, None and a time", asyn
   const day = businessDay();
   await page.clock.setFixedTime(day.at("09:00"));
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   const due = drawer.getByRole("combobox", { name: "Due", exact: true });
   const tomorrow = day.date(1);
@@ -201,7 +201,7 @@ test("New task's Due menu offers Today, Tomorrow, a date, None and a time", asyn
   expect(row.dueAt?.toISOString()).toBe(new Date(businessTimeToUtc(tomorrow, "00:00").getTime() - 1).toISOString());
 
   // Tomorrow at a time.
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   await drawer.getByRole("textbox", { name: "Title" }).fill("Call the rental company");
   await choose(due, "tomorrow");
   await expect(due).toContainText("Tomorrow");
@@ -215,7 +215,7 @@ test("New task's Due menu offers Today, Tomorrow, a date, None and a time", asyn
   expect(row.dueAt?.toISOString()).toBe(businessTimeToUtc(tomorrow, "15:30").toISOString());
 
   // Pick a date… shows a date box; None clears the due date.
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   await drawer.getByRole("textbox", { name: "Title" }).fill("Order the ice");
   await choose(due, "date");
   const picked = day.date(6);
@@ -235,7 +235,7 @@ test("New task's Event chip searches events and starts as the event it was opene
   const event = { ...fallGala(), date: addLocalDays(today(), 5) };
   await seedRecords({ clients: [juniper()], events: [event] });
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   const chip = drawer.getByRole("combobox", { name: "Event", exact: true });
   await chip.click();
@@ -262,7 +262,7 @@ test("New task's Event chip searches events and starts as the event it was opene
 // the first press.
 test("New task shows Title and Manager errors after the first press, and saves several managers", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   const manager = drawer.getByRole("combobox", { name: "Manager", exact: true });
   await expect.poll(async () => manager.getAttribute("data-value")).toBe(admin.id);
@@ -293,7 +293,7 @@ test("New task shows Title and Manager errors after the first press, and saves s
 // The Needs approval hint sits behind ⓘ.
 test("New task's Needs approval hint is behind ⓘ and Add notes opens the notes", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   const hint = drawer.getByRole("button", { name: "About Needs approval" });
   await expect(drawer.getByText("a manager approves it before it counts as done")).toBeHidden();
@@ -312,7 +312,7 @@ test("New task's Needs approval hint is behind ⓘ and Add notes opens the notes
 test("New task doesn't crowd at 1280×800 and its chips wrap at 390 wide", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New task" });
   const chips = drawer.getByRole("group", { name: "Task details" });
   await expect(chips.getByRole("combobox")).toHaveCount(5);
@@ -334,7 +334,7 @@ test("New task doesn't crowd at 1280×800 and its chips wrap at 390 wide", async
 
 test("a new task saves its notes and type none", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Count the chairs");
   await drawer.getByRole("button", { name: "Add notes" }).click();
@@ -749,7 +749,7 @@ test("Manager filter, and a needs-approval task waits for its manager", async ({
 
 test("New task's Needs approval is saved", async ({ page }) => {
   await page.goto("/#/tasks");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Check the linens");
   await drawer.getByRole("checkbox", { name: "Needs approval" }).check();

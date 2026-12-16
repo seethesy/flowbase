@@ -105,7 +105,7 @@ test("Inventory, Ingredient and Bar tables save inline item names", async ({ pag
 // only on the Task details page. Other inline edits stay.
 test("task list opens the task from its title, which is renamed on the Task details page", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Pack crates");
   await drawer.getByRole("button", { name: "Create task" }).click();
@@ -212,7 +212,7 @@ test("Inventory, Ingredient and Bar tables save the remaining item fields inline
 
 test("All tasks saves a task's position in place", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).click();
+  await page.getByRole("button", { name: "New task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByRole("textbox", { name: "Title" }).fill("Stack chairs");
   await drawer.getByRole("button", { name: "Create task" }).click();

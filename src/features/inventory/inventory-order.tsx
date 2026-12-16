@@ -1,3 +1,4 @@
+import { PackageCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -126,9 +127,8 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
         <LoadingSkeleton />
       ) : !data.length && !term && !search.value && !items.refreshing ? (
         // With a search the table stays, so its box can be cleared.
-        <EmptyState
+        <EmptyState icon={PackageCheck}
           title={<T id="inventory-order.reorder.nothing-needs-reordering">Nothing needs reordering</T>}
-          description={<T id="inventory-order.reorder.everything-is-above-par">Everything on this list is above its par level.</T>}
         />
       ) : (
         <>

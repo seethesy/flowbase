@@ -125,8 +125,7 @@ export function ProposalLibrary() {
       </span>
     </p>}
     {files.loading && !files.data ? <LoadingSkeleton />
-      : !rows.length ? <EmptyState title={<T id="proposals.library.no-proposals">No proposals</T>}
-        description={<T id="proposals.library.no-proposals-description">Proposals appear here once they are added to an event.</T>} />
+      : !rows.length ? <EmptyState icon={FileText} title={<T id="proposals.library.no-proposals">No proposals</T>} />
       : view === "list"
         ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal files">
           <thead><tr>

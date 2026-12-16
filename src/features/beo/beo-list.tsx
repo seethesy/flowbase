@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   beoListStatuses,
@@ -172,7 +173,7 @@ export function BeoList() {
           label={<T id="beo-list.table.beos">BEOs</T>}
           exportName="beos"
           tip={rowLinkTip}
-          empty={{ title: <T id="beo-list.table.none">No BEOs</T>, description: <T id="beo-list.table.none-description">BEOs appear here once they are generated for an event.</T> }}
+          empty={{ title: <T id="beo-list.table.none">No BEOs yet.</T>, icon: FileText }}
         />
       )}
     </>

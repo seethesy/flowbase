@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { CalendarCheck, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
   ALL_WEEK,
@@ -13,7 +13,7 @@ import { formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/ti
 import { T, useCopy } from "../../app/copy";
 import { queryClient } from "../../app/queryClient";
 import { useResource } from "../../app/useResource";
-import { ErrorText, FormField, LoadingSkeleton, Section } from "../../components/shared";
+import { ErrorText, FormField, LoadingSkeleton, Section, EmptyState } from "../../components/shared";
 import { Dialog } from "../../components/shared/dialog";
 import { TimeInput } from "../../components/shared/time-input";
 import { Button } from "../../components/ui/button";
@@ -265,7 +265,7 @@ export function AvailabilityCard({ userId, title }: { userId?: string; title: Re
                 </tbody>
               </table>
             ) : (
-              <p className="task-empty"><T id="availability.entries.none">Nothing marked. Add the days or hours they can't work.</T></p>
+              <EmptyState compact icon={CalendarCheck} title={<T id="availability.entries.none">Nothing marked. Add the days or hours they can't work.</T>} />
             )}
             <p className="settings-hint"><T id="availability.entries.hint">Past entries hide after their day.</T></p>
           </div>

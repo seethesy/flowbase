@@ -292,10 +292,8 @@ export function InfluencerPage() {
                 <DataTable allRows search={false} copyKey="marketing.influencer.events" data={shownEvents} columns={columns}
                   rowHref={(row) => `/events/${row.eventId}`}
                   label={<T id="influencer-page.events-label">events</T>}
-                  empty={{
-                    title: <T id="influencer-page.no-events.title">Not tagged on an event yet</T>,
-                    description: <T id="influencer-page.no-events.description">Tag them on an event page's Influencers card. If the card is not there, switch it on under More › Cards.</T>,
-                  }} />
+                  tip={<T id="influencer-page.no-events.description">Tag them on an event page's Influencers card. If the card is not there, switch it on under More › Cards.</T>}
+                  empty={{ title: <T id="influencer-page.no-events.title">Not tagged on an event yet.</T>, icon: CalendarDays }} />
                 </>
               )}
           </Section>

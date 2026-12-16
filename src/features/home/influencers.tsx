@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Facebook, Globe, Instagram, Linkedin, Music2, Plus, Star, Youtube, type LucideIcon } from "lucide-react";
+import { Facebook, Globe, Instagram, Linkedin, type LucideIcon, Music2, Plus, Star, UserPlus, Users, Youtube } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { T, useCopy } from "../../app/copy";
@@ -326,10 +326,8 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
             rowHref={(row) => `/marketing/influencers/${row.id}`}
             label={<T id="marketing.influencers.label">influencers</T>}
             exportName="influencers"
-            empty={{
-              title: <T id="marketing.influencers.empty.title">No influencers yet</T>,
-              description: <T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>,
-            }} />
+            tip={<T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>}
+            empty={{ title: <T id="marketing.influencers.empty.title">No influencers yet.</T>, icon: Users }} />
         )}
     </>
   );
@@ -435,10 +433,8 @@ function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
             rowHref={(row) => `/events/${row.id}`}
             label={<T id="marketing.social-leads.label">social leads</T>}
             exportName="social-leads"
-            empty={{
-              title: <T id="marketing.social-leads.empty.title">No social leads yet</T>,
-              description: <T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>,
-            }} />
+            tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
+            empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />
         )}
     </>
   );

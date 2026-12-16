@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FileText, ImageOff, Plus } from "lucide-react";
+import { CalendarDays, FileText, ImageOff, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, EmptyState, ErrorText, FilterBar, LoadingSkeleton, RecordBubble } from "../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble } from "../../components/shared";
 import { DateFilter, MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -147,9 +147,7 @@ export function MarketingEventsTable() {
             phoneCard={(row) => <EventCard row={row} />}
             label={<T id="marketing-events.label">marketing events</T>}
             exportName="marketing-events"
-            empty={<EmptyState
-              title={<T id="marketing-events.empty">No marketing events yet</T>}
-              description={<T id="marketing-events.empty-hint">Turn on "Show on Marketing › Events" when you create or edit an event, and it is listed here.</T>} />} />
+            empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
         )}
       {create && (
         <EventForm initial={{ internal: true, marketing: true }} onClose={() => setCreate(false)}

@@ -1,3 +1,4 @@
+import { Receipt } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { T } from "../../app/copy";
@@ -10,8 +11,8 @@ import { formatCents, scheduleKindLabels } from "../../../shared/payments";
 import { formatBusinessDate } from "../../../shared/time";
 
 // An empty list says where its rows come from.
-const fromProposals = <EmptyState title={<T id="leads.financials.empty">Signed proposals appear here</T>}
-  description={null} action={<Link to="/proposals"><T id="leads.financials.empty-link">Go to Proposals</T></Link>} />;
+const fromProposals = <EmptyState title={<T id="leads.financials.empty">Signed proposals appear here</T>} icon={Receipt}
+  action={{ label: <T id="leads.financials.empty-link">Go to Proposals</T>, to: "/proposals" }} />;
 
 export function ContractsPage() {
   const contracts = useResource(["contracts", "all"], leadsFinancialsApi.contracts);

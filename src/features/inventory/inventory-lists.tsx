@@ -5,7 +5,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { Carrot, Package, Plus, Wine } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   barCategories,
@@ -397,8 +397,10 @@ export function InventoryList() {
             <>
               <DataTable selection={selection} copyKey="inventory-lists.inventory-list"
                 empty={{
-                  title: <T id="inventory-lists.inventory-list.empty">No inventory items yet</T>,
-                  description: <T id="inventory-lists.inventory-list.empty-description">Rentals, decor, supplies and the services you sell go here. Add the first with New item.</T>,
+                  title: <T id="inventory-lists.inventory-list.empty">No inventory items yet.</T>,
+                  icon: Package,
+                  action: actor && (can("inventory.write") || can("inventory.changes.request"))
+                    ? { label: <T id="inventory-lists.inventory-list.new-item">New item</T>, onClick: () => setCreate(true) } : undefined,
                 }}
                 data={data}
                 columns={columns}
@@ -637,8 +639,9 @@ export function IngredientList() {
           ) : (
           <DataTable search={false} copyKey="inventory-lists.ingredient-list"
             empty={{
-              title: <T id="inventory-lists.ingredient-list.empty">No ingredients yet</T>,
-              description: <T id="inventory-lists.ingredient-list.empty-description">Ingredients are what the kitchen buys and stores for recipes. Add the first with New ingredient.</T>,
+              title: <T id="inventory-lists.ingredient-list.empty">No ingredients yet.</T>,
+              icon: Carrot,
+              action: { label: <T id="inventory-lists.ingredient-list.new-ingredient">New ingredient</T>, onClick: () => setCreate(true), allowed: "recipes.write" },
             }}
             selection={{
               rowId: (row) => row.id,
@@ -895,8 +898,9 @@ export function BarList() {
           ) : (
           <DataTable search={false} copyKey="inventory-lists.bar-list"
             empty={{
-              title: <T id="inventory-lists.bar-list.empty">No bar items yet</T>,
-              description: <T id="inventory-lists.bar-list.empty-description">Bar items are drinks and mixers you serve at events. Add the first with New bar item.</T>,
+              title: <T id="inventory-lists.bar-list.empty">No bar items yet.</T>,
+              icon: Wine,
+              action: { label: <T id="inventory-lists.bar-list.new-bar-item">New bar item</T>, onClick: () => setCreate(true), allowed: "inventory.write" },
             }}
             selection={{
               rowId: (row) => row.id,

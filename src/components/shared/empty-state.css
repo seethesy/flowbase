@@ -1,0 +1,55 @@
+/* The one empty look (EmptyState): an icon in a soft green circle, one line,
+   the main action as an outline button, centred. In a card it takes the space
+   the card's content would fill, so an empty card keeps its size. */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.empty-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--empty-icon-bg);
+  color: var(--empty-icon);
+  flex: 0 0 auto;
+}
+.empty-state__text {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.empty-state__action {
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+.empty-state--compact {
+  gap: 6px;
+  padding: 12px 8px;
+}
+.empty-state--compact .empty-state__icon {
+  width: 32px;
+  height: 32px;
+}
+.empty-state--compact .empty-state__text {
+  font-size: 12px;
+}
+.kanban-column .empty-state {
+  padding: 24px 5px;
+}
+/* A table row standing in for an empty list (a record's payments). */
+td > .empty-state {
+  padding: 16px 8px;
+}

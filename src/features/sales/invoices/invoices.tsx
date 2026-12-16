@@ -2,7 +2,7 @@ import { Dialog } from "../../../components/shared/dialog";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Check, Info, Mail, Phone, Plus, Trash2 } from "lucide-react";
+import { Check, Info, Mail, Phone, Plus, Receipt, Trash2, Wallet } from "lucide-react";
 import { invoiceStatuses, type Invoice } from "../../../../shared/invoices";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod, formatCents } from "../../../../shared/payments";
 import { personPoc } from "../../../../shared/core-records";
@@ -20,7 +20,7 @@ import { TrailBackLink } from "../../../app/navigation-trail";
 import { RecordHeaderActions } from "../../../components/shared/record-header";
 import { EventDocsMenu } from "../../events/event-docs";
 import { GlanceTiles, RecordPageLayout } from "../../../app/live-edit/record-page";
-import { Button, DataTable, ErrorText, FilterBar, FormField, LoadingSkeleton, PageHeader, SearchInput, Section, RecordBubble } from "../../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, FormField, LoadingSkeleton, PageHeader, SearchInput, Section, RecordBubble, EmptyState } from "../../../components/shared";
 import { useFilterSet } from "../../../components/filter-row";
 import { EditingMark, PageEditActions, usePageEdit } from "../../../components/shared/page-edit";
 import { initials } from "../../../components/record-display";
@@ -65,7 +65,8 @@ export function InvoicesPage() {
           Actions column stays in view at the table's right edge. */}
       <div className="invoices-table">
         <DataTable search={false} data={rows} columns={invoiceColumns(viewPdf, setPay)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
-          empty={{ title: <T id="invoices.empty">No invoices yet</T>, description: <T id="invoices.empty-description">An invoice is made when a proposal is signed.</T> }} />
+          tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
+          empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
       </div>
       {pay && <PayInvoice invoice={pay} onClose={() => setPay(null)} onPaid={() => { setPay(null); resource.reload(); void queryClient.invalidateQueries({ queryKey: ["invoices"] }); void queryClient.invalidateQueries({ queryKey: ["event-payments", pay.eventId] }); }} />}
     </>}
@@ -219,7 +220,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
       {/* The block keeps its id ("document") so a saved arrangement keeps its place. */}
       <Block id="document" name="Line items" h={12}>
         <Section title={<T id="invoices.line-items">Line items</T>} action={addLine || undefined}>
-          {invoice.needsLines && !draft && <p className="task-empty"><T id="invoices.needs-lines">Needs lines</T></p>}
+          {invoice.needsLines && !draft && <p className="muted"><T id="invoices.needs-lines">Needs lines</T></p>}
           <div className="table-card"><div className="table-scroll"><table className="invoice-lines" aria-label="Line items">
             <thead><tr>
               <th><T id="invoices.section">Section</T></th>
@@ -317,7 +318,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
                 <td>{formatBusinessWeekdayDate(payment.receivedOn)}<small className="invoice-payment-method">{paymentMethodLabels[payment.method]}{payment.reference && ` · ${payment.reference}`}</small></td>
                 <td className="numeric">{formatCents(payment.amountCents)}</td>
               </tr>)
-                : <tr><td colSpan={2} className="task-empty"><T id="invoices.no-payments">No payments recorded yet.</T></td></tr>}
+                : <tr><td colSpan={2}><EmptyState compact icon={Wallet} title={<T id="invoices.no-payments">No payments recorded yet.</T>} /></td></tr>}
             </tbody>
             <tfoot><tr><th><T id="invoices.outstanding">Balance due</T></th><td className="numeric" data-invoice-figure="balance">{formatCents(invoice.balanceDue)}</td></tr></tfoot>
           </table></div></div>

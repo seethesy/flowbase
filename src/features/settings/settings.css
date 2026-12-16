@@ -44,9 +44,6 @@
   flex-wrap: wrap;
   gap: 6px;
 }
-.settings-empty {
-  color: var(--muted);
-}
 .settings-archived summary {
   cursor: pointer;
   margin-top: 12px;

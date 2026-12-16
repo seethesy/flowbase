@@ -4,6 +4,7 @@ import { CardParts, FilterRow, LayoutRow, splitHeadingActions, useInPartsCard } 
 import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
 import { LoadingIndicator, TableRefreshBar } from "./loading";
+import { EmptyState, type EmptyAction } from "./empty-state";
 import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import * as Dialog from "@radix-ui/react-dialog";
@@ -16,11 +17,11 @@ import {
   ChevronDown,
   ChevronRight,
   FileText,
-  Inbox,
   ArrowUpRight,
   Download,
   Info,
   Check,
+  type LucideIcon,
 } from "lucide-react";
 import {
   createTable,
@@ -61,7 +62,6 @@ import { AddFormScope, HintTip, useInAddForm } from "./add-form";
 export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
 export { NoAccess, RecordLoadError } from "./no-access";
 export { InfoItem, UnsavedLeaveGuard } from "./record-edit";
-export { EmptyBox } from "./empty-box";
 export { EmailText } from "./email-text";
 export { UploadDropZone, UploadField } from "./upload-drop-zone";
 import { Dialog as AppDialog } from "./dialog";
@@ -86,8 +86,8 @@ import { foldText, TABLE_SEARCH_DELAY_MS, TABLE_SEARCH_MIN_ROWS, textMatches, va
 export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
 import { layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
-import { LayoutFilterBar, useTableFilterValues } from "../table-filters";
-import { FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
+import { LayoutFilterBar, setPickedFor, useTableFilterValues } from "../table-filters";
+import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
 import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
@@ -424,29 +424,10 @@ export function Select({
   );
 }
 export { PageHeader } from "../../app/live-edit/page-header";
-export function EmptyState({
-  title = <T id="shared.empty-state.title">No records found</T>,
-  description = <T id="shared.empty-state.description">Try adjusting your search or filters.</T>,
-  action,
-}: {
-  title?: ReactNode;
-  // null: the title alone.
-  description?: ReactNode;
-  // How to add the first one (a button or a link).
-  action?: ReactNode;
-}) {
-  return (
-    <div className="empty">
-      <Inbox size={32} />
-      <h3>{title}</h3>
-      {description != null && <p>{description}</p>}
-      {action && <div className="empty-action">{action}</div>}
-    </div>
-  );
-}
+export { EmptyState, type EmptyAction };
 // What an empty table says while no filter or search is set: what
-// it holds and how to add the first one.
-export type TableEmpty = { title: ReactNode; description?: ReactNode; action?: ReactNode };
+// it holds (one line), its icon and how to add the first one.
+export type TableEmpty = { title: ReactNode; icon?: LucideIcon; action?: EmptyAction };
 // The app's loading indicator (shared/loading.tsx): a spinner and
 // "Loading…" in place after 200 ms, with the top bar running.
 export function LoadingSkeleton({ label, compact }: { label?: ReactNode; compact?: boolean } = {}) {
@@ -591,15 +572,15 @@ function useTableSearch<Row>({ search, data, paging }: DataTableProps<Row>) {
     <SearchInput className="table-search" value={value} onChange={onChange} clearOnEscape
       placeholder={placeholder} copyId="shared.data-table.search.placeholder" />
   ) : null;
-  return { box, query: server || !value ? "" : query, searching: value.trim() !== "" };
+  return { box, query: server || !value ? "" : query, searching: value.trim() !== "", clear: () => onChange("") };
 }
 const isTableEmpty = (value: unknown): value is TableEmpty =>
   typeof value === "object" && value !== null && !isValidElement(value) && "title" in value;
 // Nothing filtered, so the table says what belongs in it, never
 // "Try adjusting your filters".
 export function tableEmpty(empty: ReactNode | TableEmpty | undefined): TableEmpty {
-  if (isTableEmpty(empty)) return { description: null, ...empty };
-  return { title: empty ?? <T id="shared.data-table.nothing-yet">Nothing here yet</T>, description: null };
+  if (isTableEmpty(empty)) return empty;
+  return { title: empty ?? <T id="shared.data-table.nothing-yet">Nothing here yet.</T> };
 }
 export function DataTable<Row>(input: DataTableProps<Row>) {
   const layout = usePageLayoutContext();
@@ -616,6 +597,13 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
   const filterValues = useTableFilterValues(layout ? tableKey : undefined);
   const filtered = useTableFiltering(tableKey) || filterValues.length > 0;
   const filterSource = layoutTables[tableKey]?.source;
+  // An empty table's Clear filters: the filter row's filters, the
+  // Admin's added filters and the Search box.
+  const clearFilters = () => {
+    clearTableFilters(tableKey);
+    if (filterValues.length) setPickedFor(tableKey, []);
+    search.clear();
+  };
   const props: DataTableProps<Row> = filterValues.length && filterSource
     ? { ...input, data: filterRows(actor, filterSource, input.data as unknown as Record<string, unknown>[], filterValues) as unknown as Row[] }
     : input;
@@ -632,7 +620,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
     });
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
     const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize}
-      searchQuery={search.query} searching={search.searching} filtered={filtered} />;
+      searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />;
     // A page table's header bar, here too when nothing is saved.
     // The Search box sits in it, or in a bar of its own.
     return (
@@ -649,7 +637,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
               defaultPageSize={options?.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
-              searchQuery={search.query} searching={search.searching} filtered={filtered} />
+              searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />
           )}
         </LayoutColumns>
       </Suspense>
@@ -718,6 +706,7 @@ function DataTableView<Row>({
   searchQuery = "",
   searching = false,
   filtered = false,
+  onClearFilters,
   phoneCard,
   columnHeader,
 }: DataTableProps<Row> & {
@@ -728,6 +717,8 @@ function DataTableView<Row>({
   searching?: boolean;
   // A filter is set on the table (its filter row's or the Admin's).
   filtered?: boolean;
+  // Clears the table's filters and its Search box.
+  onClearFilters?: () => void;
   // A drag handle on each header sets that column's width.
   onResize?: (key: string, width: number) => void;
   // The Admin's rows per page default (a person's own choice wins)
@@ -1011,9 +1002,10 @@ function DataTableView<Row>({
       </TableScroll>}
       </TableRowIdContext.Provider>
       </TableRemoveContext.Provider>
-      {!total && (searching
-        ? <EmptyState title={<T id="shared.data-table.no-match">No rows match</T>} description={<T id="shared.data-table.no-match-description">Clear the search to see every row.</T>} />
-        : filtered ? <EmptyState />
+      {!total && (searching || filtered
+        ? <EmptyState icon={Search}
+          title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
+          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
       {!allRows && <TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}

@@ -10,7 +10,7 @@ import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Plus, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert, Users } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   contactRoleLabels,
@@ -293,6 +293,11 @@ export function ClientList() {
             columns={columns}
             onRow={(client) => navigate(`/clients/${client.id}`)}
             label={<T id="clients.client-list.clients-4">clients</T>}
+            empty={{
+              title: <T id="clients.client-list.empty">No clients yet.</T>,
+              icon: Users,
+              action: { label: <T id="clients.client-list.new-client">New client</T>, onClick: () => setCreate(true), allowed: "clients.write" },
+            }}
             exportName="clients"
             exportAll={clients.loadAll}
             paging={clients}
@@ -865,9 +870,8 @@ export function ClientDetail() {
                   </div>
                 ))
               ) : (
-                <EmptyState
+                <EmptyState icon={Users}
                   title={<T id="clients.client-detail.no-contacts">No contacts</T>}
-                  description={<T id="clients.client-detail.add-contacts-from-edit">{"Add contacts with the page's Edit."}</T>}
                 />
               )}
             </Section>

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { T, useCopy } from "../../app/copy";
 import { Button, EmptyState, PageHeader, SearchInput, Section, Select } from "../../components/shared";
@@ -107,7 +107,7 @@ export function ChangelogPage() {
                   <ChangeGroups entries={release.entries} />
                 </details>
               )) : (
-                <EmptyState title={<T id="help-changelog.page.empty">No changes match.</T>} />
+                <EmptyState icon={Search} title={<T id="help-changelog.page.empty">No changes match.</T>} />
               )}
             </div>
           </Section>

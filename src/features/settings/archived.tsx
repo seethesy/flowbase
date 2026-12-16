@@ -98,8 +98,7 @@ export function DeletedRecordsCard() {
       <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete permanently removes it and its files for good.</T></p></LayoutRow>
       <SaveMessages error={error || deleted.error || ""} notice={notice} />
       {!deleted.data ? <LoadingSkeleton /> : !all.length && !editing ? (
-        <EmptyState title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>}
-          description={<T id="settings.deleted-records.empty-hint">Deleted records show here until they are restored.</T>} />
+        <EmptyState icon={Trash2} title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>} />
       ) : <>
         <FilterBar table="settings.deleted-records">
           <FilterItem id="deleted-records-search" name="Search"><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.deleted-records.search.placeholder" /></FilterItem>

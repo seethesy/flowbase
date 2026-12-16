@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ExternalLink, Plus } from "lucide-react";
+import { ExternalLink, Plus, ShoppingBag } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
   created,
-  AddField, Button, DataTable, EmptyState, ErrorText, FilterBar, FormDrawer, FormField, LoadingSkeleton, MissingBanner, OptionalGroup,
+  AddField, Button, DataTable, ErrorText, FilterBar, FormDrawer, FormField, LoadingSkeleton, MissingBanner, OptionalGroup,
   PickedBubble, RecordBubble, RequiredGroup, RequiredStatus, useRequiredFields,
 } from "../../components/shared";
 import { Dialog, confirmDialog } from "../../components/shared/dialog";
@@ -169,9 +169,7 @@ export function MarketingOrdersTable() {
             onRow={(order) => setOpen(order)}
             label={<T id="marketing-orders.label">orders</T>}
             exportName="marketing-orders"
-            empty={<EmptyState
-              title={<T id="marketing-orders.empty">No orders yet</T>}
-              description={<T id="marketing-orders.empty-hint">Add each UPS order here with its tracking number and who picks it up.</T>} />} />
+            empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
         )}
       {open === "new" && <NewOrderForm onClose={close} onSaved={() => { close(); orders.reload(); }} />}
       {open && open !== "new" && (open.canEdit

@@ -231,8 +231,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   content stays at the top. A wrapper with no look of its own (a plain `<div>`
   or `<form>`, a region around a card, the event page's section wrapper)
   passes the fill on; a table's card grows under its filter row with the pager
-  at its foot; an empty table's or card's message (`.empty`, `.task-empty`,
-  `.layout-card-empty`) centers in the space. A row too tall for its content
+  at its foot; an empty table's or card's empty look (`.empty-state`) centers in the
+  space. A row too tall for its content
   is fixed with Fit content, never by shrinking organizers. "Fill the whole space" off (`fill: false`) keeps the element its
   own height, at least its row's. On `settings.*` pages cards don't fill
   unless set to (`pageFillDefault`), and on a record page neither
@@ -628,8 +628,8 @@ in cards.
   columns' text (a column's `meta.csv` text when it has one, else its value;
   a list's entries and an object's name or title, never ids), case and accent
   insensitive (`foldText`, `shared/text-search.ts`); the pager and row count
-  follow, nothing matching says "No rows match", and × or Esc restores every
-  row. A paged table (`paging`) passes `search` (value and setter, from
+  follow, nothing matching says "No <records> match these filters." with
+  Clear filters, and × or Esc restores every row. A paged table (`paging`) passes `search` (value and setter, from
   `usePagedSearch` in `src/app/paging.tsx`) and sends the text to its list
   route as `search`, so the whole list is searched (the events
   tables on Events › Overview and Sales › Past events, All tasks, Inventory
@@ -670,11 +670,12 @@ in cards.
   format (`formatStoredValue`, `shared/time.ts`); an empty editable choice
   shows "—". A table that still scrolls sideways fades at its right edge
   (`data-scroll-more`); the Actions column sizes to its buttons; "Rows per
-  page" never wraps. An empty table says what belongs in it (`DataTable
-  empty={{ title, description }}`, else "Nothing here yet"); "No records
-  found / Try adjusting your search or filters" shows only while its filter
-  row has a filter set (`useTableFiltering`) or the Admin's added filters
-  narrow it. A table with a `meta.grow` column (Marketing › Events' Event)
+  page" never wraps. An empty table says what belongs in it in one line (`DataTable
+  empty={{ title, icon, action }}`, else "Nothing here yet."); while its
+  filter row has a filter set (`useTableFiltering`), the Admin's added
+  filters narrow it or its Search box has text, it says "No <label> match
+  these filters." with a magnifier and Clear filters, which clears the filter
+  row (`clearTableFilters`), the added filters and the search. A table with a `meta.grow` column (Marketing › Events' Event)
   fits its card: that column takes the spare width and cuts its text with
   "…", cells are a little tighter (`table-fit`), and only columns an Admin
   adds past the card's width scroll inside it.
@@ -1195,6 +1196,37 @@ Each page grid registers its `PageTools` (nested grids too).
   (`aria-busy`), under a thin `TableRefreshBar` instead of the spinner, from its
   `paging` or a `refreshing` prop. A `useResource` list whose key carries
   filters passes `keepPrevious`. Tables sort the rows they hold in the browser.
+- **One empty look**: every empty table, card and list is `EmptyState`
+  (`src/components/shared/empty-state.tsx`): an icon that fits the content
+  in a soft green circle (`--empty-icon-bg`, `--empty-icon`), one line, and
+  the card's or table's main action as an outline button (`action`, with
+  `allowed` so only someone who may do it sees it; none on a card with
+  nothing to add, such as Needs approval), centred in the space the content
+  fills, so an empty card keeps its size. `compact` is the smaller look for a
+  section inside a card. A wording that explained a table moves to its ⓘ
+  tip. Compact control empties (a picker's "No matches", the notifications
+  list) keep their own look. `tests/core/empty-states.test.tsx` fails on the
+  old empty classes.
+- **Creating a record**: a create form's main button turns into a green
+  check with "Added" (`ADDED_CHECK_MS`, 480 ms), the form closes, the new row
+  drops into its list and glows pale green (`table-row--created`, gone after
+  `CREATED_GLOW_MS`), and one toast (`ToastHost`, `showToast`,
+  `src/components/shared/toast.tsx`) names it with Open for 4 seconds. A form
+  returns `created({ lead, name, href, id, done })` from its submit
+  (`src/components/shared/created.ts`); without `href` (a create that opens
+  the record's page) the toast has no Open; `quiet` plays the check and glow
+  only (a client made inside New event). Rows that arrive by live update
+  don't animate.
+- **Opening the app**: `index.html` paints a dark screen with the logo and
+  "Ace CRM" before any script; once the shell (or the sign-in page) is ready
+  it fades out while the sidebar draws down and the page fades in
+  (`src/app/entrance.ts`, `entrance.css`), once per browser tab
+  (`sessionStorage` `flowbase.entrance-played`), never holding back data.
+  Print and offline pages skip it. Moving between pages crossfades the page
+  area through view transitions only when the path changes
+  (`src/app/page-transition.ts`); a browser without them just switches.
+  Reduce motion turns all of these off. Playwright specs mark the entrance
+  played (`playEntrance` option in `tests/e2e/security-fixture.ts`).
 
 ## Tests
 

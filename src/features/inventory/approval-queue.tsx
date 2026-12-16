@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { formatBusinessDate } from "../../../shared/time";
 import type { ApprovalRequest } from "../../../shared/approvals";
@@ -47,9 +48,8 @@ export function ApprovalQueue() {
     <PageGrid pageKey="approvals.queue">
     <Block id="queue" name="Requests" h={24}>
     {queue.error ? <ErrorText message={queue.error} /> : queue.loading && !queue.data ? <LoadingSkeleton /> : !rows.length ? (
-      <EmptyState
-        title={<T id="approval-queue.empty.title">Nothing is waiting for your approval.</T>}
-        description={<T id="approval-queue.empty.description">Order lists and profile changes that need you show up here.</T>} />
+      <EmptyState icon={Check}
+        title={<T id="approval-queue.empty.title">Nothing is waiting for your approval.</T>} />
     ) : (
       <div className="table-scroll approval-queue">
         <table aria-label="Approval requests">

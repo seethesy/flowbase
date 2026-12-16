@@ -1,3 +1,4 @@
+import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import type { KitchenOverviewRow } from "../../../shared/kitchen-overview";
@@ -5,7 +6,7 @@ import { formatBusinessWeekdayDate } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
-import { DataTable, LoadingSkeleton, ErrorText, RecordBubble, SearchInput } from "../../components/shared";
+import { DataTable, LoadingSkeleton, ErrorText, RecordBubble, SearchInput, EmptyState } from "../../components/shared";
 import { kitchenApi } from "../../services/kitchen";
 import { time } from "../events/event-format";
 import { KitchenHeading } from "./kitchen-screen";
@@ -67,7 +68,7 @@ export function KitchenOverviewPage() {
           <ErrorText message={overview.error} />
           {!data && !overview.error && <LoadingSkeleton />}
           {data && !data.rows.length && (
-            <p className="muted"><T id="kitchen-overview.table.no-events">No events in the next 14 days.</T></p>
+            <EmptyState icon={CalendarDays} title={<T id="kitchen-overview.table.no-events">No events in the next 14 days.</T>} />
           )}
           {data && data.rows.length > 0 && (
             // Help guides point at the events list by data-guide.
