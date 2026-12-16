@@ -147,8 +147,8 @@ test("time in a proposal is credited to the proposal, then to its event", async 
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title").fill("Gala dinner");
-  await form.getByRole("button", { name: "Create proposal" }).click();
+  await form.getByLabel("Title *").fill("Gala dinner");
+  await form.getByRole("button", { name: "Save proposal" }).click();
   // The proposal opens on its own page, credited to the proposal.
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const proposalId = new URL(page.url()).hash.split("/").pop();

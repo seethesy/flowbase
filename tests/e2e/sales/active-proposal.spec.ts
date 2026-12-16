@@ -50,8 +50,8 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("button", { name: "New proposal" }).click();
   const form = page.getByRole("dialog", { name: "New proposal" });
-  await form.getByLabel("Title").fill("Buffet option");
-  await form.getByRole("button", { name: "Create proposal" }).click();
+  await form.getByLabel("Title *").fill("Buffet option");
+  await form.getByRole("button", { name: "Save proposal" }).click();
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Buffet option", level: 1 })).toBeVisible();
   await expect(page.locator(".page-heading").getByText("Active proposal", { exact: true })).toBeVisible();
