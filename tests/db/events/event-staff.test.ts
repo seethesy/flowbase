@@ -263,9 +263,9 @@ describe("roster", () => {
       expect.arrayContaining([gala.id, brunch.id]),
     );
 
-    // A lost event no longer counts.
+    // A canceled event does not count.
     await admin.send("POST", `/api/events/${brunch.id}/status`, {
-      status: "lost",
+      status: "canceled",
     }, 200);
     roster = await assign(gala, second.id, null);
     expect(roster.shifts[0].slots[0].conflicts).toEqual([]);
