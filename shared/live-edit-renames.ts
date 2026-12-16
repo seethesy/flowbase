@@ -127,7 +127,6 @@ export const liveEditRenames: LiveEditRenames = {
     // An event or lead has several salespeople.
     "events.event-detail.salesperson": "events.event-detail.salespeople",
     "lead-detail.lead-detail.salesperson": "lead-detail.lead-detail.salespeople",
-    "proposal-page.event.salesperson": "proposal-page.event.salespeople",
     // A client has several salespeople.
     "clients.client-detail.salesperson": "clients.client-detail.salespeople",
     // Create client's placeholders became its fields' visible labels.
@@ -165,6 +164,10 @@ export const liveEditRenames: LiveEditRenames = {
       // An empty table, card or list says one line: its second line is
       // gone (some moved to the table's info tip under their own key).
       "app-shell.hidden-page.description",
+      // The proposal page edits its lead's details; the lead's salespeople are
+      // assigned on the lead.
+      "proposal-page.event.salesperson",
+      "proposal-page.event.salespeople",
       "approval-queue.empty.description",
       "beo-list.table.none-description",
       "clients.client-detail.add-contacts-from-edit",

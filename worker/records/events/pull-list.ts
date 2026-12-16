@@ -56,6 +56,7 @@ import { clearPlanningStale } from "./planning-stale";
 import { loadCatalog } from "../inventory/catalog";
 import { hiddenCardsOf } from "./event-cards";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
+import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
 
 // The inventory pull list. Generated from the event's mapped proposal
 // when planning starts, editable by hand, and rebuilt on request with a preview of
@@ -88,8 +89,9 @@ async function syncSupplyRequirements(tx: DbLike, actor: Actor | null, eventId: 
   await requestEventRecompute(tx, eventId);
 }
 
-// The proposal whose mapping feeds the event: the newest one that isn't lost and
-// whose mapping matches its current version. null when the event has none.
+// The proposal whose mapping feeds the event: the newest one of the event's
+// lead that isn't lost and whose mapping matches its current version. null when
+// there is none.
 async function eventProposalSource(db: DbLike, eventId: string) {
   const rows = await db
     .select({
@@ -101,7 +103,7 @@ async function eventProposalSource(db: DbLike, eventId: string) {
     .innerJoin(proposalMappings, eq(proposalMappings.proposalId, proposals.id))
     .where(
       and(
-        eq(proposals.eventId, eventId),
+        proposalsOfEvents([eventId]),
         isNull(proposals.archivedAt),
         ne(proposals.stage, "lost"),
       ),
@@ -137,7 +139,7 @@ export async function eventsProposalLines(
   if (!eventIds.length) return result;
   const rows = await db
     .select({
-      eventId: proposals.eventId,
+      eventId: eventOfProposalSql,
       data: proposalMappings.data,
       mappedVersionId: proposalMappings.versionId,
       currentVersionId: proposals.currentVersionId,
@@ -146,7 +148,7 @@ export async function eventsProposalLines(
     .innerJoin(proposalMappings, eq(proposalMappings.proposalId, proposals.id))
     .where(
       and(
-        inArray(proposals.eventId, eventIds),
+        proposalsOfEvents(eventIds),
         isNull(proposals.archivedAt),
         ne(proposals.stage, "lost"),
       ),

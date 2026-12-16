@@ -9,7 +9,7 @@ import {
   type PercentRow,
   type PricedLine,
 } from "../../../shared/proposal-pricing";
-import { isInternalEventType, type FlowEvent } from "../../../shared/core-records";
+import { isInternalEventType } from "../../../shared/core-records";
 import { T, useCopy } from "../../app/copy";
 import { Button, InfoItem } from "../../components/shared";
 import { TimeInput } from "../../components/shared/time-input";
@@ -17,7 +17,6 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { ListSelect } from "../common/list-fields";
 import { EventClientInput } from "../events/event-detail";
 import type { EventDraft } from "../events/event-form";
-import { SalespeopleNames, SalespeoplePicker } from "../events/event-salesperson";
 import { formatBusinessDate } from "../../../shared/time";
 
 // The proposal page's Edit fields. The record's details are the
@@ -212,14 +211,13 @@ export function PricedLinesEditor({
   );
 }
 
-// The record's details, synced: these write the lead/event itself.
+// The details of the proposal's lead, in the form fields an event's details
+// use. Its salespeople are assigned on the lead itself.
 export function EventDetailsEditor({
-  event,
   draft,
   onChange,
   venues,
 }: {
-  event: FlowEvent;
   draft: EventDraft;
   onChange: (draft: EventDraft) => void;
   venues: { id: string; name: string }[];
@@ -228,18 +226,18 @@ export function EventDetailsEditor({
   return (
     <section className="proposal-event-details" aria-label="Event details">
       <h3><T id="proposal-page.event.title">Event details</T></h3>
-      <p className="muted"><T id="proposal-page.event.synced">These are the record's own details: a change here changes the lead/event everywhere.</T></p>
+      <p className="muted"><T id="proposal-page.event.synced">These are the lead's own details: a change here changes the lead everywhere.</T></p>
       <div className="info-grid">
         <InfoItem editing label={<T id="proposal-page.event.client">Client and point of contact</T>} input={
           <EventClientInput clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
             onChange={(change) => onChange({ ...draft, ...change })} />
-        }>{event.client?.name ?? "—"}</InfoItem>
+        }>—</InfoItem>
         <InfoItem editing label={<T id="proposal-page.event.name">Event name</T>} input={
           <input aria-label="Event name" value={draft.title} maxLength={200} onChange={(change) => set("title", change.target.value)} />
-        }>{event.title}</InfoItem>
+        }>{draft.title}</InfoItem>
         <InfoItem editing label={<T id="proposal-page.event.type">Event type</T>} input={
           <ListSelect label="Event type" list="event_type" leaveOut={isInternalEventType} value={draft.eventType ?? ""} onChange={(value) => set("eventType", value)} />
-        }>{event.eventType}</InfoItem>
+        }>{draft.eventType}</InfoItem>
         {/* the full width, so the date and both times fit on one line. */}
         <InfoItem editing wide label={<T id="proposal-page.event.date-and-times">Date and times</T>} input={
           <span className="info-item-inputs">
@@ -247,23 +245,19 @@ export function EventDetailsEditor({
             <TimeInput aria-label="Start time" value={draft.startTime} onChange={(change) => set("startTime", change.target.value)} />
             <TimeInput aria-label="End time" value={draft.endTime ?? ""} onChange={(change) => set("endTime", change.target.value || null)} />
           </span>
-        }>{formatBusinessDate(event.date)}</InfoItem>
+        }>{draft.date ? formatBusinessDate(draft.date) : "—"}</InfoItem>
         <InfoItem editing label={<T id="proposal-page.event.guests">Guests</T>} input={
           <input aria-label="Guests" type="number" min={0} value={draft.guestCount} onChange={(change) => set("guestCount", change.target.value)} />
-        }>{event.guestCount ?? "—"}</InfoItem>
+        }>{draft.guestCount || "—"}</InfoItem>
         <InfoItem editing label={<T id="proposal-page.event.venue">Venue</T>} input={
           <Dropdown aria-label="Venue" value={draft.venueId ?? ""} onChange={(change) => set("venueId", change.target.value || null)}>
             <option value="">No venue (use the location)</option>
             {venues.map((venue) => <option key={venue.id} value={venue.id}>{venue.name}</option>)}
           </Dropdown>
-        }>{event.venue?.name ?? "—"}</InfoItem>
+        }>{venues.find((venue) => venue.id === draft.venueId)?.name ?? "—"}</InfoItem>
         <InfoItem editing label={<T id="proposal-page.event.location">Location</T>} input={
           <input aria-label="Location" value={draft.address ?? ""} maxLength={500} onChange={(change) => set("address", change.target.value)} />
-        }>{event.address}</InfoItem>
-        {/* several salespeople, the first being the lead one. */}
-        <InfoItem editing label={<T id="proposal-page.event.salespeople">Salespeople</T>} input={
-          <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} />
-        }><SalespeopleNames people={event.salespeople} empty="—" /></InfoItem>
+        }>{draft.address}</InfoItem>
       </div>
     </section>
   );

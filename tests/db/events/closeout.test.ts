@@ -87,9 +87,9 @@ afterAll(async () => {
   await client.end();
 });
 
-// A Closed gala (closeout is offered on any Closed event) with 100 plates and 10 napkin packs pulled, and a stocked
+// A gala in Preparation (closeout is offered on any event in Preparation) with 100 plates and 10 napkin packs pulled, and a stocked
 // Warehouse and Pantry.
-async function setup(status: "closed" | "negotiation" = "closed") {
+async function setup(status: "preparation" | "pending" = "preparation") {
   const { id: clientId } = await sam.send<Client>(
     "POST", "/api/clients", { name: `Juniper ${crypto.randomUUID().slice(0, 6)}`, kind: "organization", contacts: [] }, 201,
   );
@@ -178,7 +178,7 @@ describe("closeout and returns", () => {
     const { gala, plateLine } = await setup();
     expect((await manager.call("POST", `/api/events/${gala.id}/closeout`, { lines: [{ lineId: plateLine.id, returned: 100 }] })).status).toBe(409);
     expect((await jamie.call("POST", `/api/events/${gala.id}/closeout`, { lines: [] })).status).toBe(403);
-    const early = await setup("negotiation");
+    const early = await setup("pending");
     expect((await manager.call("POST", `/api/events/${early.gala.id}/closeout`, {
       lines: [{ lineId: early.plateLine.id, returned: 100 }, { lineId: early.napkinLine.id, used: 0 }],
     })).status).toBe(409);

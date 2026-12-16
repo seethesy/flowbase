@@ -23,7 +23,8 @@ import { ApiError } from "../../hono";
 import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateChoices, publishedTemplateVersion } from "../settings/document-templates";
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
-import { checkEventDrinks, computeDrinks, savedValue } from "../events/drinks";
+import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../events/drinks";
+import { drinksRecordOfLead, proposalLead } from "./proposal-lead";
 import { livePackageRows } from "../inventory/drink-packages";
 import { findVisibleProposal, mayUpload, uploadRefusal } from "./proposals";
 
@@ -40,21 +41,21 @@ export const profileOf = (db: DbLike, userId: string) =>
 
 async function context(db: Db, actor: Actor, id: string) {
   const proposal = await findVisibleProposal(db, actor, id);
-  const [event] = await db
-    .select({ title: events.title, guestCount: events.guestCount, salespersonId: events.assignedSalespersonId })
-    .from(events).where(eq(events.id, proposal.eventId));
-  const values = (await draftValuesFor(db, [proposal.eventId])).get(proposal.eventId) ?? {};
-  const [person] = event?.salespersonId ? await profileOf(db, event.salespersonId) : [];
+  const lead = await proposalLead(db, proposal.leadId);
+  const values = (await draftValuesFor(db, [proposal.leadId])).get(proposal.leadId) ?? {};
+  const [person] = lead?.assignedSalespersonId ? await profileOf(db, lead.assignedSalespersonId) : [];
   const [you] = await profileOf(db, actor.userId);
   return {
     proposal,
     base: {
       proposalId: proposal.id,
       proposalTitle: proposal.title,
-      eventId: proposal.eventId,
-      eventTitle: event?.title ?? proposal.title,
+      leadId: proposal.leadId,
+      // The lead's event, while it has one that isn't Canceled.
+      eventId: lead?.eventId ?? null,
+      eventTitle: lead?.title ?? proposal.title,
       values: values as Record<string, string>,
-      guestCount: event?.guestCount ?? null,
+      guestCount: lead?.guestCount ?? null,
       salesperson: person ?? null,
       // The Your fields: whoever is signed in generates the version (a saved
       // version uses its maker, getStructuredProposal).
@@ -78,12 +79,12 @@ export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<B
   if (!version?.document)
     throw new ApiError(409, "NOT_STRUCTURED", "This proposal's current version wasn't made from a template. Use New from template to start one.");
   const stored = structuredDocumentSchema.parse(version.document);
-  // Drinks are the event's drinks now. A version not sent
-  // yet shows each team member's live (approved) title and bio; a sent one
-  // keeps the wording it went out with.
+  // Drinks are the event's drinks, once the lead has an event (until then the
+  // version keeps its own). A version not sent yet shows each team member's
+  // live (approved) title and bio; a sent one keeps the wording it went out with.
   const document = {
     ...stored,
-    ...(await liveDrinks(db, proposal.eventId)),
+    ...(base.eventId ? await liveDrinks(db, base.eventId) : {}),
     team: proposal.sentAt ? stored.team : await liveTeam(db, stored.team),
   };
   const template = await publishedTemplateVersion(db, document.templateVersionId);
@@ -103,6 +104,7 @@ export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<B
   if (!mayUpload(proposal.stage)) throw uploadRefusal(proposal.stage);
   const template = templateId ? await choosablePublishedTemplate(db, actor, templateId) : await defaultPublishedTemplate(db, "proposal");
   const breakdown = template.content.blocks.find((block) => block.kind === "breakdown");
+  const last = await lastStructured(db, id);
   const document: StructuredDocument = structuredDocumentSchema.parse({
     documentType: "proposal",
     templateId: template.templateId,
@@ -110,13 +112,14 @@ export async function newStructuredProposal(db: Db, actor: Actor, env: Partial<B
     templateVersion: template.number,
     values: base.values,
     adjustments: breakdown?.kind === "breakdown" ? breakdown.adjustments : null,
-    // The price per guest from the proposal's last structured
-    // version; Rentals from the event's linked inventory items.
-    catering: { perGuestCents: await lastPerGuest(db, id), menuItems: [], customItems: [] },
-    rentals: await rentalsFromLinked(db, actor, proposal.eventId),
-    // The event's drinks; the salesperson and production lead.
-    ...(await liveDrinks(db, proposal.eventId)),
-    team: await startingTeam(db, proposal.eventId),
+    // The price per guest from the proposal's last structured version;
+    // Rentals from the event's linked inventory items and the event's drinks.
+    // A lead with no event yet carries both on from that last version.
+    catering: { perGuestCents: last?.catering.perGuestCents ?? null, menuItems: [], customItems: [] },
+    rentals: base.eventId ? await rentalsFromLinked(db, actor, base.eventId) : last?.rentals ?? [],
+    ...(base.eventId ? await liveDrinks(db, base.eventId) : last ? { drinks: last.drinks, eventDrinks: last.eventDrinks } : {}),
+    // The salesperson and the event's production lead.
+    team: await startingTeam(db, proposal.leadId, base.eventId),
   });
   return { ...base, versionId: null, versionNumber: null, template, document, pictures: await pictures(db, actor, env, template, document) };
 }
@@ -127,11 +130,12 @@ export async function structuredTemplateChoices(db: Db, actor: Actor, id: string
   return proposalTemplateChoices(db, actor);
 }
 
-async function lastPerGuest(db: Db, proposalId: string): Promise<number | null> {
+// The proposal's last structured version's document, if it has one.
+async function lastStructured(db: Db, proposalId: string): Promise<StructuredDocument | null> {
   const [last] = await db.select({ document: proposalVersions.document }).from(proposalVersions)
     .where(and(eq(proposalVersions.proposalId, proposalId), eq(proposalVersions.status, "ready"), isNotNull(proposalVersions.document)))
     .orderBy(desc(proposalVersions.number)).limit(1);
-  return last?.document ? structuredDocumentSchema.parse(last.document).catering.perGuestCents : null;
+  return last?.document ? structuredDocumentSchema.parse(last.document) : null;
 }
 
 // The event's linked inventory items as Rentals lines.
@@ -170,8 +174,7 @@ export async function structuredCatalog(db: Db, actor: Actor, id: string): Promi
 // brought in (nothing is written until the version is saved).
 export async function structuredRentals(db: Db, actor: Actor, id: string, input: z.output<typeof structuredRentalsInputSchema>): Promise<{ rentals: RentalLine[] }> {
   const proposal = await findVisibleProposal(db, actor, id);
-  const [event] = await db.select({ guestCount: events.guestCount }).from(events).where(eq(events.id, proposal.eventId));
-  const guests = event?.guestCount ?? 0;
+  const guests = (await proposalLead(db, proposal.leadId))?.guestCount ?? 0;
   const wanted = input.recipeIds.length
     ? await db.select({ id: recipes.id, name: recipes.name }).from(recipes).where(and(isNull(recipes.archivedAt), inArray(recipes.id, [...new Set(input.recipeIds)])))
     : [];
@@ -246,8 +249,8 @@ export async function liveDrinks(db: DbLike, eventId: string): Promise<Pick<Stru
 // POST /api/proposals/:id/structured/drinks: the section for drinks not saved yet.
 export async function structuredDrinks(db: Db, actor: Actor, id: string, input: z.output<typeof structuredDrinksInputSchema>): Promise<{ drinks: DrinkPackageCopy[] }> {
   const proposal = await findVisibleProposal(db, actor, id);
-  await checkEventDrinks(db, await savedValue(db, proposal.eventId), input.eventDrinks);
-  const event = await eventRow(db, proposal.eventId);
+  const event = await drinksRecordOfLead(db, proposal.leadId);
+  await checkEventDrinks(db, event.eventId ? await savedValue(db, event.eventId) : emptyValue, input.eventDrinks);
   return { drinks: drinksCopy(await computeDrinks(db, event, input.eventDrinks), input.eventDrinks) };
 }
 
@@ -268,10 +271,11 @@ async function liveTeam(db: DbLike, team: TeamMember[]): Promise<TeamMember[]> {
   });
 }
 
-// A new proposal starts with the event's salesperson and production lead.
-async function startingTeam(db: DbLike, eventId: string): Promise<TeamMember[]> {
-  const [event] = await db.select({ salesperson: events.assignedSalespersonId, lead: events.productionLeadId }).from(events).where(eq(events.id, eventId));
-  const ids = [...new Set([event?.salesperson, event?.lead].filter((one): one is string => Boolean(one)))];
+// A new proposal starts with the lead's salesperson and its event's production lead.
+async function startingTeam(db: DbLike, leadId: string, eventId: string | null): Promise<TeamMember[]> {
+  const lead = await proposalLead(db, leadId);
+  const [event] = eventId ? await db.select({ lead: events.productionLeadId }).from(events).where(eq(events.id, eventId)) : [];
+  const ids = [...new Set([lead?.assignedSalespersonId, event?.lead].filter((one): one is string => Boolean(one)))];
   if (!ids.length) return [];
   const rows = await db.select({ id: users.id, name: users.name, title: users.proposalTitle, bio: users.proposalBio })
     .from(users).where(and(inArray(users.id, ids), activeStaff));

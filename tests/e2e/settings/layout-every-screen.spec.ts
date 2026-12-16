@@ -59,7 +59,7 @@ for (const screen of screens)
 test("moves a card on an event tab without moving the tab", async ({ page, isMobile }) => {
   test.skip(isMobile, "The phone has its own 390px test.");
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(s.events).set({ status: "closed" }).where(eq(s.events.id, fallGala().id)));
+  await browserDb((db) => db.update(s.events).set({ status: "preparation" }).where(eq(s.events.id, fallGala().id)));
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByRole("heading", { name: "Closeout and returns" })).toBeVisible();
   await startEditing(page);

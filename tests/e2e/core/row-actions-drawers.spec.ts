@@ -4,7 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { startEditing, cancelEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { browserDb, seedInventory, seedRecords } from "../database";
+import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
@@ -46,7 +46,7 @@ test.beforeEach(async ({ page }) => {
 test("proposal, event proposal and Deleted records rows show an outlined red Delete", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+    await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     await db.insert(proposalVersions).values({ id: versionId, proposalId, number: 1, status: "ready", completedAt: new Date(),
       docx: { key: "proposal/gala/v1/proposal.docx", fileName: "Gala v1.docx", contentType: DOCX_TYPE, size: 10 } });
     await db.update(proposals).set({ currentVersionId: versionId }).where(eq(proposals.id, proposalId));

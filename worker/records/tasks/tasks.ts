@@ -45,6 +45,7 @@ import {
   clients,
   events,
   jobs,
+  leads,
   taskAssignees,
   taskManagers,
   taskChecklistItems,
@@ -59,6 +60,8 @@ import { approvesEveryTask, can, mayApproveTask, mayManageTask, taskScope } from
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { findVisibleClient } from "../sales/clients";
 import { findVisibleEvent, visibleEvents } from "../events/events";
+import { leadTitle } from "../leads/lead-columns";
+import { findVisibleLead, visibleLeads } from "../leads/leads";
 import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import { findItem } from "../inventory/inventory-items";
@@ -245,8 +248,15 @@ async function assertManagers(db: DbLike, ids: string[]) {
 async function assertLinks(
   db: DbLike,
   actor: Actor | null,
-  links: { eventId?: string | null; clientId?: string | null; inventoryItemId?: string | null; sopId?: string | null },
+  links: { eventId?: string | null; leadId?: string | null; clientId?: string | null; inventoryItemId?: string | null; sopId?: string | null },
 ) {
+  if (links.leadId) {
+    if (actor) await findVisibleLead(db, actor, links.leadId);
+    else {
+      const [row] = await db.select({ id: leads.id }).from(leads).where(eq(leads.id, links.leadId));
+      if (!row) throw notFound("Lead");
+    }
+  }
   if (links.eventId) {
     if (actor) await findVisibleEvent(db, actor, links.eventId);
     else {
@@ -408,6 +418,7 @@ export async function createTask(
       dueAt: storedDueAt(input.dueAt ?? null, input.dueHasTime ?? true),
       dueHasTime: input.dueAt ? input.dueHasTime ?? true : true,
       eventId: input.eventId,
+      leadId: input.leadId ?? null,
       clientId: input.clientId,
       inventoryItemId: input.inventoryItemId,
       beoId: input.beoId,
@@ -472,6 +483,7 @@ const managedFields: (keyof TaskUpdate)[] = [
   "overseerId",
   "managerIds",
   "eventId",
+  "leadId",
   "clientId",
   "inventoryItemId",
   "beoId",
@@ -509,6 +521,7 @@ export async function updateTask(
   if (actor && (patch.managerIds !== undefined || patch.overseerId !== undefined)) await assertManagers(db, nextManagers);
   await assertLinks(db, actor, {
     eventId: patch.eventId !== row.eventId ? patch.eventId : undefined,
+    leadId: patch.leadId !== row.leadId ? patch.leadId : undefined,
     clientId: patch.clientId !== row.clientId ? patch.clientId : undefined,
     inventoryItemId:
       patch.inventoryItemId !== row.inventoryItemId
@@ -537,6 +550,7 @@ export async function updateTask(
     needsApproval: patch.needsApproval,
     priority: patch.priority,
     eventId: patch.eventId,
+    leadId: patch.leadId,
     clientId: patch.clientId,
     inventoryItemId: patch.inventoryItemId,
     beoId: patch.beoId,
@@ -937,6 +951,13 @@ async function toSummaries(
         ).map((row) => [row.id, row])
       : [],
   );
+  const leadIds = [...new Set(rows.flatMap((row) => (row.leadId ? [row.leadId] : [])))];
+  const leadTitles = new Map(
+    leadIds.length
+      ? (await db.select({ id: leads.id, eventName: leads.eventName, name: leads.name }).from(leads)
+          .where(and(inArray(leads.id, leadIds), visibleLeads(actor)))).map((row) => [row.id, leadTitle(row.eventName, row.name)])
+      : [],
+  );
   const person = await peopleOf(db, [
     ...assigned.map((row) => row.userId),
     ...managers.map((row) => row.userId),
@@ -963,6 +984,8 @@ async function toSummaries(
       eventId: row.eventId,
       eventTitle: row.eventId ? (titles.get(row.eventId)?.title ?? null) : null,
       eventDate: eventDateOf(row.eventId ? titles.get(row.eventId) : undefined),
+      leadId: row.leadId,
+      leadTitle: row.leadId ? (leadTitles.get(row.leadId) ?? null) : null,
       clientId: row.clientId,
       inventoryItemId: row.inventoryItemId,
       beoId: row.beoId,
@@ -1107,7 +1130,7 @@ function needsDelegationWhere(now: Date) {
   return and(
     unassigned,
     or(
-      sql`exists (select 1 from ${events} where ${events.id} = ${tasks.eventId} and ${events.archivedAt} is null and ${events.status} <> 'lost' and ${events.startsAt} >= ${from.toISOString()}::timestamptz and ${events.startsAt} < ${until.toISOString()}::timestamptz)`,
+      sql`exists (select 1 from ${events} where ${events.id} = ${tasks.eventId} and ${events.archivedAt} is null and ${events.status} <> 'canceled' and ${events.startsAt} >= ${from.toISOString()}::timestamptz and ${events.startsAt} < ${until.toISOString()}::timestamptz)`,
       and(isNull(tasks.eventId), or(isNull(tasks.dueAt), lte(tasks.dueAt, until))),
     ),
   );

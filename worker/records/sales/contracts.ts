@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lte } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { RecordContractInput } from "../../../shared/contracts";
 import type { Db } from "../../db/client";
@@ -6,7 +6,8 @@ import { addendums, approvalRequests, attachments, clients, contracts, events, p
 import { ApiError, notFound } from "../../hono";
 import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
-import { findVisibleEvent, lockVisibleEvent, requireEventClient, visibleEvents } from "../events/events";
+import { findVisibleEvent, lockEvent, lockVisibleEvent, requireEventClient, visibleEvents } from "../events/events";
+import { leadOfEvent, liveEventOfLead, requireLeadClient } from "./proposal-lead";
 import { findVisibleProposal, markProposalSigned } from "./proposals";
 import { defaultBusinessDefaults, businessDefaultsSchema } from "../../../shared/settings";
 
@@ -45,12 +46,20 @@ export async function recordContract(db: Db, actor: Actor, proposalId: string, i
   const proposal = await findVisibleProposal(db, actor, proposalId);
   return db.transaction(async (tx) => {
     const [current] = await tx.select().from(proposals).where(eq(proposals.id, proposalId)).for("update");
-    const event = await lockVisibleEvent(tx, actor, proposal.eventId);
-    await requireEventClient(tx, event.id);
+    await requireLeadClient(tx, proposal.leadId);
     if (!current || !current.sentAt || !current.currentVersionId)
       throw new ApiError(409, "INVALID_TRANSITION", "Record a sent proposal before signing its contract.");
+    // Signing closes the lead, which is when its event exists: the contract is
+    // the event's.
+    await markProposalSigned(tx, actor, proposalId);
+    const eventId = await liveEventOfLead(tx, proposal.leadId);
+    if (!eventId) throw new ApiError(409, "NO_EVENT", "The lead has no event. Move the lead to Closing or Closed before recording its contract.");
+    const event = await lockEvent(tx, eventId);
     if (input.attachmentId) {
-      const [file] = await tx.select().from(attachments).where(and(eq(attachments.id, input.attachmentId), eq(attachments.recordType, "event"), eq(attachments.recordId, event.id), eq(attachments.status, "ready"), isNull(attachments.archivedAt)));
+      // A file of the lead or of its event.
+      const [file] = await tx.select().from(attachments).where(and(eq(attachments.id, input.attachmentId),
+        or(and(eq(attachments.recordType, "event"), eq(attachments.recordId, event.id)), and(eq(attachments.recordType, "lead"), eq(attachments.recordId, proposal.leadId))),
+        eq(attachments.status, "ready"), isNull(attachments.archivedAt)));
       if (!file || !/\.pdf$/i.test(file.fileName) || file.variants[0]?.contentType !== "application/pdf")
         throw new ApiError(400, "INVALID_ATTACHMENT", "Choose a completed event PDF attachment.");
     }
@@ -67,7 +76,6 @@ export async function recordContract(db: Db, actor: Actor, proposalId: string, i
       await writeAudit(tx, actor, { entityType: "event", entityId: event.id, action: "update",
         before: { bookedAt: null }, after: { bookedAt: input.signedAt } });
     }
-    await markProposalSigned(tx, actor, proposalId);
     return contractView(row);
   });
 }
@@ -88,8 +96,8 @@ export async function recordAddendum(db: Db, actor: Actor, eventId: string, inpu
     await lockVisibleEvent(tx, actor, eventId);
     await requireEventClient(tx, eventId);
     const [version] = await tx.select({ proposalId: proposalVersions.proposalId }).from(proposalVersions).where(eq(proposalVersions.id, input.proposalVersionId));
-    const [proposal] = version ? await tx.select({ eventId: proposals.eventId }).from(proposals).where(eq(proposals.id, version.proposalId)) : [];
-    if (proposal?.eventId !== eventId) throw notFound("Proposal version");
+    const [proposal] = version ? await tx.select({ leadId: proposals.leadId }).from(proposals).where(eq(proposals.id, version.proposalId)) : [];
+    if (!proposal || (await leadOfEvent(tx, eventId)) !== proposal.leadId) throw notFound("Proposal version");
     const [approved] = await tx.select({ id: approvalRequests.id }).from(approvalRequests)
       .where(and(eq(approvalRequests.subjectType, "proposal_version"), eq(approvalRequests.subjectId, input.proposalVersionId), eq(approvalRequests.status, "approved")));
     if (!approved) throw new ApiError(409, "APPROVAL_REQUIRED", "Approve the revised proposal before recording an addendum.");

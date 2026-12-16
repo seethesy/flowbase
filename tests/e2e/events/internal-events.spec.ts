@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose, optionTexts } from "../dropdown";
 import { answerDialog } from "../dialog";
@@ -117,7 +117,7 @@ test("an internal event's page: Internal event name, the tag, its three statuses
 test("Edit: Event type Internal on a client event with a proposal asks, names it, then archives it and clears the client", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords({ clients: [juniper()], events: [gala()] });
-  await browserDb((db) => db.insert(s.proposals).values({ eventId: gala().id, clientId: juniper().id, title: "Gala proposal" }));
+  await browserDb((db) => db.insert(s.proposals).values({ leadId: leadIdOf(gala().id), clientId: juniper().id, title: "Gala proposal" }));
   await page.goto(`/#/events/${gala().id}`);
   await editEvent(page);
   // No Internal event switch in Edit; Event type is the one way.
@@ -146,7 +146,7 @@ test("Edit: Event type Internal on a client event with a proposal asks, names it
   await expect(page.locator(".record-heading-meta").getByText("Internal", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toHaveCount(0);
   expect(await eventRow(gala().id)).toMatchObject({ internal: true, eventType: "Internal", clientId: null, status: "closed" });
-  const [proposal] = await browserDb((db) => db.select().from(s.proposals).where(eq(s.proposals.eventId, gala().id)));
+  const [proposal] = await browserDb((db) => db.select().from(s.proposals).where(eq(s.proposals.leadId, leadIdOf(gala().id))));
   expect(proposal.archivedAt).not.toBeNull();
 });
 

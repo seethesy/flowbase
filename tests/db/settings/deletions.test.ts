@@ -115,7 +115,7 @@ describe("bulk delete", () => {
     await db.update(schema.events).set({ clientId: linked.id }).where(eq(schema.events.id, lead.id));
     // At Closing with no client, a lead can be deleted.
     const open = await admin<{ id: string }>("POST", "/api/leads", { source: "Referral", name: "Open lead", email: "o@lead.example", phone: "", eventDate: null }, 201);
-    await db.update(schema.events).set({ status: "closing" }).where(eq(schema.events.id, open.id));
+    await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, open.id));
     const result = await admin<DeleteResult>("POST", "/api/deletions/lead", { ids: [lead.id, open.id] });
     expect(result).toEqual({
       deleted: [open.id],

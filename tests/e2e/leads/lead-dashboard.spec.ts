@@ -1,6 +1,6 @@
 import { test, expect } from "../auth-fixture";
 import { juniper, lead } from "../fixtures";
-import { browserDb, seedRecords, seedLeads } from "../database";
+import { browserDb, seedRecords, seedLeads, leadIdOf } from "../database";
 import * as schema from "../../../worker/db/schema";
 import { eq } from "drizzle-orm";
 import { seedUsers } from "../../../worker/db/seed";
@@ -10,7 +10,7 @@ import { expectNoCrowding } from "../no-crowding";
 // Closed value is the record's proposal totals (current versions).
 async function seedProposal(eventId: string, totalCents: number) {
   await browserDb(async (db) => {
-    const [proposal] = await db.insert(schema.proposals).values({ eventId, title: "Proposal", stage: "closed" }).returning({ id: schema.proposals.id });
+    const [proposal] = await db.insert(schema.proposals).values({ leadId: leadIdOf(eventId), title: "Proposal", stage: "closed" }).returning({ id: schema.proposals.id });
     const [version] = await db.insert(schema.proposalVersions).values({
       proposalId: proposal.id,
       number: 1,

@@ -24,7 +24,7 @@ import { attachments, beoChanges, beos, events, proposals, proposalVersions, rec
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
-import { draftValuesFor } from "../sales/proposal-drafts";
+import { eventDocumentValuesFor } from "../sales/proposal-drafts";
 import { liveDrinks, profileOf, rentalsFromLinked } from "../sales/proposal-structured";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { getTimeline } from "../events/event-timeline";
@@ -83,7 +83,7 @@ async function recipeNotesFor(db: DbLike, recipeIds: string[]): Promise<Record<s
 // notes of the recipes the version's menu and the drinks bring (a line new to
 // the BEO starts with its recipe's note).
 async function fromEvent(db: DbLike, actor: Actor, eventId: string, version: Pick<Version, "document">) {
-  const values = ((await draftValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
+  const values = ((await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
   const { drinks } = await liveDrinks(db, eventId);
   const rentals = await rentalsFromLinked(db as Db, actor, eventId);
   const recipeNotes = await recipeNotesFor(db, beoRecipeIds({ catering: version.document.catering, drinks, staffing: [], rentals: [] }));
@@ -152,8 +152,8 @@ export async function structuredBeoPdf(db: DbLike, env: Partial<Bindings>, event
 export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string): Promise<StructuredBeo> {
   await findVisibleEvent(db, actor, eventId);
   const { beo, document: stored } = await structuredRow(db, eventId);
-  const [event] = await db.select({ title: events.title, guestCount: events.guestCount }).from(events).where(eq(events.id, eventId));
-  const values = ((await draftValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
+  const [event] = await db.select({ title: events.title, guestCount: events.guestCount, leadId: events.leadId }).from(events).where(eq(events.id, eventId));
+  const values = ((await eventDocumentValuesFor(db, [eventId])).get(eventId) ?? {}) as Record<string, string>;
   const document = { ...withEventTimeline(stored, await getTimeline(db, actor, eventId)), values };
   const template = await publishedTemplateVersion(db, document.templateVersionId);
   const builtFrom = document.beo?.builtFrom ?? null;
@@ -192,6 +192,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
     context: {
       proposalId: proposal?.id ?? builtFrom?.proposalId ?? beo.id,
       proposalTitle: proposal?.title ?? "",
+      leadId: event?.leadId ?? null,
       eventId,
       eventTitle: event?.title ?? "",
       versionId: null,

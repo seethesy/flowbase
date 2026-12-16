@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
 import { choose } from "../dropdown";
@@ -52,7 +52,7 @@ test("the Sales table shows the event's salespeople; the proposal's Salesperson 
   const proposalId = "f0000000-0000-4000-8000-000000000811";
   await browserDb(async (db) => {
     await db.insert(s.eventSalespeople).values({ eventId: fallGala().id, userId: jenna.id, position: 1 });
-    await db.insert(s.proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
   await page.goto("/#/sales/analytics");
   await choose(page.getByRole("combobox", { name: "Type" }), "Proposal");

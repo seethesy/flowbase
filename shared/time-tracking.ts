@@ -98,11 +98,14 @@ export const effortRowSchema = z.object({
   people: z.number().int(),
 });
 export type EffortRow = z.infer<typeof effortRowSchema>;
-// Time on each proposal; it also counts toward its event's row above.
+// Time on each proposal; it also counts toward the row above of its lead's
+// event, once the lead has one. `eventTitle` is that event's title, or the
+// lead's while it has no event.
 export const proposalEffortRowSchema = z.object({
   proposalId: id,
   title: z.string(),
-  eventId: id,
+  leadId: id,
+  eventId: id.nullable(),
   eventTitle: z.string(),
   seconds: z.number().int(),
   people: z.number().int(),

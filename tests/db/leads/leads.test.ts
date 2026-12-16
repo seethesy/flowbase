@@ -5,8 +5,9 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import {
-  eventStatusHistory,
   events,
+  leads,
+  leadStatusHistory,
   jobs,
   proposals,
 } from "../../../worker/db/schema";
@@ -240,7 +241,7 @@ describe("inbox", () => {
     const second = await admin.get<Lead[]>(`/api/leads?sort=name&direction=asc&limit=2&cursor=${cursor}`);
     expect(names(second)).toEqual(["Zed"]);
     expect(names(await admin.get<Lead[]>("/api/leads?sort=name&direction=desc"))).toEqual(["Zed", "Middle", "Amy"]);
-    await db.update(events).set({ status: "pitching" }).where(eq(events.id, zed));
+    await db.update(leads).set({ status: "pitching" }).where(eq(leads.id, zed));
     expect(names(await admin.get<Lead[]>("/api/leads?sort=status&direction=desc"))[0]).toBe("Zed");
   });
 
@@ -459,32 +460,34 @@ describe("triage and status", () => {
   });
 });
 
-// A lead and its event are one Events record. The lead API answers
-// with the same shapes, reading that record.
-describe("one record", () => {
-  it("creates an Events record at Inquiry for every new lead, with the lead's fields", async () => {
+// A lead is its own record in the leads table. It has no event until it
+// reaches Closing or Closed, and the events API doesn't know it.
+describe("the lead record", () => {
+  it("stores every new lead at Inquiry with its fields, and makes no event", async () => {
     const id = await seed({ eventName: "Ortiz wedding" });
-    const [row] = await db.select().from(events).where(eq(events.id, id));
+    const [row] = await db.select().from(leads).where(eq(leads.id, id));
     expect(row).toMatchObject({
       status: "inquiry",
-      title: "Ortiz wedding",
-      contactName: "Maya Ortiz",
-      contactEmail: "maya@example.com",
+      eventName: "Ortiz wedding",
+      name: "Maya Ortiz",
+      email: "maya@example.com",
       guestCount: 80,
-      address: "Brooklyn, NY",
+      location: "Brooklyn, NY",
       eventType: "Wedding",
       budget: "$12,000",
       source: "Bark",
       channel: "webhook",
-      dateTbd: false,
       clientId: null,
+      eventId: null,
     });
-    expect(await db.select().from(eventStatusHistory).where(eq(eventStatusHistory.eventId, id))).toHaveLength(1);
-    // The same record through both APIs.
+    expect(await db.select().from(leadStatusHistory).where(eq(leadStatusHistory.leadId, id))).toHaveLength(1);
+    expect(await db.select({ id: events.id }).from(events)).toEqual([]);
     const lead = await admin.get<Lead>(`/api/leads/${id}`);
-    expect(lead).toMatchObject({ id, eventName: "Ortiz wedding", eventDate: "2026-11-14", convertedEventId: id });
-    const event = await admin.get<FlowEvent>(`/api/events/${id}`);
-    expect(event).toMatchObject({ id, title: "Ortiz wedding", date: "2026-11-14", status: "inquiry", dateTbd: false });
+    expect(lead).toMatchObject({ id, eventName: "Ortiz wedding", eventDate: "2026-11-14", event: null, convertedEventId: null });
+    // The events API has no such event, and names the lead the id belongs to.
+    const missing = await admin.call("GET", `/api/events/${id}`);
+    expect(missing.status).toBe(404);
+    expect(await missing.json()).toMatchObject({ error: { code: "NOT_FOUND" }, leadId: id });
   });
 
   it("files a past lead email import as Lost when its event date has passed, New otherwise", async () => {
@@ -492,41 +495,38 @@ describe("one record", () => {
     const futureId = await seed({ channel: "collector", pastImport: true, eventDate: "2099-06-12", receivedAt: "2025-01-03T15:00:00.000Z" });
     // Only the import does this: a normal lead for a past date stays at Inquiry.
     const normalId = await seed({ channel: "collector", eventDate: "2025-03-01" });
-    const [past] = await db.select().from(events).where(eq(events.id, pastId));
+    const [past] = await db.select().from(leads).where(eq(leads.id, pastId));
     expect(past).toMatchObject({ status: "lost", lostReason: "past date, imported" });
     expect(past.receivedAt.toISOString()).toBe("2025-01-10T15:00:00.000Z");
-    const history = await db.select().from(eventStatusHistory).where(eq(eventStatusHistory.eventId, pastId));
+    const history = await db.select().from(leadStatusHistory).where(eq(leadStatusHistory.leadId, pastId));
     expect(history.map((row) => [row.fromStatus, row.toStatus])).toEqual(
       expect.arrayContaining([[null, "inquiry"], ["inquiry", "lost"]]),
     );
-    const [future] = await db.select().from(events).where(eq(events.id, futureId));
+    const [future] = await db.select().from(leads).where(eq(leads.id, futureId));
     expect(future).toMatchObject({ status: "inquiry", lostReason: "" });
     expect(future.receivedAt.toISOString()).toBe("2025-01-03T15:00:00.000Z");
-    const [normal] = await db.select().from(events).where(eq(events.id, normalId));
+    const [normal] = await db.select().from(leads).where(eq(leads.id, normalId));
     expect(normal.status).toBe("inquiry");
   });
 
-  it("keeps a lead with no event date as a record with no date yet", async () => {
+  it("keeps a lead with no event date and no event name, and takes a date later", async () => {
     const id = await seed({ name: "Noah Kim", eventDate: null });
     const lead = await admin.get<Lead>(`/api/leads/${id}`);
-    expect(lead).toMatchObject({ eventDate: null, eventName: "Noah Kim", needsReview: true });
-    expect(await admin.get<FlowEvent>(`/api/events/${id}`)).toMatchObject({ dateTbd: true });
-    // Giving it a date clears "no date yet".
+    expect(lead).toMatchObject({ eventDate: null, eventName: "", needsReview: true });
     expect((await admin.call("PUT", `/api/leads/${id}`, { eventDate: "2026-12-01" })).status).toBe(200);
     expect(await admin.get<Lead>(`/api/leads/${id}`)).toMatchObject({ eventDate: "2026-12-01" });
-    expect(await admin.get<FlowEvent>(`/api/events/${id}`)).toMatchObject({ date: "2026-12-01", dateTbd: false });
   });
 
-  it("moves to Closing and Closed in place, with no Convert step and no second record", async () => {
+  it("moves through the pipeline to Closed as the same lead, with no Convert step", async () => {
     const id = await seed();
     for (const status of ["pitching", "negotiation", "closing", "closed"])
       expect((await admin.call("POST", `/api/leads/${id}/status`, { status })).status).toBe(200);
-    expect(await db.select({ id: events.id }).from(events)).toEqual([{ id }]);
-    expect((await admin.get<FlowEvent>(`/api/events/${id}`)).status).toBe("closed");
+    expect((await admin.get<Lead>(`/api/leads/${id}`)).status).toBe("closed");
+    expect(await db.select({ id: leads.id }).from(leads)).toEqual([{ id }]);
     expect((await admin.call("POST", `/api/leads/${id}/convert`, {})).status).toBe(404);
   });
 
-  it("lists only each heading's statuses, whatever ?status= asks for", async () => {
+  it("lists only each heading's statuses, whatever ?status= asks for, and never lists a lead as an event", async () => {
     await seed({ name: "Early" });
     const late = await seed({ name: "Late" });
     const gone = await seed({ name: "Gone" });
@@ -538,19 +538,15 @@ describe("one record", () => {
     expect(await listed("heading=sales")).toEqual(["Gone", "Late"]);
     expect(await listed("heading=sales&status=negotiation,closing,closed")).toEqual(["Late"]);
     expect(await listed("heading=sales&status=lost")).toEqual(["Gone"]);
-    // The Events heading: Negotiation onward, and Lost only once it got there.
-    const listedEvents = async () => (await admin.get<FlowEvent[]>("/api/events?heading=events")).map((row) => row.title).sort();
-    expect(await listedEvents()).toEqual(["Late"]);
-    await admin.post<Lead>(`/api/leads/${late}/status`, { status: "lost", reason: "Went quiet" });
-    expect(await listedEvents()).toEqual(["Late"]);
+    expect(await admin.get<FlowEvent[]>("/api/events?heading=events")).toEqual([]);
   });
 });
 
 // A record reaching P Creation by any path, with no open proposal, gets
 // one; moving back and forth never makes a second.
 describe("proposal at P Creation", () => {
-  const live = async (eventId: string) =>
-    (await db.select().from(proposals).where(eq(proposals.eventId, eventId))).filter((row) => row.archivedAt === null);
+  const live = async (leadId: string) =>
+    (await db.select().from(proposals).where(eq(proposals.leadId, leadId))).filter((row) => row.archivedAt === null);
 
   it("starts one proposal when the lead API moves a record to P Creation", async () => {
     const id = await seed({ eventName: "Ortiz wedding" });
@@ -564,12 +560,11 @@ describe("proposal at P Creation", () => {
     expect(await live(id)).toHaveLength(1);
   });
 
-  it("starts it through the events API and the import path alike, and the status change never fails for want of a template", async () => {
+  it("isn't reachable through the events API: a lead is not an event", async () => {
     const id = await seed();
-    const response = await admin.call("POST", `/api/events/${id}/status`, { status: "p_creation", reason: "" });
-    expect(response.status).toBe(200);
-    expect(await live(id)).toHaveLength(1);
-    expect((await admin.get<FlowEvent>(`/api/events/${id}`)).status).toBe("p_creation");
+    expect((await admin.call("POST", `/api/events/${id}/status`, { status: "preparation", reason: "" })).status).toBe(404);
+    expect((await admin.get<Lead>(`/api/leads/${id}`)).status).toBe("inquiry");
+    expect(await live(id)).toHaveLength(0);
   });
 });
 

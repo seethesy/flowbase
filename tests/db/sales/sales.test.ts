@@ -8,6 +8,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { RunWithDb } from "../../../worker/hono";
 import { seedUsers } from "../../../worker/db/seed";
 import { salesClientSchema, salesDataSchema, salesReportSchema } from "../../../shared/sales";
+import { leadOfEvent } from "../lead-of-event";
 
 const client = postgres(process.env.DATABASE_URL!, { max: 1 });
 const db = drizzle(client, { schema: s });
@@ -30,8 +31,8 @@ beforeEach(async () => {
     const owner = i === 2 ? salespeople[1].id : salespeople[0].id;
     await db.insert(s.events).values({ id: ids.events[i], title: `Event ${i + 1}`, clientId: ids.client,
       startsAt: new Date(`2026-${i === 2 ? "12" : "11"}-${String(12 + i).padStart(2, "0")}T23:00:00Z`),
-      status: i === 2 ? "closed" : "finished", assignedSalespersonId: owner });
-    await db.insert(s.proposals).values({ id: ids.proposals[i], eventId: ids.events[i], clientId: ids.client,
+      status: i === 2 ? "preparation" : "finished", assignedSalespersonId: owner });
+    await db.insert(s.proposals).values({ id: ids.proposals[i], leadId: await leadOfEvent(db, ids.events[i]), clientId: ids.client,
       title: `Proposal ${i + 1}`, stage: i === 2 ? "p_creation" : "closed", assignedSalespersonId: owner });
     await db.insert(s.proposalVersions).values({ id: ids.versions[i], proposalId: ids.proposals[i], number: 1,
       status: "ready", completedAt: new Date(), docx: { key: `test-${i}`, fileName: `test-${i}.docx`, contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 } });

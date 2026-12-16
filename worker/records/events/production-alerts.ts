@@ -25,9 +25,9 @@ export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEve
   const { defaults } = await getSettings(db);
   const end = businessTimeToUtc(addLocalDays(today, 30), "00:00");
   const candidates = onlyEventId ? await db.select().from(events).where(and(eq(events.id, onlyEventId), isNull(events.archivedAt)))
-    // Only records the Events heading shows (Negotiation onward).
+    // Only events the Events heading shows.
     : await db.select().from(events).where(and(isNull(events.archivedAt), inArray(events.status, [...eventsHeadingStatuses]), gte(events.startsAt, businessTimeToUtc(addLocalDays(today, -1), "00:00")), lt(events.startsAt, end)));
-  const active = candidates.filter((event) => event.status !== "lost" && event.status !== "finished");
+  const active = candidates.filter((event) => event.status !== "canceled" && event.status !== "finished");
   if (!active.length) return 0;
   const managers = await db.select({ id: users.id }).from(users).where(and(eq(users.role, "sales_manager"), eq(users.status, "active"), isNull(users.archivedAt)));
   let count = 0;

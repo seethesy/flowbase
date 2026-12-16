@@ -109,7 +109,7 @@ beforeEach(async () => {
     startsAt: new Date("2027-03-06T23:00:00Z"),
     assignedSalespersonId: people.sam,
     // Past the lead stages, so the tracker shows it as an event.
-    status: "negotiation",
+    status: "pending",
   });
 });
 afterAll(async () => {

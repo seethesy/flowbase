@@ -626,7 +626,7 @@ describe("events", () => {
     const picnic = await admin.post<FlowEvent>("/api/events", newEvent(cafe.id, { title: "Spring picnic", address: "12 Orchard Lane" }));
     const birch = await sam.post<Client>("/api/clients", newClient({ name: "Birch Hall" }));
     await sam.post<FlowEvent>("/api/events", newEvent(birch.id, { title: "Board dinner" }));
-    await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, gala.id));
+    await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, gala.id));
     const rowan = "a0000000-0000-4000-8000-000000000703";
     await db.insert(schema.users).values({ id: rowan, email: "rowan@records-search.example", name: "Rowan Ortiz", role: "salesperson", mobile: "2025550703", status: "active" }).onConflictDoNothing();
     await db.update(schema.events).set({ assignedSalespersonId: rowan }).where(eq(schema.events.id, picnic.id));
@@ -667,10 +667,10 @@ describe("events", () => {
       await db.update(schema.events).set({ status }).where(eq(schema.events.id, event.id));
     };
     await make("Older finished", "2020-03-01", "finished");
-    await make("Newer closed", "2021-06-01", "closed");
-    await make("Never closed", "2021-01-01", "negotiation");
-    await make("Marked lost", "2021-02-01", "lost");
-    await make("Upcoming closed", "2099-01-01", "closed");
+    await make("Newer closed", "2021-06-01", "preparation");
+    await make("Never closed", "2021-01-01", "pending");
+    await make("Marked lost", "2021-02-01", "canceled");
+    await make("Upcoming closed", "2099-01-01", "preparation");
     const titles = async (period: string) =>
       (await admin.get<FlowEvent[]>(`/api/events?period=${period}`)).map((e) => e.title);
     expect(await titles("past")).toEqual(["Newer closed", "Older finished"]);

@@ -5,7 +5,7 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { collectorRuns, events, ingestReceipts } from "../../../worker/db/schema";
+import { collectorRuns, ingestReceipts, leads } from "../../../worker/db/schema";
 // A lead is an Events record, read under the lead's field names.
 import { selectLeads } from "../../../worker/records/leads/lead-columns";
 import { createApp } from "../../../worker/app";
@@ -94,17 +94,16 @@ describe("Thumbtack webhook intake", () => {
     await runDueJobs(db, registry);
     const [stored] = await selectLeads(db);
     await db
-      .update(events)
+      .update(leads)
       .set({
-        contactName: "",
-        contactPhone: "",
+        name: "",
+        phone: "",
         eventType: "",
-        address: "",
+        location: "",
         message: "",
-        title: "New inquiry",
         status: "pitching",
       })
-      .where(eq(events.id, stored.id));
+      .where(eq(leads.id, stored.id));
     await db.execute(
       sql.raw(readFileSync("drizzle/0150_flow_660_reparse_thumbtack.sql", "utf8")),
     );
@@ -116,7 +115,6 @@ describe("Thumbtack webhook intake", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       name: "Sample Client",
-      eventName: "Sample Client",
       eventType: "Event Catering",
       location: "100 Sample St, Arlington, VA 22201",
       eventDate: "2027-01-16",

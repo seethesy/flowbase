@@ -261,7 +261,7 @@ it("keeps address, staff ID, drives and has a car for staff without accounts, hi
 // which its Positions column shows when the profile has none.
 it("lists each person's scheduled positions, leaving out archived slots", async () => {
   const [event] = await db.insert(schema.events).values({ title: "Synthetic gala",
-    startsAt: new Date("2026-12-12T22:00:00.000Z"), status: "closed" }).returning();
+    startsAt: new Date("2026-12-12T22:00:00.000Z"), status: "preparation" }).returning();
   try {
     const [shift] = await db.insert(schema.eventShifts).values({ eventId: event.id, kind: "event_day",
       startsAt: new Date("2026-12-12T21:00:00.000Z"), endsAt: new Date("2026-12-13T04:00:00.000Z") }).returning();

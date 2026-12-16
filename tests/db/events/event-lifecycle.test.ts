@@ -132,12 +132,12 @@ describe("creating", () => {
   });
 
   it("allows any starting status", async () => {
-    const event = await newEvent("closing");
+    const event = await newEvent("pending");
     expect(event.status).toBe("closing");
   });
 
   it("never sets booked_at, whatever the starting status", async () => {
-    for (const status of ["p_sent", "negotiation", "closing", "closed"] as const)
+    for (const status of ["pending", "preparation"] as const)
       expect((await newEvent(status)).bookedAt).toBeNull();
   });
 });
@@ -248,7 +248,7 @@ describe("manual changes", () => {
   });
 
   it("refuses Preparation, which is no longer a status", async () => {
-    const event = await newEvent("closed");
+    const event = await newEvent("preparation");
     const response = await sam.call("POST", `/api/events/${event.id}/status`, { status: "preparation" });
     expect(response.status).toBe(400);
   });
@@ -266,7 +266,7 @@ describe("manual changes", () => {
   });
 
   it("keeps an existing booked_at through status changes", async () => {
-    const event = await newEvent("closed");
+    const event = await newEvent("preparation");
     const bookedAt = new Date("2026-10-01T15:00:00.000Z");
     await client`update events set booked_at = ${bookedAt.toISOString()}::timestamptz where id = ${event.id}`;
     const changed = await sam.json<FlowEvent>(
@@ -285,7 +285,7 @@ describe("manual changes", () => {
         date: event.date,
         startTime: event.startTime,
         clientId: event.client!.id,
-        status: "closed",
+        status: "preparation",
       } satisfies EventInput),
       updatedAt: event.updatedAt,
     });
@@ -317,7 +317,7 @@ describe("manual changes", () => {
 describe("automatic changes", () => {
   it("moves one step forward without a user", async () => {
     const event = await newEvent();
-    await db.transaction((tx) => advanceEventStatus(tx, event.id, "pitching"));
+    await db.transaction((tx) => advanceEventStatus(tx, event.id, "pending"));
     const [, row] = await historyOf(event.id);
     expect(row).toMatchObject({
       fromStatus: "inquiry",
@@ -330,15 +330,15 @@ describe("automatic changes", () => {
   });
 
   it("can mark the event Lost from any open status", async () => {
-    const event = await newEvent("negotiation");
-    await db.transaction((tx) => advanceEventStatus(tx, event.id, "lost"));
+    const event = await newEvent("pending");
+    await db.transaction((tx) => advanceEventStatus(tx, event.id, "canceled"));
     expect((await historyOf(event.id)).at(-1)?.toStatus).toBe("lost");
   });
 
   it("rejects an invalid move with a clear error and changes nothing", async () => {
     const event = await newEvent();
     const error = await db
-      .transaction((tx) => advanceEventStatus(tx, event.id, "closed"))
+      .transaction((tx) => advanceEventStatus(tx, event.id, "preparation"))
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
@@ -354,7 +354,7 @@ describe("automatic changes", () => {
   it("treats Finished and Lost as final", async () => {
     const event = await newEvent("finished");
     await expect(
-      db.transaction((tx) => advanceEventStatus(tx, event.id, "lost")),
+      db.transaction((tx) => advanceEventStatus(tx, event.id, "canceled")),
     ).rejects.toMatchObject({
       message: "An event can't move automatically from Finished to Lost. Finished is final.",
     });

@@ -422,7 +422,7 @@ describe("lead transitions hold under concurrent reassignment", () => {
       },
       { assignedSalespersonId: owner },
     );
-    await db.update(schema.events).set({ status: "pitching" }).where(eq(schema.events.id, id));
+    await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, id));
     // Other tables reference jobs, so clear the lead's queued jobs by deleting.
     await db.execute(sql`delete from jobs`);
     return id;

@@ -31,7 +31,7 @@ export const fallGala = (): FlowEvent => ({
   dressCode: "",
   arrivalTime: null,
   eventNotes: null,
-  status: "closed",
+  status: "preparation",
   bookedAt: "2026-10-22T09:00:00.000Z",
   planningStaleAt: null,
   archivedAt: null,

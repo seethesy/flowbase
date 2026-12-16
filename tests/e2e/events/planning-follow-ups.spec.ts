@@ -20,7 +20,7 @@ async function unfold(block: Locator) {
 // Start planning ran: the BEO draft, the pull list, the kitchen menu and the calendar.
 test("booking the event runs the preparation steps and creates a BEO", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(s.events).set({ status: "negotiation" }).where(eq(s.events.id, fallGala().id)));
+  await browserDb((db) => db.update(s.events).set({ status: "pending" }).where(eq(s.events.id, fallGala().id)));
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByText(/planning/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start planning" })).toHaveCount(0);

@@ -57,18 +57,17 @@ beforeEach(async () => {
       status: "active" as const,
     })),
   );
-  // 36 leads: three statuses, guest counts with ties, half of them Sam's. A lead
-  // is an Events record; its event date is the record's start.
-  await db.insert(schema.events).values(
+  // 36 leads: three statuses, guest counts with ties, half of them Sam's.
+  await db.insert(schema.leads).values(
     Array.from({ length: 36 }, (_, i) => ({
       channel: "manual" as const,
       source: i % 2 ? "Phone" : "Website",
-      title: `Event ${i}`,
-      contactName: `${i % 3 ? "lead" : "Lead"} ${String(i).padStart(2, "0")}`,
+      eventName: `Event ${i}`,
+      name: `${i % 3 ? "lead" : "Lead"} ${String(i).padStart(2, "0")}`,
       status: statuses[i % 3],
       guestCount: i % 4 === 0 ? null : (i % 9) * 10,
       budget: `$${String(36 - i).padStart(2, "0")}k`,
-      startsAt: new Date(`2026-12-${String((i % 28) + 1).padStart(2, "0")}T17:00:00Z`),
+      eventDate: `2026-12-${String((i % 28) + 1).padStart(2, "0")}`,
       assignedSalespersonId: i % 2 ? people.sam : people.riley,
       receivedAt: new Date(Date.UTC(2026, 10, 1, 12, i)),
     })),
@@ -88,9 +87,8 @@ async function expected(actor: Actor, params: Record<string, string>) {
   return applyCardQuery(actor, "leads", all, card).map((row) => projectRecord(actor, "leads", row, fields));
 }
 const cardPath = (params: Record<string, string>) => `/api/leads?${new URLSearchParams(params)}`;
-// Selects that read leads rows with a row limit: the card's own list query
-// (leads are Events records).
-const leadReads = () => queries.filter((query) => /from "events"/.test(query.sql) && /\blimit \$\d+/i.test(query.sql));
+// Selects that read leads rows with a row limit: the card's own list query.
+const leadReads = () => queries.filter((query) => /from "leads"/.test(query.sql) && /\blimit \$\d+/i.test(query.sql));
 
 it("filters, a sort and take 10 run as one query with LIMIT 10", async () => {
   const params = {

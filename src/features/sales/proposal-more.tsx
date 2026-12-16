@@ -122,7 +122,7 @@ export function useProposalMore() {
           event.target.value = "";
           if (files.length) void run(() => uploadProposalVersion(p.id, files));
         }} />
-      {open === "addendum" && current && (
+      {open === "addendum" && current && p.eventId && (
         <AddendumForm eventId={p.eventId} versionId={current.id} changes={addendumChanges}
           onClose={() => setOpen(null)} onSaved={() => { setOpen(null); onChanged(); }} />
       )}

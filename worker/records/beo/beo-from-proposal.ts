@@ -20,6 +20,7 @@ import { generateKitchenMenu } from "../kitchen/kitchen-menu";
 import { findVisibleProposal } from "../sales/proposals";
 import { ensureBeoDraft, findBeo, getBeo, syncBeo } from "./beo";
 import { currentStructuredVersion, generateStructuredBeo } from "./beo-structured";
+import { liveEventOfLead } from "../sales/proposal-lead";
 
 // Generate BEO from a proposal at Closing or Closed. The proposal's
 // confirmed mapping for its current version (reviewed first) is applied to
@@ -37,17 +38,19 @@ export async function generateBeoFromProposal(db: Db, actor: Actor, proposalId: 
     throw new ApiError(409, "INVALID_TRANSITION", "A BEO is generated from a proposal at Closing or Closed.");
   // A current version made in the structured editor builds a
   // structured BEO (no mapping to review).
+  // The BEO belongs to the lead's event, which exists from Closing on.
+  const eventId = await liveEventOfLead(db, proposal.leadId);
+  if (!eventId) throw new ApiError(409, "NO_EVENT", "The lead has no event yet. A BEO is generated once the lead is at Closing or Closed.");
   const structured = await currentStructuredVersion(db, proposalId);
   if (structured) {
-    await db.transaction((tx) => generateStructuredBeo(tx, actor, proposal.eventId, structured));
-    return getBeo(db, actor, proposal.eventId);
+    await db.transaction((tx) => generateStructuredBeo(tx, actor, eventId, structured));
+    return getBeo(db, actor, eventId);
   }
   const [mapped] = await db.select().from(proposalMappings)
     .where(and(eq(proposalMappings.proposalId, proposalId), isNull(proposalMappings.archivedAt)));
   if (!proposal.currentVersionId || mapped?.versionId !== proposal.currentVersionId)
     throw new ApiError(409, "MAPPING_REQUIRED", "Review and confirm the proposal's current version before generating the BEO.");
   const mapping = mapped.data;
-  const eventId = proposal.eventId;
   await db.transaction(async (tx) => {
     await lockVisibleEvent(tx, actor, eventId);
     const before = await findBeo(tx, eventId, true);

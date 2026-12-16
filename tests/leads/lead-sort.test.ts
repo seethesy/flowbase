@@ -12,9 +12,9 @@ const lead = (id: string, overrides: Partial<Lead>): Lead => ({
 } as Lead);
 const ids = (list: Lead[]) => list.map((entry) => entry.id);
 
-const amy = lead("a1", { name: "amy", status: "negotiation", guestCount: 80, receivedAt: "2026-10-03T14:00:00.000Z", latestProposal: { id: "a0000000-0000-4000-8000-000000000001", eventId: "a0000000-0000-4000-8000-000000000002", title: "Wedding" } });
+const amy = lead("a1", { name: "amy", status: "negotiation", guestCount: 80, receivedAt: "2026-10-03T14:00:00.000Z", latestProposal: { id: "a0000000-0000-4000-8000-000000000001", leadId: "a0000000-0000-4000-8000-0000000000a1", eventId: "a0000000-0000-4000-8000-000000000002", title: "Wedding" } });
 const zed = lead("a2", { name: "Zed", status: "inquiry", guestCount: null, receivedAt: "2026-10-01T14:00:00.000Z" });
-const mid = lead("a3", { name: "Middle", status: "pitching", guestCount: 40, receivedAt: "2026-10-02T14:00:00.000Z", latestProposal: { id: "a0000000-0000-4000-8000-000000000003", eventId: "a0000000-0000-4000-8000-000000000004", title: "brunch" } });
+const mid = lead("a3", { name: "Middle", status: "pitching", guestCount: 40, receivedAt: "2026-10-02T14:00:00.000Z", latestProposal: { id: "a0000000-0000-4000-8000-000000000003", leadId: "a0000000-0000-4000-8000-0000000000a3", eventId: "a0000000-0000-4000-8000-000000000004", title: "brunch" } });
 
 it("sorts text ignoring case, both ways", () => {
   expect(ids(sortLeads([zed, amy, mid], "name", "asc"))).toEqual(["a1", "a3", "a2"]);

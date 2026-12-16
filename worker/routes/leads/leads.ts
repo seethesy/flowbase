@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { draftEventProposals } from "../../records/sales/proposals";
+import { draftLeadProposals, listProposals } from "../../records/sales/proposals";
 import {
   leadAssignSchema,
   leadBulkAssignSchema,
@@ -34,6 +34,7 @@ import {
   listLeads,
   listLeadBeos,
   listLeadOwners,
+  leadStatusChanges,
   updateLead,
 } from "../../records/leads/leads";
 import { leadDashboard } from "../../records/leads/lead-dashboard";
@@ -47,10 +48,9 @@ import {
 
 // Leads API, mounted at /api/leads. Every route needs a signed-in
 // user; leads the user can't see answer 404. POST / is manual entry; every
-// other source (collector, webhook, import) goes through createLead directly. Since
-// every lead is an Events record and these routes read and write it; old
-// lead ids still resolve. There is no conversion step (the convert and "Add
-// event" routes are gone).
+// other source (collector, webhook, import) goes through createLead directly.
+// A lead is its own record; its event is made when it first reaches Closing or
+// Closed, and the answer to that status change names it.
 export function leadRoutes(options: {
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
@@ -164,7 +164,7 @@ export function leadRoutes(options: {
     return c.json(await record(c, async (db, actor) => {
       const lead = await updateLead(db, actor, id, input);
       // A guest-count change reaches the Active proposal's Drinks lines.
-      await draftEventProposals(db, c.env ?? {}, id);
+      await draftLeadProposals(db, c.env ?? {}, id);
       return lead;
     }));
   });
@@ -194,10 +194,20 @@ export function leadRoutes(options: {
       await record(c, async (db, actor) => {
         const lead = await changeLeadStatus(db, actor, id, input);
         // The proposal started at P Creation gets its draft now.
-        if (lead.status === "p_creation") await draftEventProposals(db, c.env ?? {}, lead.id);
+        if (lead.status === "p_creation") await draftLeadProposals(db, c.env ?? {}, lead.id);
         return lead;
       }),
     );
+  });
+  // The lead's proposals, oldest first.
+  routes.get("/:id/proposals", requirePermission("proposals.read"), async (c) => {
+    const id = idParam(c, "Lead");
+    return c.json(await record(c, (db, actor) => listProposals(db, actor, { leadId: id })));
+  });
+  // The lead's status changes, newest first.
+  routes.get("/:id/status-changes", requirePermission("leads.read"), async (c) => {
+    const id = idParam(c, "Lead");
+    return sendPage(c, await record(c, (db, actor) => leadStatusChanges(db, actor, id, pageRequest(c))));
   });
   routes.get("/:id/beos", requirePermission("leads.read"), async (c) => {
     const id = idParam(c, "Lead");

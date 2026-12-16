@@ -1,7 +1,7 @@
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
-import { browserDb, seedLeads, seedRecords } from "../database";
+import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { invoices, proposals } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
@@ -137,7 +137,7 @@ const invoiceId = "e5400000-0000-4000-8000-000000008551";
 
 async function seedProposal() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.insert(proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: longTitle, stage: "negotiation" }));
+  await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: longTitle, stage: "negotiation" }));
 }
 
 test("Settings › Templates reads Workspace / Settings / Templates from a proposal's editor, as from the sidebar", async ({ page, isMobile }) => {

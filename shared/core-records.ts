@@ -3,6 +3,7 @@ import { z } from "zod";
 import { paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
+import { pipelineStatusSchema } from "./pipeline.ts";
 
 // Core records (clients, venues, events), shared by the API
 // and the app. Contact email and phone come back as null when the caller isn't FT+;
@@ -283,6 +284,20 @@ export const eventInputSchema = z.object({
 });
 export type EventInput = z.input<typeof eventInputSchema>;
 
+// The lead an event was made from, as the event's detail carries it.
+export const eventLeadSchema = z.object({
+  id,
+  // The lead's event name, else the name of whoever inquired.
+  name: z.string(),
+  status: pipelineStatusSchema,
+  contactName: z.string(),
+  email: z.string(),
+  phone: z.string(),
+  source: z.string(),
+  receivedAt: timestamp,
+});
+export type EventLead = z.infer<typeof eventLeadSchema>;
+
 export const eventSchema = z.object({
   id,
   title: z.string(),
@@ -329,12 +344,16 @@ export const eventSchema = z.object({
   posterAttachmentId: id.nullable().optional(),
   bookedAt: timestamp.nullable(),
   planningStaleAt: timestamp.nullable(),
-  // Every lead is an Events record. dateTbd: no event date was given
-  // yet (date and times are a stand-in); the rest are the record's lead details.
+  // The event's lead (null for an event made without one), on the event's
+  // detail. The lead's own details live on the lead.
+  lead: eventLeadSchema.nullable().optional(),
+  // dateTbd: no event date was given yet (date and times are a stand-in).
   dateTbd: z.boolean().optional(),
-  source: z.string().optional(),
+  // How the event started: "app" (New event), "import", or its lead's channel.
   // leadChannels in shared/leads.ts (that file imports this one).
   channel: z.enum(["collector", "webhook", "manual", "import", "app"]).optional(),
+  // Its lead's source, received time, first response and lost reason.
+  source: z.string().optional(),
   receivedAt: timestamp.optional(),
   firstRespondedAt: timestamp.nullable().optional(),
   lostReason: z.string().optional(),
@@ -351,7 +370,7 @@ export type FlowEvent = z.infer<typeof eventSchema>;
 export const eventTransitionSchema = z.object({
   status: eventStatusSchema,
   reason: text(1000).default(""),
-  // A move to Closing may name the payment method; saved on the
+  // A move to Pending may name the payment method; saved on the
   // event when given (ignored for other statuses).
   paymentMethod: paymentMethodSchema.nullable().optional(),
 });

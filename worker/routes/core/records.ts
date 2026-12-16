@@ -6,7 +6,7 @@ import { getEventCards, setEventCards } from "../../records/events/event-cards";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
 import { creatableEventDocTypeSchema } from "../../../shared/event-hub";
 import { linkedInventoryLines } from "../../records/events/linked-inventory";
-import { draftEventProposals } from "../../records/sales/proposals";
+import { draftEventLeadProposals } from "../../records/sales/proposals";
 import {
   clientCreateSchema,
   clientInputSchema,
@@ -251,12 +251,7 @@ export function recordRoutes(options: {
   routes.post("/events", requirePermission("events.write"), async (c) => {
     const input = await parseBody(c, eventInputSchema);
     return c.json(
-      await record(c, async (db, actor) => {
-        const event = await createEvent(db, actor, input, { book: true });
-        // An event created at P Creation starts with its proposal.
-        if (event.status === "p_creation") await draftEventProposals(db, c.env ?? {}, event.id);
-        return event;
-      }),
+      await record(c, (db, actor) => createEvent(db, actor, input, { book: true })),
       201,
     );
   });
@@ -267,7 +262,7 @@ export function recordRoutes(options: {
       await record(c, async (db, actor) => {
         const event = await updateEvent(db, actor, id, input);
         // A guest-count change reaches the Active proposal's Drinks lines.
-        await draftEventProposals(db, c.env ?? {}, id);
+        await draftEventLeadProposals(db, c.env ?? {}, id);
         return event;
       }),
     );
@@ -289,12 +284,7 @@ export function recordRoutes(options: {
       const id = idParam(c, "Event");
       const input = await parseBody(c, eventTransitionSchema);
       return c.json(
-        await record(c, async (db, actor) => {
-          const event = await overrideEventStatus(db, actor, id, input);
-          // The proposal started at P Creation gets its draft now.
-          if (event.status === "p_creation") await draftEventProposals(db, c.env ?? {}, event.id);
-          return event;
-        }),
+        await record(c, (db, actor) => overrideEventStatus(db, actor, id, input)),
       );
     },
   );

@@ -102,12 +102,12 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   expect(csv).toContain("Created lead");
 
   // The lead, its new client, its proposal at P Creation and the reviewed mapping.
-  const [created] = await browserDb((db) => db.select({ id: s.events.id, status: s.events.status, guestCount: s.events.guestCount, clientId: s.events.clientId })
-    .from(s.events).where(eq(s.events.title, "Testwell Holiday Party")));
+  const [created] = await browserDb((db) => db.select({ id: s.leads.id, status: s.leads.status, guestCount: s.leads.guestCount, clientId: s.leads.clientId })
+    .from(s.leads).where(eq(s.leads.eventName, "Testwell Holiday Party")));
   expect(created).toMatchObject({ status: "p_creation", guestCount: 45 });
   const [client] = await browserDb((db) => db.select({ name: s.clients.name }).from(s.clients).where(eq(s.clients.id, created.clientId!)));
   expect(client.name).toBe("Morgan Testwell");
-  const proposals = await browserDb((db) => db.select({ id: s.proposals.id, stage: s.proposals.stage }).from(s.proposals).where(eq(s.proposals.eventId, created.id)));
+  const proposals = await browserDb((db) => db.select({ id: s.proposals.id, stage: s.proposals.stage }).from(s.proposals).where(eq(s.proposals.leadId, created.id)));
   expect(proposals).toEqual([expect.objectContaining({ stage: "p_creation" })]);
   const mappings = await browserDb((db) => db.select({ data: s.proposalMappings.data }).from(s.proposalMappings).where(eq(s.proposalMappings.proposalId, proposals[0].id)));
   expect(mappings.map((row) => row.data.totalCents)).toEqual([877030]);

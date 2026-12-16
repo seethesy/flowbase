@@ -74,7 +74,7 @@ beforeEach(async () => {
     { id: ids.brunch, title: "Spring brunch", startsAt: on(10, "09:00") },
     { id: ids.old, title: "Old party", startsAt: on(-5, "18:00") },
     // Booked with no roles yet shows on the sheet; a lead with none doesn't.
-    { id: ids.booked, title: "Winter lunch", startsAt: on(5, "12:00"), status: "closed" },
+    { id: ids.booked, title: "Winter lunch", startsAt: on(5, "12:00"), status: "preparation" },
     { id: ids.lead, title: "Maybe party", startsAt: on(6, "12:00") },
   ]);
   const shifts = await db.insert(schema.eventShifts).values([

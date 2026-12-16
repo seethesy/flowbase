@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { salespersonRoleKeys } from "../../../shared/role-permissions";
 import type { DbLike } from "../../db/client";
-import { clients, clientSalespeople, events, eventSalespeople, users } from "../../db/schema";
+import { clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, users } from "../../db/schema";
 import { ApiError } from "../../hono";
 
 // Who may be picked as a client's, lead's or event's salesperson:
@@ -15,11 +15,12 @@ export const salespersonUsers = () =>
 
 export type SalespersonRef = { id: string; name: string };
 
-// An event (a lead is an event) has a list of salespeople, in order
-// (event_salespeople); the first is the lead salesperson, which
-// events.assigned_salesperson_id mirrors. These helpers read and write the
-// list; a row written only through the column is brought in step by the
-// events_sync_salespeople trigger (migration 0183).
+// An event has a list of salespeople, in order (event_salespeople); the first
+// is the lead salesperson, which events.assigned_salesperson_id mirrors. A lead
+// has its own list (lead_salespeople and leads.assigned_salesperson_id), which
+// its event takes when it is made. These helpers read and write the lists; a
+// row written only through the column is brought in step by the
+// events_sync_salespeople and leads_sync_salespeople triggers.
 
 // Each event's salespeople, in order, by event id (no entry: none).
 export async function salespeopleOf(db: DbLike, eventIds: readonly string[]): Promise<Map<string, SalespersonRef[]>> {
@@ -106,12 +107,81 @@ export async function writeEventSalespeople(
   return { previous, next };
 }
 
-// Makes this person the lead salesperson, keeping the others after them
-// (a proposal's Salesperson); null leaves no one.
-export async function setLeadSalesperson(tx: DbLike, actor: Actor | null, eventId: string, userId: string | null) {
+// Makes this person the event's lead salesperson, keeping the others after
+// them; null leaves no one.
+export async function setFirstEventSalesperson(tx: DbLike, actor: Actor | null, eventId: string, userId: string | null) {
   const current = await salespersonIdsOf(tx, eventId);
   const next = userId === null ? [] : [userId, ...current.filter((id) => id !== userId)];
   return writeEventSalespeople(tx, actor, eventId, next);
+}
+
+// A lead's salespeople, in order, by lead id (no entry: none).
+export async function leadSalespeopleOf(db: DbLike, leadIds: readonly string[]): Promise<Map<string, SalespersonRef[]>> {
+  const result = new Map<string, SalespersonRef[]>();
+  if (!leadIds.length) return result;
+  const rows = await db
+    .select({ leadId: leadSalespeople.leadId, id: leadSalespeople.userId, name: users.name, email: users.email })
+    .from(leadSalespeople)
+    .leftJoin(users, eq(users.id, leadSalespeople.userId))
+    .where(inArray(leadSalespeople.leadId, [...new Set(leadIds)]))
+    .orderBy(asc(leadSalespeople.leadId), asc(leadSalespeople.position), asc(leadSalespeople.createdAt), asc(leadSalespeople.id));
+  for (const row of rows) {
+    const list = result.get(row.leadId) ?? [];
+    list.push({ id: row.id, name: row.name?.trim() || row.email || "" });
+    result.set(row.leadId, list);
+  }
+  return result;
+}
+
+export async function leadSalespersonIdsOf(db: DbLike, leadId: string): Promise<string[]> {
+  return (await leadSalespeopleOf(db, [leadId])).get(leadId)?.map((person) => person.id) ?? [];
+}
+
+// In a query on `leads`: the lead's salespeople as a JSON list of user ids, in order.
+export const leadSalespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${leadSalespeople.userId} order by ${leadSalespeople.position}, ${leadSalespeople.createdAt}, ${leadSalespeople.id}), '[]'::json) from ${leadSalespeople} where ${leadSalespeople.leadId} = ${leads.id})`;
+
+// In a query on `leads`: the lead has this person among its salespeople.
+export const leadHasSalesperson = (userId: string): SQL =>
+  sql`exists (select 1 from ${leadSalespeople} where ${leadSalespeople.leadId} = ${leads.id} and ${leadSalespeople.userId} = ${userId})`;
+// ... any of these people.
+export const leadHasAnySalesperson = (userIds: readonly string[]): SQL =>
+  userIds.length
+    ? sql`exists (select 1 from ${leadSalespeople} where ${leadSalespeople.leadId} = ${leads.id} and ${inArray(leadSalespeople.userId, [...userIds])})`
+    : sql`false`;
+// ... no salesperson at all.
+export const leadNoSalesperson: SQL = sql`not exists (select 1 from ${leadSalespeople} where ${leadSalespeople.leadId} = ${leads.id})`;
+
+// Replaces the lead's list with these people, in this order, and sets the
+// column to the first (null for none). Inside the caller's transaction, with
+// the lead locked. Returns the ids before and after; the caller audits.
+export async function writeLeadSalespeople(
+  tx: DbLike,
+  actor: Actor | null,
+  leadId: string,
+  userIds: readonly string[],
+  options: { validate?: boolean } = {},
+): Promise<{ previous: string[]; next: string[] }> {
+  const next = distinctIds(userIds);
+  if (options.validate) await requireSalespeople(tx, next);
+  const previous = await leadSalespersonIdsOf(tx, leadId);
+  if (previous.join(",") !== next.join(",")) {
+    await tx.delete(leadSalespeople).where(eq(leadSalespeople.leadId, leadId));
+    if (next.length)
+      await tx.insert(leadSalespeople).values(next.map((userId, position) => ({
+        leadId, userId, position, createdBy: actor?.userId ?? null, updatedBy: actor?.userId ?? null,
+      })));
+  }
+  await tx.update(leads).set({ assignedSalespersonId: next[0] ?? null, ...(actor && { updatedBy: actor.userId }) })
+    .where(and(eq(leads.id, leadId), sql`${leads.assignedSalespersonId} is distinct from ${next[0] ?? null}::uuid`));
+  return { previous, next };
+}
+
+// Makes this person the lead's first salesperson, keeping the others after
+// them (a proposal's Salesperson); null leaves no one.
+export async function setLeadSalesperson(tx: DbLike, actor: Actor | null, leadId: string, userId: string | null) {
+  const current = await leadSalespersonIdsOf(tx, leadId);
+  const next = userId === null ? [] : [userId, ...current.filter((id) => id !== userId)];
+  return writeLeadSalespeople(tx, actor, leadId, next);
 }
 
 // A client has a list of salespeople too (client_salespeople), in

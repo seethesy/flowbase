@@ -7,6 +7,7 @@ import * as schema from "../../../worker/db/schema";
 import { actorFor } from "../../../shared/access";
 import { creatableEventDocTypes } from "../../../shared/event-hub";
 import { ensureEventDoc, getEventDocs } from "../../../worker/records/events/event-docs";
+import { proposalsOfRecord } from "../lead-of-event";
 
 // The Documents menu's "Not created yet" rows. Making a document is
 // idempotent under concurrent calls, follows each type's permission and is
@@ -35,7 +36,7 @@ afterAll(async () => {
 
 async function event(values: Partial<typeof schema.events.$inferInsert> = {}) {
   const [row] = await db.insert(schema.events).values({
-    title: "Docs gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "closed",
+    title: "Docs gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation",
     contactName: "Alex Example", contactEmail: "alex@example.com", paymentMethod: "zelle", guestCount: 40, ...values,
   }).returning();
   return row;
@@ -43,7 +44,7 @@ async function event(values: Partial<typeof schema.events.$inferInsert> = {}) {
 
 const rows = async (type: (typeof creatableEventDocTypes)[number], eventId: string) => {
   const table = type === "proposal" ? schema.proposals : type === "beo" ? schema.beos : schema.invoices;
-  return db.select({ id: table.id }).from(table).where(eq(table.eventId, eventId));
+  return db.select({ id: table.id }).from(table).where(table === schema.proposals ? proposalsOfRecord(eventId) : eq((table as typeof schema.beos).eventId, eventId));
 };
 
 it.each(creatableEventDocTypes)("two concurrent calls make one %s and answer the same link", async (type) => {
@@ -67,7 +68,7 @@ it("opens the made documents at their pages", async () => {
   expect((await ensureEventDoc(db, admin, row.id, "beo")).url).toMatch(new RegExp(`^/events/${row.id}/beo/[0-9a-f-]+$`));
   expect((await ensureEventDoc(db, admin, row.id, "invoice")).url).toMatch(/^\/sales\/invoices\/[0-9a-f-]+$/);
   // The proposal is titled with the event's title.
-  const [proposal] = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, row.id));
+  const [proposal] = await db.select().from(schema.proposals).where(proposalsOfRecord(row.id));
   expect(proposal.title).toBe("Docs gala");
   // The menu now opens each one.
   const docs = await getEventDocs(db, admin, row.id);

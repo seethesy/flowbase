@@ -10,8 +10,9 @@ import { businessTimeToUtc, formatBusinessDate, utcToBusinessTime } from "../../
 import type { DbLike } from "../../db/client";
 import { events, users } from "../../db/schema";
 import { ApiError } from "../../hono";
+import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
-import { auditLead, leadSnapshot } from "../leads/lead-audit";
+import { eventSnapshot } from "../events/events";
 import { salespersonIdsOf, salespersonUsers, writeEventSalespeople } from "../sales/salespeople";
 import { defineImportModule } from "./imports";
 
@@ -110,21 +111,16 @@ export const eventOwnersImporter = defineImportModule<EventOwnerImportRow>({
     // A list of several people changes to the one owner too.
     return (await salespersonIdsOf(db, eventId)).join(",") !== owner.id;
   },
-  // Only the owner, recorded and notified as a reassignment is (bulkAssignLeads).
+  // Only the event's owner, recorded in the event's history.
   update: async (tx, actor, eventId, row) => {
     const owner = ownerOf(row, (await resolveNames(tx, row.names)).matched);
     if (!owner) throw new ApiError(400, "INVALID_ROW", `Choose who owns "${row.title}": ${row.names.join(" or ")}.`);
     const [event] = await tx.select({ ownerId: events.assignedSalespersonId }).from(events).where(eq(events.id, eventId)).for("update");
     if (!event) return;
-    const before = await leadSnapshot(tx, eventId);
+    const before = await eventSnapshot(tx, eventId);
     const { previous, next } = await writeEventSalespeople(tx, actor, eventId, [owner.id]);
     if (previous.join(",") === next.join(",")) return;
-    await auditLead(tx, actor, eventId, before);
-    if (!previous.includes(owner.id))
-      await emitDomainEvent(tx, {
-        name: "lead.assigned",
-        entityId: eventId,
-        data: { assignedSalespersonId: owner.id, previousSalespersonId: event.ownerId, salespeopleIds: next },
-      });
+    await writeAudit(tx, actor, { entityType: "event", entityId: eventId, action: "update", before, after: await eventSnapshot(tx, eventId) });
+    await emitDomainEvent(tx, { name: "event.updated", entityId: eventId });
   },
 });

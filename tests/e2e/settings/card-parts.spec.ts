@@ -119,7 +119,7 @@ test("no built-in card says its content can't be changed", async ({ page }) => {
 test("Closeout's Close out event, moved above Final notes and enlarged, still closes out the event", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await browserDb((db) => db.update(events).set({ status: "closed" }).where(eq(events.id, fallGala().id)));
+  await browserDb((db) => db.update(events).set({ status: "preparation" }).where(eq(events.id, fallGala().id)));
   const CLOSE = "event-closeout.event-closeout-section.close-out-event";
   const doc: LayoutDoc = { ...emptyLayout(), rows: { "finish.parts": {
     order: [CLOSE, "event-closeout.event-closeout-section.final-notes"],

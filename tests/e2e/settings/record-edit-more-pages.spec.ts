@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "../auth-fixture";
 import type { Locator } from "@playwright/test";
 import { chairs, fallGala, juniper } from "../fixtures";
-import { browserDb, seedInventory, seedRecords } from "../database";
+import { browserDb, seedInventory, seedRecords, leadIdOf } from "../database";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { builtin, gridDoc, putLayout } from "./page-grid-helpers";
@@ -154,7 +154,7 @@ test("the staff page's Edit edits in place and follows the layout", async ({ pag
 test("proposal page facts follow the layout (page)", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
-    await db.insert(s.proposals).values({ id: proposalId, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal" });
+    await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
   await page.goto(`/#/proposals/${proposalId}`);
   expect((await putLayout(page, "proposals.detail", layoutWith("proposal-facts", ["title", "stage"], "notes"))).status).toBe(200);

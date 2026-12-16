@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
 import { cancelEditing, startEditing } from "../live-edit";
@@ -65,7 +65,7 @@ async function seedProposalsAndBeo() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.proposals).values(Array.from({ length: 6 }, (_, n) => ({
-      eventId: fallGala().id, clientId: juniper().id, title: `Proposal ${n + 1}`, stage: "pitching" as const, active: n === 0,
+      leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: `Proposal ${n + 1}`, stage: "pitching" as const, active: n === 0,
     })));
     await db.insert(s.beos).values({ eventId: fallGala().id });
   });

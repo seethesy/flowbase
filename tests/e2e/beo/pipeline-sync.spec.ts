@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 
 // The Events record is the one source. A new client on the event
 // shows on its proposal and BEO, and the BEO editor's guest count writes the
@@ -13,7 +13,7 @@ test("the event's client and the BEO's guest count reach every place that shows 
   const proposalId = await browserDb(async (db) => {
     await db.insert(s.beos).values({ eventId: fallGala().id });
     const [proposal] = await db.insert(s.proposals)
-      .values({ eventId: fallGala().id, clientId: null, title: "Gala dinner" }).returning();
+      .values({ leadId: leadIdOf(fallGala().id), clientId: null, title: "Gala dinner" }).returning();
     return proposal.id;
   });
   // A proposal takes its client from the record, whatever was written.

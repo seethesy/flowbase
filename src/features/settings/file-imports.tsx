@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import type { FlowEvent } from "../../../shared/core-records";
 import { extractBeo, eventFromSummary, type BeoImportDraft } from "../../../shared/beo-import";
 import { proposalDate, proposalTime } from "../../../shared/beo-from-proposal";
 import { suggestCatalog, unmatchedLines, type ProposalMapping } from "../../../shared/proposal-mapping";
@@ -31,6 +30,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { allPages, eventsApi, venuesApi } from "../../services/core";
 import { importsApi } from "../../services/imports";
+import { leadsApi } from "../../services/leads";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import { beoApi } from "../../services/beo";
 import { uploadDocument } from "../../services/documents";
@@ -65,14 +65,24 @@ const adminOnly = <p role="alert"><T id="imports.files.admin-only">Only an Admin
 function useAllEvents() {
   return useResource(["events", "file-import"], () => allPages((cursor) => eventsApi.list({}, cursor)), { reference: true });
 }
+// A record a file can go on: an event (a BEO) or a lead (a proposal).
+type FileRecord = { id: string; title: string; date: string; status: string };
+// Every lead, as the records proposal files are matched to. A lead with no
+// date yet has none to match by.
+function useAllLeads() {
+  return useResource(["leads", "file-import"], async (): Promise<FileRecord[]> =>
+    (await allPages((cursor) => leadsApi.list({}, cursor))).map((lead) => ({
+      id: lead.id, title: lead.eventName || lead.name, date: lead.eventDate ?? "", status: lead.status,
+    })), { reference: true });
+}
 
-const eventText = (event: FlowEvent) => `${event.title} · ${eventDay(event.date)}`;
+const eventText = (event: Pick<FileRecord, "title" | "date">) => (event.date ? `${event.title} · ${eventDay(event.date)}` : event.title);
 
 // The searchable event choice of a row: an event, Create new lead, or Skip.
 type Choice = { eventId: string | null; skip: boolean; createNew: boolean };
 function EventChoice({ label, events, eventId, skip, createNew, onChange }: {
   label: string;
-  events: FlowEvent[];
+  events: Pick<FileRecord, "id" | "title" | "date">[];
   eventId: string | null;
   skip: boolean;
   createNew: boolean;
@@ -299,7 +309,8 @@ export function ProposalFileImport() {
 }
 
 function ProposalFileImportPage() {
-  const events = useAllEvents();
+  // A proposal belongs to a lead: its files are matched to leads.
+  const events = useAllLeads();
   const catalog = useResource(["proposal-catalog", "file-import"], () => proposalsApi.catalogAll(), { reference: true });
   const [rows, setRows] = useState<ProposalRow[]>([]);
   const [open, setOpen] = useState<string | null>(null);
@@ -386,8 +397,8 @@ function ProposalFileImportPage() {
     // The proposal each event's files go on in this import (one per event).
     const made = new Map<string, string>();
     for (const row of rows) {
-      let event: { id: string; title: string; status: string; date: string } | undefined = row.eventId ? byId.get(row.eventId) : undefined;
-      const base = () => ({ file: row.label, event: event ? `${event.title} · ${eventDay(event.date)}` : row.createNew ? row.lead.title : "" });
+      let event: FileRecord | undefined = row.eventId ? byId.get(row.eventId) : undefined;
+      const base = () => ({ file: row.label, event: event ? eventText(event) : row.createNew ? row.lead.title : "" });
       if (row.skip) { done.push({ ...base(), outcome: "skipped", detail: "Skipped in the review." }); continue; }
       if (row.problem) { done.push({ ...base(), outcome: "failed", detail: row.problem }); continue; }
       let proposalId: string | undefined;
@@ -397,16 +408,16 @@ function ProposalFileImportPage() {
         if (row.createNew) {
           const input = leadInput(row.lead);
           const result = await importsApi.createLead({ ...input, status: row.stage || "p_creation" });
-          event = { id: result.eventId, title: input.title, status: row.stage || "p_creation", date: input.date };
+          event = { id: result.leadId, title: input.title, status: row.stage || "p_creation", date: input.date };
           lead = true;
         }
-        if (!event) { done.push({ ...base(), outcome: "failed", detail: "The event wasn't found." }); continue; }
+        if (!event) { done.push({ ...base(), outcome: "failed", detail: "The lead wasn't found." }); continue; }
         if (row.mode === "add") {
           proposalId = made.get(event.id);
-          if (!proposalId) proposalId = (await proposalsApi.list(event.id)).find((proposal) => proposal.stage !== "lost")?.id;
+          if (!proposalId) proposalId = (await proposalsApi.listForLead(event.id)).find((proposal) => proposal.stage !== "lost")?.id;
         }
         if (!proposalId) {
-          proposalId = (await proposalsApi.create({ eventId: event.id, title: row.title.trim() || event.title })).id;
+          proposalId = (await proposalsApi.create({ leadId: event.id, title: row.title.trim() || event.title })).id;
           created = true;
         }
         made.set(event.id, proposalId);
@@ -653,7 +664,7 @@ function BeoFileImportPage() {
         try {
           const result = await beoApi.importFile({
             newEvent: { title: input.title, date: input.date, startTime: input.startTime ?? "12:00", endTime: input.endTime,
-              guestCount: input.guestCount, address: input.address, eventType: input.eventType, status: "closed", client: input.client },
+              guestCount: input.guestCount, address: input.address, eventType: input.eventType, status: "preparation", client: input.client },
             ...reviewedValues(row.review),
           });
           let detail = input.startTime ? "" : "The file gave no start time, so the event starts at noon.";

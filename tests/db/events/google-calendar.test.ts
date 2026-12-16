@@ -324,10 +324,10 @@ describe("Google Calendar sync", () => {
 
   it("copies the events the person sees, updates changes and removes Lost events", async () => {
     await connect("sam");
-    const gala = await event("Gala", "negotiation", "sam");
-    const brunch = await event("Brunch", "closed", "sam", 20);
-    await event("Inquiry only", "inquiry", "sam");
-    await event("Sue's party", "closed", "sue");
+    const gala = await event("Gala", "pending", "sam");
+    const brunch = await event("Brunch", "preparation", "sam", 20);
+    await event("Inquiry only", "pending", "sam");
+    await event("Sue's party", "preparation", "sue");
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 2, removed: 0, more: false });
     const copies = copiesOf("sam");
     expect(copies.map((copy) => copy.body.summary).sort()).toEqual(["Brunch", "Gala"]);
@@ -346,7 +346,7 @@ describe("Google Calendar sync", () => {
     expect(copiesOf("sam").map((copy) => copy.body.summary).sort()).toEqual(["Brunch", "Winter Gala"]);
 
     // Lost, or deleted in Flowbase: removed from Google.
-    await db.update(schema.events).set({ status: "lost" }).where(eq(schema.events.id, gala.id));
+    await db.update(schema.events).set({ status: "canceled" }).where(eq(schema.events.id, gala.id));
     await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, brunch.id));
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 0, removed: 2, more: false });
     expect(copiesOf("sam")).toEqual([]);
@@ -356,7 +356,7 @@ describe("Google Calendar sync", () => {
 
   it("makes a new copy when the person deleted one in Google", async () => {
     await connect("sam");
-    const gala = await event("Gala", "closing", "sam");
+    const gala = await event("Gala", "pending", "sam");
     await syncUserCalendar(db, env, people.sam);
     for (const store of google.events.values()) store.clear();
     await db.update(schema.events).set({ title: "Gala (moved)" }).where(eq(schema.events.id, gala.id));
@@ -366,7 +366,7 @@ describe("Google Calendar sync", () => {
 
   it("writes a long backlog across follow-up jobs", async () => {
     await connect("sam");
-    for (let i = 0; i < 11; i += 1) await event(`Event ${i}`, "closed", "sam", i + 1);
+    for (let i = 0; i < 11; i += 1) await event(`Event ${i}`, "preparation", "sam", i + 1);
     await db.delete(schema.jobs);
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 8, removed: 0, more: true });
     expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, GOOGLE_SYNC_JOB))).toHaveLength(1);
@@ -382,7 +382,7 @@ describe("Google Calendar sync", () => {
     expect(response.status).toBe(409);
     expect(((await response.json()) as { error: { code: string } }).error.code).toBe("GOOGLE_RECONNECT");
     expect((await signedInAs("sam").send<GoogleCalendarStatus>("GET", "/api/google-calendar")).needsReconnect).toBe(true);
-    await event("Gala", "closed", "sam");
+    await event("Gala", "preparation", "sam");
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 0, removed: 0, more: false });
     // The sweep skips connections that need reconnecting; reconnecting clears it.
     expect(await sweepGoogleCalendars(db)).toBe(0);
@@ -394,7 +394,7 @@ describe("Google Calendar sync", () => {
 
   it("disconnect revokes access, stops pushing and leaves the calendar", async () => {
     await connect("sam");
-    await event("Gala", "closed", "sam");
+    await event("Gala", "preparation", "sam");
     await syncUserCalendar(db, env, people.sam);
     const status = await signedInAs("sam").send<GoogleCalendarStatus>("DELETE", "/api/google-calendar");
     expect(status).toMatchObject({ connected: false });
@@ -405,7 +405,7 @@ describe("Google Calendar sync", () => {
     expect(google.calls.some((call) => call.startsWith("DELETE /calendar/v3/calendars/") && !call.includes("/events"))).toBe(false);
     expect(copiesOf("sam")).toHaveLength(1);
 
-    await event("Brunch", "closed", "sam");
+    await event("Brunch", "preparation", "sam");
     expect(await syncUserCalendar(db, env, people.sam)).toEqual({ upserted: 0, removed: 0, more: false });
     expect((await signedInAs("sam").send<GoogleEvents>("GET", "/api/google-calendar/events?from=2026-11-29&to=2026-12-31")).events).toEqual([]);
     const links = await db

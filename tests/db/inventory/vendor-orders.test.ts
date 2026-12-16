@@ -101,7 +101,7 @@ it("counts ordered quantities as on order in projected stock from the expected d
   const { listId, itemId } = await approvedList();
   const [clientRow] = await db.insert(schema.clients).values({ name: "Gala client", kind: "organization" }).returning();
   const event = async (title: string, startsAt: string, bookedAt: string) => (await db.insert(schema.events).values({
-    clientId: clientRow.id, title, startsAt: new Date(startsAt), status: "closed", bookedAt: new Date(bookedAt),
+    clientId: clientRow.id, title, startsAt: new Date(startsAt), status: "preparation", bookedAt: new Date(bookedAt),
   }).returning())[0];
   const early = await event("Before delivery", "2026-11-08T23:00:00.000Z", "2026-10-01T12:00:00.000Z");
   const late = await event("After delivery", "2026-11-14T23:00:00.000Z", "2026-10-02T12:00:00.000Z");
@@ -195,7 +195,7 @@ const drain = async () => {
 async function needing(itemId: string, quantity: number, startsAt: string) {
   const [clientRow] = await db.insert(schema.clients).values({ name: "Delivery client", kind: "organization" }).returning();
   const [event] = await db.insert(schema.events).values({ clientId: clientRow.id, title: "Needs the wine", startsAt: new Date(startsAt),
-    status: "closed", bookedAt: new Date("2026-10-02T12:00:00.000Z") }).returning();
+    status: "preparation", bookedAt: new Date("2026-10-02T12:00:00.000Z") }).returning();
   await db.insert(schema.eventRequirements).values({ eventId: event.id, itemId, quantity });
   await db.transaction((tx) => requestRecompute(tx, itemId));
   return event.id;

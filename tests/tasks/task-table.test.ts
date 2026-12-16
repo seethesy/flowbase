@@ -43,16 +43,16 @@ describe("Pick up and Drop", () => {
 
 describe("Past Events", () => {
   const today = "2026-11-27";
-  it("calls an event before today Past once it reached Closed", () => {
-    for (const status of ["closed", "finished"] as const)
+  it("calls an event before today Past once it was booked", () => {
+    for (const status of ["preparation", "finished"] as const)
       expect(pastEventPeriod({ date: "2026-11-26", status }, today)).toBe("past");
   });
-  it("calls an event before today Lost when it never reached Closed or was marked Lost", () => {
-    for (const status of ["inquiry", "negotiation", "closing", "lost"] as const)
+  it("calls an event before today Lost when it was never booked or was canceled", () => {
+    for (const status of ["pending", "canceled"] as const)
       expect(pastEventPeriod({ date: "2026-11-26", status }, today)).toBe("lost");
   });
   it("leaves today's and later events out", () => {
-    expect(pastEventPeriod({ date: today, status: "closed" }, today)).toBeNull();
-    expect(pastEventPeriod({ date: "2026-12-01", status: "lost" }, today)).toBeNull();
+    expect(pastEventPeriod({ date: today, status: "preparation" }, today)).toBeNull();
+    expect(pastEventPeriod({ date: "2026-12-01", status: "canceled" }, today)).toBeNull();
   });
 });

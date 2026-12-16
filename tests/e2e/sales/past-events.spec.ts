@@ -1,15 +1,14 @@
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { seedRecords } from "../database";
+import { seedRecords, type SeedEvent } from "../database";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
-import type { EventStatus } from "../../../shared/core-records";
 
 // Sales › Past Events on the real Worker and database: events
 // dated before today that reached Closed are Past, the rest are Lost, newest
 // first; today's and later events are in neither.
 
 const today = () => utcToBusinessTime(new Date()).date;
-const event = (n: number, title: string, days: number, status: EventStatus) => ({
+const event = (n: number, title: string, days: number, status: SeedEvent["status"]) => ({
   ...fallGala(),
   id: `e0000000-0000-4000-8000-00000000034${n}`,
   title,

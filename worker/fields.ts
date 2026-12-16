@@ -17,6 +17,7 @@ import {
 import { ApiError, type AppEnv } from "./hono";
 import { CARD_MEMORY_ROWS, compileCardSql, tableWhereSql } from "./card-sql";
 import { filterRows, tableWhereSchema, type TableFilterValue } from "../shared/table-filters";
+import { retiredEventStatuses } from "../shared/show-when";
 
 // `fields=` on list and detail endpoints and card queries.
 //
@@ -42,8 +43,9 @@ const routes: { pattern: RegExp; source: SourceKey; detail: boolean }[] = [
   }) as { pattern: RegExp; source: SourceKey; detail: boolean }[]),
   { pattern: new RegExp(`^/api/vendors/${uuid}/items$`, "i"), source: "inventory", detail: false },
   { pattern: new RegExp(`^/api/sales/clients/${uuid}/proposals$`, "i"), source: "proposals", detail: false },
-  // A lead's events (related list).
+  // A lead's events and proposals (related lists).
   { pattern: new RegExp(`^/api/leads/${uuid}/events$`, "i"), source: "events", detail: false },
+  { pattern: new RegExp(`^/api/leads/${uuid}/proposals$`, "i"), source: "proposals", detail: false },
 ];
 export const fieldRoute = (path: string) => routes.find((route) => route.pattern.test(path)) ?? null;
 
@@ -137,7 +139,12 @@ export function parseCardQuery(source: SourceKey, params: URLSearchParams): Card
     }
     const result = cardFilterSchema.array().max(10).safeParse(parsed);
     if (!result.success) throw new ApiError(400, "INVALID_FILTER", "Invalid card filters.");
-    filters = result.data;
+    // A card saved while events carried the lead's statuses lists the same events.
+    filters = result.data.map((filter) => {
+      const now = source === "events" && filter.field === "status" && typeof filter.value === "string"
+        ? retiredEventStatuses[filter.value] : undefined;
+      return now ? { ...filter, value: now } : filter;
+    });
     for (const filter of filters) {
       const def = fieldDef(source, filter.field);
       if (!def?.filterable || !operatorsFor(def.type).includes(filter.op))

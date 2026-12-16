@@ -17,6 +17,7 @@ import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3, mapStore } from "../../worker/fake-s3";
+import { leadOfEvent } from "../lead-of-event";
 
 // The BEO core (144, 148) through the real API, jobs and database.
 const url = process.env.DATABASE_URL;
@@ -892,7 +893,7 @@ describe("creating from the list pages needs the permission", () => {
 describe("generating the BEO from a proposal", () => {
   async function proposalFor(event: FlowEvent, stage: "negotiation" | "p_sent" | "closing" | "closed" = "closing", reviewed = true) {
     const [proposal] = await db.insert(schema.proposals)
-      .values({ eventId: event.id, clientId: event.client!.id, title: "Gala proposal", stage, assignedSalespersonId: people.sam }).returning();
+      .values({ leadId: await leadOfEvent(db, event.id), clientId: event.client!.id, title: "Gala proposal", stage, assignedSalespersonId: people.sam }).returning();
     const [version] = await db.insert(schema.proposalVersions).values({
       proposalId: proposal.id, number: 2, status: "ready", completedAt: new Date(),
       docx: { key: `proposal/${proposal.id}/v2.docx`, fileName: "Gala v2.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 },
@@ -1078,8 +1079,8 @@ describe("creating the record a file is for", () => {
     expect(event).toMatchObject({ startTime: "12:00", timeNote: "Start time not in the imported file", status: "p_creation" });
     const [made] = await db.select().from(schema.clients).where(eq(schema.clients.id, result.clientId!));
     expect(made.name).toBe("Riley Example");
-    // Created at P Creation, it starts with its proposal, which the import then adds the file to.
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, result.eventId))).toHaveLength(1);
+    // An imported BEO's event is in Preparation and came from no lead.
+    expect((await db.select().from(schema.events).where(eq(schema.events.id, result.eventId)))[0]).toMatchObject({ status: "preparation", leadId: null });
   });
 });
 

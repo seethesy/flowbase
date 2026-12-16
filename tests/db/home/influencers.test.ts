@@ -137,7 +137,7 @@ describe("influencers", () => {
 describe("event tags and posts", () => {
   it("tags an influencer on an event, sums their posts and lists the event on their page", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
-    const night = await newEvent("Synthetic movie night", { guestCount: 80, status: "closed", assignedSalespersonId: ids.seller });
+    const night = await newEvent("Synthetic movie night", { guestCount: 80, status: "preparation", assignedSalespersonId: ids.seller });
     const tagged = await marketer.send<EventInfluencer[]>("POST", `/api/events/${night}/influencers`, {
       influencerId: influencer.id, roles: ["posted", "attended"], note: "Two reels",
     }, 201);
@@ -222,10 +222,10 @@ describe("the event page's Influencers card", () => {
 describe("social leads", () => {
   it("lists leads from a social source with their handle, matches a saved influencer, and follows lead scope", async () => {
     const influencer = await marketer.send<Influencer>("POST", "/api/influencers", sunny, 201);
-    await newEvent("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", contactName: "Synthetic Lead", contactEmail: "lead@example.com", contactPhone: "202-555-0199", message: "Can you do 40 people?", status: "inquiry", assignedSalespersonId: ids.seller });
-    await newEvent("Office party", { source: "TikTok", socialHandle: "party.planner", contactName: "Other Lead", status: "closed", assignedSalespersonId: ids.otherSeller });
-    await newEvent("Phone lead", { source: "Phone", contactName: "Phone Lead", status: "inquiry" });
-    await newEvent("Lost one", { source: "Facebook", contactName: "Lost Lead", status: "lost" });
+    await newEvent("Birthday dinner", { source: "Instagram", socialHandle: "@Sunny.Eats", contactName: "Synthetic Lead", contactEmail: "lead@example.com", contactPhone: "202-555-0199", message: "Can you do 40 people?", status: "pending", assignedSalespersonId: ids.seller });
+    await newEvent("Office party", { source: "TikTok", socialHandle: "party.planner", contactName: "Other Lead", status: "preparation", assignedSalespersonId: ids.otherSeller });
+    await newEvent("Phone lead", { source: "Phone", contactName: "Phone Lead", status: "pending" });
+    await newEvent("Lost one", { source: "Facebook", contactName: "Lost Lead", status: "canceled" });
 
     const all = await marketer.send<SocialLead[]>("GET", "/api/marketing/social-leads");
     expect(all.map((lead) => [lead.source, lead.handle, lead.name, lead.closed])).toEqual([

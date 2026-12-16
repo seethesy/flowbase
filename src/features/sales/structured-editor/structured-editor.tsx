@@ -24,6 +24,8 @@ import { usePhone } from "../../../components/shared/use-phone";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { allPages, eventsApi, venuesApi } from "../../../services/core";
 import { attachmentsApi } from "../../../services/attachments";
+import { leadsApi } from "../../../services/leads";
+import { leadDraftOf, leadInputOf } from "../lead-draft";
 import { uploadPhoto } from "../../../services/photos";
 import { proposalsApi, uploadProposalVersion } from "../../../services/proposals";
 import { useUploadError } from "../../common/upload-error";
@@ -492,37 +494,51 @@ function BlockEditor(props: BlockProps) {
 
 // --- Fields ------------------------------------------------------------
 
-export function FieldsEditor({ block, context, document, editable, onChange, onError, onEventSaved }: BlockProps & { block: BlockOf<"fields"> }) {
+// `of` says whose fields these are: a proposal's are its lead's, a BEO's its
+// event's.
+export function FieldsEditor({ block, context, document, editable, onChange, onError, onEventSaved, of = "lead" }: BlockProps & { block: BlockOf<"fields">; of?: "lead" | "event" }) {
   const phone = usePhone();
-  const event = useResource(["event", context.eventId], () => eventsApi.get(context.eventId));
+  const leadId = of === "lead" ? context.leadId : null;
+  const eventId = of === "event" ? context.eventId : null;
+  const event = useResource(["event", eventId], () => eventsApi.get(eventId ?? ""), { enabled: Boolean(eventId) });
+  const lead = useResource(["lead", leadId], () => leadsApi.get(leadId ?? ""), { enabled: Boolean(leadId) });
   const venues = useResource(["venues", "all"], () => allPages((cursor) => venuesApi.list({}, cursor)), { reference: true });
   const [draft, setDraft] = useState<EventDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const saved = useRef<string>("");
-  if (event.data && !draft) {
-    const made = eventDraftOf(event.data);
-    saved.current = JSON.stringify(made);
-    setDraft(made);
+  const loaded = leadId ? lead.data && leadDraftOf(lead.data) : event.data && eventDraftOf(event.data);
+  if (loaded && !draft) {
+    saved.current = JSON.stringify(loaded);
+    setDraft(loaded);
   }
-  // Writes the event when the draft differs from what was saved.
+  // Writes the lead or the event when the draft differs from what was saved.
   const commit = async (next: EventDraft) => {
-    if (!event.data || JSON.stringify(next) === saved.current) return;
-    if (!next.title.trim() || !next.date || !next.startTime) return onError("The event's name, date and start time are required.");
+    if (!loaded || JSON.stringify(next) === saved.current) return;
+    if (leadId ? !next.title.trim() : !next.title.trim() || !next.date || !next.startTime)
+      return onError(leadId ? "The event's name is required." : "The event's name, date and start time are required.");
     setSaving(true);
     try {
-      const updated = await eventsApi.update(context.eventId, {
-        ...next,
-        clientId: next.clientId || null,
-        guestCount: countOf(next.guestCount),
-        servingsCount: countOf(next.servingsCount),
-        updatedAt: event.data.updatedAt,
-      });
-      event.replace(updated);
-      const made = eventDraftOf(updated);
+      let made: EventDraft;
+      if (leadId) {
+        const updated = await leadsApi.update(leadId, leadInputOf(next));
+        lead.replace(updated);
+        made = leadDraftOf(updated);
+        void queryClient.invalidateQueries({ queryKey: ["lead", leadId] });
+      } else if (event.data) {
+        const updated = await eventsApi.update(eventId ?? "", {
+          ...next,
+          clientId: next.clientId || null,
+          guestCount: countOf(next.guestCount),
+          servingsCount: countOf(next.servingsCount),
+          updatedAt: event.data.updatedAt,
+        });
+        event.replace(updated);
+        made = eventDraftOf(updated);
+        void queryClient.invalidateQueries({ queryKey: ["event", eventId] });
+      } else return;
       saved.current = JSON.stringify(made);
       setDraft(made);
       onError("");
-      void queryClient.invalidateQueries({ queryKey: ["event", context.eventId] });
       await onEventSaved();
     } catch (cause) {
       onError((cause as Error).message);
@@ -789,7 +805,8 @@ function PhoneCustomLines({ section, editable, onChange }: { section: CustomSect
 // --- Photos ----------------------------------------------------------------------
 
 export function PhotosEditor({ block, context, document, editable, onChange, onError, pictureUrls, onPictures }: BlockProps & { block: BlockOf<"photos"> }) {
-  const eventPhotos = useResource(["attachments", "event", context.eventId], () => attachmentsApi.list("event", context.eventId));
+  // The event's photos, once the proposal's lead has an event.
+  const eventPhotos = useResource(["attachments", "event", context.eventId], () => attachmentsApi.list("event", context.eventId ?? ""), { enabled: Boolean(context.eventId) });
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const photos = document.photos;
@@ -850,7 +867,7 @@ export function PhotosEditor({ block, context, document, editable, onChange, onE
             let next = photos;
             const urls: Record<string, string> = {};
             for (const file of files) {
-              const uploaded = await uploadPhoto(file, { area: "marketing", eventId: context.eventId, label: "" });
+              const uploaded = await uploadPhoto(file, { area: "marketing", eventId: context.eventId ?? undefined, label: "" });
               const url = uploaded.urls.display ?? uploaded.urls.thumb;
               if (url) urls[uploaded.id] = url;
               next = [...next, { id: newId("photo"), attachmentId: uploaded.id, caption: "" }];

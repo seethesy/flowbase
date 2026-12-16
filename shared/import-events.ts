@@ -1,5 +1,6 @@
 import type { ImportField } from "./imports";
 import { eventStatuses, eventStatusLabels, type EventStatus } from "./core-records";
+import { pipelineLabels, pipelineStatuses, type PipelineStatus } from "./pipeline";
 import { isLocalDate } from "./schema-primitives";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 
@@ -10,8 +11,10 @@ import { formatBusinessDate, formatBusinessTime } from "./time";
 // Assumption: no sanitized sample of the events sheet exists yet, so the
 // columns below are a working layout (one row per event) that column mapping can
 // fit to the real sheet; revisit them when the sample lands in Flowbase-Data.
-// Each row becomes one Events record at the row's status, any status
-// from Inquiry to Finished or Lost. A row is linked to the client its
+// A row whose status is a lead status (Inquiry to Closed, or Lost) becomes a
+// lead at that status; a lead at Closing or Closed has its event, as in the
+// app. A row whose status is an event status (Pending, Preparation, Finished,
+// Canceled) becomes an event with no lead. A row is linked to the client its
 // contact matches, at any status; only a Finished row creates a client.
 
 export const eventImportFields: ImportField[] = [
@@ -33,7 +36,7 @@ export type EventImportRow = {
   title: string;
   date: string;
   startTime: string;
-  status: EventStatus;
+  status: EventImportStatus;
   // The client's name: the Client column, else the contact's name.
   clientName: string;
   contactName: string;
@@ -51,17 +54,23 @@ const clean = (value: string | undefined) => (value ?? "").trim();
 const key = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
 const pad = (value: number) => String(value).padStart(2, "0");
 
-// Only a Finished row creates a client (when none matches).
-export const createsClient = (status: EventStatus) => status === "finished";
+// A row's status: a lead's or an event's.
+export type EventImportStatus = PipelineStatus | EventStatus;
+export const eventImportStatuses: readonly EventImportStatus[] = [...pipelineStatuses, ...eventStatuses];
+export const eventImportStatusLabels: Record<EventImportStatus, string> = { ...pipelineLabels, ...eventStatusLabels };
+// Does the row become a lead (and not an event with no lead)?
+export const importsAsLead = (status: EventImportStatus): status is PipelineStatus =>
+  (pipelineStatuses as readonly string[]).includes(status);
 
-// An older sheet's "Preparation" imports as Closed.
-const statusByName = new Map<string, EventStatus>([
-  ...eventStatuses.flatMap((status): [string, EventStatus][] => [
-    [key(eventStatusLabels[status]), status],
+// Only a Finished row creates a client (when none matches).
+export const createsClient = (status: EventImportStatus) => status === "finished";
+
+const statusByName = new Map<string, EventImportStatus>(
+  eventImportStatuses.flatMap((status): [string, EventImportStatus][] => [
+    [key(eventImportStatusLabels[status]), status],
     [key(status.replace("_", " ")), status],
   ]),
-  ["preparation", "closed"],
-]);
+);
 
 // 2026-06-13, 6/13/2026 (US order) or a spreadsheet date serial (an .xlsx date
 // cell, days since 1899-12-30).
@@ -128,7 +137,7 @@ export function parseEventRow(
   const status = statusText ? statusByName.get(key(statusText)) : "inquiry";
   if (!status)
     errors.push(
-      `Status "${statusText}" isn't one of ${eventStatuses.map((value) => eventStatusLabels[value]).join(", ")}.`,
+      `Status "${statusText}" isn't one of ${eventImportStatuses.map((value) => eventImportStatusLabels[value]).join(", ")}.`,
     );
 
   const contactName = clean(values.contact);
@@ -170,9 +179,9 @@ export const eventExternalKey = (row: EventImportRow) =>
   `event:${key(row.clientName)}|${row.date}|${key(row.title)}`.slice(0, 200);
 
 export function describeEventRow(row: EventImportRow) {
-  const creates = createsClient(row.status) ? "event and client (unless one matches)" : "event";
+  const creates = createsClient(row.status) ? "event and client (unless one matches)" : importsAsLead(row.status) ? "lead" : "event";
   return {
-    summary: `${row.title} · ${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} · ${eventStatusLabels[row.status]} · ${row.clientName}${row.guestCount === null ? "" : ` · ${row.guestCount} guests`} · ${creates}`,
+    summary: `${row.title} · ${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} · ${eventImportStatusLabels[row.status]} · ${row.clientName}${row.guestCount === null ? "" : ` · ${row.guestCount} guests`} · ${creates}`,
     notes: row.review,
   };
 }

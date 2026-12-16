@@ -91,10 +91,9 @@ describe("pairing and the summary", () => {
     ].join("\r\n"));
   });
 
-  it("gives an imported proposal its event's status as its stage", () => {
+  it("gives an imported proposal its lead's status as its stage", () => {
     expect(importedProposalStage("p_sent")).toBe("p_sent");
     expect(importedProposalStage("inquiry")).toBe("inquiry");
-    expect(importedProposalStage("finished")).toBe("closed");
     expect(importedProposalStage(null)).toBe("p_creation");
   });
 });

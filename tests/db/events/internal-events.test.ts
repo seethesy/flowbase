@@ -14,6 +14,7 @@ import type { HistoryEntry } from "../../../shared/audit";
 import type { Lead } from "../../../shared/leads";
 import type { BusinessSettings, ListValue } from "../../../shared/settings";
 import type { SheetEvent } from "../../../shared/schedule";
+import { proposalsOfRecord } from "../lead-of-event";
 
 // Internal events: an event is internal exactly when its type is the built-in
 // Internal. No client and no sales side, three statuses (Scheduled, Done,
@@ -220,7 +221,7 @@ describe("changing the type", () => {
     expect((await json<InternalArchive>("GET", `/api/events/${event.id}/internal-archive`)).proposals).toBe(1);
     expect((await save(event.id, internal)).status).toBe(200);
     expect(await getEvent(event.id)).toMatchObject({ internal: true, eventType: "Internal", client: null, status: "closed" });
-    const [proposal] = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id));
+    const [proposal] = await db.select().from(schema.proposals).where(proposalsOfRecord(event.id));
     expect(proposal.archivedAt).not.toBeNull();
     const history = await json<HistoryEntry[]>("GET", `/api/events/${event.id}/history`);
     const made = history.find((entry) => entry.changes.eventType);
@@ -270,7 +271,7 @@ describe("moving existing events to the Internal type", () => {
   const migration = readFileSync("drizzle/0200_flow_873_internal_event_type.sql", "utf8");
   const seed = (title: string, values: Partial<typeof schema.events.$inferInsert>) =>
     db.insert(schema.events).values({
-      title, startsAt: new Date("2026-12-12T14:00:00Z"), status: "closed", ...values,
+      title, startsAt: new Date("2026-12-12T14:00:00Z"), status: "preparation", ...values,
     }).returning({ id: schema.events.id }).then(([row]) => row.id);
   const typeHistory = (id: string) =>
     db.select({ changes: schema.auditLog.changes, by: schema.auditLog.createdBy }).from(schema.auditLog)
@@ -281,7 +282,7 @@ describe("moving existing events to the Internal type", () => {
     const training = await seed("Staff training", { internal: true, eventType: "Corporate" });
     const meal = await seed("Staff meal", { internal: true, eventType: "" });
     const typed = await seed("Pickup run", { internal: true, eventType: "Internal" });
-    const party = await seed("Juniper party", { internal: false, eventType: "internal", clientId: owner.id, status: "negotiation" });
+    const party = await seed("Juniper party", { internal: false, eventType: "internal", clientId: owner.id, status: "pending" });
     await db.insert(schema.paymentScheduleItems).values({ eventId: party, kind: "balance", label: "Balance", amountCents: 50_000, dueDate: "2026-12-01" });
 
     await client.unsafe(migration);

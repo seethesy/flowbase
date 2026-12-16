@@ -18,6 +18,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import type { TruckLog } from "../../../shared/trucks";
 import type { BeoView } from "../../../shared/beo";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
+import { leadOfEvent } from "../lead-of-event";
 
 // An event's preparation steps (they run when it reaches
 // Closed), the pull list and the kitchen menu against the
@@ -110,7 +111,7 @@ const rental = async (name: string, subtype: string, components: { itemId: strin
   return item;
 };
 
-async function seed(status: "closed" | "negotiation" = "closed") {
+async function seed(status: "preparation" | "pending" = "preparation") {
   const [owner] = await db.insert(schema.clients).values({ name: "Juniper & Co.", kind: "organization" }).returning();
   const [event] = await db
     .insert(schema.events)
@@ -131,7 +132,7 @@ async function seed(status: "closed" | "negotiation" = "closed") {
   made.recipes.push(dish.id);
   const [proposal] = await db
     .insert(schema.proposals)
-    .values({ eventId: event.id, clientId: owner.id, title: "Holiday", stage: "closed" })
+    .values({ leadId: await leadOfEvent(db, event.id), clientId: owner.id, title: "Holiday", stage: "closed" })
     .returning();
   const [version] = await db
     .insert(schema.proposalVersions)
@@ -186,7 +187,7 @@ const runJobs = async () => {
 // The salesperson moves the event to Closed (booked), which queues its
 // preparation steps.
 const close = async (eventId: string, who = sam) => {
-  await db.update(schema.events).set({ status: "negotiation" }).where(eq(schema.events.id, eventId));
+  await db.update(schema.events).set({ status: "pending" }).where(eq(schema.events.id, eventId));
   await who.send("POST", `/api/events/${eventId}/status`, { status: "closed" });
 };
 const planned = async () => {
@@ -292,7 +293,7 @@ describe("production schedules", () => {
 
 describe("preparation steps", () => {
   it("queues one job per runnable step when the event reaches Closed, and leaves the status there", async () => {
-    const { event } = await seed("negotiation");
+    const { event } = await seed("pending");
     const before = await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`);
     expect(before).toMatchObject({ started: false, steps: [] });
     await close(event.id);
@@ -316,7 +317,7 @@ describe("preparation steps", () => {
   });
 
   it("makes no second set when the event is reopened and closed again, and Finished starts nothing", async () => {
-    const { event } = await seed("negotiation");
+    const { event } = await seed("pending");
     await close(event.id);
     await runJobs();
     await sam.send("POST", `/api/events/${event.id}/status`, { status: "negotiation" });
@@ -328,7 +329,7 @@ describe("preparation steps", () => {
     expect(names(await pullList(event.id))).toHaveLength(4);
 
     // Choosing Finished on an event that never reached Closed starts nothing.
-    const other = await seed("negotiation");
+    const other = await seed("pending");
     await sam.send("POST", `/api/events/${other.event.id}/status`, { status: "finished" });
     expect((await admin.send<PlanningProgress>("GET", `/api/events/${other.event.id}/planning`)).started).toBe(false);
   });

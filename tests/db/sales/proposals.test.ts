@@ -25,6 +25,7 @@ import { insertItems } from "../../fixtures/inventory-tables";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3 } from "../../worker/fake-s3";
+import { proposalsOfRecord } from "../lead-of-event";
 
 // Proposals through the real API and database: the record and its stages
 // and immutable file versions.
@@ -635,7 +636,7 @@ describe("Proposals library", () => {
     expect(byId.get(never.id)).toMatchObject({ versionId: null, versionNumber: null, uploadedAt: null, docx: null, pdf: null });
     expect(listed.filter((row) => row.uploadedAt).map((row) => row.proposalId)).toEqual([dinner.id, cocktails.id]);
     // No event details beyond the name.
-    expect(Object.keys(listed[0].event).sort()).toEqual(["id", "name"]);
+    expect(Object.keys(listed[0].lead).sort()).toEqual(["id", "name"]);
     expect(new URL(byId.get(dinner.id)!.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
     // An archived proposal leaves the library.
     await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.id, cocktails.id));
@@ -797,9 +798,9 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     await uploadTemplate();
     const event = await newEvent();
     // Created at Inquiry, a lead stage: no proposal yet.
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toHaveLength(0);
+    expect(await db.select().from(schema.proposals).where(proposalsOfRecord(event.id))).toHaveLength(0);
     await sam.send("POST", `/api/events/${event.id}/status`, { status: "p_creation" }, 200);
-    const made = await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id));
+    const made = await db.select().from(schema.proposals).where(proposalsOfRecord(event.id));
     expect(made).toHaveLength(1);
     expect(made[0]).toMatchObject({ title: "Fall gala", stage: "p_creation" });
     const detail = await sam.send<ProposalDetail>("GET", `/api/proposals/${made[0].id}`);
@@ -812,7 +813,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
   // No template, no proposal; the Admin's page asks for one.
   it("makes no proposal without a template and reports the template missing", async () => {
     const event = await newEvent();
-    expect(await db.select().from(schema.proposals).where(eq(schema.proposals.eventId, event.id))).toEqual([]);
+    expect(await db.select().from(schema.proposals).where(proposalsOfRecord(event.id))).toEqual([]);
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: false });
     await uploadTemplate();
     expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: true });
@@ -914,7 +915,7 @@ describe("Generated proposal drafts and duplicate proposals", () => {
 describe("Active proposal", () => {
   const active = async (eventId: string) =>
     (await db.select({ id: schema.proposals.id }).from(schema.proposals)
-      .where(sql`${schema.proposals.eventId} = ${eventId} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
+      .where(sql`${proposalsOfRecord(eventId)} and ${schema.proposals.active} and ${schema.proposals.archivedAt} is null`))
       .map((row) => row.id);
 
   it("makes the first proposal Active and each new one Active", async () => {

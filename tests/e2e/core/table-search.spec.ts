@@ -25,14 +25,14 @@ const addTasks = (titles: string[], extra: { eventId?: string } = {}) =>
       await createTask(db, null, taskInputSchema.parse({ title, managerIds: [], ...extra }));
   });
 const chores = ["Stack chairs", "Fold linens", "Polish trays", "Load the truck", "Count glasses", "Sweep the dock", "Charge radios", "Label coolers"];
-// Events dated before today that reached Closed: Sales › Past events.
+// Events dated before today that reached Preparation: Sales › Past events.
 const pastEvents = (titles: string[]): FlowEvent[] =>
   titles.map((title, index) => ({
     ...fallGala(),
     id: `e0000000-0000-4000-8000-${String(703000 + index).padStart(12, "0")}`,
     title,
     date: addLocalDays(today(), -(index + 2)),
-    status: "closed" as const,
+    status: "preparation" as const,
   }));
 
 test("a table gets a Search box at 9 rows; typing narrows its rows and Esc restores them", async ({ page }) => {

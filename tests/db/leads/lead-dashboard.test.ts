@@ -4,12 +4,11 @@ import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
-import { clients, events, proposals, proposalVersions, users } from "../../../worker/db/schema";
+import { clients, leads, proposals, proposalVersions, users } from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import { createLead } from "../../../worker/records/leads/leads";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { EventStatus } from "../../../shared/core-records";
 import type { LeadDashboard, LeadIntake, LeadStatus } from "../../../shared/leads";
 
 // Lead dashboard: the numbers match the lead records of a seeded data set.
@@ -50,7 +49,8 @@ let n = 0;
 async function seed(
   lead: Partial<LeadIntake> & {
     status?: LeadStatus;
-    eventStatus?: EventStatus;
+    // The lead went on to be an event: it has a client and is Closed.
+    booked?: boolean;
     respondedAfterHours?: number;
     salesperson?: string;
     // The record's proposals, each with a current version priced at
@@ -60,7 +60,7 @@ async function seed(
   },
 ) {
   n += 1;
-  const { status, eventStatus, respondedAfterHours, salesperson, proposalTotals = [], lostProposalTotal, ...intake } = lead;
+  const { status, booked, respondedAfterHours, salesperson, proposalTotals = [], lostProposalTotal, ...intake } = lead;
   const receivedAt = intake.receivedAt ?? "2026-10-10T15:00:00.000Z";
   const { id } = await createLead(
     db,
@@ -75,10 +75,8 @@ async function seed(
     },
     { assignedSalespersonId: salesperson },
   );
-  // A lead is an Events record: one that went on to be an event has
-  // a client and that event's status.
   let clientId: string | null = null;
-  if (eventStatus) {
+  if (booked) {
     const [row] = await db
       .insert(clients)
       .values({ name: `Client ${n}`, kind: "person" })
@@ -86,22 +84,22 @@ async function seed(
     clientId = row.id;
   }
   await db
-    .update(events)
+    .update(leads)
     .set({
-      status: eventStatus ?? status ?? "inquiry",
+      status: booked ? "closed" : status ?? "inquiry",
       clientId,
       firstRespondedAt:
         respondedAfterHours === undefined
           ? null
           : new Date(Date.parse(receivedAt) + respondedAfterHours * 3_600_000),
     })
-    .where(eq(events.id, id));
+    .where(eq(leads.id, id));
   const proposalsOf = [
     ...proposalTotals.map((total) => ({ total, stage: "closed" as const })),
     ...(lostProposalTotal === undefined ? [] : [{ total: lostProposalTotal, stage: "lost" as const }]),
   ];
   for (const [index, { total, stage }] of proposalsOf.entries()) {
-    const [proposal] = await db.insert(proposals).values({ eventId: id, title: `Proposal ${n}.${index}`, stage }).returning({ id: proposals.id });
+    const [proposal] = await db.insert(proposals).values({ leadId: id, title: `Proposal ${n}.${index}`, stage }).returning({ id: proposals.id });
     const [version] = await db.insert(proposalVersions).values({
       proposalId: proposal.id,
       number: 1,
@@ -129,9 +127,9 @@ const clearTables = sql`truncate table influencer_posts, event_influencers, infl
 beforeEach(async () => {
   await db.execute(clearTables);
   // Budgets no longer count: closed value is proposal totals.
-  await seed({ purchased: true, budget: "$50k", eventStatus: "closed", respondedAfterHours: 1, salesperson: people.sam,
+  await seed({ purchased: true, budget: "$50k", booked: true, respondedAfterHours: 1, salesperson: people.sam,
     proposalTotals: [1_000_000], lostProposalTotal: 999_999 });
-  await seed({ eventStatus: "finished", respondedAfterHours: 3, salesperson: people.sue, proposalTotals: [500_000, 250_000, null] });
+  await seed({ booked: true, respondedAfterHours: 3, salesperson: people.sue, proposalTotals: [500_000, 250_000, null] });
   await seed({ budget: "$5,000", salesperson: people.sam, proposalTotals: [300_000] });
   await seed({ source: "Thumbtack", channel: "webhook", status: "pitching", respondedAfterHours: 2, salesperson: people.sue });
   await seed({ source: "Thumbtack", channel: "webhook", status: "lost" });
@@ -191,8 +189,7 @@ describe("lead dashboard", () => {
     expect(Object.fromEntries(dashboard.byStatus.map((row) => [row.status, row.leads]))).toEqual({
       inquiry: 1,
       pitching: 1,
-      closed: 1,
-      finished: 1,
+      closed: 2,
       lost: 1,
     });
     expect(dashboard.byChannel.map((row) => [row.channel, row.leads])).toEqual([
@@ -209,7 +206,7 @@ describe("lead dashboard", () => {
     // Two more leads with no source: one empty, one only spaces.
     for (const blank of ["", "   "]) {
       const id = await seed({ salesperson: people.sue });
-      await db.update(events).set({ source: blank }).where(eq(events.id, id));
+      await db.update(leads).set({ source: blank }).where(eq(leads.id, id));
     }
     const dashboard = await admin.dashboard();
     // One row for both, which the page shows as "Unknown".
@@ -226,8 +223,7 @@ describe("lead dashboard", () => {
     ).toEqual({
       inquiry: [3, 0],
       pitching: [1, 0],
-      closed: [1, 1_000_000],
-      finished: [1, 750_000],
+      closed: [2, 1_750_000],
       lost: [1, 0],
     });
   });

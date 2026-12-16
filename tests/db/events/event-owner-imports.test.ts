@@ -86,7 +86,7 @@ const decide = (rows: ImportRow[], userId: string) =>
 let event: Record<string, string>;
 async function addEvent(title: string, date: string, time: string, values: Partial<typeof events.$inferInsert> = {}) {
   const [row] = await db.insert(events).values({
-    title, startsAt: businessTimeToUtc(date, time), status: "closed", contactName: "Sample Contact", guestCount: 40, ...values,
+    title, startsAt: businessTimeToUtc(date, time), status: "preparation", contactName: "Sample Contact", guestCount: 40, ...values,
   }).returning({ id: events.id });
   return row.id;
 }
@@ -108,10 +108,10 @@ beforeEach(async () => {
     movieDec5: await addEvent("Sample Movie Night", "2026-12-05", "19:00"),
     movieDec12: await addEvent("Sample Movie Night", "2026-12-12", "19:00"),
     // A signed event (Closed; there is no Preparation) with an owner already (overwrite).
-    gala: await addEvent("Sample Gala Dinner", "2027-01-09", "18:30", { status: "closed", assignedSalespersonId: ids.wrenna }),
+    gala: await addEvent("Sample Gala Dinner", "2027-01-09", "18:30", { status: "preparation", assignedSalespersonId: ids.wrenna }),
     brunch: await addEvent("Sample Brunch", "2027-02-02", "11:00", { assignedSalespersonId: ids.wrenna }),
     brunchTwo: await addEvent("Sample Brunch Two", "2027-03-04", "17:00"),
-    lunch: await addEvent("Sample Lunch", "2027-03-05", "12:00", { status: "inquiry" }),
+    lunch: await addEvent("Sample Lunch", "2027-03-05", "12:00", { status: "pending" }),
     // Same title on the day after row 6's date: no match.
     missing: await addEvent("Sample Missing Party", "2027-02-04", "11:00"),
   };

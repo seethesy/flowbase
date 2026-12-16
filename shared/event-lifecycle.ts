@@ -1,20 +1,21 @@
 import { eventStatusSchema, type EventStatus } from "./core-records";
 
-// Event lifecycle:
-// inquiry → pitching → P Creation → P Sent → negotiation → closing →
-// closed → finished | lost. There is no Preparation; closeout
-// moves a Closed event to Finished.
+// Event lifecycle: Pending → Preparation → Finished, or Canceled. An event
+// made from a lead follows the lead: Pending while the lead is at Closing,
+// Preparation once it is Closed, Canceled when the lead moves back or is lost.
+// Closeout moves a Preparation event to Finished.
 // The system moves an event along the forward chain automatically; those
 // moves are the only ones it may make. A person may override to any other status
 // at any time, and only Admin or the event's salesperson may do that.
 
-const chain = eventStatusSchema.options.filter((status) => status !== "lost");
+const chain = eventStatusSchema.options.filter((status) => status !== "canceled");
 
-// Automatic moves: the next status in the chain, or Lost from any status before
-// Finished. Finished and Lost are final for the system.
+// Automatic moves: the next status in the chain, or Canceled from any status
+// before Finished. Finished and Canceled are final for the system.
 export function automaticNextStatuses(from: EventStatus): EventStatus[] {
-  if (from === "finished" || from === "lost") return [];
-  return [chain[chain.indexOf(from) + 1], "lost"];
+  const index = chain.indexOf(from as (typeof chain)[number]);
+  if (index < 0 || index === chain.length - 1) return [];
+  return [chain[index + 1], "canceled"];
 }
 
 export const isAutomaticTransition = (from: EventStatus, to: EventStatus) =>

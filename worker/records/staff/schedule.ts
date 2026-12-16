@@ -102,7 +102,7 @@ export function listMyShifts(db: DbLike, actor: Actor, options: { past?: boolean
   const dayStart = startOfDay(today());
   return shiftRows(
     db,
-    and(eq(eventStaffSlots.assigneeId, actor.userId), ne(events.status, "lost"),
+    and(eq(eventStaffSlots.assigneeId, actor.userId), ne(events.status, "canceled"),
       options.past ? lt(eventShifts.endsAt, dayStart) : gte(eventShifts.endsAt, dayStart)),
     options.past,
   );
@@ -121,9 +121,9 @@ const timeLabel = ({ slot, shift }: Pick<RoleRow, "slot" | "shift">) =>
   slot.timeText || `${clock(shift.startsAt)}–${clock(shift.endsAt)}`;
 
 // Who holds the role now, as a notice would tell them; null when no user does
-// or the role is gone (removed, its event deleted or Lost).
+// or the role is gone (removed, its event deleted or Canceled).
 export function currentState(row: RoleRow): RoleState {
-  const gone = row.slot.archivedAt || row.shift.archivedAt || row.event.archivedAt || row.event.status === "lost";
+  const gone = row.slot.archivedAt || row.shift.archivedAt || row.event.archivedAt || row.event.status === "canceled";
   if (gone || !row.slot.assigneeId) return null;
   return { userId: row.slot.assigneeId, detail: { date: dateOf(row.shift.startsAt), position: row.slot.position, time: timeLabel(row), eventTitle: row.event.title } };
 }
@@ -194,7 +194,7 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
   requireEditor(actor);
   const from = options.past ? addLocalDays(today(), -PAST_DAYS) : today();
   const rows = await db.select({ event: events }).from(events)
-    .where(and(isNull(events.archivedAt), ne(events.status, "lost"), gte(events.startsAt, startOfDay(from))))
+    .where(and(isNull(events.archivedAt), ne(events.status, "canceled"), gte(events.startsAt, startOfDay(from))))
     .orderBy(asc(events.startsAt), asc(events.title));
   const eventIds = rows.map((row) => row.event.id);
   const roles = eventIds.length ? await db.select(roleSelect).from(eventStaffSlots)
@@ -496,7 +496,7 @@ export async function scheduleWeek(db: DbLike, actor: Actor, from?: string): Pro
   const rows = await db.select(roleSelect).from(eventStaffSlots)
     .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
     .innerJoin(events, eq(events.id, eventShifts.eventId))
-    .where(and(isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "lost"),
+    .where(and(isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt), isNull(events.archivedAt), ne(events.status, "canceled"),
       gte(eventShifts.startsAt, startOfDay(start)), lt(eventShifts.startsAt, startOfDay(addLocalDays(start, 7)))))
     .orderBy(asc(eventShifts.startsAt), asc(events.title), asc(eventStaffSlots.sortOrder));
   const names = await namesOf(db, [...new Set(rows.flatMap((row) => row.slot.assigneeId ? [row.slot.assigneeId] : []))]);

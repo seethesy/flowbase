@@ -4,7 +4,7 @@ import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, seedRecords, leadIdOf } from "../database";
 import { approvalRequests, contracts, proposals, proposalVersions } from "../../../worker/db/schema";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 
@@ -21,8 +21,8 @@ async function seedLibrary() {
   await seedRecords({ clients: [juniper()], events: [fallGala(), { ...fallGala(), id: brunch.event, title: "Spring brunch", date: "2027-03-14" }] });
   await browserDb(async (db) => {
     await db.insert(proposals).values([
-      { id: gala.proposal, eventId: fallGala().id, clientId: juniper().id, title: "Gala proposal", stage: "closed", active: true },
-      { id: brunch.proposal, eventId: brunch.event, clientId: juniper().id, title: "Brunch proposal", active: true },
+      { id: gala.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "closed", active: true },
+      { id: brunch.proposal, leadId: leadIdOf(brunch.event), clientId: juniper().id, title: "Brunch proposal", active: true },
     ]);
     await db.insert(proposalVersions).values([
       { id: gala.v1, proposalId: gala.proposal, number: 1, status: "ready", completedAt: daysAgo(3), docx: stored("proposal/gala/v1/proposal.docx", "Gala v1.docx") },
@@ -136,7 +136,7 @@ test("lists every proposal, including one with no file yet", async ({ page }) =>
   await seedLibrary();
   const draft = "f0000000-0000-4000-8000-000000000360";
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: draft, eventId: fallGala().id, clientId: juniper().id, title: "Gala draft proposal" });
+    await db.insert(proposals).values({ id: draft, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala draft proposal" });
   });
   await page.goto("/#/proposals");
   const table = page.getByRole("table", { name: "Proposal files" });
@@ -189,7 +189,7 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   await seedLibrary();
   const second = { proposal: "f0000000-0000-4000-8000-000000000377", v1: "a0000000-0000-4000-8000-000000003771" };
   await browserDb(async (db) => {
-    await db.insert(proposals).values({ id: second.proposal, eventId: brunch.event, clientId: juniper().id, title: "Brunch second proposal" });
+    await db.insert(proposals).values({ id: second.proposal, leadId: leadIdOf(brunch.event), clientId: juniper().id, title: "Brunch second proposal" });
     await db.insert(proposalVersions).values({ id: second.v1, proposalId: second.proposal, number: 1, status: "ready", completedAt: daysAgo(1),
       docx: stored("proposal/brunch2/v1/proposal.docx", "Brunch-second-draft.docx"),
       draft: { values: { clientName: "Olivia", date: "March 14, 2027" }, unfilled: ["Menu option"] } });

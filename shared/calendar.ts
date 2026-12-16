@@ -30,37 +30,30 @@ export type CalendarRange = z.infer<typeof calendarRangeSchema>;
 
 const wallClock = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
-// The calendar shows events at Negotiation or later. Lost events
-// and earlier pipeline stages stay on the Sales screens.
-export const calendarEventStatuses = ["negotiation", "closing", "closed", "finished"] as const satisfies readonly EventStatus[];
+// The calendar shows events that are Pending, in Preparation or Finished.
+// Canceled events stay off the grid.
+export const calendarEventStatuses = ["pending", "preparation", "finished"] as const satisfies readonly EventStatus[];
 export type CalendarEventStatus = (typeof calendarEventStatuses)[number];
 
-// The calendar groups those statuses into four plain ones, in this
-// order. The events keep their real status; only the calendar's legend, chips
-// and status filter use these. The events table keeps the pipeline status.
-// Pending, Confirmed, Done and Lost (Prep went with the
-// Preparation status; a filter saved with it reads as Closed). Pending is
-// Negotiation and Closing only; Inquiry to Proposal Sent never show anywhere in
-// the Events tab (they stay on Leads, Sales and Event Details). The upcoming-
-// events table also lists Lost events (calendarListStatuses); the calendar grid
-// keeps its statuses.
+// The calendar's legend, chips and status filter name each event status by a
+// group key, in this order; saved filters and links hold those keys. The
+// upcoming-events table also lists Canceled events (calendarListStatuses); the
+// calendar grid keeps its statuses.
 export const calendarStatusGroups = ["pending", "confirmed", "done", "lost"] as const;
 export type CalendarStatusGroup = (typeof calendarStatusGroups)[number];
 export const calendarStatusGroupLabels: Record<CalendarStatusGroup, string> = {
   pending: "Pending",
-  // Booked events use the pipeline's word, as Leads, Sales and the
-  // event page do. The key stays `confirmed` so saved filters keep working.
-  confirmed: "Closed",
-  done: "Done",
-  lost: "Lost",
+  confirmed: "Preparation",
+  done: "Finished",
+  lost: "Canceled",
 };
 export const calendarGroupStatuses: Record<CalendarStatusGroup, readonly EventStatus[]> = {
-  pending: ["negotiation", "closing"],
-  confirmed: ["closed"],
+  pending: ["pending"],
+  confirmed: ["preparation"],
   done: ["finished"],
-  lost: ["lost"],
+  lost: ["canceled"],
 };
-export const calendarListStatuses = [...calendarEventStatuses, "lost"] as const satisfies readonly EventStatus[];
+export const calendarListStatuses = [...calendarEventStatuses, "canceled"] as const satisfies readonly EventStatus[];
 // The calendar status an event shows as; null for statuses the calendar leaves out.
 export function calendarStatusGroup(status: string): CalendarStatusGroup | null {
   return calendarStatusGroups.find((group) => (calendarGroupStatuses[group] as readonly string[]).includes(status)) ?? null;
@@ -224,10 +217,9 @@ export function matchesCalendarFilter(
   );
 }
 
-// The filters as address parameters (comma-separated) and back. An older link's
-// single pipeline status filters by its calendar status, and the old
-// Prep group by Confirmed. Layers are
-// "none" when the viewer turned every one off, so the default doesn't come back.
+// The filters as address parameters (comma-separated) and back. A link that
+// names an event status filters by its group. Layers are "none" when the
+// viewer turned every one off, so the default doesn't come back.
 export function calendarFilterToParams(filter: CalendarFilter): Record<CalendarFilterKey, string> {
   return {
     status: filter.status.join(","),
@@ -242,8 +234,7 @@ export function calendarFilterToParams(filter: CalendarFilter): Record<CalendarF
 export function calendarFilterFromParams(params: { get(key: string): string | null }): CalendarFilter {
   const list = (key: CalendarFilterKey) => [...new Set((params.get(key) ?? "").split(",").filter(Boolean))];
   const status = [...new Set(list("status").map((value) =>
-    calendarStatusGroups.includes(value as CalendarStatusGroup) ? (value as CalendarStatusGroup)
-      : value === "preparation" ? "confirmed" : calendarStatusGroup(value),
+    calendarStatusGroups.includes(value as CalendarStatusGroup) ? (value as CalendarStatusGroup) : calendarStatusGroup(value),
   ).filter((value): value is CalendarStatusGroup => value !== null))];
   return {
     status,

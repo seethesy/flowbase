@@ -4,10 +4,10 @@ import type { LeadDashboard, LeadDashboardRow } from "../../../shared/leads";
 import { isLocalDate } from "../../../shared/schema-primitives";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
-import { events, eventSalespeople, proposals, proposalVersions, users } from "../../db/schema";
+import { leads, leadSalespeople, proposals, proposalVersions, users } from "../../db/schema";
 import { ApiError, forbidden } from "../../hono";
 import { leadScope } from "../../policy";
-import { notInternal, visibleLeads } from "./leads";
+import { visibleLeads } from "./leads";
 
 // Lead dashboard: leads by source, channel, status and salesperson over a
 // range of received dates, with conversion, closed value, median first
@@ -16,19 +16,20 @@ import { notInternal, visibleLeads } from "./leads";
 // Merged-away leads are archived and not counted twice.
 const DEFAULT_DAYS = 30;
 
-// Events at Closed (paid and signed) or a later stage count as closed business.
-const isClosed = sql`${events.status} in ('closed', 'finished')`;
-const isConverted = sql`${events.status} in ('closing', 'closed', 'finished')`;
+// Leads at Closed (paid and signed) count as closed business; a lead is
+// converted once it has reached Closing.
+const isClosed = sql`${leads.status} = 'closed'`;
+const isConverted = sql`${leads.status} in ('closing', 'closed')`;
 const count = (condition?: SQL) =>
   condition
     ? sql<number>`(count(*) filter (where ${condition}))::int`
     : sql<number>`count(*)::int`;
 
-// A record's value is the total of its proposals' current
+// A lead's value is the total of its proposals' current
 // versions (proposals not Lost or archived); a version with no pricing adds 0.
 export const proposalTotalCents = sql`(select coalesce(sum((${proposalVersions.pricing} ->> 'totalCents')::bigint), 0)
   from ${proposals} join ${proposalVersions} on ${proposalVersions.id} = ${proposals.currentVersionId}
-  where ${proposals.eventId} = ${events.id} and ${proposals.archivedAt} is null and ${proposals.stage} <> 'lost')`;
+  where ${proposals.leadId} = ${leads.id} and ${proposals.archivedAt} is null and ${proposals.stage} <> 'lost')`;
 
 const aggregates = () => ({
   leads: count(),
@@ -40,10 +41,10 @@ const aggregates = () => ({
     (sum(${proposalTotalCents}) filter (where ${isClosed})),
     0)::float8`,
   medianFirstResponseSeconds: sql<number | null>`(percentile_cont(0.5) within group (
-    order by extract(epoch from ${events.firstRespondedAt} - ${events.receivedAt}))
-    filter (where ${events.firstRespondedAt} is not null))::float8`,
-  awaitingAction: count(sql`${events.status} = 'inquiry'`),
-  purchased: count(sql`${events.purchased}`),
+    order by extract(epoch from ${leads.firstRespondedAt} - ${leads.receivedAt}))
+    filter (where ${leads.firstRespondedAt} is not null))::float8`,
+  awaitingAction: count(sql`${leads.status} = 'inquiry'`),
+  purchased: count(sql`${leads.purchased}`),
 });
 
 type Aggregate = {
@@ -84,53 +85,51 @@ export async function leadDashboard(
   if (!isLocalDate(from) || from > to) throw invalid();
   const where = and(
     visibleLeads(actor),
-    isNull(events.archivedAt),
-    // Internal events aren't leads.
-    notInternal,
-    gte(events.receivedAt, businessTimeToUtc(from, "00:00")),
-    lt(events.receivedAt, businessTimeToUtc(addLocalDays(to, 1), "00:00")),
+    isNull(leads.archivedAt),
+    gte(leads.receivedAt, businessTimeToUtc(from, "00:00")),
+    lt(leads.receivedAt, businessTimeToUtc(addLocalDays(to, 1), "00:00")),
   );
 
   const columns = aggregates();
   const base = () =>
-    db.select(columns).from(events);
+    db.select(columns).from(leads);
 
   const [totals] = await base().where(where);
   // A blank source ("" or spaces) is one group; the page shows it
   // as "Unknown".
-  const source = sql<string>`trim(${events.source})`;
+  const source = sql<string>`trim(${leads.source})`;
   const bySource = await db
     .select({
       ...columns,
       source,
-      hasPurchased: sql<boolean>`bool_or(${events.purchased})`,
+      hasPurchased: sql<boolean>`bool_or(${leads.purchased})`,
     })
-    .from(events)
+    .from(leads)
     .where(where)
     .groupBy(source)
     .orderBy(desc(count()), source);
   const byChannel = await db
-    .select({ ...columns, channel: events.channel })
-    .from(events)
+    .select({ ...columns, channel: leads.channel })
+    .from(leads)
     .where(where)
-    .groupBy(events.channel)
+    .groupBy(leads.channel)
     .orderBy(desc(count()));
   // By status is a table with each status's closed value.
   const byStatus = await db
-    .select({ status: events.status, leads: count(), estimatedClosedCents: columns.estimatedClosedCents })
-    .from(events)
+    .select({ status: leads.status, leads: count(), estimatedClosedCents: columns.estimatedClosedCents })
+    .from(leads)
     .where(where)
-    .groupBy(events.status);
+    .groupBy(leads.status);
   // Each salesperson's name, so the page never shows a user id.
   // A record with several salespeople counts in full for each of
   // them (one row per salesperson); the totals above count it once.
   const bySalesperson = await db
-    .select({ ...columns, salespersonId: eventSalespeople.userId, salespersonName: users.name })
-    .from(events)
-    .leftJoin(eventSalespeople, eq(eventSalespeople.eventId, events.id))
-    .leftJoin(users, eq(users.id, eventSalespeople.userId))
+    .select({ ...columns, salespersonId: leadSalespeople.userId, salespersonName: users.name })
+    .from(leads)
+    .leftJoin(leadSalespeople, eq(leadSalespeople.leadId, leads.id))
+    .leftJoin(users, eq(users.id, leadSalespeople.userId))
     .where(where)
-    .groupBy(eventSalespeople.userId, users.name)
+    .groupBy(leadSalespeople.userId, users.name)
     .orderBy(desc(count()));
 
   return {

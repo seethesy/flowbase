@@ -71,7 +71,7 @@ beforeEach(async () => {
       hasAccount: who !== "dana",
     })),
   ).onConflictDoNothing({ target: schema.users.id });
-  await db.insert(schema.events).values({ id: gala, title: "Fall gala", startsAt: on(4, "17:00"), status: "closed" });
+  await db.insert(schema.events).values({ id: gala, title: "Fall gala", startsAt: on(4, "17:00"), status: "preparation" });
   const [shift] = await db.insert(schema.eventShifts).values({ eventId: gala, kind: "event_day", startsAt: on(4, "16:00"), endsAt: on(4, "23:00") })
     .returning({ id: schema.eventShifts.id });
   await db.insert(schema.eventStaffSlots).values([

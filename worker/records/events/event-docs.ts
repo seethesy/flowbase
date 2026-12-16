@@ -1,4 +1,4 @@
-import { and, count, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { CreatableEventDocType, EventDocLink, EventDocs } from "../../../shared/event-hub";
 import { proposalPath } from "../../../shared/proposals";
@@ -9,6 +9,7 @@ import {
   attachments,
   beos,
   contracts,
+  events,
   invoices,
   paymentScheduleItems,
   payments,
@@ -19,7 +20,7 @@ import { writeAudit } from "../../audit/log";
 import { ApiError, forbidden } from "../../hono";
 import { ensureBeoDraft } from "../beo/beo";
 import { ensureEventInvoice } from "../sales/invoices";
-import { ensureEventProposal } from "../sales/proposals";
+import { ensureLeadProposal } from "../sales/proposals";
 import { getEvent, lockVisibleEvent } from "./events";
 
 // The Event Details Documents buttons: this event's Active
@@ -52,19 +53,22 @@ export async function getEventDocs(db: Db, actor: Actor, eventId: string): Promi
   if (event.internal)
     return { proposal: none(false), contract: none(false), payment: none(false), beo: await beoLink(db, actor, event), invoice: none(false) };
   const proposalAllowed = can(actor, "proposals.read");
-  let proposal = none(proposalAllowed, mayCreate.proposal(actor, event));
+  // A proposal belongs to the event's lead: an event made without a lead has
+  // none, and none can be made for it.
+  const leadId = event.lead?.id ?? null;
+  let proposal = none(proposalAllowed, leadId !== null && mayCreate.proposal(actor, event));
   let contract = none(proposalAllowed);
   if (proposalAllowed) {
-    // The Active proposal's page (the newest proposal
-    // for an event that has none marked).
+    // The lead's Active proposal's page (its newest proposal when none is
+    // marked).
+    const ofLead = leadId ? and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)) : sql`false`;
     const [active] = await db
       .select({ id: proposals.id, updatedAt: proposals.updatedAt })
       .from(proposals)
-      .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)))
+      .where(ofLead)
       .orderBy(desc(proposals.active), desc(proposals.createdAt), desc(proposals.id))
       .limit(1);
-    const [proposalCount] = await db.select({ total: count() }).from(proposals)
-      .where(and(eq(proposals.eventId, eventId), isNull(proposals.archivedAt)));
+    const [proposalCount] = await db.select({ total: count() }).from(proposals).where(ofLead);
     if (active) {
       // Its newest version and when it was made.
       const [latest] = await db.select({ number: proposalVersions.number, createdAt: proposalVersions.createdAt }).from(proposalVersions)
@@ -157,7 +161,9 @@ export async function ensureEventDoc(db: Db, actor: Actor, eventId: string, type
 
 async function ensureOne(tx: DbLike, actor: Actor, eventId: string, type: CreatableEventDocType) {
   if (type === "proposal") {
-    const proposal = await ensureEventProposal(tx, actor, eventId);
+    const [event] = await tx.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
+    if (!event?.leadId) throw new ApiError(400, "NO_LEAD", "A proposal belongs to a lead. This event was made without one.");
+    const proposal = await ensureLeadProposal(tx, actor, event.leadId);
     return { url: proposalUrl(proposal.id, proposal.hasVersion), created: proposal.created };
   }
   if (type === "beo") {

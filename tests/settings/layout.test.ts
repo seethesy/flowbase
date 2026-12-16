@@ -251,16 +251,16 @@ describe("block placement", () => {
 
 describe("card queries", () => {
   const rows = [
-    { id: "1", title: "Gala", status: "closed", guestCount: 120, date: "2026-11-25", assignedSalespersonId: userId },
-    { id: "2", title: "Brunch", status: "inquiry", guestCount: null, date: "2026-12-30", assignedSalespersonId: other },
-    { id: "3", title: "Wedding", status: "closed", guestCount: 80, date: "2026-11-22", assignedSalespersonId: other },
+    { id: "1", title: "Gala", status: "preparation", guestCount: 120, date: "2026-11-25", assignedSalespersonId: userId },
+    { id: "2", title: "Brunch", status: "pending", guestCount: null, date: "2026-12-30", assignedSalespersonId: other },
+    { id: "3", title: "Wedding", status: "preparation", guestCount: 80, date: "2026-11-22", assignedSalespersonId: other },
   ];
   const now = new Date("2026-11-20T12:00:00Z");
 
   it("parses where, orderBy and take, defaulting take to 10", () => {
-    const params = new URLSearchParams({ where: JSON.stringify([{ field: "status", op: "is", value: "closed" }]), orderBy: "guestCount:desc" });
+    const params = new URLSearchParams({ where: JSON.stringify([{ field: "status", op: "is", value: "preparation" }]), orderBy: "guestCount:desc" });
     expect(parseCardQuery("events", params)).toEqual({
-      filters: [{ field: "status", op: "is", value: "closed" }],
+      filters: [{ field: "status", op: "is", value: "preparation" }],
       sort: { field: "guestCount", dir: "desc" },
       take: 10,
     });
@@ -283,8 +283,12 @@ describe("card queries", () => {
   it("filters, sorts with empty values last, and cuts to the limit", () => {
     const query = parseCardQuery("events", new URLSearchParams({ orderBy: "guestCount:asc", take: "2" }))!;
     expect(applyCardQuery(admin, "events", rows, query, now).map((row) => row.id)).toEqual(["3", "1"]);
-    const closed = parseCardQuery("events", new URLSearchParams({ where: JSON.stringify([{ field: "status", op: "is", value: "closed" }]) }))!;
-    expect(applyCardQuery(admin, "events", rows, closed, now).map((row) => row.id)).toEqual(["1", "3"]);
+    const booked = parseCardQuery("events", new URLSearchParams({ where: JSON.stringify([{ field: "status", op: "is", value: "preparation" }]) }))!;
+    expect(applyCardQuery(admin, "events", rows, booked, now).map((row) => row.id)).toEqual(["1", "3"]);
+    // A card saved with a status events no longer carry lists the same events.
+    const saved = parseCardQuery("events", new URLSearchParams({ where: JSON.stringify([{ field: "status", op: "is", value: "closed" }]) }))!;
+    expect(saved.filters).toEqual([{ field: "status", op: "is", value: "preparation" }]);
+    expect(applyCardQuery(admin, "events", rows, saved, now).map((row) => row.id)).toEqual(["1", "3"]);
     const mine = parseCardQuery("events", new URLSearchParams({ where: JSON.stringify([{ field: "assignedSalespersonId", op: "is_me" }]) }))!;
     expect(applyCardQuery(admin, "events", rows, mine, now).map((row) => row.id)).toEqual(["1"]);
     const soon = parseCardQuery("events", new URLSearchParams({ where: JSON.stringify([{ field: "date", op: "within_days", value: 7 }]) }))!;
@@ -316,9 +320,9 @@ describe("card queries in SQL", () => {
       take: "10",
     });
     expect(query.limit).toBe(10);
-    // The leads source reads the Events table.
-    expect(text(query.where)).toContain('"events"."status"');
-    expect(text(query.where)).toContain('"events"."guest_count"');
+    // The leads source reads the leads table.
+    expect(text(query.where)).toContain('"leads"."status"');
+    expect(text(query.where)).toContain('"leads"."guest_count"');
     expect(query.orderBy).toHaveLength(1);
     expect(text(query.orderBy[0])).toContain("nulls last");
   });
