@@ -94,6 +94,9 @@ export function LeadEventLink({ event }: { event: LeadEvent | null | undefined }
   </span>;
 }
 
+// The columns Sales › Pipeline shows first, in order.
+const pipelineFirstColumns = ["eventName", "name", "eventDate", "source", "salespeople", "proposalTotal", "status", "event"];
+
 // The shared leads table. Each row is a lead and opens the lead's page. Each
 // heading lists its own lead statuses: `statuses` are
 // the ones its status filter offers, `shownByDefault` the ones listed while the
@@ -202,7 +205,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   // The table's code columns remain configurable while row
   // selection and navigation use the same behavior for every visible column.
   // `slug` ends a heading's wording key when it isn't the heading's own words.
-  const leadColumns: { key: string; heading: string; slug?: string; cell: (lead: Lead) => ReactNode }[] = [
+  const everyColumn: { key: string; heading: string; slug?: string; cell: (lead: Lead) => ReactNode }[] = [
     { key: "status", heading: "Status", cell: (lead) => <StatusSelect label={`Status for ${leadTitle(lead)}`} value={lead.status} onChange={(value) => void changeStatus(lead, value as Lead["status"])} /> },
     { key: "receivedAt", heading: "Created", cell: (lead) => businessDate(lead.receivedAt) },
     { key: "updatedAt", heading: "Last updated", cell: (lead) => businessDate(lead.updatedAt) },
@@ -233,6 +236,12 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "proposalTotal", heading: "Proposal total", cell: (lead) => lead.proposalTotalCents == null ? "—" : formatCents(lead.proposalTotalCents) },
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo-version" values={{ version: lead.latestBeo.version }}>{"BEO v{version}"}</T></RecordBubble> : "—" },
   ];
+  // Sales › Pipeline opens with the columns a salesperson reads first; the
+  // rest follow in the order Leads › Overview shows them. A table whose
+  // columns were saved keeps its saved order.
+  const leadColumns = heading === "sales"
+    ? [...pipelineFirstColumns.flatMap((key) => everyColumn.filter((column) => column.key === key)), ...everyColumn.filter((column) => !pipelineFirstColumns.includes(column.key))]
+    : everyColumn;
   const table = <>
       <FilterBar table="leads.inbox.table" state={filters}>
         <SearchInput value={search} onChange={(value) => setParam("search", value)} placeholder={searchPlaceholder} copyId="leads.inbox.search-placeholder" />

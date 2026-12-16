@@ -170,6 +170,9 @@ it("shows each lead's event with its status pill, and nothing before the lead ha
   expect(screen.getByRole("button", { name: "Lead" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Event" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Proposal total" })).toBeInTheDocument();
+  // The pipeline opens with these columns, in this order, after the warnings one.
+  expect(screen.getAllByRole("columnheader").slice(1, 9).map((header) => header.textContent?.replace(/ [↑↓]$/, "")))
+    .toEqual(["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal total", "Status", "Event"]);
 });
 
 it("lists Lost leads only when the filter asks, with Canceled for the event they had", async () => {

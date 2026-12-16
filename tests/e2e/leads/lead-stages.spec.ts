@@ -120,7 +120,7 @@ test("moving two selected leads to Closing makes both events and says so once", 
   await seedRecords({ events: [first, second] });
   await page.goto("/#/sales/pipeline");
   for (const title of [first.title, second.title])
-    await rowOf(page, title).getByRole("cell").nth(2).click({ modifiers: ["ControlOrMeta"] });
+    await rowOf(page, title).getByRole("cell").nth(3).click({ modifiers: ["ControlOrMeta"] });
   await expect(page.getByText("2 selected")).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Change selected status" }), "closing");
   await expect(page.locator(".app-toast")).toContainText("2 events created");
