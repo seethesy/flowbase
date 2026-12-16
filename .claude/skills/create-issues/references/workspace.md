@@ -7,31 +7,32 @@ The developer (Art in chat, Sean in Linear) set the rules under "Flowbase rules"
 ## Where issues go
 
 - **Team:** Flowbase (key `FLOW`). Issue `FLOW-123` is `https://linear.app/sybertechlabs/issue/FLOW-123`.
-- **Projects:** numbered epics, `E00 Platform Foundation` through `E19 Marketing`. Put each issue in the epic it belongs to. No parent issues and no sub-issues: the project is the grouping, so SKILL.md's "Parent with sub-issues" tier does not apply here; write the shared design in the first issue of the batch, or a Linear document linked from each issue.
+- **Projects:** numbered feature areas, `E00 Platform Foundation` onwards. Put each issue in the area it belongs to, unless it is in an epic (see "Batches and epics"); then it goes in the epic's project. No parent issues and no sub-issues: the project is the grouping, so SKILL.md's "Parent with sub-issues" tier does not apply here; write the shared design in the first issue of the batch, or a Linear document linked from each issue.
 - **Statuses:** Triage, Backlog, Todo, In Progress, In Review, Done, Canceled, Duplicate. New actionable issues start in **Todo**. The Linear GitHub app moves issues after that; never set a status by hand.
 
 ## Labels
 
-Labels are team-level; list them with the team set.
+Use only these labels; never create a label and never apply any other (no type labels such as `Story`, `Task` or `Bug`, no `batch-*`, `epic-*`, `needs-decision`, `manual-task` or topic labels):
 
-- **Type:** `Story` (user-visible behaviour), `Task` (technical or internal work) or `Bug` (a defect in existing behaviour), one per issue.
-- **`needs-decision`:** exists, but new issues never carry it, because every question is answered before filing (see "Questions before filing"). Only older issues still have it; `docs/agents-workflow.md` §4.1 says how agents handle those.
-- **`manual-task`:** work only the developer does, such as setting secrets or dashboard settings. Not for coding agents. See "Manual tasks".
-- **`batch`:** on every issue created as part of a batch (see below).
-- Many topic labels (`marketing`, `email`, `ui`, ...) are retired. Do not add topic labels unless asked.
+- **`batch`** (a workspace label) on every issue.
+- **`epic`** on every issue in an epic.
+- **`comp-1` to `comp-5`**: the complexity of the issue's batch, 1 trivial to 5 very large or risky. Every issue in a batch carries the same one. An epic's complexity is the project label `comp-1` to `comp-5` on its project.
 
-## Batches
+When an issue joins or leaves a batch, re-rate the batch (and its epic) and update the `comp-*` label on every issue in it.
 
-Issues planned together form a batch named `batch-<short-name>` (2–4 lowercase words): usually 2–5 issues that touch the same area or depend on each other, small enough for one agent to implement as one Batch PR (`docs/agents-workflow.md` §5.1), ordered so blockers come first. An issue that fits no batch gets none of the below.
+## Batches and epics
 
-- The title starts with the batch name: `batch-<short-name>: <title>`
-- The issue carries the `batch` label. A label named after each batch also exists, but recent issues do not carry it; ask before creating a new one. *(inferred)*
-- The description ends with a `## Batch` section: ``Batch: `batch-<short-name>`, 1 of 2.`` Agents implement a batch in this order.
-- When you add an issue to an existing batch, update the `n of m` line on every issue in it.
+Every issue is in exactly one batch: usually 2–5 issues that touch the same area or depend on each other, small enough for one agent to implement as one Batch PR (`docs/agents-workflow.md` §5.1). A single issue is a batch of one. Reuse an open batch when the new issue fits it.
+
+An **epic** is a Linear project created for the purpose that groups several batches delivered together as one PR (`implement-epic`). Create one only when the developer asks or the work clearly needs more than one batch shipped at once; the numbered feature-area projects are not epics.
+
+- **Names:** `batch-<slug>` and `epic-<slug>`, 2–4 lowercase words.
+- **Title:** `epic-<slug> batch-<slug> <title>`, with the epic part only for issues in an epic, and no colon after the prefix.
+- The description ends with a `## Batch` section: ``Batch: `batch-<slug>`, 1 of 2.`` Agents implement a batch in this order and the "blocks" relations. When you add an issue to an existing batch, update the `n of m` line on every issue in it.
 
 ## Titles
 
-Plain words describing the outcome as a user of the product would, often listing the visible pieces: "Messages page: chats on the left, the conversation on the right, New message to people or a whole role". Server-only work is marked "(server)". Titles here do not need to start with a verb. A follow-up from partial delivery is titled `<summary> (follow-up to FLOW-123)` (`docs/agents-workflow.md` §6).
+Plain words describing the outcome as a user of the product would, often listing the visible pieces: "Messages page: chats on the left, the conversation on the right, New message to people or a whole role". Server-only work is marked "(server)". Titles here do not need to start with a verb; when one does, it starts lower-case after the prefix. A manual task ends with "(manual)". A follow-up from partial delivery is titled `<summary> (follow-up to FLOW-123)` (`docs/agents-workflow.md` §6).
 
 ## Description sections in use
 
@@ -49,7 +50,7 @@ Objective, Requirements, Acceptance Criteria (numbered `AC1:`, `AC2:`, ...), Tec
 ## People and agents
 
 - New issues are assigned to the developer (Sean in Linear), with no agent delegate. Keep that unless told otherwise.
-- **What hands issues to coding agents:** the developer, by naming issue keys or a batch in a request (`docs/agents-workflow.md` §4). No view or automation delegates work. Agents check blockers and unanswered questions themselves (§4.1).
+- **What hands issues to coding agents:** the developer, by naming issue keys or a batch in a request (`docs/agents-workflow.md` §4). No view or automation delegates work. Agents check blockers and unanswered questions themselves (§4.1). The decision gate is an unanswered question under Developer Questions on an older issue; no label marks it.
 
 ## Code hosting
 
@@ -61,8 +62,8 @@ Issues are linked to GitHub issues and pull requests in `seethesy/Flowbase`, and
 
 1. **Research** as SKILL.md says, and also find existing issues the new work contradicts or supersedes. Update an existing issue instead of filing a near-duplicate.
 2. **Mockups and prototypes only on request.** A mockup is a static PNG screenshot of the UI; a prototype is a live, interactive page (for example an HTML page published as an artifact) showing clicks, states and flows. Make one only for the items the developer asks for, and only the kind asked ("mock up the Schedule page" is a mockup, "prototype it" is a prototype), with invented data. Make every mockup and prototype with the `gen-ui-ux` skill (`.claude/skills/gen-ui-ux/`), which holds Flowbase's design standards and how to render and deliver them; give it the screens, states and options from your plan. For everything else, describe the UI in Requirements. You may offer one as a question when a layout is hard to settle in words; make it only after a yes. Never commit them.
-3. **Plan message, then stop.** Draft mode always comes first. Post one message with: the issues to create and to update (title, type label, project, scope), proposed "blocks" and "related" relations, the batches and their order, the requested mockups or prototypes, the PNG screens you will attach to each issue, the conflicting issues with the change you propose for each, and every question. Create or change nothing in Linear until the developer has answered and confirmed. When the request needs refine-decision (SKILL.md, "When to run refine-decision"), run it first: its questions, with options and recommendations, are the questions in this message.
-4. **Publish** the confirmed issues (`publishing.md`), attach the screens, apply only the confirmed changes to conflicting issues, then report every key created or updated, its batch, the final relation graph and the PNGs on each.
+3. **Plan message, then stop.** Draft mode always comes first. Post one message with: the issues to create and to update (title, batch, epic, complexity, project, scope), proposed "blocks" and "related" relations, the batches and their order, the requested mockups or prototypes, the PNG screens you will attach to each issue, the conflicting issues with the change you propose for each, and every question. Create or change nothing in Linear until the developer has answered and confirmed. When the request needs refine-decision (SKILL.md, "When to run refine-decision"), run it first: its questions, with options and recommendations, are the questions in this message.
+4. **Publish** the confirmed issues (`publishing.md`), attach the screens and apply only the confirmed changes to conflicting issues. Then reply as SKILL.md's Delivery says: only artifacts, questions and the `Batch | Blocked by` table. Never list the issues you filed or describe what you did.
 
 ## Questions before filing
 
@@ -80,7 +81,7 @@ Every issue that changes or adds UI gets PNG attachments of the screens it conce
 
 ## Manual tasks
 
-Work only the developer can do (account setup, secrets, external configuration, manual checks) is a separate issue with the `Task` and `manual-task` labels, assigned to the developer, with numbered steps and a completion check. Write every step for the developer's Windows PC: PowerShell commands, and say exactly where each step runs (which site and page, or which folder and terminal, such as `C:\Coding-Projects\Flowbase-Repo\Flowbase`). Never use the old `setup` label or "manual setup" / "developer setup" naming. The `flowbase-manual-tasks` skill reviews these issues later.
+Work only the developer can do (account setup, secrets, external configuration, manual checks) is a separate issue whose title ends with "(manual)", assigned to the developer, with numbered steps and a completion check. Write every step for the developer's Windows PC: PowerShell commands, and say exactly where each step runs (which site and page, or which folder and terminal, such as `C:\Coding-Projects\Flowbase-Repo\Flowbase`). Never use "manual setup" or "developer setup" naming. The `flowbase-manual-tasks` skill reviews these issues later.
 
 ## Relations
 

@@ -14,7 +14,7 @@ Never push to, close or merge the original PRs; closing and merging is the devel
 1. List the open PRs: `gh api "repos/seethesy/Flowbase/pulls?state=open&per_page=100" --jq '.[] | "\(.number) \(.draft) \(.user.login) \(.base.ref) \(.head.ref) \(.title)"'`. When the developer named PRs, take exactly those.
 2. For "all open PRs", **leave out** any PR that is waiting on something, and say why:
    - a draft, or a PR whose body, review or comments say it waits on something ("merge after FLOW-123", "do not merge yet", changes requested, a question to the developer still open);
-   - a ticket in it that still has an unanswered Q or the `needs-decision` label in Linear;
+   - a ticket in it that still has an unanswered Q in Linear;
    - Dependabot PRs and other combined PRs (they go in their own PR unless the developer asks);
    - a PR based on another branch than `main` whose base PR is not in the set.
 3. When you can't tell whether a PR is waiting on something, ask the developer about that PR, by number, and go on with the clear ones.
