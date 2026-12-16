@@ -45,6 +45,9 @@ export type DropdownOption = {
   group?: string;
   // A destructive choice (a More menu's Archive or Delete), in red.
   danger?: boolean;
+  // A thin rule above the option, setting it apart from the ones before it
+  // (the built-in Internal at the end of the Event types).
+  divider?: boolean;
 };
 
 export type DropdownChangeEvent = {
@@ -522,6 +525,7 @@ export function Dropdown(props: DropdownProps) {
                         index === active && "is-active",
                         isSelected && "is-selected",
                         option.danger && "fb-select-option--danger",
+                        option.divider && "fb-select-option--divided",
                       )}
                       onPointerMove={() => !option.disabled && setActive(index)}
                       onMouseDown={(event) => event.preventDefault()}

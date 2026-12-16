@@ -1087,6 +1087,13 @@ export const liveEditRenames: LiveEditRenames = {
       "purchasing.page.all-statuses",
       // The breadcrumb name of the removed /inventory/orders address.
       "nav.order-lists",
+      // The Internal event switch and the client picker's "Internal (no
+      // client)" choice: Event type makes an event internal.
+      "events.client.internal-hint",
+      "events.client.internal-option",
+      "events.internal-switch.hint",
+      "events.internal-switch.label",
+      "events.new-event.no-client",
       // The old roster card (slots, breakdown, double-booking, leads form).
       "event-staff.add-slots.add-slots",
       "event-staff.conflict.another-event",

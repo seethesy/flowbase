@@ -9,7 +9,7 @@ import {
   type PercentRow,
   type PricedLine,
 } from "../../../shared/proposal-pricing";
-import type { FlowEvent } from "../../../shared/core-records";
+import { isInternalEventType, type FlowEvent } from "../../../shared/core-records";
 import { T, useCopy } from "../../app/copy";
 import { Button, InfoItem } from "../../components/shared";
 import { TimeInput } from "../../components/shared/time-input";
@@ -238,7 +238,7 @@ export function EventDetailsEditor({
           <input aria-label="Event name" value={draft.title} maxLength={200} onChange={(change) => set("title", change.target.value)} />
         }>{event.title}</InfoItem>
         <InfoItem editing label={<T id="proposal-page.event.type">Event type</T>} input={
-          <ListSelect label="Event type" list="event_type" value={draft.eventType ?? ""} onChange={(value) => set("eventType", value)} />
+          <ListSelect label="Event type" list="event_type" leaveOut={isInternalEventType} value={draft.eventType ?? ""} onChange={(value) => set("eventType", value)} />
         }>{event.eventType}</InfoItem>
         {/* the full width, so the date and both times fit on one line. */}
         <InfoItem editing wide label={<T id="proposal-page.event.date-and-times">Date and times</T>} input={

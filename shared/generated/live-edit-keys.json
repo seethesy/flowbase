@@ -769,6 +769,9 @@
     "event-activity.event-history-section.history": [],
     "event-activity.event-history-section.no": [],
     "event-activity.event-history-section.no-changes-recorded-yet": [],
+    "event-activity.event-history-section.set-to": [
+      "value"
+    ],
     "event-activity.event-history-section.show-older-changes": [],
     "event-activity.event-history-section.someone": [],
     "event-activity.event-history-section.yes": [],
@@ -1458,8 +1461,7 @@
     "events-screen.production.title": [],
     "events-screen.production.upcoming-work-across-events": [],
     "events.client.internal": [],
-    "events.client.internal-hint": [],
-    "events.client.internal-option": [],
+    "events.client.internal-no-client": [],
     "events.closing-confirm.cancel": [],
     "events.closing-confirm.confirm": [],
     "events.closing-confirm.payment-method": [],
@@ -1565,6 +1567,7 @@
     "events.event-form-fields.address": [],
     "events.event-form-fields.cancel": [],
     "events.event-form-fields.client": [],
+    "events.event-form-fields.event-type": [],
     "events.event-form-fields.new-event": [],
     "events.event-form-fields.salespeople": [],
     "events.event-form-fields.venue": [],
@@ -1580,6 +1583,7 @@
     "events.event-status-panel.status-history": [],
     "events.event-table.archive": [],
     "events.event-table.events": [],
+    "events.event-type.not-set": [],
     "events.glance.readiness": [
       "count"
     ],
@@ -1587,8 +1591,6 @@
       "filled",
       "total"
     ],
-    "events.internal-switch.hint": [],
-    "events.internal-switch.label": [],
     "events.internal-tag": [],
     "events.marketing-switch.hint": [],
     "events.marketing-switch.label": [],
@@ -1605,7 +1607,6 @@
     "events.new-event.event-created": [],
     "events.new-event.later": [],
     "events.new-event.later-internal": [],
-    "events.new-event.no-client": [],
     "events.new-event.salespeople-hint": [],
     "events.new-event.start-time": [],
     "events.new-event.start-time-missing": [],
@@ -4340,6 +4341,7 @@
       "archivedCount"
     ],
     "settings.list-settings.bar-categories-are-built-in": [],
+    "settings.list-settings.built-in-hint": [],
     "settings.list-settings.cancel": [],
     "settings.list-settings.inventory-locations": [],
     "settings.list-settings.list": [],

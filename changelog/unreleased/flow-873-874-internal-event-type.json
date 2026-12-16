@@ -1,0 +1,5 @@
+[
+  { "kind": "Improved", "text": "To make an event internal, pick Internal as its Event type on New event or in the event's Edit; the Internal event switch is gone.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-873", "FLOW-874"] },
+  { "kind": "Improved", "text": "Existing internal events now show Internal as their event type; their History keeps the type they had before.", "area": "Events", "keys": ["FLOW-873"] },
+  { "kind": "Improved", "text": "Settings › Lists › Event types shows Internal last with a lock: it is built in and can't be renamed or archived.", "area": "Settings", "link": "/settings?view=lists", "keys": ["FLOW-873", "FLOW-874"] }
+]

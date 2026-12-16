@@ -3,6 +3,7 @@ import type { Locator } from "@playwright/test";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
+import { answerDialog } from "../dialog";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { pickPerson } from "../person-picker";
@@ -204,6 +205,29 @@ test("dragging over date cells selects rows; Delete rows asks, then moves the ev
   // The rows leave the screen at once, before the server has moved them.
   await expect.poll(async () => (await browserDb(async (db) =>
     db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), inArray(s.deletions.entityId, [gala, lunch, brunch]))))).length).toBe(3);
+});
+
+// The Internal check on a sheet row sets the event's type: checked, Internal
+// (an internal event); cleared, no type, after asking to make it a client event.
+test("Add event, then Internal checked, makes an event of type Internal; clearing it asks and clears the type", async ({ page }) => {
+  await seedShifts();
+  await page.goto("/#/staffing/schedule");
+  await edit(page);
+  await page.getByRole("button", { name: "Add event", exact: true }).click();
+  const name = page.getByLabel("Event name").and(page.locator(":focus"));
+  await name.fill("Pickup run");
+  await name.press("Enter");
+  const added = async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Pickup run"))))[0];
+  await expect.poll(async () => (await added())?.status).toBe("closed");
+  const row = rowOf(page, (await added()).id);
+  const internal = row.getByRole("checkbox", { name: "Internal" });
+  await internal.check();
+  await expect.poll(async () => (await added()).eventType).toBe("Internal");
+  expect(await added()).toMatchObject({ internal: true, status: "closed" });
+  await internal.uncheck();
+  await answerDialog(page, "Make it a client event");
+  await expect.poll(async () => (await added()).internal).toBe(false);
+  expect((await added()).eventType).toBe("");
 });
 
 test("the Grid shows the week; a role is assigned by drag or by picking, and unassigned again", async ({ page }) => {

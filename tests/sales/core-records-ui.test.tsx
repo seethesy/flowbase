@@ -260,7 +260,10 @@ it("creates a Closed event from just a title, date, time and client", async () =
   expect(within(dialog).getByRole("group", { name: "End time" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Venue" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Address" })).toBeInTheDocument();
-  for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Event type", "Guest count", "Areas"])
+  expect(within(dialog).getByRole("combobox", { name: "Event type" })).toBeInTheDocument();
+  // No Internal event switch: the Event type makes an event internal.
+  expect(within(dialog).queryByRole("switch", { name: "Internal event" })).not.toBeInTheDocument();
+  for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Guest count", "Areas"])
     expect(within(dialog).queryByLabelText(gone)).not.toBeInTheDocument();
   // Nothing red on open; the count shows after the first Create event.
   expect(within(dialog).queryByText("Fill in 3 required fields")).not.toBeInTheDocument();
@@ -283,6 +286,46 @@ it("creates a Closed event from just a title, date, time and client", async () =
     guestCount: null,
   });
   expect(sent).not.toHaveProperty("areas");
+});
+
+// Choosing the Internal type makes Client read "Internal", read-only, and
+// hides Create client; another type makes Client a picker again, empty.
+it("creates an internal event when Internal is the event type", async () => {
+  let sent: Record<string, unknown> | undefined;
+  mockApi({
+    "GET /api/clients": () => Response.json([client()]),
+    "GET /api/venues": () => Response.json([]),
+    "POST /api/events": (init) => {
+      sent = bodyOf(init);
+      return new Response(null, { status: 500 });
+    },
+  });
+  const user = userEvent.setup();
+  mount(<EventForm onClose={() => {}} onSaved={() => {}} />);
+  const dialog = screen.getByRole("dialog");
+  await choose(user, within(dialog).getByRole("combobox", { name: "Client" }), client().id);
+  await choose(user, within(dialog).getByRole("combobox", { name: "Event type" }), "Internal");
+  const box = within(dialog).getByRole("textbox", { name: "Client" });
+  expect(box).toHaveValue("Internal");
+  expect(box).toHaveAttribute("readonly");
+  expect(within(dialog).getByText("Internal events have no client.")).toBeInTheDocument();
+  expect(within(dialog).queryByRole("button", { name: /New client/ })).not.toBeInTheDocument();
+  expect(within(dialog).getByText(/Status starts at Scheduled/)).toBeInTheDocument();
+
+  await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Staff training");
+  await user.type(within(dialog).getByLabelText("Date"), "2026-11-14");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start time hour" }), "9");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start time minute" }), "00");
+  await user.click(within(within(dialog).getByRole("group", { name: "Start time" })).getByRole("button", { name: "AM" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create event" }));
+  await waitFor(() => expect(sent).toBeDefined());
+  expect(sent).toMatchObject({ eventType: "Internal", clientId: null, pocContactId: null });
+  expect(sent).not.toHaveProperty("internal");
+
+  // Another type: Client is a picker again, empty.
+  await choose(user, within(dialog).getByRole("combobox", { name: "Event type" }), "Wedding");
+  expect(within(dialog).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
+  expect(within(dialog).queryByRole("textbox", { name: "Client" })).not.toBeInTheDocument();
 });
 
 it("marks each empty required field, shows the banner, creates nothing and focuses Title", async () => {

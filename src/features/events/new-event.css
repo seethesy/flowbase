@@ -77,6 +77,6 @@
   white-space: nowrap;
 }
 
-/* The client picker's "Internal (no client)" choice with its hint. */
-.internal-client-option { display: flex; flex-direction: column; gap: 1px; }
-.internal-client-option small { color: var(--muted); font-size: 0.78rem; }
+/* An internal event's Client box: "Internal", read-only. */
+.internal-client-box { color: var(--muted); background: var(--soft); cursor: default; }
+.internal-client-field { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; }

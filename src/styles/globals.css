@@ -86,6 +86,8 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .fb-select-option[aria-disabled="true"] { cursor: not-allowed; opacity: 0.45; }
 /* A destructive choice (a record header's More › Archive or Delete): red text, 7.2:1 on white. */
 .fb-select-option--danger { color: var(--error); }
+.fb-select-option--divided { position: relative; margin-top: 9px; }
+.fb-select-option--divided::before { content: ""; position: absolute; top: -5px; right: 6px; left: 6px; border-top: 1px solid var(--border); pointer-events: none; }
 .fb-select-option--danger.is-active { background: var(--danger-soft); color: var(--danger-hover); }
 .fb-select-option__check { flex: none; color: var(--primary-text); }
 /* Options with a rounded-square checkbox on the left (multiple-choice filters). */

@@ -11,13 +11,13 @@ import { formatPhone } from "../../../shared/phone";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { contactRoleLabels, eventStatusSchema, type Client, type FlowEvent } from "../../../shared/core-records";
+import { contactRoleLabels, eventStatusSchema, isInternalEventType, type Client, type FlowEvent } from "../../../shared/core-records";
 import { type HubSection } from "../../../shared/event-hub";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";
 import { preparationApi } from "../../services/preparation";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { Button, RecordBubble, Section, FoldableSections, InfoItem, LoadingSkeleton, ErrorText, UnsavedLeaveGuard } from "../../components/shared";
+import { Button, RecordBubble, Section, FoldableSections, InfoItem, LoadingSkeleton, ErrorText, UnsavedLeaveGuard, HintTip } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { isStale } from "../../components/stale-reload";
 import { ListSelect, ListSuggestions } from "../common/list-fields";
@@ -48,7 +48,7 @@ import { legacyProposalRedirect } from "../../../shared/proposals";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
 import { statusLabels, when } from "./event-list";
-import { countOf, draftOf, INTERNAL_CLIENT, InternalClientText, internalClientOption, InternalSwitch, MarketingSwitch, type EventDraft } from "./event-form";
+import { countOf, draftOf, EventTypePicker, InternalClientBox, InternalClientHint, InternalClientText, isInternalDraft, MarketingSwitch, withEventType, type EventDraft } from "./event-form";
 import { PosterCard } from "./poster-card";
 import { askStatusReason, InternalTag, statusOptionsFor } from "./internal-event";
 import { RecordWarnings } from "./record-warnings";
@@ -74,10 +74,8 @@ import { actorFor } from "../../../shared/access";
 // selectable, and the Point of contact lists that client's contacts.
 // The event page shows each in its own box (`only`); the proposal
 // page shows both together.
-// With `internal`, "Internal (no client)" is the first choice: it
-// turns Internal on (`onChange(true)`); while on, the box reads "Internal" and
-// a real client turns it off first (`onChange(false)`, which may ask and
-// answer false to keep it).
+// With `internal` (the event's type is Internal), the box reads "Internal"
+// and can't be changed, and New client hides.
 export function EventClientInput({
   clientId,
   pocContactId,
@@ -89,7 +87,8 @@ export function EventClientInput({
   pocContactId: string | null;
   onChange: (change: { clientId: string; pocContactId: string | null }) => void;
   only?: "client" | "contact";
-  internal?: { on: boolean; onChange: (on: boolean) => boolean | Promise<boolean> };
+  // An internal event: Client reads "Internal" and can't be changed.
+  internal?: boolean;
 }) {
   const searchPlaceholder = useCopy("events.new-event.client.placeholder", "Search clients or contacts");
   const [search, setSearch] = useState("");
@@ -106,13 +105,16 @@ export function EventClientInput({
   const [picked, setPicked] = useState<Client | null>(null);
   const chosen = listed ?? (fetched.data?.id === clientId ? fetched.data : picked?.id === clientId ? picked : undefined);
   const options = [...(chosen && !listed ? [chosen] : []), ...(clients.data ?? [])];
-  const isInternal = Boolean(internal?.on);
-  const clientBox = (
-    <Dropdown aria-label="Client" variant="field" searchable value={isInternal ? INTERNAL_CLIENT : clientId} placeholder={searchPlaceholder}
-      summary={isInternal ? <InternalClientText /> : undefined}
+  const isInternal = Boolean(internal);
+  const clientBox = isInternal ? (
+    <span className="internal-client-field">
+      <InternalClientBox />
+      <HintTip field="Client"><InternalClientHint /></HintTip>
+    </span>
+  ) : (
+    <Dropdown aria-label="Client" variant="field" searchable value={clientId} placeholder={searchPlaceholder}
       onQueryChange={setSearch}
       options={[
-        ...(internal ? [internalClientOption()] : []),
         { value: "", label: <T id="events.event-detail.no-client">No client</T>, text: "No client" },
         ...options.map((client) => ({
           value: client.id,
@@ -121,12 +123,7 @@ export function EventClientInput({
           text: [client.name, ...client.contacts.map((contact) => contact.name)].join(" · "),
         })),
       ]}
-      onValueChange={async (value) => {
-        if (value === INTERNAL_CLIENT) {
-          if (!isInternal) await internal?.onChange(true);
-          return;
-        }
-        if (isInternal && !(await internal?.onChange(false))) return;
+      onValueChange={(value) => {
         setPicked(options.find((client) => client.id === value) ?? null);
         onChange({ clientId: value, pocContactId: null });
       }} />
@@ -270,8 +267,8 @@ export function EventDetail() {
       title={<T id="events.event-detail.no-access">You can't open this event</T>} />;
   if (!hub.data) return <LoadingSkeleton />;
   const { event: e, client, sections, canEdit, canChangeStatus } = hub.data;
-  // Edit's Internal event switch shows the page as it will save.
-  const internal = draft ? Boolean(draft.internal) : Boolean(e.internal);
+  // In Edit, the chosen event type shows the page as it will save.
+  const internal = draft ? isInternalDraft(draft) : Boolean(e.internal);
   const hiddenHere = new Set(cards.data?.hidden ?? []);
   if (tab === "payments") hiddenHere.delete("payments");
   const setEvent = (event: FlowEvent) => hub.replace({ ...hub.data!, event });
@@ -289,12 +286,21 @@ export function EventDetail() {
     setDraft(draftOf(e));
     setLeads(leadsOf(e));
   };
-  // The client picker's "Internal (no client)" and the switch share
-  // this. Turning Internal off on an event that is internal asks first.
-  const setInternal = async (on: boolean) => {
-    if (!on && e.internal && !(await confirmClientEvent())) return false;
-    setDraft((current) => (current ? { ...current, internal: on, ...(on && { clientId: "", pocContactId: null }) } : current));
-    return true;
+  // Event type is the one way to make the event internal or not. Choosing
+  // Internal for a client event names what it will archive first (when there
+  // is anything); another type for an internal event asks to make it a client
+  // event. Cancel leaves the type as it was.
+  const setEventType = async (eventType: string) => {
+    if (!draft) return;
+    const toInternal = isInternalEventType(eventType);
+    const fromInternal = isInternalDraft(draft);
+    try {
+      if (toInternal && !fromInternal && !e.internal && !(await confirmInternalSwitch(e.id))) return;
+      if (!toInternal && fromInternal && e.internal && !(await confirmClientEvent())) return;
+    } catch (cause) {
+      return setEditError((cause as Error).message);
+    }
+    setDraft((current) => (current ? withEventType(current, eventType) : current));
   };
   const cancelEditing = async () => {
     if (dirty && !(await discardChanges())) return;
@@ -307,20 +313,12 @@ export function EventDetail() {
     if (!draft.title.trim() || !draft.date || !draft.startTime)
       return setEditError("Title, date and start time are required.");
     setEditError("");
-    // Turning Internal on names what it archives first.
-    if (draft.internal && !e.internal) {
-      try {
-        if (!(await confirmInternalSwitch(e.id))) return;
-      } catch (cause) {
-        return setEditError((cause as Error).message);
-      }
-    }
     setSaving(true);
     try {
       const saved = await eventsApi.update(e.id, {
         ...draft,
-        clientId: draft.internal ? null : draft.clientId || null,
-        pocContactId: draft.internal ? null : draft.pocContactId ?? null,
+        clientId: internal ? null : draft.clientId || null,
+        pocContactId: internal ? null : draft.pocContactId ?? null,
         guestCount: countOf(draft.guestCount),
         servingsCount: countOf(draft.servingsCount),
         // Left untouched, areas follow a newly picked venue (the API copies its).
@@ -414,15 +412,15 @@ export function EventDetail() {
     ) },
     // Outside Edit mode the client's name opens the client's page
     // (a record bubble).
-    // An internal event's Client reads "Internal"; in Edit, the
-    // picker's "Internal (no client)" turns Internal on, a real client off.
+    // An internal event's Client reads "Internal"; in Edit it can't be
+    // changed while the type is Internal.
     { label: "Client", value: e.client ? <RecordBubble kind="client" id={e.client.id}>{e.client.name}</RecordBubble> : e.internal ? <InternalClientText /> : notSet, field: "client", input: draft && (
-      <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
-        internal={{ on: Boolean(draft.internal), onChange: setInternal }}
+      <EventClientInput only="client" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null} internal={internal}
         onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
     ) },
-    // The point of contact beside the client (not a field box of its own).
-    { label: "Point of contact", value: pocName ?? notSet, input: draft && (
+    // The point of contact beside the client (not a field box of its own);
+    // an internal event has none.
+    { label: "Point of contact", value: pocName ?? notSet, input: draft && !internal && (
       <EventClientInput only="contact" clientId={draft.clientId} pocContactId={draft.pocContactId ?? null}
         onChange={(change) => setDraft((current) => (current ? { ...current, ...change } : current))} />
     ) },
@@ -431,7 +429,9 @@ export function EventDetail() {
     { label: "Areas", value: e.areas.map((area) => area.name).join(", ") || notSet, input: draft && (
       <textarea aria-label="Areas, one per line" rows={3} value={areas ?? areaText} onChange={(event) => setAreas(event.target.value)} />
     ) },
-    { label: "Event type", value: e.eventType || notSet, field: "eventType", input: draft && listInput("eventType", "Event type", "event_type") },
+    { label: "Event type", value: e.eventType || notSet, field: "eventType", input: draft && (
+      <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />
+    ) },
     { label: "Service type", value: e.serviceType || notSet, field: "serviceType", input: draft && listInput("serviceType", "Service type", "service_type") },
     { label: "Food service style", value: e.foodServiceStyle || notSet, field: "foodServiceStyle", input: draft && listInput("foodServiceStyle", "Food service style", "food_service_style") },
     { label: "Guests", value: e.guestCount?.toString() ?? notSet, field: "guestCount", input: draft && countInput("guestCount", "Guests") },
@@ -733,11 +733,8 @@ export function EventDetail() {
         titleAside={statusBand}
         recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}
         belowTitle={<>{headerLine}{editErrors && <p className="error-message" role="alert">{requiredText}</p>}
-          {/* The two switches share one row under the form. */}
+          {/* Under the form. Event type, in Event details, makes the event internal or not. */}
           {draft && <div className="event-header-switches">
-            {/* Edit can turn Internal on or off; on asks first when it archives anything. */}
-            <InternalSwitch checked={Boolean(draft.internal)}
-              onChange={(next) => setDraft((current) => (current ? { ...current, internal: next, ...(next && { clientId: "", pocContactId: null }) } : current))} />
             {/* Lists the event on Marketing › Events and shows its Poster card. */}
             <MarketingSwitch checked={Boolean(draft.marketing)} onChange={(next) => set("marketing", next)} />
           </div>}</>}>

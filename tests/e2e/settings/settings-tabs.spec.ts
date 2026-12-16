@@ -6,6 +6,7 @@ import { uiLayout } from "../../../worker/db/schema";
 import { halfWidthAndMove } from "./page-grid-helpers";
 import { saveAndExit, startEditing, phoneToggle } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { choose } from "../dropdown";
 
 test("Admin Settings tabs keep their URL and show only their own cards", async ({ page }) => {
   await page.goto("/#/settings");
@@ -77,6 +78,29 @@ test("old Records links open Lists, or the tab holding the card they name", asyn
   await page.goto("/#/settings?view=lists");
   await page.locator("#record-panel").getByRole("link", { name: "Locations", exact: true }).click();
   await expect(page).toHaveURL(/#\/settings\?view=inventory$/);
+});
+
+// Event types' built-in Internal: last, with a lock and an ⓘ hint, and no
+// Rename, Archive or move buttons.
+test("Lists shows Event types' Internal last and locked, with no rename, archive or move", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings?view=lists");
+  await choose(page.getByLabel(/^List/), { label: "Event types" });
+  const list = page.getByRole("list", { name: "Event types" });
+  const rows = list.getByRole("listitem");
+  await expect(rows.last()).toContainText("Internal");
+  const internal = rows.filter({ hasText: "Internal" });
+  await expect(internal.locator(".lucide-lock")).toBeVisible();
+  await expect(internal.getByRole("button", { name: "About Internal" })).toBeVisible();
+  await internal.getByRole("button", { name: "About Internal" }).focus();
+  await expect(internal.getByRole("tooltip")).toHaveText("Built in. Choosing it makes an event internal.");
+  for (const name of ["Rename", "Archive", "Move Internal up", "Move Internal down"])
+    await expect(internal.getByRole("button", { name, exact: true })).toHaveCount(0);
+  // The value above it can't move below it.
+  await expect(rows.filter({ hasText: "Private" }).getByRole("button", { name: "Move Private down" })).toBeDisabled();
+  // Opening the editor would remount the card on its first list, so the
+  // crowding check runs at 1280×800 in view mode.
+  await expectNoCrowding(internal);
 });
 
 test("each new tab fits at 1280×800 with the editor open", async ({ page }) => {

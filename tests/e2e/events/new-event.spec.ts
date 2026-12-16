@@ -13,7 +13,7 @@ import { clients, events } from "../../../worker/db/schema";
 // lead to pick.
 
 // A Required box (Title, Date, Start time) and an Optional group
-// (Client, End time, Venue, Address); a new event starts Closed.
+// (Event type, Client, End time, Venue, Address); a new event starts Closed.
 test("New event creates a Closed event from the required fields, picking the client by a contact's name", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview");
@@ -29,7 +29,7 @@ test("New event creates a Closed event from the required fields, picking the cli
   await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create event"]);
   // Exactly these fields.
   await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Title\s*Required$/, /^Date\s*Required$/, /^Start time\s*Required$/]);
-  await expect(form.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Client", "Salespeople", "End time", "Venue", "Address"]);
+  await expect(form.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["Event type", "Client", "Salespeople", "End time", "Venue", "Address"]);
   await expect(form.getByText("Point of contact", { exact: true })).toHaveCount(0);
   await expect(form.getByRole("combobox", { name: "Status" })).toHaveCount(0);
 

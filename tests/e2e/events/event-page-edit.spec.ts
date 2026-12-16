@@ -163,11 +163,11 @@ test("in Edit at 1280×800 the form spans the header, Cancel and Save changes si
   await timeGroup(form, "End time").getByRole("button", { name: "Clear End time", exact: true }).click();
   await expect(timeGroup(form, "End time").getByRole("combobox", { name: "End time hour", exact: true })).toHaveValue("");
   await expect(timeGroup(form, "End time").getByRole("button", { name: "Clear End time", exact: true })).toHaveCount(0);
-  // The Internal event and Show on Marketing › Events switches share one row.
-  const internal = (await header.getByRole("switch", { name: "Internal event" }).boundingBox())!;
+  // Show on Marketing › Events sits under the form; there is no Internal
+  // event switch (Event type makes an event internal).
+  await expect(header.getByRole("switch", { name: "Internal event" })).toHaveCount(0);
   const marketing = (await header.getByRole("switch", { name: "Show on Marketing › Events" }).boundingBox())!;
-  expect(Math.abs(internal.y - marketing.y)).toBeLessThanOrEqual(1);
-  expect(internal.y).toBeGreaterThan(formBox.y + formBox.height - 1);
+  expect(marketing.y).toBeGreaterThan(formBox.y + formBox.height - 1);
   await expectNoCrowding(page.locator(".record-page-heading"));
   await cancelEvent(page);
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
