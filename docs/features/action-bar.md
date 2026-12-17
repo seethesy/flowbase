@@ -1,11 +1,11 @@
 # Action bar
 
-The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a small dark pill centred at the bottom of the page area on every signed-in page. It holds quick actions: the pinned lead or event, then a divider and Collapse. A quick action whose feature isn't built is not drawn, so the bar never shows a dead button.
+The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a small dark pill centred at the bottom of the page area on every signed-in page. It holds quick actions: the pinned lead or event, then a divider and **Collapse action bar** (named so it never clashes with a page's own Collapse control). A quick action whose feature isn't built is not drawn, so the bar never shows a dead button.
 
 ## The bar
 
 - Each button is an icon with its name in a small label above it on hover, on keyboard focus and on a long press (touch). The name is also its accessible name (`BarButton`, `src/features/home/action-bar-button.tsx`).
-- **Collapse** hides the bar down to a small **Actions** tab at the bottom edge; pressing the tab brings it back. The choice is kept per person on this device (local storage, `flowbase.action-bar.collapsed.<user id>`). The bar and the tab fade and slide in over 150 ms, with no motion when reduce motion is on.
+- **Collapse action bar** hides the bar down to a small **Actions** tab at the bottom edge; pressing the tab brings it back. The choice is kept per person on this device (local storage, `flowbase.action-bar.collapsed.<user id>`). The bar and the tab fade and slide in over 150 ms, with no motion when reduce motion is on.
 - Pressing a bar button never takes focus or the text selection from the page (the press's default is prevented), so an action can work on the focused field or the selected text.
 - Layers: the bar sits on `--z-action-bar`, above drawers and dialogs and below menus and toasts. Drawers and dialogs ignore presses and focus on the bar (`ignoreActionBar`, `src/components/shared/dialog.tsx`), so using it doesn't close them; the bar keeps taking presses while a drawer or dialog is open, and its `aria-live` keeps it reachable by assistive tech then.
 - It never covers a bar the page keeps along the bottom of the screen: the structured editors' phone Save bar (`.doc-phone-bar`), a drawer's or bottom sheet's buttons (`.drawer-foot`) and anything marked `data-bottom-bar`. When one of those is under it, the bar sits just above it (`--action-bar-lift`). The Back to top and Jump to bottom buttons stay at the right, clear of it.

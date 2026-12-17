@@ -34,7 +34,7 @@ test("the bar sits centred at the bottom; Collapse leaves the Actions tab, which
   expect(viewport.height - (box.y + box.height)).toBeLessThan(80);
   const main = (await page.locator("#main-content").boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - (main.x + main.width / 2))).toBeLessThan(24);
-  await bar(page).getByRole("button", { name: "Collapse" }).click();
+  await bar(page).getByRole("button", { name: "Collapse action bar" }).click();
   await expect(bar(page)).toHaveCount(0);
   await expect(tab(page)).toBeVisible();
   await page.reload();
@@ -51,9 +51,9 @@ test("the bar is a toolbar the arrow keys move through, and each button names it
   await page.goto(`/#/events/${gala.id}`);
   await pinButton(page).focus();
   await page.keyboard.press("ArrowRight");
-  const collapse = bar(page).getByRole("button", { name: "Collapse" });
+  const collapse = bar(page).getByRole("button", { name: "Collapse action bar" });
   await expect(collapse).toBeFocused();
-  await expect(collapse.locator(".action-bar__label")).toHaveText("Collapse");
+  await expect(collapse.locator(".action-bar__label")).toHaveText("Collapse action bar");
   await page.keyboard.press("ArrowRight");
   await expect(pinButton(page)).toBeFocused();
 });
