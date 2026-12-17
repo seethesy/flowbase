@@ -113,3 +113,57 @@ test("Record payment doesn't crowd at 1280×800, its button with the editor open
   await expectNoCrowding(dialog.locator(".form-actions"));
   await expect(dialog.getByRole("button", { name: "Record payment" })).toBeInViewport();
 });
+
+// Record payment's request is held open: the button is disabled, and a second
+// submit (the form's own submit, as Enter sends it) records nothing more.
+test("Record payment records one payment when pressed again while saving", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  const recordPath = new RegExp(`/api/events/${fallGala().id}/payments$`);
+  let posts = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => recordPath.test(url.pathname), async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    posts += 1;
+    await held;
+    await route.fallback();
+  });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await page.getByRole("button", { name: "Record payment" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Record payment" });
+  await dialog.getByLabel("Amount ($)", { exact: true }).fill("400");
+  const button = dialog.getByRole("button", { name: "Record payment" });
+  await button.click();
+  await expect(button).toBeDisabled();
+  await dialog.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+  await dialog.getByLabel("Amount ($)", { exact: true }).press("Enter");
+  release();
+  await expect(dialog).toBeHidden();
+  expect(posts).toBe(1);
+  const rows = await browserDb((db) => db.select().from(payments).where(eq(payments.eventId, fallGala().id)));
+  expect(rows.map((row) => row.amountCents)).toEqual([40000]);
+});
+
+// A failed record shows its error and enables the button again for a retry.
+test("Record payment is disabled while saving and enabled again after a failure", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  const recordPath = new RegExp(`/api/events/${fallGala().id}/payments$`);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => recordPath.test(url.pathname), async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await held;
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Synthetic save failure." }) });
+  });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await page.getByRole("button", { name: "Record payment" }).first().click();
+  const dialog = page.getByRole("dialog", { name: "Record payment" });
+  await dialog.getByLabel("Amount ($)", { exact: true }).fill("400");
+  const button = dialog.getByRole("button", { name: "Record payment" });
+  await button.click();
+  await expect(button).toBeDisabled();
+  release();
+  await expect(dialog.getByRole("alert").filter({ hasText: "Synthetic save failure." })).toBeVisible();
+  await expect(button).toBeEnabled();
+  expect(await browserDb((db) => db.select().from(payments).where(eq(payments.eventId, fallGala().id)))).toHaveLength(0);
+});
