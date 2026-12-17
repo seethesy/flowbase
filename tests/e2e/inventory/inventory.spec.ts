@@ -259,6 +259,8 @@ test("creates a decor kit and a used-up Master item, filters below par and count
   ).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Start stock count" }), { label: "Warehouse" });
   await expect(page).toHaveURL(/#\/inventory\/counts\/[0-9a-f-]{36}$/);
+  // The list stays drawn until the count page has loaded.
+  await expect(page.getByRole("heading", { name: "Count: Warehouse" })).toBeVisible();
   await expect(page.getByText("Candles", { exact: true })).toBeVisible();
   await page.goto("/#/inventory");
   await page.getByRole("button", { name: "New item", exact: true }).first().click();
