@@ -50,7 +50,9 @@ function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
       let next = 0;
       for (const element of document.querySelectorAll<HTMLElement>(BOTTOM_BARS)) {
         const rect = element.getBoundingClientRect();
-        if (!rect.height || rect.bottom < height - 4) continue;
+        // A bar whose bottom reaches the band the action bar sits in when
+        // not lifted (16px above the edge), such as a form card's buttons.
+        if (!rect.height || rect.bottom < height - 16 - (own?.height || 48) - 8) continue;
         // Only a bar under the action bar: overlapping it side to side.
         if (own && own.width && (rect.right <= own.left || rect.left >= own.right)) continue;
         next = Math.max(next, Math.ceil(height - rect.top));
@@ -65,10 +67,15 @@ function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", schedule, true);
+    // A drawer slides in after it is added: measure again once it stops.
+    document.addEventListener("transitionend", schedule, true);
+    document.addEventListener("animationend", schedule, true);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
+      document.removeEventListener("transitionend", schedule, true);
+      document.removeEventListener("animationend", schedule, true);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [bar]);
