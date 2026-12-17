@@ -13,6 +13,13 @@ import { Button } from "../ui/button";
 // opened it. Buttons sit on the right, a destructive action in the danger
 // color.
 
+// The action bar (src/features/home/action-bar.tsx) works while a dialog or
+// drawer is open: a press or focus on it doesn't count as outside, so the
+// dialog stays open.
+export function ignoreActionBar(event: Event) {
+  if (event.target instanceof Element && event.target.closest("[data-action-bar]")) event.preventDefault();
+}
+
 export type DialogSize = "sm" | "md" | "lg";
 export type DialogTone = "default" | "danger";
 
@@ -61,6 +68,7 @@ export function Dialog({
           onPointerDownOutside={(event) => {
             if (tone === "danger") event.preventDefault();
           }}
+          onInteractOutside={ignoreActionBar}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const back = opener.current;

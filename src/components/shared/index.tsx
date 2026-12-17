@@ -8,7 +8,7 @@ import { EmptyState, type EmptyAction } from "./empty-state";
 import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { discardChanges } from "./dialog";
+import { discardChanges, ignoreActionBar } from "./dialog";
 import { screenScale } from "./screen-scale";
 import {
   Search,
@@ -1122,6 +1122,7 @@ export function DetailDrawer({
             e.preventDefault();
             previousFocus.current?.focus();
           }}
+          onInteractOutside={ignoreActionBar}
           className={kind}
           {...(card ? {
             onInput: typed,

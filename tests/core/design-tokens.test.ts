@@ -38,6 +38,9 @@ describe("layer scale", () => {
     expect(order("--z-dialog")).toBeGreaterThan(Math.max(order("--z-dock-menu"), order("--z-popover")));
     // Select lists and the wording editor open from inside dialogs.
     expect(order("--z-menu")).toBeGreaterThan(order("--z-dialog-panel"));
+    // The action bar works over drawers and dialogs, under menus and toasts.
+    expect(order("--z-action-bar")).toBeGreaterThan(order("--z-dialog-panel"));
+    expect(order("--z-action-bar")).toBeLessThan(order("--z-menu"));
   });
 });
 

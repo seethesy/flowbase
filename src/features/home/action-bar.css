@@ -1,0 +1,219 @@
+/* The action bar (action-bar.tsx): a small dark pill centred at the bottom
+   of the page area, above page content, drawers and dialogs and below menus
+   and toasts (--z-action-bar). --action-bar-lift raises it above a bar the
+   page keeps along the bottom of the screen. */
+.action-bar-host {
+  position: fixed;
+  left: var(--sidebar-width, 0px);
+  right: 0;
+  bottom: calc(var(--space-4) + env(safe-area-inset-bottom) + var(--action-bar-lift, 0px));
+  z-index: var(--z-action-bar);
+  display: flex;
+  justify-content: center;
+  /* The host spans the page area; only the bar itself takes presses. */
+  pointer-events: none;
+}
+/* An open drawer or dialog turns off presses on the page; the bar keeps them. */
+.action-bar-host > * { pointer-events: auto; }
+/* Room under the page, so its end scrolls clear of the bar; above a page's
+   own bottom bar, room for both. */
+.app-shell:has(.action-bar-host) .app-main { padding-bottom: var(--space-6); }
+.app-shell:has(.action-bar-host) .app-main:has(.doc-phone-bar) { padding-bottom: calc(var(--doc-phone-bar, 72px) + 68px); }
+.action-bar,
+.action-bar-tab {
+  animation: action-bar-in 150ms ease-out both;
+}
+.action-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--toast-bg);
+  border: 1px solid var(--toast-border);
+  box-shadow: 0 8px 24px var(--toast-shadow);
+  color: var(--sidebar-text-strong);
+}
+.action-bar__divider {
+  align-self: stretch;
+  width: 1px;
+  margin: 6px 2px;
+  background: var(--sidebar-divider);
+}
+.action-bar__button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.16s;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.action-bar__button:hover,
+.action-bar__button[aria-expanded="true"] {
+  background: var(--sidebar-hover);
+}
+.action-bar__button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* The button's name, above it on hover, keyboard focus and a long press. */
+.action-bar__label {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--toast-bg);
+  color: var(--sidebar-text-strong);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.16s;
+}
+.action-bar__button:hover .action-bar__label,
+.action-bar__button:focus-visible .action-bar__label,
+.action-bar__button[data-show-label] .action-bar__label {
+  opacity: 1;
+  visibility: visible;
+}
+/* No label over an open menu. */
+.action-bar__button[aria-expanded="true"] .action-bar__label { visibility: hidden; }
+.action-bar-tab {
+  display: block;
+  padding: 4px 14px;
+  border: 1px solid var(--toast-border);
+  border-radius: 999px;
+  background: var(--toast-bg);
+  color: var(--sidebar-text-strong);
+  box-shadow: 0 4px 12px var(--toast-shadow);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.action-bar-tab:hover { background: var(--sidebar-hover); }
+.action-bar-tab:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+@keyframes action-bar-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The pinned lead or event (pinned-record.tsx). */
+.pinned-record { position: relative; display: flex; }
+.pinned-record__button.is-pinned { padding-right: 12px; }
+.pinned-record__name {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pinned-record__note {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--toast-bg);
+  color: var(--sidebar-text-strong);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px var(--toast-shadow);
+}
+/* The menu opens upward from the bar. */
+.pin-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  z-index: var(--z-menu);
+  width: 280px;
+  max-height: min(70vh, 480px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 28px var(--popover-shadow);
+  animation: action-bar-in 150ms ease-out both;
+}
+.pin-menu__head {
+  margin: 0;
+  padding: 6px 8px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.pin-menu__rows { display: flex; flex-direction: column; }
+.pin-menu__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-items);
+  width: 100%;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pin-menu__row:hover,
+.pin-menu__row:focus-visible { background: var(--soft); outline: none; }
+.pin-menu__row.is-active { background: var(--soft); font-weight: 600; box-shadow: inset 3px 0 0 var(--primary); }
+.pin-menu__row.is-missing { color: var(--muted); cursor: default; }
+.pin-menu__row.is-missing:hover { background: transparent; }
+.pin-menu__detail { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.pin-menu__divider { height: 1px; margin: 6px 4px; background: var(--border); }
+
+@media (max-width: 760px) {
+  .app-shell:has(.action-bar-host) .app-main { padding-bottom: 44px; }
+  .action-bar__button { min-width: 44px; height: 44px; }
+  .pinned-record__name { max-width: 12ch; }
+  /* On a phone the menu is a bottom sheet with 44px rows. */
+  .pin-menu {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 75vh;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+  }
+  .pin-menu__row { min-height: 44px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-bar,
+  .action-bar-tab,
+  .pin-menu { animation: none; }
+}
+@media print {
+  .action-bar-host { display: none; }
+}
