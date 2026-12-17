@@ -73,19 +73,23 @@ function RoleChoice() {
 
 // Staffing › Staff directory's Invite staff: the same invite as
 // Settings › Staff, as an add form. Email, Role and Mobile number are
-// required; a missing or invalid value shows its message under the field after
-// the first Send invite, never the browser's own pop-up.
+// required; a missing or invalid value shows its message under the field, and
+// counts in the banner and the footer, after the first Send invite, never the
+// browser's own pop-up.
 type InviteField = "email" | "mobile";
 export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; onSent: () => void }) {
   const [email, setEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const required = useRequiredFields<InviteField>({ email: Boolean(email.trim()), mobile: Boolean(mobile.trim()) });
-  const emailInvalid = required.tried && Boolean(email.trim()) && !inviteInputSchema.shape.email.safeParse(email.trim()).success;
+  // An email that isn't a valid address counts as not filled, for the
+  // banner and the footer as for an empty one.
+  const emailValid = inviteInputSchema.shape.email.safeParse(email.trim()).success;
+  const required = useRequiredFields<InviteField>({ email: emailValid, mobile: Boolean(mobile.trim()) });
   const problems: Record<InviteField, ReactNode> = {
-    email: required.shows("email") ? <T id="users.invite-drawer.email-missing">Enter an email address.</T>
-      : emailInvalid ? <T id="users.invite-drawer.email-invalid">Enter a valid email address.</T> : null,
+    email: !required.shows("email") ? null : email.trim()
+      ? <T id="users.invite-drawer.email-invalid">Enter a valid email address.</T>
+      : <T id="users.invite-drawer.email-missing">Enter an email address.</T>,
     mobile: required.shows("mobile") ? <T id="users.invite-drawer.mobile-missing">Enter a mobile number.</T> : null,
   };
   const marks = (key: InviteField) => ({
@@ -94,11 +98,7 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
     "aria-describedby": problems[key] ? `invite-${key}-error` : undefined,
   });
   const send = async (form: HTMLFormElement) => {
-    const filled = required.attempt();
-    const wrong = (["email", "mobile"] as const).find((key) => key === "email"
-      ? !email.trim() || !inviteInputSchema.shape.email.safeParse(email.trim()).success
-      : !mobile.trim());
-    if (!filled || wrong) return document.getElementById(`invite-${wrong ?? required.missing[0]}`)?.focus();
+    if (!required.attempt()) return document.getElementById(`invite-${required.missing[0]}`)?.focus();
     setBusy(true);
     setError("");
     try {

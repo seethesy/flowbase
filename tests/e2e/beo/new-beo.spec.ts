@@ -99,3 +99,72 @@ databaseTest("a role without events.write sees no New BEO button", async ({ page
   await expect(page.getByRole("heading", { name: "All BEOs", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "New BEO" })).toHaveCount(0);
 });
+
+// Create BEO's request is held open: the button is disabled, and a second
+// submit (the form's own submit, as Enter sends it) sends no second request.
+test("Create BEO sends one request when pressed again while saving, and opens the BEO", async ({ page }) => {
+  const event = { ...fallGala(), date: addLocalDays(utcToBusinessTime(new Date()).date, 10) };
+  await seedRecords({ clients: [juniper()], events: [event] });
+  const createPath = new RegExp(`/api/events/${event.id}/beo$`);
+  let posts = 0;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => createPath.test(url.pathname), async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    posts += 1;
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "New BEO" }).click();
+  const drawer = page.getByRole("dialog", { name: "New BEO" });
+  await choose(drawer.getByRole("combobox", { name: "Event" }), event.id);
+  const button = drawer.getByRole("button", { name: "Create BEO" });
+  await button.click();
+  await expect(button).toBeDisabled();
+  await drawer.locator("form").evaluate((form: HTMLFormElement) => form.requestSubmit());
+  release();
+  await expect(page).toHaveURL(new RegExp(`#/events/${event.id}/beo/`));
+  expect(posts).toBe(1);
+  expect(await browserDb((db) => db.select().from(s.beos))).toHaveLength(1);
+});
+
+// A failed create shows its error and enables the button again.
+test("Create BEO is disabled while saving and enabled again after a failure", async ({ page }) => {
+  const event = { ...fallGala(), date: addLocalDays(utcToBusinessTime(new Date()).date, 10) };
+  await seedRecords({ clients: [juniper()], events: [event] });
+  const createPath = new RegExp(`/api/events/${event.id}/beo$`);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => createPath.test(url.pathname), async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await held;
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "synthetic" }) });
+  });
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "New BEO" }).click();
+  const drawer = page.getByRole("dialog", { name: "New BEO" });
+  await choose(drawer.getByRole("combobox", { name: "Event" }), event.id);
+  const button = drawer.getByRole("button", { name: "Create BEO" });
+  await button.click();
+  await expect(button).toBeDisabled();
+  release();
+  await expect(drawer.getByRole("alert").filter({ hasText: "The request failed (500)." })).toBeVisible();
+  await expect(button).toBeEnabled();
+});
+
+// Until the list of existing BEOs has loaded, Create BEO is disabled.
+test("Create BEO is disabled until the existing BEOs have loaded", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route((url) => url.pathname === "/api/beos", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "New BEO" }).click();
+  const button = page.getByRole("dialog", { name: "New BEO" }).getByRole("button", { name: "Create BEO" });
+  await expect(button).toBeDisabled();
+  release();
+  await expect(button).toBeEnabled();
+});
