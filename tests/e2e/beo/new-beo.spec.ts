@@ -139,7 +139,7 @@ test("Create BEO is disabled while saving and enabled again after a failure", as
   await page.route((url) => createPath.test(url.pathname), async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     await held;
-    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Synthetic create failure." }) });
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "synthetic" }) });
   });
   await page.goto("/#/beos");
   await page.getByRole("button", { name: "New BEO" }).click();
@@ -149,7 +149,7 @@ test("Create BEO is disabled while saving and enabled again after a failure", as
   await button.click();
   await expect(button).toBeDisabled();
   release();
-  await expect(drawer.getByRole("alert").filter({ hasText: "Synthetic create failure." })).toBeVisible();
+  await expect(drawer.getByRole("alert").filter({ hasText: "The request failed (500)." })).toBeVisible();
   await expect(button).toBeEnabled();
 });
 

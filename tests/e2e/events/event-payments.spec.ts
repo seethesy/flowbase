@@ -153,7 +153,7 @@ test("Record payment is disabled while saving and enabled again after a failure"
   await page.route((url) => recordPath.test(url.pathname), async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     await held;
-    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Synthetic save failure." }) });
+    await route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "synthetic" }) });
   });
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("button", { name: "Record payment" }).first().click();
@@ -163,7 +163,7 @@ test("Record payment is disabled while saving and enabled again after a failure"
   await button.click();
   await expect(button).toBeDisabled();
   release();
-  await expect(dialog.getByRole("alert").filter({ hasText: "Synthetic save failure." })).toBeVisible();
+  await expect(dialog.getByRole("alert").filter({ hasText: "The request failed (500)." })).toBeVisible();
   await expect(button).toBeEnabled();
   expect(await browserDb((db) => db.select().from(payments).where(eq(payments.eventId, fallGala().id)))).toHaveLength(0);
 });
