@@ -20,12 +20,14 @@ const READS = ["GET", "HEAD", "OPTIONS"];
 const UNSHARED = /^\/api\/(demo|dev|auth|notifications|messages)\//;
 // Writes that change nothing anyone else sees: the activity
 // tracker's minute-by-minute session posts, a person's own Dashboard
-// arrangement and the read-only
+// arrangement and action bar pin, and the read-only
 // regeneration previews, which only compute what a regeneration would do.
 const NO_PING = [
   /^\/api\/time\/sessions\/?$/,
   // A person's own Dashboard arrangement.
   /^\/api\/home\/dashboard-layout\/?$/,
+  // A person's own action bar pin.
+  /^\/api\/home\/action-bar-pin\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];

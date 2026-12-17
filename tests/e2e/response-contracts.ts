@@ -10,6 +10,7 @@ import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places"
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
+import { savedPinSchema } from "../../shared/action-bar-pin";
 import { apiErrorSchema, healthSchema } from "../../shared/api";
 import { connectionsSchema } from "../../shared/connections";
 import { copyOverridesSchema } from "../../shared/copy";
@@ -220,6 +221,9 @@ export function responseSchema(
   // A person's own Dashboard arrangement: GET answers with it or null, PUT
   // with what was saved. DELETE answers 204.
   if (resource === "home" && id === "dashboard-layout") return savedDashboardLayoutSchema;
+  // A person's own action bar pin: GET answers with the pinned record or null,
+  // PUT with the pinned record. DELETE answers 204.
+  if (resource === "home" && id === "action-bar-pin") return savedPinSchema;
   if (resource === "home" && id === "my-shifts") return z.object({ count: z.number().int() });
   if (resource === "home" && id === "kitchen") return z.object({ menus: z.number().int(), openOrderLists: z.number().int() });
   if (resource === "home" && id === "kitchen-orders") return z.array(z.object({ id: z.string(), fromDate: z.string(), toDate: z.string(), status: z.string() }));

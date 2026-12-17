@@ -1,0 +1,214 @@
+import { eq } from "drizzle-orm";
+import { test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
+import { fallGala, juniper } from "../fixtures";
+import { browserDb, leadIdOf, seedRecords } from "../database";
+import { startEditing } from "../live-edit";
+import { actionBarPins, beos } from "../../../worker/db/schema";
+
+// The action bar at the bottom of every signed-in page: collapse to the
+// Actions tab, kept after a reload, usable over a form, never taking the
+// selection, absent in print, on sign-in and in the editor; and the pinned
+// lead or event with the menu of its pages. Invented records.
+const bar = (page: Page) => page.getByRole("toolbar", { name: "Quick actions" });
+const host = (page: Page) => page.locator("[data-action-bar]");
+const tab = (page: Page) => page.getByRole("button", { name: "Actions", exact: true });
+const pinButton = (page: Page) => bar(page).locator("[data-bar-slot='pin']");
+const pinMenu = (page: Page) => page.getByRole("menu");
+const menuRow = (page: Page, key: string) => pinMenu(page).locator(`[data-row='${key}']`);
+const gala = fallGala();
+const galaBeo = "b0e00000-0000-4000-8000-000000000001";
+const pinFor = (userId: string) =>
+  browserDb(async (db) => (await db.select().from(actionBarPins).where(eq(actionBarPins.userId, userId)))[0] ?? null);
+
+async function seedGala({ beo = false } = {}) {
+  await seedRecords({ clients: [juniper()], events: [gala] });
+  if (beo) await browserDb((db) => db.insert(beos).values({ id: galaBeo, eventId: gala.id }));
+}
+
+test("the bar sits centred at the bottom; Collapse leaves the Actions tab, which brings it back, and a reload keeps the choice", async ({ page }) => {
+  await page.goto("/#/tasks/all");
+  await expect(bar(page)).toBeVisible();
+  const box = (await bar(page).boundingBox())!;
+  const viewport = page.viewportSize()!;
+  // At the bottom of the screen, centred in the page area beside the sidebar.
+  expect(viewport.height - (box.y + box.height)).toBeLessThan(80);
+  const main = (await page.locator("#main-content").boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - (main.x + main.width / 2))).toBeLessThan(24);
+  await bar(page).getByRole("button", { name: "Collapse" }).click();
+  await expect(bar(page)).toHaveCount(0);
+  await expect(tab(page)).toBeVisible();
+  await page.reload();
+  await expect(tab(page)).toBeVisible();
+  await expect(bar(page)).toHaveCount(0);
+  await tab(page).click();
+  await expect(bar(page)).toBeVisible();
+  await page.reload();
+  await expect(bar(page)).toBeVisible();
+});
+
+test("the bar is a toolbar the arrow keys move through, and each button names itself on focus", async ({ page }) => {
+  await seedGala();
+  await page.goto(`/#/events/${gala.id}`);
+  await pinButton(page).focus();
+  await page.keyboard.press("ArrowRight");
+  const collapse = bar(page).getByRole("button", { name: "Collapse" });
+  await expect(collapse).toBeFocused();
+  await expect(collapse.locator(".action-bar__label")).toHaveText("Collapse");
+  await page.keyboard.press("ArrowRight");
+  await expect(pinButton(page)).toBeFocused();
+});
+
+test("with a form open the bar is still there and works, and doesn't cover the form's buttons", async ({ page }) => {
+  await page.goto("/#/vendors");
+  await page.getByRole("button", { name: "New vendor", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Synthetic linens");
+  await expect(host(page).locator(".action-bar")).toBeVisible();
+  const barBox = (await host(page).locator(".action-bar").boundingBox())!;
+  for (const button of await dialog.locator(".drawer-foot button").all()) {
+    const box = (await button.boundingBox())!;
+    const overlaps = box.x < barBox.x + barBox.width && barBox.x < box.x + box.width && box.y < barBox.y + barBox.height && barBox.y < box.y + box.height;
+    expect(overlaps).toBe(false);
+  }
+  // Pressing a bar button works and leaves the form open, with what was typed.
+  await host(page).locator("[data-bar-slot='collapse']").click();
+  await expect(host(page).locator(".action-bar-tab")).toBeVisible();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Synthetic linens");
+});
+
+test("selected text stays selected when a bar button is pressed", async ({ page }) => {
+  await page.goto("/#/tasks/all");
+  const heading = page.getByRole("heading", { level: 1 }).first();
+  await expect(heading).toBeVisible();
+  const selected = await heading.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    return selection.toString();
+  });
+  expect(selected).not.toBe("");
+  // Nothing to pin on this page: the bar says how.
+  await pinButton(page).click();
+  await expect(host(page).getByRole("status")).toHaveText("Open a lead or event to pin it.");
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(selected);
+});
+
+test("the bar is not shown in print or while the live editor is open", async ({ page, isMobile }) => {
+  await page.goto("/#/tasks/all");
+  await expect(bar(page)).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(host(page)).toBeHidden();
+  await page.emulateMedia({ media: "screen" });
+  await expect(bar(page)).toBeVisible();
+  if (isMobile) return;
+  await startEditing(page);
+  await expect(host(page)).toHaveCount(0);
+});
+
+test("the sign-in page has no action bar", async ({ page }) => {
+  await mockBrowserAuth(page, { signedIn: false });
+  await page.goto("/#/");
+  await expect(page.getByRole("button", { name: /Continue with Google/ })).toBeVisible();
+  await expect(host(page)).toHaveCount(0);
+});
+
+test("at 1280×800 with the page editor open there is no bar or pin menu", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The live editor is checked on desktop.");
+  await seedGala();
+  await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/events/${gala.id}`);
+  await expect(pinButton(page)).toContainText("Fall gala");
+  await startEditing(page);
+  await expect(host(page)).toHaveCount(0);
+  await expect(pinMenu(page)).toHaveCount(0);
+});
+
+test("pinning from an event page shows its short name, and the pin is there after signing in on another browser", async ({ page, browser }) => {
+  await seedGala();
+  await page.goto(`/#/events/${gala.id}`);
+  await expect(pinButton(page)).toHaveAccessibleName("Pin this lead or event");
+  await pinButton(page).click();
+  await expect(pinButton(page)).toContainText("Fall gala");
+  await expect(pinButton(page)).toHaveAccessibleName("Pinned: Fall gala");
+  await expect.poll(async () => (await pinFor(signedInUser.id))?.eventId).toBe(gala.id);
+
+  const elsewhere = await browser.newContext();
+  const second = await elsewhere.newPage();
+  await mockBrowserAuth(second);
+  await second.goto("/#/tasks/all");
+  await expect(pinButton(second)).toContainText("Fall gala");
+  await elsewhere.close();
+});
+
+test("from an unrelated page the menu's BEO row opens that event's BEO", async ({ page }) => {
+  await seedGala({ beo: true });
+  await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
+  await page.goto("/#/tasks/all");
+  await pinButton(page).click();
+  await expect(pinMenu(page)).toBeVisible();
+  await expect(pinMenu(page).locator(".pin-menu__head")).toHaveText("Fall gala");
+  await expect(menuRow(page, "beo")).toHaveAttribute("href", `#/events/${gala.id}/beo/${galaBeo}`);
+  await menuRow(page, "beo").click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${gala.id}/beo/${galaBeo}$`));
+  await expect(pinMenu(page)).toHaveCount(0);
+  // Esc and an outside press close the menu.
+  await pinButton(page).click();
+  await expect(pinMenu(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pinMenu(page)).toHaveCount(0);
+  await pinButton(page).click();
+  await page.locator("#main-content").click({ position: { x: 10, y: 10 } });
+  await expect(pinMenu(page)).toHaveCount(0);
+});
+
+test("pinning a lead, then opening the menu from its event's page, shows the same rows with Event highlighted", async ({ page }) => {
+  await seedGala();
+  const leadId = leadIdOf(gala.id);
+  await page.goto(`/#/leads/${leadId}`);
+  await pinButton(page).click();
+  await expect(pinButton(page)).toContainText("Fall gala");
+  await expect.poll(async () => (await pinFor(signedInUser.id))?.leadId).toBe(leadId);
+  await pinButton(page).click();
+  const onLead = await pinMenu(page).locator("[data-row]").evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.row));
+  expect(onLead).toEqual(["lead", "proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
+  await expect(menuRow(page, "lead")).toHaveAttribute("aria-current", "page");
+  // No "Pin this page instead" on the pinned record's own pages.
+  await expect(pinMenu(page).getByRole("menuitem", { name: "Pin this page instead" })).toHaveCount(0);
+
+  await menuRow(page, "event").click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${gala.id}$`));
+  await pinButton(page).click();
+  const onEvent = await pinMenu(page).locator("[data-row]").evaluateAll((rows) => rows.map((row) => (row as HTMLElement).dataset.row));
+  expect(onEvent).toEqual(onLead);
+  await expect(menuRow(page, "event")).toHaveAttribute("aria-current", "page");
+  await expect(menuRow(page, "lead")).not.toHaveAttribute("aria-current", "page");
+  await expect(menuRow(page, "event").locator(".status-pill")).toHaveText("Preparation");
+
+  // Unpin empties the bar's pin.
+  await pinMenu(page).getByRole("menuitem", { name: "Unpin" }).click();
+  await expect(pinButton(page)).toHaveAccessibleName("Pin this lead or event");
+  await expect.poll(() => pinFor(signedInUser.id)).toBeNull();
+});
+
+test("on a phone the buttons are a finger tall and the pin menu is a bottom sheet", async ({ page }) => {
+  await seedGala();
+  await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/tasks/all");
+  for (const button of await bar(page).locator("[data-bar-button]").all())
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const box = (await bar(page).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await pinButton(page).click();
+  const sheet = (await pinMenu(page).boundingBox())!;
+  expect(sheet.x).toBeLessThanOrEqual(1);
+  expect(sheet.width).toBeGreaterThanOrEqual(388);
+  expect(Math.round(sheet.y + sheet.height)).toBeGreaterThanOrEqual(843);
+  for (const row of await pinMenu(page).locator("[data-row]").all())
+    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+});

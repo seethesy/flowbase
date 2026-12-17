@@ -1814,6 +1814,40 @@
     "help.whats-new.version": [
       "version"
     ],
+    "home.action-bar.collapse": [],
+    "home.action-bar.no-beo": [],
+    "home.action-bar.no-event": [],
+    "home.action-bar.no-kitchen-menu": [],
+    "home.action-bar.no-proposal": [],
+    "home.action-bar.no-pull-list": [],
+    "home.action-bar.pin": [],
+    "home.action-bar.pin-failed": [],
+    "home.action-bar.pin-hint": [],
+    "home.action-bar.pin-this": [],
+    "home.action-bar.pinned": [
+      "name"
+    ],
+    "home.action-bar.proposal-draft": [],
+    "home.action-bar.proposal-sent": [],
+    "home.action-bar.proposal-version-draft": [
+      "version"
+    ],
+    "home.action-bar.proposal-version-sent": [
+      "version"
+    ],
+    "home.action-bar.row-beo": [],
+    "home.action-bar.row-event": [],
+    "home.action-bar.row-kitchen-menu": [],
+    "home.action-bar.row-lead": [],
+    "home.action-bar.row-proposal": [],
+    "home.action-bar.row-pull-lists": [],
+    "home.action-bar.row-tasks": [],
+    "home.action-bar.tab": [],
+    "home.action-bar.tasks-open": [
+      "count"
+    ],
+    "home.action-bar.toolbar": [],
+    "home.action-bar.unpin": [],
     "imports.commit-summary.imported": [],
     "imports.commit-summary.imported-created-updated-unchanged-failed": [
       "created",
