@@ -20,10 +20,14 @@ const READS = ["GET", "HEAD", "OPTIONS"];
 const UNSHARED = /^\/api\/(demo|dev|auth|notifications|messages)\//;
 // Writes that change nothing anyone else sees: the activity
 // tracker's minute-by-minute session posts, a person's own Dashboard
-// arrangement and the read-only
-// regeneration previews, which only compute what a regeneration would do.
+// arrangement, the read-only regeneration previews, which only compute what a
+// regeneration would do, and the document editors' locks, which the editor
+// renews every 45 seconds and which no other screen shows (whoever opens the
+// editor reads the lock then).
 const NO_PING = [
   /^\/api\/time\/sessions\/?$/,
+  /^\/api\/proposals\/[^/]+\/edit-lock\/?$/,
+  /^\/api\/events\/[^/]+\/beo\/structured\/edit-lock\/?$/,
   // A person's own Dashboard arrangement.
   /^\/api\/home\/dashboard-layout\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,

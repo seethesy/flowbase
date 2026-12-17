@@ -1,8 +1,11 @@
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import {
+  hashKey,
   keepPreviousData,
   useQuery,
   type QueryKey,
 } from "@tanstack/react-query";
+import { askedFor, BACKGROUND_FLOOR_MS, loadingFor, noteRefetch } from "./refetch-causes";
 import { DEFAULT_STALE_MS, queryClient, REFERENCE_STALE_MS } from "./queryClient";
 import { ApiRequestError } from "../services/core";
 
@@ -25,6 +28,24 @@ export type ResourceOptions<T = unknown> = {
 // Renew expiring data this long before it expires, so a link is never handed
 // out in its last seconds.
 export const RENEW_BEFORE_MS = 30_000;
+// A renewal that comes back already inside the renewal window (the device
+// clock is off, or the server handed out short links) tries again after a
+// pause that starts at BACKGROUND_FLOOR_MS and doubles each time, up to this.
+export const RENEW_MAX_PAUSE_MS = 5 * 60_000;
+
+const subscribeVisibility = (listener: () => void) => {
+  document.addEventListener("visibilitychange", listener);
+  return () => document.removeEventListener("visibilitychange", listener);
+};
+const pageVisible = () => document.visibilityState !== "hidden";
+const usePageVisible = () => useSyncExternalStore(subscribeVisibility, pageVisible, () => true);
+
+// Whether a refetch of data already on screen shows (the table's refresh bar,
+// a failure): only for the person's own fetches, i.e. a new search or filter
+// (the previous result kept meanwhile) or a reload they asked for. A
+// background refetch keeps what is on screen and shows nothing, failures
+// included; the next one tries again.
+export const shownRefresh = (hash: string, placeholder: boolean) => placeholder || askedFor(hash);
 
 // Data the reader may no longer see: after an access change or
 // another user's archive, a refetch answers 403 or 404, and the copy loaded
@@ -46,6 +67,7 @@ export function useResource<T>(
   options: ResourceOptions<T> = {},
 ) {
   const { expiresAt } = options;
+  const hash = hashKey(key);
   // Milliseconds until the loaded data should be renewed; undefined when it
   // doesn't expire.
   const renewIn = (stored: unknown) => {
@@ -60,7 +82,7 @@ export function useResource<T>(
     {
       queryKey: key,
       queryFn: async () => {
-        const data = await load();
+        const data = await loadingFor(hash, load);
         return data === undefined ? nothing : data;
       },
       staleTime: expiresAt
@@ -70,46 +92,49 @@ export function useResource<T>(
           : // Spelled out: an explicit undefined would override the client's
             // default and make the data stale at once.
             DEFAULT_STALE_MS,
-      refetchInterval: expiresAt
-        ? (cached: Cached) => {
-            const wait = renewIn(cached.state.data);
-            return wait === undefined ? false : Math.max(wait, 1_000);
-          }
-        : undefined,
-      // Refetches only when stale, i.e. when the page was hidden past expiry.
-      // Intervals already pause while the page is hidden (TanStack default).
-      refetchOnWindowFocus: Boolean(expiresAt),
       placeholderData: options.keepPrevious ? keepPreviousData : undefined,
       enabled: options.enabled,
     },
     queryClient,
   );
+  useRenewal(expiresAt ? hash : null, query.dataUpdatedAt, options.enabled !== false, () => renewIn(query.data), (loadedAt) => {
+    // Another screen on the same data renewed it already, or is renewing it.
+    const state = queryClient.getQueryState(key);
+    if (state && (state.fetchStatus === "fetching" || state.dataUpdatedAt !== loadedAt)) return;
+    noteRefetch(hash, "renewal");
+    void query.refetch({ cancelRefetch: false });
+  });
   const unwrap = (stored: unknown) =>
     stored === nothing ? undefined : (stored as T | undefined);
   const data = isRefused(query.error) ? undefined : unwrap(query.data);
+  const shownChange = shownRefresh(hash, query.isPlaceholderData);
   // `loading` is only the first load (nothing to show yet); loading
   // again with data on screen (a reload, a kept previous result) is
   // `refreshing`, so a screen keeps what it shows instead of a spinner.
   const shown = query.data !== undefined;
   // The failed load's HTTP status and request reference, so a record
   // page can tell "you can't open this" (403) from other errors.
-  const failure = query.error instanceof ApiRequestError ? query.error : null;
+  // A failed background refetch keeps the data and shows nothing.
+  const error = query.error && (!shown || shownChange || isRefused(query.error)) ? query.error : null;
+  const failure = error instanceof ApiRequestError ? error : null;
   return {
     data,
-    error: query.error?.message,
+    error: error?.message,
     errorStatus: failure?.status,
     errorReference: failure?.requestId ?? undefined,
     // The lead an event's address names (the API's 404 carries it).
     errorLeadId: failure?.leadId ?? undefined,
     loading:
       !shown && (query.isFetching || (query.isPending && options.enabled !== false)),
-    refreshing: shown && query.isFetching,
+    refreshing: shown && query.isFetching && shownChange,
     reload: () => {
+      noteRefetch(hash, "asked");
       void query.refetch();
     },
     // Loads the data again and returns it, joining a load already under way
     // instead of starting another. Throws when the load fails.
     refresh: async () => {
+      noteRefetch(hash, "asked");
       const result = await query.refetch({ cancelRefetch: false });
       if (result.error) throw result.error;
       return unwrap(result.data);
@@ -119,4 +144,39 @@ export function useResource<T>(
       queryClient.setQueryData(key, value === undefined ? nothing : value);
     },
   };
+}
+
+// Renews expiring data shortly before it expires while the page is visible,
+// and at once when a page hidden past that is shown again. A renewal that
+// comes back still due waits BACKGROUND_FLOOR_MS, then twice that, and so on up
+// to RENEW_MAX_PAUSE_MS, so a wrong device clock never makes it refetch every
+// second. `hash` is null for data that doesn't expire.
+function useRenewal(
+  hash: string | null,
+  loadedAt: number,
+  enabled: boolean,
+  wait: () => number | undefined,
+  renew: (loadedAt: number) => void,
+) {
+  const visible = usePageVisible();
+  const state = useRef<{ hash: string | null; tries: number; lastAt?: number }>({ hash, tries: 0 });
+  const latest = useRef({ wait, renew });
+  latest.current = { wait, renew };
+  useEffect(() => {
+    if (!hash || !enabled || !visible || !loadedAt) return;
+    if (state.current.hash !== hash) state.current = { hash, tries: 0 };
+    const current = state.current;
+    const due = latest.current.wait();
+    if (due === undefined) return;
+    if (due > 0) current.tries = 0;
+    // Still due after the last load: pause, longer each time.
+    const pause = Math.min(BACKGROUND_FLOOR_MS * 2 ** current.tries, RENEW_MAX_PAUSE_MS);
+    const delay = due > 0 ? due : Math.max(0, (current.lastAt ?? loadedAt) + pause - Date.now());
+    const timer = setTimeout(() => {
+      if (due === 0) current.tries += 1;
+      current.lastAt = Date.now();
+      latest.current.renew(loadedAt);
+    }, delay);
+    return () => clearTimeout(timer);
+  }, [hash, loadedAt, enabled, visible]);
 }

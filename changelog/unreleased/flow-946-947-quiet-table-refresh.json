@@ -1,0 +1,4 @@
+[
+  { "kind": "Fixed", "text": "Tables no longer reload by themselves every second or two while nobody is using them.", "area": "Other", "keys": ["FLOW-946"] },
+  { "kind": "Improved", "text": "When a table updates with someone else's changes, it no longer dims or jumps: your scroll, search, selected rows and a cell you are typing in stay as they were.", "area": "Other", "keys": ["FLOW-947"] }
+]

@@ -174,7 +174,9 @@ An open screen shows another user's committed change without navigating.
   during a deploy) and a `settings` ping refetch everything. Until Realtime
   confirms the subscription, and whenever it drops, visible pages poll every 30 s
   instead (`POLL_FALLBACK_MS`); reconnecting refetches everything once for pings
-  lost meanwhile. While the tab is hidden nothing is fetched or polled; the areas
+  lost meanwhile, and a connection that keeps dropping and returning does so at
+  most once per 30 s (`RECONNECT_GAP_MS`; reconnects meanwhile wait for its end
+  and then refresh once). While the tab is hidden nothing is fetched or polled; the areas
   missed meanwhile (or everything, with no Realtime) refetch once when the tab is
   shown again. Cached data counts as fresh for 30 s (`staleTime`), so returning to
   a screen within 30 s makes no request unless a ping or a save covered it.
@@ -190,7 +192,28 @@ An open screen shows another user's committed change without navigating.
   channel or timer. Something outside the query cache that must react (e.g. a
   board's own "last updated" note) can listen with `onDataChanged`, which fires
   after each visible refresh. Data with its own expiry, such as signed attachment
-  links, uses `useResource`'s `expiresAt` option instead.
+  links, uses `useResource`'s `expiresAt` option instead: it renews once shortly
+  before expiry, and a renewal that comes back already due (a wrong device
+  clock) waits 10 s, then 20 s, 40 s and so on up to 5 minutes.
+- **Quiet and rate-limited.** Every refetch carries its cause
+  (`src/app/refetch-causes.ts`): the person's own (a reload, a search or
+  filter, a save) or a background one (a ping, a reconnect, the fallback
+  timer, a renewal, the page shown again). Background refetches show nothing on
+  screen and keep the data when they fail, and the same query refetches in the
+  background at most once every 10 s (`BACKGROUND_FLOOR_MS`): a later request
+  waits for its turn and then runs once. The tab's own save is never held back.
+  Requests that change nothing anyone else sees send no ping (`NO_PING` in
+  `worker/realtime.ts`: tracker sessions, a person's Dashboard arrangement,
+  previews and the document editors' locks).
+- **Refetch log.** A diagnostic, off by default, lists each refetch with its
+  time, cause and request (path and parameter names, never values or record
+  content) in the browser console. In a browser's DevTools console:
+  `localStorage.setItem("flowbase.refetchLog", "on")`, then reload the page;
+  every refetch prints a `[refetch]` line, and `flowbaseRefetches()` shows the
+  last 50 on the current screen as a table. A request that refetches more than
+  5 times in 30 s without the person acting logs one warning, to the console and
+  to error tracking. `localStorage.removeItem("flowbase.refetchLog")` and a
+  reload turn it off.
 
 ## Request pipeline and isolate caches
 

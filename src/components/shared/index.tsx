@@ -5,7 +5,7 @@ import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
 import { LoadingIndicator, TableRefreshBar } from "./loading";
 import { EmptyState, type EmptyAction } from "./empty-state";
-import { createContext, Fragment, lazy, Suspense, useContext, useId, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { discardChanges } from "./dialog";
@@ -176,15 +176,32 @@ export function EditableCell<Row>({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const cancelled = useRef(false);
-  useEffect(() => { setDisplay(shown); setDraft(shown); }, [shown]);
+  // While the cell is open, a refresh that brings a new value for the row
+  // leaves the typed text alone: the fresh value waits until the edit ends,
+  // and the save goes with the row as it was when editing started, so a
+  // change saved meanwhile by someone else meets the stale-save check.
+  const editingRef = useRef(false);
+  editingRef.current = editing;
+  const startRow = useRef(row);
+  const startShown = useRef(shown);
+  useEffect(() => { if (!editingRef.current) { setDisplay(shown); setDraft(shown); } }, [shown]);
+  const open = () => { cancelled.current = false; startRow.current = row; startShown.current = shown; editingRef.current = true; setEditing(true); };
+  // Ends the edit without saving; a value that arrived meanwhile shows now.
+  const finish = () => {
+    editingRef.current = false;
+    setEditing(false);
+    if (shown !== startShown.current) { setDisplay(shown); setDraft(shown); }
+  };
+  const close = () => { finish(); setDraft(shown); };
   const commit = async (next = draft) => {
     if (cancelled.current || busy) return;
+    if (next === display) return finish();
+    editingRef.current = false;
     setEditing(false);
-    if (next === display) return;
     setBusy(true);
     setError("");
     setDisplay(next);
-    try { await save(row, next); }
+    try { await save(startRow.current, next); }
     catch (cause) { setDisplay(shown); setDraft(shown); setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   };
@@ -196,7 +213,7 @@ export function EditableCell<Row>({
     : edit === "date" ? formatBusinessDate(display) : edit === "time" ? formatBusinessTime(display.slice(0, 5)) : display;
   const [datePart = "", timePart = ""] = (edit === "datetime" ? draft : "").split("T");
   if (!editing) return <>
-    <button className="table-edit-trigger" type="button" disabled={busy} onClick={() => { cancelled.current = false; setEditing(true); }}
+    <button className="table-edit-trigger" type="button" disabled={busy} onClick={open}
       title={label}>
       {edit === "datetime" && !(displayText !== undefined && display === shown)
         ? <DateTimeCell date={display.split("T")[0]} time={display.split("T")[1]} />
@@ -208,19 +225,19 @@ export function EditableCell<Row>({
     <Dropdown multiple checkboxes searchable autoFocus openOnMount value={draft ? draft.split(",") : []} variant="field" aria-label={label}
       options={options ?? []} onValueChange={(next) => setDraft(next.join(","))} />
     <button type="button" onClick={() => void commit()}><T id="shared.data-table.save">Save</T></button>
-    <button type="button" onClick={() => { setEditing(false); setDraft(shown); }}><T id="shared.data-table.cancel">Cancel</T></button>
+    <button type="button" onClick={close}><T id="shared.data-table.cancel">Cancel</T></button>
   </div>;
   if (edit === "select") return <Dropdown
     autoFocus openOnMount value={draft} variant="field" options={options ?? []} aria-label={label}
     creatable={create ? { onCreate: (name) => create(row, name) } : undefined}
     onValueChange={(next) => { setDraft(next); void commit(next); }}
-    onOpenChange={(open) => { if (!open) setEditing(false); }}
+    onOpenChange={(isOpen) => { if (!isOpen && editingRef.current) close(); }}
   />;
   // Both parts of a date and time: saved once focus leaves them.
   if (edit === "datetime") {
     const join = (date: string, time: string) => (date && time ? `${date}T${time}` : date);
     const keys = (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Escape") { cancelled.current = true; setEditing(false); setDraft(shown); }
+      if (event.key === "Escape") { cancelled.current = true; close(); }
       if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
     };
     return <span className="table-edit-datetime"
@@ -236,7 +253,7 @@ export function EditableCell<Row>({
     onChange={(event) => setDraft(event.target.value)}
     onBlur={() => void commit()}
     onKeyDown={(event) => {
-      if (event.key === "Escape") { cancelled.current = true; setEditing(false); setDraft(shown); }
+      if (event.key === "Escape") { cancelled.current = true; close(); }
       if (event.key === "Enter") { event.currentTarget.blur(); }
     }}
   />;
@@ -536,7 +553,9 @@ type DataTableProps<Row> = {
 };
 export type ColumnHeaderWrap = (columnId: string, content: ReactNode) => ReactNode;
 export type TableSearch = { value: string; onChange: (value: string) => void };
-export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean };
+// `listKey` names the list (usePagedList's): the table starts again at page 1
+// when it changes, and not when a refresh changes the rows of the same list.
+export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean; listKey?: string };
 // A row's own Delete button: deletes through the table's selection
 // onDelete, with the same Undo toast and Ctrl/Cmd+Z as the bulk bar.
 // Null outside a table, or when the table has no onDelete.
@@ -681,6 +700,19 @@ export function ColumnResizeHandle({ label, onResize }: { label: string; onResiz
     />
   );
 }
+// Each row's record id (the selection's, or the row's own `id`), or null when
+// some row has none or two rows share one: the table then keys rows by position.
+function recordIdsOf<Row>(data: Row[], rowId?: (row: Row) => string): string[] | null {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const row of data) {
+    const id = rowId ? rowId(row) : (row as { id?: unknown } | null)?.id;
+    if (typeof id !== "string" || !id || seen.has(id)) return null;
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
+}
 function DataTableView<Row>({
   data,
   columns,
@@ -747,9 +779,14 @@ function DataTableView<Row>({
   // A row matches when a shown column's text (its CSV text when it
   // has one, as Export writes it) holds what was typed.
   const columnById = new Map(renderedColumns.map((column) => [column.id ?? (column as { accessorKey?: string }).accessorKey ?? "", column]));
+  // Rows keyed by their record id, so a refresh that adds, removes or reorders
+  // rows keeps each row's own state (an open cell editor, focus) on its record.
+  const rowKey = selection?.rowId;
+  const recordIds = useMemo(() => recordIdsOf(data, rowKey), [data, rowKey]);
   const table = useReactTable({
     data,
     columns: renderedColumns,
+    getRowId: recordIds ? (_row, index) => recordIds[index] : undefined,
     state: { sorting, pagination: { pageIndex, pageSize }, globalFilter: searchQuery },
     getColumnCanGlobalFilter: (column: Column<Row, unknown>) => {
       const meta = column.columnDef.meta;
@@ -777,13 +814,14 @@ function DataTableView<Row>({
     getPaginationRowModel: getPaginationRowModel(),
   });
   // A new list (other filters, a search) starts again at page 1; more rows of
-  // the same list don't.
-  const firstRow = data[0];
-  const [shownFirst, setShownFirst] = useState(firstRow);
-  if (shownFirst !== firstRow) {
-    setShownFirst(firstRow);
+  // the same list, or a refresh that changes them, don't. A paged list names
+  // its list; otherwise a different first record means a new list.
+  const listMark: unknown = paging?.listKey ?? (data.length ? recordIds?.[0] ?? data[0] : undefined);
+  const [shownList, setShownList] = useState(listMark);
+  if (shownList !== listMark) {
+    setShownList(listMark);
     // Rows arriving for a table that had none (loading) keep a page Back restored.
-    if (shownFirst !== undefined) setPageIndex(0);
+    if (shownList !== undefined && listMark !== undefined) setPageIndex(0);
   }
   const [shownQuery, setShownQuery] = useState(searchQuery);
   if (shownQuery !== searchQuery) {

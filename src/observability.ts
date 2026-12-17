@@ -23,3 +23,9 @@ export function initializeObservability() {
     },
   });
 }
+
+// A warning from a diagnostic the developer switched on (e.g. the refetch log),
+// sent to error tracking with the few plain values it names.
+export function reportDiagnostic(message: string, extra: Record<string, string>) {
+  Sentry.captureMessage(message, { level: "warning", extra });
+}

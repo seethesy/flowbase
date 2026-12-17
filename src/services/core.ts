@@ -3,6 +3,7 @@ import { eventCardStateSchema } from "../../shared/event-cards";
 import type { z } from "zod";
 import { queryClient } from "../app/queryClient";
 import { markStale } from "../app/queryAreas";
+import { noteRequest } from "../app/refetch-causes";
 import { CHANGED_AREAS_HEADER, parseAreas } from "../../shared/realtime";
 import { authFetch } from "./auth";
 import { apiErrorSchema } from "../../shared/api";
@@ -83,6 +84,7 @@ export class ApiRequestError extends Error {
 }
 
 async function send(path: string, method = "GET", body?: unknown) {
+  if (method === "GET") noteRequest(path);
   const response = await authFetch(path, {
     method,
     ...(body !== undefined && {

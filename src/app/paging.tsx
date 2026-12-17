@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  hashKey,
   keepPreviousData,
   useInfiniteQuery,
   type QueryKey,
@@ -7,7 +8,8 @@ import {
 import type { Page } from "../services/core";
 import { Button } from "../components/shared";
 import { queryClient } from "./queryClient";
-import { isRefused } from "./useResource";
+import { isRefused, shownRefresh } from "./useResource";
+import { loadingFor, noteRefetch } from "./refetch-causes";
 import { T } from "./copy";
 
 // Every row a list's `load` returns, walking its pages from the first (
@@ -39,37 +41,48 @@ export async function loadEveryPage<T>(
 // sends; a new key loads its first page and loadMore appends the next. The rows
 // for the previous filters stay on screen while the new first page loads, and a
 // response for filters that have since changed never replaces the newer list.
-// `loading` is only the first load (no rows yet); a re-fetch with rows
-// on screen (other filters, a search, a reload) is `refreshing`, which tables
-// show by dimming their rows under a thin bar instead of a spinner.
+// `loading` is only the first load (no rows yet); a re-fetch the person asked
+// for with rows on screen (other filters, a search, a reload) is `refreshing`,
+// which tables show by dimming their rows under a thin bar instead of a
+// spinner. A background refetch (refetch-causes.ts) shows nothing: the rows
+// stay at full strength until its answer replaces them, and a failure keeps
+// them. `listKey` names the list, so a table starts again at page 1 only for
+// a new list, not when a refresh changes its rows.
 export function usePagedList<T>(
   key: QueryKey,
   load: (cursor?: string) => Promise<Page<T>>,
 ) {
+  const hash = hashKey(key);
   const query = useInfiniteQuery(
     {
       queryKey: key,
-      queryFn: ({ pageParam }) => load(pageParam),
+      queryFn: ({ pageParam }) => loadingFor(hash, () => load(pageParam)),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last: Page<T>) => last.next ?? undefined,
       placeholderData: keepPreviousData,
     },
     queryClient,
   );
+  const shown = query.data !== undefined;
+  const shownChange = shownRefresh(hash, query.isPlaceholderData);
+  // A failed next page shows its error; a failed background refetch doesn't.
+  const failed = query.error && (!shown || shownChange || query.isFetchNextPageError || isRefused(query.error));
   return {
     data: isRefused(query.error)
       ? undefined
       : query.data?.pages.flatMap((page) => page.rows),
-    loading: query.isFetching && !query.isFetchingNextPage && query.data === undefined,
-    refreshing: query.isFetching && !query.isFetchingNextPage && query.data !== undefined,
+    loading: query.isFetching && !query.isFetchingNextPage && !shown,
+    refreshing: query.isFetching && !query.isFetchingNextPage && shown && shownChange,
     loadingMore: query.isFetchingNextPage,
-    error: query.error?.message,
+    error: failed ? query.error?.message : undefined,
+    listKey: hash,
     hasMore: query.hasNextPage,
     loadMore: () => {
       if (query.hasNextPage && !query.isFetchingNextPage)
         void query.fetchNextPage();
     },
     reload: () => {
+      noteRefetch(hash, "asked");
       void query.refetch();
     },
     // Every row matching the current filters, fetched page by page.
