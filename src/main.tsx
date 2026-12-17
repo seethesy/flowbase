@@ -12,7 +12,11 @@ import { registerSW } from "virtual:pwa-register";
 import { startAppUpdates } from "./app/appUpdate";
 import { startAppearance } from "./app/appearance";
 import { dismissSplash } from "./app/entrance";
+import { startRefetchDiagnostic } from "./app/refetch-causes";
+import { queryClient } from "./app/queryClient";
 initializeObservability();
+// The refetch log, when this browser has it switched on (src/app/refetch-causes.ts).
+startRefetchDiagnostic(queryClient);
 // Light, Dark or Match my device; public/theme.js painted it first.
 startAppearance();
 // Offline BEO service worker and new-version updates.

@@ -1191,10 +1191,20 @@ Each page grid registers its `PageTools` (nested grids too).
   first data or an indicator is on screen; neither shows for loads under
   200 ms; still under `prefers-reduced-motion`. PDF views keep it until pages
   are drawn. Only a first load is `loading` (`usePagedList`, `useResource`):
-  loading again with rows on screen (another filter or search, a
-  reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed
+  loading again with rows on screen because the person asked (another filter
+  or search, a reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed
   (`aria-busy`), under a thin `TableRefreshBar` instead of the spinner, from its
-  `paging` or a `refreshing` prop. A `useResource` list whose key carries
+  `paging` or a `refreshing` prop. A background refresh (a live update, a
+  reconnect, the fallback timer, renewed file links, the page shown again) is
+  neither: the rows stay at full strength with no bar until its answer replaces
+  them, and a failed one shows no error and keeps them
+  (`src/app/refetch-causes.ts`). A `DataTable` keys its rows by record id
+  (`selection.rowId`, else the row's `id`), so a refresh that adds, removes or
+  reorders rows keeps scroll, selection and an open cell editor on their
+  records; it goes back to page 1 only for a new list (`paging.listKey`, or a
+  different first record), and an open cell editor keeps the typed text,
+  showing the fresh value only once the edit ends, and saves against the row
+  as it was when editing started. A `useResource` list whose key carries
   filters passes `keepPrevious`. Tables sort the rows they hold in the browser.
 - **One empty look**: every empty table, card and list is `EmptyState`
   (`src/components/shared/empty-state.tsx`): an icon that fits the content

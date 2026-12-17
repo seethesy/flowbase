@@ -12,6 +12,7 @@ import {
 import { MESSAGE_EVENT, messagesTopic } from "../../shared/messages";
 import { queryClient } from "./queryClient";
 import { affectedBy, markStale } from "./queryAreas";
+import { noteRefetch, refetchInBackground, type RefetchCause } from "./refetch-causes";
 import { CLIENT_ID } from "../services/auth";
 
 // Shared freshness (ADR-11): an open screen shows another user's
@@ -21,6 +22,11 @@ import { CLIENT_ID } from "../services/auth";
 // API, so the reader's access rules apply to what comes back. A ping without
 // areas refetches every screen on view. While Realtime isn't connected, visible
 // screens refetch every 30 seconds instead.
+//
+// None of these refetches shows on screen (refetch-causes.ts): each names its
+// cause, and a screen refetches the same data in the background at most once
+// every 10 seconds. A connection that drops and returns refreshes the screens
+// on view once, and not again for RECONNECT_GAP_MS however often it flaps.
 //
 // One connection serves the whole app: every useResource / usePagedList screen
 // takes part with nothing to opt into, and mounting the service again only
@@ -65,6 +71,10 @@ export const supabaseTransport =
       if (channel) void client.removeChannel(channel);
     };
   };
+
+// After a reconnect has refreshed the screens on view, further reconnects within
+// this time wait for its end and then refresh once more.
+export const RECONNECT_GAP_MS = 30_000;
 
 type Options = {
   client?: QueryClient;
@@ -116,25 +126,24 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
   let stopped = false;
   let poll: ReturnType<typeof setInterval> | undefined;
   let settle: ReturnType<typeof setTimeout> | undefined;
+  let lastReconnect = -Infinity;
+  let reconnectLater: ReturnType<typeof setTimeout> | undefined;
   const hidden = () => document.visibilityState === "hidden";
   const note = (areas: readonly ChangeArea[] | null) => {
     if (!areas) missed = null;
     else if (missed !== null) missed = new Set([...(missed ?? []), ...areas]);
   };
 
-  const refresh = () => {
+  const refresh = (cause: RefetchCause) => {
     if (mine !== undefined && !hidden()) {
       const own = mine === null ? null : [...mine];
       mine = undefined;
+      const predicate = (query: { queryKey: readonly unknown[]; queryHash: string; state: { isInvalidated: boolean; fetchStatus: string } }) =>
+        query.state.isInvalidated && query.state.fetchStatus !== "fetching" && affectedBy(query.queryKey, own);
+      for (const query of client.getQueryCache().findAll({ type: "active", predicate }))
+        noteRefetch(query.queryHash, "own-save", own);
       // Joins a load already under way instead of starting it again.
-      void client.refetchQueries(
-        {
-          type: "active",
-          predicate: (query) =>
-            query.state.isInvalidated && query.state.fetchStatus !== "fetching" && affectedBy(query.queryKey, own),
-        },
-        { cancelRefetch: false },
-      );
+      void client.refetchQueries({ type: "active", predicate }, { cancelRefetch: false });
       for (const listener of changeListeners) listener(own);
     }
     if (missed === undefined) return;
@@ -146,18 +155,18 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
       return;
     }
     missed = undefined;
-    void client.invalidateQueries({ predicate, refetchType: "active" });
+    refetchInBackground(client, predicate, cause, areas);
     for (const listener of changeListeners) listener(areas);
   };
   // Anything may have changed (a poll, lost pings): refetch everything on view.
-  const refreshAll = () => {
+  const refreshAll = (cause: RefetchCause) => {
     note(null);
-    refresh();
+    refresh(cause);
   };
   // Polls only while Realtime is down and the page is visible.
   const schedulePolling = () => {
     const wanted = !stopped && !connected && !hidden();
-    if (wanted && !poll) poll = setInterval(refreshAll, pollMs);
+    if (wanted && !poll) poll = setInterval(() => refreshAll("fallback"), pollMs);
     if (!wanted && poll) {
       clearInterval(poll);
       poll = undefined;
@@ -172,28 +181,45 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
       if (!areas) mine = null;
       else if (mine !== null) mine = new Set([...(mine ?? []), ...areas]);
     } else note(areas ?? null);
-    if (hidden()) return refresh();
+    if (hidden()) return refresh("ping");
     clearTimeout(settle);
-    settle = setTimeout(refresh, settleMs);
+    settle = setTimeout(() => refresh("ping"), settleMs);
+  };
+  // Pings sent while disconnected were lost: refetch everything once on
+  // reconnecting. A connection that keeps dropping and returning refreshes
+  // once per RECONNECT_GAP_MS: reconnects meanwhile wait for the gap's end.
+  const onReconnected = () => {
+    const since = Date.now() - lastReconnect;
+    if (since >= RECONNECT_GAP_MS) {
+      lastReconnect = Date.now();
+      note(null);
+      return true;
+    }
+    reconnectLater ??= setTimeout(() => {
+      reconnectLater = undefined;
+      if (stopped) return;
+      lastReconnect = Date.now();
+      refreshAll("reconnect");
+    }, RECONNECT_GAP_MS - since);
+    return false;
   };
   const onConnected = (now: boolean) => {
     if (stopped) return;
-    // Pings sent while disconnected were lost: refetch once on reconnecting.
-    if (now && !connected && wasConnected) note(null);
+    const reconnected = now && !connected && wasConnected && onReconnected();
     connected = now;
     if (now) wasConnected = true;
     schedulePolling();
-    if (now && (missed !== undefined || mine !== undefined) && !hidden()) refresh();
+    if (now && (missed !== undefined || mine !== undefined) && !hidden()) refresh(reconnected ? "reconnect" : "ping");
   };
   const onVisibility = () => {
     schedulePolling();
     // Back on view after missing changes (or with no Realtime to tell us):
     // refetch at once rather than waiting for the next ping or poll.
     if (hidden()) return;
-    if (!connected) refreshAll();
+    if (!connected) refreshAll("focus");
     else if (missed !== undefined || mine !== undefined) {
       clearTimeout(settle);
-      refresh();
+      refresh("focus");
     }
   };
 
@@ -205,6 +231,7 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
     stopped = true;
     document.removeEventListener("visibilitychange", onVisibility);
     clearTimeout(settle);
+    clearTimeout(reconnectLater);
     clearInterval(poll);
     poll = undefined;
     disconnect();

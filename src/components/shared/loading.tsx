@@ -91,10 +91,11 @@ function TopLoadingBarShown() {
   );
 }
 
-// A table loading again with rows on screen (another sort, filter or
-// search) keeps its rows, dimmed (the table's aria-busy, loading.css), under
-// this thin bar across its top, instead of the spinner. After the delay, so a
-// fast refetch doesn't flash.
+// A table loading again with rows on screen because the person asked
+// (another filter or search, a reload) keeps its rows, dimmed (the table's
+// aria-busy, loading.css), under this thin bar across its top, instead of the
+// spinner. After the delay, so a fast refetch doesn't flash. A background
+// refresh (a live update, the fallback timer) shows neither.
 export function TableRefreshBar() {
   const shown = useDelayedFlag();
   if (!shown) return null;
