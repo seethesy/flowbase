@@ -8,7 +8,7 @@ import { EmptyState, type EmptyAction } from "./empty-state";
 import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 
 import * as Dialog from "@radix-ui/react-dialog";
-import { discardChanges } from "./dialog";
+import { discardChanges, ignoreActionBar } from "./dialog";
 import { screenScale } from "./screen-scale";
 import {
   Search,
@@ -1160,6 +1160,7 @@ export function DetailDrawer({
             e.preventDefault();
             previousFocus.current?.focus();
           }}
+          onInteractOutside={ignoreActionBar}
           className={kind}
           {...(card ? {
             onInput: typed,
@@ -1272,16 +1273,28 @@ export function FormDrawer({
   // An add form whose onSubmit returns created(...): the check on the
   // button, then the form closes and the record is announced (./created.ts).
   const [added, setAdded] = useState(false);
+  // While onSubmit runs, the button is disabled and a second press or Enter
+  // does nothing, so one press saves once. The ref catches a second submit
+  // that comes before the disabled button has rendered.
+  const pending = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const submit = async (form: HTMLFormElement) => {
-    if (added) return;
-    const result = await onSubmit(form);
-    if (isCreated(result)) finishCreate(result, setAdded);
+    if (added || pending.current) return;
+    pending.current = true;
+    setSubmitting(true);
+    try {
+      const result = await onSubmit(form);
+      if (isCreated(result)) finishCreate(result, setAdded);
+    } finally {
+      pending.current = false;
+      setSubmitting(false);
+    }
   };
   return (
     <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
       card={size ?? (wide ? "lg" : "md")} failed={error}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onClose} cancelLabel={cancelLabel}
-        saveLabel={saveLabel} saveDisabled={saveDisabled ?? saving} added={added} />}>
+        saveLabel={saveLabel} saveDisabled={Boolean(saveDisabled || saving || submitting)} added={added} />}>
       <form
         id={formId}
         className={className}

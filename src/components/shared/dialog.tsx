@@ -13,6 +13,22 @@ import { Button } from "../ui/button";
 // opened it. Buttons sit on the right, a destructive action in the danger
 // color.
 
+// The action bar (src/features/home/action-bar.tsx) works while a dialog or
+// drawer is open: a press or focus on it doesn't count as outside, so the
+// dialog stays open. Radix reports a press outside after its click, when the
+// pressed bar button may already be gone (Collapse swaps the bar for its tab),
+// so the last press on the bar is remembered too.
+let pressedBar: EventTarget | null = null;
+if (typeof document !== "undefined")
+  document.addEventListener("pointerdown", (event) => {
+    pressedBar = event.target instanceof Element && event.target.closest("[data-action-bar]") ? event.target : null;
+  }, true);
+export function ignoreActionBar(event: Event) {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (target.closest("[data-action-bar]") || (target === pressedBar && !target.isConnected)) event.preventDefault();
+}
+
 export type DialogSize = "sm" | "md" | "lg";
 export type DialogTone = "default" | "danger";
 
@@ -61,6 +77,7 @@ export function Dialog({
           onPointerDownOutside={(event) => {
             if (tone === "danger") event.preventDefault();
           }}
+          onInteractOutside={ignoreActionBar}
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             const back = opener.current;

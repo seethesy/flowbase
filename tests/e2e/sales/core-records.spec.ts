@@ -324,10 +324,17 @@ test("client page: cards on one page, Client facts edits in place", async ({ pag
   await page.locator(".account-info").getByRole("textbox", { name: "Tags" }).fill("vip, gala");
 
   // The client's Salespeople picker.
-  const options = await (await openSalespeople(page.locator(".account-info"))).getByRole("option").allTextContents();
+  const list = await openSalespeople(page.locator(".account-info"));
   // The picker follows the role, not the Leads and Events levels:
   // Sales Managers, Salespeople and Marketing are offered, the other roles not.
   const offered = ["sales_manager", "salesperson", "marketing"];
+  // The people list may still be loading when the picker opens.
+  const names = seedUsers.filter((user) => offered.includes(user.role)).map((user) => user.name);
+  await expect.poll(async () => {
+    const texts = await list.getByRole("option").allTextContents();
+    return names.every((name) => texts.some((text) => text.includes(name)));
+  }).toBe(true);
+  const options = await list.getByRole("option").allTextContents();
   for (const user of seedUsers.filter((user) => user.role !== "admin"))
     expect(options.some((text) => text.includes(user.name)), `${user.role} ${user.name}`).toBe(offered.includes(user.role));
   await page.keyboard.press("Escape");

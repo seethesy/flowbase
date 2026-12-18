@@ -331,6 +331,8 @@
         "shared/home-dashboard.ts",
         "shared/dashboard-layout.ts",
         "src/services/dashboard-layout.ts",
+        "shared/action-bar-pin.ts",
+        "src/services/action-bar-pin.ts",
         "shared/messages.ts",
         "shared/notifications.ts",
         "shared/operational-reports.ts",

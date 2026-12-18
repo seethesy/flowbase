@@ -130,6 +130,43 @@ test("Invite staff shows its required fields and an empty email's message under 
   expect(sent).toEqual([]);
 });
 
+// An email that isn't a valid address counts like a missing one: its
+// message under Email, the banner, no "Required fields filled" and no invite.
+// Correcting it clears all three and Send invite sends.
+test("Invite staff counts an invalid email as not filled until it is corrected", async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route("**/api/admin/users", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: userDeliverySchema.parse({ ...signedInUser,
+      id: "36000000-0000-4000-8000-00000000000a", name: "fixed@example.com", email: "fixed@example.com",
+      status: "pending", role: "staff", delivery: "invite" }) });
+  });
+  await page.goto("/#/staff");
+  await page.getByRole("button", { name: "Invite staff" }).click();
+  const form = page.getByRole("dialog", { name: "Invite staff" });
+  const email = form.getByLabel("Email", { exact: true });
+  const banner = form.getByRole("alert").filter({ hasText: "1 required field is empty." });
+  await email.fill("not-an-email");
+  await form.getByLabel("Mobile number", { exact: true }).fill("2025550199");
+  await form.getByRole("button", { name: "Send invite" }).click();
+  await expect(form.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(banner).toBeVisible();
+  await expect(form.getByText("Required fields filled")).toHaveCount(0);
+  await expect(form.getByText("Fill in 1 required field")).toBeVisible();
+  await expect(email).toHaveAttribute("aria-invalid", "true");
+  await expect(email).toBeFocused();
+  expect(sent).toEqual([]);
+
+  await email.fill("fixed@example.com");
+  await expect(form.getByText("Enter a valid email address.")).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
+  await expect(form.getByText("Required fields filled")).toBeVisible();
+  await form.getByRole("button", { name: "Send invite" }).click();
+  await expect(form).toBeHidden();
+  expect(sent).toMatchObject([{ email: "fixed@example.com", mobile: "2025550199" }]);
+});
+
 // Both forms at 1280×800: the Required box, its labels and the footer don't
 // crowd. (They are modal drawers, so the page editor can't be open behind
 // them; the directory's header with the editor open is checked above.)

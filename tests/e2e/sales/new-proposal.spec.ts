@@ -143,3 +143,43 @@ test("New proposal at 1280×800: the button with the editor open, and the form's
   for (const label of await drawer.locator(".add-field__label").all()) await expectNoCrowding(label);
   await expect(drawer.getByRole("button", { name: "Create proposal" })).toBeInViewport();
 });
+
+// A Title the form filled from the event follows the event when it is
+// changed with ×; a Title that was typed or edited is kept.
+test("New proposal's Title follows the event until it is typed or edited", async ({ page }) => {
+  const spring = { ...fallGala(), id: "e0000000-0000-4000-8000-0000000033a2", title: "Spring social" };
+  await seedRecords({ clients: [juniper()], events: [fallGala(), spring] });
+  await page.goto("/#/proposals");
+  const open = async () => {
+    await page.getByRole("button", { name: "New proposal" }).click();
+    return page.getByRole("dialog", { name: "New proposal" });
+  };
+  const pick = async (drawer: Awaited<ReturnType<typeof open>>, id: string) => {
+    await choose(drawer.getByRole("combobox", { name: "Event" }), id);
+    await expect(drawer.locator(".picked-bubble .record-bubble")).toBeVisible();
+  };
+  const unpick = (drawer: Awaited<ReturnType<typeof open>>) =>
+    drawer.locator(".picked-bubble").getByRole("button", { name: /^Remove / }).click();
+
+  // Filled from A, then B picked: Title reads B's name.
+  let drawer = await open();
+  const title = drawer.getByLabel("Title");
+  await pick(drawer, fallGala().id);
+  await expect(title).toHaveValue("Fall gala");
+  await unpick(drawer);
+  await pick(drawer, spring.id);
+  await expect(title).toHaveValue("Spring social");
+
+  // Edited after the fill: picking another event keeps it.
+  await title.fill("Spring gala v2");
+  await unpick(drawer);
+  await pick(drawer, fallGala().id);
+  await expect(title).toHaveValue("Spring gala v2");
+  await page.reload();
+
+  // Typed before any event: picking one keeps it.
+  drawer = await open();
+  await drawer.getByLabel("Title").fill("Tasting menu");
+  await pick(drawer, spring.id);
+  await expect(drawer.getByLabel("Title")).toHaveValue("Tasting menu");
+});

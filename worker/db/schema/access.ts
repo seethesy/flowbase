@@ -1,6 +1,6 @@
 // Staff accounts and the roles and permissions matrix.
 import { sql } from "drizzle-orm";
-import { boolean, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { roles } from "../../../shared/access";
 import { areaKeys, levels } from "../../../shared/role-permissions";
 import { userStatuses } from "../../../shared/users";
@@ -90,6 +90,21 @@ export const dashboardLayouts = pgTable("dashboard_layouts", {
     .references(() => users.id, { onDelete: "cascade" }),
   layout: jsonb("layout").$type<DashboardLayout>().notNull(),
 }).enableRLS();
+// The lead or event each person pinned to the action bar
+// (shared/action-bar-pin.ts): one row per person, gone with them. Exactly one
+// of lead_id and event_id is set, whichever was pinned; plain ids, so a
+// record that goes away leaves the row to be cleared when it is next read.
+export const actionBarPins = pgTable("action_bar_pins", {
+  ...baseColumns(),
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  leadId: uuid("lead_id"),
+  eventId: uuid("event_id"),
+}, (table) => [
+  check("action_bar_pins_one_record_check", sql`(${table.leadId} is null) <> (${table.eventId} is null)`),
+]).enableRLS();
 // Roles and permissions: the level (none, read, own, write) each role
 // has in each area. The Worker loads it per request (cached, invalidated on
 // save) and shared/policy.ts reads it; rows are seeded from the built-in rules,

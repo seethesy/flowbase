@@ -473,6 +473,9 @@
   /* Dialogs and drawers, above the dock and floating panels: */
   --z-dialog: 90;
   --z-dialog-panel: 91;
+  /* The action bar: above drawers and dialogs, so its actions work on a field
+     inside a form, and below menus and toasts: */
+  --z-action-bar: 92;
   /* Portaled menus that open from inside a dialog (select lists, the wording
      editor), so they sit above it: */
   --z-menu: 95;

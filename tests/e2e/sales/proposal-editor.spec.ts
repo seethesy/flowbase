@@ -325,6 +325,25 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   await expectNoCrowding(bottomBar(page));
 });
 
+test("on a phone the action bar's buttons are a finger tall, it sits just above the Save bar, and the last section scrolls clear of both", async ({ page }) => {
+  await openSmallProposal(page, 390, 844);
+  const actionBar = page.getByRole("toolbar", { name: "Quick actions" });
+  await expect(actionBar).toBeVisible();
+  for (const button of await actionBar.locator("[data-bar-button]").all())
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const save = (await bottomBar(page).boundingBox())!;
+  await expect.poll(async () => {
+    const box = (await actionBar.boundingBox())!;
+    return box.y + box.height - save.y;
+  }).toBeLessThanOrEqual(0);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => {
+    const last = (await page.locator(".structured-editor-blocks > :last-child").boundingBox())!;
+    const box = (await actionBar.boundingBox())!;
+    return last.y + last.height - box.y;
+  }).toBeLessThanOrEqual(0);
+});
+
 test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
   const details = page.getByRole("region", { name: "Event details", exact: true });
