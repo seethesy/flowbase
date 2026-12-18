@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
@@ -7,7 +8,8 @@ import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
 import { select, startEditing } from "../live-edit";
 import { editEvent, eventBasics, saveEvent } from "../event-page";
-import { chosenSalespeople, pickSalespeople } from "../salespeople-picker";
+import { chosenSalespeople, openSalespeople, pickSalespeople } from "../salespeople-picker";
+import { expectNextTo, expectOnTop } from "../on-top";
 
 // The event form's salespeople on the real Worker and database: the
 // Salespeople picker (several people, the first marked Lead) in the event
@@ -101,4 +103,51 @@ test("New lead saves two salespeople; the picker offers no Kitchen Staff or Staf
   const [row] = await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.name, "Priya Shah")));
   expect(row.assignedSalespersonId).toBe(jenna.id);
   expect(await leadSalespeopleOf(row.id)).toEqual([jenna.id, jamie.id]);
+});
+
+// The list opens under the box and above the dialog around it, in every
+// form: New event, New client, New lead and the event page's Edit.
+async function expectListUnderBox(within: Locator) {
+  const list = await openSalespeople(within);
+  const popover = within.page().locator(".salespeople-popover");
+  await expectOnTop(popover);
+  await expectNextTo(popover, within.locator(".salespeople-box").first());
+  await expect(list.getByRole("option", { name: /Jamie Lee/ })).toBeVisible();
+  await expect(list.getByRole("option", { name: /Jenna Cho/ })).toBeVisible();
+  return list;
+}
+
+test("New event and New client list the salespeople above the dialog; typing narrows it and Enter picks", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords();
+  await nameSalespeople();
+  for (const { path, open } of [
+    { path: "/events/overview", open: "New event" },
+    { path: "/sales/network", open: "New client" },
+  ]) {
+    await page.goto(`/#${path}`);
+    await page.getByRole("button", { name: open, exact: true }).first().click();
+    const form = page.getByRole("dialog", { name: open });
+    const list = await expectListUnderBox(form);
+    const search = form.getByRole("combobox", { name: "Salespeople" });
+    await search.fill("jen");
+    await expect(list.getByRole("option")).toHaveCount(1);
+    await expect(list.getByRole("option", { name: /Jenna Cho/ })).toBeVisible();
+    await search.press("Enter");
+    expect(await chosenSalespeople(form)).toEqual(["Jenna Cho"]);
+  }
+});
+
+test("New lead and the event page's Edit list the salespeople under the box", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await nameSalespeople();
+  await page.goto("/#/leads");
+  await page.getByRole("button", { name: "New lead" }).click();
+  await expectListUnderBox(page.getByRole("dialog", { name: "New lead" }));
+  await page.keyboard.press("Escape");
+
+  await page.goto(`/#/events/${fallGala().id}`);
+  await editEvent(page);
+  await expectListUnderBox(eventBasics(page));
 });

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { portalHost } from "../../components/ui/Dropdown";
 
 // A live-edit popover drawn above the page, so no card, table or
 // grid block clips it and opening it never changes a card's height. It renders
@@ -8,6 +9,9 @@ import { createPortal } from "react-dom";
 // top-right corner ("top-right", e.g. a block's Style). It flips above, or
 // shrinks to the viewport, when there isn't room, and scrolls inside itself
 // when it is longer than the screen. Escape or a click outside closes it.
+// Inside a dialog it is drawn in the dialog (portalHost), so it sits above
+// the dialog and the dialog's focus trap and outside clicks count it as
+// part of the dialog; elsewhere in <body>.
 
 const GAP = 4;
 const MARGIN = 8;
@@ -57,7 +61,14 @@ export function FloatingPopover({
 }) {
   const marker = useRef<HTMLSpanElement>(null);
   const popover = useRef<HTMLDivElement>(null);
+  // The popover element once drawn, kept after it is taken out of the page.
+  const drawn = useRef<HTMLDivElement | null>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  // Where it is drawn, known once the marker is in the page.
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setHost(portalHost(marker.current?.parentElement ?? null));
+  }, []);
   // Where focus was when it opened, read before anything inside it takes
   // focus.
   const [previous] = useState(() => (typeof document === "undefined" ? null : document.activeElement as HTMLElement | null));
@@ -91,12 +102,11 @@ export function FloatingPopover({
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [place]);
+  }, [place, host]);
 
   useEffect(() => {
     // Focus goes back to where it was when the popover closes (it moves in
     // once the popover is placed, below).
-    const element = popover.current;
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node;
       if (popover.current?.contains(target) || marker.current?.parentElement?.contains(target)) return;
@@ -113,6 +123,7 @@ export function FloatingPopover({
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
       const focused = document.activeElement;
+      const element = drawn.current;
       if (focus === "inside" && previous?.isConnected && (!focused || focused === document.body || element?.contains(focused))) previous.focus({ preventScroll: true });
     };
   }, [previous, focus]);
@@ -133,11 +144,11 @@ export function FloatingPopover({
   return (
     <>
       <span ref={marker} hidden />
-      {createPortal(
-        <div ref={popover} className={`${className} layout-floating-popover`} role="dialog" aria-label={label} tabIndex={-1} style={style} onClick={onClick}>
+      {host && createPortal(
+        <div ref={(element) => { popover.current = element; if (element) drawn.current = element; }} className={`${className} layout-floating-popover`} role="dialog" aria-label={label} tabIndex={-1} style={style} onClick={onClick}>
           {children}
         </div>,
-        document.body,
+        host,
       )}
     </>
   );
