@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "Sales › Invoices and the Sales overview's unpaid invoices no longer list invoices of archived events; the invoice still shows on its event.", "area": "Sales", "link": "/sales/invoices", "keys": ["FLOW-971"] },
+  { "kind": "Improved", "text": "Payment due and payment overdue reminders go out once per payment instead of repeating about once a month while it stays unpaid.", "area": "Sales", "keys": ["FLOW-972"] }
+]

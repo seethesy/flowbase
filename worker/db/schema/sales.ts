@@ -358,6 +358,10 @@ export const paymentScheduleItems = pgTable(
     dueDate: date("due_date", { mode: "string" }).notNull(),
     proposalId: uuid("proposal_id").references(() => proposals.id),
     sourceKey: text("source_key"),
+    // The due date the "payment due" and "payment overdue" reminders went out
+    // for. Each goes out once per due date; moving the date allows one more.
+    dueRemindedFor: date("due_reminded_for", { mode: "string" }),
+    overdueRemindedFor: date("overdue_reminded_for", { mode: "string" }),
   },
   (table) => [
     index("payment_schedule_items_event_idx").on(table.eventId, table.dueDate),

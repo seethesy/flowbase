@@ -22,7 +22,6 @@ import type { Db, DbLike } from "../../db/client";
 import {
   clients,
   events,
-  jobs,
   paymentScheduleItems,
   payments,
   proposalMappings,
@@ -499,8 +498,9 @@ export async function emitPaymentReminders(db: DbLike, now = new Date()) {
   const receivedCents = sql`(select coalesce(sum(${payments.amountCents}), 0) from ${payments}
     where ${payments.eventId} = ${paymentScheduleItems.eventId} and ${payments.archivedAt} is null)`;
   const owedCents = sql<string>`least(${paymentScheduleItems.amountCents}, ${scheduledCents} - ${receivedCents})`;
-  const reminderKey = sql`case when ${paymentScheduleItems.dueDate} < ${today}::date then 'event:payment.overdue:' else 'event:payment.due:' end
-    || ${paymentScheduleItems.id}::text || ':' || to_char(${paymentScheduleItems.dueDate}, 'YYYY-MM-DD')`;
+  // Each reminder goes out once per due date; the item keeps the date it was sent for.
+  const notYetReminded = sql`(case when ${paymentScheduleItems.dueDate} < ${today}::date
+    then ${paymentScheduleItems.overdueRemindedFor} else ${paymentScheduleItems.dueRemindedFor} end) is distinct from ${paymentScheduleItems.dueDate}`;
   const due = await db
     .select({
       id: paymentScheduleItems.id,
@@ -520,7 +520,7 @@ export async function emitPaymentReminders(db: DbLike, now = new Date()) {
         isNotNull(events.assignedSalespersonId),
         lte(paymentScheduleItems.dueDate, until),
         sql`${owedCents} > 0`,
-        sql`not exists (select 1 from ${jobs} where ${jobs.idempotencyKey} = ${reminderKey})`,
+        notYetReminded,
       ),
     )
     .orderBy(asc(paymentScheduleItems.dueDate), asc(paymentScheduleItems.id))
@@ -542,6 +542,10 @@ export async function emitPaymentReminders(db: DbLike, now = new Date()) {
       },
       idempotencyKey: `event:${name}:${item.id}:${item.dueDate}`,
     });
+    await db
+      .update(paymentScheduleItems)
+      .set(overdue ? { overdueRemindedFor: item.dueDate } : { dueRemindedFor: item.dueDate })
+      .where(eq(paymentScheduleItems.id, item.id));
   }
   return due.length;
 }
