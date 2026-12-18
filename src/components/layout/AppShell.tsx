@@ -40,6 +40,7 @@ const EditorShell = lazy(() => import("../../app/live-edit/editor-shell"));
 // A help guide's walkthrough or Pick on page, loaded only while one runs.
 const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((module) => ({ default: module.GuideOverlay })));
 import { useGuideOverlay } from "../../features/help/guide-state";
+import { ActionBar } from "../../features/home/action-bar";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
 import {
@@ -606,6 +607,8 @@ export function AppShell() {
         </footer>
       </div>
       <ToastHost />
+      {/* Quick actions at the bottom of the page; not over the editor. */}
+      <ActionBar />
       <LiveEditLayer />
       {guideOverlay && <Suspense fallback={null}><GuideOverlay /></Suspense>}
       {mobile && (

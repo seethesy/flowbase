@@ -1443,6 +1443,13 @@
       "when": 1797434587158,
       "tag": "0205_flow_902_lead_field_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 206,
+      "version": "7",
+      "when": 1797484064885,
+      "tag": "0206_flow_927_action_bar_pins",
+      "breakpoints": true
     }
   ]
 }

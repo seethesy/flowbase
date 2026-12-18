@@ -1,9 +1,106 @@
 {
-  "id": "2722d41a-1e64-4f89-9ed4-41370bfa05c3",
-  "prevId": "4517e9b1-5f0a-46c0-beef-9164cfd7ed13",
+  "id": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
+  "prevId": "2722d41a-1e64-4f89-9ed4-41370bfa05c3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.action_bar_pins": {
+      "name": "action_bar_pins",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lead_id": {
+          "name": "lead_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "action_bar_pins_user_id_users_id_fk": {
+          "name": "action_bar_pins_user_id_users_id_fk",
+          "tableFrom": "action_bar_pins",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "action_bar_pins_user_id_unique": {
+          "name": "action_bar_pins_user_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "user_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "action_bar_pins_one_record_check": {
+          "name": "action_bar_pins_one_record_check",
+          "value": "(\"action_bar_pins\".\"lead_id\" is null) <> (\"action_bar_pins\".\"event_id\" is null)"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.dashboard_layouts": {
       "name": "dashboard_layouts",
       "schema": "",

@@ -38,8 +38,10 @@ async function threeChanges(page: Page) {
   // The header hides its subheading by default; rename the page title.
   await rename(page, "Inventory photos", "Stockroom");
   await expect(editorBar(page).getByText("3 unsaved changes")).toBeVisible();
-  // Kept a second after the last change.
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("flowbase.live-edit-draft.")))).toBe(true);
+  // Kept a second after the last change: wait until the kept draft has it,
+  // not only the earlier changes.
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((key) =>
+    key.startsWith("flowbase.live-edit-draft.") && (localStorage.getItem(key) ?? "").includes("Stockroom")))).toBe(true);
 }
 
 test("3 changes survive a reload: the notice offers them and Pick up shows all 3 as unsaved", async ({ page }) => {

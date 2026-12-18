@@ -221,7 +221,8 @@ test("leaving a Company sub-tab with unsaved changes asks first", async ({ page 
   await expect(page.getByLabel("Monthly SMS cap")).toHaveValue(saved);
 });
 
-// Every Staff sub-tab is under 2,000px with seeded data; every
+// Every Staff sub-tab's content is under 2,000px with seeded data (the
+// clearance kept below the page for the action bar doesn't count); every
 // Company and Staff sub-tab fits at 1280×800 with the editor open.
 test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fits with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -231,7 +232,8 @@ test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fi
     const panel = page.locator("#sub-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
     if (path.startsWith("staff"))
-      expect(await page.evaluate(() => document.documentElement.scrollHeight), path).toBeLessThan(2000);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight
+        - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom)), path).toBeLessThan(2000);
     await startEditing(page);
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
     await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));

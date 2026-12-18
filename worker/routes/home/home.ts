@@ -7,6 +7,8 @@ import { visibleEvents } from "../../records/events/events";
 import { homeDashboard } from "../../records/home/home-dashboard";
 import { getDashboardLayout, resetDashboardLayout, saveDashboardLayout } from "../../records/home/dashboard-layout";
 import { dashboardLayoutSchema } from "../../../shared/dashboard-layout";
+import { getPin, removePin, savePin } from "../../records/home/action-bar-pin";
+import { pinTargetSchema } from "../../../shared/action-bar-pin";
 import { unchanged } from "../../realtime";
 
 export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
@@ -25,6 +27,18 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
   });
   routes.delete("/dashboard-layout", requirePermission("auth.read"), async (c) => {
     if (!(await record(c, (db, actor) => resetDashboardLayout(db, actor)))) unchanged(c);
+    return c.body(null, 204);
+  });
+  // The lead or event the signed-in person pinned to the action bar.
+  // Everyone signed in has one; nobody reads or changes anyone else's.
+  routes.get("/action-bar-pin", requirePermission("auth.read"), async (c) =>
+    c.json(await record(c, (db, actor) => getPin(db, actor))));
+  routes.put("/action-bar-pin", requirePermission("auth.read"), async (c) => {
+    const target = await parseBody(c, pinTargetSchema);
+    return c.json(await record(c, (db, actor) => savePin(db, actor, target)));
+  });
+  routes.delete("/action-bar-pin", requirePermission("auth.read"), async (c) => {
+    if (!(await record(c, (db, actor) => removePin(db, actor)))) unchanged(c);
     return c.body(null, 204);
   });
   routes.get("/working-staff", requirePermission("tasks.read"), async (c) =>

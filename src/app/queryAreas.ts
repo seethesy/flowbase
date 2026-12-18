@@ -19,6 +19,9 @@ const production: ChangeArea[] = ["production", "pull-lists", "events", "tasks",
 const proposals: ChangeArea[] = ["proposals", "approvals", "events", "sales"];
 
 export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
+  // The action bar's pinned lead or event: its statuses, proposal, BEO,
+  // open tasks, pull list and kitchen menu, and whether it was archived.
+  "action-bar-pin": ["leads", "events", "proposals", "tasks", "pull-lists", "kitchen", "production"],
   "admin-users": ["users", "staff"],
   "approval-queue": ["approvals", "proposals", "events"],
   attachments: ["documents"],

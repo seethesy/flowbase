@@ -1,0 +1,70 @@
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+
+// The action bar's buttons (action-bar.tsx).
+
+// Keeps focus and the selection where they are when a bar button is pressed.
+export const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
+
+// An icon button on the bar: its name in a small label on hover, on keyboard
+// focus and on a long press, and as its accessible name.
+export function BarButton({ label, children, onPress, className, expanded, controls, ...rest }: {
+  label: string;
+  children: ReactNode;
+  onPress: (byKeyboard: boolean) => void;
+  className?: string;
+  expanded?: boolean;
+  controls?: string;
+  "data-bar-slot"?: string;
+}) {
+  const [pressed, setPressed] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  const longPressed = useRef(false);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const start = (event: PointerEvent<HTMLButtonElement>) => {
+    keepFocus(event);
+    longPressed.current = false;
+    if (event.pointerType !== "touch") return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      longPressed.current = true;
+      setPressed(true);
+    }, 500);
+  };
+  const end = () => {
+    window.clearTimeout(timer.current);
+    if (pressed) timer.current = window.setTimeout(() => setPressed(false), 1500);
+  };
+  return (
+    <button
+      type="button"
+      className={`action-bar__button${className ? ` ${className}` : ""}`}
+      data-bar-button=""
+      data-show-label={pressed ? "" : undefined}
+      aria-label={label}
+      aria-expanded={expanded}
+      aria-controls={controls}
+      aria-haspopup={expanded === undefined ? undefined : "menu"}
+      onPointerDown={start}
+      onMouseDown={keepFocus}
+      onPointerUp={end}
+      onPointerLeave={end}
+      onPointerCancel={end}
+      onContextMenu={(event) => {
+        if (longPressed.current) event.preventDefault();
+      }}
+      onClick={(event) => {
+        // A long press shows the label; it doesn't press the button.
+        if (longPressed.current) {
+          longPressed.current = false;
+          return;
+        }
+        onPress(event.detail === 0);
+      }}
+      {...rest}
+    >
+      {children}
+      <span className="action-bar__label" aria-hidden="true">{label}</span>
+    </button>
+  );
+}
+
