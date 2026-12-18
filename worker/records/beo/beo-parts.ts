@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { BeoArea, BeoContent } from "../../../shared/beo";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
 import type { DbLike } from "../../db/client";
+import { groupBy } from "../core/paging";
 import { beoAreas, beoChecklistItems, beoRunOfShow, settings, users } from "../../db/schema";
 
 // The pieces of a BEO that have rows of their own: the run of show,
@@ -16,32 +17,46 @@ export async function businessDefaults(tx: DbLike) {
   return parsed.success ? parsed.data : defaultBusinessDefaults;
 }
 
-export async function loadParts(tx: DbLike, beoId: string | null) {
-  if (!beoId) return { run: [], areas: [] as AreaRow[], items: [], names: new Map<string, string>() };
+export type BeoParts = {
+  run: (typeof beoRunOfShow.$inferSelect)[];
+  areas: AreaRow[];
+  items: (typeof beoChecklistItems.$inferSelect)[];
+  names: Map<string, string>;
+};
+
+// Each BEO's rows, by BEO id, in a fixed number of queries.
+export async function loadParts(tx: DbLike, beoIds: string[]): Promise<Map<string, BeoParts>> {
+  if (!beoIds.length) return new Map();
   const [run, areas, items] = await Promise.all([
     tx
       .select()
       .from(beoRunOfShow)
-      .where(and(eq(beoRunOfShow.beoId, beoId), isNull(beoRunOfShow.archivedAt)))
+      .where(and(inArray(beoRunOfShow.beoId, beoIds), isNull(beoRunOfShow.archivedAt)))
       .orderBy(asc(beoRunOfShow.sortOrder), asc(beoRunOfShow.createdAt)),
     tx
       .select()
       .from(beoAreas)
-      .where(and(eq(beoAreas.beoId, beoId), isNull(beoAreas.archivedAt)))
+      .where(and(inArray(beoAreas.beoId, beoIds), isNull(beoAreas.archivedAt)))
       .orderBy(asc(beoAreas.sortOrder), asc(beoAreas.createdAt)),
     tx
       .select()
       .from(beoChecklistItems)
-      .where(and(eq(beoChecklistItems.beoId, beoId), isNull(beoChecklistItems.archivedAt)))
+      .where(and(inArray(beoChecklistItems.beoId, beoIds), isNull(beoChecklistItems.archivedAt)))
       .orderBy(asc(beoChecklistItems.sortOrder), asc(beoChecklistItems.createdAt)),
   ]);
   const wanted = [...new Set(items.flatMap((item) => (item.checkedBy ? [item.checkedBy] : [])))];
   const people = wanted.length
     ? await tx.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, wanted))
     : [];
-  return { run, areas, items, names: new Map(people.map((p) => [p.id, p.name || p.email])) };
+  const names = new Map(people.map((p) => [p.id, p.name || p.email]));
+  const runByBeo = groupBy(run, (row) => row.beoId);
+  const areasByBeo = groupBy(areas, (row) => row.beoId);
+  const itemsByBeo = groupBy(items, (row) => row.beoId);
+  return new Map(beoIds.map((id) => [id, {
+    run: runByBeo.get(id) ?? [], areas: areasByBeo.get(id) ?? [], items: itemsByBeo.get(id) ?? [], names,
+  }]));
 }
-export type BeoParts = Awaited<ReturnType<typeof loadParts>>;
+export const noParts: BeoParts = { run: [], areas: [], items: [], names: new Map() };
 
 const toArea = (row: AreaRow): BeoArea => ({
   id: row.id,

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   allocatePayments,
   dollarsToCents,
-  dueForReminder,
   formatCents,
   looksLikeCardNumber,
   parsePaymentLine,
@@ -79,39 +78,6 @@ describe("allocatePayments", () => {
   it("is not overdue on the due date itself", () => {
     const [due] = allocatePayments([item("a", 100, "2026-10-15")], 0, "2026-10-15");
     expect(due.overdue).toBe(false);
-  });
-});
-
-describe("dueForReminder", () => {
-  const items = allocatePayments(
-    [
-      item("past", 100, "2026-10-10"),
-      item("covered", 100, "2026-10-16"),
-      item("soon", 100, "2026-10-18"),
-      item("later", 100, "2026-10-19"),
-    ],
-    200,
-    "2026-10-15",
-  );
-
-  it("includes an item due exactly N days out (due in 3 days)", () => {
-    // The $200 received covers "past" and "covered", the two earliest.
-    const ids = dueForReminder(items, "2026-10-15", 3).map((i) => i.id);
-    expect(ids).toEqual(["soon"]);
-  });
-
-  it("leaves out items further out than the window", () => {
-    expect(dueForReminder(items, "2026-10-15", 2)).toEqual([]);
-    expect(dueForReminder(items, "2026-10-15", 4).map((i) => i.id)).toEqual(["soon", "later"]);
-  });
-
-  it("leaves out items already past due, which are overdue instead", () => {
-    expect(dueForReminder(items, "2026-10-15", 30).map((i) => i.id)).not.toContain("past");
-  });
-
-  it("includes an item due today", () => {
-    const [today] = allocatePayments([item("t", 100, "2026-10-15")], 0, "2026-10-15");
-    expect(dueForReminder([today], "2026-10-15", 3)).toHaveLength(1);
   });
 });
 

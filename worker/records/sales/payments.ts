@@ -1,10 +1,10 @@
 import { syncInvoicePayments } from "./invoices";
-import { and, asc, desc, eq, inArray, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
   byDueDate,
-  dueForReminder,
   formatCents,
   allocatePayments,
   parsePaymentLine,
@@ -22,6 +22,7 @@ import type { Db, DbLike } from "../../db/client";
 import {
   clients,
   events,
+  jobs,
   paymentScheduleItems,
   payments,
   proposalMappings,
@@ -36,6 +37,7 @@ import { findVisibleEvent, visibleEvents } from "../events/events";
 import { getSettings } from "../settings/settings";
 import { salespersonIdsSql } from "./salespeople";
 import { proposalsOfEvents } from "./proposal-lead";
+import { groupBy } from "../core/paging";
 
 // The payment schedule and payment log and the reminders and overdue
 // flag that follow them. Money is integer cents. A reference never holds
@@ -197,10 +199,13 @@ export async function listPaymentsAcrossEvents(db: Db, actor: Actor) {
     db.select().from(paymentScheduleItems).where(and(inArray(paymentScheduleItems.eventId, ids), isNull(paymentScheduleItems.archivedAt))),
     db.select().from(payments).where(and(inArray(payments.eventId, ids), isNull(payments.archivedAt))),
   ]);
+  const itemsByEvent = groupBy(schedule, (item) => item.eventId);
+  const paidByEvent = groupBy(received, (payment) => payment.eventId);
+  const today = todayOf(new Date());
   const rows = permitted.flatMap((event) => {
-    const items = schedule.filter((item) => item.eventId === event.id).sort(byDueDate);
-    const paid = received.filter((payment) => payment.eventId === event.id);
-    const allocated = allocatePayments(items, paid.reduce((sum, payment) => sum + payment.amountCents, 0), todayOf(new Date()));
+    const items = (itemsByEvent.get(event.id) ?? []).sort(byDueDate);
+    const paid = paidByEvent.get(event.id) ?? [];
+    const allocated = allocatePayments(items, paid.reduce((sum, payment) => sum + payment.amountCents, 0), today);
     return [
       ...allocated.map((item) => ({ id: item.id, eventId: event.id, eventTitle: event.title, clientName: event.clientName,
         type: "scheduled" as const, kind: item.kind, dueDate: item.dueDate, amountCents: item.amountCents,
@@ -467,96 +472,76 @@ export async function archivePayment(
   return paymentsOf(db, actor, eventId);
 }
 
-// Payment reminders. Run by the cron. For each live event with a scheduled item due within
-// the reminder window, or already past due, with money still owed, queues
+// The most schedule items one sweep reminds about; the next sweep takes the rest.
+export const PAYMENT_REMINDER_BATCH = 200;
+
+// Payment reminders. Run by the cron. For each live event's scheduled item due
+// within the reminder window, or already past due, with money still owed, queues
 // payment.due (once per item and due date) or payment.overdue (once per item
 // and due date) for the event's salesperson. Internal only: the client is never
 // told. The notification payload is the generic one (recipientIds, title, body,
 // link), so the notification fan-out delivers it unchanged.
+//
+// The query picks exactly the items to remind about: what has been received covers
+// the schedule oldest due date first (shared/payments.ts allocatePayments), so an
+// item is owed money while its event's schedule up to and including it adds up to
+// more than that; an item whose reminder is already queued is left out.
 export async function emitPaymentReminders(db: DbLike, now = new Date()) {
   const today = todayOf(now);
   const { defaults } = await getSettings(db);
   const until = addLocalDays(today, defaults.paymentReminderDays);
 
-  const candidates = await db
-    .selectDistinct({ eventId: paymentScheduleItems.eventId })
+  const earlier = alias(paymentScheduleItems, "earlier_items");
+  // Compared in Postgres, where the times keep their microseconds.
+  const scheduledCents = sql`(select sum(${earlier.amountCents}) from ${paymentScheduleItems} ${sql.identifier("earlier_items")}
+    where ${earlier.eventId} = ${paymentScheduleItems.eventId} and ${earlier.archivedAt} is null
+      and (${earlier.dueDate}, ${earlier.createdAt}, ${earlier.id}) <= (${paymentScheduleItems.dueDate}, ${paymentScheduleItems.createdAt}, ${paymentScheduleItems.id}))`;
+  const receivedCents = sql`(select coalesce(sum(${payments.amountCents}), 0) from ${payments}
+    where ${payments.eventId} = ${paymentScheduleItems.eventId} and ${payments.archivedAt} is null)`;
+  const owedCents = sql<string>`least(${paymentScheduleItems.amountCents}, ${scheduledCents} - ${receivedCents})`;
+  const reminderKey = sql`case when ${paymentScheduleItems.dueDate} < ${today}::date then 'event:payment.overdue:' else 'event:payment.due:' end
+    || ${paymentScheduleItems.id}::text || ':' || to_char(${paymentScheduleItems.dueDate}, 'YYYY-MM-DD')`;
+  const due = await db
+    .select({
+      id: paymentScheduleItems.id,
+      label: paymentScheduleItems.label,
+      dueDate: paymentScheduleItems.dueDate,
+      owedCents,
+      eventId: events.id,
+      eventTitle: events.title,
+      salespersonId: events.assignedSalespersonId,
+    })
     .from(paymentScheduleItems)
     .innerJoin(events, eq(events.id, paymentScheduleItems.eventId))
     .where(
       and(
         isNull(paymentScheduleItems.archivedAt),
         isNull(events.archivedAt),
+        isNotNull(events.assignedSalespersonId),
         lte(paymentScheduleItems.dueDate, until),
+        sql`${owedCents} > 0`,
+        sql`not exists (select 1 from ${jobs} where ${jobs.idempotencyKey} = ${reminderKey})`,
       ),
-    );
-  if (!candidates.length) return 0;
-  const eventIds = candidates.map((c) => c.eventId);
+    )
+    .orderBy(asc(paymentScheduleItems.dueDate), asc(paymentScheduleItems.id))
+    .limit(PAYMENT_REMINDER_BATCH);
 
-  const [eventRows, items, received] = await Promise.all([
-    db
-      .select({
-        id: events.id,
-        title: events.title,
-        salespersonId: events.assignedSalespersonId,
-      })
-      .from(events)
-      .where(inArray(events.id, eventIds)),
-    db
-      .select()
-      .from(paymentScheduleItems)
-      .where(
-        and(
-          inArray(paymentScheduleItems.eventId, eventIds),
-          isNull(paymentScheduleItems.archivedAt),
-        ),
-      ),
-    db
-      .select({
-        eventId: payments.eventId,
-        total: sql<number>`coalesce(sum(${payments.amountCents}), 0)::int`,
-      })
-      .from(payments)
-      .where(and(inArray(payments.eventId, eventIds), isNull(payments.archivedAt)))
-      .groupBy(payments.eventId),
-  ]);
-  const receivedBy = new Map(received.map((r) => [r.eventId, r.total]));
-
-  let queued = 0;
-  for (const event of eventRows) {
-    if (!event.salespersonId) continue;
-    const mine = items
-      .filter((i) => i.eventId === event.id)
-      .sort(byDueDate);
-    const allocated = allocatePayments(mine, receivedBy.get(event.id) ?? 0, today);
-    const link = `/events/${event.id}`;
-    for (const item of dueForReminder(allocated, today, defaults.paymentReminderDays)) {
-      await emitDomainEvent(db, {
-        name: "payment.due",
-        entityId: item.id,
-        data: {
-          recipientIds: [event.salespersonId],
-          title: `Payment due ${formatBusinessDate(item.dueDate)}: ${event.title}`.slice(0, 200),
-          body: `${formatCents(item.remainingCents)} is still owed${item.label ? ` (${item.label})` : ""}.`,
-          link,
-        },
-        idempotencyKey: `event:payment.due:${item.id}:${item.dueDate}`,
-      });
-      queued += 1;
-    }
-    for (const item of allocated.filter((i) => i.overdue)) {
-      await emitDomainEvent(db, {
-        name: "payment.overdue",
-        entityId: item.id,
-        data: {
-          recipientIds: [event.salespersonId],
-          title: `Payment overdue: ${event.title}`.slice(0, 200),
-          body: `${formatCents(item.remainingCents)} was due ${formatBusinessDate(item.dueDate)}${item.label ? ` (${item.label})` : ""}.`,
-          link,
-        },
-        idempotencyKey: `event:payment.overdue:${item.id}:${item.dueDate}`,
-      });
-      queued += 1;
-    }
+  for (const item of due) {
+    const owed = formatCents(Number(item.owedCents));
+    const label = item.label ? ` (${item.label})` : "";
+    const overdue = item.dueDate < today;
+    const name = overdue ? "payment.overdue" : "payment.due";
+    await emitDomainEvent(db, {
+      name,
+      entityId: item.id,
+      data: {
+        recipientIds: [item.salespersonId],
+        title: (overdue ? `Payment overdue: ${item.eventTitle}` : `Payment due ${formatBusinessDate(item.dueDate)}: ${item.eventTitle}`).slice(0, 200),
+        body: overdue ? `${owed} was due ${formatBusinessDate(item.dueDate)}${label}.` : `${owed} is still owed${label}.`,
+        link: `/events/${item.eventId}`,
+      },
+      idempotencyKey: `event:${name}:${item.id}:${item.dueDate}`,
+    });
   }
-  return queued;
+  return due.length;
 }

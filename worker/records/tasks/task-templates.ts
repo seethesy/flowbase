@@ -11,13 +11,14 @@ import {
 } from "../../../shared/tasks";
 import { businessTimeToUtc, businessToday } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
-import type { DbLike } from "../../db/client";
+import type { Db, DbLike } from "../../db/client";
 import { events, allInventoryItems, tasks, taskTemplateItems, taskTemplates, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { findVisibleEvent } from "../events/events";
-import { createTask } from "./tasks";
+import { createTasks } from "./tasks";
 import { findSop } from "./sops";
-import { eventProposalLines } from "../events/pull-list";
+import { eventProposalLines, eventsProposalLines } from "../events/pull-list";
+import { groupBy } from "../core/paging";
 import { salespersonIdsOf } from "../sales/salespeople";
 
 // Task templates: reusable sets of tasks with due dates relative to an
@@ -314,26 +315,36 @@ export async function applyTemplatesForTypeChange(db: DbLike, eventId: string, f
   return created;
 }
 
-// Upcoming booked events (in Preparation or Scheduled, dated today or later in New York
-// time, not archived) that the template matches, with the items each is missing.
+// Upcoming booked events: in Preparation or Scheduled, dated today or later in New
+// York time, not archived.
+const upcomingBooked = () =>
+  and(eq(events.status, "preparation"), isNull(events.archivedAt),
+    gte(events.startsAt, businessTimeToUtc(businessToday(), "00:00")));
+// Whether matching the template to an event reads the event's proposal lines.
+const matchesLines = (template: TemplateRow) => Boolean(template.matchCatalogId || template.matchLineKind);
+
+// The upcoming booked events the template matches, with how many of its items
+// each is missing. A fixed number of queries, whatever the number of events.
 async function backfillPlan(db: DbLike, templateId: string) {
   const template = await findTemplateRow(db, templateId);
   const items = await itemsOf(db, [template.id]);
   if (template.autoAdd === "off" || !items.length) return [];
   const booked = await db.select({ id: events.id, eventType: events.eventType }).from(events)
-    .where(and(eq(events.status, "preparation"), isNull(events.archivedAt),
-      gte(events.startsAt, businessTimeToUtc(businessToday(), "00:00"))))
+    .where(upcomingBooked())
     .orderBy(asc(events.startsAt));
-  const plan: { eventId: string; missing: number }[] = [];
-  for (const event of booked) {
-    const lines = template.matchCatalogId || template.matchLineKind ? await eventProposalLines(db, event.id) ?? [] : [];
-    if (!matchesProductionTemplate(template, event.eventType, lines)) continue;
-    const have = await db.select({ itemId: tasks.templateItemId }).from(tasks)
-      .where(and(eq(tasks.eventId, event.id), inArray(tasks.templateItemId, items.map((item) => item.id))));
-    const missing = items.length - new Set(have.map((row) => row.itemId)).size;
-    if (missing > 0) plan.push({ eventId: event.id, missing });
-  }
-  return plan;
+  const lines = matchesLines(template) ? await eventsProposalLines(db, booked.map((event) => event.id)) : new Map<string, never[]>();
+  const matched = booked.filter((event) => matchesProductionTemplate(template, event.eventType, lines.get(event.id) ?? []));
+  if (!matched.length) return [];
+  // One row per (event, item): tasks keep that pair unique.
+  const have = groupBy(
+    await db.selectDistinct({ eventId: tasks.eventId, itemId: tasks.templateItemId }).from(tasks)
+      .where(and(inArray(tasks.eventId, matched.map((event) => event.id)), inArray(tasks.templateItemId, items.map((item) => item.id)))),
+    (row) => row.eventId,
+  );
+  return matched.flatMap((event) => {
+    const missing = items.length - (have.get(event.id)?.length ?? 0);
+    return missing > 0 ? [{ eventId: event.id, missing }] : [];
+  });
 }
 
 // What the back-fill would add, without adding anything.
@@ -343,17 +354,30 @@ export async function previewTemplateBackfill(db: DbLike, templateId: string): P
 }
 
 // Adds the template's missing tasks to every upcoming booked event it matches,
-// as the booked trigger does, and answers what it added. Running it again adds
-// nothing.
-export async function backfillTemplate(db: DbLike, templateId: string): Promise<TemplateBackfill> {
+// as the booked trigger does, and answers what it added. Each event is its own
+// transaction, so only one event is locked at a time; a run that stops part way
+// keeps what it added, and running it again adds only the rest.
+export async function backfillTemplate(db: Db, templateId: string): Promise<TemplateBackfill> {
   const result = { events: 0, tasks: 0 };
   for (const { eventId } of await backfillPlan(db, templateId)) {
-    const added = (await applyTaskTemplate(db, null, templateId, eventId)).createdIds.length;
+    const added = await db.transaction((tx) => backfillEvent(tx, templateId, eventId));
     if (!added) continue;
     result.events += 1;
     result.tasks += added;
   }
   return result;
+}
+
+// One event of the back-fill. The event may have changed since the plan was
+// made, so it is checked again once locked and skipped if it no longer counts.
+async function backfillEvent(tx: DbLike, templateId: string, eventId: string) {
+  const [event] = await tx.select({ eventType: events.eventType }).from(events)
+    .where(and(eq(events.id, eventId), upcomingBooked())).for("update");
+  if (!event) return 0;
+  const template = await findTemplateRow(tx, templateId);
+  const lines = matchesLines(template) ? await eventProposalLines(tx, eventId) ?? [] : [];
+  if (template.autoAdd === "off" || !matchesProductionTemplate(template, event.eventType, lines)) return 0;
+  return (await applyTaskTemplate(tx, null, templateId, eventId)).createdIds.length;
 }
 
 export async function archiveTaskTemplate(db: DbLike, actor: Actor, id: string) {
@@ -418,34 +442,27 @@ export async function applyTaskTemplate(
     ...salespeople,
     ...todo.flatMap((item) => item.assignTo === "person" && item.assigneeId ? [item.assigneeId] : []),
   ])]);
-  const createdIds: string[] = [];
-  for (const item of todo) {
-    createdIds.push(
-      await createTask(
-        db,
-        actor,
-        {
-          title: item.title,
-          description: template.sopUrl ? `SOP: ${template.sopUrl}` : "",
-          type: item.type,
-          status: "todo",
-          priority: "normal",
-          needsApproval: false,
-          dueAt: templateDueAt(event.startsAt, item).toISOString(),
-          assigneeIds: templateItemAssignees(item, salespeople, (userId) => active.has(userId)),
-          overseerId: null,
-          eventId,
-          leadId: null,
-          clientId: null,
-          inventoryItemId: null,
-          beoId: null,
-          sopId: template.sopId,
-          position: item.position,
-          checklist: [],
-        },
-        { templateItemId: item.id },
-      ),
-    );
-  }
+  const createdIds = await createTasks(db, actor, todo.map((item) => ({
+    templateItemId: item.id,
+    input: {
+      title: item.title,
+      description: template.sopUrl ? `SOP: ${template.sopUrl}` : "",
+      type: item.type,
+      status: "todo",
+      priority: "normal",
+      needsApproval: false,
+      dueAt: templateDueAt(event.startsAt, item).toISOString(),
+      assigneeIds: templateItemAssignees(item, salespeople, (userId) => active.has(userId)),
+      overseerId: null,
+      eventId,
+      leadId: null,
+      clientId: null,
+      inventoryItemId: null,
+      beoId: null,
+      sopId: template.sopId,
+      position: item.position,
+      checklist: [],
+    },
+  })));
   return { createdIds, skipped: items.length - createdIds.length };
 }

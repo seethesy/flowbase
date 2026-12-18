@@ -395,26 +395,42 @@ async function emitCompleted(db: DbLike, actor: Actor | null, taskId: string) {
   });
 }
 
-// Creates a task in the caller's transaction and returns its id. templateItemId
-// is set only by applying a template (task-templates.ts).
-export async function createTask(
+type TaskInput = Omit<NewTask, "sopId" | "notes" | "needsApproval" | "dueHasTime"> & { sopId?: string | null; notes?: string; needsApproval?: boolean; dueHasTime?: boolean };
+
+// Creates a task in the caller's transaction and returns its id.
+export async function createTask(db: DbLike, actor: Actor | null, input: TaskInput): Promise<string> {
+  return (await createTasks(db, actor, [{ input }]))[0];
+}
+
+// Creates tasks in the caller's transaction, each kind of row in one insert, and
+// returns their ids in the order given. templateItemId is set only by applying a
+// template (task-templates.ts).
+export async function createTasks(
   db: DbLike,
   actor: Actor | null,
-  input: Omit<NewTask, "sopId" | "notes" | "needsApproval" | "dueHasTime"> & { sopId?: string | null; notes?: string; needsApproval?: boolean; dueHasTime?: boolean },
-  { templateItemId = null }: { templateItemId?: string | null } = {},
-): Promise<string> {
-  const managerIds = input.managerIds ?? (input.overseerId ? [input.overseerId] : await defaultManagerIds(db));
-  assertDelegation(actor, input.assigneeIds, input.managerIds ?? (input.overseerId ? [input.overseerId] : undefined));
-  await assertPeople(db, [
-    ...input.assigneeIds,
-  ]);
-  if (actor) await assertManagers(db, managerIds);
-  await assertLinks(db, actor, input);
+  entries: { input: TaskInput; templateItemId?: string | null }[],
+): Promise<string[]> {
+  if (!entries.length) return [];
+  const namedManagers = (input: TaskInput) => input.managerIds ?? (input.overseerId ? [input.overseerId] : undefined);
+  const defaults = entries.some(({ input }) => !namedManagers(input)) ? await defaultManagerIds(db) : [];
   const by = actor?.userId ?? null;
   const now = new Date();
-  const [row] = await db
+  const planned = entries.map(({ input, templateItemId = null }) => ({
+    id: crypto.randomUUID(), input, templateItemId, managerIds: namedManagers(input) ?? defaults,
+  }));
+  for (const { input } of planned) assertDelegation(actor, input.assigneeIds, namedManagers(input));
+  await assertPeople(db, planned.flatMap(({ input }) => input.assigneeIds));
+  if (actor) await assertManagers(db, planned.flatMap(({ managerIds }) => managerIds));
+  // Tasks made together mostly link the same records: each set is checked once.
+  const links = indexBy(
+    planned.map(({ input: { eventId, leadId, clientId, inventoryItemId, sopId } }) => ({ eventId, leadId, clientId, inventoryItemId, sopId })),
+    (link) => JSON.stringify(link),
+  );
+  for (const link of links.values()) await assertLinks(db, actor, link);
+  const rows = await db
     .insert(tasks)
-    .values({
+    .values(planned.map(({ id, input, templateItemId }) => ({
+      id,
       title: input.title,
       description: input.description,
       notes: input.notes ?? "",
@@ -441,41 +457,27 @@ export async function createTask(
       statusChangedAt: now,
       createdBy: by,
       updatedBy: by,
-    })
+    })))
     .returning();
-  if (input.assigneeIds.length)
-    await db.insert(taskAssignees).values(
-      input.assigneeIds.map((userId) => ({
-        taskId: row.id,
-        userId,
-        createdBy: by,
-        updatedBy: by,
-      })),
-    );
-  if (managerIds.length)
-    await db.insert(taskManagers).values(managerIds.map((userId) => ({
-      taskId: row.id, userId, createdBy: by, updatedBy: by,
-    })));
-  if (input.checklist.length)
-    await db.insert(taskChecklistItems).values(
-      input.checklist.map((label, sortOrder) => ({
-        taskId: row.id,
-        label,
-        sortOrder,
-        createdBy: by,
-        updatedBy: by,
-      })),
-    );
-  await writeAudit(db, actor, {
+  const assignees = planned.flatMap(({ id, input }) => input.assigneeIds.map((userId) => ({ taskId: id, userId, createdBy: by, updatedBy: by })));
+  if (assignees.length) await db.insert(taskAssignees).values(assignees);
+  const managers = planned.flatMap(({ id, managerIds }) => managerIds.map((userId) => ({ taskId: id, userId, createdBy: by, updatedBy: by })));
+  if (managers.length) await db.insert(taskManagers).values(managers);
+  const checklist = planned.flatMap(({ id, input }) => input.checklist.map((label, sortOrder) => ({ taskId: id, label, sortOrder, createdBy: by, updatedBy: by })));
+  if (checklist.length) await db.insert(taskChecklistItems).values(checklist);
+  const rowById = indexBy(rows, (row) => row.id);
+  await writeAuditMany(db, actor, planned.map(({ id, input, managerIds }) => ({
     entityType: "task",
-    entityId: row.id,
+    entityId: id,
     action: "create",
     before: null,
-    after: await taskSnapshot(db, row.id),
-  });
-  await emitAssigned(db, actor, row.id, input.assigneeIds, []);
-  if (input.status === "done") await emitCompleted(db, actor, row.id);
-  return row.id;
+    after: snapshotOf(rowById.get(id)!, input.assigneeIds, managerIds, input.checklist.map((label) => ({ label, done: false }))),
+  })));
+  for (const { id, input } of planned) {
+    await emitAssigned(db, actor, id, input.assigneeIds, []);
+    if (input.status === "done") await emitCompleted(db, actor, id);
+  }
+  return planned.map(({ id }) => id);
 }
 
 const managedFields: (keyof TaskUpdate)[] = [

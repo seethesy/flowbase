@@ -54,7 +54,8 @@ import { findVisibleEvent } from "./events";
 import { replaceRequirements, requestEventRecompute } from "../inventory/allocations";
 import { clearPlanningStale } from "./planning-stale";
 import { loadCatalog } from "../inventory/catalog";
-import { hiddenCardsOf } from "./event-cards";
+import { hiddenCardsOfEvents } from "./event-cards";
+import { groupBy, indexBy } from "../core/paging";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
 import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
 
@@ -119,15 +120,25 @@ export async function eventProposalLines(
   return (await eventProposalSource(db, eventId))?.data.lines ?? null;
 }
 
-// The version number of that proposal ("From proposal vN").
-export async function eventProposalVersion(db: DbLike, eventId: string): Promise<number | null> {
-  const match = await eventProposalSource(db, eventId);
-  if (!match) return null;
-  const [version] = await db
-    .select({ number: proposalVersions.number })
-    .from(proposalVersions)
-    .where(eq(proposalVersions.id, match.mappedVersionId));
-  return version?.number ?? null;
+// The version number of each event's proposal ("From proposal vN"), by event id;
+// an event with no such proposal is left out.
+export async function eventsProposalVersions(db: DbLike, eventIds: string[]): Promise<Map<string, number>> {
+  const result = new Map<string, number>();
+  if (!eventIds.length) return result;
+  const rows = await db
+    .select({ eventId: eventOfProposalSql, number: proposalVersions.number })
+    .from(proposals)
+    .innerJoin(proposalMappings, and(eq(proposalMappings.proposalId, proposals.id), eq(proposalMappings.versionId, proposals.currentVersionId)))
+    .innerJoin(proposalVersions, eq(proposalVersions.id, proposalMappings.versionId))
+    .where(and(proposalsOfEvents(eventIds), isNull(proposals.archivedAt), ne(proposals.stage, "lost")))
+    .orderBy(sql`${proposals.createdAt} desc`);
+  const seen = new Set<string>();
+  for (const { eventId, number } of rows) {
+    if (!eventId || seen.has(eventId)) continue;
+    seen.add(eventId);
+    if (number !== null) result.set(eventId, number);
+  }
+  return result;
 }
 
 // eventProposalLines for many events in one query, by event id.
@@ -471,11 +482,12 @@ export async function regeneratePullList(
 
 // The lines the where clause picks, as the card shows them: section, who checked
 // it, who added it, the shortfall on the event and an "Each event picks" line's
-// Subitems. Archived lines are left out.
-async function pullLinesOf(db: DbLike, actor: Actor, eventId: string, where: SQL): Promise<PullLine[]> {
+// Subitems, by event id. Archived lines are left out.
+async function pullLinesOf(db: DbLike, actor: Actor, where: SQL): Promise<Map<string, PullLine[]>> {
   const rows = await db
-    .select({ line: pullListLines, section: inventoryLocations.name, by: users.name, addedBy: creators.name })
+    .select({ eventId: pullLists.eventId, line: pullListLines, section: inventoryLocations.name, by: users.name, addedBy: creators.name })
     .from(pullListLines)
+    .innerJoin(pullLists, eq(pullLists.id, pullListLines.pullListId))
     .leftJoin(inventoryLocations, eq(inventoryLocations.id, pullListLines.sectionId))
     .leftJoin(users, eq(users.id, pullListLines.statusBy))
     .leftJoin(creators, eq(creators.id, pullListLines.createdBy))
@@ -487,11 +499,11 @@ async function pullLinesOf(db: DbLike, actor: Actor, eventId: string, where: SQL
   const [conflicts, choices] = await Promise.all([
     itemIds.length
       ? db
-        .select({ itemId: reservationConflicts.itemId, shortfall: reservationConflicts.shortfall })
+        .select({ eventId: reservationConflicts.eventId, itemId: reservationConflicts.itemId, shortfall: reservationConflicts.shortfall })
         .from(reservationConflicts)
         .where(
           and(
-            eq(reservationConflicts.eventId, eventId),
+            inArray(reservationConflicts.eventId, [...new Set(rows.map((row) => row.eventId))]),
             inArray(reservationConflicts.itemId, itemIds),
             ne(reservationConflicts.state, "resolved"),
             isNull(reservationConflicts.archivedAt),
@@ -501,10 +513,13 @@ async function pullLinesOf(db: DbLike, actor: Actor, eventId: string, where: SQL
     masterRowsByItem(db, pickItems),
   ]);
   const short = new Map<string, number>();
-  for (const row of conflicts)
-    short.set(row.itemId, (short.get(row.itemId) ?? 0) + row.shortfall);
-  return rows.map(({ line, section, by, addedBy }): PullLine => {
-    const shortfall = line.itemId ? (short.get(line.itemId) ?? 0) : 0;
+  const shortKey = (eventId: string, itemId: string) => `${eventId}:${itemId}`;
+  for (const row of conflicts) {
+    const key = shortKey(row.eventId, row.itemId);
+    short.set(key, (short.get(key) ?? 0) + row.shortfall);
+  }
+  const view = ({ eventId, line, section, by, addedBy }: (typeof rows)[number]): PullLine => {
+    const shortfall = line.itemId ? (short.get(shortKey(eventId, line.itemId)) ?? 0) : 0;
     return {
       id: line.id,
       truckId: line.truckId,
@@ -530,74 +545,93 @@ async function pullLinesOf(db: DbLike, actor: Actor, eventId: string, where: SQL
       shortfall: shortfall > 0 ? shortfall : null,
       suggestions: shortfall > 0 ? [...pullSuggestions] : [],
     };
-  });
+  };
+  return new Map([...groupBy(rows, (row) => row.eventId)].map(([eventId, own]) => [eventId, own.map(view)]));
 }
 
 // One line as the card shows it, the answer to a line's edit or check
 // (the client puts it into the list it has, see withPullLine).
 async function getPullLine(db: DbLike, actor: Actor, eventId: string, lineId: string): Promise<PullLine> {
-  const [line] = await pullLinesOf(db, actor, eventId, eq(pullListLines.id, lineId));
+  const [line] = (await pullLinesOf(db, actor, eq(pullListLines.id, lineId))).get(eventId) ?? [];
   if (!line) throw notFound("Pull list line");
   return line;
 }
 
 export async function getPullList(db: Db, actor: Actor, eventId: string): Promise<PullList> {
   await findVisibleEvent(db, actor, eventId);
+  return (await pullListsOf(db, actor, [eventId])).get(eventId)!;
+}
+
+// The pull lists of events the caller has already checked the actor may open,
+// by event id, in a fixed number of queries.
+export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]): Promise<Map<string, PullList>> {
+  if (!eventIds.length) return new Map();
   const manage = managesPullList(actor);
   const edit = editsPullList(actor);
   const access = { manage, edit, add: edit, check: true };
-  const [[list], hiddenCards] = await Promise.all([
-    db.select().from(pullLists).where(eq(pullLists.eventId, eventId)),
-    hiddenCardsOf(db, eventId),
+  const [listRows, hiddenByEvent] = await Promise.all([
+    db.select().from(pullLists).where(inArray(pullLists.eventId, eventIds)),
+    hiddenCardsOfEvents(db, eventIds),
   ]);
-  const listsOf = (lines: PullLine[], pullers: { list: string; id: string; name: string }[]) =>
-    pullListKeys.map((key) => ({
-      list: key,
-      label: pullListLabels[key],
-      hidden: hiddenCards.includes(pullListCards[key]),
-      pullers: pullers.filter((puller) => puller.list === key).map(({ id, name }) => ({ id, name })),
-      lines: lines.filter((line) => line.list === key),
-    }));
-  if (!list)
-    return {
-      eventId,
-      exists: false,
-      scheduledAt: null,
-      scheduledDate: null,
-      scheduledTime: null,
-      missingSchedule: true,
-      tbdCount: 0,
-      generatedAt: null,
-      // With no list yet nobody pulls, so a non-Admin sees none.
-      // The Sales Manager and Salesperson see every list too.
-      lists: edit ? listsOf([], []) : [],
-      can: access,
-    };
-
-  const [lines, pullers] = await Promise.all([
-    pullLinesOf(db, actor, eventId, eq(pullListLines.pullListId, list.id)),
+  const listIds = listRows.map((row) => row.id);
+  const [linesByEvent, allPullers] = listIds.length ? await Promise.all([
+    pullLinesOf(db, actor, inArray(pullListLines.pullListId, listIds)),
     db
-      .select({ list: pullListPullers.list, id: users.id, name: users.name })
+      .select({ pullListId: pullListPullers.pullListId, list: pullListPullers.list, id: users.id, name: users.name })
       .from(pullListPullers)
       .innerJoin(users, eq(users.id, pullListPullers.userId))
-      .where(eq(pullListPullers.pullListId, list.id))
+      .where(inArray(pullListPullers.pullListId, listIds))
       .orderBy(asc(users.name)),
-  ]);
-  // Anyone else sees only the lists they pull (editors see all).
-  const lists = listsOf(lines, pullers).filter((each) => edit || each.pullers.some((puller) => puller.id === actor.userId));
-  const scheduled = list.scheduledAt ? utcToBusinessTime(list.scheduledAt) : null;
-  return {
-    eventId,
-    exists: true,
-    scheduledAt: list.scheduledAt?.toISOString() ?? null,
-    scheduledDate: scheduled?.date ?? null,
-    scheduledTime: scheduled?.time ?? null,
-    // A shown list with lines (and Rental always) needs a puller.
-    ...pullListFlags(list.scheduledAt, lists),
-    generatedAt: list.generatedAt?.toISOString() ?? null,
-    lists,
-    can: access,
-  };
+  ]) : [new Map<string, PullLine[]>(), []];
+  const listByEvent = indexBy(listRows, (row) => row.eventId);
+  const pullersByList = groupBy(allPullers, (row) => row.pullListId);
+  return new Map(eventIds.map((eventId) => [eventId, listView(eventId)]));
+
+  function listView(eventId: string): PullList {
+    const list = listByEvent.get(eventId);
+    const hiddenCards = hiddenByEvent.get(eventId)!;
+    const listsOf = (lines: PullLine[], pullers: { list: string; id: string; name: string }[]) =>
+      pullListKeys.map((key) => ({
+        list: key,
+        label: pullListLabels[key],
+        hidden: hiddenCards.includes(pullListCards[key]),
+        pullers: pullers.filter((puller) => puller.list === key).map(({ id, name }) => ({ id, name })),
+        lines: lines.filter((line) => line.list === key),
+      }));
+    if (!list)
+      return {
+        eventId,
+        exists: false,
+        scheduledAt: null,
+        scheduledDate: null,
+        scheduledTime: null,
+        missingSchedule: true,
+        tbdCount: 0,
+        generatedAt: null,
+        // With no list yet nobody pulls, so a non-Admin sees none.
+        // The Sales Manager and Salesperson see every list too.
+        lists: edit ? listsOf([], []) : [],
+        can: access,
+      };
+
+    const lines = linesByEvent.get(eventId) ?? [];
+    const pullers = pullersByList.get(list.id) ?? [];
+    // Anyone else sees only the lists they pull (editors see all).
+    const lists = listsOf(lines, pullers).filter((each) => edit || each.pullers.some((puller) => puller.id === actor.userId));
+    const scheduled = list.scheduledAt ? utcToBusinessTime(list.scheduledAt) : null;
+    return {
+      eventId,
+      exists: true,
+      scheduledAt: list.scheduledAt?.toISOString() ?? null,
+      scheduledDate: scheduled?.date ?? null,
+      scheduledTime: scheduled?.time ?? null,
+      // A shown list with lines (and Rental always) needs a puller.
+      ...pullListFlags(list.scheduledAt, lists),
+      generatedAt: list.generatedAt?.toISOString() ?? null,
+      lists,
+      can: access,
+    };
+  }
 }
 
 // --- Editing --------------------------------------------------------------------
