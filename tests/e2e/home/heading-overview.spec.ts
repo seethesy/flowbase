@@ -79,11 +79,12 @@ test("an Admin adds a card to the Sales overview that everyone sees", async ({ p
 
 // Each Marketing area is its own page; a card added on one shows
 // there for everyone with marketing.read, and on no other tab. No
-// tab holds a Notes card; each header links to the tab's note on Notes.
+// tab holds a Notes card, and no header links to Notes.
 test("an Admin adds a card to Marketing › Socials only", async ({ page, browser }) => {
   for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website", ""]) {
     await page.goto(`/#/marketing${area ? `/${area}` : ""}`);
-    await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toBeVisible();
+    await expect(page.locator(".page-heading").first()).toBeVisible();
+    await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
   }
   await page.goto("/#/marketing/socials");
