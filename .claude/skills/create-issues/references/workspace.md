@@ -22,13 +22,13 @@ When an issue joins or leaves a batch, re-rate the batch (and its epic) and upda
 
 ## Batches and epics
 
-Every issue is in exactly one batch: usually 2–5 issues that touch the same area or depend on each other, small enough for one agent to implement as one Batch PR (`docs/agents-workflow.md` §5.1). A single issue is a batch of one. Reuse an open batch when the new issue fits it.
+Every issue belongs to exactly one **batch**. Aim for **at least 2 related issues** (usually 2–5) that one agent can deliver in one PR (`docs/agents-workflow.md` §5.1). Look for a compatible open batch first. Keep an issue alone only when it has no coherent partner or needs a separate release or approval. Never split one deliverable or bundle unrelated work just to reach two.
 
-An **epic** is a Linear project created for the purpose that groups several batches delivered together as one PR (`implement-epic`). Create one only when the developer asks or the work clearly needs more than one batch shipped at once; the numbered feature-area projects are not epics.
+An **epic** is a dedicated Linear project with **at least 2 distinct batches** delivered together in one PR (`implement-epic`). Create one when requested or when the batches need to ship together. Keep a single batch in its numbered feature-area project. When planning or auditing, check the full membership before flagging a small group. A batch or epic can have just one unfinished member.
 
 - **Names:** `batch-<slug>` and `epic-<slug>`, 2–4 lowercase words.
 - **Title:** `epic-<slug> batch-<slug> <title>`, with the epic part only for issues in an epic, and no colon after the prefix.
-- The description ends with a `## Batch` section: ``Batch: `batch-<slug>`, 1 of 2.`` Agents implement a batch in this order and the "blocks" relations. When you add an issue to an existing batch, update the `n of m` line on every issue in it.
+- The description ends with a `## Batch` section: ``Batch: `batch-<slug>`, 1 of 2.`` Order prerequisites first. When membership changes, refresh the order and totals in each affected batch and recheck its incoming and outgoing blockers.
 
 ## Titles
 
@@ -40,7 +40,7 @@ Objective, Requirements, Acceptance Criteria (numbered `AC1:`, `AC2:`, ...), Tec
 
 - **Screens** appears on every issue that changes or adds UI: one line per attached PNG saying what it shows and whether it is the current screen, a mockup or a prototype (with the prototype's link). A server-only issue says "None of its own" and points to the issue that has the page.
 - **Verification** names the tests to add (Vitest in `tests/`, Playwright in `tests/e2e/`) and manual checks; it does not restate the CI pipeline. A UI issue includes the 1280×800 editor-open Playwright check with `expectNoCrowding` (`docs/agents-workflow.md` §4.3).
-- **Dependencies** names the prerequisite issue and what it provides, in addition to the native "blocked by" relation.
+- **Dependencies** names the blocking batch and the specific issue that supplies the prerequisite. Explain what it provides once, even when the whole batch blocks this issue.
 - Decisions settled in a question round are cited inline by question number and chosen option, for example "(Q7 A)". Keep doing this so a reader can trace a requirement to the answer behind it.
 - Refer to other issues by identifier (`FLOW-123`); Linear turns them into links.
 - Issue keys, AC and Q numbers belong in Linear, never in the code. Don't ask the implementer to cite them in comments, test names or docs (`docs/agents-workflow.md` §4.3, "No tracking history in the repository").
@@ -85,9 +85,13 @@ Work only the developer can do (account setup, secrets, external configuration, 
 
 ## Relations
 
-- "X blocks Y" means Y cannot be implemented until X is in `main`. Add only direct prerequisites; no transitive or circular relations. Use "related" for coordination that does not block.
-- Never remove a relation because its blocker is Done; remove it only when the dependency is no longer needed.
-- When you create, split or rescope an issue, re-check the relations of every issue it touches. A follow-up from partial delivery is "related" to the original, and "blocks" each issue that needs the moved work (`docs/agents-workflow.md` §6), not "blocks" the original.
+- A blocker is a required prerequisite. Across PRs it must be merged into `main` first. In one PR, implement and verify it before the dependent work. Use "related" for coordination.
+- **Within a batch**, link only direct prerequisites. A preferred order alone never creates a blocker.
+- **Between batches**, if any issue in A directly blocks any issue in B, every open issue in A must block every open issue in B, including across epics. For example, 3 upstream issues and 2 downstream issues require 6 native Linear "blocks" links. A chain from A through B to C alone adds no A-to-C links.
+- Before writing, check both the issue and batch graphs for cycles. If grouping creates a cycle, revise the grouping before expanding links. Never link an issue to itself or expand a dependency within a batch.
+- On creation, moves, splits, scope or dependency changes, check both sides of each affected batch using the underlying prerequisites. Add missing pairs only. Preserve existing links to Done issues and unrelated work. Remove obsolete links only when the dependency has ended and the change is approved.
+- After writing, read back both ends. Verify all expected pairs appear under "blocks" upstream and "blocked by" downstream, then check both graphs again for cycles.
+- For partial delivery, relate the follow-up to the original. Apply the same rules to the issues that need the moved work and keep the original blocker links (`docs/agents-workflow.md` §6).
 
 ## Private data
 
