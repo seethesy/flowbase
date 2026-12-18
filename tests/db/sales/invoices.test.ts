@@ -179,10 +179,8 @@ describe("the invoices list", () => {
     const early = await invoiceOn("2026-10-01", sam.userId, 25000);
     const late = await invoiceOn("2026-12-01", null);
     const shared = await invoiceOn("2026-11-01", rae.userId, 100000);
-    // Sam is one of the event's salespeople without being its first.
-    await db.insert(schema.eventSalespeople).values([
-      { eventId: shared.eventId, userId: rae.userId, position: 0 }, { eventId: shared.eventId, userId: sam.userId, position: 1 },
-    ]);
+    // Sam is one of the event's salespeople without being its first (Rae's first row comes from the events_sync_salespeople trigger).
+    await db.insert(schema.eventSalespeople).values({ eventId: shared.eventId, userId: sam.userId, position: 1 });
     // A removed payment doesn't count.
     await db.insert(schema.payments).values({ eventId: early.eventId, method: "cash", amountCents: 5000, receivedOn: "2026-10-01", archivedAt: new Date() });
     expect((await listInvoices(db, actor)).map((row) => [row.id, row.paidToDate, row.balanceDue])).toEqual([
