@@ -41,6 +41,7 @@ const EditorShell = lazy(() => import("../../app/live-edit/editor-shell"));
 const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((module) => ({ default: module.GuideOverlay })));
 import { useGuideOverlay } from "../../features/help/guide-state";
 import { ActionBar } from "../../features/home/action-bar";
+import { PageJump } from "./page-jump";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
 import {
@@ -623,6 +624,8 @@ export function AppShell() {
       <ToastHost />
       {/* Quick actions at the bottom of the page; not over the editor. */}
       <ActionBar />
+      {/* Back to top and Jump to bottom on a long page; not over the editor. */}
+      {!live.editing && <PageJump />}
       <LiveEditLayer />
       {guideOverlay && <Suspense fallback={null}><GuideOverlay /></Suspense>}
       {mobile && (

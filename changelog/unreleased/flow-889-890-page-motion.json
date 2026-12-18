@@ -1,3 +1,4 @@
 [
-  { "kind": "Improved", "text": "Collapsing or expanding the sidebar now slides it smoothly, with the page moving along instead of jumping; on a phone the menu slides in from the left.", "area": "Other", "keys": ["FLOW-889"] }
+  { "kind": "Improved", "text": "Collapsing or expanding the sidebar now slides it smoothly, with the page moving along instead of jumping; on a phone the menu slides in from the left.", "area": "Other", "keys": ["FLOW-889"] },
+  { "kind": "New", "text": "Long pages show round Back to top and Jump to bottom buttons at the bottom right that scroll smoothly to either end.", "area": "Other", "keys": ["FLOW-890"] }
 ]
