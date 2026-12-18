@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
@@ -7,9 +8,11 @@ import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
+import { businessDay } from "../business-day";
 
-// Batch marketing-lists on the real Worker and database: Marketing › Events
-// (its fit and bar), Partners and Orders. Synthetic data only.
+// Marketing › Events (its fit, order and search), Partners, Orders and
+// Influencers on the real Worker and database, and the Marketing pages'
+// headers. Synthetic data only.
 const staffUser = () => seedUsers.find((user) => user.role === "staff")!;
 const table = (page: Page) => page.getByRole("table").first();
 // The bar above Marketing › Events' table.
@@ -66,8 +69,8 @@ test("New event from the tab lists it with Scheduled, menu and schedule links", 
   await expect(page.getByText("Internal event").first()).toBeVisible();
   await page.goto("/#/marketing/events");
   await expect(table(page).getByText("Pop-up tasting")).toBeVisible();
-  // Show past events is a filter: both are ahead, so the table says no rows match it.
-  await page.getByRole("checkbox", { name: "Show past events" }).check();
+  // A search nothing matches: the table says no rows match.
+  await page.getByRole("textbox", { name: "Search events, venues or menus" }).fill("no such event");
   await expect(page.getByText(/match these filters\./)).toBeVisible();
   await expect(table(page).getByText("Pop-up tasting")).toHaveCount(0);
 });
@@ -191,67 +194,85 @@ for (const size of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }])
   });
 }
 
-test("the Events bar is filters, then actions with New event last; Clear shows once a filter is set and resets them all", async ({ page }) => {
+test("the Events bar is only the search box and New event on one row, with no fold arrow or Collapse", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [movieNight(), openHouse()] });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/events");
   await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
   const bar = eventsBar(page);
-  const status = bar.getByRole("combobox", { name: /^Status/ });
-  const from = bar.getByLabel("From", { exact: true });
-  const to = bar.getByLabel("To", { exact: true });
-  const internal = bar.getByRole("combobox", { name: "Internal events" });
-  const past = bar.getByRole("checkbox", { name: "Show past events" });
-  const clear = bar.getByRole("button", { name: "Clear all filters" });
-  // No filter set: no Clear.
-  await expect(clear).toHaveCount(0);
-
-  // Row one the filters and the count, row two the actions; each on one line.
-  const rowOne = await Promise.all([status, from, to, internal, bar.locator("label.checkbox-filter"), bar.getByText("2 events")].map(boxOf));
-  const rowTwo = await Promise.all([
-    bar.getByRole("combobox", { name: "Saved views" }),
-    bar.getByRole("button", { name: "Export CSV" }),
-    bar.getByRole("button", { name: "New event" }),
-  ].map(boxOf));
-  for (const line of [rowOne, rowTwo])
-    for (const item of line) expect(Math.abs(middle(item) - middle(line[0]))).toBeLessThan(8);
-  const rowOneBottom = Math.max(...rowOne.map((item) => item.y + item.height));
-  expect(Math.min(...rowTwo.map((item) => item.y))).toBeGreaterThanOrEqual(rowOneBottom - 1);
-  // Nothing on a third row.
-  const frame = await boxOf(bar);
-  expect(frame.y + frame.height).toBeLessThanOrEqual(Math.max(...rowTwo.map((item) => item.y + item.height)) + 2);
-  // Saved views, Export CSV, then New event at the right end of row two.
-  const [saved, exported, created] = rowTwo;
-  expect(saved.x + saved.width).toBeLessThanOrEqual(exported.x + 1);
-  expect(exported.x + exported.width).toBeLessThanOrEqual(created.x + 1);
-  expect(frame.x + frame.width - (created.x + created.width)).toBeLessThan(40);
-  // The card's fold arrow is level with row one.
-  const fold = await boxOf(page.getByRole("button", { name: "Fold Events" }));
-  expect(middle(fold)).toBeGreaterThan(rowOne[0].y);
-  expect(middle(fold)).toBeLessThan(rowOneBottom);
+  const search = bar.getByRole("textbox", { name: "Search events, venues or menus" });
+  const create = bar.getByRole("button", { name: "New event" });
+  await expect(search).toBeVisible();
+  await expect(create).toBeVisible();
+  // No filters, count, saved views or export.
+  await expect(bar.getByRole("combobox")).toHaveCount(0);
+  await expect(bar.getByRole("checkbox")).toHaveCount(0);
+  await expect(bar.getByText(/\d+ events/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Saved views" })).toHaveCount(0);
+  // One row: the search box on the left, New event at the right end.
+  const [box, button, frame] = await Promise.all([boxOf(search), boxOf(create), boxOf(bar)]);
+  expect(Math.abs(middle(box) - middle(button))).toBeLessThan(8);
+  expect(box.x).toBeLessThan(button.x);
+  expect(frame.x + frame.width - (button.x + button.width)).toBeLessThan(40);
+  // The table can't be folded away, and the page has no Collapse / Expand.
+  await expect(page.getByRole("button", { name: /^Fold / })).toHaveCount(0);
+  await expect(page.locator(".fold-all")).toHaveCount(0);
   await expectNoCrowding(bar);
-  await expectNoCrowding(table(page).locator("thead"));
 
-  // Status set to Scheduled shows Clear.
-  await choose(status, ["preparation"]);
-  await expect(status).toContainText("Status · 1");
-  await expect(clear).toBeVisible();
-  await expect(table(page).getByText(openHouse().title)).toHaveCount(0);
-  // With every other filter set too, Clear resets them all.
-  await from.fill("2027-01-01");
-  await to.fill("2027-12-31");
-  await choose(internal, "only");
-  await past.check();
-  await expectNoCrowding(bar);
-  await clear.click();
-  await expect(clear).toHaveCount(0);
-  await expect(status).not.toContainText("·");
-  await expect(from).toHaveValue("");
-  await expect(to).toHaveValue("");
-  await expect(internal).toContainText("Internal: shown");
-  await expect(past).not.toBeChecked();
-  await expect(table(page).getByText(openHouse().title)).toBeVisible();
-  await expect(table(page).getByText("Movie night: Casablanca")).toBeVisible();
+  // New event opens the same form as before.
+  await create.click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  await expect(form.getByRole("switch", { name: "Show on Marketing › Events" })).toBeChecked();
+  await form.getByRole("button", { name: "Cancel" }).click();
+});
+
+// Flagged events around today: last week, today and next month, plus one
+// archived next week.
+const day = businessDay();
+const datedEvent = (n: number, title: string, days: number) => ({
+  ...fallGala(),
+  id: `e0000000-0000-4000-8000-0000000009b${n}`,
+  title,
+  date: day.date(days),
+  startTime: "19:00",
+  endTime: null,
+  startsAt: day.at("19:00", days).toISOString(),
+  endsAt: null,
+  marketing: true,
+});
+const hallId = "c0000000-0000-4000-8000-0000000009b9";
+
+test("Events lists today, then next month, then last week (muted); archived events aren't listed; search finds a venue's events", async ({ page }) => {
+  const lastWeek = datedEvent(1, "Synthetic past tasting", -7);
+  const today = datedEvent(2, "Synthetic today pop-up", 0);
+  const nextMonth = datedEvent(3, "Synthetic next month gala", 30);
+  const archived = datedEvent(4, "Synthetic archived open house", 7);
+  await browserDb((db) => db.insert(s.venues).values({ id: hallId, name: "Synthetic Maple Hall", address: "1 Synthetic Road" }));
+  await seedRecords({ clients: [juniper()], events: [lastWeek, today, nextMonth, archived] });
+  await browserDb(async (db) => {
+    await db.update(s.events).set({ venueId: hallId }).where(eq(s.events.id, lastWeek.id));
+    await db.update(s.events).set({ venueId: hallId }).where(eq(s.events.id, nextMonth.id));
+    await db.update(s.events).set({ archivedAt: new Date() }).where(eq(s.events.id, archived.id));
+  });
+  await page.goto("/#/marketing/events");
+  const body = table(page).locator("tbody tr");
+  await expect(body).toHaveCount(3);
+  await expect(body.nth(0)).toContainText(today.title);
+  await expect(body.nth(1)).toContainText(nextMonth.title);
+  await expect(body.nth(2)).toContainText(lastWeek.title);
+  await expect(body.nth(2)).toHaveClass(/marketing-events__past/);
+  await expect(body.nth(0)).not.toHaveClass(/marketing-events__past/);
+  await expect(table(page).getByText(archived.title)).toHaveCount(0);
+
+  // A venue's name lists only its events, the past one included.
+  const search = page.getByRole("textbox", { name: "Search events, venues or menus" });
+  await search.fill("maple hall");
+  await expect(body).toHaveCount(2);
+  await expect(body.nth(0)).toContainText(nextMonth.title);
+  await expect(body.nth(1)).toContainText(lastWeek.title);
+  await search.fill("");
+  await expect(body).toHaveCount(3);
 });
 
 test("Canva designs is in the Columns menu, unticked, and a column set saved with it keeps it", async ({ page }) => {
@@ -310,8 +331,8 @@ test("Add partner saves a photographer with handles, shown on the tab and in Ven
   await expect(row.getByText("Photographer")).toBeVisible();
   await expect(row.getByText("Worked with")).toBeVisible();
   await expect(row.getByRole("link", { name: /Instagram/ })).toHaveAttribute("target", "_blank");
-  // Filters: a status with no partner empties the table, which says no rows match.
-  await choose(page.getByRole("combobox", { name: /^Status/ }), ["not_a_fit"]);
+  // A search with no partner empties the table, which says no rows match.
+  await page.getByRole("textbox", { name: "Search partners…" }).fill("no such partner");
   await expect(page.getByText(/match these filters\./)).toBeVisible();
   await expect(row).toHaveCount(0);
   // Partners are vendors: the directory lists it too.
@@ -463,4 +484,108 @@ test("New order shows the chosen event and Pickup by person as bubbles, × clear
   const [row] = await browserDb((db) => db.select().from(s.marketingOrders));
   expect(row.eventId).toBe(fallGala().id);
   expect(row.pickupById).toBeNull();
+});
+
+// ---- Partners, Orders and Influencers: only a search box and the add button
+
+const barOf = (page: Page, key: string) => page.locator(`.filter-row[data-filter-row="${key}"]`);
+async function expectSearchAndAddOnly(page: Page, key: string, search: string, add: string) {
+  const bar = barOf(page, key);
+  await expect(bar.getByRole("textbox", { name: search })).toBeVisible();
+  await expect(bar.getByRole("button", { name: add })).toBeVisible();
+  await expect(bar.getByRole("combobox")).toHaveCount(0);
+  await expect(bar.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Export CSV" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Saved views" })).toHaveCount(0);
+  const [box, button] = await Promise.all([boxOf(bar.getByRole("textbox", { name: search })), boxOf(bar.getByRole("button", { name: add }))]);
+  expect(Math.abs(middle(box) - middle(button))).toBeLessThan(8);
+  expect(box.x).toBeLessThan(button.x);
+  // The table can't be folded away, and the page has no Collapse / Expand.
+  await expect(page.getByRole("button", { name: /^Fold / })).toHaveCount(0);
+  await expect(page.locator(".fold-all")).toHaveCount(0);
+}
+
+test("Influencers, Social leads, Partners and Orders show only a search box and their add button; archived rows aren't listed", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await browserDb(async (db) => {
+    await db.insert(s.influencers).values([
+      { name: "Synthetic Listed Creator" },
+      { name: "Synthetic Archived Creator", archivedAt: new Date() },
+    ]);
+    await db.insert(s.vendors).values([
+      { name: "Synthetic Listed Studio", type: "photographer" },
+      { name: "Synthetic Other Lens", type: "photographer" },
+      { name: "Synthetic Archived Studio", type: "photographer", archivedAt: new Date() },
+    ]);
+    await db.insert(s.marketingOrders).values([
+      { title: "Synthetic picked-up mugs", status: "picked_up", placedOn: "2026-12-10" },
+      { title: "Synthetic open banner", status: "placed", placedOn: "2026-12-01" },
+      { title: "Synthetic archived flyers", status: "placed", archivedAt: new Date() },
+    ]);
+  });
+
+  await page.goto("/#/marketing/influencers");
+  await expectSearchAndAddOnly(page, "marketing.influencers", "Search influencers…", "New influencer");
+  await expect(table(page).getByText("Synthetic Listed Creator")).toBeVisible();
+  await expect(table(page).getByText("Synthetic Archived Creator")).toHaveCount(0);
+  await startEditing(page);
+  await expectNoCrowding(barOf(page, "marketing.influencers"));
+  await cancelEditing(page);
+  // The switch still changes the list.
+  await page.getByRole("radio", { name: "Social leads" }).click();
+  await expectSearchAndAddOnly(page, "marketing.social-leads", "Search social leads…", "New social lead");
+  await page.getByRole("radio", { name: "Influencers" }).click();
+  await expect(table(page).getByText("Synthetic Listed Creator")).toBeVisible();
+
+  await page.goto("/#/marketing/partners");
+  await expectSearchAndAddOnly(page, "marketing.partners-table", "Search partners…", "Add partner");
+  await expect(table(page).getByText("Synthetic Archived Studio")).toHaveCount(0);
+  // A partner's name lists only that partner; clearing shows all.
+  const search = page.getByRole("textbox", { name: "Search partners…" });
+  await search.fill("Listed Studio");
+  await expect(table(page).getByText("Synthetic Other Lens")).toHaveCount(0);
+  await expect(table(page).getByText("Synthetic Listed Studio")).toBeVisible();
+  await search.fill("");
+  await expect(table(page).getByText("Synthetic Other Lens")).toBeVisible();
+  await startEditing(page);
+  await expectNoCrowding(barOf(page, "marketing.partners-table"));
+  await cancelEditing(page);
+
+  await page.goto("/#/marketing/orders");
+  await expectSearchAndAddOnly(page, "marketing.orders-table", "Search orders…", "New order");
+  const rows = table(page).locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  // Not picked up yet first, though placed earlier.
+  await expect(rows.nth(0)).toContainText("Synthetic open banner");
+  await expect(rows.nth(1)).toContainText("Synthetic picked-up mugs");
+  await startEditing(page);
+  await expectNoCrowding(barOf(page, "marketing.orders-table"));
+  await cancelEditing(page);
+});
+
+// ---- The Marketing pages' headers
+
+test("no Marketing page header has a Notes link or Collapse / Expand; Overview starts its cards right under the title", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const path of ["overview", "socials", "influencers", "partners", "events", "orders", "seo", "website", "analytics"]) {
+    await page.goto(`/#/marketing/${path}`);
+    await expect(page.locator(".page-heading").first()).toBeVisible();
+    await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ }), path).toHaveCount(0);
+    await expect(page.locator(".fold-all"), path).toHaveCount(0);
+  }
+  // Overview: no row holding only a fold arrow; its cards keep their own.
+  await page.goto("/#/marketing/overview");
+  await expect(page.getByRole("heading", { name: "Upcoming marketing events" })).toBeVisible();
+  await expect(page.locator(".organizer-fold__head")).toHaveCount(0);
+  await expect(page.locator('[data-block-id="social-buttons"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Fold Upcoming marketing events/ })).toBeVisible();
+  const header = await boxOf(page.locator(".page-heading").first());
+  const firstCard = await boxOf(page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Upcoming marketing events" }) }));
+  expect(firstCard.y - (header.y + header.height)).toBeLessThan(40);
+  await startEditing(page);
+  await expectNoCrowding(page.locator('[data-page-header="marketing.overview"]').first());
+  await cancelEditing(page);
+  // Marketing › Notes still lists the tab notes.
+  await page.goto("/#/marketing/notes");
+  await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
 });

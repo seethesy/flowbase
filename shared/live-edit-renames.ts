@@ -1240,6 +1240,25 @@ export const liveEditRenames: LiveEditRenames = {
       "task-templates.template-editor.event-type",
       "task-templates.template-editor.automatically-apply-to-events-of",
       "task-templates.task-templates.automatic-match",
+      // Marketing headers link to the tab's designs only, not its note.
+      "marketing-tab-links.notes",
+      "marketing-tab-links.notes.has-text",
+      // The Marketing tables have only a search box and their add button:
+      // no filters, counts or archived switches.
+      "marketing-events.count",
+      "marketing-events.from",
+      "marketing-events.to",
+      "marketing-events.show-past",
+      "marketing-orders.count",
+      "marketing-orders.show-archived",
+      "marketing-partners.count",
+      "marketing-partners.count-more",
+      "marketing.influencers.count",
+      "marketing.influencers.favorites-only",
+      "marketing.influencers.followers.any",
+      "marketing.influencers.show-archived",
+      "marketing.social-leads.count",
+      "marketing.social-leads.unassigned",
     ],
     blocks: [
       // Movies and Other Events are Marketing › Events.

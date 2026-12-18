@@ -8,12 +8,11 @@ import { useResource } from "../../app/useResource";
 import {
   created,
   AddField, Button, DataTable, ErrorText, FilterBar, FormDrawer, FormField, LoadingSkeleton, MissingBanner, OptionalGroup,
-  PickedBubble, RecordBubble, RequiredGroup, RequiredStatus, useRequiredFields,
+  PickedBubble, RecordBubble, RequiredGroup, SearchInput, RequiredStatus, useRequiredFields,
 } from "../../components/shared";
 import { Dialog, confirmDialog } from "../../components/shared/dialog";
-import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
+import { useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { RoundCheck } from "../../components/ui/round-check";
 import { statusPillClass } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
 import { eventsApi } from "../../services/core";
@@ -33,7 +32,8 @@ import {
 import "./marketing-lists.css";
 
 // Marketing › Orders: UPS orders (prints, signs,
-// merch) typed by hand, open ones first. The tracking number links to UPS; the
+// merch) typed by hand, open ones first; above the table only a search box
+// and New order. The tracking number links to UPS; the
 // person named as Pickup by is told when named and when the order is ready,
 // and may mark it Picked up themselves. `?order=<id>` opens one order.
 
@@ -49,22 +49,11 @@ export function MarketingOrdersTable() {
   const { can } = usePermissions();
   const writer = can("marketing.write");
   const [params, setParams] = useSearchParams();
-  const [statuses, setStatuses] = useState<string[]>([]);
-  const [pickupById, setPickupById] = useState("");
-  const [eventId, setEventId] = useState("");
-  const [archived, setArchived] = useState(false);
-  const filters = useFilterSet({
-    statuses: [statuses, setStatuses, []],
-    pickupById: [pickupById, setPickupById, ""],
-    eventId: [eventId, setEventId, ""],
-    archived: [archived, setArchived, false],
-  });
-  const orders = useResource(
-    ["marketing", "orders", statuses, pickupById, eventId, archived],
-    () => marketingApi.orders({ statuses: statuses as MarketingOrderStatus[], pickupById: pickupById || undefined, eventId: eventId || undefined, archived }),
-    { keepPrevious: true },
-  );
-  const people = usePickupPeople(true);
+  const [search, setSearch] = useState("");
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
+  const searchPlaceholder = useCopy("marketing-orders.search.placeholder", "Search orders…");
+  // Archived orders aren't listed; open ones come first, then the rest, newest first.
+  const orders = useResource(["marketing", "orders"], () => marketingApi.orders(), { keepPrevious: true });
   const [open, setOpen] = useState<MarketingOrder | "new" | null>(null);
   // ?order=<id> opens that order once, even when the filters hide it.
   const wanted = params.get("order");
@@ -82,9 +71,9 @@ export function MarketingOrdersTable() {
       setParams(next, { replace: true });
     }
   };
-  const rows = orders.data ?? [];
-  // The Event filter offers the events the loaded orders name.
-  const eventOptions = [...new Map(rows.filter((order) => order.event).map((order) => [order.event!.id, order.event!.title])).entries()];
+  const term = search.trim().toLowerCase();
+  const rows = (orders.data ?? []).filter((order) => !term
+    || [order.title, order.orderedFrom, order.event?.title ?? "", order.pickupBy?.name ?? "", order.trackingNumber].join(" ").toLowerCase().includes(term));
   const setStatus = async (order: MarketingOrder, value: string) => {
     await marketingApi.setOrderStatus(order.id, value as MarketingOrderStatus);
     orders.reload();
@@ -143,32 +132,18 @@ export function MarketingOrdersTable() {
   ];
   return (
     <>
-      <FilterBar table="marketing.orders-table" state={filters}
+      <FilterBar table="marketing.orders-table" state={filters} views={false}
         actions={writer && (
           <Button onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="marketing-orders.add">New order</T></Button>
         )}>
-        <MultiFilter label="Status" options={optionsOf(marketingOrderStatusLabels, marketingOrderStatuses)} value={statuses} onChange={setStatuses} />
-        <Dropdown aria-label="Pickup by" variant="pill" value={pickupById} searchable
-          options={[{ value: "", label: "Pickup by: anyone", text: "anyone" }, ...(people.data ?? []).map((person) => ({ value: person.id, label: person.name, text: person.name }))]}
-          onValueChange={setPickupById} />
-        {(eventOptions.length > 0 || eventId) && (
-          <Dropdown aria-label="Event" variant="pill" value={eventId} searchable
-            options={[{ value: "", label: "Event: any", text: "any" }, ...eventOptions.map(([id, title]) => ({ value: id, label: title, text: title }))]}
-            onValueChange={setEventId} />
-        )}
-        <label className="checkbox-filter">
-          <RoundCheck checked={archived} onChange={(event) => setArchived(event.target.checked)} />
-          <T id="marketing-orders.show-archived">Show archived</T>
-        </label>
-        <span className="result-count"><T id="marketing-orders.count" values={{ count: rows.length }}>{"{count} orders"}</T></span>
+        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-orders.search.placeholder" />
       </FilterBar>
       {orders.error ? <ErrorText message={orders.error} />
         : !orders.data ? <LoadingSkeleton />
         : (
-          <DataTable copyKey="marketing.orders-table" data={rows} columns={columns}
+          <DataTable search={false} copyKey="marketing.orders-table" data={rows} columns={columns}
             onRow={(order) => setOpen(order)}
             label={<T id="marketing-orders.label">orders</T>}
-            exportName="marketing-orders"
             empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
         )}
       {open === "new" && <NewOrderForm onClose={close} onSaved={() => { close(); orders.reload(); }} />}
