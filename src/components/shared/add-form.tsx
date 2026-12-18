@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Info, X } from "lucide-react";
 import { Plural, T, useCopy } from "../../app/copy";
-import { nodeText } from "../ui/Dropdown";
+import { nodeText, portalHost } from "../ui/Dropdown";
 import { InsideRecordLink, RecordBubble, type RecordKind } from "./record-bubble";
 import { useJustCreated } from "./created";
 import "./add-form.css";
@@ -23,9 +24,45 @@ export const useInAddForm = () => useContext(InAddForm);
 // A field's hint behind ⓘ: shown on hover and on keyboard focus, read
 // by a screen reader as the button's description, closed by Escape (which
 // then leaves the form open).
+// The open tip is drawn over the page (in the dialog around it, else in
+// <body>), so a dialog's scrolling body never cuts it off: under the ⓘ, or
+// above it when there is no room below, and inside the window.
+const TIP_GAP = 6;
+const TIP_MARGIN = 8;
+export function placeHint(
+  anchor: { top: number; bottom: number; left: number },
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+): { left: number; top: number } {
+  const left = Math.max(TIP_MARGIN, Math.min(anchor.left - 8, viewport.width - TIP_MARGIN - size.width));
+  const below = viewport.height - TIP_MARGIN - (anchor.bottom + TIP_GAP);
+  const above = anchor.top - TIP_GAP - TIP_MARGIN;
+  if (size.height <= below || below >= above) return { left, top: anchor.bottom + TIP_GAP };
+  return { left, top: Math.max(TIP_MARGIN, anchor.top - TIP_GAP - size.height) };
+}
+
 export function HintTip({ children, field, className }: { children: ReactNode; field?: ReactNode; className?: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { setPosition(null); return; }
+    const update = () => {
+      if (!button.current || !tip.current) return;
+      setPosition(placeHint(button.current.getBoundingClientRect(),
+        { width: tip.current.offsetWidth, height: tip.current.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight }));
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [open]);
   const label = useCopy("shared.add-form.hint-label", "About {field}", { field: nodeText(field) || "this field" });
   // A dialog around the tip listens for Escape in the capture phase on the
   // document, so the open tip takes it first, on the window.
@@ -40,14 +77,18 @@ export function HintTip({ children, field, className }: { children: ReactNode; f
     window.addEventListener("keydown", escape, true);
     return () => window.removeEventListener("keydown", escape, true);
   }, [open]);
+  const tipStyle: CSSProperties = position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: "hidden" };
   return (
     <span className={["hint-tip", className].filter(Boolean).join(" ")}
       onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" className="hint-tip__button" aria-label={label} aria-describedby={id}
+      <button ref={button} type="button" className="hint-tip__button" aria-label={label} aria-describedby={id}
         onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
         <Info size={14} aria-hidden="true" />
       </button>
-      <span role="tooltip" id={id} className="hint-tip__text" data-open={open || undefined}>{children}</span>
+      {open
+        ? createPortal(<span ref={tip} role="tooltip" id={id} className="hint-tip__text" data-open style={tipStyle}>{children}</span>,
+          portalHost(button.current))
+        : <span role="tooltip" id={id} className="hint-tip__text">{children}</span>}
     </span>
   );
 }
