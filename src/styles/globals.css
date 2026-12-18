@@ -342,6 +342,7 @@ strong {
   flex-direction: column;
   padding: 28px 16px 0;
   height: 100dvh;
+  overflow-x: hidden;
   overflow-y: auto;
 }
 .logo {
@@ -362,6 +363,8 @@ strong {
   object-fit: contain;
 }
 .logo-text {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
   font-size: 26px;
   letter-spacing: -1.3px;
@@ -376,6 +379,8 @@ strong {
   color: var(--sidebar-label);
   padding: 0 14px;
   margin-bottom: 12px;
+  max-height: 20px;
+  overflow: hidden;
 }
 .primary-nav,
 .secondary-nav {
@@ -409,6 +414,21 @@ strong {
   background: var(--sidebar-count-bg);
   padding: 1px 6px;
   border-radius: 4px;
+}
+/* Labels stay on one line; a long one ends in "…" (the link's title has it). */
+.sidebar-text {
+  white-space: nowrap;
+}
+.primary-nav a > .sidebar-text,
+.secondary-nav a > .sidebar-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.primary-nav a > svg,
+.secondary-nav a > svg,
+.profile > svg {
+  flex-shrink: 0;
 }
 .nav-placeholder {
   margin-left: auto;
@@ -484,6 +504,13 @@ strong {
 }
 .profile > .sidebar-text {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.profile > .sidebar-text > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .profile strong {
   font-size: 11px;
@@ -507,26 +534,83 @@ strong {
   font-size: 11px;
   font-weight: 600;
 }
+/* Collapsed to the icon rail: the labels, WORKSPACE and the logo text are
+   hidden but keep their place, shrunk to nothing, so the sidebar can slide
+   between its widths. */
 .sidebar.collapsed {
   padding: 28px 10px 0;
 }
 .collapsed .sidebar-text,
 .collapsed .logo-text,
 .collapsed .profile > svg {
-  display: none;
+  opacity: 0;
+  visibility: hidden;
+}
+.collapsed .nav-label {
+  max-height: 0;
+  margin-bottom: 0;
 }
 .collapsed .logo {
   padding: 0 7px;
+  gap: 0;
 }
 .collapsed .primary-nav a,
 .collapsed .secondary-nav a {
-  padding: 12px;
+  padding: 12px 14.5px;
+  gap: 0;
   justify-content: center;
 }
 .collapsed .profile {
   margin: 0 -10px;
   justify-content: center;
-  padding: 18px 0;
+  padding: 18px 17.5px;
+  gap: 0;
+}
+.collapsed .profile > svg {
+  width: 0;
+}
+/* Once the person collapses or expands it (.sidebar-motion, set by the app
+   shell), the sidebar slides between its widths in about 220 ms and the page
+   area's left edge moves with it. Collapsing, the labels fade out in the
+   first half; expanding, they fade in over the second half, once there is
+   room. Reduce motion turns every transition off. */
+.sidebar-motion .sidebar {
+  transition: width 220ms ease-in-out, padding 220ms ease-in-out;
+}
+.sidebar-motion:not(.shell-editing) .app-main {
+  transition: margin-left 220ms ease-in-out;
+}
+.sidebar-motion .sidebar-edge {
+  transition: left 220ms ease-in-out, width 220ms ease-in-out;
+}
+.sidebar-motion .action-bar-host {
+  transition: left 220ms ease-in-out;
+}
+.sidebar-motion .logo,
+.sidebar-motion .primary-nav a,
+.sidebar-motion .secondary-nav a,
+.sidebar-motion .profile {
+  transition: padding 220ms ease-in-out, margin 220ms ease-in-out, gap 220ms ease-in-out, background-color 0.16s, color 0.16s, border-color 0.16s;
+}
+.sidebar-motion .sidebar-text,
+.sidebar-motion .logo-text {
+  transition: opacity 110ms ease-in-out 110ms, visibility 0s linear 110ms;
+}
+.sidebar-motion .nav-label {
+  transition: opacity 110ms ease-in-out 110ms, visibility 0s linear 110ms, max-height 220ms ease-in-out, margin-bottom 220ms ease-in-out;
+}
+.sidebar-motion .profile > svg {
+  transition: opacity 110ms ease-in-out 110ms, visibility 0s linear 110ms, width 220ms ease-in-out;
+}
+.sidebar-motion .collapsed .sidebar-text,
+.sidebar-motion .collapsed .logo-text {
+  transition: opacity 110ms ease-in-out, visibility 0s linear 110ms;
+}
+.sidebar-motion .collapsed .nav-label {
+  transition: opacity 110ms ease-in-out, visibility 0s linear 110ms, max-height 220ms ease-in-out, margin-bottom 220ms ease-in-out;
+}
+.sidebar-motion .collapsed .profile > svg {
+  transition: opacity 110ms ease-in-out, visibility 0s linear 110ms, width 220ms ease-in-out;
 }
 .app-main {
   margin-left: var(--sidebar-width);
@@ -2331,6 +2415,10 @@ dl > div > dd,
 .sidebar-scrim {
   display: none;
 }
+@keyframes sidebar-scrim-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @media (min-width: 1550px) {
   .app-main main {
     padding: 36px 42px;
@@ -2455,25 +2543,44 @@ dl > div > dd,
   .sidebar.mobile-open {
     transform: translateX(0);
   }
-  .sidebar.mobile-open .sidebar-text,
-  .sidebar.mobile-open .logo-text {
-    display: block;
+  /* A phone shows the sidebar only opened, always with its labels, so it
+     looks the same while it slides in and out. */
+  .sidebar .sidebar-text,
+  .sidebar .logo-text,
+  .sidebar .profile > svg {
+    opacity: 1;
+    visibility: visible;
   }
-  .sidebar.mobile-open .logo {
+  .sidebar .nav-label {
+    max-height: 20px;
+    margin-bottom: 12px;
+  }
+  .sidebar .logo {
     padding: 0 10px;
+    gap: 10px;
   }
-  .sidebar.mobile-open .primary-nav a,
-  .sidebar.mobile-open .secondary-nav a {
+  .sidebar .primary-nav a,
+  .sidebar .secondary-nav a {
     justify-content: flex-start;
     padding: 11px 13px;
+    gap: 12px;
   }
-  .sidebar.mobile-open .profile > svg {
-    display: block;
+  .sidebar .profile > svg {
+    width: 15px;
   }
-  .sidebar.mobile-open .profile {
+  .sidebar .profile {
     margin: 15px -16px 0;
     justify-content: flex-start;
     padding: 18px 20px;
+    gap: 10px;
+  }
+  /* Opened or closed by the person, it slides in from the left over the
+     page, and the scrim fades in. */
+  .sidebar-motion .sidebar {
+    transition: transform 220ms ease-in-out;
+  }
+  .sidebar-motion .sidebar-scrim {
+    animation: sidebar-scrim-in 220ms ease-in-out both;
   }
   .sidebar-scrim {
     display: block;

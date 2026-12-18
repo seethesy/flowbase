@@ -548,7 +548,12 @@ export function AppShell() {
   const dashboardParams = new URLSearchParams(location.search);
   const dashboardRole = dashboardParams.get("dashboardRole");
   const [collapsed, setCollapsedState] = useState(storedCollapsed);
-  const [mobile, setMobile] = useState(false);
+  const [mobile, setMobileState] = useState(false);
+  // The sidebar slides only after the person collapses, expands, opens or
+  // closes it, so the first load, a reload and starting or ending an edit
+  // show it as it is, without motion.
+  const [motion, setMotion] = useState(false);
+  const [motionEditing, setMotionEditing] = useState(false);
   useActivityTracking();
   // The Appearance saved on the person's user (Light, Dark, Match my device).
   useSavedAppearance();
@@ -560,16 +565,25 @@ export function AppShell() {
   // width); the editor's Page menu moves between pages. Ending the edit brings
   // the sidebar back as the person left it.
   const setCollapsed = (value: boolean) => {
+    setMotion(true);
     setCollapsedState(value);
     storeCollapsed(value);
   };
+  const setMobile = (value: boolean) => {
+    if (value !== mobile) setMotion(true);
+    setMobileState(value);
+  };
+  if (motionEditing !== live.editing) {
+    setMotionEditing(live.editing);
+    setMotion(false);
+  }
   // The editor's Page menu opens a record page on the last one viewed.
   useEffect(() => rememberRecord(location.pathname), [location.pathname]);
   const pageName = usePageName();
   // The first-load entrance plays once the shell has rendered.
   useLayoutEffect(() => entranceReady("shell"), []);
   return (
-    <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
+    <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}${motion ? " sidebar-motion" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
       <a className="skip-link" href="#main-content">
         <T id="app-shell.app-shell.skip-to-content">Skip to content</T>
       </a>
