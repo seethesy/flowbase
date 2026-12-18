@@ -11,6 +11,8 @@ import type { RunWithDb } from "../../../worker/hono";
 import { salesOverviewSchema } from "../../../shared/sales";
 import { salesOverview } from "../../../worker/records/sales/sales-overview";
 import { baseInvoiceContent } from "../../../shared/document-template";
+import { leadDashboard } from "../../../worker/records/leads/lead-dashboard";
+import { countingDb } from "../counting-db";
 
 // Sales › Overview: the four tiles and Needs action match the
 // records of an invented data set.
@@ -125,6 +127,48 @@ describe("Sales overview", () => {
     const own = await salesOverview(db, sam, now);
     expect(own.needsAction).toHaveLength(2);
     expect(own.conversion?.leads).toBe(2);
+  });
+
+  // An invoice of $1,000 on a finished event, with what was paid on it.
+  async function invoice(startsAt: string, paidCents: number, values: Partial<typeof s.invoices.$inferInsert> = {}) {
+    const { event } = await record({ status: "closed", startsAt, finished: true, owner: sam.userId });
+    await db.insert(s.invoices).values({
+      eventId: event!.id, number: `INV-${n}`, amountTotal: 100_000, balanceDue: 100_000 - paidCents, method: "zelle", documentId: event!.id,
+      content: { lines: [], adjustments: [], paymentText: "" }, template: baseInvoiceContent(), company: { name: "Example Catering", address: "", logo: null },
+      eventTitle: event!.title, eventDate: startsAt, clientName: `Client ${n}`, recipient: "", ...values,
+    });
+    if (paidCents) await db.insert(s.payments).values({ eventId: event!.id, method: "zelle", amountCents: paidCents, receivedOn: startsAt });
+    return event!.id;
+  }
+
+  it("lists the soonest unpaid invoices by what is owed now, leaving out paid ones and ones that need lines", async () => {
+    await invoice("2026-09-01", 100_000, { status: "paid" });
+    await invoice("2026-09-02", 0, { needsLines: true });
+    // Paid in full by its payments, though its stored status and balance say otherwise.
+    await invoice("2026-09-03", 100_000, { balanceDue: 100_000 });
+    const unpaid: string[] = [];
+    for (let index = 0; index < 10; index += 1) unpaid.push(await invoice(`2026-10-${20 - index}`, 10_000));
+    for (const who of [admin, sam]) {
+      const { needsAction } = await salesOverview(db, who, now);
+      expect(needsAction.map((item) => [item.kind, item.eventId, item.amountCents])).toEqual(
+        unpaid.reverse().slice(0, 8).map((id) => ["invoice", id, 90_000]));
+      unpaid.reverse();
+    }
+  });
+
+  it("converts as the lead dashboard's totals do, in the same number of queries however many invoices there are", async () => {
+    const counted = countingDb(client);
+    await invoice("2026-10-10", 0);
+    const before = await counted.during(() => salesOverview(counted.db, admin, now));
+    for (const date of ["2026-10-11", "2026-10-12", "2026-10-13"]) await invoice(date, 100_000, { status: "paid" });
+    await record({ status: "p_sent", startsAt: "2026-11-20" });
+    const after = await counted.during(() => salesOverview(counted.db, admin, now));
+    expect(after).toHaveLength(before.length);
+    // None of the dashboard's breakdowns by source, channel, status or salesperson.
+    expect(after.filter((query) => /from "leads".* group by/.test(query))).toEqual([]);
+    const { totals } = await leadDashboard(db, admin, { from: "2026-07-18", to: "2026-10-15" }, now);
+    expect((await salesOverview(db, admin, now)).conversion).toMatchObject({ leads: totals.leads });
+    expect(totals.leads).toBe(5);
   });
 
   it("answers 403 for a role without Leads read", async () => {

@@ -334,31 +334,42 @@ export async function findVisibleEvent(db: DbLike, actor: Actor, id: string) {
 // An id that is no event but a lead the viewer may open answers 404 with that
 // `leadId`, so an old link to a record that became a lead can be sent on to it.
 export async function getEvent(db: Db, actor: Actor, id: string): Promise<FlowEvent> {
-  const [row] = await db
-    .select({ ...getTableColumns(events), salespersonIds: salespersonIdsSql })
-    .from(events)
-    .where(and(eq(events.id, id), visibleEvents(actor)));
-  if (!row) {
-    const { visibleLeads } = await import("../leads/leads");
-    const [lead] = await db.select({ id: leads.id }).from(leads).where(and(eq(leads.id, id), visibleLeads(actor)));
-    if (lead) throw new ApiError(404, "NOT_FOUND", "Event not found.", { leadId: lead.id });
-    throw notFound("Event");
-  }
-  const [event] = await toEvents(db, [row]);
-  const lead = await liveLeadOf(db, row);
-  return {
-    ...event,
-    lead: lead ? serializeFields(actor, "lead", {
-      id: lead.id,
-      name: leadTitle(lead.eventName, lead.name),
-      status: lead.status,
-      contactName: lead.name,
-      email: lead.email,
-      phone: lead.phone,
-      source: lead.source,
-      receivedAt: lead.receivedAt.toISOString(),
-    }) : null,
-  };
+  const event = (await getEvents(db, actor, [id])).get(id);
+  if (event) return event;
+  const { visibleLeads } = await import("../leads/leads");
+  const [lead] = await db.select({ id: leads.id }).from(leads).where(and(eq(leads.id, id), visibleLeads(actor)));
+  if (lead) throw new ApiError(404, "NOT_FOUND", "Event not found.", { leadId: lead.id });
+  throw notFound("Event");
+}
+
+// getEvent for many events at once, by id. An event the actor can't open is
+// left out.
+export async function getEvents(db: DbLike, actor: Actor, ids: string[]): Promise<Map<string, FlowEvent>> {
+  if (!ids.length) return new Map();
+  const rows = await db.select().from(events).where(and(inArray(events.id, ids), visibleEvents(actor)));
+  const leadIds = rows.flatMap((row) => (row.leadId ? [row.leadId] : []));
+  const [list, leadRows] = await Promise.all([
+    toEvents(db, rows),
+    leadIds.length ? db.select().from(leads).where(and(inArray(leads.id, leadIds), isNull(leads.archivedAt))) : [],
+  ]);
+  const leadById = indexBy(leadRows, (lead) => lead.id);
+  return new Map(list.map((event, index) => {
+    const leadId = rows[index].leadId;
+    const lead = leadId ? leadById.get(leadId) : undefined;
+    return [event.id, {
+      ...event,
+      lead: lead ? serializeFields(actor, "lead", {
+        id: lead.id,
+        name: leadTitle(lead.eventName, lead.name),
+        status: lead.status,
+        contactName: lead.name,
+        email: lead.email,
+        phone: lead.phone,
+        source: lead.source,
+        receivedAt: lead.receivedAt.toISOString(),
+      }) : null,
+    }];
+  }));
 }
 
 // The event as an audit snapshot. Areas are compared by name because

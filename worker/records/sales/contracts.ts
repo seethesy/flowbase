@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { RecordContractInput } from "../../../shared/contracts";
 import type { Db } from "../../db/client";
@@ -124,22 +124,35 @@ export async function signAddendum(db: Db, actor: Actor, eventId: string, id: st
   });
 }
 
+// The most addendums one sweep reminds about; the next sweep takes the rest.
+export const ADDENDUM_REMINDER_BATCH = 100;
+
+// One reminder per addendum still unsigned the set number of days after it was
+// sent, to the event's salesperson. Run by the cron.
 export async function emitAddendumReminders(db: Db, now = new Date()) {
   const [setting] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "defaults"));
   const parsed = businessDefaultsSchema.safeParse(setting?.value);
   const days = parsed.success ? parsed.data.addendumReminderDays : defaultBusinessDefaults.addendumReminderDays;
   const cutoff = new Date(now.getTime() - days * 86_400_000);
-  const due = await db.select().from(addendums).where(and(isNull(addendums.signedAt), isNull(addendums.reminderSentAt), lte(addendums.sentAt, cutoff)));
+  // Only addendums that can be reminded about: not archived, on a live event with
+  // a salesperson, so none of the others takes a place in the batch.
+  const remindable = and(isNull(addendums.signedAt), isNull(addendums.reminderSentAt), isNull(addendums.archivedAt),
+    isNull(events.archivedAt), isNotNull(events.assignedSalespersonId));
+  const due = await db.select({ id: addendums.id }).from(addendums)
+    .innerJoin(events, eq(events.id, addendums.eventId))
+    .where(and(remindable, lte(addendums.sentAt, cutoff)))
+    .orderBy(asc(addendums.sentAt), asc(addendums.id)).limit(ADDENDUM_REMINDER_BATCH);
   let count = 0;
-  for (const addendum of due) await db.transaction(async (tx) => {
-    const [row] = await tx.select().from(addendums).where(eq(addendums.id, addendum.id)).for("update");
-    if (!row || row.signedAt || row.reminderSentAt) return;
-    const [event] = await tx.select({ assignedSalespersonId: events.assignedSalespersonId, title: events.title }).from(events).where(eq(events.id, row.eventId));
-    if (!event?.assignedSalespersonId) return;
+  for (const { id } of due) await db.transaction(async (tx) => {
+    const [found] = await tx.select({ row: addendums, salespersonId: events.assignedSalespersonId, title: events.title }).from(addendums)
+      .innerJoin(events, eq(events.id, addendums.eventId))
+      .where(and(eq(addendums.id, id), remindable)).for("update", { of: addendums });
+    if (!found?.salespersonId) return;
+    const { row, salespersonId, title } = found;
     await tx.update(addendums).set({ reminderSentAt: now }).where(eq(addendums.id, row.id));
     await emitDomainEvent(tx, { name: "addendum.reminder", entityId: row.id,
-      idempotencyKey: `addendum.reminder:${row.id}`, data: { recipientIds: [event.assignedSalespersonId],
-        title: `Unsigned addendum: ${event.title}`, body: `Sent ${row.sentAt.toISOString().slice(0, 10)} and still unsigned.`, link: `/events/${row.eventId}` } });
+      idempotencyKey: `addendum.reminder:${row.id}`, data: { recipientIds: [salespersonId],
+        title: `Unsigned addendum: ${title}`, body: `Sent ${row.sentAt.toISOString().slice(0, 10)} and still unsigned.`, link: `/events/${row.eventId}` } });
     count++;
   });
   return count;

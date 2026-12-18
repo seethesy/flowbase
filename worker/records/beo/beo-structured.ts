@@ -130,24 +130,26 @@ async function structuredRow(db: DbLike, eventId: string) {
   return { beo, document: structuredDocumentSchema.parse(beo.document) };
 }
 
-async function savedPdf(db: DbLike, env: Partial<Bindings>, eventId: string): Promise<StructuredBeo["savedPdf"]> {
-  const [row] = await db.select().from(attachments)
-    .where(and(eq(attachments.documentId, eventId), eq(attachments.docType, "beo"), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
-    .orderBy(desc(attachments.versionNumber)).limit(1);
-  if (!row) return null;
-  const variant = row.variants.find((one) => one.name === "original");
-  let url: string | null = null;
-  try {
-    if (variant) url = await fileStorage(env).downloadUrl(variant.key, DOWNLOAD_URL_SECONDS, new Date());
-  } catch { /* no storage binding: no link */ }
-  return { attachmentId: row.id, fileName: row.fileName, url, versionNumber: row.versionNumber };
+// The newest saved BEO file of each of these events, by event id.
+async function savedPdfs(db: DbLike, env: Partial<Bindings>, eventIds: string[]): Promise<Map<string, NonNullable<StructuredBeo["savedPdf"]>>> {
+  if (!eventIds.length) return new Map();
+  const rows = await db.selectDistinctOn([attachments.documentId]).from(attachments)
+    .where(and(inArray(attachments.documentId, eventIds), eq(attachments.docType, "beo"), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
+    .orderBy(attachments.documentId, desc(attachments.versionNumber));
+  return new Map(await Promise.all(rows.flatMap((row) => (row.documentId ? [{ ...row, documentId: row.documentId }] : [])).map(async (row) => {
+    const variant = row.variants.find((one) => one.name === "original");
+    let url: string | null = null;
+    try {
+      if (variant) url = await fileStorage(env).downloadUrl(variant.key, DOWNLOAD_URL_SECONDS, new Date());
+    } catch { /* no storage binding: no link */ }
+    return [row.documentId, { attachmentId: row.id, fileName: row.fileName, url, versionNumber: row.versionNumber }] as const;
+  })));
 }
 
-// The saved PDF of a structured BEO, for the BEO page's Print and offline
-// reading; null for a classic BEO.
-export async function structuredBeoPdf(db: DbLike, env: Partial<Bindings>, eventId: string, beo: { document: unknown } | undefined) {
-  return beo?.document ? savedPdf(db, env, eventId) : null;
-}
+// The saved PDF of each structured BEO, by event id, for the BEO page's Print and
+// offline reading; a classic BEO has none.
+export const structuredBeoPdfs = (db: DbLike, env: Partial<Bindings>, rows: { eventId: string; document: unknown }[]) =>
+  savedPdfs(db, env, rows.filter((row) => row.document).map((row) => row.eventId));
 
 export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string): Promise<StructuredBeo> {
   await findVisibleEvent(db, actor, eventId);
@@ -212,7 +214,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
     approvedAt: beo.approvedAt?.toISOString() ?? null,
     proposalChanged,
     changedSinceApproval,
-    savedPdf: await savedPdf(db, env, eventId),
+    savedPdf: (await savedPdfs(db, env, [eventId])).get(eventId) ?? null,
     canEdit: can(actor, "events.write"),
     recipeNotes: await recipeNotesFor(db, beoRecipeIds(document)),
   };

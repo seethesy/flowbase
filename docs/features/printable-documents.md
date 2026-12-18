@@ -18,7 +18,7 @@
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/invoices?eventId=` | Invoices for events whose financials the caller may see, newest event first (`payments.record`) |
+| `GET /api/invoices?eventId=` | Invoices for events whose financials the caller may see, newest event first (`payments.record`); with `cursor` or `limit`, a page of them |
 | `GET /api/invoices/<id>` | One invoice, with what was paid to date (`payments.record` and the event's financials) |
 | `PUT /api/invoices/<id>` | `{ content, updatedAt }`: edit a Pending invoice's lines, fees and payment instructions; audited and the PDF re-rendered |
 | `GET /api/invoices/<id>/history` | The invoice's audit history: its creation and each edit, newest first, paged; `payments.record` and the same access as the invoice |

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   beoFields,
@@ -15,8 +15,11 @@ import {
   OFFLINE_BEO_DAYS,
 } from "../../../shared/beo";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
-import { shiftKindLabels, slotLabel } from "../../../shared/event-staff";
-import { timelineWhoLabel } from "../../../shared/event-timeline";
+import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/event-staff";
+import { timelineWhoLabel, type EventTimeline } from "../../../shared/event-timeline";
+import type { FlowEvent } from "../../../shared/core-records";
+import type { KitchenMenu } from "../../../shared/kitchen-menu";
+import type { PullList } from "../../../shared/pull-list";
 import type { Db, DbLike } from "../../db/client";
 import {
   beoChanges,
@@ -38,15 +41,16 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { can, projectBeo } from "../../policy";
 import { closeForDeletedSubject, decideApproval, registerApprovalSubject, requestApproval } from "../inventory/approvals";
 import { writeAudit } from "../../audit/log";
-import { businessDefaults, loadParts, partsContent, seedParts } from "./beo-parts";
-import { getRoster } from "../events/event-staff";
-import { getTimeline } from "../events/event-timeline";
-import { eventChangedEffects, eventSnapshot, findVisibleEvent, getEvent, lockVisibleEvent } from "../events/events";
-import { getKitchenMenu } from "../kitchen/kitchen-menu";
-import { getPullList } from "../events/pull-list";
-import { beoDrinks } from "../events/drinks";
+import { businessDefaults, loadParts, noParts, partsContent, seedParts, type BeoParts } from "./beo-parts";
+import { groupBy, indexBy } from "../core/paging";
+import { rostersOf } from "../events/event-staff";
+import { timelinesOf } from "../events/event-timeline";
+import { eventChangedEffects, eventSnapshot, findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../events/events";
+import { kitchenMenusOf } from "../kitchen/kitchen-menu";
+import { pullListsOf } from "../events/pull-list";
+import { beoDrinksOf } from "../events/drinks";
 import type { Bindings } from "../../bindings";
-import { structuredBeoPdf } from "./beo-structured";
+import { structuredBeoPdfs } from "./beo-structured";
 
 // The banquet event order (144, 148). The content is assembled live from
 // the event's records; the beos row keeps the approval state and a snapshot of the
@@ -76,60 +80,107 @@ export async function findBeo(tx: DbLike, eventId: string, lock = false) {
   return row as BeoRow | undefined;
 }
 
+type StoredBeo = Pick<BeoRow, "id" | "setupDetails" | "transportationNotes" | "additionalNotes" | "runOfShowMode" | "components" | "setupStart" | "setupEnd" | "breakdownStart" | "breakdownEnd">;
+
 // The ten sections with every contact filled in. Never read this
 // to a person: pass it through projectBeo first.
-export async function assembleBeo(
-  tx: DbLike,
-  actor: Actor,
-  eventId: string,
-  stored?: Pick<BeoRow, "id" | "setupDetails" | "transportationNotes" | "additionalNotes" | "runOfShowMode" | "components" | "setupStart" | "setupEnd" | "breakdownStart" | "breakdownEnd"> | null,
-): Promise<BeoContent> {
+export async function assembleBeo(tx: DbLike, actor: Actor, eventId: string, stored?: StoredBeo | null): Promise<BeoContent> {
+  const beo = stored === undefined ? await findBeo(tx, eventId) : stored;
+  const content = (await assembleBeos(tx, actor, [{ eventId, stored: beo ?? null }])).get(eventId);
+  if (!content) throw notFound("Event");
+  return content;
+}
+
+// assembleBeo for many events, by event id, in a fixed number of queries.
+async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string; stored: StoredBeo | null }[]): Promise<Map<string, BeoContent>> {
   const all = reader(actor);
-  const db = asDb(tx);
-  const event = await getEvent(db, all, eventId);
-  const [roster, timeline, menu, pull, drinks] = await Promise.all([
-    getRoster(db, all, eventId),
-    getTimeline(db, all, eventId),
-    getKitchenMenu(db, all, eventId),
-    getPullList(db, all, eventId),
-    beoDrinks(tx, eventId),
+  const eventById = await getEvents(tx, all, entries.map((entry) => entry.eventId));
+  const eventIds = [...eventById.keys()];
+  if (!eventIds.length) return new Map();
+  const list = [...eventById.values()];
+  const idsOf = (ids: (string | null | undefined)[]) => [...new Set(ids.filter((id): id is string => !!id))];
+  const clientIds = idsOf(list.map((event) => event.client?.id));
+  const venueIds = idsOf(list.map((event) => event.venue?.id));
+  const menuEvents = await tx
+    .select({ id: events.id, servingsCount: events.servingsCount, guestCount: events.guestCount, arrivesAt: events.arrivesAt, foodServiceStyle: events.foodServiceStyle })
+    .from(events)
+    .where(inArray(events.id, eventIds));
+  const [rosters, timelines, menus, pulls, drinksByEvent] = await Promise.all([
+    rostersOf(tx, all, eventIds),
+    timelinesOf(tx, all, eventIds),
+    kitchenMenusOf(tx, all, menuEvents),
+    pullListsOf(tx, all, eventIds),
+    beoDrinksOf(tx, eventIds),
   ]);
-  // The Event summary's Transportation is the event's trucks.
-  const truckNames = (await tx.select({ name: trucks.name }).from(truckAssignments)
-    .innerJoin(trucks, eq(trucks.id, truckAssignments.truckId))
-    .where(and(eq(truckAssignments.eventId, eventId), isNull(truckAssignments.archivedAt)))
-    .orderBy(asc(truckAssignments.departsAt), asc(trucks.name))).map((row) => row.name);
-  const [clientRows, venueRows, venue, salesperson] = await Promise.all([
-    event.client ? tx
-      .select()
-      .from(clientContacts)
-      .where(and(eq(clientContacts.clientId, event.client.id), isNull(clientContacts.archivedAt)))
-      .orderBy(asc(clientContacts.sortOrder), asc(clientContacts.createdAt)) : Promise.resolve([]),
-    event.venue
-      ? tx
-          .select()
-          .from(venueContacts)
-          .where(and(eq(venueContacts.venueId, event.venue.id), isNull(venueContacts.archivedAt)))
+  const [truckRows, clientContactRows, venueContactRows, venueRowsFound, salespeople, partsByBeo, defaults] = await Promise.all([
+    // The Event summary's Transportation is the event's trucks.
+    tx.select({ eventId: truckAssignments.eventId, name: trucks.name }).from(truckAssignments)
+      .innerJoin(trucks, eq(trucks.id, truckAssignments.truckId))
+      .where(and(inArray(truckAssignments.eventId, eventIds), isNull(truckAssignments.archivedAt)))
+      .orderBy(asc(truckAssignments.departsAt), asc(trucks.name)),
+    clientIds.length
+      ? tx.select().from(clientContacts)
+          .where(and(inArray(clientContacts.clientId, clientIds), isNull(clientContacts.archivedAt)))
+          .orderBy(asc(clientContacts.sortOrder), asc(clientContacts.createdAt))
+      : [],
+    venueIds.length
+      ? tx.select().from(venueContacts)
+          .where(and(inArray(venueContacts.venueId, venueIds), isNull(venueContacts.archivedAt)))
           .orderBy(asc(venueContacts.sortOrder), asc(venueContacts.createdAt))
-      : Promise.resolve([]),
-    event.venue
-      ? tx.select().from(venues).where(eq(venues.id, event.venue.id)).then((rows) => rows[0])
-      : Promise.resolve(undefined),
-    event.assignedSalespersonId
-      ? tx
-          .select({ name: users.name })
-          .from(users)
-          .where(eq(users.id, event.assignedSalespersonId))
-          .then((rows) => rows[0]?.name ?? null)
-      : Promise.resolve(null),
+      : [],
+    venueIds.length ? tx.select().from(venues).where(inArray(venues.id, venueIds)) : [],
+    personNames(tx, list.map((event) => event.assignedSalespersonId)),
+    loadParts(tx, entries.flatMap(({ stored }) => (stored ? [stored.id] : []))),
+    businessDefaults(tx),
   ]);
-  const found = stored === undefined ? await findBeo(tx, eventId) : stored;
-  const [parts, defaults] = await Promise.all([loadParts(tx, found?.id ?? null), businessDefaults(tx)]);
+  const trucksByEvent = groupBy(truckRows, (row) => row.eventId);
+  const contactsByClient = groupBy(clientContactRows, (row) => row.clientId);
+  const contactsByVenue = groupBy(venueContactRows, (row) => row.venueId);
+  const venueById = indexBy(venueRowsFound, (row) => row.id);
+  return new Map(entries.flatMap(({ eventId, stored }): [string, BeoContent][] => {
+    const event = eventById.get(eventId);
+    if (!event) return [];
+    return [[eventId, beoContent({
+      event,
+      found: stored,
+      roster: rosters.get(eventId)!,
+      timeline: timelines.get(eventId)!,
+      menu: menus.get(eventId)!,
+      pull: pulls.get(eventId)!,
+      drinks: drinksByEvent.get(eventId) ?? null,
+      truckNames: (trucksByEvent.get(eventId) ?? []).map((row) => row.name),
+      clientRows: event.client ? contactsByClient.get(event.client.id) ?? [] : [],
+      venueRows: event.venue ? contactsByVenue.get(event.venue.id) ?? [] : [],
+      venue: event.venue ? venueById.get(event.venue.id) : undefined,
+      salesperson: event.assignedSalespersonId ? salespeople.get(event.assignedSalespersonId) ?? null : null,
+      parts: (stored && partsByBeo.get(stored.id)) || noParts,
+      runOfShowGuestThreshold: defaults.runOfShowGuestThreshold,
+    })]];
+  }));
+}
+
+// One event's BEO from the records read for it.
+function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckNames, clientRows, venueRows, venue, salesperson, parts, runOfShowGuestThreshold }: {
+  event: FlowEvent;
+  found: StoredBeo | null;
+  roster: EventRoster;
+  timeline: EventTimeline;
+  menu: KitchenMenu;
+  pull: PullList;
+  drinks: BeoContent["drinks"];
+  truckNames: string[];
+  clientRows: (typeof clientContacts.$inferSelect)[];
+  venueRows: (typeof venueContacts.$inferSelect)[];
+  venue: typeof venues.$inferSelect | undefined;
+  salesperson: string | null;
+  parts: BeoParts;
+  runOfShowGuestThreshold: number;
+}): BeoContent {
   const extra = partsContent(
     parts,
     found?.runOfShowMode ?? "auto",
     event.guestCount,
-    defaults.runOfShowGuestThreshold,
+    runOfShowGuestThreshold,
   );
   const poc = clientRows.find((row) => row.id === event.pocContactId);
   const lines = menu.courses.flatMap((course) => course.lines);
@@ -149,7 +200,7 @@ export async function assembleBeo(
     }))
     .filter((group) => group.lines.length > 0);
   return {
-    header: { title: "Banquet event order", eventId, eventDate: event.date },
+    header: { title: "Banquet event order", eventId: event.id, eventDate: event.date },
     event: {
       title: event.title,
       client: event.client?.name ?? "",
@@ -348,69 +399,104 @@ async function personNames(tx: DbLike, ids: (string | null)[]) {
 // The BEO as this reader may see it. 404 unless they can open the event.
 export async function getBeo(db: DbLike, actor: Actor, eventId: string, env: Partial<Bindings> = {}): Promise<BeoView> {
   await findVisibleEvent(db, actor, eventId);
-  const beo = await findBeo(db, eventId);
-  const content = projectBeo(actor, await assembleBeo(db, actor, eventId, beo ?? null));
-  const rows = beo
-    ? await db
-        .select()
-        .from(beoChanges)
-        .where(and(eq(beoChanges.beoId, beo.id), isNull(beoChanges.archivedAt)))
-        .orderBy(desc(beoChanges.createdAt), desc(beoChanges.id))
-        .limit(100)
-    : [];
-  const names = await personNames(db, [beo?.approvedBy ?? null, ...rows.map((row) => row.changedBy)]);
-  const person = (id: string | null) => (id ? { id, name: names.get(id) ?? "" } : null);
-  const changes: BeoChange[] = rows.map((row) => ({
-    id: row.id,
-    fieldKey: row.fieldKey,
-    fieldLabel: row.fieldLabel,
-    section: beoSectionSchema.catch("notes").parse(row.section),
-    from: row.oldValue,
-    to: row.newValue,
-    changedBy: person(row.changedBy),
-    changedAt: row.createdAt.toISOString(),
-    marked: row.marked,
-  }));
-  const marked = new Map<string, BeoChange>();
-  for (const change of changes) if (change.marked && !marked.has(change.fieldKey)) marked.set(change.fieldKey, change);
-  const canEdit = can(actor, "events.write");
-  return {
-    eventId,
-    exists: Boolean(beo),
-    id: beo?.id ?? null,
-    status: beo?.status ?? null,
-    approvedAt: beo?.approvedAt?.toISOString() ?? null,
-    approvedBy: person(beo?.approvedBy ?? null),
-    content,
-    changedFields: [...marked.values()].map((change) => ({
-      key: change.fieldKey,
-      label: change.fieldLabel,
-      section: change.section,
-    })),
-    changes,
-    keyFields: await keyFieldSetting(db),
-    canEdit,
-    canApprove: can(actor, "beos.approve"),
-    canRequestApproval: canEdit && beo?.status === "working_on",
-    canCheckOff: Boolean(beo),
-    source: await beoSource(db, actor, beo),
-    // Built from a structured proposal: it opens in the structured
-    // editor; Print and offline reading use its saved PDF.
-    structured: Boolean(beo?.document),
-    savedPdf: await structuredBeoPdf(db, env, eventId, beo),
-  };
+  return (await beoViews(db, actor, [eventId], env)).get(eventId)!;
 }
 
-// The BEO page's "From proposal: <title> v<n>", for readers who
-// may see proposals.
-async function beoSource(db: DbLike, actor: Actor, beo: BeoRow | undefined) {
-  if (!beo?.sourceProposalId || !can(actor, "proposals.read")) return null;
-  const [row] = await db.select({ title: proposals.title }).from(proposals).where(eq(proposals.id, beo.sourceProposalId));
-  if (!row) return null;
-  const [version] = beo.sourceVersionId
-    ? await db.select({ number: proposalVersions.number }).from(proposalVersions).where(eq(proposalVersions.id, beo.sourceVersionId))
+const CHANGES_SHOWN = 100;
+
+// The BEOs of events the caller has already checked the actor may open, each as
+// this reader may see it, by event id, in a fixed number of queries.
+async function beoViews(db: DbLike, actor: Actor, eventIds: string[], env: Partial<Bindings>): Promise<Map<string, BeoView>> {
+  if (!eventIds.length) return new Map();
+  const beoRows = await db.select().from(beos).where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)));
+  const beoByEvent = indexBy(beoRows, (beo) => beo.eventId);
+  const contents = await assembleBeos(db, actor, eventIds.map((eventId) => ({ eventId, stored: beoByEvent.get(eventId) ?? null })));
+  // Each BEO's newest changes.
+  const ranked = db
+    .select({
+      ...getTableColumns(beoChanges),
+      rank: sql<number>`row_number() over (partition by ${beoChanges.beoId} order by ${beoChanges.createdAt} desc, ${beoChanges.id} desc)`.as("rank"),
+    })
+    .from(beoChanges)
+    .where(and(inArray(beoChanges.beoId, beoRows.map((beo) => beo.id)), isNull(beoChanges.archivedAt)))
+    .as("ranked");
+  const changeRows = beoRows.length
+    ? await db.select().from(ranked).where(lte(ranked.rank, CHANGES_SHOWN)).orderBy(desc(ranked.createdAt), desc(ranked.id))
     : [];
-  return { proposalId: beo.sourceProposalId, title: row.title, version: version?.number ?? null };
+  const changesByBeo = groupBy(changeRows, (row) => row.beoId);
+  const [names, keyFields, sources, pdfs] = await Promise.all([
+    personNames(db, [...beoRows.map((beo) => beo.approvedBy), ...changeRows.map((row) => row.changedBy)]),
+    keyFieldSetting(db),
+    beoSources(db, actor, beoRows),
+    structuredBeoPdfs(db, env, beoRows),
+  ]);
+  const person = (id: string | null) => (id ? { id, name: names.get(id) ?? "" } : null);
+  const canEdit = can(actor, "events.write");
+  return new Map(eventIds.map((eventId): [string, BeoView] => {
+    const beo = beoByEvent.get(eventId);
+    const content = contents.get(eventId);
+    if (!content) throw notFound("Event");
+    const changes: BeoChange[] = ((beo && changesByBeo.get(beo.id)) ?? []).map((row) => ({
+      id: row.id,
+      fieldKey: row.fieldKey,
+      fieldLabel: row.fieldLabel,
+      section: beoSectionSchema.catch("notes").parse(row.section),
+      from: row.oldValue,
+      to: row.newValue,
+      changedBy: person(row.changedBy),
+      changedAt: row.createdAt.toISOString(),
+      marked: row.marked,
+    }));
+    const marked = new Map<string, BeoChange>();
+    for (const change of changes) if (change.marked && !marked.has(change.fieldKey)) marked.set(change.fieldKey, change);
+    return [eventId, {
+      eventId,
+      exists: Boolean(beo),
+      id: beo?.id ?? null,
+      status: beo?.status ?? null,
+      approvedAt: beo?.approvedAt?.toISOString() ?? null,
+      approvedBy: person(beo?.approvedBy ?? null),
+      content: projectBeo(actor, content),
+      changedFields: [...marked.values()].map((change) => ({
+        key: change.fieldKey,
+        label: change.fieldLabel,
+        section: change.section,
+      })),
+      changes,
+      keyFields,
+      canEdit,
+      canApprove: can(actor, "beos.approve"),
+      canRequestApproval: canEdit && beo?.status === "working_on",
+      canCheckOff: Boolean(beo),
+      source: (beo && sources.get(beo.id)) ?? null,
+      // Built from a structured proposal: it opens in the structured
+      // editor; Print and offline reading use its saved PDF.
+      structured: Boolean(beo?.document),
+      savedPdf: pdfs.get(eventId) ?? null,
+    }];
+  }));
+}
+
+// The BEO page's "From proposal: <title> v<n>" by BEO id, for readers who
+// may see proposals.
+async function beoSources(db: DbLike, actor: Actor, rows: BeoRow[]): Promise<Map<string, NonNullable<BeoView["source"]>>> {
+  const proposalIds = [...new Set(rows.flatMap((beo) => beo.sourceProposalId ?? []))];
+  if (!proposalIds.length || !can(actor, "proposals.read")) return new Map();
+  const versionIds = [...new Set(rows.flatMap((beo) => beo.sourceVersionId ?? []))];
+  const [titles, versions] = await Promise.all([
+    db.select({ id: proposals.id, title: proposals.title }).from(proposals).where(inArray(proposals.id, proposalIds)),
+    versionIds.length
+      ? db.select({ id: proposalVersions.id, number: proposalVersions.number }).from(proposalVersions).where(inArray(proposalVersions.id, versionIds))
+      : [],
+  ]);
+  const titleById = new Map(titles.map((row) => [row.id, row.title]));
+  const numberById = new Map(versions.map((row) => [row.id, row.number]));
+  return new Map(rows.flatMap((beo) => {
+    const title = beo.sourceProposalId ? titleById.get(beo.sourceProposalId) : undefined;
+    if (!beo.sourceProposalId || title === undefined) return [];
+    const version = (beo.sourceVersionId && numberById.get(beo.sourceVersionId)) || null;
+    return [[beo.id, { proposalId: beo.sourceProposalId, title, version }] as const];
+  }));
 }
 
 // Generates the BEO. It starts as "working on". Asking again answers
@@ -659,9 +745,9 @@ export async function offlineBeos(
       ),
     )
     .orderBy(asc(events.startsAt));
-  const result: OfflineBeos["beos"] = [];
-  for (const { id } of rows) {
-    result.push({ event: await getEvent(db, actor, id), beo: await getBeo(db, actor, id, env) });
-  }
-  return { days, syncedAt: now.toISOString(), beos: result };
+  // An event the actor's role doesn't let them open is left out.
+  const eventById = await getEvents(db, actor, rows.map((row) => row.id));
+  const list = rows.flatMap(({ id }) => eventById.get(id) ?? []);
+  const beoByEvent = await beoViews(db, actor, list.map((event) => event.id), env);
+  return { days, syncedAt: now.toISOString(), beos: list.map((event) => ({ event, beo: beoByEvent.get(event.id)! })) };
 }

@@ -15,6 +15,11 @@ import { addLocalDays, businessToday } from "../../../shared/time";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import { createLead } from "../../../worker/records/leads/leads";
+import { backfillTemplate, previewTemplateBackfill } from "../../../worker/records/tasks/task-templates";
+import { proposalMappingSchema } from "../../../shared/proposal-mapping";
+import { insertItems } from "../../fixtures/inventory-tables";
+import { leadOfEvent } from "../lead-of-event";
+import { countingDb } from "../counting-db";
 
 // Automatic tasks: task templates that add themselves to booked events by event
 // type, each task going to its item's assignee, and the back-fill to upcoming
@@ -227,6 +232,112 @@ describe("adding to events already booked", () => {
     expect(await taskTitles(wedding2.id)).toEqual(["Confirm cake", "Order flowers"]);
     for (const other of [corporate, past, archived]) expect(await taskTitles(other.id)).toEqual([]);
     expect(await admin.send<TemplateBackfill>("POST", `/api/tasks/templates/${template.id}/backfill`, undefined, 200)).toEqual({ events: 0, tasks: 0 });
+  });
+
+  // The event's lead gets a mapped proposal with one line.
+  const mapped = async (event: FlowEvent, line: { kind: string; catalogId: string | null }) => {
+    const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, event.id), title: "Quote" }).returning();
+    const [version] = await db.insert(schema.proposalVersions).values({
+      proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(),
+      docx: { key: `p/${proposal.id}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
+    }).returning();
+    await db.update(schema.proposals).set({ currentVersionId: version.id }).where(eq(schema.proposals.id, proposal.id));
+    await db.insert(schema.proposalMappings).values({ proposalId: proposal.id, versionId: version.id,
+      data: proposalMappingSchema.parse({ versionId: version.id, lines: [{ id: "line-1", section: "", name: "Line", ...line }] }) });
+  };
+
+  it("adds only to events whose proposal has the template's offering, or its kind of line", async () => {
+    const [bar] = await insertItems(db, { name: "Full bar service", kind: "service", category: "Service" });
+    const offered = await booked({ title: "Offered" });
+    await mapped(offered, { kind: "service", catalogId: bar.id });
+    const fed = await booked({ title: "Fed" });
+    await mapped(fed, { kind: "menu", catalogId: null });
+    const wedding = await booked({ title: "Wedding", eventType: "Wedding" });
+    await mapped(wedding, { kind: "menu", catalogId: null });
+    const plain = await booked({ title: "Plain" });
+    const offering = await newTemplate("Stock the bar", { autoAdd: "all", matchCatalogId: bar.id });
+    const menu = await newTemplate("Print menus", { autoAdd: "types", autoEventTypes: ["Corporate"], matchLineKind: "menu" });
+    for (const template of [offering, menu]) {
+      const preview = await previewTemplateBackfill(db, template.id);
+      expect(preview).toEqual({ events: 1, tasks: 1 });
+      expect(await backfillTemplate(db, template.id)).toEqual(preview);
+      expect(await backfillTemplate(db, template.id)).toEqual({ events: 0, tasks: 0 });
+    }
+    expect(await taskTitles(offered.id)).toEqual(["Stock the bar task"]);
+    expect(await taskTitles(fed.id)).toEqual(["Print menus task"]);
+    for (const other of [wedding, plain]) expect(await taskTitles(other.id)).toEqual([]);
+  });
+
+  it("gives each event's tasks to its own salespeople or the named person, with one audit row and one notice each", async () => {
+    const sams = await booked({ salespeopleIds: [people.sam] });
+    const both = await booked({ title: "Both", salespeopleIds: [people.sam, people.rae] });
+    const template = await newTemplate("Prep", { autoAdd: "all", items: [
+      item("Call", { assignTo: "salespeople" }), item("Set up", { assignTo: "person", assigneeId: people.casey }), item("Decide"),
+    ] });
+    await db.delete(schema.jobs);
+    expect(await backfillTemplate(db, template.id)).toEqual({ events: 2, tasks: 6 });
+    expect(await assigneesOf(sams.id, "Call")).toEqual([people.sam]);
+    expect(await assigneesOf(both.id, "Call")).toEqual([people.sam, people.rae].sort());
+    expect(await assigneesOf(both.id, "Set up")).toEqual([people.casey]);
+    expect(await assigneesOf(both.id, "Decide")).toEqual([]);
+    const made = await db.select().from(schema.tasks);
+    const ids = made.map((task) => task.id);
+    expect(made.every((task) => task.templateItemId && task.createdBy === null)).toBe(true);
+    // Every task has the default manager, an Admin.
+    const managers = await db.select().from(schema.taskManagers);
+    expect(managers.map((row) => [row.taskId, row.userId]).sort()).toEqual(ids.map((id) => [id, people.admin]).sort());
+    const audits = await db.select().from(schema.auditLog).where(inArray(schema.auditLog.entityId, ids));
+    expect(audits.map((row) => [row.entityId, row.action]).sort()).toEqual(ids.map((id) => [id, "create"]).sort());
+    const call = made.find((task) => task.eventId === both.id && task.title === "Call")!;
+    expect(audits.find((row) => row.entityId === call.id)!.changes.assigneeIds.after).toEqual([people.sam, people.rae].sort());
+    const notices = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:task.assigned"));
+    expect(notices.map((job) => (job.payload as { entityId: string }).entityId).sort())
+      .toEqual(made.filter((task) => task.title !== "Decide").map((task) => task.id).sort());
+  });
+
+  it("previews in the same number of queries however many events match", async () => {
+    const template = await newTemplate("Print menus", { autoAdd: "all", matchLineKind: "menu" });
+    const counted = countingDb(client);
+    const preview = () => previewTemplateBackfill(counted.db, template.id);
+    await mapped(await booked({ title: "One" }), { kind: "menu", catalogId: null });
+    const one = await counted.during(preview);
+    for (const title of ["Two", "Three", "Four"]) await mapped(await booked({ title }), { kind: "menu", catalogId: null });
+    expect(await counted.during(preview)).toHaveLength(one.length);
+    expect(await preview()).toEqual({ events: 4, tasks: 4 });
+  });
+
+  it("locks one event at a time: an event already done can be changed while the back-fill waits for another", async () => {
+    const first = await booked({ title: "First", date: ahead(10) });
+    const second = await booked({ title: "Second", date: ahead(20) });
+    const template = await newTemplate("Every event", { autoAdd: "all" });
+    const other = postgres(url, { max: 2 });
+    let release = () => {};
+    const released = new Promise<void>((resolve) => { release = resolve; });
+    let locked = () => {};
+    const holding = new Promise<void>((resolve) => { locked = resolve; });
+    const hold = other.begin(async (tx) => {
+      await tx`select id from events where id = ${second.id} for update`;
+      locked();
+      await released;
+    });
+    try {
+      await holding;
+      const run = backfillTemplate(db, template.id);
+      // The first event's tasks are saved while the second is still locked.
+      await expect.poll(async () => (await other`select id from tasks where event_id = ${first.id}`).length, { timeout: 10_000 }).toBe(1);
+      await other.begin(async (tx) => {
+        await tx`set local lock_timeout = '2s'`;
+        await tx`update events set title = 'First, renamed' where id = ${first.id}`;
+      });
+      expect(await other`select id from tasks where event_id = ${second.id}`).toHaveLength(0);
+      release();
+      expect(await run).toEqual({ events: 2, tasks: 2 });
+    } finally {
+      release();
+      await hold;
+      await other.end();
+    }
+    expect(await taskTitles(second.id)).toEqual(["Every event task"]);
   });
 
   it("needs tasks.templates", async () => {

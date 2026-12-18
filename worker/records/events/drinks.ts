@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { allocatedEventStatuses, requiredQuantity } from "../../../shared/allocation";
 import {
@@ -18,7 +18,8 @@ import { ApiError, forbidden } from "../../hono";
 import { onOrderFor, replaceRequirements } from "../inventory/allocations";
 import { barItemsById, drinkMenuItems, packageRows } from "../inventory/drink-packages";
 import { findVisibleEvent, lockVisibleEvent } from "./events";
-import { hiddenCardsOf } from "./event-cards";
+import { hiddenCardsOfEvents } from "./event-cards";
+import { groupBy } from "../core/paging";
 import type { BeoContent } from "../../../shared/beo";
 
 // An event's Drinks card. The event picks drink packages;
@@ -39,8 +40,14 @@ const guestsOf = (event: { servingsCount: number | null; guestCount: number | nu
   event.servingsCount ?? event.guestCount ?? 0;
 
 export async function savedValue(db: DbLike, eventId: string): Promise<EventDrinksValue> {
-  const [row] = await db.select({ value: eventDrinks.value }).from(eventDrinks).where(eq(eventDrinks.eventId, eventId));
-  return row ? { ...row.value, custom: row.value.custom ?? [] } : emptyValue;
+  return (await savedValues(db, [eventId])).get(eventId) ?? emptyValue;
+}
+
+// The saved drinks of each of these events that has some.
+async function savedValues(db: DbLike, eventIds: string[]): Promise<Map<string, EventDrinksValue>> {
+  if (!eventIds.length) return new Map();
+  const rows = await db.select({ eventId: eventDrinks.eventId, value: eventDrinks.value }).from(eventDrinks).where(inArray(eventDrinks.eventId, eventIds));
+  return new Map(rows.map((row) => [row.eventId, { ...row.value, custom: row.value.custom ?? [] }]));
 }
 
 // The bar's hours by default: the event's duration, in quarter hours.
@@ -55,14 +62,12 @@ async function recipeNames(db: DbLike, ids: string[]): Promise<Map<string, { nam
   return new Map(rows.map((row) => [row.id, { name: row.name, archived: row.archivedAt !== null }]));
 }
 
-// Each item's projected stock for the event: on hand, plus orders due by the
-// event date, minus what other allocated events dated on or before it need.
-export async function projectedStock(db: DbLike, itemIds: string[], event: DrinksRecord): Promise<Map<string, number>> {
+// Each item's projected stock for an event: on hand, plus orders due by the
+// event date, minus what other allocated events dated on or before it need. The
+// stock, orders and needs of the items are read once, whatever the number of events.
+async function stockProjector(db: DbLike, itemIds: string[]) {
   const ids = [...new Set(itemIds)];
-  const result = new Map<string, number>();
-  if (!ids.length) return result;
-  const eventDate = utcToBusinessTime(event.startsAt).date;
-  const [stock, others] = await Promise.all([
+  const [stock, needs, orders] = ids.length ? await Promise.all([
     db
       .select({ itemId: inventoryStock.itemId, total: sql<string>`coalesce(sum(${inventoryStock.quantity}), 0)` })
       .from(inventoryStock)
@@ -75,36 +80,61 @@ export async function projectedStock(db: DbLike, itemIds: string[], event: Drink
       .where(
         and(
           inArray(eventRequirements.itemId, ids),
-          ne(eventRequirements.eventId, event.id),
           isNull(eventRequirements.archivedAt),
           isNull(events.archivedAt),
           inArray(events.status, [...allocatedEventStatuses]),
         ),
       ),
-  ]);
+    Promise.all(ids.map(async (itemId) => [itemId, await onOrderFor(db, itemId)] as const)),
+  ]) : [[], [], []];
   const onHand = new Map(stock.map((row) => [row.itemId, Number(row.total)]));
-  const taken = new Map<string, number>();
-  for (const { line, guestCount, startsAt } of others)
-    if (utcToBusinessTime(startsAt).date <= eventDate)
-      taken.set(line.itemId, round((taken.get(line.itemId) ?? 0) + requiredQuantity(line, guestCount)));
-  for (const itemId of ids) {
-    const inbound = (await onOrderFor(db, itemId))
-      .filter((order) => order.expectedDelivery !== null && order.expectedDelivery <= eventDate)
-      .reduce((sum, order) => sum + order.quantity, 0);
-    result.set(itemId, Math.max(0, round((onHand.get(itemId) ?? 0) + inbound - (taken.get(itemId) ?? 0))));
-  }
-  return result;
+  const ordersByItem = new Map(orders);
+  const needsByItem = groupBy(
+    needs.map(({ line, guestCount, startsAt }) => ({
+      itemId: line.itemId, eventId: line.eventId, date: utcToBusinessTime(startsAt).date, quantity: requiredQuantity(line, guestCount),
+    })),
+    (need) => need.itemId,
+  );
+  return (event: DrinksRecord, wanted: string[]): Map<string, number> => {
+    const eventDate = utcToBusinessTime(event.startsAt).date;
+    return new Map([...new Set(wanted)].map((itemId) => {
+      const taken = (needsByItem.get(itemId) ?? [])
+        .filter((need) => need.eventId !== event.id && need.date <= eventDate)
+        .reduce((sum, need) => round(sum + need.quantity), 0);
+      const inbound = (ordersByItem.get(itemId) ?? [])
+        .filter((order) => order.expectedDelivery !== null && order.expectedDelivery <= eventDate)
+        .reduce((sum, order) => sum + order.quantity, 0);
+      return [itemId, Math.max(0, round((onHand.get(itemId) ?? 0) + inbound - taken))];
+    }));
+  };
 }
 
 // The card as the event saved it, worked out for its guest count and stock.
 // Also the proposal editor's Drinks section for drinks not saved yet.
 export async function computeDrinks(db: DbLike, event: DrinksRecord, value: EventDrinksValue) {
-  const guests = guestsOf(event);
-  // Prices use the event's guest count; the bar's hours default to its duration.
-  const priceGuests = event.guestCount ?? 0;
-  const hours = durationHours(event);
-  const catalog = await packageRows(db, value.packages.map((each) => each.packageId));
+  return (await computeDrinksOf(db, [{ event, value }]))[0];
+}
+
+// computeDrinks for many events, in their order. Each event's card is worked
+// out on its own; only the reads are shared.
+async function computeDrinksOf(db: DbLike, entries: { event: DrinksRecord; value: EventDrinksValue }[]) {
+  const catalog = await packageRows(db, [...new Set(entries.flatMap(({ value }) => value.packages.map((each) => each.packageId)))]);
   const catalogById = new Map(catalog.map((row) => [row.id, row]));
+  const cards = entries.map(({ event, value }) => cardPackages(event, value, catalogById));
+  const [items, projected, menu, removedMenu] = await Promise.all([
+    barItemsById(db, cards.flatMap((card) => card.itemIds)),
+    stockProjector(db, cards.flatMap((card) => card.itemIds)),
+    recipeNames(db, cards.flatMap((card) => card.packages.flatMap((row) => row.menuItems))),
+    recipeNames(db, cards.flatMap((card) => card.packages.flatMap((row) => row.saved.removed))),
+  ]);
+  return cards.map((card) => workOutCard(card, { items, stock: projected(card.event, card.itemIds), menu, removedMenu }));
+}
+
+type PackageRows = Awaited<ReturnType<typeof packageRows>>;
+// An event's packages as its card works them out, and every bar item they name.
+function cardPackages(event: DrinksRecord, value: EventDrinksValue, catalogById: Map<string, PackageRows[number]>) {
+  // The bar's hours default to the event's duration.
+  const hours = durationHours(event);
   // Each package as the card works it out: catalog packages with this event's
   // changes, then custom packages (their Bar Inventory lines have no backups).
   const packages = [
@@ -130,13 +160,17 @@ export async function computeDrinks(db: DbLike, event: DrinksRecord, value: Even
     ...packages.flatMap((row) => row.lines.flatMap((line) => [line.itemId, ...line.backups])),
     ...value.extras.map((extra) => extra.itemId),
   ];
-  const removedIds = packages.flatMap((row) => row.saved.removed);
-  const [items, stock, menu, removedMenu] = await Promise.all([
-    barItemsById(db, itemIds),
-    projectedStock(db, itemIds, event),
-    recipeNames(db, packages.flatMap((row) => row.menuItems)),
-    recipeNames(db, removedIds),
-  ]);
+  return { event, value, hours, packages, itemIds };
+}
+
+type RecipeNames = Awaited<ReturnType<typeof recipeNames>>;
+function workOutCard(
+  { event, value, hours, packages }: ReturnType<typeof cardPackages>,
+  { items, stock, menu, removedMenu }: { items: Awaited<ReturnType<typeof barItemsById>>; stock: Map<string, number>; menu: RecipeNames; removedMenu: RecipeNames },
+) {
+  const guests = guestsOf(event);
+  // Prices use the event's guest count.
+  const priceGuests = event.guestCount ?? 0;
   const item = (id: string) => items.get(id) ?? { id, name: "Removed item", unit: "", archived: true };
   // Stock left for the event as each line takes its share, so two lines that
   // draw on one item don't both count its whole stock.
@@ -218,17 +252,20 @@ export async function eventDrinksFor(db: DbLike, event: EventRow) {
   return computeDrinks(db, event, await savedValue(db, event.id));
 }
 
-// The BEO's Drinks section: each package with its items (a backup in
-// use names its primary), then event-only items. Null when the card isn't in
-// use; shown is false when Drinks is hidden on the event.
-export async function beoDrinks(db: DbLike, eventId: string): Promise<BeoContent["drinks"]> {
-  const [event] = await db.select().from(events).where(eq(events.id, eventId));
-  if (!event) return null;
-  const computed = await eventDrinksFor(db, event);
-  if (!computed.packages.length && !computed.extras.length) return null;
-  const hidden = (await hiddenCardsOf(db, eventId)).includes("drinks");
-  return {
-    shown: !hidden,
+// The BEO's Drinks section of each of these events: each package with its items (a
+// backup in use names its primary), then event-only items. Null when the card isn't
+// in use; shown is false when Drinks is hidden on the event.
+export async function beoDrinksOf(db: DbLike, eventIds: string[]): Promise<Map<string, BeoContent["drinks"]>> {
+  if (!eventIds.length) return new Map();
+  const [rows, values] = await Promise.all([
+    db.select().from(events).where(inArray(events.id, eventIds)),
+    savedValues(db, eventIds),
+  ]);
+  const cards = await computeDrinksOf(db, rows.map((event) => ({ event, value: values.get(event.id) ?? emptyValue })));
+  const inUse = rows.flatMap((event, index) => (cards[index].packages.length || cards[index].extras.length ? [{ eventId: event.id, computed: cards[index] }] : []));
+  const hidden = await hiddenCardsOfEvents(db, inUse.map((each) => each.eventId));
+  return new Map(inUse.map(({ eventId, computed }) => [eventId, {
+    shown: !hidden.get(eventId)!.includes("drinks"),
     packages: computed.packages.map((pack) => ({
       name: pack.name,
       items: [
@@ -241,7 +278,7 @@ export async function beoDrinks(db: DbLike, eventId: string): Promise<BeoContent
     })),
     others: computed.extras.filter((extra) => extra.quantity > 0)
       .map((extra) => ({ name: extra.itemName, quantity: extra.quantity, unit: extra.unit })),
-  };
+  }]));
 }
 
 export async function getEventDrinks(db: DbLike, actor: Actor, eventId: string): Promise<EventDrinks> {

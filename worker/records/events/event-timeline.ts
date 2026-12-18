@@ -29,7 +29,8 @@ import {
 import { ApiError, notFound } from "../../hono";
 import { can } from "../../policy";
 import { findVisibleEvent, instants } from "./events";
-import { proposalsOfEvents } from "../sales/proposal-lead";
+import { eventOfProposalSql, proposalsOfEvents } from "../sales/proposal-lead";
+import { groupBy } from "../core/paging";
 import { assertListLabels } from "../settings/settings";
 
 // The event timeline and production schedule. Anyone who can open the
@@ -54,9 +55,10 @@ export function timelineLines(mapping: ProposalMapping) {
   }));
 }
 
-async function proposalMappingsOf(db: DbLike, eventId: string) {
+async function proposalMappingsOf(db: DbLike, eventIds: string[]) {
   const rows = await db
     .select({
+      eventId: eventOfProposalSql,
       proposalId: proposals.id,
       title: proposals.title,
       data: proposalMappings.data,
@@ -72,7 +74,7 @@ async function proposalMappingsOf(db: DbLike, eventId: string) {
     )
     .where(
       and(
-        proposalsOfEvents([eventId]),
+        proposalsOfEvents(eventIds),
         isNull(proposals.archivedAt),
         ne(proposals.stage, "lost"),
       ),
@@ -86,24 +88,34 @@ async function timelineOf(
   actor: Actor,
   eventId: string,
 ): Promise<EventTimeline> {
-  const [event] = await db.select().from(events).where(eq(events.id, eventId));
-  const eventDate = utcToBusinessTime(event.startsAt).date;
-  const rows = await db
+  return (await timelinesOf(db, actor, [eventId])).get(eventId)!;
+}
+
+// The timelines of events the caller has already checked the actor may open,
+// by event id, in a fixed number of queries.
+export async function timelinesOf(
+  db: DbLike,
+  actor: Actor,
+  eventIds: string[],
+): Promise<Map<string, EventTimeline>> {
+  if (!eventIds.length) return new Map();
+  const eventRows = await db.select({ id: events.id, startsAt: events.startsAt }).from(events).where(inArray(events.id, eventIds));
+  const allRows = await db
     .select()
     .from(eventTimelineEntries)
     .where(
       and(
-        eq(eventTimelineEntries.eventId, eventId),
+        inArray(eventTimelineEntries.eventId, eventIds),
         isNull(eventTimelineEntries.archivedAt),
       ),
     )
     .orderBy(asc(eventTimelineEntries.startsAt), asc(eventTimelineEntries.createdAt));
 
-  const userIds = [...new Set(rows.flatMap((r) => (r.whoUserId ? [r.whoUserId] : [])))];
+  const userIds = [...new Set(allRows.flatMap((r) => (r.whoUserId ? [r.whoUserId] : [])))];
   const vendorIds = [
-    ...new Set(rows.flatMap((r) => (r.whoVendorId ? [r.whoVendorId] : []))),
+    ...new Set(allRows.flatMap((r) => (r.whoVendorId ? [r.whoVendorId] : []))),
   ];
-  const [people, partners, shifts, areas, mappings] = await Promise.all([
+  const [people, partners, allShifts, allAreas, allMappings] = await Promise.all([
     userIds.length
       ? db
           .select({ id: users.id, name: users.name, email: users.email })
@@ -119,6 +131,7 @@ async function timelineOf(
     db
       .select({
         id: eventShifts.id,
+        eventId: eventShifts.eventId,
         kind: eventShifts.kind,
         startsAt: eventShifts.startsAt,
         endsAt: eventShifts.endsAt,
@@ -134,15 +147,15 @@ async function timelineOf(
           isNull(eventStaffSlots.archivedAt),
         ),
       )
-      .where(and(eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt)))
+      .where(and(inArray(eventShifts.eventId, eventIds), isNull(eventShifts.archivedAt)))
       .groupBy(eventShifts.id),
     db
-      .select({ name: eventAreas.name })
+      .select({ eventId: eventAreas.eventId, name: eventAreas.name })
       .from(eventAreas)
-      .where(and(eq(eventAreas.eventId, eventId), isNull(eventAreas.archivedAt)))
+      .where(and(inArray(eventAreas.eventId, eventIds), isNull(eventAreas.archivedAt)))
       .orderBy(asc(eventAreas.sortOrder)),
     // The mapped proposal's lines are proposal data: only those who read proposals.
-    can(actor, "proposals.read") ? proposalMappingsOf(db, eventId) : Promise.resolve([]),
+    can(actor, "proposals.read") ? proposalMappingsOf(db, eventIds) : Promise.resolve([]),
   ]);
   const names = new Map(people.map((p) => [p.id, p.name || p.email]));
   const partnerNames = new Map(partners.map((p) => [p.id, p.name]));
@@ -160,67 +173,75 @@ async function timelineOf(
       };
     return null;
   };
-  const entries: TimelineEntry[] = rows.filter(clean).map((row) => {
-    const start = utcToBusinessTime(row.startsAt);
-    return {
-      id: row.id,
-      kind: row.kind,
-      date: start.date,
-      startTime: start.time,
-      endTime: utcToBusinessTime(row.endsAt).time,
-      startsAt: row.startsAt.toISOString(),
-      endsAt: row.endsAt.toISOString(),
-      activity: row.activity,
-      who: who(row),
-      where: row.areaName,
-      notes: row.notes,
-      fromProposal: row.proposalId !== null,
-    };
-  });
-  const shiftViews = shifts.map((shift) => {
-    const start = utcToBusinessTime(shift.startsAt);
-    return {
-      id: shift.id,
-      kind: shift.kind,
-      date: start.date,
-      startsAt: shift.startsAt.toISOString(),
-      startTime: start.time,
-      endTime: utcToBusinessTime(shift.endsAt).time,
-      activities: shift.activities,
-      slots: shift.slots,
-      filled: shift.filled,
-    };
-  });
+  const rowsByEvent = groupBy(allRows, (row) => row.eventId);
+  const shiftsByEvent = groupBy(allShifts, (shift) => shift.eventId);
+  const areasByEvent = groupBy(allAreas, (area) => area.eventId);
+  const mappingsByEvent = groupBy(allMappings, (mapping) => mapping.eventId);
+  return new Map(eventRows.map(({ id: eventId, startsAt }) => {
+    const eventDate = utcToBusinessTime(startsAt).date;
+    const rows = rowsByEvent.get(eventId) ?? [];
+    const entries: TimelineEntry[] = rows.filter(clean).map((row) => {
+      const start = utcToBusinessTime(row.startsAt);
+      return {
+        id: row.id,
+        kind: row.kind,
+        date: start.date,
+        startTime: start.time,
+        endTime: utcToBusinessTime(row.endsAt).time,
+        startsAt: row.startsAt.toISOString(),
+        endsAt: row.endsAt.toISOString(),
+        activity: row.activity,
+        who: who(row),
+        where: row.areaName,
+        notes: row.notes,
+        fromProposal: row.proposalId !== null,
+      };
+    });
+    const shiftViews = (shiftsByEvent.get(eventId) ?? []).map((shift) => {
+      const start = utcToBusinessTime(shift.startsAt);
+      return {
+        id: shift.id,
+        kind: shift.kind,
+        date: start.date,
+        startsAt: shift.startsAt.toISOString(),
+        startTime: start.time,
+        endTime: utcToBusinessTime(shift.endsAt).time,
+        activities: shift.activities,
+        slots: shift.slots,
+        filled: shift.filled,
+      };
+    });
 
-  const used = new Set(
-    rows.filter((r) => r.proposalId && r.sourceKey).map((r) => `${r.proposalId}:${r.sourceKey}`),
-  );
-  const suggestions: TimelineSuggestion[] = mappings.flatMap((mapping) =>
-    timelineLines(mapping.data)
-      .filter((line) => line.text && !used.has(`${mapping.proposalId}:${line.sourceKey}`))
-      .map((line) => ({
-        proposalId: mapping.proposalId,
-        proposalTitle: mapping.title,
-        sourceKey: line.sourceKey,
-        text: line.text,
-        ...parseTimelineLine(line.text),
-      })),
-  );
+    const used = new Set(
+      rows.filter((r) => r.proposalId && r.sourceKey).map((r) => `${r.proposalId}:${r.sourceKey}`),
+    );
+    const suggestions: TimelineSuggestion[] = (mappingsByEvent.get(eventId) ?? []).flatMap((mapping) =>
+      timelineLines(mapping.data)
+        .filter((line) => line.text && !used.has(`${mapping.proposalId}:${line.sourceKey}`))
+        .map((line) => ({
+          proposalId: mapping.proposalId,
+          proposalTitle: mapping.title,
+          sourceKey: line.sourceKey,
+          text: line.text,
+          ...parseTimelineLine(line.text),
+        })),
+    );
 
-  return {
-    eventId,
-    days: groupTimeline(entries, shiftViews, eventDate).map((day) => ({
-      date: day.date,
-      isEventDay: day.isEventDay,
-      shifts: day.shifts.map(({ id, kind, startTime, endTime, activities, slots, filled }) => ({
-        id, kind, startTime, endTime, activities, slots, filled,
+    return [eventId, {
+      eventId,
+      days: groupTimeline(entries, shiftViews, eventDate).map((day) => ({
+        date: day.date,
+        isEventDay: day.isEventDay,
+        shifts: day.shifts.map(({ id, kind, startTime, endTime, activities, slots, filled }) => ({
+          id, kind, startTime, endTime, activities, slots, filled,
+        })),
+        entries: day.entries,
       })),
-      entries: day.entries,
-    })),
-    suggestions,
-    areas: areas.map((area) => area.name),
-    canEdit: can(actor, "events.write"),
-  };
+      suggestions,
+      areas: (areasByEvent.get(eventId) ?? []).map((area) => area.name),
+      canEdit: can(actor, "events.write"),
+    }];
+  }));
 }
 
 export async function getTimeline(db: Db, actor: Actor, eventId: string) {
@@ -297,7 +318,7 @@ async function checkArea(tx: DbLike, eventId: string, name: string, current?: En
 // mapping has.
 async function checkSource(tx: DbLike, eventId: string, source: EntryInput["source"]) {
   if (!source) return { proposalId: null, sourceKey: null };
-  const mappings = await proposalMappingsOf(tx, eventId);
+  const mappings = await proposalMappingsOf(tx, [eventId]);
   const mapping = mappings.find((m) => m.proposalId === source.proposalId);
   if (!mapping || !timelineLines(mapping.data).some((l) => l.sourceKey === source.sourceKey))
     throw new ApiError(400, "INVALID_REQUEST", "That proposal line is no longer on the proposal.");

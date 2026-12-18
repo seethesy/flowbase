@@ -9,9 +9,9 @@ import { contracts, events, leads, leadStatusHistory, proposals, proposalVersion
 import { forbidden } from "../../hono";
 import { can, leadScope } from "../../policy";
 import { inEventsHeading, visibleEvents } from "../events/events";
-import { leadDashboard, proposalTotalCents } from "../leads/lead-dashboard";
+import { leadDashboardTotals, proposalTotalCents } from "../leads/lead-dashboard";
 import { visibleLeads } from "../leads/leads";
-import { listInvoices } from "./invoices";
+import { unpaidInvoices } from "./invoices";
 
 // Sales › Overview: the four tiles and the Needs action list. Each
 // part follows the viewer's own scope (a salesperson's own records)
@@ -62,7 +62,7 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
     : [];
 
   // Conversion: the lead dashboard's rate over the last 90 days.
-  const conversion = (await leadDashboard(db, actor, { from: addLocalDays(today, -89), to: today }, now)).totals;
+  const conversion = await leadDashboardTotals(db, actor, { from: addLocalDays(today, -89), to: today }, now);
 
   // Events in the next 7 days: booked events the viewer can open.
   const eventsRead = can(actor, "events.read");
@@ -104,16 +104,11 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
     .orderBy(asc(events.startsAt))
     .limit(SALES_NEEDS_ACTION_LIMIT))
     .map((row) => ({ kind: "contract", id: row.id, leadId: row.leadId, eventId: row.id, title: row.title, eventStartsAt: row.startsAt.toISOString(), amountCents: null }));
-  const due: NeedsAction[] = [];
-  if (can(actor, "payments.record")) {
-    const unpaid = (await listInvoices(db, actor)).filter((invoice) => invoice.status !== "paid" && !invoice.needsLines && invoice.balanceDue > 0);
-    const starts = new Map((unpaid.length
-      ? await db.select({ id: events.id, startsAt: events.startsAt }).from(events).where(inArray(events.id, unpaid.map((invoice) => invoice.eventId)))
-      : []).map((row) => [row.id, row.startsAt.toISOString()]));
-    for (const invoice of unpaid)
-      due.push({ kind: "invoice", id: invoice.id, leadId: null, eventId: invoice.eventId, title: `${invoice.number} · ${invoice.clientName || invoice.eventTitle}`,
-        eventStartsAt: starts.get(invoice.eventId) ?? businessTimeToUtc(invoice.eventDate, "12:00").toISOString(), amountCents: invoice.balanceDue });
-  }
+  const due: NeedsAction[] = can(actor, "payments.record")
+    ? (await unpaidInvoices(db, actor, SALES_NEEDS_ACTION_LIMIT))
+      .map((invoice) => ({ kind: "invoice", id: invoice.id, leadId: null, eventId: invoice.eventId, title: `${invoice.number} · ${invoice.clientName || invoice.eventTitle}`,
+        eventStartsAt: invoice.startsAt.toISOString(), amountCents: invoice.balanceDue }))
+    : [];
   const needsAction = [...waiting, ...unsigned, ...due]
     .sort((a, b) => (a.eventStartsAt ?? "9999").localeCompare(b.eventStartsAt ?? "9999"))
     .slice(0, SALES_NEEDS_ACTION_LIMIT);

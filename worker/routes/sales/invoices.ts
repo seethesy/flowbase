@@ -1,12 +1,19 @@
 import { Hono } from "hono";
 import { invoiceEditSchema } from "../../../shared/invoices";
 import { requirePermission } from "../../auth";
-import { historyRoute, idParam, queryParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
-import { editInvoice, getInvoice, invoiceHistory, listInvoices } from "../../records/sales/invoices";
+import { historyRoute, idParam, pageRequest, queryParam, parseBody, recordRunner, sendPage, type AppEnv, type RunWithDb } from "../../hono";
+import { editInvoice, getInvoice, invoiceHistory, listInvoices, listInvoicesPage } from "../../records/sales/invoices";
 export function invoiceRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
-  routes.get("/", requirePermission("payments.record"), async (c) => c.json(await record(c, (db, actor) => listInvoices(db, actor, queryParam(c, "eventId")))));
+  // The whole list, or a page of it when the caller asks for one.
+  routes.get("/", requirePermission("payments.record"), async (c) => {
+    const eventId = queryParam(c, "eventId");
+    if (queryParam(c, "cursor") === undefined && queryParam(c, "limit") === undefined)
+      return c.json(await record(c, (db, actor) => listInvoices(db, actor, eventId)));
+    const page = pageRequest(c);
+    return sendPage(c, await record(c, (db, actor) => listInvoicesPage(db, actor, eventId, page)));
+  });
   routes.get("/:id", requirePermission("payments.record"), async (c) => {
     const id = idParam(c, "Invoice");
     return c.json(await record(c, (db, actor) => getInvoice(db, actor, id)));

@@ -12,7 +12,8 @@ import type { EventHub } from "../../../shared/event-hub";
 import type { EventTimeline } from "../../../shared/event-timeline";
 import type { EventPayments } from "../../../shared/payments";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
-import { emitPaymentReminders } from "../../../worker/records/sales/payments";
+import { countingDb } from "../counting-db";
+import { emitPaymentReminders, PAYMENT_REMINDER_BATCH } from "../../../worker/records/sales/payments";
 
 // The event timeline, payment schedule and log and payment
 // reminders and overdue through the real API and database.
@@ -290,6 +291,20 @@ describe("payment schedule and log", () => {
     ]));
   });
 
+  it("counts each event's payments against its own schedule in the list across events", async () => {
+    const [gala, picnic] = [await newEvent("Fall gala"), await newEvent("Picnic")];
+    for (const [event, amountCents] of [[gala, 30_000], [picnic, 10_000]] as const) {
+      for (const dueDate of ["2027-02-10", "2027-01-10"])
+        await sam.send("POST", `/api/events/${event.id}/payments/schedule`, { kind: "installment", amountCents: 20_000, dueDate });
+      await sam.send("POST", `/api/events/${event.id}/payments`, { method: "check", amountCents, receivedOn: "2026-11-01" });
+    }
+    const rows = await sam.send<{ eventTitle: string; type: string; dueDate: string; paidCents: number; balanceCents: number }[]>("GET", "/api/events/payments/all");
+    const of = (title: string) => rows.filter((row) => row.eventTitle === title).map((row) => [row.type, row.dueDate, row.paidCents, row.balanceCents]);
+    expect(of("Fall gala")).toEqual([["scheduled", "2027-02-10", 10_000, 10_000], ["scheduled", "2027-01-10", 20_000, 0], ["received", "2026-11-01", 30_000, 0]]);
+    expect(of("Picnic")).toEqual([["scheduled", "2027-02-10", 0, 20_000], ["scheduled", "2027-01-10", 10_000, 10_000], ["received", "2026-11-01", 10_000, 0]]);
+    expect(rows.map((row) => row.dueDate)).toEqual(rows.map((row) => row.dueDate).sort().reverse());
+  });
+
   it("rejects a full card number in the reference", async () => {
     const event = await newEvent("Fall gala");
     const response = await sam.call("POST", `/api/events/${event.id}/payments`, {
@@ -453,6 +468,63 @@ describe("payment reminders and overdue", () => {
       .from(schema.jobs)
       .where(eq(schema.jobs.type, "event:payment.overdue"));
     expect(jobs).toHaveLength(1);
+  });
+
+  const queuedReminders = async () =>
+    (await db.select().from(schema.jobs)).filter((job) => job.type === "event:payment.due" || job.type === "event:payment.overdue")
+      .map((job) => [job.type, (job.payload as { body: string }).body]).sort();
+  const scheduled = (event: FlowEvent, rows: [label: string, amountCents: number, dueDate: string][]) =>
+    db.insert(schema.paymentScheduleItems).values(rows.map(([label, amountCents, dueDate]) => ({ eventId: event.id, kind: "installment" as const, label, amountCents, dueDate })));
+
+  it("doesn't try an item again once its reminder is queued, and still tells about the next ones", async () => {
+    const event = await newEvent("Fall gala");
+    await scheduled(event, [["First", 10_000, "2026-11-07"], ["Second", 20_000, "2026-11-12"]]);
+    const counted = countingDb(client);
+    const sweep = (at: string) => counted.during(() => emitPaymentReminders(counted.db, new Date(at)));
+    const inserts = (queries: string[]) => queries.filter((query) => query.startsWith('insert into "jobs"')).length;
+    expect(inserts(await sweep("2026-11-05T17:00:00Z"))).toBe(1);
+    expect(inserts(await sweep("2026-11-05T18:00:00Z"))).toBe(0);
+    // Overdue from the 8th, and the second due within 3 days from the 9th.
+    expect(inserts(await sweep("2026-11-08T17:00:00Z"))).toBe(1);
+    expect(inserts(await sweep("2026-11-08T18:00:00Z"))).toBe(0);
+    expect(inserts(await sweep("2026-11-09T17:00:00Z"))).toBe(1);
+    expect(inserts(await sweep("2026-11-09T18:00:00Z"))).toBe(0);
+    expect(await queuedReminders()).toEqual([
+      ["event:payment.due", "$100.00 is still owed (First)."],
+      ["event:payment.due", "$200.00 is still owed (Second)."],
+      ["event:payment.overdue", "$100.00 was due Nov 7, 2026 (First)."],
+    ]);
+  });
+
+  it("asks for what is left after the payments received, oldest due date first, and skips settled, archived and unassigned events", async () => {
+    const partly = await newEvent("Partly paid");
+    await scheduled(partly, [["Deposit", 10_000, "2026-11-01"], ["Middle", 20_000, "2026-11-06"], ["Later", 5_000, "2026-12-30"]]);
+    await db.insert(schema.payments).values([
+      { eventId: partly.id, method: "cash", amountCents: 15_000, receivedOn: "2026-11-01" },
+      // A removed payment doesn't count.
+      { eventId: partly.id, method: "cash", amountCents: 50_000, receivedOn: "2026-11-01", archivedAt: new Date() },
+    ]);
+    const settled = await newEvent("Settled");
+    await scheduled(settled, [["Settled", 10_000, "2026-11-01"]]);
+    await db.insert(schema.payments).values({ eventId: settled.id, method: "cash", amountCents: 10_000, receivedOn: "2026-11-01" });
+    const archived = await newEvent("Archived");
+    await scheduled(archived, [["Archived", 10_000, "2026-11-01"]]);
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, archived.id));
+    const unassigned = await newEvent("Unassigned");
+    await scheduled(unassigned, [["Unassigned", 10_000, "2026-11-01"]]);
+    await db.update(schema.events).set({ assignedSalespersonId: null }).where(eq(schema.events.id, unassigned.id));
+    expect(await emitPaymentReminders(db, new Date("2026-11-04T17:00:00Z"))).toBe(1);
+    expect(await queuedReminders()).toEqual([["event:payment.due", "$150.00 is still owed (Middle)."]]);
+  });
+
+  it("tells about a limited number of items a run, the oldest first, and the rest on the next", async () => {
+    const event = await newEvent("Fall gala");
+    await scheduled(event, [["Newest", 100, "2026-11-03"], ...Array.from({ length: PAYMENT_REMINDER_BATCH }, (_, i): [string, number, string] => [`Item ${i}`, 100, "2026-11-01"])]);
+    const now = new Date("2026-11-04T17:00:00Z");
+    expect(await emitPaymentReminders(db, now)).toBe(PAYMENT_REMINDER_BATCH);
+    expect(JSON.stringify(await queuedReminders())).not.toContain("Newest");
+    expect(await emitPaymentReminders(db, now)).toBe(1);
+    expect(await emitPaymentReminders(db, now)).toBe(0);
   });
 
   it("follows the reminder days in the business settings", async () => {
