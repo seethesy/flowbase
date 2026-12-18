@@ -82,6 +82,8 @@ export const HiddenHere = createContext<ReadonlySet<string>>(new Set());
 const noneHidden: ReadonlySet<string> = new Set();
 // Gap between tracks, px (matches .page-grid).
 export const GRID_GAP = 12;
+// The page's blocks that never fold (<Block fold={false}>).
+export const UnfoldedBlocks = createContext<ReadonlySet<string>>(new Set());
 
 // The grid's frame: its width is the content width (columns' shares of it).
 // Recomputed on resize. The editor draws in the same frame, so edit and view
@@ -116,6 +118,9 @@ type BlockProps = {
   // w is kept for existing call sites; the code default is one column.
   w?: number;
   h?: number;
+  // False: the block never folds, so it has no fold arrow (a page's
+  // only table, a row of buttons).
+  fold?: false;
   children: ReactNode;
 };
 
@@ -269,6 +274,8 @@ export function PageGrid({
     h: element.props.h ?? 8,
   }));
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));
+  const unfoldedKey = elements.filter((element) => element.props.fold === false).map((element) => element.props.id).join(",");
+  const unfolded = useMemo(() => new Set(unfoldedKey ? unfoldedKey.split(",") : []), [unfoldedKey]);
   const layout = usePageLayout(pageKey, builtins, record, columns);
   const { actor } = usePermissions();
   // "Preview as…" a role: the page as that role sees it.
@@ -319,6 +326,7 @@ export function PageGrid({
     );
   return (
     <PageLayoutProvider value={layout}>
+      <UnfoldedBlocks.Provider value={unfolded}>
       {layout.editing ? (
         <HiddenHere.Provider value={hiddenHere}>
           <Suspense fallback={null}><PageGridEditor layout={layout} doc={doc} builtins={builtins} content={content} /></Suspense>
@@ -326,6 +334,7 @@ export function PageGrid({
       ) : (
         <GridView pageKey={pageKey} doc={doc} content={content} record={layout.record} role={role} actor={actor} builtins={builtins} hiddenHere={hiddenHere} />
       )}
+      </UnfoldedBlocks.Provider>
     </PageLayoutProvider>
   );
 }
@@ -592,6 +601,7 @@ export function BlockContent({
   content: Map<string, ReactNode>;
   record: PageLayout["record"];
 }) {
+  const unfolded = useContext(UnfoldedBlocks);
   if (block.kind === "builtin") {
     // A built-in card whose values the Admin edited renders through
     // the custom-card path, which asks only for fields the viewer may read.
@@ -599,6 +609,9 @@ export function BlockContent({
     if (!edited) {
       // What the page puts straight in a built-in card is its parts.
       const body = <LayoutBlockContext.Provider value={block.id}><BlockHeading blockId={block.id}><CardParts rowKey={`${block.id}.parts`}>{content.get(block.id)}</CardParts></BlockHeading></LayoutBlockContext.Provider>;
+      // A block that never folds: no arrow on it, and none on a card in it.
+      if (unfolded.has(block.id))
+        return <BlockFoldContext.Provider value={null}><BlockFoldConfigContext.Provider value={null}>{body}</BlockFoldConfigContext.Provider></BlockFoldContext.Provider>;
       // Every built-in organizer folds; one
       // with no card of its own that folds folds as a whole.
       const notes = blockPartKind(pageKey, block.id) === "notes";

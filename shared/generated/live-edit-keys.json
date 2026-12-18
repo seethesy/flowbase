@@ -2886,11 +2886,7 @@
     "marketing-events.card.guests.other": [
       "count"
     ],
-    "marketing-events.count": [
-      "count"
-    ],
     "marketing-events.empty": [],
-    "marketing-events.from": [],
     "marketing-events.label": [],
     "marketing-events.menu.add": [],
     "marketing-events.menu.dishes": [
@@ -2902,15 +2898,11 @@
     "marketing-events.schedule.entries": [
       "count"
     ],
-    "marketing-events.show-past": [],
-    "marketing-events.to": [],
+    "marketing-events.search.placeholder": [],
     "marketing-orders.add": [],
     "marketing-orders.archive.body": [],
     "marketing-orders.archive.confirm": [],
     "marketing-orders.archive.title": [],
-    "marketing-orders.count": [
-      "count"
-    ],
     "marketing-orders.empty": [],
     "marketing-orders.form.add": [],
     "marketing-orders.form.add-title": [],
@@ -2938,7 +2930,7 @@
     "marketing-orders.form.what-missing": [],
     "marketing-orders.label": [],
     "marketing-orders.placed": [],
-    "marketing-orders.show-archived": [],
+    "marketing-orders.search.placeholder": [],
     "marketing-orders.view.close": [],
     "marketing-orders.view.event": [],
     "marketing-orders.view.picked-up": [],
@@ -2965,12 +2957,6 @@
     "marketing-overview.tagged.empty": [],
     "marketing-overview.tagged.title": [],
     "marketing-partners.add": [],
-    "marketing-partners.count": [
-      "count"
-    ],
-    "marketing-partners.count-more": [
-      "count"
-    ],
     "marketing-partners.empty": [],
     "marketing-partners.label": [],
     "marketing-partners.search.placeholder": [],
@@ -2989,16 +2975,9 @@
     "marketing-tab-links.designs": [
       "count"
     ],
-    "marketing-tab-links.notes": [],
-    "marketing-tab-links.notes.has-text": [],
     "marketing.influencers.add": [],
-    "marketing.influencers.count": [
-      "count"
-    ],
     "marketing.influencers.empty.description": [],
     "marketing.influencers.empty.title": [],
-    "marketing.influencers.favorites-only": [],
-    "marketing.influencers.followers.any": [],
     "marketing.influencers.followers.title": [
       "count",
       "platform"
@@ -3007,17 +2986,12 @@
     "marketing.influencers.label": [],
     "marketing.influencers.new-social-lead": [],
     "marketing.influencers.search.placeholder": [],
-    "marketing.influencers.show-archived": [],
     "marketing.influencers.view.influencers": [],
     "marketing.influencers.view.social-leads": [],
-    "marketing.social-leads.count": [
-      "count"
-    ],
     "marketing.social-leads.empty.description": [],
     "marketing.social-leads.empty.title": [],
     "marketing.social-leads.label": [],
     "marketing.social-leads.search.placeholder": [],
-    "marketing.social-leads.unassigned": [],
     "messages.composer.left": [],
     "messages.composer.only-admins": [],
     "messages.composer.pin": [],

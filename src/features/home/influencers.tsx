@@ -27,7 +27,7 @@ import {
   SearchInput,
   useRequiredFields,
 } from "../../components/shared";
-import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
+import { useFilterSet } from "../../components/filter-row";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { SegmentedControl } from "../../components/ui/segmented-control";
@@ -36,15 +36,12 @@ import { formatBusinessDate } from "../../../shared/time";
 import {
   MAX_CHANNELS,
   closedLabels,
-  closedValues,
-  followerSteps,
   formatFollowers,
   handleLabel,
   influencerPlatformLabels,
   influencerPlatformSchema,
   influencerPlatforms,
   profileUrl,
-  socialLeadSources,
   type Influencer,
   type InfluencerChannel,
   type InfluencerInput,
@@ -154,33 +151,20 @@ export function MarketingInfluencers() {
   const socialLeadsLabel = useCopy("marketing.influencers.view.social-leads", "Social leads");
   return (
     <>
-      <PageHeader pageKey="marketing.influencers" title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
-        {/* The tab's note on Marketing › Notes, its designs on Overview. */}
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="influencers" /></LayoutItem>
-        {view === "influencers" ? (
-          <Allowed action="marketing.write">
-            <LayoutItem id="marketing.influencers.add" name="New influencer">
-              <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">New influencer</T></Button>
-            </LayoutItem>
-          </Allowed>
-        ) : (
-          <Allowed action="leads.create">
-            <LayoutItem id="marketing.influencers.new-social-lead" name="New social lead">
-              <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New social lead</T></Button>
-            </LayoutItem>
-          </Allowed>
-        )}
-        {/* a quiet switch, so the Add button stays the one primary button. */}
+      <PageHeader pageKey="marketing.influencers" foldAll={false} title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
+        {/* The tab's Canva designs on Overview. */}
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="influencers" /></LayoutItem>
+        {/* a quiet switch: it changes the list, it isn't a filter. */}
         <LayoutItem id="marketing.influencers.view" name="Influencers or Social leads">
           <SegmentedControl quiet label="View" value={view} onChange={setView}
             options={[{ value: "influencers", label: influencersLabel }, { value: "social-leads", label: socialLeadsLabel }]} />
         </LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.influencers">
-        <Block id="list" name="List" h={20}>
+        <Block id="list" name="List" h={20} fold={false}>
           {view === "influencers"
-            ? <InfluencersTable list={influencers} />
-            : <SocialLeadsTable list={socialLeads} />}
+            ? <InfluencersTable list={influencers} onAdd={() => setAdding(true)} />
+            : <SocialLeadsTable list={socialLeads} onAdd={() => setAdding(true)} />}
         </Block>
       </PageGrid>
       {adding && view === "influencers" && (
@@ -196,34 +180,21 @@ export function MarketingInfluencers() {
 
 type Loaded<T> = { data: T | undefined; error?: string; loading: boolean; reload: () => void; replace: (value: T) => void };
 
-const hasAtLeast = (influencer: Influencer, step: string) =>
-  !step || (influencer.largest?.followers ?? 0) >= Number(step);
 
-function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
+// The list's one row above the table: the search box, then the add
+// button at the right. Archived influencers aren't listed; favorites are
+// starred in the table and listed first.
+function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: () => void }) {
   const [search, setSearch] = useState("");
-  const [platforms, setPlatforms] = useState<string[]>([]);
-  const [favorites, setFavorites] = useState(false);
-  const [followers, setFollowers] = useState("");
-  const [archived, setArchived] = useState(false);
-  const filters = useFilterSet({
-    search: [search, setSearch, ""],
-    platforms: [platforms, setPlatforms, []],
-    favorites: [favorites, setFavorites, false],
-    followers: [followers, setFollowers, ""],
-  });
-  const archivedList = useResource(["influencers", "archived"], () => influencersApi.list({ archived: true }), { enabled: archived });
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
   const searchPlaceholder = useCopy("marketing.influencers.search.placeholder", "Search influencers…");
-  const anyFollowers = useCopy("marketing.influencers.followers.any", "Followers");
-  const source = archived ? archivedList : list;
-  const rows = (source.data ?? []).filter((row) =>
-    (!platforms.length || row.channels.some((channel) => platforms.includes(channel.platform))) &&
-    (!favorites || row.favorite) &&
-    hasAtLeast(row, followers) &&
-    (!search.trim() || `${row.name} ${row.niche} ${row.area} ${row.channels.map((channel) => channel.handle).join(" ")}`.toLowerCase().includes(search.trim().toLowerCase())))
+  const term = search.trim().toLowerCase();
+  const rows = (list.data ?? []).filter((row) =>
+    !term || `${row.name} ${row.niche} ${row.area} ${row.channels.map((channel) => channel.handle).join(" ")}`.toLowerCase().includes(term))
     // Favorites first, then by name, as the server sends them; kept after a
     // star changes in place.
     .sort((a, b) => Number(b.favorite) - Number(a.favorite) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
-  const replaceRow = (next: Influencer) => source.replace((source.data ?? []).map((row) => (row.id === next.id ? next : row)));
+  const replaceRow = (next: Influencer) => list.replace((list.data ?? []).map((row) => (row.id === next.id ? next : row)));
   const columns: ColumnDef<Influencer, unknown>[] = [
     {
       id: "favorite",
@@ -301,31 +272,18 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
   ];
   return (
     <>
-      <FilterBar table="marketing.influencers" state={filters}>
+      <FilterBar table="marketing.influencers" state={filters} views={false}
+        actions={<Allowed action="marketing.write">
+          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">New influencer</T></Button>
+        </Allowed>}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.influencers.search.placeholder" />
-        <MultiFilter label="Platform" options={optionsOf(influencerPlatformLabels, influencerPlatforms)} value={platforms} onChange={setPlatforms} />
-        <LayoutItem id="marketing.influencers.followers" name="Followers">
-          <Dropdown aria-label="Followers" variant="filter" value={followers} onValueChange={setFollowers}
-            className={followers ? "is-filtering" : undefined}
-            options={[{ value: "", label: anyFollowers }, ...followerSteps.map((step) => ({ value: step.value, label: step.label }))]} />
-        </LayoutItem>
-        <label className="checkbox-filter">
-          <RoundCheck checked={favorites} onChange={(event) => setFavorites(event.target.checked)} />
-          <T id="marketing.influencers.favorites-only">Favorites only</T>
-        </label>
-        <label className="checkbox-filter">
-          <RoundCheck checked={archived} onChange={(event) => setArchived(event.target.checked)} />
-          <T id="marketing.influencers.show-archived">Show archived</T>
-        </label>
-        <span className="result-count"><T id="marketing.influencers.count" values={{ count: rows.length }}>{"{count} influencers"}</T></span>
       </FilterBar>
-      {source.error ? <ErrorText message={source.error} />
-        : !source.data ? <LoadingSkeleton />
+      {list.error ? <ErrorText message={list.error} />
+        : !list.data ? <LoadingSkeleton />
         : (
           <DataTable search={false} copyKey="marketing.influencers" data={rows} columns={columns}
             rowHref={(row) => `/marketing/influencers/${row.id}`}
             label={<T id="marketing.influencers.label">influencers</T>}
-            exportName="influencers"
             tip={<T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>}
             empty={{ title: <T id="marketing.influencers.empty.title">No influencers yet.</T>, icon: Users }} />
         )}
@@ -335,33 +293,13 @@ function InfluencersTable({ list }: { list: Loaded<Influencer[]> }) {
 
 // ---- Social leads -----------------------------------------------------
 
-function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
+function SocialLeadsTable({ list, onAdd }: { list: Loaded<SocialLead[]>; onAdd: () => void }) {
   const [search, setSearch] = useState("");
-  const [platforms, setPlatforms] = useState<string[]>([]);
-  const [salespeople, setSalespeople] = useState<string[]>([]);
-  const [closed, setClosed] = useState<string[]>([]);
-  const filters = useFilterSet({
-    search: [search, setSearch, ""],
-    platforms: [platforms, setPlatforms, []],
-    salespeople: [salespeople, setSalespeople, []],
-    closed: [closed, setClosed, []],
-  });
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
   const searchPlaceholder = useCopy("marketing.social-leads.search.placeholder", "Search social leads…");
-  const unassigned = useCopy("marketing.social-leads.unassigned", "Unassigned");
-  const all = list.data ?? [];
-  const salespersonOptions = [
-    { value: "", label: unassigned },
-    ...[...new Map(all.filter((row) => row.salesperson).map((row) => [row.salesperson!.id, row.salesperson!.name])).entries()]
-      .sort((a, b) => a[1].localeCompare(b[1]))
-      .map(([value, label]) => ({ value, label })),
-  ];
-  const platformOptions = optionsOf(influencerPlatformLabels, influencerPlatforms.filter((platform) =>
-    (socialLeadSources as readonly string[]).some((source) => source.toLowerCase() === platform)));
-  const rows = all.filter((row) =>
-    (!platforms.length || (row.platform !== null && platforms.includes(row.platform))) &&
-    (!salespeople.length || salespeople.includes(row.salesperson?.id ?? "")) &&
-    (!closed.length || closed.includes(row.closed)) &&
-    (!search.trim() || `${row.handle} ${row.name} ${row.inquiry}`.toLowerCase().includes(search.trim().toLowerCase())));
+  const term = search.trim().toLowerCase();
+  const rows = (list.data ?? []).filter((row) =>
+    !term || `${row.handle} ${row.name} ${row.inquiry} ${row.salesperson?.name ?? ""}`.toLowerCase().includes(term));
   const columns: ColumnDef<SocialLead, unknown>[] = [
     {
       id: "handle",
@@ -419,12 +357,11 @@ function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
   ];
   return (
     <>
-      <FilterBar table="marketing.social-leads" state={filters}>
+      <FilterBar table="marketing.social-leads" state={filters} views={false}
+        actions={<Allowed action="leads.create">
+          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New social lead</T></Button>
+        </Allowed>}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.social-leads.search.placeholder" />
-        <MultiFilter label="Platform" options={platformOptions} value={platforms} onChange={setPlatforms} />
-        <MultiFilter label="Salesperson" options={salespersonOptions} value={salespeople} onChange={setSalespeople} />
-        <MultiFilter label="Closed" options={optionsOf(closedLabels, closedValues)} value={closed} onChange={setClosed} />
-        <span className="result-count"><T id="marketing.social-leads.count" values={{ count: rows.length }}>{"{count} social leads"}</T></span>
       </FilterBar>
       {list.error ? <ErrorText message={list.error} />
         : !list.data ? <LoadingSkeleton />
@@ -432,7 +369,6 @@ function SocialLeadsTable({ list }: { list: Loaded<SocialLead[]> }) {
           <DataTable search={false} copyKey="marketing.social-leads" data={rows} columns={columns}
             rowHref={(row) => `/events/${row.id}`}
             label={<T id="marketing.social-leads.label">social leads</T>}
-            exportName="social-leads"
             tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
             empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />
         )}

@@ -268,8 +268,8 @@ test("the calendar's week cards stack on a phone and their ranges don't overlap"
 });
 
 // Marketing › Events on a phone: one card per event (poster,
-// name, date and time, venue and guests, the status at the top right), New
-// event full width above the list, and no sideways scroll.
+// name, date and time, venue and guests, the status at the top right), the
+// search box and New event above the list, and no sideways scroll.
 test("Marketing › Events shows each event as a card on a phone, with no sideways scroll", async ({ page }) => {
   const night = {
     ...fallGala(), id: "e0000000-0000-4000-8000-0000000008a1", title: "Movie night: Casablanca",
@@ -300,15 +300,12 @@ test("Marketing › Events shows each event as a card on a phone, with no sidewa
     expect(pill.y).toBeLessThan(date.y);
     expect((await box(each.locator(".marketing-poster"))).x).toBeLessThan(date.x);
   }
-  // New event: a button as wide as the bar, above the list.
+  // The search box and New event sit above the list.
   const button = await box(page.getByRole("button", { name: "New event" }));
+  const search = await box(page.getByRole("textbox", { name: "Search events, venues or menus" }));
   const list = await box(page.locator(".table-phone-cards"));
   expect(button.y + button.height).toBeLessThanOrEqual(list.y);
-  const barWidth = await page.locator('.filter-row[data-filter-row="marketing.events-table"]').evaluate((bar) => {
-    const style = getComputedStyle(bar);
-    return bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  });
-  expect(button.width).toBeGreaterThanOrEqual(barWidth - 1);
+  expect(search.y + search.height).toBeLessThanOrEqual(list.y);
   await expectScreenWide(page);
   // A tap on the card opens the event.
   await card(tasting.title).locator(".phone-card-meta").first().click();

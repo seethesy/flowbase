@@ -203,7 +203,7 @@ test("no Marketing tab but Notes shows a Notes card, and none but Overview a Can
   await seedEventsNoteAndDesign();
   for (const path of tabPaths) {
     await page.goto(`/#${path}`);
-    await expect(headerLinks(page).getByRole("link", { name: /^Notes/ }), path).toBeVisible();
+    await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ }), path).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Notes" }), path).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Notes", exact: true }), path).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Canva designs" }), path).toHaveCount(path === "/marketing/overview" ? 1 : 0);
@@ -212,18 +212,12 @@ test("no Marketing tab but Notes shows a Notes card, and none but Overview a Can
   await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
 });
 
-test("the Events note shows under Tab notes, is edited there, and the Events header's Notes link has its dot and opens it", async ({ page }) => {
+test("the Events note shows under Tab notes and is edited there; the Events header has no Notes link", async ({ page }) => {
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
-  // The dot on Events, whose note has text; none on Orders.
-  await page.goto("/#/marketing/orders");
-  await expect(headerLinks(page).getByRole("link", { name: /^Notes/ })).toBeVisible();
-  await expect(headerLinks(page).locator(".marketing-tab-link__dot")).toHaveCount(0);
   await page.goto("/#/marketing/events");
-  const notesLink = headerLinks(page).getByRole("link", { name: /^Notes/ });
-  await expect(notesLink.locator(".marketing-tab-link__dot")).toBeVisible();
-  await notesLink.click();
-  await expect(page).toHaveURL(/#\/marketing\/notes\?note=events$/);
+  await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
+  await page.goto("/#/marketing/notes?note=events");
   const events = page.getByRole("region", { name: "Events" });
   await expect(events).toBeInViewport();
 

@@ -60,17 +60,17 @@ test("an influencer with two channels is listed with the largest channel, starre
   await expect(table.getByRole("columnheader", { name: /guests/i })).toHaveCount(0);
   await expect(table.getByRole("columnheader", { name: "Worked with us" })).toBeVisible();
 
-  // The star is a big button; a favorite sorts first and Favorites only keeps them.
+  // The star is a big button; a favorite stays marked and sorts first.
   await expect(table.getByRole("row").nth(1)).toContainText("Quiet Creator");
   await sunny.getByRole("button", { name: "Star Sunny Eats" }).click();
   await expect(table.getByRole("button", { name: "Unstar Sunny Eats" })).toBeVisible();
   await expect(table.getByRole("row").nth(1)).toContainText("Sunny Eats");
-  await page.getByRole("checkbox", { name: "Favorites only" }).check();
-  await expect(table.getByRole("row", { name: /Quiet Creator/ })).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Favorites only" }).uncheck();
-  // The Followers filter keeps the ones with enough followers.
-  await choose(page.getByRole("combobox", { name: "Followers" }), "10k+");
-  await expect(table.getByRole("row", { name: /Quiet Creator/ })).toHaveCount(0);
+  // The search box keeps the matching influencers; clearing it shows all.
+  const search = page.getByRole("textbox", { name: "Search influencers…" });
+  await search.fill("quiet");
+  await expect(table.getByRole("row", { name: /Sunny Eats/ })).toHaveCount(0);
+  await expect(table.getByRole("row", { name: /Quiet Creator/ })).toBeVisible();
+  await search.fill("");
   await expect(table.getByRole("row", { name: /Sunny Eats/ })).toBeVisible();
 
   // The row opens the influencer's page.
@@ -133,6 +133,7 @@ test("New influencer at 1280×800: the button with the editor open, and the form
   await startEditing(page);
   await expect(opener).toBeVisible();
   await expectNoCrowding(page.locator('[data-page-header="marketing.influencers"]').first());
+  await expectNoCrowding(page.locator('.filter-row[data-filter-row="marketing.influencers"]'));
   await cancelEditing(page);
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "New influencer" });
@@ -170,10 +171,11 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   await expect(row).toContainText("No");
   await expect(row.getByRole("link", { name: /@party.planner/ })).toHaveAttribute("href", "https://www.instagram.com/party.planner/");
   await expect(table.getByRole("row", { name: /Bark Lead/ })).toHaveCount(0);
-  // The Platform filter.
-  await choose(page.getByRole("combobox", { name: "Platform" }), "TikTok");
+  // The search box.
+  const search = page.getByRole("textbox", { name: "Search social leads…" });
+  await search.fill("nobody matches this");
   await expect(row).toHaveCount(0);
-  await choose(page.getByRole("combobox", { name: "Platform" }), "TikTok");
+  await search.fill("");
   await expect(row).toBeVisible();
 
   // New social lead: the lead form with Instagram chosen and a Handle box.

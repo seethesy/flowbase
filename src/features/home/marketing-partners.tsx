@@ -7,7 +7,7 @@ import { usePermissions } from "../../app/permissions";
 import { useDebounced, usePagedList } from "../../app/paging";
 import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble, SearchInput } from "../../components/shared";
 import { EmailText } from "../../components/shared/email-text";
-import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
+import { useFilterSet } from "../../components/filter-row";
 import { formatPhone } from "../../../shared/phone";
 import {
   partnerVendorTypes,
@@ -25,22 +25,21 @@ import "./marketing-lists.css";
 // (photographers, videographers, event partners) with their handles, contact
 // and where Marketing stands with each. A partner is a vendor: its row opens
 // the vendor page, and Add partner is the vendor form limited to those types.
-const partnerTypeLabels = Object.fromEntries(partnerVendorTypes.map((type) => [type, vendorTypeLabels[type]]));
-
+// Above the table, one row: the search box (the server searches the whole
+// list by name and notes) and Add partner at the right.
 export function MarketingPartnersTable() {
   const { can } = usePermissions();
   const navigate = useNavigate();
   const writer = can("inventory.write") || can("marketing.write");
   const searchPlaceholder = useCopy("marketing-partners.search.placeholder", "Search partners…");
   const [search, setSearch] = useState("");
-  const [types, setTypes] = useState<string[]>([]);
-  const [statuses, setStatuses] = useState<string[]>([]);
   const [create, setCreate] = useState(false);
-  const filters = useFilterSet({ search: [search, setSearch, ""], types: [types, setTypes, []], statuses: [statuses, setStatuses, []] });
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
   const term = useDebounced(search.trim());
+  // Archived partners aren't listed (the vendor list leaves them out).
   const partners = usePagedList(
-    ["vendors", "partners", types, statuses, term],
-    (cursor) => vendorsApi.list({ type: types.length ? types : [...partnerVendorTypes], marketingStatus: statuses, search: term || undefined }, cursor),
+    ["vendors", "partners", term],
+    (cursor) => vendorsApi.list({ type: [...partnerVendorTypes], search: term || undefined }, cursor),
   );
   const data = partners.data ?? [];
   const setStatus = async (vendor: Vendor, value: string) => {
@@ -105,18 +104,11 @@ export function MarketingPartnersTable() {
   ];
   return (
     <>
-      <FilterBar table="marketing.partners-table" state={filters}
+      <FilterBar table="marketing.partners-table" state={filters} views={false}
         actions={writer && (
           <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-partners.add">Add partner</T></Button>
         )}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-partners.search.placeholder" />
-        <MultiFilter label="Type" options={optionsOf(partnerTypeLabels, partnerVendorTypes)} value={types} onChange={setTypes} />
-        <MultiFilter label="Status" options={optionsOf(vendorMarketingStatusLabels, vendorMarketingStatusSchema.options)} value={statuses} onChange={setStatuses} />
-        <span className="result-count">
-          {partners.hasMore
-            ? <T id="marketing-partners.count-more" values={{ count: data.length }}>{"{count}+ partners"}</T>
-            : <T id="marketing-partners.count" values={{ count: data.length }}>{"{count} partners"}</T>}
-        </span>
       </FilterBar>
       {partners.error ? <ErrorText message={partners.error} />
         : partners.loading && !partners.data ? <LoadingSkeleton />
@@ -124,8 +116,6 @@ export function MarketingPartnersTable() {
           <DataTable search={false} copyKey="marketing.partners-table" data={data} columns={columns}
             rowHref={(vendor) => `/vendors/${vendor.id}`}
             label={<T id="marketing-partners.label">partners</T>}
-            exportName="marketing-partners"
-            exportAll={partners.loadAll}
             paging={partners}
             empty={{ title: <T id="marketing-partners.empty">No partners yet.</T>, icon: Handshake }} />
         )}
