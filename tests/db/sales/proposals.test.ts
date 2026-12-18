@@ -413,6 +413,29 @@ describe("proposal approval, revision, booking and addendum", () => {
     expect(confirmed.status).toBe("confirmed");
   });
 
+  it("reminds about an unsigned addendum only while it and its event are live and the event has a salesperson", async () => {
+    const event = await newEvent();
+    const proposal = await newProposal(event);
+    const [version] = await db.insert(schema.proposalVersions).values({
+      proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date(), docx: { key: "synthetic.docx", ...docx() },
+    }).returning();
+    const addendum = { eventId: event.id, proposalId: proposal.id, proposalVersionId: version.id, sentAt: new Date("2026-11-01T12:00:00.000Z") };
+    const [live] = await db.insert(schema.addendums).values([addendum, { ...addendum, archivedAt: new Date() }]).returning();
+    const now = new Date("2026-11-20T12:00:00.000Z");
+    const reminders = async () => (await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:addendum.reminder")))
+      .map((job) => (job.payload as { entityId: string }).entityId);
+    const set = (values: Partial<typeof schema.events.$inferInsert>) => db.update(schema.events).set(values).where(eq(schema.events.id, event.id));
+    await set({ archivedAt: new Date() });
+    expect(await emitAddendumReminders(db, now)).toBe(0);
+    await set({ archivedAt: null, assignedSalespersonId: null });
+    expect(await emitAddendumReminders(db, now)).toBe(0);
+    expect(await reminders()).toEqual([]);
+    await set({ assignedSalespersonId: people.sam });
+    expect(await emitAddendumReminders(db, now)).toBe(1);
+    expect(await emitAddendumReminders(db, now)).toBe(0);
+    expect(await reminders()).toEqual([live.id]);
+  });
+
   it("signs nothing when the lead has no event to hold the contract: the proposal stays as it was", async () => {
     const event = await newEvent();
     const proposal = await newProposal(event);

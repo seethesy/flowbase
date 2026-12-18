@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { id, isLocalDate, localDate, text, timestamp } from "./schema-primitives.ts";
-import { addLocalDays } from "./time.ts";
 
 // Payments: what each client owes and has paid. Payments
 // are taken outside Flowbase (Square, Zelle, ACH, wire, check or cash) and recorded
@@ -194,21 +193,6 @@ export function paymentTotals(
     overdueCount: overdue.length,
     overdueCents: overdue.reduce((sum, item) => sum + item.remainingCents, 0),
   };
-}
-
-// Items to remind the salesperson about on `today`: money still owed, due from
-// today up to `reminderDays` days ahead. With the default of 3, an
-// item due in 3 days is reminded today; one first seen at 1 day out still is.
-export function dueForReminder<T extends AllocatedItem<ScheduleLike>>(
-  items: T[],
-  today: string,
-  reminderDays: number,
-): T[] {
-  const until = addLocalDays(today, reminderDays);
-  return items.filter(
-    (item) =>
-      item.remainingCents > 0 && item.dueDate >= today && item.dueDate <= until,
-  );
 }
 
 const months = [
