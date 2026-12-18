@@ -67,12 +67,16 @@ type FoldRegistry = {
   register: (id: string, card: FoldCard | null) => void;
   hosts: FoldHost[];
   host: (id: string, rank: number | null) => void;
+  // Set while the page shows no fold-all control (NoFoldAll).
+  off: boolean;
+  turnOff: (id: string, off: boolean) => void;
 };
 export const FoldAllContext = createContext<FoldRegistry | null>(null);
 
 export function FoldAllProvider({ children }: { children: ReactNode }) {
   const [cards, setCards] = useState(() => new Map<string, FoldCard>());
   const [hosts, setHosts] = useState<FoldHost[]>([]);
+  const [offBy, setOffBy] = useState<string[]>([]);
   const register = useCallback((id: string, card: FoldCard | null) => {
     setCards((current) => {
       const next = new Map(current);
@@ -87,7 +91,23 @@ export function FoldAllProvider({ children }: { children: ReactNode }) {
       return rank === null ? rest : [...rest, { id, rank }];
     });
   }, []);
-  return <FoldAllContext.Provider value={{ cards, register, hosts, host }}>{children}</FoldAllContext.Provider>;
+  const turnOff = useCallback((id: string, off: boolean) => {
+    setOffBy((current) => (off ? [...current.filter((entry) => entry !== id), id] : current.filter((entry) => entry !== id)));
+  }, []);
+  return <FoldAllContext.Provider value={{ cards, register, hosts, host, off: offBy.length > 0, turnOff }}>{children}</FoldAllContext.Provider>;
+}
+
+// A page that shows no fold-all control (the Marketing pages): its
+// cards keep their own fold arrows, but no Collapse / Expand is offered.
+export function NoFoldAll() {
+  const turnOff = useContext(FoldAllContext)?.turnOff;
+  const id = useId();
+  useEffect(() => {
+    if (!turnOff) return;
+    turnOff(id, true);
+    return () => turnOff(id, false);
+  }, [turnOff, id]);
+  return null;
 }
 
 // The fold-all control is quiet text, "Expand ⌄" while any card on
@@ -95,7 +115,7 @@ export function FoldAllProvider({ children }: { children: ReactNode }) {
 // text. It folds or unfolds every card on the page.
 export function FoldAllButton() {
   const registry = useContext(FoldAllContext);
-  if (!registry?.cards.size) return null;
+  if (!registry?.cards.size || registry.off) return null;
   const expand = [...registry.cards.values()].some((card) => card.folded);
   return <button type="button" className="fold-all" aria-pressed={!expand}
     onClick={() => registry.cards.forEach((card) => card.set(!expand))}>

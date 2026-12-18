@@ -8,6 +8,7 @@ import { useResource } from "../../app/useResource";
 import { T } from "../../app/copy";
 import { EmptyState, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
 import { documentsApi } from "../../services/documents";
+import { marketingApi } from "../../services/marketing";
 import { documentPath, documentTypeLabels } from "../../../shared/documents";
 import { formatBusinessDate } from "../../../shared/time";
 import { PinnedNoteBlock } from "../notes/notes-pages";
@@ -37,8 +38,9 @@ export function NothingYet() {
 // The social channel buttons on top, then what is coming up in four
 // cards, two by two (one column on a phone, marketing-overview.css), then the
 // Canva designs: every tab's, with a chip per tab. The Overview's
-// notes text stays stored; it shows on Marketing › Notes, which the header's
-// Notes link opens.
+// notes text stays stored; it shows on Marketing › Notes. The cards keep
+// their fold arrows; the page has no Collapse / Expand. The social row shows
+// only while a channel has a link, so an empty row never sits under the title.
 const overviewColumns: CodeColumns = {
   above: ["social-buttons"],
   columns: [["upcoming-events", "tagged-unposted"], ["open-orders", "content-review"]],
@@ -48,14 +50,14 @@ const overviewColumns: CodeColumns = {
 export function MarketingOverview() {
   const { can } = usePermissions();
   const marketing = can("marketing.read");
+  const socials = useResource(["marketing", "socials"], marketingApi.socials);
+  const hasSocials = Boolean(socials.data && (Object.values(socials.data.links).some(Boolean) || socials.data.custom.length));
   return (
     <>
-      <PageHeader pageKey="marketing.overview" title={<T id="heading-overview.marketing.title">Marketing overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>}>
-        <LayoutItem id="marketing-tab.links" name="Notes link"><MarketingTabLinks tab="overview" /></LayoutItem>
-      </PageHeader>
+      <PageHeader pageKey="marketing.overview" foldAll={false} title={<T id="heading-overview.marketing.title">Marketing overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>} />
       <PageGrid pageKey="marketing.overview" columns={overviewColumns}>
         {/* the social channel buttons as a small row. */}
-        <Block id="social-buttons" name="Social channels" h={2}><SocialButtons compact /></Block>
+        {hasSocials && <Block id="social-buttons" name="Social channels" h={2} fold={false}><SocialButtons compact /></Block>}
         {marketing && <Block id="upcoming-events" name="Upcoming marketing events" h={12}><UpcomingEventsCard /></Block>}
         {marketing && <Block id="open-orders" name="Open orders" h={12}><OpenOrdersCard /></Block>}
         {marketing && <Block id="tagged-unposted" name="Tagged, not posted yet" h={12}><TaggedNotPostedCard /></Block>}
@@ -120,10 +122,11 @@ export function ReportsOverview() {
 // Partners, Events, Orders, SEO, Website and Analytics (Content is the photo
 // gallery, photos.tsx). Each is its own page layout, so a card the Admin adds
 // shows on that tab only. The tabs need marketing.read. A tab's
-// notes and Canva designs live on Marketing › Notes and Overview; its header
-// links to them (MarketingTabLinks).
+// notes live on Marketing › Notes and its Canva designs on Overview; its header
+// links to the designs (MarketingTabLinks). No Marketing page has Collapse /
+// Expand, and a page's one table never folds away.
 const marketingEyebrow = <T id="heading-overview.marketing.eyebrow">Marketing</T>;
-// The table's card alone, in the grid so its fold arrow stays.
+// The table's card alone, on the grid.
 const partnersColumns: CodeColumns = { columns: [["partners"]] };
 const eventsColumns: CodeColumns = { columns: [["events"]] };
 const ordersColumns: CodeColumns = { columns: [["orders"]] };
@@ -131,8 +134,8 @@ const ordersColumns: CodeColumns = { columns: [["orders"]] };
 export function MarketingSocials() {
   return (
     <>
-      <PageHeader pageKey="marketing.socials" title={<T id="marketing-area.socials.title">Socials</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="socials" /></LayoutItem>
+      <PageHeader pageKey="marketing.socials" foldAll={false} title={<T id="marketing-area.socials.title">Socials</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="socials" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.socials">
         {/* One button per channel. */}
@@ -147,12 +150,12 @@ export function MarketingSocials() {
 export function MarketingPartners() {
   return (
     <>
-      <PageHeader pageKey="marketing.partners" title={<T id="marketing-area.partners.title">Partners</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="partners" /></LayoutItem>
+      <PageHeader pageKey="marketing.partners" foldAll={false} title={<T id="marketing-area.partners.title">Partners</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="partners" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.partners" columns={partnersColumns}>
         {/* the partner vendors (photographers, videographers, event partners). */}
-        <Block id="partners" name="Partners" h={16}><MarketingPartnersTable /></Block>
+        <Block id="partners" name="Partners" h={16} fold={false}><MarketingPartnersTable /></Block>
       </PageGrid>
     </>
   );
@@ -161,12 +164,12 @@ export function MarketingPartners() {
 export function MarketingEvents() {
   return (
     <>
-      <PageHeader pageKey="marketing.events" title={<T id="marketing-area.events.title">Events</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="events" /></LayoutItem>
+      <PageHeader pageKey="marketing.events" foldAll={false} title={<T id="marketing-area.events.title">Events</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="events" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.events" columns={eventsColumns}>
         {/* the events flagged for this tab, with poster, menu and schedule. */}
-        <Block id="events" name="Events" h={16}><MarketingEventsTable /></Block>
+        <Block id="events" name="Events" h={16} fold={false}><MarketingEventsTable /></Block>
       </PageGrid>
     </>
   );
@@ -175,12 +178,12 @@ export function MarketingEvents() {
 export function MarketingOrders() {
   return (
     <>
-      <PageHeader pageKey="marketing.orders" title={<T id="marketing-area.orders.title">Orders</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="orders" /></LayoutItem>
+      <PageHeader pageKey="marketing.orders" foldAll={false} title={<T id="marketing-area.orders.title">Orders</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="orders" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.orders" columns={ordersColumns}>
         {/* UPS orders tracked by hand, with who picks each up. */}
-        <Block id="orders" name="Orders" h={16}><MarketingOrdersTable /></Block>
+        <Block id="orders" name="Orders" h={16} fold={false}><MarketingOrdersTable /></Block>
       </PageGrid>
     </>
   );
@@ -190,8 +193,8 @@ export function MarketingOrders() {
 export function MarketingSeo() {
   return (
     <>
-      <PageHeader pageKey="marketing.seo" title={<T id="marketing-area.seo.title">SEO</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="seo" /></LayoutItem>
+      <PageHeader pageKey="marketing.seo" foldAll={false} title={<T id="marketing-area.seo.title">SEO</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="seo" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.seo"><NothingYet /></PageGrid>
     </>
@@ -201,8 +204,8 @@ export function MarketingSeo() {
 export function MarketingWebsite() {
   return (
     <>
-      <PageHeader pageKey="marketing.website" title={<T id="marketing-area.website.title">Website</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="website" /></LayoutItem>
+      <PageHeader pageKey="marketing.website" foldAll={false} title={<T id="marketing-area.website.title">Website</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="website" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.website"><NothingYet /></PageGrid>
     </>
@@ -218,8 +221,8 @@ export function MarketingWebsite() {
 export function MarketingAnalytics() {
   return (
     <>
-      <PageHeader pageKey="marketing.analytics" title={<T id="marketing-area.analytics.title">Marketing analytics</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="analytics" /></LayoutItem>
+      <PageHeader pageKey="marketing.analytics" foldAll={false} title={<T id="marketing-area.analytics.title">Marketing analytics</T>} eyebrow={marketingEyebrow}>
+        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="analytics" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.analytics"><NothingYet /></PageGrid>
     </>

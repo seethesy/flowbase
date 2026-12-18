@@ -1750,6 +1750,8 @@ tbody tr.table-row-openable {
   backdrop-filter: blur(2px);
 }
 /* The app's one dialog, centered over a scrim on the dialog layer. */
+/* Centered with inset 0 and auto margins, not a transform, like .form-card:
+   the dropdown lists and hints portaled into it are position: fixed. */
 .app-dialog-scrim {
   position: fixed;
   inset: 0;
@@ -1758,9 +1760,9 @@ tbody tr.table-row-openable {
 }
 .app-dialog {
   position: fixed;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  inset: 0;
+  margin: auto;
+  height: fit-content;
   z-index: var(--z-dialog-panel);
   display: flex;
   flex-direction: column;
@@ -4223,6 +4225,8 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
    placed by FloatingPopover, scrolling inside themselves. */
 .layout-floating-popover {
   position: fixed;
+  /* A modal dialog turns pointer events off on the page under it. */
+  pointer-events: auto;
   overscroll-behavior: contain;
   box-sizing: border-box;
 }

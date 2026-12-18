@@ -258,7 +258,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   count, else its first line of text). A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
-  starts. Off the page grid the screen decides.
+  starts. Off the page grid the screen decides. A block the code marks
+  `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
+  on a card in it.
+- **Collapse / Expand**: the fold-all control shows while a card on the page
+  folds, at the right end of the page's top row. A page whose `PageHeader`
+  has `foldAll={false}` offers none (`NoFoldAll` in `card-fold.tsx`); its cards
+  keep their own arrows.
 - **Folded cards**: a block whose foldable cards are all
   folded is header height (`data-folded`). A row whose present blocks are all
   folded drops its minimum. A block moves up into space freed by folded cards
@@ -1044,8 +1050,9 @@ Each page grid registers its `PageTools` (nested grids too).
 
 ### Popovers and controls
 
-- Popovers that remain (`FloatingPopover`) are portalled to `document.body`,
-  placed under their trigger, flipped or capped to the viewport and scroll
+- Popovers that remain (`FloatingPopover`) are portalled to `document.body`
+  (into the dialog around their trigger when there is one, so they sit above
+  it), placed under their trigger, flipped or capped to the viewport and scroll
   inside; Escape or a click outside closes them (a Dropdown list opened inside
   counts as inside). Layers come from the z-index tokens.
 - Editor controls never crowd: `expectNoCrowding`

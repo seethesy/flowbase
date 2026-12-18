@@ -15,13 +15,13 @@ import "./heading-overview.css";
 
 // The Marketing tabs' notes: one shared text per tab, which
 // anyone who sees Marketing may edit. They show in one place, the
-// "Tab notes" section at the top of Marketing › Notes; each tab's header links
-// to its note there (MarketingTabLinks, ?note=<tab>). A tab with no text isn't
+// "Tab notes" section at the top of Marketing › Notes (?note=<tab> scrolls to
+// one). A tab with no text isn't
 // listed; "Add a note for a tab" starts one. The notes stay stored per tab.
 
 const tabName = (key: AreaNoteKey) => designTabNames[areaNoteTab(key) as DesignTab];
 const tabNoteId = (key: AreaNoteKey) => `tab-note-${areaNoteTab(key)}`;
-// Every screen that shows a tab note (this section, the headers' dots) reads
+// Every screen that shows a tab note reads
 // fresh text after a save.
 const refreshTabNotes = () => queryClient.invalidateQueries({ queryKey: ["area-notes"] });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eventStatusSchema } from "./core-records";
+import { eventStatusLabelFor, eventStatusSchema } from "./core-records";
 import { id, localDate, timestamp } from "./schema-primitives";
 
 // Marketing › Events: one tab for the events
@@ -50,3 +50,21 @@ export type MarketingEventList = z.infer<typeof marketingEventListSchema>;
 // is the current poster, or null to clear it.
 export const posterInputSchema = z.object({ attachmentId: id.nullable() }).strict();
 export type PosterInput = z.infer<typeof posterInputSchema>;
+
+// The Events tab's table: upcoming events (today onward) soonest first,
+// then past events, the most recent first, as the list route sends each.
+export const marketingEventsInOrder = (upcoming: MarketingEventRow[], past: MarketingEventRow[]) => [...upcoming, ...past];
+
+// Whether a row matches the tab's search box: the event's name, venue (or
+// address), menu ("12 dishes") and status as shown, ignoring case.
+export function marketingEventMatches(row: MarketingEventRow, search: string): boolean {
+  const term = search.trim().toLowerCase();
+  if (!term) return true;
+  const text = [
+    row.title,
+    row.venue?.name ?? row.address,
+    row.menuDishes === null ? "" : `${row.menuDishes} dishes`,
+    eventStatusLabelFor(row),
+  ].join(" ").toLowerCase();
+  return text.includes(term);
+}

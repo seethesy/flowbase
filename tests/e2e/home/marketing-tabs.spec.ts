@@ -7,6 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
+import { expectNextTo, expectOnTop } from "../on-top";
 import { builtin, putLayout, row, rowsDoc, viewBlock, viewGrid } from "../settings/page-grid-helpers";
 
 // Batch marketing-tabs on the real Worker and database: Socials buttons
@@ -202,7 +203,7 @@ test("no Marketing tab but Notes shows a Notes card, and none but Overview a Can
   await seedEventsNoteAndDesign();
   for (const path of tabPaths) {
     await page.goto(`/#${path}`);
-    await expect(headerLinks(page).getByRole("link", { name: /^Notes/ }), path).toBeVisible();
+    await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ }), path).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Notes" }), path).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Notes", exact: true }), path).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Canva designs" }), path).toHaveCount(path === "/marketing/overview" ? 1 : 0);
@@ -211,18 +212,12 @@ test("no Marketing tab but Notes shows a Notes card, and none but Overview a Can
   await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
 });
 
-test("the Events note shows under Tab notes, is edited there, and the Events header's Notes link has its dot and opens it", async ({ page }) => {
+test("the Events note shows under Tab notes and is edited there; the Events header has no Notes link", async ({ page }) => {
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
-  // The dot on Events, whose note has text; none on Orders.
-  await page.goto("/#/marketing/orders");
-  await expect(headerLinks(page).getByRole("link", { name: /^Notes/ })).toBeVisible();
-  await expect(headerLinks(page).locator(".marketing-tab-link__dot")).toHaveCount(0);
   await page.goto("/#/marketing/events");
-  const notesLink = headerLinks(page).getByRole("link", { name: /^Notes/ });
-  await expect(notesLink.locator(".marketing-tab-link__dot")).toBeVisible();
-  await notesLink.click();
-  await expect(page).toHaveURL(/#\/marketing\/notes\?note=events$/);
+  await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
+  await page.goto("/#/marketing/notes?note=events");
   const events = page.getByRole("region", { name: "Events" });
   await expect(events).toBeInViewport();
 
@@ -323,3 +318,18 @@ test("Marketing › Notes and Overview at 1280×800 with the editor open", async
   await expectNoCrowding(page.locator(".page-heading").first());
   await cancelEditing(page);
 });
+
+// The Add design dialog's Tab list opens right under the Tab box, inside the
+// window, on a desktop and on a phone.
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }])
+  test(`Add design's Tab list opens under the Tab box at ${viewport.width} wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/#/marketing/overview");
+    await page.getByRole("button", { name: "Add design" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add design" });
+    const tab = dialog.getByRole("combobox", { name: "Tab" });
+    await tab.click();
+    const list = page.locator(".fb-select-list");
+    await expectOnTop(list);
+    await expectNextTo(list, tab);
+  });

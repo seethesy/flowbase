@@ -95,3 +95,18 @@ describe("no confirm() left in src", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("dialogs and the pop-ups inside them", () => {
+  // A dropdown list, the Salespeople list and an ⓘ hint inside a dialog are
+  // drawn in the dialog with position: fixed. A transform on the dialog would
+  // make it their containing block and put them far from their control.
+  it("centres the dialog and the form card without a transform", () => {
+    const css = readFileSync("src/styles/globals.css", "utf8");
+    for (const selector of [".app-dialog", ".form-card"]) {
+      const rule = css.match(new RegExp(`\\n\\${selector} \\{([^}]*)\\}`))?.[1];
+      expect(rule, selector).toBeDefined();
+      expect(rule, selector).not.toMatch(/transform/);
+      expect(rule, selector).toMatch(/inset: 0;[\s\S]*margin: auto;/);
+    }
+  });
+});

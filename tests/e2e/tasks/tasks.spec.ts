@@ -3,6 +3,7 @@ import { setTime, timeGroup } from "../time-input";
 import { choose, optionTexts } from "../dropdown";
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
+import { expectOnTop } from "../on-top";
 import { cancelEditing, startEditing } from "../live-edit";
 import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 import { browserDb, seedRecords } from "../database";
@@ -808,3 +809,21 @@ test("a due date with no time shows alone, stays due today all day, and is overd
   await page.reload();
   await expect(tasks.getByRole("row", { name: /Date-only task/ })).toHaveClass(/task-row--overdue/);
 });
+
+// The Needs approval hint is drawn over the dialog, not cut off by its
+// scrolling body, on a desktop and on a phone.
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }])
+  test(`New task's Needs approval hint shows in full at ${viewport.width} wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/#/tasks/all");
+    await page.getByRole("button", { name: "New task" }).first().click();
+    const drawer = page.getByRole("dialog", { name: "New task" });
+    const hint = drawer.getByRole("button", { name: "About Needs approval" });
+    await hint.scrollIntoViewIfNeeded();
+    await hint.hover();
+    const tip = page.getByRole("tooltip");
+    await expect(tip).toContainText("a manager approves it before it counts as done");
+    await expectOnTop(tip);
+    await hint.focus();
+    await expectOnTop(page.getByRole("tooltip"));
+  });
