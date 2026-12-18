@@ -6,12 +6,12 @@ import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
 // A table loading again (another sort, filter or search) keeps its
-// rows on screen, dimmed under a thin bar at its top, with no spinner; the
-// spinner shows only on a table's first load, and a sort of rows that are all
+// rows on screen, dimmed under a thin bar at its top, with no placeholder;
+// the placeholder shows only on a table's first load, and a sort of rows that are all
 // loaded asks the server nothing.
 test.use({ timezoneId: "America/Los_Angeles" });
 
-// Counts every in-place spinner that appears from now on, however briefly.
+// Counts every in-place placeholder or spinner that appears from now on, however briefly.
 async function watchSpinners(page: Page) {
   await page.evaluate(() => {
     const seen = window as unknown as { spinners: number };
@@ -79,16 +79,17 @@ test("Events: a sort keeps the rows and asks nothing; a filter dims them under t
 const chair = (index: number, overrides: Partial<ReturnType<typeof chairs>> = {}) =>
   ({ ...chairs(), id: `c0000000-0000-4000-8000-00000000063${index}`, code: `CH-63${index}`, name: `Chair ${index}`, ...overrides });
 
-test("Inventory: the first visit shows the spinner; a filter keeps the rows until its empty answer arrives", async ({ page }) => {
+test("Inventory: the first visit shows the table placeholder; a filter keeps the rows until its empty answer arrives", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedInventory({ items: [chair(1), chair(2), chair(3)] });
-  // The first load shows the spinner until the rows arrive.
+  // The first load shows grey rows until the real ones arrive.
   const first = await holdResponses(page, "**/api/inventory/items?**");
   await page.goto("/#/inventory");
-  await expect(page.getByRole("status", { name: "Loading records" }).locator(".loading-spinner")).toBeVisible();
+  await expect(page.locator(".table-card tbody.placeholder-body.placeholder--shown")).toBeVisible();
   first();
   const rows = page.locator(".table-card tbody tr");
   await expect(rows).toHaveCount(3);
+  await expect(page.locator(".table-card tbody.placeholder-body")).toHaveCount(0);
   await expect(page.getByRole("status", { name: "Loading records" })).toHaveCount(0);
   await page.unrouteAll();
   const spinners = await watchSpinners(page);

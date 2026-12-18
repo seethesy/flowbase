@@ -1,0 +1,3 @@
+[
+  { "kind": "Improved", "text": "Tables that take a moment to load show their column headers and grey rows in place of a Loading line, so the page no longer jumps when the rows arrive.", "area": "Other", "link": "/inventory", "keys": ["FLOW-948"] }
+]

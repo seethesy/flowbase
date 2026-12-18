@@ -23,6 +23,45 @@
 }
 .loading-text { color: var(--muted); }
 
+/* Placeholders (loading.tsx): still grey shapes in the size of what is
+   coming. They keep their size from the start and appear after the delay;
+   nothing in them moves, so they need no reduced-motion rule. */
+.placeholder:not(.placeholder--shown) .placeholder__shape,
+.placeholder-body:not(.placeholder--shown) .placeholder-bar { visibility: hidden; }
+/* A table's pager keeps its place, unseen, while the rows load. */
+.placeholder-pager { visibility: hidden; }
+.placeholder-bar {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.8em;
+  border-radius: 4px;
+  background: var(--placeholder-fill);
+  vertical-align: middle;
+}
+.placeholder-bar--small { height: 0.65em; }
+.placeholder-bar--large { height: 1.8em; }
+.placeholder-row td { pointer-events: none; }
+/* An inline editor's button: 1px border and 4px padding around its text. */
+.placeholder-edit-pad { display: inline-block; width: 100%; padding: 5px 0; }
+.placeholder-lines, .placeholder-list, .placeholder-stat { display: grid; gap: 12px; padding: 4px 0; }
+.placeholder-lines .placeholder-bar, .placeholder-list .placeholder-bar, .placeholder-stat .placeholder-bar { display: block; }
+.placeholder-list { gap: 18px; }
+.placeholder-phone-card { min-height: 48px; }
+.placeholder-phone-card .placeholder-lines { flex: 1 1 auto; gap: 8px; }
+.placeholder-block { border-radius: 8px; background: var(--placeholder-fill); }
+.placeholder-block--chart { height: 180px; }
+.placeholder-form { display: grid; gap: 14px; }
+.placeholder-field { display: grid; gap: 6px; }
+.placeholder-field .placeholder-bar { display: block; }
+.placeholder-field__label { font-size: 12px; color: var(--muted); }
+.placeholder-field__box { display: block; height: 38px; border-radius: 8px; background: var(--placeholder-fill); }
+.placeholder--card + .placeholder--card { margin-top: 12px; }
+/* A record page's placeholder: the title bar and the facts row. */
+.placeholder-record-header { display: grid; gap: 12px; margin-bottom: 16px; }
+.placeholder-record-title { display: block; width: 280px; max-width: 60%; height: 28px; border-radius: 6px; background: var(--placeholder-fill); }
+.placeholder-record-facts { display: flex; flex-wrap: wrap; gap: 24px; }
+.placeholder-fact { display: inline-block; width: 120px; height: 0.8em; border-radius: 4px; background: var(--placeholder-fill); }
+
 /* The bar across the top of the content area. */
 .app-main { position: relative; }
 .top-loading-bar {
@@ -48,7 +87,7 @@
 /* A table loading again keeps its rows, dimmed, under a thin bar.
    The dim waits as long as the bar, so a fast refetch doesn't flash. */
 .table-card { position: relative; }
-.table-card[aria-busy="true"] tbody { opacity: 0.55; transition: opacity 150ms ease 200ms; }
+.table-card[aria-busy="true"] tbody:not(.placeholder-body) { opacity: 0.55; transition: opacity 150ms ease 200ms; }
 .table-refresh-bar {
   position: absolute;
   top: 0;
@@ -70,6 +109,6 @@
 /* Reduced motion: a still bar and a still ring with a gap, no spinning. */
 @media (prefers-reduced-motion: reduce) {
   .loading-spinner { animation: none; }
-  .table-card[aria-busy="true"] tbody { transition: none; }
+  .table-card[aria-busy="true"] tbody:not(.placeholder-body) { transition: none; }
   .top-loading-bar__runner { animation: none; left: 0; width: 100%; opacity: 0.7; }
 }

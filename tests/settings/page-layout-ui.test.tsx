@@ -8,7 +8,7 @@ import { CopyProvider, T } from "../../src/app/copy";
 import { EditorControls, inspectorTab, saveAndExit, selectElement } from "./editor-controls";
 import { Block, PageGrid } from "../../src/app/live-edit/page-grid";
 import { queryClient } from "../../src/app/queryClient";
-import { DataTable } from "../../src/components/shared";
+import { DataTable, RecordPlaceholder } from "../../src/components/shared";
 import { layoutTables } from "../../shared/layout";
 import type { Role } from "../../shared/access";
 import { TestAuth } from "../auth-provider";
@@ -159,6 +159,33 @@ describe("PageGrid", () => {
     expect(blocks[1].style.gridColumn).toBe("2 / span 1");
     expect(blocks[0].closest(".grid-stack")).not.toBeNull();
     expect(grid.querySelector(".grid-row")!.getAttribute("style")).toContain("grid-template-columns: minmax(0, 5000fr) minmax(0, 5000fr)");
+  });
+
+  it("a record page's placeholder places its card placeholders by the saved layout, announced once", async () => {
+    saved["test.page"] = {
+      pageKey: "test.page",
+      updatedAt: "2026-11-20T12:00:00.000Z",
+      updatedBy: null,
+      layout: {
+        version: 1,
+        blocks: [
+          { kind: "builtin", id: "first", x: 0, y: 6, w: 12, h: 4, hidden: true },
+          { kind: "builtin", id: "second", x: 6, y: 0, w: 6, h: 4 },
+        ],
+        tables: {},
+        fieldBoxes: {},
+      },
+    };
+    mount(<div data-testid="page"><RecordPlaceholder pageKey="test.page" cards={[{ id: "first", name: "First" }, { id: "second", name: "Second" }]} /></div>);
+    const region = screen.getByTestId("page").querySelector("[data-placeholder='record']")!;
+    expect(region).toHaveAttribute("aria-busy", "true");
+    await waitFor(() => expect(region.querySelectorAll(".page-grid-block")).toHaveLength(1));
+    const block = region.querySelector<HTMLElement>(".page-grid-block")!;
+    expect(block.dataset.blockId).toBe("second");
+    expect(block.style.gridColumn).toBe("2 / span 1");
+    expect(block.querySelector(".section-heading h2")).toHaveTextContent("Second");
+    expect(region.querySelector(".placeholder-record-title")).not.toBeNull();
+    expect(screen.getAllByRole("status")).toHaveLength(1);
   });
 
   it("shows no layout chrome to a role without layout.edit", async () => {

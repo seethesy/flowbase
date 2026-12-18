@@ -159,6 +159,8 @@
   --loading-indicator-bg: #f4f8f5;
   --loading-spinner-border: #cfe0d4;
   --loading-track: rgba(50, 116, 89, 0.18);
+  /* A loading placeholder's grey bars and boxes (loading.tsx). */
+  --placeholder-fill: #e6ece8;
   --mask-opaque: #000;
   --media-backdrop: #000;
   --media-overlay: #14251ccc;
@@ -605,6 +607,7 @@
     --loading-indicator-bg: #232624;
     --loading-spinner-border: #344239;
     --loading-track: rgb(115 181 151 / 29%);
+    --placeholder-fill: #27312b;
     --media-tile-bg: #252726;
     --menu-item-hover: #222d27;
     --menu-shadow: rgb(0 0 0 / 40%);
