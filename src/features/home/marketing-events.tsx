@@ -5,65 +5,41 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble } from "../../components/shared";
-import { DateFilter, MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
-import { Dropdown } from "../../components/ui/Dropdown";
-import { RoundCheck } from "../../components/ui/round-check";
+import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble, SearchInput } from "../../components/shared";
+import { useFilterSet } from "../../components/filter-row";
 import { StatusPill } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
 import { EventForm } from "../events/event-form";
 import { date as dateLabel, time as timeLabel } from "../events/event-format";
-import {
-  eventStatusLabelFor,
-  eventStatusLabels,
-  eventStatuses,
-  internalEventType,
-  internalStatusLabels,
-  isInternalStatus,
-  type EventStatus,
-} from "../../../shared/core-records";
-import type { MarketingEventRow } from "../../../shared/marketing-events";
+import { eventStatusLabelFor, internalEventType } from "../../../shared/core-records";
+import { marketingEventMatches, marketingEventsInOrder, type MarketingEventRow } from "../../../shared/marketing-events";
 import "./marketing-lists.css";
 
 // Marketing › Events: the events flagged "Show on
-// Marketing › Events" (movie nights, pop-ups, open houses), upcoming first,
-// each with its poster, menu, schedule and Canva designs. New event opens the
-// shared form with Internal and the Marketing flag on; an event is a plain
-// event, so its page, menu and timeline are the usual ones.
-
-// A stored status with the internal word beside it where the two differ.
-const statusLabels: Record<EventStatus, string> = Object.fromEntries(
-  eventStatuses.map((status) => [status, isInternalStatus(status) ? `${eventStatusLabels[status]} · ${internalStatusLabels[status]}` : eventStatusLabels[status]]),
-) as Record<EventStatus, string>;
-const internalChoices = [
-  { value: "shown", label: "Internal: shown" },
-  { value: "hidden", label: "Internal: hidden" },
-  { value: "only", label: "Internal only" },
-] as const;
-type InternalChoice = (typeof internalChoices)[number]["value"];
+// Marketing › Events" (movie nights, pop-ups, open houses), each with its
+// poster, menu, schedule and Canva designs. Upcoming events come first,
+// soonest first, then past ones, the most recent first, in the muted text
+// colour; archived events aren't listed. Above the table, one row: a search
+// box and New event. New event opens the shared form with Internal and the
+// Marketing flag on; an event is a plain event, so its page, menu and
+// timeline are the usual ones.
 
 export function MarketingEventsTable() {
   const { can } = usePermissions();
   const navigate = useNavigate();
-  const [past, setPast] = useState(false);
-  const [statuses, setStatuses] = useState<string[]>([]);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
-  const [internal, setInternal] = useState<InternalChoice>("shown");
+  const [search, setSearch] = useState("");
   const [create, setCreate] = useState(false);
-  const filters = useFilterSet({
-    past: [past, setPast, false],
-    statuses: [statuses, setStatuses, []],
-    from: [from, setFrom, ""],
-    to: [to, setTo, ""],
-    internal: [internal, setInternal, "shown"],
-  });
+  const filters = useFilterSet({ search: [search, setSearch, ""] });
+  const searchPlaceholder = useCopy("marketing-events.search.placeholder", "Search events, venues or menus");
   const events = useResource(
-    ["marketing", "events", past, statuses, from, to, internal],
-    async () => (await marketingApi.events({ past, statuses: statuses as EventStatus[], from: from || undefined, to: to || undefined, internal })).rows,
+    ["marketing", "events", "tab"],
+    async () => {
+      const [upcoming, past] = await Promise.all([marketingApi.events({ past: false }), marketingApi.events({ past: true })]);
+      return { rows: marketingEventsInOrder(upcoming.rows, past.rows), past: new Set(past.rows.map((row) => row.id)) };
+    },
     { keepPrevious: true },
   );
-  const rows = events.data ?? [];
+  const rows = (events.data?.rows ?? []).filter((row) => marketingEventMatches(row, search));
   const columns: ColumnDef<MarketingEventRow, unknown>[] = [
     {
       id: "poster",
@@ -123,31 +99,20 @@ export function MarketingEventsTable() {
   ];
   return (
     <>
-      {/* Filters on the first row, the actions on the second. */}
-      <FilterBar table="marketing.events-table" state={filters} twoRows
+      <FilterBar table="marketing.events-table" state={filters} views={false}
         actions={can("events.write") && (
           <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-events.new-event">New event</T></Button>
         )}>
-        <MultiFilter label="Status" options={optionsOf(statusLabels, eventStatuses)} value={statuses} onChange={setStatuses} />
-        <DateFilter label={<T id="marketing-events.from">From</T>} aria-label="From" value={from} onChange={(event) => setFrom(event.target.value)} />
-        <DateFilter label={<T id="marketing-events.to">To</T>} aria-label="To" value={to} onChange={(event) => setTo(event.target.value)} />
-        <Dropdown aria-label="Internal events" variant="pill" value={internal}
-          options={internalChoices.map((choice) => ({ value: choice.value, label: choice.label }))}
-          onValueChange={(value) => setInternal(value as InternalChoice)} />
-        <label className="checkbox-filter">
-          <RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} />
-          <T id="marketing-events.show-past">Show past events</T>
-        </label>
-        <span className="result-count"><T id="marketing-events.count" values={{ count: rows.length }}>{"{count} events"}</T></span>
+        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-events.search.placeholder" />
       </FilterBar>
       {events.error ? <ErrorText message={events.error} />
         : !events.data ? <LoadingSkeleton />
         : (
-          <DataTable copyKey="marketing.events-table" data={rows} columns={columns}
+          <DataTable search={false} copyKey="marketing.events-table" data={rows} columns={columns}
             rowHref={(row) => `/events/${row.id}`}
+            rowClassName={(row) => (events.data?.past.has(row.id) ? "marketing-events__past" : undefined)}
             phoneCard={(row) => <EventCard row={row} />}
             label={<T id="marketing-events.label">marketing events</T>}
-            exportName="marketing-events"
             empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
         )}
       {create && (

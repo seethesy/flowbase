@@ -37,3 +37,4 @@
 .order-view dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 /* New order's chosen Pickup by person: its bubble, on the line a list would use. */
 .order-form__picked { display: flex; align-items: center; min-height: 40px; min-width: 0; }
+.marketing-events__past td { color: var(--muted); }
