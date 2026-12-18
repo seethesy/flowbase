@@ -1050,8 +1050,9 @@ Each page grid registers its `PageTools` (nested grids too).
 
 ### Popovers and controls
 
-- Popovers that remain (`FloatingPopover`) are portalled to `document.body`,
-  placed under their trigger, flipped or capped to the viewport and scroll
+- Popovers that remain (`FloatingPopover`) are portalled to `document.body`
+  (into the dialog around their trigger when there is one, so they sit above
+  it), placed under their trigger, flipped or capped to the viewport and scroll
   inside; Escape or a click outside closes them (a Dropdown list opened inside
   counts as inside). Layers come from the z-index tokens.
 - Editor controls never crowd: `expectNoCrowding`

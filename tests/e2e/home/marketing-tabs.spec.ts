@@ -7,6 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { choose } from "../dropdown";
+import { expectNextTo, expectOnTop } from "../on-top";
 import { builtin, putLayout, row, rowsDoc, viewBlock, viewGrid } from "../settings/page-grid-helpers";
 
 // Batch marketing-tabs on the real Worker and database: Socials buttons
@@ -317,3 +318,18 @@ test("Marketing › Notes and Overview at 1280×800 with the editor open", async
   await expectNoCrowding(page.locator(".page-heading").first());
   await cancelEditing(page);
 });
+
+// The Add design dialog's Tab list opens right under the Tab box, inside the
+// window, on a desktop and on a phone.
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }])
+  test(`Add design's Tab list opens under the Tab box at ${viewport.width} wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/#/marketing/overview");
+    await page.getByRole("button", { name: "Add design" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add design" });
+    const tab = dialog.getByRole("combobox", { name: "Tab" });
+    await tab.click();
+    const list = page.locator(".fb-select-list");
+    await expectOnTop(list);
+    await expectNextTo(list, tab);
+  });
