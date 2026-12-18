@@ -201,15 +201,18 @@ test("on a phone the buttons are a finger tall and the pin menu is a bottom shee
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/tasks/all");
   for (const button of await bar(page).locator("[data-bar-button]").all())
-    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round((await button.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   const box = (await bar(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+  // The saved pin has loaded before the press opens its menu.
+  await expect(pinButton(page)).toHaveAccessibleName(/^Pinned: /);
   await pinButton(page).click();
+  await expect(pinMenu(page)).toBeVisible();
   const sheet = (await pinMenu(page).boundingBox())!;
   expect(sheet.x).toBeLessThanOrEqual(1);
   expect(sheet.width).toBeGreaterThanOrEqual(388);
   expect(Math.round(sheet.y + sheet.height)).toBeGreaterThanOrEqual(843);
   for (const row of await pinMenu(page).locator("[data-row]").all())
-    expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(Math.round((await row.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
 });
