@@ -739,7 +739,8 @@ describe("BEOs for offline use", () => {
     const { beos } = await jamie.send<OfflineBeos>("GET", "/api/offline-beos");
     expect(beos.map(({ event }) => event.title)).toEqual(["First gala", "Second gala"]);
     for (const { event, beo } of beos) {
-      expect(event).toEqual(await jamie.send<FlowEvent>("GET", `/api/events/${event.id}`));
+      // The same event as opening it; the event page also carries its linked inventory, which offline reading never did.
+      expect(event).toEqual({ ...(await jamie.send<FlowEvent>("GET", `/api/events/${event.id}`)), linkedInventory: undefined });
       expect(beo).toEqual(await getBeo(jamie, event));
       // Nothing of the other event.
       const own = event.title.split(" ")[0];
