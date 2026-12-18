@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableName, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { salespersonRoleKeys } from "../../../shared/role-permissions";
 import type { DbLike } from "../../db/client";
@@ -51,9 +51,14 @@ export async function salespersonIdsOf(db: DbLike, eventId: string): Promise<str
   return (await salespeopleOf(db, [eventId])).get(eventId)?.map((person) => person.id) ?? [];
 }
 
+// A column with its table's name in front. Drizzle writes a column bare in the
+// select list of a one-table query, and inside a subquery there a bare "id"
+// would mean the subquery's own table.
+const qualified = (column: AnyColumn): SQL => sql`${sql.identifier(getTableName(column.table))}.${sql.identifier(column.name)}`;
+
 // In a query on `events`: the event's salespeople as a JSON list of user ids,
 // in order (for visibility checks on a row).
-export const salespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${eventSalespeople.userId} order by ${eventSalespeople.position}, ${eventSalespeople.createdAt}, ${eventSalespeople.id}), '[]'::json) from ${eventSalespeople} where ${eventSalespeople.eventId} = ${events.id})`;
+export const salespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${qualified(eventSalespeople.userId)} order by ${qualified(eventSalespeople.position)}, ${qualified(eventSalespeople.createdAt)}, ${qualified(eventSalespeople.id)}), '[]'::json) from ${eventSalespeople} where ${qualified(eventSalespeople.eventId)} = ${qualified(events.id)})`;
 
 // In a query on `events`: the row has this person among its salespeople.
 export const hasSalesperson = (userId: string): SQL =>
@@ -169,7 +174,7 @@ export async function leadSalespersonIdsOf(db: DbLike, leadId: string): Promise<
 }
 
 // In a query on `leads`: the lead's salespeople as a JSON list of user ids, in order.
-export const leadSalespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${leadSalespeople.userId} order by ${leadSalespeople.position}, ${leadSalespeople.createdAt}, ${leadSalespeople.id}), '[]'::json) from ${leadSalespeople} where ${leadSalespeople.leadId} = ${leads.id})`;
+export const leadSalespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${qualified(leadSalespeople.userId)} order by ${qualified(leadSalespeople.position)}, ${qualified(leadSalespeople.createdAt)}, ${qualified(leadSalespeople.id)}), '[]'::json) from ${leadSalespeople} where ${qualified(leadSalespeople.leadId)} = ${qualified(leads.id)})`;
 
 // In a query on `leads`: the lead has this person among its salespeople.
 export const leadHasSalesperson = (userId: string): SQL =>
@@ -251,7 +256,7 @@ export async function clientSalespersonIdsOf(db: DbLike, clientId: string): Prom
 }
 
 // In a query on `clients`: the client's salespeople as a JSON list of user ids, in order.
-export const clientSalespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${clientSalespeople.userId} order by ${clientSalespeople.position}, ${clientSalespeople.createdAt}, ${clientSalespeople.id}), '[]'::json) from ${clientSalespeople} where ${clientSalespeople.clientId} = ${clients.id})`;
+export const clientSalespersonIdsSql = sql<string[]>`(select coalesce(json_agg(${qualified(clientSalespeople.userId)} order by ${qualified(clientSalespeople.position)}, ${qualified(clientSalespeople.createdAt)}, ${qualified(clientSalespeople.id)}), '[]'::json) from ${clientSalespeople} where ${qualified(clientSalespeople.clientId)} = ${qualified(clients.id)})`;
 
 // In a query on `clients`: the client has this person among its salespeople.
 export const clientHasSalesperson = (userId: string): SQL =>

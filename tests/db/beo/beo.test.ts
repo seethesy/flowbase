@@ -753,8 +753,11 @@ describe("BEOs for offline use", () => {
     }
     expect(beos.map(({ beo }) => beo.content.staff.openSlots)).toEqual([1, 1]);
     expect(JSON.stringify(beos)).not.toContain("pat@juniper.example");
-    // What is on order is read once per bar item, the one read that follows the items.
-    const fixed = (queries: string[]) => queries.filter((query) => !query.includes('"vendor_order')).length;
+    // What is on order is read once per bar item (its open vendor orders and its
+    // purchase units), the one read that follows the items.
+    const onOrderRead = (query: string) =>
+      query.includes('"vendor_order') || (query.includes('"inventory_consumable_details"') && query.endsWith('where "all_inventory_items"."id" = $1'));
+    const fixed = (queries: string[]) => queries.filter((query) => !onOrderRead(query)).length;
     expect(fixed(several)).toBe(fixed(one));
   });
 
