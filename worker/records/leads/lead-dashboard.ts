@@ -70,12 +70,9 @@ const toRow = (row: Aggregate): LeadDashboardRow => ({
   purchased: Number(row.purchased),
 });
 
-export async function leadDashboard(
-  db: DbLike,
-  actor: Actor,
-  range: { from?: string; to?: string },
-  now = new Date(),
-): Promise<LeadDashboard> {
+// The leads the actor's numbers count over a range of received dates (the last
+// DEFAULT_DAYS days when none is given).
+function dashboardRange(actor: Actor, range: { from?: string; to?: string }, now: Date) {
   const scope = leadScope(actor);
   if (scope === "none" || scope === "staffed") throw forbidden();
   const invalid = () => new ApiError(400, "INVALID_REQUEST", "Enter a valid date range.");
@@ -90,11 +87,29 @@ export async function leadDashboard(
     lt(leads.receivedAt, businessTimeToUtc(addLocalDays(to, 1), "00:00")),
   );
 
-  const columns = aggregates();
-  const base = () =>
-    db.select(columns).from(leads);
+  return { scope, from, to, where };
+}
 
-  const [totals] = await base().where(where);
+// Only the totals, in one query (Sales › Overview's conversion tile).
+export async function leadDashboardTotals(
+  db: DbLike,
+  actor: Actor,
+  range: { from?: string; to?: string },
+  now = new Date(),
+): Promise<LeadDashboardRow> {
+  const [totals] = await db.select(aggregates()).from(leads).where(dashboardRange(actor, range, now).where);
+  return toRow(totals);
+}
+
+export async function leadDashboard(
+  db: DbLike,
+  actor: Actor,
+  range: { from?: string; to?: string },
+  now = new Date(),
+): Promise<LeadDashboard> {
+  const { scope, from, to, where } = dashboardRange(actor, range, now);
+  const columns = aggregates();
+  const totals = await leadDashboardTotals(db, actor, range, now);
   // A blank source ("" or spaces) is one group; the page shows it
   // as "Unknown".
   const source = sql<string>`trim(${leads.source})`;
@@ -136,7 +151,7 @@ export async function leadDashboard(
     from,
     to,
     scope,
-    totals: toRow(totals),
+    totals,
     bySource: bySource.map((row) => ({
       ...toRow(row),
       source: row.source,

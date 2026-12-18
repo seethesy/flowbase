@@ -1,5 +1,5 @@
 import { canSeePayments } from "../../../shared/visibility";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
@@ -13,13 +13,14 @@ import { paymentMethodLabels, paymentMethods } from "../../../shared/payments";
 import type { Db, DbLike } from "../../db/client";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { listHistoryPage, writeAudit } from "../../audit/log";
-import type { PageRequest } from "../core/paging";
+import { keyset, type Page, type PageRequest } from "../core/paging";
 import { enqueueJob } from "../../jobs/queue";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { getSettings } from "../settings/settings";
 import { eventDocumentValuesFor } from "./proposal-drafts";
-import { findVisibleEvent } from "../events/events";
+import { findVisibleEvent, visibleEvents } from "../events/events";
 import { proposalsOfEvents } from "./proposal-lead";
+import { hasSalesperson } from "./salespeople";
 
 type Row = typeof invoices.$inferSelect;
 export async function receivedForInvoice(db: DbLike, eventId: string) {
@@ -126,16 +127,55 @@ export async function invoiceHistory(db: DbLike, actor: Actor, id: string, page:
   await getInvoice(db, actor, id);
   return listHistoryPage(db, "invoice", id, (changes) => changes, page);
 }
-export async function listInvoices(db: DbLike, actor: Actor, eventId?: string) {
+// In a query on `invoices` joined to its event: the live payments recorded on
+// the event, as receivedForInvoice adds them up.
+const receivedSql = sql<number>`(select coalesce(sum(${payments.amountCents}), 0)::int from ${payments} where ${payments.eventId} = ${invoices.eventId} and ${payments.archivedAt} is null)`;
+// The live invoices the actor may open, as `authorize` decides for one: events
+// they can see whose payments they may see (every event, or only their own).
+function visibleInvoices(actor: Actor): SQL | undefined {
   if (!can(actor, "payments.record")) throw forbidden();
-  const rows = await db.select().from(invoices).where(and(isNull(invoices.archivedAt), eventId ? eq(invoices.eventId, eventId) : undefined)).orderBy(desc(invoices.eventDate), desc(invoices.createdAt));
-  const result: Invoice[] = [];
-  for (const row of rows) {
-    try { await authorize(db, actor, row.eventId); }
-    catch (error) { if (error instanceof ApiError && [403, 404].includes(error.status)) continue; throw error; }
-    result.push(presentInvoice(row, await receivedForInvoice(db, row.eventId)));
-  }
-  return result;
+  const payable = canSeePayments(actor) ? undefined
+    : canSeePayments(actor, { assignedSalespersonId: actor.userId })
+      ? or(eq(events.assignedSalespersonId, actor.userId), hasSalesperson(actor.userId))
+      : sql`false`;
+  return and(isNull(invoices.archivedAt), visibleEvents(actor), payable);
+}
+const invoiceRows = (db: DbLike) =>
+  db.select({ ...getTableColumns(invoices), received: receivedSql }).from(invoices).innerJoin(events, eq(events.id, invoices.eventId));
+const presentRow = ({ received, ...row }: Row & { received: number }) => presentInvoice(row, Number(received));
+
+// Every invoice the actor may open, latest event first, in one query.
+export async function listInvoices(db: DbLike, actor: Actor, eventId?: string): Promise<Invoice[]> {
+  const rows = await invoiceRows(db)
+    .where(and(visibleInvoices(actor), eventId ? eq(invoices.eventId, eventId) : undefined))
+    .orderBy(desc(invoices.eventDate), desc(invoices.createdAt), desc(invoices.id));
+  return rows.map(presentRow);
+}
+// The same list a page at a time.
+export async function listInvoicesPage(db: DbLike, actor: Actor, eventId?: string, page: Pick<PageRequest, "cursor" | "limit"> = {}): Promise<Page<Invoice>> {
+  const paging = keyset<Row & { received: number }>([
+    { column: sql`${invoices.eventDate}::text`, type: "text", desc: true, of: (row) => row.eventDate },
+    { column: invoices.createdAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
+    { column: invoices.id, type: "uuid", desc: true, of: (row) => row.id },
+  ], page);
+  const rows = await invoiceRows(db)
+    .where(and(visibleInvoices(actor), eventId ? eq(invoices.eventId, eventId) : undefined, paging.where))
+    .orderBy(...paging.orderBy)
+    .limit(paging.limit);
+  return paging.page(rows, (kept) => kept.map(presentRow));
+}
+// The invoices still owed money, soonest event first (Sales › Overview's Needs
+// action): not paid, with their lines filled in and a balance left now.
+export async function unpaidInvoices(db: DbLike, actor: Actor, limit: number) {
+  const rows = await db
+    .select({ id: invoices.id, number: invoices.number, eventId: invoices.eventId, clientName: invoices.clientName, eventTitle: invoices.eventTitle,
+      startsAt: events.startsAt, amountTotal: invoices.amountTotal, received: receivedSql })
+    .from(invoices)
+    .innerJoin(events, eq(events.id, invoices.eventId))
+    .where(and(visibleInvoices(actor), ne(invoices.status, "paid"), eq(invoices.needsLines, false), sql`${invoices.amountTotal} > ${receivedSql}`))
+    .orderBy(asc(events.startsAt), desc(invoices.eventDate), desc(invoices.createdAt), desc(invoices.id))
+    .limit(limit);
+  return rows.map(({ amountTotal, received, ...row }) => ({ ...row, balanceDue: invoiceBalance(amountTotal, Number(received)) }));
 }
 export async function editInvoice(db: Db, actor: Actor, id: string, input: z.infer<typeof invoiceEditSchema>) {
   const invoice = await getInvoice(db, actor, id);

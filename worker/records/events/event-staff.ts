@@ -20,6 +20,7 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { can } from "../../policy";
 import { findVisibleEvent, instants, visibleEvents } from "./events";
 import { assertListLabels } from "../settings/settings";
+import { groupBy, indexBy } from "../core/paging";
 
 // The event's staff roster. Anyone who can open the event reads it;
 // events.write adds shifts and slots and assigns staff. Assigning someone to a slot
@@ -96,15 +97,11 @@ async function findConflicts(
         ).map((row) => row.id)
       : [],
   );
+  const othersByPerson = groupBy(others, (row) => row.assigneeId);
   for (const slot of assigned) {
     const shift = shiftById.get(slot.shiftId)!;
-    const conflicts = others
-      .filter(
-        (row) =>
-          row.slotId !== slot.id &&
-          row.assigneeId === slot.assigneeId &&
-          overlaps(row, shift),
-      )
+    const conflicts = (othersByPerson.get(slot.assigneeId) ?? [])
+      .filter((row) => row.slotId !== slot.id && overlaps(row, shift))
       .map((row) => ({
         eventId: row.eventId,
         eventTitle: visible.has(row.eventId) ? row.eventTitle : null,
@@ -122,13 +119,24 @@ async function rosterOf(
   actor: Actor,
   eventId: string,
 ): Promise<EventRoster> {
-  const [event] = await db.select().from(events).where(eq(events.id, eventId));
-  const shifts = await db
+  return (await rostersOf(db, actor, [eventId])).get(eventId)!;
+}
+
+// The rosters of events the caller has already checked the actor may open, by
+// event id, in a fixed number of queries.
+export async function rostersOf(
+  db: DbLike,
+  actor: Actor,
+  eventIds: string[],
+): Promise<Map<string, EventRoster>> {
+  if (!eventIds.length) return new Map();
+  const eventRows = await db.select().from(events).where(inArray(events.id, eventIds));
+  const allShifts = await db
     .select()
     .from(eventShifts)
-    .where(and(eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt)))
+    .where(and(inArray(eventShifts.eventId, eventIds), isNull(eventShifts.archivedAt)))
     .orderBy(asc(eventShifts.startsAt), asc(eventShifts.createdAt));
-  const slots = shifts.length
+  const allSlots = allShifts.length
     ? await db
         .select()
         .from(eventStaffSlots)
@@ -136,7 +144,7 @@ async function rosterOf(
           and(
             inArray(
               eventStaffSlots.shiftId,
-              shifts.map((shift) => shift.id),
+              allShifts.map((shift) => shift.id),
             ),
             isNull(eventStaffSlots.archivedAt),
           ),
@@ -145,9 +153,8 @@ async function rosterOf(
     : [];
   const personIds = [
     ...new Set([
-      ...slots.flatMap((slot) => (slot.assigneeId ? [slot.assigneeId] : [])),
-      ...(event.productionLeadId ? [event.productionLeadId] : []),
-      ...event.assistantLeadIds,
+      ...allSlots.flatMap((slot) => (slot.assigneeId ? [slot.assigneeId] : [])),
+      ...eventRows.flatMap((event) => [...(event.productionLeadId ? [event.productionLeadId] : []), ...event.assistantLeadIds]),
     ]),
   ];
   const people = personIds.length
@@ -161,46 +168,53 @@ async function rosterOf(
   );
   // An older lead may not be a user; the id stands in for the name.
   const person = (id: string) => ({ id, name: names.get(id) ?? id });
-  const conflicts = await findConflicts(db, actor, shifts, slots);
-  return {
-    eventId,
-    productionLead: event.productionLeadId
-      ? person(event.productionLeadId)
-      : null,
-    assistantLeads: event.assistantLeadIds.map(person),
-    shifts: shifts.map((shift) => {
-      const mine = slots.filter((slot) => slot.shiftId === shift.id);
-      const numbers = slotNumbers(mine);
-      const start = utcToBusinessTime(shift.startsAt);
-      return {
-        id: shift.id,
-        kind: shift.kind,
-        date: start.date,
-        startTime: start.time,
-        endTime: utcToBusinessTime(shift.endsAt).time,
-        startsAt: shift.startsAt.toISOString(),
-        endsAt: shift.endsAt.toISOString(),
-        activities: shift.activities,
-        slots: mine.map((slot) => ({
-          id: slot.id,
-          shiftId: slot.shiftId,
-          position: slot.position,
-          number: numbers.get(slot.id) ?? null,
-          department: slot.department,
-          assignee: slot.assigneeId ? person(slot.assigneeId) : null,
-          personName: slot.personName,
-          time: slot.timeText,
-          note: slot.note,
-          conflicts: conflicts.get(slot.id) ?? [],
-        })),
-      };
-    }),
-    breakdown: staffingBreakdown(slots),
-    openSlots: slots.filter((slot) => !slot.assigneeId).length,
-    notes: event.staffingNotes,
-    canEdit: can(actor, "events.write"),
-    canNameLeads: can(actor, "events.production_leads"),
-  };
+  const conflicts = await findConflicts(db, actor, allShifts, allSlots);
+  const shiftsByEvent = groupBy(allShifts, (shift) => shift.eventId);
+  const shiftById = indexBy(allShifts, (shift) => shift.id);
+  const slotsByEvent = groupBy(allSlots, (slot) => shiftById.get(slot.shiftId)!.eventId);
+  return new Map(eventRows.map((event) => {
+    const shifts = shiftsByEvent.get(event.id) ?? [];
+    const slots = slotsByEvent.get(event.id) ?? [];
+    return [event.id, {
+      eventId: event.id,
+      productionLead: event.productionLeadId
+        ? person(event.productionLeadId)
+        : null,
+      assistantLeads: event.assistantLeadIds.map(person),
+      shifts: shifts.map((shift) => {
+        const mine = slots.filter((slot) => slot.shiftId === shift.id);
+        const numbers = slotNumbers(mine);
+        const start = utcToBusinessTime(shift.startsAt);
+        return {
+          id: shift.id,
+          kind: shift.kind,
+          date: start.date,
+          startTime: start.time,
+          endTime: utcToBusinessTime(shift.endsAt).time,
+          startsAt: shift.startsAt.toISOString(),
+          endsAt: shift.endsAt.toISOString(),
+          activities: shift.activities,
+          slots: mine.map((slot) => ({
+            id: slot.id,
+            shiftId: slot.shiftId,
+            position: slot.position,
+            number: numbers.get(slot.id) ?? null,
+            department: slot.department,
+            assignee: slot.assigneeId ? person(slot.assigneeId) : null,
+            personName: slot.personName,
+            time: slot.timeText,
+            note: slot.note,
+            conflicts: conflicts.get(slot.id) ?? [],
+          })),
+        };
+      }),
+      breakdown: staffingBreakdown(slots),
+      openSlots: slots.filter((slot) => !slot.assigneeId).length,
+      notes: event.staffingNotes,
+      canEdit: can(actor, "events.write"),
+      canNameLeads: can(actor, "events.production_leads"),
+    }];
+  }));
 }
 
 export async function getRoster(db: Db, actor: Actor, eventId: string) {

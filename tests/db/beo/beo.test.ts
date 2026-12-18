@@ -18,6 +18,8 @@ import { runDueJobs } from "../../../worker/jobs/queue";
 import { supabaseFiles } from "../../../worker/attachments/s3";
 import { fakeS3, mapStore } from "../../worker/fake-s3";
 import { leadOfEvent } from "../lead-of-event";
+import { countingDb } from "../counting-db";
+import { offlineBeos } from "../../../worker/records/beo/beo";
 import type { Lead } from "../../../shared/leads";
 
 // The BEO core (144, 148) through the real API, jobs and database.
@@ -687,6 +689,72 @@ describe("BEOs for offline use", () => {
       .set({ startsAt: new Date(Date.now() + 30 * 86_400_000) })
       .where(eq(schema.events.id, event.id));
     expect((await jamie.send<OfflineBeos>("GET", "/api/offline-beos")).beos).toHaveLength(0);
+  });
+
+  // A second event of the same client, on the same venue, with its own roster,
+  // dish, timeline, trucks, pull list, drinks and changes since approval.
+  async function full(event: FlowEvent, label: string, guestCount: number) {
+    await edit(event, { title: `${label} gala`, guestCount });
+    const [dish] = await db.insert(schema.recipes).values({ name: `${label} short rib`, category: "Mains", allergens: [label] }).returning();
+    await sam.send("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: dish.id, course: "Mains" });
+    await sam.send("POST", `/api/events/${event.id}/timeline`, {
+      kind: "event", date: soon, startTime: "19:00", endTime: "20:00", activity: `${label} toast`, who: { type: "staff", userId: people.casey },
+    });
+    await admin.send("POST", `/api/events/${event.id}/pull-list/lines`, { list: "misc", name: `${label} easel`, quantity: 2 });
+    const [wine] = await db.insert(schema.barInventoryItems).values({ name: `${label} red`, kind: "consumable", subtype: "bar", category: "Wine", unit: "bottle" }).returning();
+    const [pack] = await db.insert(schema.drinkPackages).values({
+      name: `${label} bar`, type: "alcoholic", pricing: { mode: "per_guest", priceCents: 100 },
+      lines: [{ itemId: wine.id, backups: [], amount: { type: "fixed", value: guestCount } }],
+    }).returning();
+    await db.insert(schema.eventDrinks).values({
+      eventId: event.id, value: { packages: [{ packageId: pack.id, quantities: {}, removed: [] }], extras: [], custom: [] },
+    });
+    await approved(event);
+    const [beo] = await db.select().from(schema.beos).where(eq(schema.beos.eventId, event.id));
+    await db.insert(schema.beoChanges).values({
+      beoId: beo.id, eventId: event.id, fieldKey: "dress_code", fieldLabel: "Dress code", section: "event", oldValue: "", newValue: label, changedBy: people.sam,
+    });
+  }
+
+  it("gives each event the same copy as opening it, in the same number of queries for one event and for several", async () => {
+    const first = await seed(soon);
+    await full(first, "First", 80);
+    const counted = countingDb(client);
+    const who = { userId: people.jamie, role: "part_time_staff" as const, employmentType: "part_time" as const };
+    const read = () => offlineBeos(counted.db, who, undefined, undefined, env as never);
+    const one = await counted.during(read);
+
+    const second = await sam.send<FlowEvent>("POST", "/api/events", {
+      title: "Second gala", date: soon, startTime: "19:00", endTime: "22:00", clientId: first.client!.id, pocContactId: first.pocContactId,
+      guestCount: 40, assignedSalespersonId: people.sam,
+    });
+    const [{ venueId }] = await db.select({ venueId: schema.events.venueId }).from(schema.events).where(eq(schema.events.id, first.id));
+    await db.update(schema.events).set({ venueId }).where(eq(schema.events.id, second.id));
+    let roster = await sam.send<EventRoster>("POST", `/api/events/${second.id}/shifts`, { kind: "event_day", date: soon, startTime: "17:00", endTime: "22:30" });
+    roster = await sam.send<EventRoster>("POST", `/api/events/${second.id}/slots`, { shiftId: roster.shifts[0].id, position: "Server", department: "service", count: 2 });
+    await sam.send("PATCH", `/api/events/${second.id}/slots/${roster.shifts[0].slots[0].id}`, { assigneeId: people.jamie });
+    await full(second, "Second", 40);
+    const several = await counted.during(read);
+
+    const { beos } = await jamie.send<OfflineBeos>("GET", "/api/offline-beos");
+    expect(beos.map(({ event }) => event.title)).toEqual(["First gala", "Second gala"]);
+    for (const { event, beo } of beos) {
+      expect(event).toEqual(await jamie.send<FlowEvent>("GET", `/api/events/${event.id}`));
+      expect(beo).toEqual(await getBeo(jamie, event));
+      // Nothing of the other event.
+      const own = event.title.split(" ")[0];
+      expect(beo.content.foodSetup.courses.flatMap((course) => course.lines.map((line) => line.name))).toEqual([`${own} short rib`]);
+      expect(beo.content.timeline.flatMap((day) => day.entries.map((entry) => entry.activity))).toEqual([`${own} toast`]);
+      expect(beo.content.equipment.groups.flatMap((group) => group.lines.map((line) => line.name))).toContain(`${own} easel`);
+      expect(beo.content.drinks?.packages.map((pack) => pack.name)).toEqual([`${own} bar`]);
+      expect(beo.changes.map((change) => change.to)).toEqual([own]);
+      expect(beo.content.event.contactHidden).toBe(true);
+    }
+    expect(beos.map(({ beo }) => beo.content.staff.openSlots)).toEqual([1, 1]);
+    expect(JSON.stringify(beos)).not.toContain("pat@juniper.example");
+    // What is on order is read once per bar item, the one read that follows the items.
+    const fixed = (queries: string[]) => queries.filter((query) => !query.includes('"vendor_order')).length;
+    expect(fixed(several)).toBe(fixed(one));
   });
 
   it("does not return a BEO that is still being worked on", async () => {

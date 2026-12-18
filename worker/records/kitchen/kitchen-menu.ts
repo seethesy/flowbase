@@ -35,7 +35,8 @@ import {
 } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { findVisibleEvent } from "../events/events";
-import { eventProposalLines, eventProposalVersion } from "../events/pull-list";
+import { eventProposalLines, eventsProposalVersions } from "../events/pull-list";
+import { groupBy, indexBy } from "../core/paging";
 import { replaceRequirements, requestEventRecompute } from "../inventory/allocations";
 import { scaleRecipeFor } from "./recipes";
 import { clearPlanningStale } from "../events/planning-stale";
@@ -294,15 +295,25 @@ export async function regenerateKitchenMenu(
 
 export async function getKitchenMenu(db: Db, actor: Actor, eventId: string): Promise<KitchenMenu> {
   const event = await findVisibleEvent(db, actor, eventId);
+  return (await kitchenMenusOf(db, actor, [event])).get(eventId)!;
+}
+
+type MenuEvent = Pick<typeof events.$inferSelect, "id" | "servingsCount" | "guestCount" | "arrivesAt" | "foodServiceStyle">;
+
+// The kitchen menus of events the caller has already checked the actor may
+// open, by event id, in a fixed number of queries.
+export async function kitchenMenusOf(db: DbLike, actor: Actor, menuEvents: MenuEvent[]): Promise<Map<string, KitchenMenu>> {
+  if (!menuEvents.length) return new Map();
+  const eventIds = menuEvents.map((event) => event.id);
   const canEdit = mayEditKitchenMenu(actor);
   // The Kitchen Lead and managers hand out prep tasks.
   const canAssign = canEdit;
-  const [menu] = await db.select().from(kitchenMenus).where(eq(kitchenMenus.eventId, eventId));
+  const menuRows = await db.select().from(kitchenMenus).where(inArray(kitchenMenus.eventId, eventIds));
 
   const taskRows = await db
-    .select({ id: tasks.id, title: tasks.title, status: tasks.status })
+    .select({ id: tasks.id, eventId: tasks.eventId, title: tasks.title, status: tasks.status })
     .from(tasks)
-    .where(and(eq(tasks.eventId, eventId), eq(tasks.type, "kitchen"), isNull(tasks.archivedAt)))
+    .where(and(inArray(tasks.eventId, eventIds), eq(tasks.type, "kitchen"), isNull(tasks.archivedAt)))
     .orderBy(desc(tasks.createdAt));
   const assignees = taskRows.length
     ? await db
@@ -316,62 +327,73 @@ export async function getKitchenMenu(db: Db, actor: Actor, eventId: string): Pro
           ),
         )
     : [];
-  const kitchenTasks = taskRows.map((task) => ({
-    id: task.id,
-    title: task.title,
-    status: task.status,
-    assignees: assignees
-      .filter((row) => row.taskId === task.id)
-      .map((row) => ({ id: row.id, name: row.name })),
-  }));
+  // The Menu card's "From proposal vN".
+  const proposalVersions = await eventsProposalVersions(db, eventIds);
+  const allRows = menuRows.length
+    ? await db
+        .select({ line: kitchenMenuLines, recipe: recipes, addedBy: users.name })
+        .from(kitchenMenuLines)
+        .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
+        .leftJoin(users, eq(users.id, kitchenMenuLines.createdBy))
+        .where(and(inArray(kitchenMenuLines.menuId, menuRows.map((menu) => menu.id)), isNull(kitchenMenuLines.archivedAt)))
+        .orderBy(asc(kitchenMenuLines.course), asc(kitchenMenuLines.createdAt))
+    : [];
+  const menuByEvent = indexBy(menuRows, (menu) => menu.eventId);
+  const tasksByEvent = groupBy(taskRows, (task) => task.eventId);
+  const assigneesByTask = groupBy(assignees, (row) => row.taskId);
+  const rowsByMenu = groupBy(allRows, (row) => row.line.menuId);
+  return new Map(menuEvents.map((event) => [event.id, menuView(event)]));
 
-  const leaves = menu?.leavesKitchenAt ?? null;
-  const base = {
-    eventId,
-    servings: event.servingsCount ?? event.guestCount ?? null,
-    leavesKitchenAt: leaves?.toISOString() ?? null,
-    leavesKitchenTime: leaves ? utcToBusinessTime(leaves).time : null,
-    venueArrivalAt: event.arrivesAt?.toISOString() ?? null,
-    tasks: kitchenTasks,
-    // The Menu card's "From proposal vN" and the Service style the
-    // Kitchen's view shows.
-    proposalVersion: await eventProposalVersion(db, eventId),
-    serviceStyle: event.foodServiceStyle,
-    canEdit,
-    canAssign,
-  };
-  if (!menu) return { ...base, exists: false, courses: [], generatedAt: null };
+  function menuView(event: MenuEvent): KitchenMenu {
+    const menu = menuByEvent.get(event.id);
+    const kitchenTasks = (tasksByEvent.get(event.id) ?? []).map((task) => ({
+      id: task.id,
+      title: task.title,
+      status: task.status,
+      assignees: (assigneesByTask.get(task.id) ?? []).map((row) => ({ id: row.id, name: row.name })),
+    }));
 
-  const rows = await db
-    .select({ line: kitchenMenuLines, recipe: recipes, addedBy: users.name })
-    .from(kitchenMenuLines)
-    .innerJoin(recipes, eq(recipes.id, kitchenMenuLines.recipeId))
-    .leftJoin(users, eq(users.id, kitchenMenuLines.createdBy))
-    .where(and(eq(kitchenMenuLines.menuId, menu.id), isNull(kitchenMenuLines.archivedAt)))
-    .orderBy(asc(kitchenMenuLines.course), asc(kitchenMenuLines.createdAt));
-  const courses: KitchenMenu["courses"] = [];
-  for (const { line, recipe, addedBy } of rows) {
-    const entry: KitchenLine = {
-      id: line.id,
-      recipeId: recipe.id,
-      name: recipe.name,
-      course: line.course,
-      plannedQuantity: line.plannedQuantity,
-      tbd: line.plannedQuantity === null,
-      notes: line.notes,
-      display: line.display as KitchenDisplay,
-      allergens: recipe.allergens,
-      dietaryTags: recipe.dietaryTags,
-      scalable: recipe.yieldServings !== null && recipe.yieldServings > 0,
-      generated: line.sourceKey !== null,
-      edited: line.edited,
-      addedBy: line.sourceKey === null ? (addedBy ?? null) : null,
+    const leaves = menu?.leavesKitchenAt ?? null;
+    const base = {
+      eventId: event.id,
+      servings: event.servingsCount ?? event.guestCount ?? null,
+      leavesKitchenAt: leaves?.toISOString() ?? null,
+      leavesKitchenTime: leaves ? utcToBusinessTime(leaves).time : null,
+      venueArrivalAt: event.arrivesAt?.toISOString() ?? null,
+      tasks: kitchenTasks,
+      proposalVersion: proposalVersions.get(event.id) ?? null,
+      // The Service style the Kitchen's view shows.
+      serviceStyle: event.foodServiceStyle,
+      canEdit,
+      canAssign,
     };
-    const course = courses.find((group) => group.course === line.course);
-    if (course) course.lines.push(entry);
-    else courses.push({ course: line.course, lines: [entry] });
+    if (!menu) return { ...base, exists: false, courses: [], generatedAt: null };
+
+    const rows = rowsByMenu.get(menu.id) ?? [];
+    const courses: KitchenMenu["courses"] = [];
+    for (const { line, recipe, addedBy } of rows) {
+      const entry: KitchenLine = {
+        id: line.id,
+        recipeId: recipe.id,
+        name: recipe.name,
+        course: line.course,
+        plannedQuantity: line.plannedQuantity,
+        tbd: line.plannedQuantity === null,
+        notes: line.notes,
+        display: line.display as KitchenDisplay,
+        allergens: recipe.allergens,
+        dietaryTags: recipe.dietaryTags,
+        scalable: recipe.yieldServings !== null && recipe.yieldServings > 0,
+        generated: line.sourceKey !== null,
+        edited: line.edited,
+        addedBy: line.sourceKey === null ? (addedBy ?? null) : null,
+      };
+      const course = courses.find((group) => group.course === line.course);
+      if (course) course.lines.push(entry);
+      else courses.push({ course: line.course, lines: [entry] });
+    }
+    return { ...base, exists: true, courses, generatedAt: menu.generatedAt?.toISOString() ?? null };
   }
-  return { ...base, exists: true, courses, generatedAt: menu.generatedAt?.toISOString() ?? null };
 }
 
 // --- Editing --------------------------------------------------------------------
