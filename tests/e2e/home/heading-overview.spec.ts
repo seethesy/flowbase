@@ -144,7 +144,7 @@ test("an empty Marketing analytics is listed nowhere but still opens by its addr
 
 // The old Movies and Other Events addresses open Events, whose
 // note is its own and stays after a reload. The note is written on
-// Marketing › Notes, which the Events header's Notes link opens.
+// Marketing › Notes; the Events header has no Notes link.
 test("Movies and Other Events open Marketing › Events, which keeps its own note", async ({ page }) => {
   for (const old of ["movies", "other-events"]) {
     await page.goto(`/#/marketing/${old}`);
@@ -153,8 +153,8 @@ test("Movies and Other Events open Marketing › Events, which keeps its own not
   }
   // The tab now holds the events table; empty until an event is flagged.
   await expect(page.getByText("No marketing events yet")).toBeVisible();
-  await page.locator(".page-heading").getByRole("link", { name: /^Notes/ }).click();
-  await expect(page).toHaveURL(/#\/marketing\/notes\?note=events$/);
+  await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
+  await page.goto("/#/marketing/notes?note=events");
   await page.getByRole("textbox", { name: "Events notes" }).fill("Friday movie night: popcorn bar.");
   await page.getByRole("button", { name: "Save notes" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
