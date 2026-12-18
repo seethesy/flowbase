@@ -132,7 +132,7 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
   });
   routes.post("/templates/:id/backfill", requirePermission("tasks.templates"), async (c) => {
     const id = templateId(c);
-    return c.json(await record(c, (db) => db.transaction((tx) => backfillTemplate(tx, id))));
+    return c.json(await record(c, (db) => backfillTemplate(db, id)));
   });
   // Applying creates the template's tasks on the event, each for its item's
   // assignee: for people who delegate.
