@@ -596,8 +596,11 @@ export function Dropdown(props: DropdownProps) {
 }
 
 // Inside a modal dialog the list renders in the dialog, so its focus trap and
-// outside-click handling treat the list as part of it; elsewhere in <body>.
-function portalHost(trigger: HTMLElement | null): HTMLElement {
+// outside-click handling treat the list as part of it and it is drawn above
+// the dialog; elsewhere in <body>. The other pop-ups drawn over the page (the
+// floating popovers, ⓘ hints) use it too. A dialog is never centred with a
+// transform: that would make it the containing block of these fixed lists.
+export function portalHost(trigger: HTMLElement | null): HTMLElement {
   return (trigger?.closest('[role="dialog"], [role="alertdialog"]') as HTMLElement | null) ?? document.body;
 }
 // Runs of options under the same <optgroup> (undefined: not in one).

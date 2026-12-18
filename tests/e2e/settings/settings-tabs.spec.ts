@@ -93,7 +93,7 @@ test("Lists shows Event types' Internal last and locked, with no rename, archive
   await expect(internal.locator(".lucide-lock")).toBeVisible();
   await expect(internal.getByRole("button", { name: "About Internal" })).toBeVisible();
   await internal.getByRole("button", { name: "About Internal" }).focus();
-  await expect(internal.getByRole("tooltip")).toHaveText("Built in. Choosing it makes an event internal.");
+  await expect(page.getByRole("tooltip")).toHaveText("Built in. Choosing it makes an event internal.");
   for (const name of ["Rename", "Archive", "Move Internal up", "Move Internal down"])
     await expect(internal.getByRole("button", { name, exact: true })).toHaveCount(0);
   // The value above it can't move below it.

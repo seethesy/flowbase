@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AddFormScope, FormDrawer, FormField, PickedBubble, RequiredStatus, useRequiredFields } from "../../src/components/shared";
+import { placeHint } from "../../src/components/shared/add-form";
 import { MemoryRouter } from "react-router-dom";
 
 // The shared add-form pieces: hints behind ⓘ only inside an add form,
@@ -27,12 +28,15 @@ describe("hints in add forms", () => {
     // An add form shows no line under its title.
     expect(within(dialog).queryByText("A line under the title")).toBeNull();
     const tip = within(dialog).getByRole("button", { name: "About Name" });
-    const text = within(dialog).getByRole("tooltip", { hidden: true });
-    expect(text).not.toHaveAttribute("data-open");
+    expect(within(dialog).getByRole("tooltip", { hidden: true })).not.toHaveAttribute("data-open");
     fireEvent.focus(tip);
-    expect(text).toHaveAttribute("data-open");
+    // The open tip is drawn in the dialog, so its scrolling body can't clip it.
+    const open = within(dialog).getByRole("tooltip");
+    expect(open).toHaveAttribute("data-open");
+    expect(open.parentElement).toBe(dialog);
+    expect(tip).toHaveAttribute("aria-describedby", open.id);
     fireEvent.keyDown(tip, { key: "Escape" });
-    expect(text).not.toHaveAttribute("data-open");
+    expect(within(dialog).getByRole("tooltip", { hidden: true })).not.toHaveAttribute("data-open");
     expect(close).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "New thing" })).toBeInTheDocument();
   });
@@ -41,6 +45,20 @@ describe("hints in add forms", () => {
     render(<FormField label="Notes" hint="Only your team sees these."><input /></FormField>);
     expect(screen.queryByRole("button", { name: "About Notes" })).toBeNull();
     expect(screen.getByText("Only your team sees these.").tagName).toBe("SMALL");
+  });
+});
+
+describe("where a hint opens", () => {
+  const viewport = { width: 390, height: 844 };
+  const size = { width: 280, height: 90 };
+  it("opens under its ⓘ when there is room", () => {
+    expect(placeHint({ top: 100, bottom: 116, left: 40 }, size, viewport)).toEqual({ left: 32, top: 122 });
+  });
+  it("opens above its ⓘ near the bottom of the window", () => {
+    expect(placeHint({ top: 780, bottom: 796, left: 40 }, size, viewport)).toEqual({ left: 32, top: 684 });
+  });
+  it("stays inside the window at the right edge", () => {
+    expect(placeHint({ top: 100, bottom: 116, left: 370 }, size, viewport).left).toBe(390 - 8 - 280);
   });
 });
 
