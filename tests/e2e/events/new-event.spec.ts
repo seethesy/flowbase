@@ -6,7 +6,8 @@ import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
-import { clients, events } from "../../../worker/db/schema";
+import { clientContacts, clients, events } from "../../../worker/db/schema";
+import { choose } from "../dropdown";
 
 // New event on Events › Overview, hidden from roles that can't create
 // events. An event made here has no lead, and the form has no status field.
@@ -168,6 +169,7 @@ test("saves an event with no client, then attaches a client made from the form",
   // "New client" makes a client and selects it.
   await form.getByRole("button", { name: "New client", exact: true }).click();
   await form.getByLabel("Client name").fill("Maple Synthetic Co.");
+  await form.getByLabel("Contact name").fill("Riley Maple");
   await form.getByLabel("Client email").fill("maple@example.test");
   await form.getByRole("button", { name: "Add client" }).click();
   await expect(form.getByRole("button", { name: "New client", exact: true })).toBeVisible();
@@ -187,9 +189,9 @@ test("Create client has visible labels, starts as Organization and marks a missi
   const form = page.getByRole("dialog", { name: "New event" });
   await form.getByRole("button", { name: "New client", exact: true }).click();
   const create = form.getByRole("group", { name: "Create client" });
-  await expect(create.locator(".add-field__label > :first-child")).toHaveText(["Client name", "Type", "Email", "Phone"]);
+  await expect(create.locator(".add-field__label > :first-child")).toHaveText(["Client name", "Type", "Contact name", "Email", "Phone"]);
   await expect(create.locator(".add-field__label").first()).toHaveText(/^Client name\s*Required$/);
-  for (const name of ["Client name", "Client email", "Client phone"])
+  for (const name of ["Client name", "Contact name", "Client email", "Client phone"])
     await expect(create.getByRole("textbox", { name, exact: true })).not.toHaveAttribute("placeholder");
   await expect(create.getByRole("combobox", { name: "Client type" })).toHaveText(/Organization/);
   await expectNoCrowding(create);
@@ -205,4 +207,66 @@ test("Create client has visible labels, starts as Organization and marks a missi
   await expect(form.locator(".picked-bubble")).toContainText("Synthetic Org Co.");
   const [row] = await browserDb((db) => db.select().from(clients).where(eq(clients.name, "Synthetic Org Co.")));
   expect(row.kind).toBe("organization");
+});
+
+// Create client's Primary POC: a Person is their own, with the email and
+// phone typed; an Organization made from its name alone has no contact, and
+// its email and phone go on the Contact name typed for it, which an email or
+// phone with no contact name asks for.
+const contactsOf = async (name: string) => {
+  const [client] = await browserDb((db) => db.select().from(clients).where(eq(clients.name, name)));
+  const rows = await browserDb((db) => db.select().from(clientContacts).where(eq(clientContacts.clientId, client.id)));
+  return { client, contacts: rows.map(({ name: contact, role, email, phone }) => ({ name: contact, role, email, phone })) };
+};
+const openCreateClient = async (page: import("@playwright/test").Page) => {
+  await page.goto("/#/events/overview");
+  await page.getByRole("button", { name: "New event" }).click();
+  const form = page.getByRole("dialog", { name: "New event" });
+  await form.getByRole("button", { name: "New client", exact: true }).click();
+  return { form, create: form.getByRole("group", { name: "Create client" }) };
+};
+
+test("Create client makes an Organization from its name alone with no contact", async ({ page }) => {
+  const { form, create } = await openCreateClient(page);
+  await create.getByRole("textbox", { name: "Client name", exact: true }).fill("Acme Co.");
+  await create.getByRole("button", { name: "Add client" }).click();
+  await expect(form.locator(".picked-bubble")).toContainText("Acme Co.");
+  const { client, contacts } = await contactsOf("Acme Co.");
+  expect(client.kind).toBe("organization");
+  expect(contacts).toEqual([]);
+});
+
+test("Create client makes a Person their own Primary POC with the email and phone", async ({ page }) => {
+  const { form, create } = await openCreateClient(page);
+  await create.getByRole("textbox", { name: "Client name", exact: true }).fill("Dana Reyes");
+  await choose(create.getByRole("combobox", { name: "Client type" }), { label: "Person" });
+  // A Person is their own contact, so there is no Contact name.
+  await expect(create.getByRole("textbox", { name: "Contact name", exact: true })).toHaveCount(0);
+  await create.getByRole("textbox", { name: "Client email", exact: true }).fill("dana@example.test");
+  await create.getByRole("textbox", { name: "Client phone", exact: true }).fill("2025550142");
+  await create.getByRole("button", { name: "Add client" }).click();
+  await expect(form.locator(".picked-bubble")).toContainText("Dana Reyes");
+  const { client, contacts } = await contactsOf("Dana Reyes");
+  expect(client.kind).toBe("person");
+  expect(contacts).toMatchObject([{ name: "Dana Reyes", role: "primary_poc", email: "dana@example.test" }]);
+  expect(contacts[0].phone).toContain("555");
+});
+
+test("Create client puts an Organization's email and phone on its Contact name, never on a contact named after it", async ({ page }) => {
+  const { form, create } = await openCreateClient(page);
+  await create.getByRole("textbox", { name: "Client name", exact: true }).fill("Bramble Synthetic LLC");
+  await create.getByRole("textbox", { name: "Client email", exact: true }).fill("events@bramble.example");
+  await create.getByRole("button", { name: "Add client" }).click();
+  // No contact name: the message under Contact name, and nothing is made.
+  const contact = create.getByRole("textbox", { name: "Contact name", exact: true });
+  await expect(create.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Add the contact's name for this email or phone."]);
+  await expect(contact).toBeFocused();
+  await expect(contact).toHaveAttribute("aria-invalid", "true");
+  expect(await browserDb((db) => db.select().from(clients).where(eq(clients.name, "Bramble Synthetic LLC")))).toHaveLength(0);
+  await contact.fill("Jordan Bramble");
+  await expect(create.locator(".add-field__error")).toHaveCount(0);
+  await create.getByRole("button", { name: "Add client" }).click();
+  await expect(form.locator(".picked-bubble")).toContainText("Bramble Synthetic LLC");
+  const { contacts } = await contactsOf("Bramble Synthetic LLC");
+  expect(contacts).toMatchObject([{ name: "Jordan Bramble", role: "primary_poc", email: "events@bramble.example" }]);
 });

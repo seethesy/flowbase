@@ -78,6 +78,10 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   app.post("/api/events/:id/pull-list/regenerate/preview", (c) => c.json({ ok: true }));
   app.post("/api/events/:id/kitchen-menu/regenerate/preview", (c) => c.json({ ok: true }));
   app.post("/api/events/:id/kitchen-menu/regenerate", (c) => c.json({ ok: true }));
+  app.post("/api/proposals/:id/edit-lock", (c) => c.json({ ok: true }));
+  app.delete("/api/proposals/:id/edit-lock", (c) => c.json({ ok: true }));
+  app.post("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
+  app.delete("/api/events/:id/beo/structured/edit-lock", (c) => c.json({ ok: true }));
   app.post("/api/unmapped-things", (c) => c.json({ ok: true }));
   return app;
 }
@@ -169,16 +173,22 @@ it("pings the areas a write declares and answers them in a header", async () => 
   expect(other.headers.get(CHANGED_AREAS_HEADER)).toBeNull();
 });
 
-it("sends no ping for tracker sessions, previews and no-op writes", async () => {
+it("sends no ping for tracker sessions, previews, editor locks and no-op writes", async () => {
   const publish = vi.fn(async () => {});
   const app = testApp(publish);
-  for (const path of [
-    "/api/time/sessions",
-    "/api/events/1/planning/outputs/pull_list/preview",
-    "/api/events/1/pull-list/regenerate/preview",
-    "/api/events/1/kitchen-menu/regenerate/preview",
+  for (const [path, method] of [
+    ["/api/time/sessions", "POST"],
+    ["/api/events/1/planning/outputs/pull_list/preview", "POST"],
+    ["/api/events/1/pull-list/regenerate/preview", "POST"],
+    ["/api/events/1/kitchen-menu/regenerate/preview", "POST"],
+    // The document editors renew their locks every 45 seconds; no other
+    // screen shows a lock, so none may refresh for one.
+    ["/api/proposals/1/edit-lock", "POST"],
+    ["/api/proposals/1/edit-lock", "DELETE"],
+    ["/api/events/1/beo/structured/edit-lock", "POST"],
+    ["/api/events/1/beo/structured/edit-lock", "DELETE"],
   ]) {
-    const response = await app.request(path, { method: "POST" });
+    const response = await app.request(path, { method });
     expect(response.status).toBeLessThan(300);
     // Nothing changed: the browser that sent it marks nothing stale either.
     expect(response.headers.get(CHANGED_AREAS_HEADER)).toBe("");

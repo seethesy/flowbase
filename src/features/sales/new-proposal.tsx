@@ -28,6 +28,9 @@ export function NewProposalButton({ onCreated }: { onCreated: () => void }) {
 export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
   const [event, setEvent] = useState<FlowEvent | null>(null);
   const [draft, setDraft] = useState({ title: "", notes: "" });
+  // True while Title holds the picked event's name, filled in by the form and
+  // not edited since: picking another event then replaces it.
+  const [titleFromEvent, setTitleFromEvent] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -80,18 +83,22 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
       cancelLabel={<T id="proposals.new-proposal.cancel">Cancel</T>}
     >
       <RequiredGroup>
-        {/* Picking an event fills an empty Title with its name. */}
+        {/* Picking an event fills an empty Title with its name, and replaces a
+            Title it filled that hasn't been edited; a typed Title stays. */}
         <EventPicker id="new-proposal-event" value={event}
           error={shows("event") ? <T id="proposals.new-proposal.event-missing">Choose an event.</T> : undefined}
           onChange={(next) => {
             setEvent(next);
-            if (next && !draft.title) setDraft({ ...draft, title: next.title });
+            if (next && (!draft.title || titleFromEvent)) {
+              setDraft({ ...draft, title: next.title });
+              setTitleFromEvent(true);
+            }
           }} />
         <AddField label={<T id="proposals.new-proposal.proposal-title">Title</T>} htmlFor="new-proposal-title" required
           error={titleMissing ? <T id="proposals.new-proposal.title-missing">Give the proposal a title.</T> : undefined} errorId="new-proposal-title-error">
           <input id="new-proposal-title" aria-label="Title" aria-required="true" value={draft.title} maxLength={200}
             aria-invalid={titleMissing || undefined} aria-describedby={titleMissing ? "new-proposal-title-error" : undefined}
-            onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
+            onChange={(e) => { setDraft({ ...draft, title: e.target.value }); setTitleFromEvent(false); }} />
         </AddField>
       </RequiredGroup>
       {required.tried && <MissingBanner count={missing.length}>

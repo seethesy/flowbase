@@ -13,6 +13,7 @@ import { ApiRequestError } from "../../src/services/core";
 import { CHANGED_EVENT, CHANGES_CHANNEL, POLL_FALLBACK_MS, type ChangeArea } from "../../shared/realtime";
 import { affectedBy, markStale } from "../../src/app/queryAreas";
 import { queryClient } from "../../src/app/queryClient";
+import { BACKGROUND_FLOOR_MS, resetRefetchCauses } from "../../src/app/refetch-causes";
 
 // One shared "changed" ping subscription (ADR-11) makes visible
 // screens refetch through the API; a 30-second poll covers Realtime outages.
@@ -22,6 +23,7 @@ const setVisibility = (state: DocumentVisibilityState) => {
   document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
 };
 beforeEach(() => {
+  resetRefetchCauses();
   visibility = "visible";
   Object.defineProperty(document, "visibilityState", {
     configurable: true,
@@ -124,7 +126,8 @@ it("does no work while hidden and catches up once on return", async () => {
   act(() => state.connect(true));
   act(() => setVisibility("hidden"));
   act(() => state.ping());
-  await vi.advanceTimersByTimeAsync(5_000);
+  // Past the background floor since the catch-up above.
+  await vi.advanceTimersByTimeAsync(BACKGROUND_FLOOR_MS);
   expect(loads.count).toBe(2);
   act(() => setVisibility("visible"));
   await waitFor(() => expect(hook.result.current.data).toBe(3));
