@@ -5,7 +5,8 @@ import { startEditing } from "../live-edit";
 
 // The first-load entrance: the dark logo screen shows first, then the sidebar
 // draws in and the page fades in, on every full page load, and only once the
-// saved wording is in. Page changes crossfade the page area. The checks read the dark screen, classes,
+// saved wording is in. Page changes crossfade the page area and show the new
+// page once its data has loaded. The checks read the dark screen, classes,
 // requests and animation events, not pixels.
 
 test.use({ playEntrance: true });
@@ -147,6 +148,140 @@ test("moving from Tasks to Events crossfades the page area; a Settings tab doesn
   await page.goto("/#/");
   await startEditing(page);
   await expectNoCrowding(page.getByRole("heading", { level: 1 }).first().locator(".."));
+});
+
+// Records, in page time, the last click, each crossfade start and each time
+// the new page is shown; and, every frame, whether a loading placeholder
+// could be seen in the page area.
+async function watchPageChanges(page: Page) {
+  await page.evaluate(() => {
+    const seen = window as unknown as { clickAt: number; crossfades: number[]; shown: number[]; placeholderSeen: boolean };
+    seen.crossfades = [];
+    seen.shown = [];
+    seen.placeholderSeen = false;
+    document.addEventListener("click", () => { seen.clickAt = performance.now(); }, true);
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = ((...args: Parameters<typeof start>) => {
+      seen.crossfades.push(performance.now());
+      return start(...args);
+    }) as typeof document.startViewTransition;
+    const root = document.documentElement;
+    new MutationObserver(() => {
+      if (root.classList.contains("page-arriving")) seen.shown.push(performance.now());
+    }).observe(root, { attributes: true, attributeFilter: ["class"] });
+    const frame = () => {
+      if (!root.classList.contains("page-waiting")) {
+        for (const element of document.querySelectorAll("#main-content [data-loading], #main-content [aria-busy='true'], #main-content [class*='skeleton']")) {
+          const box = element.getBoundingClientRect();
+          if (box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden") seen.placeholderSeen = true;
+        }
+      }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
+  type Seen = { clickAt: number; crossfades: number[]; shown: number[]; placeholderSeen: boolean };
+  return {
+    read: () => page.evaluate(() => {
+      const { clickAt, crossfades, shown, placeholderSeen } = window as unknown as Seen;
+      return { clickAt, crossfades: [...crossfades], shown: [...shown], placeholderSeen };
+    }),
+    reset: () => page.evaluate(() => {
+      const seen = window as unknown as Seen;
+      seen.crossfades = [];
+      seen.shown = [];
+      seen.placeholderSeen = false;
+    }),
+  };
+}
+
+// Holds every matching API response for `ms`.
+async function delay(page: Page, pattern: string, ms: number) {
+  await page.route(pattern, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    await route.continue().catch(() => {});
+  });
+}
+
+const mainLink = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).first();
+
+test.describe("page changes", () => {
+  test.use({ playEntrance: false });
+
+  test("the old page fades at once and the new page fades in with its content, never as a placeholder", async ({ page }) => {
+    await page.goto("/#/events");
+    await expect(page).toHaveURL(/#\/events/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const watch = await watchPageChanges(page);
+    await delay(page, "**/api/tasks**", 600);
+
+    await mainLink(page, "Tasks").click();
+    await expect(page).toHaveURL(/#\/tasks/);
+    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await expect.poll(async () => (await watch.read()).shown.length).toBe(1);
+    const tasks = await watch.read();
+    // The crossfade starts within a frame of the click.
+    expect(tasks.crossfades).toHaveLength(1);
+    expect(tasks.crossfades[0] - tasks.clickAt).toBeLessThan(34);
+    // Tasks shows once its data is in, not before.
+    expect(tasks.shown[0] - tasks.crossfades[0]).toBeGreaterThan(500);
+    expect(tasks.placeholderSeen).toBe(false);
+    await expect(page.locator("html.page-waiting")).toHaveCount(0);
+
+    // Back to Events, whose data is cached: straight in with content.
+    await watch.reset();
+    await mainLink(page, "Events").click();
+    await expect(page).toHaveURL(/#\/events/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect.poll(async () => (await watch.read()).shown.length).toBe(1);
+    const events = await watch.read();
+    expect(events.shown[0] - events.crossfades[0]).toBeLessThan(200);
+    expect(events.placeholderSeen).toBe(false);
+  });
+
+  test("a slow page fades in with its loading state after about 1.5 s", async ({ page }) => {
+    await page.goto("/#/events");
+    await expect(page).toHaveURL(/#\/events/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const watch = await watchPageChanges(page);
+    await delay(page, "**/api/tasks**", 3000);
+
+    await mainLink(page, "Tasks").click();
+    await expect.poll(async () => (await watch.read()).shown.length, { timeout: 2500 }).toBe(1);
+    const { crossfades, shown } = await watch.read();
+    expect(shown[0] - crossfades[0]).toBeGreaterThan(1300);
+    expect(shown[0] - crossfades[0]).toBeLessThan(2200);
+    // Its loading state shows while the data is still on its way.
+    await expect(page.locator("#main-content [data-loading], #main-content [aria-busy='true'], #main-content [class*='skeleton']").first()).toBeAttached();
+    await expect(page.locator("html.page-waiting")).toHaveCount(0);
+  });
+
+  test("a second click during the crossfade ends on the second page", async ({ page }) => {
+    await page.goto("/#/tasks");
+    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await delay(page, "**/api/events**", 1000);
+    await mainLink(page, "Events").click();
+    await mainLink(page, "Tasks").click();
+    await expect(page).toHaveURL(/#\/tasks/);
+    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(/#\/tasks/);
+    await expect(page.getByRole("heading", { name: "Tasks", level: 1 })).toBeVisible();
+    await expect(page.locator("html.page-waiting")).toHaveCount(0);
+  });
+
+  test("loading on the same page (a filter or refresh) is never hidden", async ({ page }) => {
+    await page.goto("/#/events/overview?date=2026-09-17");
+    await expect(page).toHaveURL(/#\/events/);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    const watch = await watchPageChanges(page);
+    await delay(page, "**/api/events?**", 1500);
+    await page.goto("/#/events/overview?date=2026-09-24");
+    await page.waitForTimeout(500);
+    expect((await watch.read()).crossfades).toHaveLength(0);
+    await expect(page.locator("html.page-waiting")).toHaveCount(0);
+    await expect(page.locator("#main-content > *").first()).toHaveCSS("opacity", "1");
+  });
 });
 
 test("print pages and the offline BEO list show no entrance", async ({ page }) => {

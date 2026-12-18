@@ -21,9 +21,10 @@
 }
 
 /* Moving to another page crossfades the page area only (page-transition.ts):
-   the old page fades out in about 120 ms and the new one fades in over about
-   160 ms from 60 ms; the sidebar and the top header stay still. The page area
-   is named only while a page change is running. */
+   the old page fades out in about 120 ms at once; the new page stays hidden
+   (.page-waiting, the page background shows) until it is ready, then fades in
+   over about 160 ms (.page-arriving). The sidebar and the top header stay
+   still. The page area is named only while a page change is running. */
 :root:active-view-transition {
   view-transition-name: none;
 }
@@ -35,7 +36,7 @@
   pointer-events: none;
 }
 ::view-transition-group(main-content) {
-  animation-duration: 220ms;
+  animation-duration: 120ms;
 }
 ::view-transition-old(main-content),
 ::view-transition-new(main-content) {
@@ -46,8 +47,15 @@
 ::view-transition-old(main-content) {
   animation: entrance-fade 120ms ease-out reverse both;
 }
+/* The new page is live under the old one; it fades itself in when ready. */
 ::view-transition-new(main-content) {
-  animation: entrance-fade 160ms ease-in 60ms both;
+  animation: none;
+}
+.page-waiting #main-content > * {
+  opacity: 0;
+}
+.page-arriving #main-content > * {
+  animation: entrance-fade 160ms ease-in both;
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

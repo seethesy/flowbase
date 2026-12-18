@@ -1,4 +1,6 @@
+import { lazy, type ComponentType } from "react";
 import type { createHashRouter, To } from "react-router-dom";
+import { queryClient } from "./queryClient";
 
 // Page changes crossfade the page area (the CSS is in entrance.css). Every
 // Link, NavLink and navigate() call goes through the router's navigate, so
@@ -7,8 +9,61 @@ import type { createHashRouter, To } from "react-router-dom";
 // same pages too. A change of only a tab, filter or other query value, a
 // drawer or a dialog stays on the same path and doesn't crossfade. Browsers
 // without view transitions, and reduce motion, change pages with no animation.
+//
+// The old page starts fading out at once. The new page stays hidden (the page
+// background shows) until it is ready, then fades in: its code has loaded and
+// none of the data it asked for is still on its first load. Data already
+// cached makes it ready at once, so a quick back-and-forth is one crossfade.
+// After PAGE_WAIT_MS it fades in whatever it shows, its loading state
+// included, so a slow network never leaves a blank page. Loading that isn't a
+// page change (a card refreshing, a filter, a drawer) shows as usual.
 
 type Router = ReturnType<typeof createHashRouter>;
+
+// The longest a page change keeps the new page hidden while it loads.
+export const PAGE_WAIT_MS = 1500;
+// How often, and how many checks in a row, the new page must look ready:
+// a page whose code just arrived starts its data requests a moment later.
+export const PAGE_CHECK_MS = 25;
+export const PAGE_READY_CHECKS = 2;
+
+// Called the moment a page-change crossfade starts (a page-change sound).
+const crossfadeListeners = new Set<() => void>();
+export function onPageCrossfade(listener: () => void): () => void {
+  crossfadeListeners.add(listener);
+  return () => crossfadeListeners.delete(listener);
+}
+
+// Page code still loading: routes' lazy pages count while their chunk loads.
+let chunksLoading = 0;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the same bound React.lazy uses
+export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() => {
+    chunksLoading += 1;
+    return load().finally(() => {
+      chunksLoading -= 1;
+    });
+  });
+}
+
+// Whether the page on screen has what it needs to draw its first screen.
+export const pageReady = () =>
+  chunksLoading === 0 && queryClient.isFetching({ predicate: (query) => query.state.data === undefined }) === 0;
+
+// Calls `reveal` once `ready` holds for PAGE_READY_CHECKS checks in a row,
+// or after PAGE_WAIT_MS at most. Returns a cancel function.
+export function revealWhenReady(ready: () => boolean, reveal: () => void): () => void {
+  let streak = 0;
+  let timer: ReturnType<typeof setTimeout>;
+  const started = Date.now();
+  const check = () => {
+    streak = ready() ? streak + 1 : 0;
+    if (streak >= PAGE_READY_CHECKS || Date.now() - started >= PAGE_WAIT_MS) reveal();
+    else timer = setTimeout(check, PAGE_CHECK_MS);
+  };
+  timer = setTimeout(check, 0);
+  return () => clearTimeout(timer);
+}
 
 // The path a navigation goes to, resolved against the current one.
 function targetPath(from: string, to: To): string {
@@ -29,6 +84,24 @@ const canCrossfade = () =>
   typeof document !== "undefined" && "startViewTransition" in document &&
   !(typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
+// The new page is hidden while <html> has .page-waiting and fades in while it
+// has .page-arriving (entrance.css).
+let cancelWait = () => {};
+let announced: unknown;
+let arrived: ReturnType<typeof setTimeout> | undefined;
+function holdNewPage() {
+  cancelWait();
+  clearTimeout(arrived);
+  const root = document.documentElement;
+  root.classList.remove("page-arriving");
+  root.classList.add("page-waiting");
+  cancelWait = revealWhenReady(pageReady, () => {
+    root.classList.remove("page-waiting");
+    root.classList.add("page-arriving");
+    arrived = setTimeout(() => root.classList.remove("page-arriving"), 400);
+  });
+}
+
 export function crossfadePageChanges(router: Router): Router {
   const navigate = router.navigate;
   router.navigate = ((to: To | number | null, options?: Record<string, unknown>) => {
@@ -38,9 +111,9 @@ export function crossfadePageChanges(router: Router): Router {
   }) as Router["navigate"];
   // The app runs each crossfade itself, Back and Forward included: the
   // browser shows the old page until its next frame, then the new page
-  // renders in one synchronous pass inside the transition. A navigation
-  // that arrives before that frame wins, so the crossfade never puts back a
-  // page the app has already left.
+  // renders in one synchronous pass inside the transition, hidden until it
+  // is ready. A navigation that arrives before that frame wins, so the
+  // crossfade never puts back a page the app has already left.
   const subscribe = router.subscribe;
   router.subscribe = ((listener: Parameters<Router["subscribe"]>[0]) => {
     let latest: unknown;
@@ -51,8 +124,14 @@ export function crossfadePageChanges(router: Router): Router {
         listener(state, options);
         return;
       }
+      if (announced !== state) {
+        announced = state;
+        crossfadeListeners.forEach((each) => each());
+      }
       document.startViewTransition(() => {
-        if (latest === state) listener(state, { ...rest, flushSync: true });
+        if (latest !== state) return;
+        holdNewPage();
+        listener(state, { ...rest, flushSync: true });
       });
     });
   }) as Router["subscribe"];

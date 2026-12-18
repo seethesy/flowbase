@@ -1235,15 +1235,24 @@ Each page grid registers its `PageTools` (nested grids too).
   only (a client made inside New event). Rows that arrive by live update
   don't animate.
 - **Opening the app**: `index.html` paints a dark screen with the logo and
-  "Ace CRM" before any script; once the shell (or the sign-in page) is ready
-  it fades out while the sidebar draws down and the page fades in
-  (`src/app/entrance.ts`, `entrance.css`), once per browser tab
-  (`sessionStorage` `flowbase.entrance-played`), never holding back data.
-  Print and offline pages skip it. Moving between pages crossfades the page
-  area through view transitions only when the path changes
-  (`src/app/page-transition.ts`); a browser without them just switches.
-  Reduce motion turns all of these off. Playwright specs mark the entrance
-  played (`playEntrance` option in `tests/e2e/security-fixture.ts`).
+  "Ace CRM" before any script. On every full page load (first visit,
+  refresh, new tab), once the shell is ready and the saved wording has loaded
+  (at most `WORDING_WAIT_MS`, about 2 s, so the sidebar never shows the
+  default name before the business's own), it fades out while the sidebar
+  draws down and the page fades in, about 3.5 s in all (`src/app/entrance.ts`
+  `ENTRANCE_TIMINGS`, `entrance.css`). Signed out, it crossfades into the
+  sign-in page. Print and offline pages skip it. Moving between pages
+  crossfades the page area through view transitions only when the path
+  changes (`src/app/page-transition.ts`): the old page fades at once, and the
+  new page stays hidden until its code and the data it asked for have loaded
+  (cached data counts), at most `PAGE_WAIT_MS` (about 1.5 s), after which it
+  fades in with its loading state. Loading on the same page (a filter, a
+  card refreshing, a drawer) shows its placeholders as usual. A browser
+  without view transitions just switches. Reduce motion turns all of these
+  off. `onEntranceFade` and `onPageCrossfade` call back the moment the dark
+  screen starts to fade and a page-change crossfade starts. Playwright specs
+  switch the entrance off (`playEntrance` option in
+  `tests/e2e/security-fixture.ts`).
 
 ## Tests
 
