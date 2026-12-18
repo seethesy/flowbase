@@ -1,6 +1,6 @@
 {
-  "id": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
-  "prevId": "2722d41a-1e64-4f89-9ed4-41370bfa05c3",
+  "id": "a3c74226-3603-45ed-a96e-a0107a4fa218",
+  "prevId": "e051cbba-bb44-4b58-b079-a1f8af655d1d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -9289,7 +9289,7 @@
       "checkConstraints": {
         "event_planning_steps_step_check": {
           "name": "event_planning_steps_step_check",
-          "value": "\"event_planning_steps\".\"step\" in ('holds', 'pull_list', 'requirements', 'production_tasks', 'kitchen_menu', 'beo_draft', 'calendar')"
+          "value": "\"event_planning_steps\".\"step\" in ('holds', 'pull_list', 'requirements', 'kitchen_menu', 'beo_draft', 'calendar')"
         },
         "event_planning_steps_status_check": {
           "name": "event_planning_steps_status_check",
@@ -18935,6 +18935,72 @@
           "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": true
+    },
+    "public.task_create_requests": {
+      "name": "task_create_requests",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_ids": {
+          "name": "created_ids",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "skipped": {
+          "name": "skipped",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

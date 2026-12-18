@@ -746,12 +746,6 @@ export async function updateEvent(
     });
     await emitDomainEvent(tx, { name: "event.updated", entityId: id });
     if (made) await moveToInternalStatus(tx, actor, id);
-    // A booked event that changes type gets the automatic tasks its new type
-    // adds. Imported here, as task templates import this module.
-    if (current.eventType !== input.eventType) {
-      const { applyTemplatesForTypeChange } = await import("../tasks/task-templates");
-      await applyTemplatesForTypeChange(tx, id, current.eventType);
-    }
     const causes = [
       current.guestCount !== input.guestCount && "Guest count changed",
       current.servingsCount !== input.servingsCount && "Servings count changed",

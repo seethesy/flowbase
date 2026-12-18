@@ -36,16 +36,6 @@ export function draftChanged(template: TaskTemplate, draft: AutoTasksDraft) {
     });
 }
 
-// Saving asks whether to add the tasks to upcoming booked events when it
-// turns the template on, makes it All events, or adds an event type.
-export function asksBackfill(template: TaskTemplate, draft: AutoTasksDraft) {
-  if (draft.autoAdd === "off") return false;
-  if (template.autoAdd === "off") return true;
-  if (draft.autoAdd === "all") return template.autoAdd !== "all";
-  if (template.autoAdd === "all") return false;
-  return typesOf(draft).some((type) => !template.autoEventTypes.some((saved) => key(saved) === key(type)));
-}
-
 // A draft with "These event types" and none picked can't be saved.
 export const draftValid = (draft: AutoTasksDraft) =>
   draft.autoAdd !== "types" || draft.autoEventTypes.length > 0;

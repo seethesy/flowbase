@@ -1,6 +1,6 @@
 import { Hono } from "hono";
+import { id as uuid } from "../../../shared/schema-primitives";
 import {
-  applyTemplateInputSchema,
   checklistItemInputSchema,
   checklistItemUpdateSchema,
   claimInputSchema,
@@ -12,6 +12,7 @@ import {
   taskViewInputSchema,
   productionTaskTypes,
   taskBulkArchiveInputSchema,
+  taskCreateManyInputSchema,
 } from "../../../shared/tasks";
 import { requirePermission } from "../../auth";
 import { enqueueJob } from "../../jobs/queue";
@@ -47,15 +48,14 @@ import {
   updateTask,
 } from "../../records/tasks/tasks";
 import {
-  applyTaskTemplate,
   archiveTaskTemplate,
-  backfillTemplate,
-  previewTemplateBackfill,
   createTaskTemplate,
+  getTaskSuggestions,
   getTaskTemplate,
   listTaskTemplates,
   updateTaskTemplate,
 } from "../../records/tasks/task-templates";
+import { createManyTasks } from "../../records/tasks/create-many";
 import { createTaskView, deleteTaskView, listTaskViews } from "../../records/tasks/task-views";
 import { productionScanJob } from "../../jobs/production-scan";
 
@@ -124,34 +124,29 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
       return c.body(null, 204);
     },
   );
-  // Adding the template's missing tasks to the upcoming booked events it
-  // matches: GET previews the counts and adds nothing; POST adds them.
-  routes.get("/templates/:id/backfill", requirePermission("tasks.templates"), async (c) => {
-    const id = templateId(c);
-    return c.json(await record(c, (db) => previewTemplateBackfill(db, id)));
+  // Generate tasks: what the matching templates suggest for one event
+  // (?eventId=), and the template tasks it already has.
+  routes.get("/suggestions", requirePermission("tasks.read"), async (c) => {
+    const eventId = uuid.safeParse(queryParam(c, "eventId"));
+    if (!eventId.success) throw new ApiError(404, "NOT_FOUND", "Event not found.");
+    return c.json(await record(c, (db, actor) => getTaskSuggestions(db, actor, eventId.data)));
   });
-  routes.post("/templates/:id/backfill", requirePermission("tasks.templates"), async (c) => {
-    const id = templateId(c);
-    return c.json(await record(c, (db) => backfillTemplate(db, id)));
+  // Up to 50 tasks in one request and one transaction; the same requestId
+  // again answers the first result. Production scans of the events are queued
+  // after the response.
+  routes.post("/many", requirePermission("tasks.write"), async (c) => {
+    const input = await parseBody(c, taskCreateManyInputSchema);
+    const { outcome, answer } = await record(c, async (db, actor) => {
+      const outcome = await db.transaction((tx) => createManyTasks(tx, actor, input));
+      return { outcome, answer: { created: await getTaskSummaries(db, actor, outcome.createdIds), skipped: outcome.skipped } };
+    });
+    if (outcome.scanEventIds.length && c.env?.HYPERDRIVE && options.withDb)
+      await afterResponseDb(c, options.withDb,
+        (db) => Promise.all(outcome.scanEventIds.map((eventId) => enqueueJob(db, productionScanJob(eventId)))),
+        (error) => console.error(JSON.stringify({ event: "production_scan_enqueue_failed", requestId: c.get("requestId"), from: "tasks",
+          message: error instanceof Error ? error.message : String(error) })));
+    return c.json(answer);
   });
-  // Applying creates the template's tasks on the event, each for its item's
-  // assignee: for people who delegate.
-  routes.post(
-    "/templates/:id/apply",
-    requirePermission("tasks.delegate"),
-    async (c) => {
-      const id = templateId(c);
-      const input = await parseBody(c, applyTemplateInputSchema);
-      return c.json(
-        await record(c, async (db, actor) => {
-          const { createdIds, skipped } = await db.transaction((tx) =>
-            applyTaskTemplate(tx, actor, id, input.eventId),
-          );
-          return { created: await getTaskSummaries(db, actor, createdIds), skipped };
-        }),
-      );
-    },
-  );
 
   // Many tasks archived (or restored) in one request and one
   // transaction. Their events' production scans are queued after the response.

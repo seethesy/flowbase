@@ -4213,29 +4213,6 @@
     ],
     "settings.automatic-tasks.assignee.nobody": [],
     "settings.automatic-tasks.assignee.salespeople": [],
-    "settings.automatic-tasks.backfill.body.one": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.body.other": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.confirm.one": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.confirm.other": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.done": [
-      "events",
-      "tasks"
-    ],
-    "settings.automatic-tasks.backfill.not-now": [],
-    "settings.automatic-tasks.backfill.title.one": [
-      "count"
-    ],
-    "settings.automatic-tasks.backfill.title.other": [
-      "count"
-    ],
     "settings.automatic-tasks.change": [],
     "settings.automatic-tasks.choose-types": [],
     "settings.automatic-tasks.condition-both": [
@@ -5290,7 +5267,6 @@
     "task-lists.dashboard-table.tasks": [],
     "task-lists.dashboard-table.unassigned": [],
     "task-lists.event-tasks-section.add-task": [],
-    "task-lists.event-tasks-section.apply-template": [],
     "task-lists.event-tasks-section.no-tasks-on-this-event": [],
     "task-lists.event-tasks-section.production-list-pull-quantity-tbd": [],
     "task-lists.event-tasks-section.tasks": [],

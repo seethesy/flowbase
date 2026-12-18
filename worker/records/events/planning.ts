@@ -18,7 +18,6 @@ import { syncEventHolds } from "./holds";
 import { generateKitchenMenu } from "../kitchen/kitchen-menu";
 import { generatePullList } from "./pull-list";
 import { requestEventRecompute } from "../inventory/allocations";
-import { applyMatchingProductionTemplates } from "../tasks/task-templates";
 import { ensureBeoDraft } from "../beo/beo";
 import { events } from "../../db/schema";
 
@@ -47,10 +46,6 @@ const runners: Partial<
   requirements: async (tx, eventId) => {
     await requestEventRecompute(tx, eventId);
     return "Ingredient, bar and supply allocation queued.";
-  },
-  production_tasks: async (tx, eventId) => {
-    const created = await applyMatchingProductionTemplates(tx, eventId);
-    return `${created} production tasks created.`;
   },
   beo_draft: async (tx, eventId) => {
     // The person who booked the event owns the draft; when the system booked

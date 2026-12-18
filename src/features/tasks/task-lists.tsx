@@ -213,7 +213,7 @@ export function TaskList() {
 // The event hub's Tasks section: the event's tasks, adding one, and applying a
 // task template for people who delegate.
 export function EventTasksSection({ event }: { event: FlowEvent }) {
-  const { actor, can } = usePermissions();
+  const { actor } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
   const filter: TaskFilter = {
     eventId: event.id,
@@ -229,28 +229,8 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
   // event page without tasks makes no extra request.
   const staff = useActiveStaff(Boolean(list.data?.length));
   const tbdPullLines = pull.data?.lists.flatMap((each) => each.lines).filter((line) => line.tbd) ?? [];
-  const delegates = can("tasks.delegate");
-  const templates = useResource(["tasks", "templates"], () => tasksApi.templates(), {
-    enabled: delegates,
-  });
-  const [template, setTemplate] = useState("");
   const [adding, setAdding] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const apply = async () => {
-    setError("");
-    setMessage("");
-    try {
-      const result = await tasksApi.applyTemplate(template, event.id);
-      setMessage(
-        `Added ${result.created.length} task${result.created.length === 1 ? "" : "s"}` +
-          (result.skipped ? `; ${result.skipped} already on this event.` : "."),
-      );
-      list.reload();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
   return (
     <Section
       title={<T id="task-lists.event-tasks-section.tasks">Tasks</T>}
@@ -260,26 +240,6 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
         </Button>
       }
     >
-      {delegates && (templates.data?.length ?? 0) > 0 && (
-        <div className="task-inline-form">
-          <Dropdown
-            aria-label="Task template"
-            value={template}
-            onChange={(e) => setTemplate(e.target.value)}
-          >
-            <option value="">Choose a task template</option>
-            {templates.data?.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </Dropdown>
-          <Button variant="outline" disabled={!template} onClick={() => void apply()}>
-            <T id="task-lists.event-tasks-section.apply-template">Apply template</T>
-          </Button>
-        </div>
-      )}
-      {message && <p role="status">{message}</p>}
       <ErrorText message={error} />
       {tbdPullLines.length > 0 && <p role="alert" className="warning-message">
         <T id="task-lists.event-tasks-section.production-list-pull-quantity-tbd">{"Production list: pull quantity TBD for "}</T>{tbdPullLines.map((line) => line.name).join(", ")}.

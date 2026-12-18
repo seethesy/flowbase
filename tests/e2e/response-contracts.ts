@@ -129,14 +129,14 @@ import {
   quickPickListSchema,
 } from "../../shared/messages";
 import {
-  applyTemplateResultSchema,
+  taskCreateManyResultSchema,
   taskDashboardSchema,
   taskAssignmentSchema,
   taskBulkArchiveResultSchema,
   taskSchema,
   taskSummarySchema,
   taskTemplateSchema,
-  templateBackfillSchema,
+  taskSuggestionsSchema,
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
@@ -531,11 +531,11 @@ export function responseSchema(
     if (id === "dashboard") return taskDashboardSchema;
     if (id === "views") return method === "GET" ? taskViewSchema.array() : taskViewSchema;
     if (id === "templates") {
-      if (path.split("/")[5] === "apply") return applyTemplateResultSchema;
-      // The back-fill and its preview answer the same counts.
-      if (path.split("/")[5] === "backfill") return templateBackfillSchema;
       return !action && method === "GET" ? taskTemplateSchema.array() : taskTemplateSchema;
     }
+    // Generate tasks' suggestions, and several tasks created at once.
+    if (id === "suggestions") return taskSuggestionsSchema;
+    if (id === "many" && !action) return taskCreateManyResultSchema;
     if (action === "assignments") return taskAssignmentSchema.array();
     // Many tasks archived or restored in one request.
     if ((id === "archive" || id === "restore") && !action) return taskBulkArchiveResultSchema;

@@ -9,7 +9,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs } from "../../../worker/jobs/queue";
 import { syncProposalRentalHolds } from "../../../worker/records/inventory/reservations";
-import { applyMatchingProductionTemplates } from "../../../worker/records/tasks/task-templates";
+import type { TaskSuggestions } from "../../../shared/tasks";
 import { suggestOrderList } from "../../../worker/records/inventory/order-lists";
 import type { Actor, Role } from "../../../shared/access";
 import type { Closeout } from "../../../shared/closeout";
@@ -321,7 +321,7 @@ describe("service offerings in event planning", () => {
     expect((await requirementsOf(event.id, "supply")).map((row) => [row.itemId, row.quantity])).toEqual([[napkin.id, 160]]);
   });
 
-  it("applies the service's linked task template once when its event starts planning", async () => {
+  it("suggests the service's linked task template when its event starts planning, and creates nothing", async () => {
     const arch = await service("Large Balloon Arch", []);
     const { event } = await eventWith([line("L1", "service", "Large Balloon Arch", { quantity: 1, catalogId: arch.id })]);
     await admin.send("POST", "/api/tasks/templates", {
@@ -329,10 +329,9 @@ describe("service offerings in event planning", () => {
       items: [{ title: "Inflate balloons", type: "production", offsetDays: -1, time: "09:00" }],
     }, 201);
     await startPlanning(event.id);
-    // Running the step again (a retried job) adds nothing.
-    expect(await db.transaction((tx) => applyMatchingProductionTemplates(tx, event.id))).toBe(0);
-    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, event.id));
-    expect(tasks.map((task) => task.title)).toEqual(["Inflate balloons"]);
+    expect(await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, event.id))).toEqual([]);
+    const suggested = await admin.send<TaskSuggestions>("GET", `/api/tasks/suggestions?eventId=${event.id}`);
+    expect(suggested.groups.flatMap((group) => group.suggestions.map((each) => each.title))).toEqual(["Inflate balloons"]);
   });
 });
 

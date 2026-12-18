@@ -17,6 +17,7 @@ import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { TruckLog } from "../../../shared/trucks";
 import type { BeoView } from "../../../shared/beo";
+import type { TaskSuggestions } from "../../../shared/tasks";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
 import { leadOfEvent } from "../lead-of-event";
 
@@ -268,7 +269,7 @@ describe("change propagation", () => {
 });
 
 describe("production schedules", () => {
-  it("applies service-offering tasks when the event is booked, with event-relative dates", async () => {
+  it("suggests service-offering tasks once the event is booked, with event-relative dates, and creates none", async () => {
     const { event, proposal, data } = await seed();
     const [offering] = await insertItems(db, { kind: "service", name: "Large Balloon Arch" });
     made.items.push(offering.id);
@@ -283,11 +284,11 @@ describe("production schedules", () => {
     }, 201);
     await close(event.id);
     await runJobs();
-    const [task] = await db.select().from(schema.tasks).where(and(eq(schema.tasks.eventId, event.id), eq(schema.tasks.type, "production")));
-    expect(task.title).toBe("Build balloon arch");
-    expect(task.dueAt?.toISOString()).toBe("2026-12-10T14:00:00.000Z");
-    const progress = await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`);
-    expect(progress.steps.find((step) => step.step === "production_tasks")?.status).toBe("done");
+    expect(await db.select().from(schema.tasks).where(and(eq(schema.tasks.eventId, event.id), eq(schema.tasks.type, "production")))).toEqual([]);
+    const suggested = await admin.send<TaskSuggestions>("GET", `/api/tasks/suggestions?eventId=${event.id}`);
+    const [suggestion] = suggested.groups.flatMap((group) => group.suggestions);
+    expect(suggestion.title).toBe("Build balloon arch");
+    expect(suggestion.dueAt).toBe("2026-12-10T14:00:00.000Z");
   });
 });
 
@@ -303,7 +304,6 @@ describe("preparation steps", () => {
       ["holds", "pending"],
       ["pull_list", "pending"],
       ["requirements", "pending"],
-      ["production_tasks", "pending"],
       ["kitchen_menu", "pending"],
       ["beo_draft", "pending"],
       ["calendar", "pending"],

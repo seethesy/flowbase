@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ClipboardList, X } from "lucide-react";
 import type { TaskTemplate, TaskTemplateAutoAdd } from "../../../shared/tasks";
-import { Button, EmptyState, ErrorText, HintTip, LoadingSkeleton, Section, confirmDialog, showToast } from "../../components/shared";
+import { Button, EmptyState, ErrorText, HintTip, LoadingSkeleton, Section } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { peopleOptions } from "../../components/ui/people-picker";
@@ -15,7 +15,6 @@ import { allPages, inventoryApi } from "../../services/core";
 import { useBusinessSettings } from "../../services/settings";
 import { useActiveStaff } from "../tasks/task-form";
 import {
-  asksBackfill,
   assigneeOf,
   assigneeValue,
   draftChanged,
@@ -27,12 +26,11 @@ import {
 } from "./automatic-tasks-draft";
 import "./automatic-tasks.css";
 
-// Settings › Events › Automatic tasks: one card per active task template,
-// saying which booked events it adds its tasks to and who gets each item's
-// task. Changing them needs tasks.templates; without it the page reads only.
-// A save that turns a template on or adds event types asks whether to add its
-// tasks to the upcoming booked events that now match. The template's name,
-// items, SOP and proposal matches are edited at /tasks/templates.
+// Settings › Events › Suggested tasks: one card per active task template,
+// saying which events it is suggested for (Generate tasks) and who gets each
+// item's task. Changing them needs tasks.templates; without it the page reads
+// only. The template's name, items, SOP and proposal matches are edited at
+// /tasks/templates.
 
 export const templateEditLink = (id: string) => `/tasks/templates?edit=${encodeURIComponent(id)}`;
 export const newTemplateLink = "/tasks/templates?new=1";
@@ -88,9 +86,7 @@ function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; m
     setBusy(true);
     setError("");
     try {
-      const ask = asksBackfill(template, draft);
       await tasksApi.updateTemplate(template.id, templateInput(template, draft));
-      if (ask) await offerBackfill(template.id);
       onSaved();
     } catch (err) {
       setError((err as Error).message);
@@ -127,29 +123,6 @@ function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; m
       )}
     </article>
   );
-}
-
-// After a save that turned the template on or added types: the server's
-// counts, then the question, then the toast.
-async function offerBackfill(templateId: string) {
-  const preview = await tasksApi.previewBackfill(templateId);
-  if (!preview.events) return;
-  const add = await confirmDialog({
-    title: <Plural id="settings.automatic-tasks.backfill.title" count={preview.events}
-      one="Add these tasks to the {count} upcoming booked event that matches?"
-      other="Add these tasks to the {count} upcoming booked events that match?" />,
-    body: <Plural id="settings.automatic-tasks.backfill.body" count={preview.tasks}
-      one="{count} task will be added." other="{count} tasks will be added." />,
-    confirmLabel: <Plural id="settings.automatic-tasks.backfill.confirm" count={preview.events}
-      one="Add to {count} event" other="Add to {count} events" />,
-    cancelLabel: <T id="settings.automatic-tasks.backfill.not-now">Not now</T>,
-  });
-  if (!add) return;
-  const done = await tasksApi.backfill(templateId);
-  showToast({
-    check: true,
-    text: <T id="settings.automatic-tasks.backfill.done" values={{ tasks: done.tasks, events: done.events }}>{"{tasks} tasks added to {events} events."}</T>,
-  });
 }
 
 // "Add automatically to": Off, All events or These event types, with the

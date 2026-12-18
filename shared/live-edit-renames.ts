@@ -170,6 +170,17 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Task templates only suggest their tasks: no back-fill offer on
+      // Settings › Events, and no Apply template on the event's Tasks card.
+      "settings.automatic-tasks.backfill.body.one",
+      "settings.automatic-tasks.backfill.body.other",
+      "settings.automatic-tasks.backfill.confirm.one",
+      "settings.automatic-tasks.backfill.confirm.other",
+      "settings.automatic-tasks.backfill.done",
+      "settings.automatic-tasks.backfill.not-now",
+      "settings.automatic-tasks.backfill.title.one",
+      "settings.automatic-tasks.backfill.title.other",
+      "task-lists.event-tasks-section.apply-template",
       // The Operations page has no lead cards and no Edit: a lead is edited
       // on its own page.
       "events.event-detail.save",
