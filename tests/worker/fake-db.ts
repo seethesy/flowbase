@@ -9,6 +9,8 @@ export type Statement = { kind: "select" | "insert" | "update" | "delete" | "tra
 
 export function fakeDb(rows: Record<string, unknown[]> = {}) {
   const statements: Statement[] = [];
+  // The rows each insert and update wrote, as given to values() and set().
+  const writes: { table?: string; values: unknown }[] = [];
   const chain = (statement: Statement, result: () => unknown[]) => {
     const builder: Record<string | symbol, unknown> = {};
     const self = new Proxy(builder, {
@@ -16,6 +18,11 @@ export function fakeDb(rows: Record<string, unknown[]> = {}) {
         if (key === "then")
           return (resolve: (value: unknown) => void, reject: (error: unknown) => void) =>
             Promise.resolve(result()).then(resolve, reject);
+        if ((key === "values" || key === "set") && statement.kind !== "select")
+          return (values: unknown) => {
+            writes.push({ table: statement.table, values });
+            return self;
+          };
         if (key === "from")
           return (table: Table) => {
             statement.table = getTableName(table);
@@ -50,6 +57,7 @@ export function fakeDb(rows: Record<string, unknown[]> = {}) {
     db: db as unknown as Db,
     withDb,
     statements,
+    writes,
     get connections() {
       return connections;
     },

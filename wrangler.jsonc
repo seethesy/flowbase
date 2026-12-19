@@ -23,8 +23,9 @@
     // the old hosts can redirect to the app's address (worker/canonical-host.ts).
     "run_worker_first": true,
   },
-  // No top-level Hyperdrive binding: plain `wrangler dev` and CI run without a
-  // database and report "not_configured". Bindings are per environment.
+  // No top-level Hyperdrive or AI binding: plain `wrangler dev` and CI run without a
+  // database and report "not_configured", and dictation answers 503 there.
+  // Bindings are per environment.
   "env": {
     // Dev database. Use: npx wrangler dev --remote --env dev (see README, Database).
     // Also the dev site, its own Worker `flowbase-dev` at
@@ -37,6 +38,8 @@
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "925a83ae72554fdd8e25e630cc7060d8" },
       ],
+      // Workers AI: speech to text for Dictate (Whisper, /api/transcribe).
+      "ai": { "binding": "AI" },
       // File storage: Supabase Storage in flowbase-dev once
       // the SUPABASE_S3_ACCESS_KEY_ID and SUPABASE_S3_SECRET_ACCESS_KEY dev
       // secrets are set; without them the attachment routes answer 503.
@@ -66,6 +69,8 @@
       "hyperdrive": [
         { "binding": "HYPERDRIVE", "id": "d6486e8ab1314d8ca1dbf5addf1036d0" },
       ],
+      // Workers AI: speech to text for Dictate (Whisper, /api/transcribe).
+      "ai": { "binding": "AI" },
       // File storage: files live in Supabase Storage, bucket
       // `files`, signed with the SUPABASE_S3_* Worker secrets.
       // Usage figures: with the CF_ANALYTICS_TOKEN Worker secret, the

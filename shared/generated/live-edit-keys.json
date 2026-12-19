@@ -1817,6 +1817,8 @@
       "version"
     ],
     "home.action-bar.collapse": [],
+    "home.action-bar.dictate": [],
+    "home.action-bar.dictate-offline": [],
     "home.action-bar.no-beo": [],
     "home.action-bar.no-event": [],
     "home.action-bar.no-kitchen-menu": [],
@@ -1850,6 +1852,33 @@
     ],
     "home.action-bar.toolbar": [],
     "home.action-bar.unpin": [],
+    "home.voice.again": [],
+    "home.voice.copied": [],
+    "home.voice.copy": [],
+    "home.voice.copy-failed": [],
+    "home.voice.denied": [],
+    "home.voice.discard": [],
+    "home.voice.elapsed": [
+      "elapsed",
+      "limit"
+    ],
+    "home.voice.empty": [],
+    "home.voice.failed": [],
+    "home.voice.insert": [],
+    "home.voice.into": [
+      "field"
+    ],
+    "home.voice.into-field": [],
+    "home.voice.limit": [],
+    "home.voice.no-mic": [],
+    "home.voice.note": [],
+    "home.voice.note-copy": [],
+    "home.voice.ready": [],
+    "home.voice.recording": [],
+    "home.voice.stop": [],
+    "home.voice.transcribing": [],
+    "home.voice.transcript": [],
+    "home.voice.transcript-label": [],
     "imports.commit-summary.imported": [],
     "imports.commit-summary.imported-created-updated-unchanged-failed": [
       "created",

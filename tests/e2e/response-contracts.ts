@@ -7,6 +7,7 @@ import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSch
 import { z } from "zod";
 import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
+import { transcriptionSchema } from "../../shared/transcription";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
@@ -560,6 +561,8 @@ export function responseSchema(
   }
   // Address autofill: the Google Places proxy.
   if (resource === "places") return id === "details" ? placeDetailsSchema : placeSuggestionsSchema;
+  // Speech to text: the clip's text and length.
+  if (resource === "transcribe") return transcriptionSchema;
   // The viewer's own Google Calendar.
   if (resource === "google-calendar") {
     if (id === "events") return googleEventsSchema;
