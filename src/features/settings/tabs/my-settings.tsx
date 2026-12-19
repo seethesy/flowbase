@@ -15,17 +15,21 @@ import { googleCalendarApi } from "../../../services/google-calendar";
 import type { GoogleConnectResult } from "../../../../shared/google-calendar";
 import { EmailSettings } from "../../home/notifications";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
+import { CalendarFeedCard } from "./calendar-feed";
 
 // Settings › My settings: each person's own settings, the Admin's included.
+// Whoever sees the calendar also gets a Calendar feed card (calendar-feed.tsx).
 // Its page layout is the former "My notifications" page's (settings.notifications),
 // so a layout saved there still applies.
 export function MySettingsPage() {
   const google = useGoogleCalendarStatus();
+  const { can } = usePermissions();
   return <PageGrid pageKey="settings.notifications">
     <Block id="email-settings" name="My notifications" h={14}>
       <EmailSettings guard collapsible title={<T id="settings.settings-page.email-settings">My notifications</T>} />
     </Block>
     {google.data?.configured && <Block id="google-calendar" name="Google Calendar" h={6}><GoogleCalendarCard /></Block>}
+    {can("events.read") && <Block id="calendar-feed" name="Calendar feed" h={7}><CalendarFeedCard /></Block>}
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
     <Block id="sounds" name="Sounds" h={4}><SoundsCard /></Block>
   </PageGrid>;

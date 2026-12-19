@@ -231,12 +231,14 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   const layers = page.getByRole("combobox", { name: "Layers" });
   await expect(layers).toHaveText("Show: 0 layers");
   await expect(page.locator(".calendar-layer-toggle")).toHaveCount(0);
-  // Production tasks, Staff shifts, Kitchen, Tasks; no Tentative holds.
+  // Production tasks, Staff shifts, Kitchen, Tasks, Truck assignments and
+  // Expected deliveries; no Tentative holds.
   await layers.click();
   const list = page.getByRole("listbox");
   await expect(list).toHaveAttribute("aria-multiselectable", "true");
-  await expect(list.getByRole("option")).toHaveText(["Production tasks", "Staff shifts", "Kitchen", "Tasks"]);
-  for (const layer of ["Production tasks", "Staff shifts", "Kitchen", "Tasks"]) {
+  const all = ["Production tasks", "Staff shifts", "Kitchen", "Tasks", "Truck assignments", "Expected deliveries"];
+  await expect(list.getByRole("option")).toHaveText(all);
+  for (const layer of all) {
     const option = list.getByRole("option", { name: layer, exact: true });
     await expect(option).toHaveAttribute("aria-selected", "false");
     await expect(option.locator(".fb-select-option__box")).toBeVisible();
@@ -287,6 +289,71 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   await page.reload();
   await expect(layers).toHaveText("Show: 1 layer");
   await expect(setupDay.locator(".calendar-shift")).toBeVisible();
+});
+
+// Trucks' busy windows and orders on their way are layers too.
+test("shows truck busy windows and expected deliveries on their own layers, without reloading the page", async ({ page, isMobile }) => {
+  await seedSchedules();
+  await browserDb(async (db) => {
+    const [truck] = await db.select().from(s.trucks).where(eq(s.trucks.name, "Truck A"));
+    await db.insert(s.truckAssignments).values({
+      truckId: truck.id,
+      eventId: fallGala().id,
+      departsAt: businessTimeToUtc("2026-09-17", "13:00"),
+      returnsAt: businessTimeToUtc("2026-09-17", "23:30"),
+    });
+    const [list] = await db.insert(s.orderLists).values({ fromDate: "2026-09-01", toDate: "2026-09-30", status: "ordered" }).returning();
+    await db.insert(s.vendorOrders).values({
+      orderListId: list.id,
+      vendorName: "Harbor Produce",
+      portalOrderNumber: "HP-1042",
+      orderedOn: "2026-09-01",
+      expectedDelivery: "2026-09-15",
+    });
+  });
+  await page.goto("/#/events/overview?date=2026-09-17&layers=none");
+  const layers = page.getByRole("combobox", { name: "Layers" });
+  await expect(page.locator('.fc-daygrid-day[data-date="2026-09-17"]')).toContainText("Fall gala");
+  await page.evaluate(() => {
+    (window as unknown as { calendarLoad: string }).calendarLoad = "first";
+  });
+  // The truck from departure (1 PM, New York) on its event's day.
+  await choose(layers, ["Truck assignments"]);
+  const truck = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-truck');
+  await expect(truck).toContainText("Truck A: Fall gala");
+  await expect(truck).toContainText(/1:00/);
+  await expect(page.locator(".calendar-delivery")).toHaveCount(0);
+  // The order all day on its expected delivery date.
+  await choose(layers, ["Truck assignments", "Expected deliveries"]);
+  const delivery = page.locator('.fc-daygrid-day[data-date="2026-09-15"] .calendar-delivery');
+  await expect(delivery).toContainText("Delivery: Harbor Produce · HP-1042");
+  await expect(layers).toHaveText("Show: 2 layers");
+  await expect(page).toHaveURL(/layers=trucks%2Cdeliveries/);
+  await choose(layers, ["Expected deliveries"]);
+  await expect(page.locator(".calendar-truck")).toHaveCount(0);
+  await expect(delivery).toBeVisible();
+  await choose(layers, []);
+  await expect(page.locator(".calendar-layer")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => (window as unknown as { calendarLoad?: string }).calendarLoad),
+  ).toBe("first");
+  // On a phone a tap selects the day instead.
+  if (isMobile) return;
+  await choose(layers, ["Truck assignments"]);
+  await truck.click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/operations$`));
+});
+
+// A salesperson can't see the order lists, so the deliveries layer isn't offered.
+databaseTest("offers Expected deliveries only to those who may see the order lists", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [gala()] });
+  const seller = seedUsers.find((user) => user.role === "salesperson")!;
+  await mockBrowserAuth(page, { userId: seller.id });
+  await page.goto("/#/events/overview?date=2026-09-17&layers=none");
+  await page.getByRole("combobox", { name: "Layers" }).click();
+  const options = page.getByRole("listbox").getByRole("option");
+  await expect(options.filter({ hasText: "Truck assignments" })).toHaveCount(1);
+  await expect(options.filter({ hasText: "Expected deliveries" })).toHaveCount(0);
 });
 
 // The viewer's tasks are a layer; turning it off hides them all.
@@ -595,6 +662,12 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(day).not.toContainText("Fall gala");
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), []);
+  // Every layer fits its row of the open Layers list. The editor makes page
+  // controls inert, so the list is checked before it opens.
+  await page.getByRole("combobox", { name: "Layers" }).click();
+  await expect(page.getByRole("listbox").last().getByRole("option", { name: "Expected deliveries" })).toBeVisible();
+  await expectNoCrowding(page.getByRole("listbox").last());
+  await page.keyboard.press("Escape");
   await startEditing(page);
   await expectNoCrowding(page.locator(".filter-row").filter({ has: page.getByTestId("calendar-status") }).first());
   await expectNoCrowding(page.getByTestId("calendar-this-week"));

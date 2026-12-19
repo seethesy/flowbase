@@ -2,7 +2,8 @@ import { z } from "zod";
 import { roles, type Role } from "./access";
 import { eventStatusSchema, type EventStatus } from "./core-records";
 import { shiftKindSchema } from "./event-staff";
-import { id, localDate } from "./schema-primitives";
+import type { Action } from "./policy";
+import { id, localDate, timestamp } from "./schema-primitives";
 import { taskPrioritySchema, taskStatusSchema } from "./tasks";
 
 // Basic calendar (ADR-19): events and task due dates in a date range,
@@ -114,7 +115,7 @@ export type CalendarTask = z.infer<typeof calendarTaskSchema>;
 // show or hide. The API always sends every layer the viewer may see, so toggling
 // one needs no new request. Tentative holds left the calendar; they
 // stay in inventory availability.
-export const calendarLayers = ["production", "shifts", "kitchen", "tasks"] as const;
+export const calendarLayers = ["production", "shifts", "kitchen", "tasks", "trucks", "deliveries"] as const;
 export const calendarLayerSchema = z.enum(calendarLayers);
 export type CalendarLayer = z.infer<typeof calendarLayerSchema>;
 export const calendarLayerLabels: Record<CalendarLayer, string> = {
@@ -122,6 +123,14 @@ export const calendarLayerLabels: Record<CalendarLayer, string> = {
   shifts: "Staff shifts",
   kitchen: "Kitchen",
   tasks: "Tasks",
+  trucks: "Truck assignments",
+  deliveries: "Expected deliveries",
+};
+// Layers only some viewers get, by the permissions that show them; the page
+// leaves a layer out of its dropdown for anyone else.
+export const calendarLayerPermissions: Partial<Record<CalendarLayer, readonly Action[]>> = {
+  kitchen: ["events.read", "recipes.read"],
+  deliveries: ["order_lists.write"],
 };
 
 // An event's kitchen menu at the time food leaves the kitchen (the
@@ -150,6 +159,30 @@ export const calendarShiftSchema = z.object({
 });
 export type CalendarShift = z.infer<typeof calendarShiftSchema>;
 
+// A truck's busy window on an event: from departure until it is back at the
+// warehouse.
+export const calendarTruckSchema = z.object({
+  id,
+  truckName: z.string(),
+  eventId: id,
+  eventTitle: z.string(),
+  start: wallClock,
+  end: wallClock,
+});
+export type CalendarTruck = z.infer<typeof calendarTruckSchema>;
+
+// A vendor order still on its way, on its expected New York delivery date.
+export const calendarDeliverySchema = z.object({
+  id,
+  orderListId: id,
+  vendorName: z.string(),
+  portalOrderNumber: z.string(),
+  // Ordered, or Partially received.
+  status: z.enum(["ordered", "partially_received"]),
+  date: localDate,
+});
+export type CalendarDelivery = z.infer<typeof calendarDeliverySchema>;
+
 export const calendarSchema = z.object({
   events: z.array(calendarEventSchema),
   // The people working the events above, for the Staff filter.
@@ -164,6 +197,10 @@ export const calendarSchema = z.object({
     // Open tasks the viewer is assigned to, manages or created, or
     // that belong to an event they are the salesperson of.
     tasks: z.array(calendarTaskSchema),
+    // Truck busy windows on the events the viewer may open.
+    trucks: z.array(calendarTruckSchema),
+    // Vendor orders on their way, for whoever may see the order lists.
+    deliveries: z.array(calendarDeliverySchema),
   }),
 });
 export type Calendar = z.infer<typeof calendarSchema>;
@@ -272,3 +309,15 @@ export const calendarViewsSchema = z.object({
   roles: z.record(z.enum(roles), calendarFilterSchema.nullable()).nullable(),
 });
 export type CalendarViews = z.infer<typeof calendarViewsSchema>;
+
+// Private calendar feed (Settings › My settings › Calendar feed): an ICS
+// address Google Calendar and other apps subscribe to, read-only. It holds a
+// secret token, so it works without signing in; making a new one or turning
+// it off stops the old one at once. `path` is on this site (null when the
+// person has none).
+export const CALENDAR_FEED_PATH = "/api/calendar/feed";
+export const calendarFeedSchema = z.object({
+  path: z.string().nullable(),
+  createdAt: timestamp.nullable(),
+});
+export type CalendarFeed = z.infer<typeof calendarFeedSchema>;

@@ -20,6 +20,7 @@ import {
   calendarStatusGroupLabels,
   calendarStatusGroups,
   calendarLayerLabels,
+  calendarLayerPermissions,
   calendarLayers,
   type Calendar,
   type CalendarLayer,
@@ -28,7 +29,7 @@ import {
 // Basic calendar, overview mode, layers,
 // filters and default views and the 4:3 month.
 
-const noLayers = { production: [], shifts: [], kitchen: [], tasks: [] };
+const noLayers = { production: [], shifts: [], kitchen: [], tasks: [], trucks: [], deliveries: [] };
 const galaId = "e0000000-0000-4000-8000-000000000001";
 const gala = {
   id: galaId,
@@ -154,6 +155,10 @@ describe("event chips and the side panel", () => {
 describe("calendar layers", () => {
   const taskId = "d0000000-0000-4000-8000-000000000001";
   const menuId = "a0000000-0000-4000-8000-000000000001";
+  const truckId = "b0000000-0000-4000-8000-000000000001";
+  const deliveryId = "b1000000-0000-4000-8000-000000000001";
+  const partlyId = "b1000000-0000-4000-8000-000000000002";
+  const orderListId = "b2000000-0000-4000-8000-000000000001";
   const calendar: Calendar = {
     events: [gala],
     staff: [],
@@ -183,6 +188,34 @@ describe("calendar layers", () => {
       ],
       kitchen: [{ id: menuId, eventId: galaId, eventTitle: "Fall gala", ready: "2026-09-17T16:30", items: 3 }],
       tasks: [],
+      trucks: [
+        {
+          id: truckId,
+          truckName: "Truck A",
+          eventId: galaId,
+          eventTitle: "Fall gala",
+          start: "2026-09-17T13:00",
+          end: "2026-09-17T23:30",
+        },
+      ],
+      deliveries: [
+        {
+          id: deliveryId,
+          orderListId,
+          vendorName: "Harbor Produce",
+          portalOrderNumber: "HP-1042",
+          status: "ordered",
+          date: "2026-09-15",
+        },
+        {
+          id: partlyId,
+          orderListId,
+          vendorName: "Linen Supply",
+          portalOrderNumber: "LS-77",
+          status: "partially_received",
+          date: "2026-09-16",
+        },
+      ],
     },
   };
   const on = (...layers: CalendarLayer[]) => new Set(layers);
@@ -199,10 +232,41 @@ describe("calendar layers", () => {
     ]);
   });
 
-  it("lists Production tasks, Staff shifts, Kitchen and Tasks; no Tentative holds", () => {
+  it("lists Production tasks, Staff shifts, Kitchen, Tasks, Truck assignments and Expected deliveries; no Tentative holds", () => {
     expect(calendarLayers.map((layer) => calendarLayerLabels[layer])).toEqual([
-      "Production tasks", "Staff shifts", "Kitchen", "Tasks",
+      "Production tasks", "Staff shifts", "Kitchen", "Tasks", "Truck assignments", "Expected deliveries",
     ]);
+    // Kitchen and Expected deliveries only for those who may see them.
+    expect(calendarLayerPermissions).toEqual({ kitchen: ["events.read", "recipes.read"], deliveries: ["order_lists.write"] });
+  });
+
+  it("toggles truck and delivery entries with their layers", () => {
+    expect(ids(on("trucks"))).toEqual([`event:${galaId}`, `truck:${truckId}`]);
+    expect(ids(on("deliveries"))).toEqual([`event:${galaId}`, `delivery:${deliveryId}`, `delivery:${partlyId}`]);
+    expect(ids(on("trucks", "deliveries"))).toHaveLength(4);
+    expect(ids(on("kitchen")).some((id) => id?.startsWith("truck:") || id?.startsWith("delivery:"))).toBe(false);
+  });
+
+  it("puts a truck's busy window from departure to return, at New York times, opening the event's Operations page", () => {
+    expect(toCalendarEntries(calendar, on("trucks")).at(-1)).toMatchObject({
+      title: "Truck A: Fall gala",
+      start: "2026-09-17T13:00",
+      end: "2026-09-17T23:30",
+      classNames: ["calendar-layer", "calendar-truck"],
+      extendedProps: { path: `/events/${galaId}/operations`, layer: "trucks" },
+    });
+  });
+
+  it("puts an expected delivery all day on its New York date, opening its order list", () => {
+    const [ordered, partly] = toCalendarEntries(calendar, on("deliveries")).slice(1);
+    expect(ordered).toMatchObject({
+      title: "Delivery: Harbor Produce · HP-1042",
+      start: "2026-09-15",
+      allDay: true,
+      classNames: ["calendar-layer", "calendar-delivery"],
+      extendedProps: { path: `/inventory/orders/${orderListId}`, layer: "deliveries" },
+    });
+    expect(partly).toMatchObject({ title: "Delivery: Linen Supply · LS-77 · partly received", start: "2026-09-16", allDay: true });
   });
 
   it("puts a kitchen menu on its event's day at the food-ready time", () => {

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { calendarEventStatuses, type Calendar, type CalendarEvent, type CalendarRange } from "../../../shared/calendar";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
@@ -14,7 +14,10 @@ import {
   kitchenMenus,
   proposals,
   tasks,
+  truckAssignments,
+  trucks,
   users,
+  vendorOrders,
   venues,
 } from "../../db/schema";
 import { can } from "../../policy";
@@ -29,9 +32,10 @@ import { involving, visibleTasks } from "../tasks/tasks";
 //
 // Overview mode adds each event's guest count, salesperson and staff
 // count. Layers add production tasks, staff shifts, kitchen
-// menus and the viewer's tasks; they come with every response so the page can
-// toggle them without a request. Each event carries its type, venue and staff
-// for the filters.
+// menus, the viewer's tasks, truck busy windows and expected vendor
+// deliveries; they come with every response so the page can toggle them
+// without a request. Each event carries its type, venue and staff for the
+// filters.
 
 // Enough for any real month; a guard against an unbounded response.
 const MAX_ROWS = 1000;
@@ -267,6 +271,57 @@ async function getLayers(
         .orderBy(asc(ready), asc(kitchenMenus.id))
         .limit(MAX_ROWS)
     : [];
+  // Truck busy windows (departure until back at the warehouse) that overlap
+  // the range, on the events the viewer may open. A Canceled event's truck
+  // isn't busy.
+  const truckRows = await db
+    .select({
+      id: truckAssignments.id,
+      truckName: trucks.name,
+      eventId: truckAssignments.eventId,
+      eventTitle: events.title,
+      departsAt: truckAssignments.departsAt,
+      returnsAt: truckAssignments.returnsAt,
+    })
+    .from(truckAssignments)
+    .innerJoin(trucks, eq(trucks.id, truckAssignments.truckId))
+    .innerJoin(events, eq(events.id, truckAssignments.eventId))
+    .where(
+      and(
+        isNull(truckAssignments.archivedAt),
+        isNull(events.archivedAt),
+        visibleEvents(actor),
+        inArray(events.status, [...calendarEventStatuses]),
+        lt(truckAssignments.departsAt, end),
+        gt(truckAssignments.returnsAt, start),
+      ),
+    )
+    .orderBy(asc(truckAssignments.departsAt), asc(truckAssignments.id))
+    .limit(MAX_ROWS);
+  // Vendor orders still on their way (Ordered or Partially received), on
+  // their expected New York delivery date, for whoever may see the order lists.
+  const deliveryRows = can(actor, "order_lists.write")
+    ? await db
+        .select({
+          id: vendorOrders.id,
+          orderListId: vendorOrders.orderListId,
+          vendorName: vendorOrders.vendorName,
+          portalOrderNumber: vendorOrders.portalOrderNumber,
+          status: vendorOrders.status,
+          date: vendorOrders.expectedDelivery,
+        })
+        .from(vendorOrders)
+        .where(
+          and(
+            isNull(vendorOrders.archivedAt),
+            inArray(vendorOrders.status, ["ordered", "partially_received"]),
+            gte(vendorOrders.expectedDelivery, utcToBusinessTime(start).date),
+            lt(vendorOrders.expectedDelivery, utcToBusinessTime(end).date),
+          ),
+        )
+        .orderBy(asc(vendorOrders.expectedDelivery), asc(vendorOrders.vendorName), asc(vendorOrders.id))
+        .limit(MAX_ROWS)
+    : [];
   const toTask = (row: (typeof productionRows)[number]) => ({
     id: row.id,
     title: row.title,
@@ -297,5 +352,17 @@ async function getLayers(
       items: row.items,
     })),
     tasks: taskRows.map(toTask),
+    trucks: truckRows.map((row) => ({
+      id: row.id,
+      truckName: row.truckName,
+      eventId: row.eventId,
+      eventTitle: row.eventTitle,
+      start: wallClock(row.departsAt),
+      end: wallClock(row.returnsAt),
+    })),
+    deliveries: deliveryRows.map((row) => ({
+      ...row,
+      status: row.status as "ordered" | "partially_received",
+    })),
   };
 }

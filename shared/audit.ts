@@ -108,7 +108,9 @@ export type AuditEntity =
   // Influencers, their event tags and posts.
   | "influencer"
   | "event_influencer"
-  | "influencer_post";
+  | "influencer_post"
+  // A person's private calendar feed address: made and turned off.
+  | "calendar_feed";
 export type HistoryEntry = {
   id: string;
   action: "create" | "update" | "archive" | "restore";
