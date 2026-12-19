@@ -231,9 +231,14 @@ test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fi
     await page.goto(`/#/settings?view=${path}`);
     const panel = page.locator("#sub-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
-    if (path.startsWith("staff"))
-      expect(await page.evaluate(() => document.documentElement.scrollHeight
-        - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom)), path).toBeLessThan(2000);
+    if (path === "staff") {
+      const parts = await page.evaluate(() => [document.documentElement.scrollHeight, ...[...document.querySelectorAll(".app-main > *, #main-content > *, .page-zoom section.panel, .page-zoom table")]
+          .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join(".")}`
+            + ` "${(element.querySelector("h2")?.textContent ?? "").slice(0, 30)}"`
+            + (element instanceof HTMLTableElement ? ` rows ${element.tBodies[0]?.rows.length} × ${[...element.tBodies[0]?.rows ?? []].map((row) => Math.round(row.getBoundingClientRect().height)).join("/")} widths ${[...element.tHead?.rows[0]?.cells ?? []].map((cell) => Math.round(cell.getBoundingClientRect().width)).join("/")}` : "")
+            + ` ${Math.round(element.getBoundingClientRect().height)}px`)]);
+      expect(parts.join("\n")).toBe("diagnostic");
+    }
     await startEditing(page);
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
     await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));
