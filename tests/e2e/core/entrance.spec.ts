@@ -215,6 +215,8 @@ test.describe("page changes", () => {
     await page.goto("/#/events/overview");
     await expect(page).toHaveURL(/#\/events/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    // Overview's own first load is over before the page change is watched.
+    await expect(page.locator("#main-content [aria-busy='true'], #main-content [data-loading]")).toHaveCount(0);
     const watch = await watchPageChanges(page);
     await delay(page, "**/api/leads**", 600);
 
