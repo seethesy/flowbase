@@ -238,9 +238,11 @@ test("each Staff sub-tab is under 2,000px and every Company and Staff sub-tab fi
         height: document.documentElement.scrollHeight
           - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom),
         // On failure, what takes the room: the page's parts and each card.
-        parts: [...document.querySelectorAll(".app-main > *, #main-content > *, #sub-panel [data-block-id]")]
-          .map((element) => `${element.tagName.toLowerCase()}${element.id ? `#${element.id}` : ""}.${[...element.classList].join(".")}`
-            + `${(element as HTMLElement).dataset.blockId ? `[${(element as HTMLElement).dataset.blockId}]` : ""} ${Math.round(element.getBoundingClientRect().height)}px`),
+        parts: [...document.querySelectorAll(".app-main > *, #main-content > *, .page-zoom section.panel, .page-zoom table")]
+          .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join(".")}`
+            + ` "${(element.querySelector("h2")?.textContent ?? "").slice(0, 30)}"`
+            + (element instanceof HTMLTableElement ? ` rows ${element.tBodies[0]?.rows.length} × ${[...element.tBodies[0]?.rows ?? []].map((row) => Math.round(row.getBoundingClientRect().height)).join("/")}` : "")
+            + ` ${Math.round(element.getBoundingClientRect().height)}px`),
       }));
       expect(height, `${path}\n${parts.join("\n")}`).toBeLessThan(2000);
     }
