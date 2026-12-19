@@ -87,12 +87,14 @@ export function SettingsPage() {
         setParams(next === views[0] ? {} : { view: next.view });
       }} />
     <PageHeader pageKey={`settings.${current.view}`} title={titles[current.view]}
-      subtitle={current.view === ANALYTICS_VIEW
-        ? <span className="analytics-intro">
-          <span className="pill pill--info"><T id="settings.analytics.admins-only">Admins only</T></span>{" "}
-          <T id="settings.analytics.intro">Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.</T>
-        </span>
-        : manage && current.view !== MY_SETTINGS_VIEW
+      // App analytics always says, under its title, who sees it and what is collected.
+      belowTitle={current.view === ANALYTICS_VIEW
+        ? <p className="analytics-intro">
+          <span className="pill pill--info"><T id="settings.analytics.admins-only">Admins only</T></span>
+          <span><T id="settings.analytics.intro">Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.</T></span>
+        </p>
+        : undefined}
+      subtitle={manage && current.view !== MY_SETTINGS_VIEW
         ? <T id="settings.settings-page.how-flowbase-works-for-the">How Flowbase works for the business. Changes apply without a deploy.</T>
         : <T id="settings.settings-page.how-flowbase-works-for-you">How Flowbase works for you.</T>} />
     <div id="record-panel" role="tabpanel" aria-label={current.name}>{current.page}</div>

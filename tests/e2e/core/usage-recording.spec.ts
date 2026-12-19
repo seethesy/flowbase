@@ -39,7 +39,7 @@ async function sendNow(page: Page) {
 // Each event must be one the schema allows, with no field besides its own.
 const eventsOf = (bodies: string[]): UsageEventInput[] =>
   bodies.flatMap((body) => usageBatchSchema.parse(JSON.parse(body)).events.map((event) => usageEventInputSchema.parse(event)));
-const screenOf = (page: Page) => screenFor(new URL(page.url()).hash.replace(/^#/, "").split("?")[0] || "/");
+const screenOf = (page: Page) => screenFor(new URL(page.url()).hash.replace(/^#/, "").split("?")[0] || "/").screen;
 
 test.beforeEach(async () => {
   await collectUsage();

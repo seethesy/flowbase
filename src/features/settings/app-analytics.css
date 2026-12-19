@@ -1,6 +1,8 @@
 /* Settings › App analytics: filters, the lead journey, phone cards and the collection switch. */
-.analytics-intro { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.analytics-intro { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 6px 0 0; color: var(--muted); }
 .analytics-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap-control) 12px; }
+/* Each filter: its name above its dropdown. */
+.analytics-filters label { display: flex; flex-direction: column; gap: 4px; }
 .analytics-filters .fb-select { min-width: 180px; max-width: 100%; }
 .analytics-note { margin: 0; color: var(--muted); }
 .analytics-caption { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
