@@ -9,6 +9,7 @@ import {
 import { activeRoleKeys, isBuiltinRole, roles as builtinRoles, type Actor, type Role } from "../../../shared/access";
 import type { Db } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
+import { DEFAULT_SOUNDS, type SoundsSetting } from "../../../shared/sounds";
 import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -234,6 +235,22 @@ export async function saveAppearance(db: Db, actor: Actor, appearance: Appearanc
     .set({ appearance, updatedAt: sql`${users.updatedAt}` })
     .where(eq(users.id, actor.userId));
   return { appearance };
+}
+
+// Whether the app plays sounds for the signed-in person (on by default),
+// on their user so it follows them to every device. Their own record only; it
+// leaves updated_at alone so no staff edit goes stale.
+export async function userSounds(db: Db, actor: Actor): Promise<SoundsSetting> {
+  const [row] = await db.select({ sounds: users.sounds }).from(users).where(eq(users.id, actor.userId));
+  return { sounds: row?.sounds ?? DEFAULT_SOUNDS };
+}
+
+export async function saveSounds(db: Db, actor: Actor, sounds: boolean): Promise<SoundsSetting> {
+  await db
+    .update(users)
+    .set({ sounds, updatedAt: sql`${users.updatedAt}` })
+    .where(eq(users.id, actor.userId));
+  return { sounds };
 }
 
 export async function dismissTrackingNotice(db: Db, actor: Actor): Promise<{ seen: boolean }> {

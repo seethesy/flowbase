@@ -54,6 +54,7 @@ export { AutoGrowTextarea, autoGrowHeight } from "./auto-grow-textarea";
 export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, type RecordKind } from "./record-bubble";
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";
+import { playSound, useErrorSound } from "../../app/sounds";
 import { finishCreate, isCreated, useJustCreated } from "./created";
 export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate, isCreated, markCreated, useJustCreated, type Created } from "./created";
 export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from "./toast";
@@ -1253,6 +1254,9 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
     </Button>
   </>;
 }
+// How long after its onSubmit a form's save waits for an error to show
+// before it plays the save sound.
+const SAVE_SETTLE_MS = 60;
 // A create/edit form, a centered card since the card, a form whose submit calls
 // onSubmit with the form element, an error line above the fields, and Cancel /
 // Save. `before` renders above the error line (e.g. a stale-save conflict).
@@ -1312,6 +1316,11 @@ export function FormDrawer({
   // that comes before the disabled button has rendered.
   const pending = useRef(false);
   const [submitting, setSubmitting] = useState(false);
+  // A save that shows no error plays the save sound once the form has
+  // settled (SAVE_SETTLE_MS); a failed one plays the error sound with its
+  // error line.
+  const shownError = useRef(error);
+  shownError.current = error;
   const submit = async (form: HTMLFormElement) => {
     if (added || pending.current) return;
     pending.current = true;
@@ -1319,6 +1328,13 @@ export function FormDrawer({
     try {
       const result = await onSubmit(form);
       if (isCreated(result)) finishCreate(result, setAdded);
+      else window.setTimeout(() => {
+        // Still open with an error, a missing-field banner, or (an add form)
+        // nothing created: nothing was saved.
+        const open = form.isConnected;
+        if (shownError.current || (open && (add || form.querySelector("[role='alert']")))) return;
+        playSound("save");
+      }, SAVE_SETTLE_MS);
     } finally {
       pending.current = false;
       setSubmitting(false);
@@ -1345,7 +1361,8 @@ export function FormDrawer({
     </DetailDrawer>
   );
 }
-// A destructive confirm: the centered Dialog, not a drawer.
+// A destructive confirm: the centered Dialog, not a drawer. A confirm that
+// goes through plays the delete sound, one that fails the error sound.
 export function ConfirmationDialog({
   open,
   onClose,
@@ -1366,6 +1383,7 @@ export function ConfirmationDialog({
   description?: ReactNode;
 }) {
   const [error, setError] = useState("");
+  useErrorSound(error);
   return (
     <AppDialog
       open={open}
@@ -1380,9 +1398,11 @@ export function ConfirmationDialog({
         </Button>
         <Button
           variant="destructive"
+          ownSound
           onClick={async () => {
             try {
               await onConfirm();
+              playSound("delete");
             } catch (e) {
               setError((e as Error).message);
             }

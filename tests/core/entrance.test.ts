@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENTRANCE_FADE_AT, ENTRANCE_LENGTH, ENTRANCE_TIMINGS, WORDING_WAIT_MS, entrancePlays, plainPath } from "../../src/app/entrance";
-import { crossfadePageChanges, onPageCrossfade, PAGE_WAIT_MS, revealWhenReady, startsPageTransition } from "../../src/app/page-transition";
+import { crossfadePageChanges, onPageCrossfade, onPlainPageChange, PAGE_WAIT_MS, revealWhenReady, startsPageTransition } from "../../src/app/page-transition";
 
 // The first-load entrance plays on every load, never with reduce motion, and
 // waits for the saved wording; page changes crossfade only when the path
@@ -207,6 +207,33 @@ describe("page transitions", () => {
       stop();
       root.classList.remove("page-waiting", "page-arriving");
       vi.unstubAllGlobals();
+    }
+  });
+
+  it("announces a page change with no crossfade once, but not a redirect or a same-page update", () => {
+    let listener: ((state: unknown, options: Record<string, unknown>) => void) | undefined;
+    const router = {
+      state: { location: { pathname: "/tasks" } },
+      navigate: vi.fn(),
+      subscribe: (fn: typeof listener) => { listener = fn; return () => {}; },
+    };
+    const changed = vi.fn();
+    const crossfaded = vi.fn();
+    const stops = [onPlainPageChange(changed), onPageCrossfade(crossfaded)];
+    try {
+      crossfadePageChanges(router as unknown as Parameters<typeof crossfadePageChanges>[0]);
+      router.subscribe(() => {});
+      const at = (pathname: string, historyAction = "PUSH") => ({ location: { pathname }, historyAction });
+      listener!(at("/tasks"), {});
+      expect(changed).not.toHaveBeenCalled();
+      listener!(at("/events"), {});
+      expect(changed).toHaveBeenCalledTimes(1);
+      listener!(at("/home", "REPLACE"), {});
+      listener!(at("/home"), {});
+      expect(changed).toHaveBeenCalledTimes(1);
+      expect(crossfaded).not.toHaveBeenCalled();
+    } finally {
+      stops.forEach((stop) => stop());
     }
   });
 });

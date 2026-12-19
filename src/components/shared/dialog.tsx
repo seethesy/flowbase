@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { createRoot } from "react-dom/client";
 import { T } from "../../app/copy";
 import { Button } from "../ui/button";
+import { playSound } from "../../app/sounds";
 
 // The app's one dialog. Centered on screen over a scrim that dims
 // the page, portaled to document.body on the dialog layer (--z-dialog, above
@@ -198,7 +199,12 @@ export function ConfirmHost() {
         <Button variant="outline" onClick={() => answer(false)}>
           {options.cancelLabel ?? <T id="shared.confirmation-dialog.cancel">Cancel</T>}
         </Button>
-        <Button variant={options.tone === "danger" ? "destructive" : "default"} autoFocus={!options.input} onClick={() => answer(true)}>
+        <Button variant={options.tone === "danger" ? "destructive" : "default"} autoFocus={!options.input} ownSound={options.tone === "danger"}
+          onClick={() => {
+            // A destructive confirm (a delete, a discard) plays the delete sound.
+            if (options.tone === "danger" && question === current) playSound("delete");
+            answer(true);
+          }}>
           {options.confirmLabel ?? <T id="shared.confirmation-dialog.confirm">Confirm</T>}
         </Button>
       </>}

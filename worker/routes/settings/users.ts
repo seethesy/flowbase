@@ -15,8 +15,9 @@ import {
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
-import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotice, inviteUser, listUsers, saveAppearance, toUser, trackingNoticeSeen, userAppearance, versionNoticeSeen } from "../../records/settings/users";
+import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotice, inviteUser, listUsers, saveAppearance, saveSounds, toUser, trackingNoticeSeen, userAppearance, userSounds, versionNoticeSeen } from "../../records/settings/users";
 import { appearanceSchema } from "../../../shared/appearance";
+import { soundsSchema } from "../../../shared/sounds";
 import { versionNoticeDismissSchema } from "../../../shared/changelog";
 import { users } from "../../db/schema";
 import { eq } from "drizzle-orm";
@@ -164,6 +165,15 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/appearance", requirePermission("auth.read"), async (c) => {
     const { appearance } = await parseBody(c, appearanceSchema);
     return c.json(await record(c, (db, actor) => saveAppearance(db, actor, appearance)));
+  });
+  // The person's Sounds switch.
+  routes.get("/sounds", requirePermission("auth.read"), async (c) => {
+    c.header("Cache-Control", "no-store");
+    return c.json(await record(c, (db, actor) => userSounds(db, actor)));
+  });
+  routes.put("/sounds", requirePermission("auth.read"), async (c) => {
+    const { sounds } = await parseBody(c, soundsSchema);
+    return c.json(await record(c, (db, actor) => saveSounds(db, actor, sounds)));
   });
   return routes;
 }

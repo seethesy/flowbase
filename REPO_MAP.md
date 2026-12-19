@@ -97,6 +97,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Tables (`DataTable`: search, paging, selection, columns, CSV) | `src/components/shared/index.tsx`, `src/components/shared/table-search.ts` | [Page layouts › Tables](docs/page-layouts.md#tables), [List export](docs/features/list-export.md) |
 | Drawers and forms (`FormDrawer`, `DetailDrawer`, `ErrorText`) | `src/components/shared/index.tsx`, `src/components/shared/error-text.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement), [Page layouts](docs/page-layouts.md) |
 | Dialogs and confirmations | `src/components/shared/dialog.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement) |
+| Sounds (`playSound`, Button `ownSound`, the Sounds switch) | `src/app/sounds.ts`, `src/app/sound-cues.ts`, `src/app/sound-setting.ts`, `shared/sounds.ts` | [Design standards › Interaction and Motion](docs/design-standards.md#interaction-and-motion) |
 | Record bubbles and pickers | `src/components/shared/record-bubble.tsx`, `src/components/record-picker.tsx`, `src/features/staff/person-picker.tsx`, `src/features/events/event-picker.tsx`, `src/features/events/event-salesperson.tsx` | [Staff directory](docs/features/staff-directory.md), [Core records](docs/features/core-records.md), [Page layouts](docs/page-layouts.md) |
 | Uploads | `src/components/shared/upload-drop-zone.tsx` | [Page layouts](docs/page-layouts.md) |
 | Phone layout | `src/components/shared/use-phone.ts` | [Core records](docs/features/core-records.md) |

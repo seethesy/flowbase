@@ -1,0 +1,66 @@
+import type { QueryClient } from "@tanstack/react-query";
+import { onEntranceFade, plainPath } from "./entrance";
+import { onPageCrossfade, onPlainPageChange } from "./page-transition";
+import { playSound, pressed, setQuietWhen, unlockAudio } from "./sounds";
+
+// Where the app's moments meet the sounds (sounds.ts), started once at start-up
+// (main.tsx), before the first-load entrance can fade:
+//   - the dark screen starting to fade plays Whoosh and note;
+//   - a page change plays Whisper, as its crossfade starts or, with no
+//     crossfade, as the page changes;
+//   - any press of a button or toggle plays Pop unless it has a sound of its own;
+//   - more unread messages or notifications than before plays Bubble, however
+//     they arrived (a live ping or a poll);
+//   - saves, creations, deletes and errors play theirs where they happen
+//     (created.ts, toast.tsx, the table Delete, dialogs, ErrorText).
+// Nothing plays while the live editor is open or on print and offline pages.
+
+// The unread counts that mean something new arrived: the conversation list
+// (features/home/messages-badge.ts) and the notification bell
+// (features/home/notifications.tsx).
+const arrivals: { key: string; count: (data: unknown) => number | undefined }[] = [
+  { key: JSON.stringify(["messages", "list"]), count: (data) => (data as { unreadTotal?: number } | undefined)?.unreadTotal },
+  { key: JSON.stringify(["notifications", "inbox"]), count: (data) => (data as { unreadCount?: number } | undefined)?.unreadCount },
+];
+
+// Plays Bubble when an unread count goes up. The first count read is the
+// starting point, never an arrival.
+export function watchArrivals(client: QueryClient): () => void {
+  const seen = new Map<string, number>();
+  return client.getQueryCache().subscribe((event) => {
+    if (event.type !== "updated" || event.action.type !== "success") return;
+    const watched = arrivals.find((each) => each.key === event.query.queryHash);
+    if (!watched) return;
+    const count = watched.count(event.query.state.data);
+    if (typeof count !== "number") return;
+    const before = seen.get(watched.key);
+    seen.set(watched.key, count);
+    if (before !== undefined && count > before) playSound("message");
+  });
+}
+
+const editorOpen = () =>
+  typeof document !== "undefined" && (document.body.classList.contains("workspace-editing") || document.body.classList.contains("live-editing"));
+const onPlainPage = () =>
+  typeof window !== "undefined" && plainPath(window.location.hash.replace(/^#/, "").split("?")[0] || "/");
+
+export function startSoundCues(client: QueryClient): () => void {
+  setQuietWhen(() => editorOpen() || onPlainPage());
+  const unlock = () => unlockAudio();
+  const press = (event: MouseEvent) => pressed(event.target);
+  document.addEventListener("pointerdown", unlock, true);
+  document.addEventListener("keydown", unlock, true);
+  document.addEventListener("click", press, true);
+  const stops = [
+    onEntranceFade(() => playSound("entrance")),
+    onPageCrossfade(() => playSound("page")),
+    onPlainPageChange(() => playSound("page")),
+    watchArrivals(client),
+  ];
+  return () => {
+    document.removeEventListener("pointerdown", unlock, true);
+    document.removeEventListener("keydown", unlock, true);
+    document.removeEventListener("click", press, true);
+    stops.forEach((stop) => stop());
+  };
+}

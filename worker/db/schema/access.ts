@@ -72,6 +72,9 @@ export const users = pgTable(
     // How Flowbase looks for this person (Light, Dark or Match my
     // device), on their user so it follows them to every device.
     appearance: text("appearance", { enum: appearances }).notNull().default("light"),
+    // Whether the app plays its soft sounds for this person (on by
+    // default), on their user so it follows them to every device.
+    sounds: boolean("sounds").notNull().default(true),
   },
   (table) => [
     // Staff without accounts have no email, so only real addresses are unique.

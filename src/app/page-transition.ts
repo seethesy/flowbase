@@ -8,7 +8,8 @@ import { queryClient } from "./queryClient";
 // change the path; React Router then crossfades Back and Forward between the
 // same pages too. A change of only a tab, filter or other query value, a
 // drawer or a dialog stays on the same path and doesn't crossfade. Browsers
-// without view transitions, and reduce motion, change pages with no animation.
+// without view transitions, and reduce motion, change pages with no animation
+// (onPlainPageChange announces those, for the page-change sound).
 //
 // The old page starts fading out at once. The new page stays hidden (the page
 // background shows) until it is ready, then fades in: its code has loaded and
@@ -32,6 +33,14 @@ const crossfadeListeners = new Set<() => void>();
 export function onPageCrossfade(listener: () => void): () => void {
   crossfadeListeners.add(listener);
   return () => crossfadeListeners.delete(listener);
+}
+// Called when the page changes with no crossfade (reduce motion, a browser
+// without view transitions, Back or Forward to a page not reached by a
+// crossfade). A redirect, which replaces the address, doesn't count.
+const plainChangeListeners = new Set<() => void>();
+export function onPlainPageChange(listener: () => void): () => void {
+  plainChangeListeners.add(listener);
+  return () => plainChangeListeners.delete(listener);
 }
 
 // Page code still loading: routes' lazy pages count while their chunk loads.
@@ -115,19 +124,24 @@ export function crossfadePageChanges(router: Router): Router {
   // is ready. A navigation that arrives before that frame wins, so the
   // crossfade never puts back a page the app has already left.
   const subscribe = router.subscribe;
+  // The path on screen, for page changes with no crossfade.
+  let shownPath = router.state?.location?.pathname;
   router.subscribe = ((listener: Parameters<Router["subscribe"]>[0]) => {
     let latest: unknown;
     return subscribe((state, options) => {
       latest = state;
       const { viewTransitionOpts, ...rest } = options;
+      const fresh = announced !== state;
+      announced = state;
+      const path = state.location?.pathname;
+      const moved = fresh && path !== shownPath;
+      if (fresh) shownPath = path;
       if (!viewTransitionOpts || typeof document === "undefined" || typeof document.startViewTransition !== "function") {
+        if (moved && state.historyAction !== "REPLACE") plainChangeListeners.forEach((each) => each());
         listener(state, options);
         return;
       }
-      if (announced !== state) {
-        announced = state;
-        crossfadeListeners.forEach((each) => each());
-      }
+      if (fresh) crossfadeListeners.forEach((each) => each());
       document.startViewTransition(() => {
         if (latest !== state) return;
         holdNewPage();
