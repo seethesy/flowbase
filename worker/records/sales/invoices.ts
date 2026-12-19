@@ -144,10 +144,14 @@ const invoiceRows = (db: DbLike) =>
   db.select({ ...getTableColumns(invoices), received: receivedSql }).from(invoices).innerJoin(events, eq(events.id, invoices.eventId));
 const presentRow = ({ received, ...row }: Row & { received: number }) => presentInvoice(row, Number(received));
 
-// Every invoice the actor may open, latest event first, in one query.
+// The invoices of one event, archived or not; without one, only those of live events.
+const oneEventOrLive = (eventId?: string) => (eventId ? eq(invoices.eventId, eventId) : isNull(events.archivedAt));
+
+// Every invoice the actor may open, latest event first, in one query. The full
+// list leaves out archived events; an event's own invoices always show.
 export async function listInvoices(db: DbLike, actor: Actor, eventId?: string): Promise<Invoice[]> {
   const rows = await invoiceRows(db)
-    .where(and(visibleInvoices(actor), eventId ? eq(invoices.eventId, eventId) : undefined))
+    .where(and(visibleInvoices(actor), oneEventOrLive(eventId)))
     .orderBy(desc(invoices.eventDate), desc(invoices.createdAt), desc(invoices.id));
   return rows.map(presentRow);
 }
@@ -159,7 +163,7 @@ export async function listInvoicesPage(db: DbLike, actor: Actor, eventId?: strin
     { column: invoices.id, type: "uuid", desc: true, of: (row) => row.id },
   ], page);
   const rows = await invoiceRows(db)
-    .where(and(visibleInvoices(actor), eventId ? eq(invoices.eventId, eventId) : undefined, paging.where))
+    .where(and(visibleInvoices(actor), oneEventOrLive(eventId), paging.where))
     .orderBy(...paging.orderBy)
     .limit(paging.limit);
   return paging.page(rows, (kept) => kept.map(presentRow));
@@ -172,7 +176,7 @@ export async function unpaidInvoices(db: DbLike, actor: Actor, limit: number) {
       startsAt: events.startsAt, amountTotal: invoices.amountTotal, received: receivedSql })
     .from(invoices)
     .innerJoin(events, eq(events.id, invoices.eventId))
-    .where(and(visibleInvoices(actor), ne(invoices.status, "paid"), eq(invoices.needsLines, false), sql`${invoices.amountTotal} > ${receivedSql}`))
+    .where(and(visibleInvoices(actor), isNull(events.archivedAt), ne(invoices.status, "paid"), eq(invoices.needsLines, false), sql`${invoices.amountTotal} > ${receivedSql}`))
     .orderBy(asc(events.startsAt), desc(invoices.eventDate), desc(invoices.createdAt), desc(invoices.id))
     .limit(limit);
   return rows.map(({ amountTotal, received, ...row }) => ({ ...row, balanceDue: invoiceBalance(amountTotal, Number(received)) }));
