@@ -87,11 +87,15 @@ test("with a drawer open the buttons are hidden", async ({ page }) => {
   await pageOf(page, 4);
   await scrollTo(page, 1.5);
   await expect(backToTop(page)).toBeVisible();
-  await page.getByRole("button", { name: "Search anything" }).click();
+  // The shortcut, not the header button: clicking the header would scroll
+  // the page back up to reach it.
+  await page.keyboard.press("Control+k");
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.locator(".page-jump-host")).toBeHidden();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  // Closing hands focus back, which may scroll; come back down to check.
+  await scrollTo(page, 1.5);
   await expect(backToTop(page)).toBeVisible();
 });
 
