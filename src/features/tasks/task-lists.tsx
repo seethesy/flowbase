@@ -14,9 +14,10 @@ import { useResource } from "../../app/useResource";
 import { Button, EmptyState, FilterBar, LoadingSkeleton, PageHeader, Section, ErrorText } from "../../components/shared";
 import { tasksApi } from "../../services/tasks";
 import { preparationApi } from "../../services/preparation";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { NewTaskDrawer, useActiveStaff, useUpcomingEvents } from "./task-form";
 import { TaskTable } from "./task-table";
+import { GenerateTasksDialog, useTaskSuggestions } from "./generate-tasks";
 import { filterStateSet, MultiFilter, SavedViewsMenu, type FilterState } from "../../components/filter-row";
 import { RoundCheck } from "../../components/ui/round-check";
 import "./tasks.css";
@@ -210,8 +211,8 @@ export function TaskList() {
   );
 }
 
-// The event hub's Tasks section: the event's tasks, adding one, and applying a
-// task template for people who delegate.
+// The event hub's Tasks section: the event's tasks, adding one, and Generate
+// tasks (what the matching task templates suggest, created only once ticked).
 export function EventTasksSection({ event }: { event: FlowEvent }) {
   const { actor, can } = usePermissions();
   const communal = actor ? taskScope(actor) === "all" : false;
@@ -229,57 +230,25 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
   // event page without tasks makes no extra request.
   const staff = useActiveStaff(Boolean(list.data?.length));
   const tbdPullLines = pull.data?.lists.flatMap((each) => each.lines).filter((line) => line.tbd) ?? [];
-  const delegates = can("tasks.delegate");
-  const templates = useResource(["tasks", "templates"], () => tasksApi.templates(), {
-    enabled: delegates,
-  });
-  const [template, setTemplate] = useState("");
   const [adding, setAdding] = useState(false);
-  const [message, setMessage] = useState("");
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
-  const apply = async () => {
-    setError("");
-    setMessage("");
-    try {
-      const result = await tasksApi.applyTemplate(template, event.id);
-      setMessage(
-        `Added ${result.created.length} task${result.created.length === 1 ? "" : "s"}` +
-          (result.skipped ? `; ${result.skipped} already on this event.` : "."),
-      );
-      list.reload();
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
+  const writes = can("tasks.write");
+  // The empty state's count of what the templates suggest.
+  const suggested = useTaskSuggestions(event.id, writes && list.data?.length === 0);
+  const generate = <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>;
   return (
     <Section
       title={<T id="task-lists.event-tasks-section.tasks">Tasks</T>}
       action={
-        <Button onClick={() => setAdding(true)}>
-          <T id="task-lists.event-tasks-section.add-task">Add task</T>
-        </Button>
+        <span className="task-section-actions">
+          {writes && <Button variant="outline" onClick={() => setGenerating(true)}>{generate}</Button>}
+          <Button onClick={() => setAdding(true)}>
+            <T id="task-lists.event-tasks-section.add-task">Add task</T>
+          </Button>
+        </span>
       }
     >
-      {delegates && (templates.data?.length ?? 0) > 0 && (
-        <div className="task-inline-form">
-          <Dropdown
-            aria-label="Task template"
-            value={template}
-            onChange={(e) => setTemplate(e.target.value)}
-          >
-            <option value="">Choose a task template</option>
-            {templates.data?.map((option) => (
-              <option key={option.id} value={option.id}>
-                {option.name}
-              </option>
-            ))}
-          </Dropdown>
-          <Button variant="outline" disabled={!template} onClick={() => void apply()}>
-            <T id="task-lists.event-tasks-section.apply-template">Apply template</T>
-          </Button>
-        </div>
-      )}
-      {message && <p role="status">{message}</p>}
       <ErrorText message={error} />
       {tbdPullLines.length > 0 && <p role="alert" className="warning-message">
         <T id="task-lists.event-tasks-section.production-list-pull-quantity-tbd">{"Production list: pull quantity TBD for "}</T>{tbdPullLines.map((line) => line.name).join(", ")}.
@@ -302,7 +271,21 @@ export function EventTasksSection({ event }: { event: FlowEvent }) {
             paging={list} hidden={["eventTitle", "managers", "type", "position"]} />
         </div>
       ) : (
-        <EmptyState icon={ClipboardList} title={<T id="task-lists.event-tasks-section.no-tasks-on-this-event">No tasks on this event yet.</T>} />
+        <EmptyState icon={ClipboardList}
+          title={<>
+            <T id="task-lists.event-tasks-section.no-tasks-yet">No tasks yet</T>
+            {(suggested.data?.count ?? 0) > 0 && <span className="task-empty__suggested">
+              <T id="task-lists.event-tasks-section.suggested-count" values={{
+                tasks: <Plural id="task-lists.event-tasks-section.suggested-tasks" count={suggested.data!.count} one="{count} suggested task" other="{count} suggested tasks" />,
+                templates: <Plural id="task-lists.event-tasks-section.suggested-templates" count={suggested.data!.templates} one="{count} template" other="{count} templates" />,
+              }}>{"{tasks} from {templates} match this event."}</T>
+            </span>}
+          </>}
+          action={writes ? { label: generate, onClick: () => setGenerating(true) } : undefined} />
+      )}
+      {generating && (
+        <GenerateTasksDialog event={event} onClose={() => setGenerating(false)}
+          onCreated={() => { list.reload(); suggested.reload(); }} />
       )}
       {/* Mounted only when open: its staff and event pickers load nothing until then. */}
       {adding && (

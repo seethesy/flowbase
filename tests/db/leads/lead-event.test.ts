@@ -156,7 +156,7 @@ describe("making the event", () => {
     expect(await listed()).toEqual([event.id]);
   });
 
-  it("makes an event in Preparation with a blank BEO and its automatic tasks when a lead at Inquiry moves straight to Closed", async () => {
+  it("makes an event in Preparation with a blank BEO and no tasks when a lead at Inquiry moves straight to Closed", async () => {
     await admin.send("POST", "/api/tasks/templates", {
       name: "Every event", autoAdd: "all", items: [{ title: "Order linens", type: "production", offsetDays: -2, time: "09:00" }],
     }, 201);
@@ -168,8 +168,8 @@ describe("making the event", () => {
     const [beo] = await beosOf(event.id);
     expect(beo).toMatchObject({ status: "working_on", sourceProposalId: null, document: null });
     await runJobs();
-    const tasks = await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, event.id));
-    expect(tasks.map((task) => task.title)).toContain("Order linens");
+    // A matching template only suggests its tasks: none are made.
+    expect(await db.select().from(schema.tasks).where(eq(schema.tasks.eventId, event.id))).toEqual([]);
     // The preparation steps made no second BEO.
     expect(await beosOf(event.id)).toHaveLength(1);
   });

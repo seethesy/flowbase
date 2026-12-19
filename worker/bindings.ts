@@ -53,6 +53,14 @@ export type Bindings = {
   CF_ACCOUNT_ID?: string;
   CF_WORKER_NAME?: string;
   CF_HYPERDRIVE_ID?: string;
+  // Speech to text (/api/transcribe): the Workers AI binding, which engine
+  // runs ("workers-ai" by default, "test" for a fixed answer with no AI), and
+  // the per-person limits (clips a minute, clips a day). Without the
+  // binding the default engine can't run and the route answers 503.
+  AI?: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> };
+  TRANSCRIBE_ENGINE?: string;
+  TRANSCRIBE_PER_MINUTE?: string;
+  TRANSCRIBE_PER_DAY?: string;
   // The file store (withFileStorage, worker/attachments/s3.ts): confirms uploads
   // arrived and removes abandoned or long-archived files. Absent when
   // Supabase Storage isn't configured, and in tests that don't need it.

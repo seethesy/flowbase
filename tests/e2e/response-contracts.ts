@@ -7,6 +7,7 @@ import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSch
 import { z } from "zod";
 import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
+import { transcriptionSchema } from "../../shared/transcription";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
@@ -129,14 +130,14 @@ import {
   quickPickListSchema,
 } from "../../shared/messages";
 import {
-  applyTemplateResultSchema,
+  taskCreateManyResultSchema,
   taskDashboardSchema,
   taskAssignmentSchema,
   taskBulkArchiveResultSchema,
   taskSchema,
   taskSummarySchema,
   taskTemplateSchema,
-  templateBackfillSchema,
+  taskSuggestionsSchema,
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
@@ -531,11 +532,11 @@ export function responseSchema(
     if (id === "dashboard") return taskDashboardSchema;
     if (id === "views") return method === "GET" ? taskViewSchema.array() : taskViewSchema;
     if (id === "templates") {
-      if (path.split("/")[5] === "apply") return applyTemplateResultSchema;
-      // The back-fill and its preview answer the same counts.
-      if (path.split("/")[5] === "backfill") return templateBackfillSchema;
       return !action && method === "GET" ? taskTemplateSchema.array() : taskTemplateSchema;
     }
+    // Generate tasks' suggestions, and several tasks created at once.
+    if (id === "suggestions") return taskSuggestionsSchema;
+    if (id === "many" && !action) return taskCreateManyResultSchema;
     if (action === "assignments") return taskAssignmentSchema.array();
     // Many tasks archived or restored in one request.
     if ((id === "archive" || id === "restore") && !action) return taskBulkArchiveResultSchema;
@@ -560,6 +561,8 @@ export function responseSchema(
   }
   // Address autofill: the Google Places proxy.
   if (resource === "places") return id === "details" ? placeDetailsSchema : placeSuggestionsSchema;
+  // Speech to text: the clip's text and length.
+  if (resource === "transcribe") return transcriptionSchema;
   // The viewer's own Google Calendar.
   if (resource === "google-calendar") {
     if (id === "events") return googleEventsSchema;

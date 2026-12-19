@@ -407,12 +407,12 @@ const httpUrl = z
   .max(2000)
   .url("Enter a full web address.")
   .refine((value) => /^https?:\/\//i.test(value), "Use an http or https link.");
-// Who a task made from a template item goes to: nobody (it waits under Needs
-// delegation), one named person, or every salesperson on the event.
+// Who a task suggested from a template item goes to: nobody (it waits under
+// Needs delegation), one named person, or every salesperson on the event.
 export const taskTemplateAssignTo = ["nobody", "person", "salespeople"] as const;
 export type TaskTemplateAssignTo = (typeof taskTemplateAssignTo)[number];
 export const taskTemplateItemInputSchema = z.object({
-  // Kept on update so already-applied tasks stay matched to their item.
+  // Kept on update so tasks made from the item stay matched to their item.
   id: id.optional(),
   title: text(200).min(1, "Enter a task title."),
   type: taskTypeSchema.default("production"),
@@ -429,8 +429,9 @@ export type TaskTemplateItemInput = z.input<typeof taskTemplateItemInputSchema>;
 // The proposal line kinds a task template can match (drink lines
 // aren't among them).
 export const taskTemplateLineKinds = ["menu", "rental", "decor", "service", "supply"] as const;
-// Which booked events a template adds its tasks to: none (applied by hand
-// only), every client event, or the event types it lists.
+// Which events a template suggests its tasks for (Generate tasks): none,
+// every client event, or the event types it lists. Nothing is created until
+// someone creates the suggestions.
 export const taskTemplateAutoAdd = ["off", "all", "types"] as const;
 export type TaskTemplateAutoAdd = (typeof taskTemplateAutoAdd)[number];
 export const taskTemplateInputSchema = z.object({
@@ -476,7 +477,7 @@ export const taskTemplateSchema = z.object({
 });
 export type TaskTemplate = z.infer<typeof taskTemplateSchema>;
 const sameType = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-// Whether a template adds itself to a booked event of this type. All events
+// Whether a template is suggested for an event of this type. All events
 // means client events: an internal event matches only a template that lists the
 // Internal type. A Service offering or Proposal line type match narrows either
 // choice to events whose mapped proposal has it. Off never matches.
@@ -502,20 +503,79 @@ export function templateItemAssignees(
     : item.assignTo === "salespeople" ? [...new Set(eventSalespeople)] : [];
   return wanted.filter(isActive);
 }
-// Adding a template's missing tasks to the upcoming booked events it matches:
-// the preview's counts, and what the back-fill added.
-export const templateBackfillSchema = z.object({
-  events: z.number().int().min(0),
-  tasks: z.number().int().min(0),
+// Generate tasks: what the templates whose rule matches an event suggest
+// for it. Each suggestion is a template item the event has no task for yet,
+// due as the template works it out from the event's date and going to the
+// item's assignee. The template tasks the event already has (archived ones
+// too) are listed apart: they are never offered again.
+export const taskSuggestionSchema = z.object({
+  templateItemId: id,
+  title: z.string(),
+  notes: z.string(),
+  type: taskTypeSchema,
+  position: z.string().nullable(),
+  // Null when the event's date is still to be decided.
+  dueAt: timestamp.nullable(),
+  assignees: z.array(person),
 });
-export type TemplateBackfill = z.infer<typeof templateBackfillSchema>;
-export const applyTemplateInputSchema = z.object({ eventId: id });
-export const applyTemplateResultSchema = z.object({
+export type TaskSuggestion = z.infer<typeof taskSuggestionSchema>;
+export const taskSuggestionGroupSchema = z.object({
+  templateId: id,
+  templateName: z.string(),
+  suggestions: z.array(taskSuggestionSchema),
+});
+export type TaskSuggestionGroup = z.infer<typeof taskSuggestionGroupSchema>;
+export const taskSuggestionsSchema = z.object({
+  eventId: id,
+  groups: z.array(taskSuggestionGroupSchema),
+  alreadyOn: z.array(z.object({
+    taskId: id,
+    templateItemId: id,
+    title: z.string(),
+    templateName: z.string(),
+    status: taskStatusSchema,
+    archived: z.boolean(),
+  })),
+  // The open suggestions, and how many templates they come from.
+  count: z.number().int().min(0),
+  templates: z.number().int().min(0),
+});
+export type TaskSuggestions = z.infer<typeof taskSuggestionsSchema>;
+
+// Several tasks in one request (Generate tasks, Add several tasks): at
+// most MAX_TASKS_PER_REQUEST rows, created together or not at all. Each row
+// belongs to an event, a lead or nothing; a row made from a template item
+// names it and needs its event. requestId is made by the browser once per
+// press of Create, so sending it again returns the first answer.
+export const MAX_TASKS_PER_REQUEST = 50;
+export const taskManyRowSchema = z.object({
+  title: text(200).min(1, "Enter a title."),
+  notes: text(5000).default(""),
+  dueAt: timestamp.nullable().default(null),
+  dueHasTime: z.boolean().default(true),
+  assigneeIds: uniqueIds(20, "List each assignee once.").default([]),
+  managerIds: uniqueIds(20, "List each manager once.").optional(),
+  eventId: id.nullable().default(null),
+  leadId: id.nullable().default(null),
+  templateItemId: id.nullable().default(null),
+}).refine((row) => !(row.eventId && row.leadId), { message: "Choose an event or a lead, not both.", path: ["leadId"] })
+  .refine((row) => !row.templateItemId || row.eventId, { message: "A suggested task needs its event.", path: ["eventId"] });
+export type TaskManyRow = z.input<typeof taskManyRowSchema>;
+export const taskCreateManyInputSchema = z.object({
+  requestId: id,
+  // Each row is checked on its own, so the answer can name every bad one.
+  rows: z.array(z.unknown()).min(1, "Add at least one task.").max(MAX_TASKS_PER_REQUEST, `Create at most ${MAX_TASKS_PER_REQUEST} tasks at once.`),
+}).strict();
+export type TaskCreateManyInput = { requestId: string; rows: TaskManyRow[] };
+// A row the server refused (400 INVALID_ROWS lists them under `rows`).
+export const taskRowErrorSchema = z.object({ row: z.number().int().min(0), field: z.string(), message: z.string() });
+export type TaskRowError = z.infer<typeof taskRowErrorSchema>;
+export const taskCreateManyResultSchema = z.object({
   created: z.array(taskSummarySchema),
-  // Items that already had a task on this event.
-  skipped: z.number().int().min(0),
+  // Rows not created because their template item is already on the event.
+  skipped: z.array(z.object({ row: z.number().int().min(0), title: z.string(), reason: z.string() })),
 });
-export type ApplyTemplateResult = z.infer<typeof applyTemplateResultSchema>;
+export type TaskCreateManyResult = z.infer<typeof taskCreateManyResultSchema>;
 
 // "T-14 days", "Day before 4:00 PM", "Event day", "2 days after 9:00 AM".
 export function offsetLabel(item: { offsetDays: number; time: string | null }) {

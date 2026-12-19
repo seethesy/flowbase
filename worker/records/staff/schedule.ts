@@ -31,7 +31,6 @@ import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { createEvent, getEvent, lockVisibleEvent, makeInternal, moveToInternalStatus, updateEvent } from "../events/events";
 import { getRoster } from "../events/event-staff";
-import { applyTemplatesForTypeChange } from "../tasks/task-templates";
 import { assertListLabels } from "../settings/settings";
 import { unavailableBetween, usualWeeksOf } from "./availability";
 import { staffSkillsByUser } from "./skills";
@@ -297,8 +296,6 @@ async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pic
       },
     });
     if (made) await moveToInternalStatus(tx, actor, eventId);
-    // A booked event whose type changed gets its new type's automatic tasks.
-    if (typeChange.eventType !== undefined) await applyTemplatesForTypeChange(tx, eventId, before.eventType);
   });
 }
 

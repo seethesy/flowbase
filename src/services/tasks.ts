@@ -1,16 +1,17 @@
 import { z } from "zod";
 import {
-  applyTemplateResultSchema,
+  taskCreateManyResultSchema,
   taskDashboardSchema,
   taskAssignmentSchema,
   taskBulkArchiveResultSchema,
   taskSchema,
   taskSummarySchema,
+  taskSuggestionsSchema,
   taskTemplateSchema,
-  templateBackfillSchema,
   taskViewSchema,
   type ChecklistItemUpdate,
   type ClaimInput,
+  type TaskCreateManyInput,
   type TaskFilter,
   type TaskInput,
   type TaskTemplateInput,
@@ -84,10 +85,11 @@ export const tasksApi = {
     request(taskTemplateSchema, template(id), "PUT", input),
   archiveTemplate: (id: string) =>
     request(z.null(), template(id, "archive"), "POST", {}),
-  // The upcoming booked events the template now matches: what adding its
-  // missing tasks would do, then doing it.
-  previewBackfill: (id: string) => request(templateBackfillSchema, template(id, "backfill")),
-  backfill: (id: string) => request(templateBackfillSchema, template(id, "backfill"), "POST", {}),
-  applyTemplate: (id: string, eventId: string) =>
-    request(applyTemplateResultSchema, template(id, "apply"), "POST", { eventId }),
+  // Generate tasks: what the templates suggest for the event.
+  suggestions: (eventId: string) =>
+    request(taskSuggestionsSchema, `${base}/suggestions?eventId=${encodeURIComponent(eventId)}`),
+  // Several tasks in one request: all or none; the same requestId again
+  // returns the first answer. createTasksTogether wraps it for screens.
+  createMany: (input: TaskCreateManyInput) =>
+    request(taskCreateManyResultSchema, `${base}/many`, "POST", input),
 };

@@ -25,5 +25,8 @@
     "SUPABASE_S3_REGION": "us-east-1",
     "SUPABASE_S3_ACCESS_KEY_ID": "test-access-key",
     "SUPABASE_S3_SECRET_ACCESS_KEY": "test-secret-key",
+    // No AI binding here: speech to text runs the test engine, which answers
+    // a fixed sentence without calling Workers AI.
+    "TRANSCRIBE_ENGINE": "test",
   },
 }

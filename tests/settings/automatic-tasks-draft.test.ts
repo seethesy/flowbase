@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TaskTemplate } from "../../shared/tasks";
 import {
-  asksBackfill,
   assigneeOf,
   assigneeValue,
   draftChanged,
@@ -11,8 +10,8 @@ import {
   templateInput,
 } from "../../src/features/settings/automatic-tasks-draft";
 
-// Settings › Events › Automatic tasks: a template card's draft, when a save
-// asks to add the tasks to booked events, and the items' due wording.
+// Settings › Events › Suggested tasks: a template card's draft, and the
+// items' due wording.
 const itemId = "a0000000-0000-4000-8000-000000000011";
 const person = "a0000000-0000-4000-8000-000000000021";
 const template = (change: Partial<TaskTemplate> = {}): TaskTemplate => ({
@@ -30,7 +29,7 @@ const template = (change: Partial<TaskTemplate> = {}): TaskTemplate => ({
   ...change,
 });
 
-describe("automatic tasks draft", () => {
+describe("suggested tasks draft", () => {
   it("starts unchanged and notices a new choice or assignee", () => {
     const saved = template();
     const draft = draftOf(saved);
@@ -39,20 +38,6 @@ describe("automatic tasks draft", () => {
     expect(draftChanged(saved, { ...draft, assignees: { [itemId]: { assignTo: "salespeople", assigneeId: null } } })).toBe(true);
     const typed = template({ autoAdd: "types", autoEventTypes: ["Wedding"] });
     expect(draftChanged(typed, { ...draftOf(typed), autoEventTypes: ["wedding"] })).toBe(false);
-  });
-
-  it("asks to add the tasks to booked events when a save turns the template on or adds event types", () => {
-    const off = template();
-    expect(asksBackfill(off, { ...draftOf(off), autoAdd: "types", autoEventTypes: ["Wedding"] })).toBe(true);
-    expect(asksBackfill(off, { ...draftOf(off), autoAdd: "all" })).toBe(true);
-    expect(asksBackfill(off, draftOf(off))).toBe(false);
-    const weddings = template({ autoAdd: "types", autoEventTypes: ["Wedding"] });
-    expect(asksBackfill(weddings, { ...draftOf(weddings), autoEventTypes: ["Wedding", "Corporate"] })).toBe(true);
-    expect(asksBackfill(weddings, { ...draftOf(weddings), autoEventTypes: [] , autoAdd: "off" })).toBe(false);
-    expect(asksBackfill(weddings, { ...draftOf(weddings), assignees: { [itemId]: { assignTo: "salespeople", assigneeId: null } } })).toBe(false);
-    expect(asksBackfill(weddings, { ...draftOf(weddings), autoAdd: "all" })).toBe(true);
-    const all = template({ autoAdd: "all" });
-    expect(asksBackfill(all, { ...draftOf(all), autoAdd: "types", autoEventTypes: ["Wedding"] })).toBe(false);
   });
 
   it("can't save These event types with none picked", () => {

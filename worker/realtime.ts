@@ -32,6 +32,8 @@ const NO_PING = [
   /^\/api\/home\/dashboard-layout\/?$/,
   // A person's own action bar pin.
   /^\/api\/home\/action-bar-pin\/?$/,
+  // Speech to text: answers with text and keeps nothing anyone sees.
+  /^\/api\/transcribe\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];
