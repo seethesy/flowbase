@@ -12,8 +12,30 @@ import { leadWarnings } from "../leads/lead-warnings";
 import { leadsHeadingStatuses } from "../../../shared/leads";
 import { leadHasSalesperson } from "../sales/salespeople";
 import { getTaskSummaries, visibleTasks } from "../tasks/tasks";
+import type { DashboardPart } from "../../../shared/home-dashboard";
 
+// The Dashboard's built-in cards, each its own part so each card loads and
+// fills on its own (/api/home/dashboard/<part>).
+export const dashboardPartLoaders = {
+  leads: dashboardLeads,
+  tasks: dashboardTasks,
+  events: dashboardEvents,
+  staff: dashboardStaff,
+  approvals: dashboardApprovals,
+} satisfies Record<DashboardPart, (db: DbLike, actor: Actor, now?: Date) => Promise<object>>;
+
+// Every part at once.
 export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) {
+  const [leadsPart, tasksPart, eventsPart, staffPart, approvalsPart] = await Promise.all([
+    dashboardLeads(db, actor), dashboardTasks(db, actor, now), dashboardEvents(db, actor, now),
+    dashboardStaff(db, actor, now), dashboardApprovals(db, actor),
+  ]);
+  return { ...leadsPart, ...tasksPart, ...eventsPart, ...staffPart, ...approvalsPart };
+}
+
+// My Tasks and All Tasks, without tasks done more than the business's
+// "hide completed tasks after" days ago.
+export async function dashboardTasks(db: DbLike, actor: Actor, now = new Date()) {
   const [setting] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, "defaults"));
   const parsed = businessDefaultsSchema.safeParse(setting?.value ?? {});
   const hideDays = parsed.success ? parsed.data.hideCompletedTasksAfterDays : 7;
@@ -39,7 +61,10 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
   const allTasks = allSummaries?.map((task) => ({ task,
     assigneeRoles: [...new Set(task.assignees.flatMap((person) => roleById.get(person.id) ?? []))],
   })) ?? null;
+  return { myTasks, allTasks, roles: activeRoleKeys(), hideCompletedTasksAfterDays: hideDays };
+}
 
+export async function dashboardLeads(db: DbLike, actor: Actor) {
   // The viewer's open leads up to P Sent. The Client cell is the client, else
   // the contact, else empty; the date is the lead's event date when it has
   // one; `eventId` is the lead's event once it has one. Each row carries its
@@ -60,7 +85,11 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
     status: lead.status,
     warnings: warnings?.get(lead.id) ?? [],
   })) ?? null;
+  return { myLeads };
+}
 
+// Events in the next 31 days.
+export async function dashboardEvents(db: DbLike, actor: Actor, now = new Date()) {
   const today = utcToBusinessTime(now).date;
   const from = businessTimeToUtc(today, "00:00");
   const until = businessTimeToUtc(addLocalDays(today, 31), "00:00");
@@ -69,7 +98,11 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
     .from(events).leftJoin(venues, eq(venues.id, events.venueId))
     .where(and(visibleEvents(actor), isNull(events.archivedAt), inEventsHeading(), gte(events.startsAt, from), lt(events.startsAt, until)))
     .orderBy(asc(events.startsAt))).map((row) => ({ ...row, date: row.date.toISOString() }));
+  return { upcomingEvents };
+}
 
+// Staff on a shift right now.
+export async function dashboardStaff(db: DbLike, actor: Actor, now = new Date()) {
   const workingStaff = (await db.select({ id: users.id, name: users.name,
     position: eventStaffSlots.position, since: eventShifts.startsAt })
     .from(eventStaffSlots).innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
@@ -79,12 +112,15 @@ export async function homeDashboard(db: DbLike, actor: Actor, now = new Date()) 
       isNull(eventStaffSlots.archivedAt), eq(users.status, "active"),
       lte(eventShifts.startsAt, now), gte(eventShifts.endsAt, now)))
     .orderBy(asc(eventShifts.startsAt))).map((row) => ({ ...row, since: row.since.toISOString() }));
+  return { workingStaff };
+}
 
+export async function dashboardApprovals(db: DbLike, actor: Actor) {
   // The "Waiting for your approval" card counts the pending requests
   // this person decides: their role's, or every one for Admin (the queue's rule).
   const approvalsWaiting = can(actor, "approvals.read") ? (await db.select({ n: count() }).from(approvalRequests)
     .where(and(eq(approvalRequests.status, "pending"),
       approvalScope(actor) === "all" ? undefined : eq(approvalRequests.approverRole, actor.role))))[0]?.n ?? 0 : null;
 
-  return { myLeads, upcomingEvents, workingStaff, myTasks, allTasks, roles: activeRoleKeys(), hideCompletedTasksAfterDays: hideDays, approvalsWaiting };
+  return { approvalsWaiting };
 }
