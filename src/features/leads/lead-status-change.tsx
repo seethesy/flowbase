@@ -6,6 +6,7 @@ import type { PaymentMethod } from "../../../shared/payments";
 import { T } from "../../app/copy";
 import { showToast } from "../../components/shared/toast";
 import { leadsApi } from "../../services/leads";
+import { usageStep } from "../../app/usage";
 import { confirmLost } from "../events/record-confirm";
 import { useUnsentCheck } from "../events/unsent-check";
 
@@ -36,7 +37,13 @@ export const eventsCreatedToast = (count: number) => ({
   check: true,
 });
 
-type ManyLead = Pick<Lead, "id" | "assignedSalespersonId" | "salespeople">;
+type ManyLead = Pick<Lead, "id" | "assignedSalespersonId" | "salespeople"> & Partial<Pick<Lead, "firstRespondedAt">>;
+
+// The change was the lead's first response (it left Inquiry for the first
+// time): a workflow step for App usage analytics.
+const noteFirstResponse = (before: Partial<Pick<Lead, "firstRespondedAt">>, saved: Lead) => {
+  if (before.firstRespondedAt === null && saved.firstRespondedAt) usageStep("lead.first-response", { kind: "lead", id: saved.id });
+};
 
 export function useLeadStatusChange({ onSaved, onError }: {
   // The lead as the change left it.
@@ -45,7 +52,7 @@ export function useLeadStatusChange({ onSaved, onError }: {
 }): {
   // `override`: the lead's own page, where Admin and the lead's salespeople
   // may set any status from any status.
-  change: (lead: Pick<Lead, "id" | "name">, status: LeadStatus, options?: { override?: boolean }) => Promise<void>;
+  change: (lead: Pick<Lead, "id" | "name"> & Partial<Pick<Lead, "firstRespondedAt">>, status: LeadStatus, options?: { override?: boolean }) => Promise<void>;
   // Several leads to one status. `override`: who of them the viewer may move
   // from any status. The leads as the change left them (those that failed are
   // left out, and the first reason goes to onError), or null when the person
@@ -55,12 +62,13 @@ export function useLeadStatusChange({ onSaved, onError }: {
   alert: ReactNode;
 } {
   const unsent = useUnsentCheck();
-  const change = async (lead: Pick<Lead, "id" | "name">, status: LeadStatus, options: { override?: boolean } = {}) => {
+  const change = async (lead: Pick<Lead, "id" | "name"> & Partial<Pick<Lead, "firstRespondedAt">>, status: LeadStatus, options: { override?: boolean } = {}) => {
     onError("");
     const save = async (extras: { reason?: string; paymentMethod?: PaymentMethod | null }) => {
       try {
         const saved = await leadsApi.setStatus(lead.id, { status, ...extras, ...(options.override && { override: true }) });
         if (saved.eventCreated) showToast(eventCreatedToast(saved.eventCreated));
+        noteFirstResponse(lead, saved);
         onSaved(saved);
       } catch (cause) {
         onError((cause as Error).message);
@@ -80,6 +88,7 @@ export function useLeadStatusChange({ onSaved, onError }: {
     if (reason === null) return null;
     const results = await Promise.allSettled(leads.map((lead) =>
       leadsApi.setStatus(lead.id, { status, reason, ...(options.override?.(lead) && { override: true }) })));
+    results.forEach((result, index) => { if (result.status === "fulfilled") noteFirstResponse(leads[index], result.value); });
     const saved = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
     const made = saved.flatMap((lead) => (lead.eventCreated ? [lead.eventCreated] : []));
     if (made.length === 1) showToast(eventCreatedToast(made[0]));

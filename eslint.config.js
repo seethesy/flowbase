@@ -6,6 +6,7 @@ import css from "@eslint/css";
 import liveCopy from "./scripts/eslint-live-copy.mjs";
 import zIndex from "./scripts/eslint-z-index.mjs";
 import colors from "./scripts/eslint-colors.mjs";
+import usage from "./scripts/eslint-usage.mjs";
 export default ts.config(
   {
     ignores: [
@@ -67,6 +68,13 @@ export default ts.config(
     ignores: ["src/features/documents/render/**", "src/features/beo/beo-download.tsx"],
     plugins: { "flowbase-colors": colors },
     rules: { "flowbase-colors/no-inline-color": "error" },
+  },
+  {
+    // App usage analytics' recording names: only on buttons and links, only
+    // fixed names.
+    files: ["src/**/*.tsx"],
+    plugins: { "flowbase-usage": usage },
+    rules: { "flowbase-usage/named-controls": "error" },
   },
   {
     // Every checkbox is a RoundCheck and every dropdown a Dropdown.

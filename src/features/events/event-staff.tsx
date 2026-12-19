@@ -100,7 +100,7 @@ export function EventStaffSection({ event, editing = false }: { event: FlowEvent
             <T id="event-staffing.filled" values={{ filled, total: roles.length }}>{"{filled} of {total} filled"}</T>
           </span>
           {actor && editsSchedule(actor) && (
-            <Link className="event-staffing-open" to={`/staffing/schedule?event=${encodeURIComponent(event.id)}`}>
+            <Link className="event-staffing-open" to={`/staffing/schedule?event=${encodeURIComponent(event.id)}`} data-usage="staffing.open">
               <T id="event-staffing.open-in-schedule">Open in Schedule ↗</T>
             </Link>
           )}

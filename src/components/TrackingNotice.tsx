@@ -8,9 +8,13 @@ import { queryClient } from "../app/queryClient";
 import { T } from "../app/copy";
 import "../features/staff/time-tracking.css";
 
-// The idle cutoff is a business setting.
+// The idle cutoff is a business setting. The same words are in Settings ›
+// Staff › Time tracking and on the Help page. Changing them means showing the
+// notice again to everyone who dismissed it (a migration that clears
+// users.tracking_notice_seen_at).
 export const trackingNoticeText = (idleMinutes: number) =>
-  `Flowbase records how long you actively work on each screen, so the team can see the effort behind each booking and everyone's workload. Only time inside Flowbase counts: time stops when this tab is hidden or after ${idleMinutes} minutes without typing or clicking.`;
+  `Flowbase records how long you actively work on each screen, so the team can see the effort behind each booking and everyone's workload. Only time inside Flowbase counts: time stops when this tab is hidden or after ${idleMinutes} minutes without typing or clicking. ` +
+  "Flowbase also counts clicks on its buttons, workflow steps and errors to find slow workflows. Those counts show people as numbered codes, not names, and Flowbase never collects what you type, your notes or audio.";
 
 const noticeKey = ["tracking-notice"];
 const phoneQuery = "(max-width: 767px)";
@@ -43,10 +47,10 @@ export function TrackingNotice({ placement = "shell" }: { placement?: "shell" | 
     void trackingNoticeApi.dismiss().catch(() => undefined);
   };
   return (
-    <aside className={`demo-callout tracking-notice tracking-notice--${placement}${more ? " is-open" : ""}`} aria-label="Time tracking">
+    <aside className={`demo-callout tracking-notice tracking-notice--${placement}${more ? " is-open" : ""}`} aria-label="Time tracking and usage">
       <Timer size={14} aria-hidden="true" className="tracking-notice-icon" />
       <p>
-        <T id="tracking-notice.tracking-notice.summary">Time tracking is on. Only active time in Flowbase counts.</T>{" "}
+        <T id="tracking-notice.tracking-notice.summary">Time tracking and click counts are on. Typing is never kept.</T>{" "}
         <button type="button" className="link-button" aria-expanded={more} onClick={() => setMore(!more)}>
           {more ? <T id="tracking-notice.tracking-notice.less">Less</T> : <T id="tracking-notice.tracking-notice.more">More</T>}
         </button>

@@ -9,6 +9,7 @@ import { Dialog } from "../../components/shared/dialog";
 import type { MoreItem } from "../../components/shared/record-header";
 import { RoundCheck } from "../../components/ui/round-check";
 import { approvalsApi } from "../../services/approvals";
+import { usageStep } from "../../app/usage";
 import { ApiRequestError } from "../../services/core";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import { downloadProposal } from "../documents/export/proposal-export";
@@ -76,6 +77,7 @@ export function useProposalMore() {
       setError("");
       try {
         await approvalsApi.approve(p.approval.id);
+        usageStep("proposal.approved", { kind: "proposal", id: p.id });
         onChanged();
       } catch (cause) {
         setError((cause as Error).message);

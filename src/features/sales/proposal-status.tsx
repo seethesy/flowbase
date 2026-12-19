@@ -67,7 +67,7 @@ function SentForm({ proposal: p, run, onClose }: { proposal: ProposalDetail; run
     <Dialog open onClose={onClose} size="md" title={<T id="proposal-status.sent.title">Record the proposal as sent</T>}
       actions={<>
         <Button variant="outline" type="button" onClick={onClose}><T id="proposal-status.cancel">Cancel</T></Button>
-        <Button type="submit" form="proposal-sent-form" disabled={busy}><T id="proposal-status.sent.save">Save</T></Button>
+        <Button type="submit" form="proposal-sent-form" disabled={busy} data-usage="proposal.send"><T id="proposal-status.sent.save">Save</T></Button>
       </>}>
       <form id="proposal-sent-form" className="proposal-status-form" onSubmit={async (event) => {
         event.preventDefault();

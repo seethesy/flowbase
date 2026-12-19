@@ -6,6 +6,7 @@ import { markStale } from "../app/queryAreas";
 import { noteRequest } from "../app/refetch-causes";
 import { CHANGED_AREAS_HEADER, parseAreas } from "../../shared/realtime";
 import { authFetch } from "./auth";
+import { usageApiFailed } from "../app/usage";
 import { apiErrorSchema } from "../../shared/api";
 import type { Version } from "../../shared/schema-primitives";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
@@ -100,6 +101,9 @@ async function send(path: string, method = "GET", body?: unknown) {
     const error = apiErrorSchema.safeParse(json);
     const duplicate = duplicateErrorSchema.safeParse(json);
     const leadId = (json as { leadId?: unknown } | null)?.leadId;
+    // App usage analytics keeps the code (never the message) for the error
+    // line that may show next.
+    usageApiFailed(error.success ? error.data.error.code : "REQUEST_FAILED");
     throw Object.assign(new ApiRequestError(
       response.status,
       error.success ? error.data.error.code : "UNKNOWN",

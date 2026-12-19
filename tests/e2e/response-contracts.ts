@@ -8,6 +8,8 @@ import { z } from "zod";
 import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
 import { placeDetailsSchema, placeSuggestionsSchema } from "../../shared/places";
 import { transcriptionSchema } from "../../shared/transcription";
+import { usageBatchResultSchema, usageStatusSchema } from "../../shared/app-usage";
+import { usageReportSchema } from "../../shared/app-usage-reports";
 import { operationalReportSchema } from "../../shared/operational-reports";
 import { homeDashboardSchema, dashboardPartSchemas, isDashboardPart } from "../../shared/home-dashboard";
 import { savedDashboardLayoutSchema } from "../../shared/dashboard-layout";
@@ -567,6 +569,10 @@ export function responseSchema(
   if (resource === "places") return id === "details" ? placeDetailsSchema : placeSuggestionsSchema;
   // Speech to text: the clip's text and length.
   if (resource === "transcribe") return transcriptionSchema;
+  // App analytics: a batch answers how many events it took; the switch
+  // answers with the status; the reports.
+  if (resource === "app-usage")
+    return id === "events" ? usageBatchResultSchema : id === "report" ? usageReportSchema : usageStatusSchema;
   // The viewer's own Google Calendar.
   if (resource === "google-calendar") {
     if (id === "events") return googleEventsSchema;

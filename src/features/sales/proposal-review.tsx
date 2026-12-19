@@ -60,7 +60,7 @@ export function ProposalReview({ id, version, canWrite, guestCount, onSubmitted 
   const unextracted = blocks.filter((block) => !pointed.has(block.id));
   return <ProposalReviewFields blocks={blocks} draft={draft} onChange={setDraft} catalog={catalog} canWrite={canWrite} guestCount={guestCount}>
     <ErrorText message={error} />
-    {canWrite && <Button disabled={saving} onClick={async () => {
+    {canWrite && <Button disabled={saving} data-usage="proposal.submit" onClick={async () => {
       setSaving(true); setError("");
       try {
         const saved = await proposalsApi.saveMapping(id, { ...draft, unextractedBlockIds: unextracted.map((block) => block.id) });

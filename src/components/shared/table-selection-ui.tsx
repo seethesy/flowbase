@@ -229,7 +229,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
             )}
           </span>
           {toast.ids.length > 0 && options?.onRestore && (
-            <button type="button" className="undo-toast__undo" onClick={() => void undo()}>
+            <button type="button" className="undo-toast__undo" onClick={() => void undo()} data-usage="undo">
               <Undo2 size={14} />
               <T id="shared.table-selection.undo">Undo (Ctrl+Z)</T>
             </button>

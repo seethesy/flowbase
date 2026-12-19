@@ -1,6 +1,7 @@
 import {
   beoSceneSchema,
   beoViewSchema,
+  type BeoView,
   type BeoAreaInput,
   type BeoAreaUpdate,
   type BeoNotesInput,
@@ -17,12 +18,20 @@ import { proposalEditLockSchema } from "../../shared/proposals";
 import { z } from "zod";
 import { structuredDocumentSchema } from "../../shared/structured-document";
 import { at, query, request } from "./core";
+import { usageStep } from "../app/usage";
 
 // The banquet event order (144, 148). Every call answers with the whole
 // BEO as the signed-in role may see it.
 const beo = (eventId: string, rest = "") => at("events", eventId, `beo${rest}`);
 const view = (path: string, method: "POST" | "PUT" | "PATCH" | "DELETE", body?: unknown) =>
   request(beoViewSchema, path, method, body ?? {});
+// A save of the BEO's own content: a workflow step for App usage analytics.
+const saved = <T>(beoId: (result: T) => string | null) => (result: T) => {
+  const id = beoId(result);
+  if (id) usageStep("beo.saved", { kind: "beo", id });
+  return result;
+};
+const savedView = saved<BeoView>((result) => result.id);
 
 export const beoApi = {
   // The BEOs tab: every BEO the viewer may open.
@@ -48,18 +57,19 @@ export const beoApi = {
   saveStart: (eventId: string, file: { fileName: string; size: number }) =>
     request(structuredBeoSaveTicketSchema, beo(eventId, "/structured/save"), "POST", file),
   saveComplete: (eventId: string, attachmentId: string, document: StructuredDocument) =>
-    request(structuredBeoSchema, beo(eventId, "/structured/save/complete"), "POST", { attachmentId, document }),
+    request(structuredBeoSchema, beo(eventId, "/structured/save/complete"), "POST", { attachmentId, document })
+      .then(saved((result) => result.beoId)),
   // The BEO editor's lock, one editor at a time.
   editLock: (eventId: string, takeOver = false) =>
     request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "POST", { takeOver }),
   releaseEditLock: (eventId: string) => request(proposalEditLockSchema, beo(eventId, "/structured/edit-lock"), "DELETE"),
   // Import BEO: the reviewed values of a Word or PDF BEO.
   importFile: (input: BeoImportInput) => request(beoImportResultSchema, "/api/beos/import", "POST", input),
-  saveNotes: (eventId: string, input: BeoNotesInput) => view(beo(eventId), "PATCH", input),
+  saveNotes: (eventId: string, input: BeoNotesInput) => view(beo(eventId), "PATCH", input).then(savedView),
   requestApproval: (eventId: string) => view(beo(eventId, "/request-approval"), "POST"),
   approve: (eventId: string) => view(beo(eventId, "/approve"), "POST"),
   // Run of show.
-  saveRunOfShow: (eventId: string, input: RunOfShowInput) => view(beo(eventId, "/run-of-show"), "PUT", input),
+  saveRunOfShow: (eventId: string, input: RunOfShowInput) => view(beo(eventId, "/run-of-show"), "PUT", input).then(savedView),
   // Setup and layout areas (147).
   createArea: (eventId: string, input: BeoAreaInput) => view(beo(eventId, "/areas"), "POST", input),
   updateArea: (eventId: string, areaId: string, input: BeoAreaUpdate) =>

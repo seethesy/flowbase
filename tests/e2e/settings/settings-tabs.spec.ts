@@ -12,7 +12,7 @@ test("Admin Settings tabs keep their URL and show only their own cards", async (
   await page.goto("/#/settings");
   await expect(page.getByRole("heading", { name: "Business settings", level: 1 })).toHaveCount(1);
   // Lists, Events, Inventory and Imports replace Records; Connections.
-  await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Company", "My settings", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation"]);
+  await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Company", "My settings", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics"]);
   const cards = page.locator("#record-panel section.panel h2");
   // Company's cards are sub-tabs, one card each.
   const sections = page.getByRole("tablist", { name: "Sections" });

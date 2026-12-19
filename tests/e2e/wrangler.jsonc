@@ -28,5 +28,9 @@
     // No AI binding here: speech to text runs the test engine, which answers
     // a fixed sentence without calling Workers AI.
     "TRANSCRIBE_ENGINE": "test",
+    // A made-up key so App analytics can turn usage into codes. Collection
+    // still starts off in every test (tests/e2e/database.ts); a spec about
+    // it turns it on.
+    "USAGE_CODE_SECRET": "browser-test-usage-key",
   },
 }

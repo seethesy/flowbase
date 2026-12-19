@@ -371,7 +371,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
         )}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
           {data.canEdit && (
-            <Button disabled={!editable || !dirty} onClick={() => void save()}>
+            <Button disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
               {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.phone.save">Save version</T>}
             </Button>
           )}
@@ -409,7 +409,7 @@ export function StructuredBeoEditor({ eventId, approval }: { eventId: string; ap
                 <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
                 {requestApproval}
                 {data.canEdit && (
-                  <Button variant={approval?.approve ? "outline" : "default"} disabled={!editable || !dirty} onClick={() => void save()}>
+                  <Button variant={approval?.approve ? "outline" : "default"} disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
                     {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save">Save as new version</T>}
                   </Button>
                 )}
