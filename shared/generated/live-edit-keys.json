@@ -8,6 +8,8 @@
     "app-shell.hidden-page.go-to-first-page": [],
     "app-shell.hidden-page.show-in-live-edit": [],
     "app-shell.hidden-page.title": [],
+    "app-shell.page-jump.back-to-top": [],
+    "app-shell.page-jump.jump-to-bottom": [],
     "app-shell.sidebar.flowbase": [],
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],

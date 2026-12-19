@@ -1,0 +1,78 @@
+/* Back to top and Jump to bottom (page-jump.tsx): two round buttons stacked
+   at the bottom right of the page area, above page content and below the
+   sidebar's scrim, the live editor, dialogs, drawers and toasts
+   (--z-page-jump). Each fades in and out. --page-jump-lift raises them above
+   a bar the page keeps along the bottom of the screen. */
+.page-jump-host {
+  position: fixed;
+  right: var(--space-5);
+  bottom: calc(var(--space-5) + env(safe-area-inset-bottom) + var(--page-jump-lift, 0px));
+  z-index: var(--z-page-jump);
+  pointer-events: none;
+}
+.page-jump {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.page-jump__button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-dark);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-card);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms ease-out, visibility 0s linear 150ms, background-color 0.16s;
+}
+.page-jump__button.is-shown {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 150ms ease-out, visibility 0s, background-color 0.16s;
+}
+.page-jump__button--top {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-fill);
+  box-shadow: var(--shadow-button);
+}
+.page-jump__button--top:hover {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+}
+.page-jump__button--bottom:hover {
+  background: var(--soft);
+}
+.page-jump__button:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+/* Hidden while a dialog or drawer is open or a toast shows, so they never
+   cover its buttons or the toast. */
+body:has([role="dialog"], [role="alertdialog"], .toast, .table-edit-error) .page-jump-host {
+  display: none;
+}
+/* A phone: 44px buttons 16px from the edge, above the action bar's band and
+   clear of the screen's safe area. */
+@media (max-width: 759px) {
+  .page-jump-host {
+    right: calc(var(--space-4) + env(safe-area-inset-right));
+    bottom: calc(var(--space-4) + 56px + env(safe-area-inset-bottom) + var(--page-jump-lift, 0px));
+  }
+  .page-jump__button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media print {
+  .page-jump-host {
+    display: none;
+  }
+}
