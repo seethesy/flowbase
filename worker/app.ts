@@ -26,6 +26,7 @@ import type { IngestSource } from "./ingest/sources";
 import { googleCalendarRoutes } from "./routes/events/google-calendar";
 import { placesRoutes } from "./routes/events/places";
 import { transcribeRoutes } from "./routes/home/transcribe";
+import { appUsageRoutes } from "./routes/settings/app-usage";
 import type { ImportModule } from "./records/settings/imports";
 import { adminRoutes } from "./routes/settings/admin";
 import { ingestRoutes } from "./routes/leads/ingest";
@@ -407,6 +408,7 @@ export function createApp(options: Options = {}) {
   app.route("/api/schedule", scheduleRoutes(options));
   app.route("/api/places", placesRoutes(options));
   app.route("/api/transcribe", transcribeRoutes(options));
+  app.route("/api/app-usage", appUsageRoutes(options));
   app.route("/api/events", eventStaffRoutes(options));
   // The event page's Influencers card.
   app.route("/api/events", eventInfluencerRoutes(options));

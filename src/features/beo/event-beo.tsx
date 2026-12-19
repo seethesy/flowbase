@@ -121,7 +121,7 @@ export function EventBeoTile({ event }: { event: FlowEvent }) {
         <span className="page-actions">
           {data.exists && data.id ? (
             <Button variant="outline" asChild>
-              <Link to={`/events/${event.id}/beo/${data.id}`}><T id="event-beo.event-beo-tile.open-beo">Open BEO</T></Link>
+              <Link to={`/events/${event.id}/beo/${data.id}`} data-usage="beo.open"><T id="event-beo.event-beo-tile.open-beo">Open BEO</T></Link>
             </Button>
           ) : data.canEdit && (
             <>
@@ -228,7 +228,7 @@ export function EventBeoSection({
             {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
             {!standalone && data.id && (
               <Button variant="outline" asChild>
-                <Link to={`/events/${event.id}/beo/${data.id}/edit`}><T id="event-beo.structured.open-editor">Open BEO editor</T></Link>
+                <Link to={`/events/${event.id}/beo/${data.id}/edit`} data-usage="beo.edit"><T id="event-beo.structured.open-editor">Open BEO editor</T></Link>
               </Button>
             )}
             <SavedPdfLink eventId={event.id} url={data.savedPdf?.url ?? null} />
@@ -495,7 +495,7 @@ export function EventBeoSection({
           {data.status && <span className={`badge ${data.status === "approved" ? "success" : "neutral"}`}><LabelT id="labels.beo-status" value={data.status}>{beoStatusLabels[data.status]}</LabelT></span>}
           {!standalone && data.id && (
             <Button variant="outline" asChild>
-              <Link to={`/events/${event.id}/beo/${data.id}`}><T id="event-beo.event-beo-section.open-beo-page">Open BEO page</T></Link>
+              <Link to={`/events/${event.id}/beo/${data.id}`} data-usage="beo.open"><T id="event-beo.event-beo-section.open-beo-page">Open BEO page</T></Link>
             </Button>
           )}
           {/* Print on the BEO page only, not on the event's BEO card. */}
@@ -603,7 +603,7 @@ export function EventBeoSection({
                 <span><T id="event-beo.event-beo-section.additional-notes">Additional notes</T></span>
                 <textarea value={notes.extra} onChange={(e) => setNotes({ ...notes, extra: e.target.value })} />
               </label>
-              <Button type="submit"><T id="event-beo.event-beo-section.save">Save</T></Button>
+              <Button type="submit" data-usage="beo.save"><T id="event-beo.event-beo-section.save">Save</T></Button>
               <Button type="button" variant="ghost" onClick={() => setNotes(null)}>
                 <T id="event-beo.event-beo-section.cancel">Cancel</T>
               </Button>

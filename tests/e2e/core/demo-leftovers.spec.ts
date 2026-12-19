@@ -74,10 +74,14 @@ test("the notice is one line, Got it is remembered for the person, and Settings 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/");
   // One line at 1280, with More for the full text.
-  await expect(notice(page)).toContainText("Time tracking is on. Only active time in Flowbase counts.");
+  await expect(notice(page)).toContainText("Time tracking and click counts are on. Typing is never kept.");
   expect(await lines(page)).toBe(1);
   await notice(page).getByRole("button", { name: "More" }).click();
   await expect(notice(page)).toContainText("time stops when this tab is hidden");
+  // What usage analytics counts, how people appear and what it never collects.
+  await expect(notice(page)).toContainText("counts clicks on its buttons, workflow steps and errors");
+  await expect(notice(page)).toContainText("numbered codes");
+  await expect(notice(page)).toContainText("never collects what you type, your notes or audio");
   await notice(page).getByRole("button", { name: "Less" }).click();
   await startEditing(page);
   await expectNoCrowding(notice(page));
@@ -113,4 +117,7 @@ test("the notice is one line, Got it is remembered for the person, and Settings 
   // Settings › Staff still explains time tracking in full.
   await page.goto("/#/settings?view=staff");
   await expect(page.locator("#main-content")).toContainText("Only time inside Flowbase counts: time stops when this tab is hidden");
+  // So does the Help page, with what usage analytics counts.
+  await page.goto("/#/help");
+  await expect(page.locator("#main-content")).toContainText("Those counts show people as numbered codes, not names");
 });

@@ -118,6 +118,7 @@ export function NewLeadForm({
       add
       onClose={onClose}
       className="new-lead-form"
+      usage="lead.save"
       title={<T id="lead-entry.new-lead-form.new-lead">New lead</T>}
       onSubmit={() => submit()}
       error={error}

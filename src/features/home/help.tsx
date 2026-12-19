@@ -6,6 +6,7 @@ import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, PageHeader, Section } from "../../components/shared";
 import { useBusinessSettings } from "../../services/settings";
 import { helpGuidesApi } from "../../services/help-guides";
+import { trackingNoticeText } from "../../components/TrackingNotice";
 import { WhatsNewCard } from "./whats-new";
 import { appVersion } from "./changelog-data";
 import "./help.css";
@@ -16,7 +17,8 @@ import "./help.css";
 // opening its guide page; Admins write them under Manage guides.
 export function HelpPage() {
   const permissions = usePermissions();
-  const company = useBusinessSettings().company;
+  const { company, defaults } = useBusinessSettings();
+  const idleMinutes = defaults.idleCutoffMinutes;
   const reach = [company.email, company.phone].filter(Boolean).join(" · ");
   const guides = useResource(["help-guides"], () => helpGuidesApi.list());
   return (
@@ -55,6 +57,12 @@ export function HelpPage() {
               {reach ? <span className="muted">{reach}</span>
                 : <span className="muted"><T id="help.contact.ask-admin">Ask your Admin for help.</T></span>}
             </p>
+          </Section>
+        </Block>
+        {/* what Flowbase records about how it is used: the tracking notice's words. */}
+        <Block id="tracking" name="Time tracking and usage" h={5}>
+          <Section title={<T id="help.tracking.title">Time tracking and usage</T>}>
+            <p className="muted">{trackingNoticeText(idleMinutes)}</p>
           </Section>
         </Block>
         <Block id="shortcuts" name="Shortcuts" h={5}>

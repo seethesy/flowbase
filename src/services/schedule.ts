@@ -16,6 +16,7 @@ import {
 } from "../../shared/availability";
 import { z } from "zod";
 import { query, request, requestOrNone } from "./core";
+import { usageStep } from "../app/usage";
 
 // Staffing › Schedule: My shifts, the staffing sheet, the
 // week Grid and availability. Sheet edits answer with the
@@ -29,7 +30,11 @@ export const scheduleApi = {
   addEvent: (input: SheetEventCreate) => request(sheetEventSchema, "/api/schedule/sheet/events", "POST", input),
   updateEvent: (id: string, input: SheetEventUpdate) => request(sheetEventSchema, sheetEvent(id), "PATCH", input),
   addRole: (eventId: string, position: string) => request(sheetEventSchema, sheetEvent(eventId, "roles"), "POST", { position }),
-  updateRole: (id: string, input: SheetRoleUpdate) => request(sheetEventSchema, role(id), "PATCH", input),
+  updateRole: (id: string, input: SheetRoleUpdate) =>
+    request(sheetEventSchema, role(id), "PATCH", input).then((event) => {
+      if (input.assigneeId || input.person) usageStep("staff.assigned", { kind: "event", id: event.id });
+      return event;
+    }),
   removeRole: (id: string) => request(sheetEventSchema, role(id, "archive"), "POST"),
   week: (from?: string) => request(scheduleWeekSchema, `/api/schedule/week${query({ from })}`),
   // One person's availability; no user: the caller's own.

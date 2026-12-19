@@ -25,6 +25,8 @@ import { queryClient } from "../../app/queryClient";
 import { optimistic } from "../../app/optimistic";
 import { confirmClientEvent, confirmInternalSwitch } from "../events/record-confirm";
 import { PersonPicker } from "./person-picker";
+import { uuidPattern } from "../../../shared/app-usage";
+import { usageStep } from "../../app/usage";
 
 // Staffing › Schedule's List view: one row per event with Date, Event
 // (name and phases), Staff (roles: person and time) and Notes. It opens in a
@@ -408,6 +410,10 @@ export function StaffingSheet({ editing = false, focusEventId }: { editing?: boo
   const sheet = useResource(["schedule", "sheet", past], () => scheduleApi.sheet(past));
   const focused = useRef<string | null>(null);
   const [focusedRow, setFocusedRow] = useState<string | null>(null);
+  // Opened for one event: the staffing workflow starts (App usage analytics).
+  useEffect(() => {
+    if (focusEventId && uuidPattern.test(focusEventId)) usageStep("staffing.opened", { kind: "event", id: focusEventId });
+  }, [focusEventId]);
   useEffect(() => {
     if (!focusEventId || focused.current === focusEventId || !sheet.data) return;
     if (!sheet.data.events.some((event) => event.id === focusEventId)) {

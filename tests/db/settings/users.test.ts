@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
@@ -201,6 +202,22 @@ it("Got it on the time tracking notice is saved for the person, not the browser"
   await dismissTrackingNotice(db, actor);
   const again = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(again.trackingNoticeSeenAt).toEqual(after.trackingNoticeSeenAt);
+});
+
+it("shows the reworded tracking notice once more to people who dismissed the earlier one", async () => {
+  const invited = await inviteUser(db, admin, input);
+  const actor = (await resolveUser(db, identity))!;
+  await dismissTrackingNotice(db, actor);
+  const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  const journal = JSON.parse(readFileSync("drizzle/meta/_journal.json", "utf8")) as { entries: { tag: string }[] };
+  const reworded = journal.entries.find((entry) => entry.tag.endsWith("_tracking_notice_again"))!;
+  await connection.unsafe(readFileSync(`drizzle/${reworded.tag}.sql`, "utf8"));
+  expect(await trackingNoticeSeen(db, actor)).toEqual({ seen: false });
+  const cleared = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
+  expect(cleared.updatedAt).toEqual(before.updatedAt);
+  // Got it on the new notice holds.
+  await dismissTrackingNotice(db, actor);
+  expect(await trackingNoticeSeen(db, actor)).toEqual({ seen: true });
 });
 
 it("Sounds start on and are saved per person, not per browser", async () => {

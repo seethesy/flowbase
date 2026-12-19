@@ -282,8 +282,8 @@ export function ProposalPage() {
   // own Edit mode.
   const editDocument = canWrite && mayUpload
     ? (!currentVersion || currentVersion.docx || currentVersion.structured
-      ? <Button variant="outline" asChild><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Link></Button>
-      : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Button>)
+      ? <Button variant="outline" asChild data-usage="proposal.edit"><Link to={`/proposals/${p.id}/edit`}><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Link></Button>
+      : <Button variant="outline" disabled={busy || editing} onClick={() => void startEditing()} data-usage="proposal.edit"><FilePenLine size={14} aria-hidden /><T id="proposal-page.header.edit">Edit</T></Button>)
     : null;
   const more = proposalMore(p, { eventTitle, run, onChanged: reloadAll, onDeleted: leave, setError,
     print: { busy: printBusy, start: () => { setWantPdf(true); setPrinting(true); } } });
@@ -294,7 +294,7 @@ export function ProposalPage() {
                   {editing ? <>
                     <Button variant="outline" onClick={cancelEditing} disabled={busy}><T id="proposal-page.toolbar.cancel">Cancel</T></Button>
                     <Button onClick={() => void save(false)} disabled={busy || !dirty}><T id="proposal-page.toolbar.save">Save</T></Button>
-                  </> : <Button variant="outline" onClick={() => void startEditing()} disabled={busy}><Pencil size={14} aria-hidden /><T id="proposal-page.toolbar.edit">Edit</T></Button>}
+                  </> : <Button variant="outline" onClick={() => void startEditing()} disabled={busy} data-usage="proposal.edit"><Pencil size={14} aria-hidden /><T id="proposal-page.toolbar.edit">Edit</T></Button>}
                 </span>);
 
   // The event's BEO, beside this proposal.

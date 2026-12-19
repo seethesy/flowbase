@@ -61,6 +61,10 @@ export type Bindings = {
   TRANSCRIBE_ENGINE?: string;
   TRANSCRIBE_PER_MINUTE?: string;
   TRANSCRIBE_PER_DAY?: string;
+  // App usage analytics: the secret (Worker secret) that turns person and
+  // record ids into codes. While it is not set nothing is collected; a new
+  // value starts new codes and cuts the link to the old ones.
+  USAGE_CODE_SECRET?: string;
   // The file store (withFileStorage, worker/attachments/s3.ts): confirms uploads
   // arrived and removes abandoned or long-archived files. Absent when
   // Supabase Storage isn't configured, and in tests that don't need it.

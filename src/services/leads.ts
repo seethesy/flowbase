@@ -13,6 +13,7 @@ import {
 } from "../../shared/leads";
 import { historyEntrySchema } from "../../shared/audit";
 import { at, query, request, requestPage } from "./core";
+import { usageStep } from "../app/usage";
 
 // Client for the leads API (and duplicates). A lead's page is /leads/:id.
 type LeadFilter = {
@@ -33,7 +34,10 @@ export const leadsApi = {
   list: (filter: LeadFilter = {}, cursor?: string) =>
     requestPage(leadSchema, `/api/leads${query({ ...filter, cursor })}`),
   create: (input: LeadManualInput) =>
-    request(leadSchema, "/api/leads", "POST", input),
+    request(leadSchema, "/api/leads", "POST", input).then((lead) => {
+      usageStep("lead.created", { kind: "lead", id: lead.id });
+      return lead;
+    }),
   get: (id: string) => request(leadSchema, at("leads", id)),
   update: (id: string, input: LeadUpdateInput) => request(leadSchema, at("leads", id), "PUT", input),
   // The lead's status changes, newest first.
@@ -56,7 +60,10 @@ export const leadsApi = {
       salespeopleIds,
     }),
   setStatus: (id: string, change: LeadStatusChange) =>
-    request(leadSchema, at("leads", id, "status"), "POST", change),
+    request(leadSchema, at("leads", id, "status"), "POST", change).then((lead) => {
+      usageStep("lead.status-changed", { kind: "lead", id });
+      return lead;
+    }),
   dashboard: (range: { from?: string; to?: string } = {}) =>
     request(leadDashboardSchema, `/api/leads/dashboard${query(range)}`),
   owners: () => request(leadOwnerSchema.array(), "/api/leads/owners"),

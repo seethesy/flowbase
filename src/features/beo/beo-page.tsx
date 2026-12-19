@@ -27,6 +27,8 @@ import { EventDocsMenu } from "../events/event-docs";
 import { useBeoDownload } from "./beo-download";
 import { BeoStatusPill, BeoStatusSelect } from "./beo-status";
 import { ImportBeoDrawer } from "./import-beo";
+import { uuidPattern } from "../../../shared/app-usage";
+import { usageStep } from "../../app/usage";
 
 // The BEO's own page, /events/<event id>/beo/<beo id>, in Option A
 // with the Proposal page's layout: the header (Status bubble, Edit
@@ -42,6 +44,10 @@ const proposalIdOf = (url: string | null | undefined) => url?.match(/^\/proposal
 
 export function BeoPage() {
   const { id = "", beoId = "" } = useParams();
+  // The BEO opened: the BEO workflow starts (App usage analytics).
+  useEffect(() => {
+    if (uuidPattern.test(beoId)) usageStep("beo.opened", { kind: "beo", id: beoId });
+  }, [beoId]);
   const pageLayout = usePageLayout("beo.detail", [], null);
   const event = useResource(["beo-page-event", id], async () => {
     try {
