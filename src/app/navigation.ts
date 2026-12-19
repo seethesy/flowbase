@@ -4,8 +4,7 @@ import { useSyncExternalStore } from "react";
 import { navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
-import { canSeePayments } from "../../shared/visibility";
-import { editsSchedule } from "../../shared/schedule";
+import { canSeePayments, editsSchedule } from "../../shared/visibility";
 import { MY_SETTINGS_VIEW, settingsView } from "../../shared/settings-tabs";
 
 // The app's navigation map. The sidebar headings, the tabs at the top

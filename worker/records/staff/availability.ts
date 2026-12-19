@@ -16,7 +16,8 @@ import {
   type UsualDay,
   type UsualWeek,
 } from "../../../shared/availability";
-import { editsSchedule, roleWindow, TIME_OFF_SUBJECT } from "../../../shared/schedule";
+import { roleWindow, TIME_OFF_SUBJECT } from "../../../shared/schedule";
+import { editsSchedule } from "../../../shared/visibility";
 import { businessTimeToUtc, formatBusinessTime, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";

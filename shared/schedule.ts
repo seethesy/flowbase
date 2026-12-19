@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { Actor } from "./access";
 import { unavailableSchema, usualWeekSchema, DAY, type Span } from "./availability";
 import { eventStatuses } from "./core-records";
 import { id, localDate, text, timestamp } from "./schema-primitives";
@@ -30,13 +29,6 @@ export const shiftRowSchema = z.object({
   time: z.string().default(""),
 });
 export type ShiftRow = z.infer<typeof shiftRowSchema>;
-
-// Who edits the schedule (the staffing sheet and the Grid) and sets everyone's
-// availability: Admin and Sales Manager.
-// Everyone else keeps My shifts. A custom role acts as its based-on role.
-export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
-export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
-  actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 
 // ---------------------------------------------------------------------------
 // The staffing sheet: one row per event with its phases, roles and

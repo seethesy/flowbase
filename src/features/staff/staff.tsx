@@ -59,7 +59,7 @@ import { email as emailText } from "../../../shared/schema-primitives";
 import { request } from "../../services/core";
 import { useDeletable } from "../../app/live-edit/deletable";
 import "./staff.css";
-import { editsSchedule } from "../../../shared/schedule";
+import { editsSchedule } from "../../../shared/visibility";
 import { AvailabilityCard } from "./availability";
 import { heldSkillsOf, SkillChips, skillFilterOptions, skillOptions, StaffSkillsCard, useAnyLabel, type HeldSkill } from "./skills";
 import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";

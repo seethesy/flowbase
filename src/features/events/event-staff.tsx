@@ -11,7 +11,8 @@ import {
   type ShiftKind,
   type StaffSlot,
 } from "../../../shared/event-staff";
-import { editsSchedule, type SheetRole } from "../../../shared/schedule";
+import type { SheetRole } from "../../../shared/schedule";
+import { editsSchedule } from "../../../shared/visibility";
 import { listOptions } from "../../../shared/settings";
 import { addLocalDays, formatBusinessWeekdayDate } from "../../../shared/time";
 import { LabelT, T, useCopy } from "../../app/copy";
