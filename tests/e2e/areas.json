@@ -311,7 +311,10 @@
         "shared/field-availability.ts",
         "src/services/field-availability.ts",
         "src/services/document-templates.ts",
-        "shared/document-template.ts"
+        "shared/document-template.ts",
+        "shared/app-usage.ts",
+        "shared/app-usage-reports.ts",
+        "src/services/app-usage.ts"
       ],
       "specs": [
         "tests/e2e/settings/**/*.spec.ts"

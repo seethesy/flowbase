@@ -1,0 +1,39 @@
+/* Settings › App analytics: filters, the lead journey, phone cards and the collection switch. */
+.analytics-intro { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.analytics-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap-control) 12px; }
+.analytics-filters .fb-select { min-width: 180px; max-width: 100%; }
+.analytics-note { margin: 0; color: var(--muted); }
+.analytics-caption { margin: 0 0 10px; color: var(--muted); font-size: 12px; }
+
+/* Five steps in a row that wraps on narrow screens. */
+.analytics-journey {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.analytics-journey li {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: var(--hairline);
+  border-radius: var(--radius);
+}
+.analytics-journey__step { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.analytics-journey strong { font-size: 16px; overflow-wrap: anywhere; }
+
+/* A table row as a phone card. */
+.analytics-card { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; min-width: 0; }
+.analytics-card dt { color: var(--muted); }
+.analytics-card dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.analytics-card__title { grid-column: 1 / -1; color: var(--text); font-weight: 600; }
+.analytics-card__title + dd { display: none; }
+
+.analytics-off,
+.analytics-collection { display: grid; gap: 8px; }
+.analytics-off { padding: 10px 12px; border: var(--hairline); border-radius: var(--radius); }
+.analytics-collection p { margin: 0; }
+.analytics-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }

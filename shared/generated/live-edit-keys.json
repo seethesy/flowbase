@@ -1802,6 +1802,7 @@
       "n",
       "total"
     ],
+    "help.tracking.title": [],
     "help.whats-new.kind.fixed": [],
     "help.whats-new.kind.improved": [],
     "help.whats-new.kind.new": [],
@@ -4274,6 +4275,73 @@
     "settings-fields.table.column.available": [],
     "settings-fields.table.column.field": [],
     "settings-fields.table.required": [],
+    "settings.analytics.admins-only": [],
+    "settings.analytics.automation.caption": [],
+    "settings.analytics.automation.empty": [],
+    "settings.analytics.automation.median": [],
+    "settings.analytics.automation.sequence": [],
+    "settings.analytics.automation.times": [],
+    "settings.analytics.automation.times-of": [
+      "of",
+      "times"
+    ],
+    "settings.analytics.automation.title": [],
+    "settings.analytics.automation.total": [],
+    "settings.analytics.collection.kept": [
+      "days",
+      "months"
+    ],
+    "settings.analytics.collection.off": [],
+    "settings.analytics.collection.on": [],
+    "settings.analytics.collection.switch": [],
+    "settings.analytics.collection.title": [],
+    "settings.analytics.collection.waiting": [],
+    "settings.analytics.confirm-off.body": [],
+    "settings.analytics.confirm-off.confirm": [],
+    "settings.analytics.confirm-off.title": [],
+    "settings.analytics.detail-only": [
+      "days"
+    ],
+    "settings.analytics.empty": [],
+    "settings.analytics.few-people": [],
+    "settings.analytics.intro": [],
+    "settings.analytics.journey.caption": [],
+    "settings.analytics.journey.title": [],
+    "settings.analytics.no-access": [],
+    "settings.analytics.no-earlier": [],
+    "settings.analytics.not-set-up": [],
+    "settings.analytics.off": [],
+    "settings.analytics.range": [],
+    "settings.analytics.role": [],
+    "settings.analytics.same": [],
+    "settings.analytics.tile.active": [],
+    "settings.analytics.tile.active-change": [
+      "amount",
+      "direction"
+    ],
+    "settings.analytics.tile.clicks": [],
+    "settings.analytics.tile.clicks-change": [
+      "amount",
+      "direction"
+    ],
+    "settings.analytics.tile.errors": [],
+    "settings.analytics.tile.errors-none": [],
+    "settings.analytics.tile.errors-top": [
+      "control",
+      "count"
+    ],
+    "settings.analytics.tile.first-response": [],
+    "settings.analytics.tile.first-response-note": [],
+    "settings.analytics.title": [],
+    "settings.analytics.turn-on": [],
+    "settings.analytics.workflows.abandoned": [],
+    "settings.analytics.workflows.active": [],
+    "settings.analytics.workflows.caption": [],
+    "settings.analytics.workflows.clicks": [],
+    "settings.analytics.workflows.completed": [],
+    "settings.analytics.workflows.errors": [],
+    "settings.analytics.workflows.repeats": [],
+    "settings.analytics.workflows.title": [],
     "settings.appearance.dark": [],
     "settings.appearance.hint": [],
     "settings.appearance.light": [],
@@ -6032,6 +6100,8 @@
     "sales.sales-tracker.kind.",
     "sales.sales-tracker.table.",
     "sales.time-tracking.",
+    "settings.analytics.automation.",
+    "settings.analytics.workflows.",
     "settings.categories.",
     "settings.company.",
     "settings.connections.",
@@ -6295,6 +6365,7 @@
         "contact",
         "how-to",
         "shortcuts",
+        "tracking",
         "whats-new"
       ],
       "fieldCards": []
@@ -6701,6 +6772,17 @@
       "blocks": [
         "filters",
         "table"
+      ],
+      "fieldCards": []
+    },
+    "settings.analytics": {
+      "blocks": [
+        "automation",
+        "collection",
+        "filters",
+        "headline",
+        "journey",
+        "workflows"
       ],
       "fieldCards": []
     },
