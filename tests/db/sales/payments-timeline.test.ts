@@ -496,6 +496,24 @@ describe("payment reminders and overdue", () => {
     ]);
   });
 
+  it("sends each reminder once even after its job is cleared away, and once more for a new due date", async () => {
+    const event = await newEvent("Fall gala");
+    await scheduled(event, [["Balance", 10_000, "2026-11-07"]]);
+    const clearJobs = () => db.delete(schema.jobs);
+    expect(await emitPaymentReminders(db, new Date("2026-11-05T17:00:00Z"))).toBe(1);
+    await clearJobs();
+    expect(await emitPaymentReminders(db, new Date("2026-11-06T17:00:00Z"))).toBe(0);
+    expect(await emitPaymentReminders(db, new Date("2026-11-08T17:00:00Z"))).toBe(1);
+    await clearJobs();
+    expect(await emitPaymentReminders(db, new Date("2026-12-08T17:00:00Z"))).toBe(0);
+    // Moved to a later date: one due reminder and one overdue notice for it.
+    await db.update(schema.paymentScheduleItems).set({ dueDate: "2026-12-20" }).where(eq(schema.paymentScheduleItems.eventId, event.id));
+    expect(await emitPaymentReminders(db, new Date("2026-12-18T17:00:00Z"))).toBe(1);
+    expect(await emitPaymentReminders(db, new Date("2026-12-19T17:00:00Z"))).toBe(0);
+    expect(await emitPaymentReminders(db, new Date("2026-12-21T17:00:00Z"))).toBe(1);
+    expect(await emitPaymentReminders(db, new Date("2026-12-22T17:00:00Z"))).toBe(0);
+  });
+
   it("asks for what is left after the payments received, oldest due date first, and skips settled, archived and unassigned events", async () => {
     const partly = await newEvent("Partly paid");
     await scheduled(partly, [["Deposit", 10_000, "2026-11-01"], ["Middle", 20_000, "2026-11-06"], ["Later", 5_000, "2026-12-30"]]);

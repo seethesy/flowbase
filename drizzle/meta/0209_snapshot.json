@@ -14117,6 +14117,18 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "due_reminded_for": {
+          "name": "due_reminded_for",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "overdue_reminded_for": {
+          "name": "overdue_reminded_for",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
