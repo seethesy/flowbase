@@ -534,6 +534,9 @@ type DataTableProps<Row> = {
   // A record page's own table: every row, no pager, so a
   // record's lines are never hidden on page 2.
   allRows?: boolean;
+  // Rows per page when neither the person nor the Admin chose one (one of
+  // PAGE_SIZES; else the usual default).
+  pageSize?: number;
   // What an empty table says while nothing is filtered (a title, or
   // a title, a line and how to add the first one). With a filter or search set
   // it says no rows match instead.
@@ -652,7 +655,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
       return width ? { ...column, meta: { ...column.meta, width } } : column;
     });
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
-    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize}
+    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize} defaultPageSize={props.pageSize}
       searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />;
     // A page table's header bar, here too when nothing is saved.
     // The Search box sits in it, or in a bar of its own.
@@ -669,7 +672,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
         <LayoutColumns copyKey={tableKey} columns={availableColumns(props.columns) as unknown as ColumnDef<unknown, unknown>[]}>
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
-              defaultPageSize={options?.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
+              defaultPageSize={options?.pageSize ?? props.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
               searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />
           )}
         </LayoutColumns>
