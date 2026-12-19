@@ -182,6 +182,7 @@ const eventPlaceholderCards: RecordPlaceholderCard[] = [
   { id: "payments", name: "Payments", h: 2 },
   { id: "lead", name: "Lead", h: 4 },
   { id: "client", name: "Client", h: 2 },
+  { id: "event-notes", name: "Event notes", h: 2 },
   { id: "venue", name: "Venue", h: 2 },
   { id: "staff", name: "Staff", h: 2 },
 ];

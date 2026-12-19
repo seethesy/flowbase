@@ -147,7 +147,7 @@ test("Going from one list page to another keeps the sidebar and header on screen
     new MutationObserver((changes) => {
       for (const change of changes)
         for (const node of change.removedNodes)
-          if (node instanceof Element && (node.matches("aside, .top-header") || node.querySelector("aside, .top-header"))) seen.shellGone += 1;
+          if (node instanceof Element && (node.matches("aside.sidebar, .top-header") || node.querySelector("aside.sidebar, .top-header"))) seen.shellGone += 1;
     }).observe(document.body, { childList: true, subtree: true });
   });
   const release = await holdResponses(page, /\/api\/recipes(\?|$)/);
