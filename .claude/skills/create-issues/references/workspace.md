@@ -81,7 +81,7 @@ Every issue that changes or adds UI gets PNG attachments of the screens it conce
 
 ## Manual tasks
 
-Work only the developer can do (account setup, secrets, external configuration, manual checks) is a separate issue whose title ends with "(manual)", assigned to the developer, with numbered steps and a completion check. Write every step for the developer's Windows PC: PowerShell commands, and say exactly where each step runs (which site and page, or which folder and terminal, such as `C:\Coding-Projects\Flowbase-Repo\Flowbase`). Never use "manual setup" or "developer setup" naming. The `flowbase-manual-tasks` skill reviews these issues later.
+Work only the developer can do (account setup, secrets, external configuration, manual checks) is a separate issue whose title ends with "(manual)", assigned to the developer, with numbered steps and a completion check. Write every step for the developer's Windows PC: PowerShell commands, and say exactly where each step runs (which site and page, or which folder and terminal, such as `C:\Coding-Projects\Flowbase-Repo\Flowbase`). Never use "manual setup" or "developer setup" naming. The `manual-tasks` skill lists these issues later.
 
 ## Relations
 

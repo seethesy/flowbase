@@ -16,6 +16,4 @@ To pressure-test a plan and settle its open decisions by asking the developer re
 
 To combine several open PRs into one PR (conflicts and migration numbers fixed, full CI suite green), use the `combine-prs` skill (`.claude/skills/combine-prs/`, `.agents/skills/combine-prs/` for Codex).
 
-To review the developer's manual issues in Linear (what is really done, priority, step-by-step PowerShell instructions), use the `flowbase-manual-tasks` skill (`.claude/skills/flowbase-manual-tasks/`, `.agents/skills/flowbase-manual-tasks/` for Codex).
-
 To produce a prioritized, step-by-step guide for every assigned issue in a Linear team, in dependency order, use the `manual-tasks` skill (`.claude/skills/manual-tasks/`, `.agents/skills/manual-tasks/` for Codex).
