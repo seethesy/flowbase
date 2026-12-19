@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { activityTypeSchema, type TimeEntry, type TimeRecord, type TimeReport } from "../../shared/time-tracking";
 import {
-  activityTypeSchema,
   dateCsvRows,
   dateGroups,
   eventCsvRows,
@@ -9,10 +9,7 @@ import {
   peopleRows,
   proposalTotals,
   workGroupOf,
-  type TimeEntry,
-  type TimeRecord,
-  type TimeReport,
-} from "../../shared/time-tracking";
+} from "../../shared/time-reports";
 
 // Sales › Time Tracking's four groups of work, and the By date and By
 // event views, built in the browser from the report's entries (per day,

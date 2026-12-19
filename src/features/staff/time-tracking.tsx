@@ -8,25 +8,27 @@ import { DateFilter, paramFilters, TableActions } from "../../components/filter-
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   activityLabels,
+  timeReportView,
+  type RecordRow,
+  type TimeReport,
+  type TrackedRecordType,
+} from "../../../shared/time-tracking";
+import {
   dateCsvRows,
   dateGroups,
   eventCsvRows,
   eventRows,
   peopleCsvRows,
   peopleRows,
-  timeReportView,
   workGroupLabels,
   workGroups,
   type DateLine,
   type EventRow,
   type GroupSplit,
   type PersonRow,
-  type RecordRow,
-  type TimeReport,
-  type TrackedRecordType,
   type WorkGroup,
   type WorkLine,
-} from "../../../shared/time-tracking";
+} from "../../../shared/time-reports";
 import { addLocalDays, formatBusinessDate, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 import { csvDate, csvFileName, downloadCsv, toCsv } from "../../services/csv";
 import { timeApi } from "../../services/time-tracking";

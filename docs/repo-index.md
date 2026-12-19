@@ -90,7 +90,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/staff/`: schedule, skills, staff-pay, staff, time-tracking
 - `worker/records/staff/`: availability, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
-- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`
+- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
 - Tests: `tests/staff/` (10), `tests/db/staff/` (8), `tests/e2e/staff/` (15)
 
 ### tasks

@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  peopleCsvRows,
-  peopleRows,
-  timeReportView,
-  type TimeReport,
-} from "../../shared/time-tracking";
+import { timeReportView, type TimeReport } from "../../shared/time-tracking";
+import { peopleCsvRows, peopleRows } from "../../shared/time-reports";
 
 // The People view of Sales › Time Tracking, built in the browser from
 // the report's workload (per user and kind of work), byRecord (per user and

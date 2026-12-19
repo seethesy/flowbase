@@ -12,7 +12,8 @@ import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import type { Client, EventInput, FlowEvent } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 import type { ProposalDetail } from "../../../shared/proposals";
-import { eventRows, proposalTotals, type TimeReport } from "../../../shared/time-tracking";
+import { type TimeReport } from "../../../shared/time-tracking";
+import { eventRows, proposalTotals } from "../../../shared/time-reports";
 import { utcToBusinessTime } from "../../../shared/time";
 
 // The event hub and activity time tracking against Postgres.

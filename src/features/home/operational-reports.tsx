@@ -8,7 +8,8 @@ import { useResource } from "../../app/useResource";
 import { PageHeader, Section, Button, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
 import { leadsApi } from "../../services/leads";
 import { timeApi } from "../../services/time-tracking";
-import { activityLabels, eventRows, proposalTotals, workGroupLabels, workGroupOf, workGroups } from "../../../shared/time-tracking";
+import { activityLabels } from "../../../shared/time-tracking";
+import { eventRows, proposalTotals, workGroupLabels, workGroupOf, workGroups } from "../../../shared/time-reports";
 import { operationalReportsApi } from "../../services/operational-reports";
 import { T } from "../../app/copy";
 
