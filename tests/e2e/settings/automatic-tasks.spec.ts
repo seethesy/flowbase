@@ -9,10 +9,9 @@ import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Settings › Events › Automatic tasks: which booked events each task template
-// adds itself to, who gets each item's task, and adding a template's tasks
-// to the upcoming booked events that now match, on the real Worker and
-// database.
+// Settings › Events › Suggested tasks: which events each task template is
+// suggested for, and who gets each item's task, on the real Worker and
+// database. Saving a choice never adds tasks to events.
 const page_ = "/#/settings?view=events&tab=automatic-tasks";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const ahead = (days: number) => addLocalDays(businessToday(), days);
@@ -39,14 +38,17 @@ async function seedTemplates() {
 const card = (page: Page, name: string) => page.getByRole("article", { name });
 const templateTasks = () => browserDb((db) => db.select().from(s.tasks).where(isNotNull(s.tasks.templateItemId)));
 
-test("an Admin sees each template with its items, Add automatically to and an Assignee per item", async ({ page }) => {
+test("an Admin sees each template with its items, Suggest for and an Assignee per item", async ({ page }) => {
   await seedTemplates();
   await page.goto(page_);
   const panel = page.locator("#sub-panel");
-  await expect(page.locator("#record-panel").getByRole("tab", { name: "Automatic tasks" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#record-panel").getByRole("tab", { name: "Suggested tasks" })).toHaveAttribute("aria-selected", "true");
+  await expect(panel.getByRole("heading", { name: "Suggested tasks" })).toBeVisible();
+  await expect(panel).toContainText("Nothing is created until someone presses Generate tasks.");
+  await expect(panel).not.toContainText(/automatically/i);
   await expect(panel.locator(".auto-template h3")).toHaveText(["Every event", "Wedding prep"]);
   const prep = card(page, "Wedding prep");
-  await expect(prep.getByRole("radiogroup", { name: "Add automatically to" }).getByRole("radio", { name: "Off" })).toBeChecked();
+  await expect(prep.getByRole("radiogroup", { name: "Suggest for" }).getByRole("radio", { name: "Off" })).toBeChecked();
   await expect(prep.getByRole("listitem")).toHaveCount(2);
   await expect(prep.getByRole("listitem").first()).toContainText("Order flowers");
   await expect(prep.getByRole("listitem").first()).toContainText("3 days before, 10:00 AM");
@@ -60,44 +62,34 @@ test("an Admin sees each template with its items, Add automatically to and an As
   await expect(prep.getByRole("button", { name: "Save" })).toBeDisabled();
 });
 
-test("setting These event types: Wedding asks to add its tasks to the 2 booked weddings, and adds them", async ({ page }) => {
+test("setting These event types: Wedding saves without offering to add tasks, and adds none", async ({ page }) => {
   await seedTemplates();
   await page.goto(page_);
   const prep = card(page, "Wedding prep");
   await prep.getByRole("radio", { name: "These event types" }).click();
   await choose(prep.getByRole("combobox", { name: "Event types for Wedding prep" }), ["Wedding"]);
   await expect(prep.locator(".type-bubble")).toHaveText(["Wedding"]);
-  // Each wedding's tasks go to its salespeople.
   await choose(prep.getByRole("combobox", { name: "Assignee for Order flowers" }), "salespeople");
   await prep.getByRole("button", { name: "Save" }).click();
-  const ask = page.getByRole("alertdialog");
-  await expect(ask).toContainText("Add these tasks to the 2 upcoming booked events that match?");
-  await expect(ask).toContainText("4 tasks will be added.");
-  await ask.getByRole("button", { name: "Add to 2 events" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "4 tasks added to 2 events." })).toBeVisible();
-  const added = await templateTasks();
-  expect(added.map((task) => task.eventId).sort()).toEqual([weddings[0].id, weddings[0].id, weddings[1].id, weddings[1].id].sort());
-  const flowers = added.filter((task) => task.title === "Order flowers").map((task) => task.id);
-  const assignees = await browserDb((db) => db.select().from(s.taskAssignees));
-  expect(assignees.filter((row) => flowers.includes(row.taskId)).map((row) => row.userId)).toEqual([salesperson.id, salesperson.id]);
+  await expect(prep.getByRole("button", { name: "Save" })).toBeDisabled();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect.poll(async () => (await browserDb((db) =>
+    db.select({ autoAdd: s.taskTemplates.autoAdd }).from(s.taskTemplates).where(eq(s.taskTemplates.name, "Wedding prep"))))[0]?.autoAdd).toBe("types");
+  expect(await templateTasks()).toEqual([]);
   // The saved choice comes back.
   await page.reload();
   await expect(card(page, "Wedding prep").getByRole("radio", { name: "These event types" })).toBeChecked();
   await expect(card(page, "Wedding prep").locator(".type-bubble")).toHaveText(["Wedding"]);
 });
 
-test("Not now saves the choice without adding tasks", async ({ page }) => {
+test("a template saved with These event types before shows the same types under Suggest for", async ({ page }) => {
   await seedTemplates();
+  await browserDb((db) => db.update(s.taskTemplates).set({ autoAdd: "types", autoEventTypes: ["Wedding", "Corporate"] })
+    .where(eq(s.taskTemplates.name, "Wedding prep")));
   await page.goto(page_);
   const prep = card(page, "Wedding prep");
-  await prep.getByRole("radio", { name: "These event types" }).click();
-  await choose(prep.getByRole("combobox", { name: "Event types for Wedding prep" }), ["Wedding"]);
-  await prep.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Not now" }).click();
-  await expect(page.getByRole("alertdialog")).toBeHidden();
-  await expect.poll(async () => (await browserDb((db) =>
-    db.select({ autoAdd: s.taskTemplates.autoAdd }).from(s.taskTemplates).where(eq(s.taskTemplates.name, "Wedding prep"))))[0]?.autoAdd).toBe("types");
-  expect(await templateTasks()).toEqual([]);
+  await expect(prep.getByRole("radiogroup", { name: "Suggest for" }).getByRole("radio", { name: "These event types" })).toBeChecked();
+  await expect(prep.locator(".type-bubble")).toHaveText(["Wedding", "Corporate"]);
 });
 
 // Signs in once, as the Sales Manager, after the permissions change.
@@ -114,7 +106,7 @@ databaseTest("someone who can't change task templates sees the page read-only", 
   await mockBrowserAuth(page, { userId: manager.id });
   await page.goto(page_);
   const prep = card(page, "Wedding prep");
-  await expect(prep).toContainText("Add automatically to");
+  await expect(prep).toContainText("Suggest for");
   await expect(prep).toContainText("Off");
   await expect(prep).toContainText("Assignee: Nobody (Needs delegation)");
   await expect(prep.getByRole("radio")).toHaveCount(0);
@@ -123,16 +115,16 @@ databaseTest("someone who can't change task templates sees the page read-only", 
   await expect(page.getByRole("link", { name: "New template" })).toHaveCount(0);
 });
 
-test("the template editor has no Event type match and says where it is added automatically", async ({ page }) => {
+test("the template editor has no Event type match and says where it is suggested", async ({ page }) => {
   await seedTemplates();
   await page.goto("/#/tasks/templates");
-  await expect(page.locator(".auto-added-to").first()).toContainText("Added automatically to: All events");
+  await expect(page.locator(".auto-added-to").first()).toContainText("Suggested for: All events");
   await page.getByRole("button", { name: "New template" }).click();
   const editor = page.getByRole("dialog");
   await expect(editor.getByLabel("Event type", { exact: true })).toHaveCount(0);
   await expect(editor).toContainText("Service offering");
-  await expect(editor).toContainText("Added automatically to: Off");
-  await expect(editor.getByRole("link", { name: "Change in Automatic tasks" })).toHaveAttribute("href", /view=events&tab=automatic-tasks/);
+  await expect(editor).toContainText("Suggested for: Off");
+  await expect(editor.getByRole("link", { name: "Change in Suggested tasks" })).toHaveAttribute("href", /view=events&tab=automatic-tasks/);
   await expect(editor.getByRole("listitem", { name: "Task 1" }).getByRole("combobox", { name: /^Assignee for/ })).toBeVisible();
   // Edit template from Settings opens that template.
   const [prep] = await browserDb((db) => db.select().from(s.taskTemplates).where(eq(s.taskTemplates.name, "Wedding prep")));
@@ -140,7 +132,7 @@ test("the template editor has no Event type match and says where it is added aut
   await expect(page.getByRole("dialog")).toContainText("Edit Wedding prep");
 });
 
-test("the Automatic tasks cards fit at 1280×800 with the editor open", async ({ page }) => {
+test("the Suggested tasks cards fit at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedTemplates();
   await page.goto(page_);
@@ -148,7 +140,7 @@ test("the Automatic tasks cards fit at 1280×800 with the editor open", async ({
   await startEditing(page);
   for (const name of ["Every event", "Wedding prep"]) {
     const article = card(page, name);
-    await expect(article.getByRole("radiogroup", { name: "Add automatically to" })).toBeVisible();
+    await expect(article.getByRole("radiogroup", { name: "Suggest for" })).toBeVisible();
     await expect(article.getByRole("combobox").first()).toBeVisible();
     await expectNoCrowding(article);
   }

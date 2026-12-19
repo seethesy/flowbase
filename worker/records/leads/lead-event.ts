@@ -158,8 +158,7 @@ async function makeEvent(tx: DbLike, lead: LeadRow, status: EventStatus, actor: 
   await makeBeoOnce(tx, lead, event.id, doer);
   await syncEventHolds(tx, event.id, { reevaluateAll: true });
   await requestEventRecompute(tx, event.id);
-  // Automatic tasks and the other preparation steps run the first time the
-  // event is in Preparation.
+  // The preparation steps run the first time the event is in Preparation.
   if (status === "preparation") await startEventPreparation(tx, event.id, actor);
   return { id: event.id, name };
 }

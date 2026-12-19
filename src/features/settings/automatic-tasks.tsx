@@ -34,31 +34,31 @@ import "./automatic-tasks.css";
 
 export const templateEditLink = (id: string) => `/tasks/templates?edit=${encodeURIComponent(id)}`;
 export const newTemplateLink = "/tasks/templates?new=1";
-export const automaticTasksLink = "/settings?view=events&tab=automatic-tasks";
+export const suggestedTasksLink = "/settings?view=events&tab=automatic-tasks";
 
-// "Added automatically to: All events", linking to this page: what the task
+// "Suggested for: All events", linking to this page: what the task
 // templates page shows in place of the choice.
-export function AddedAutomaticallyTo({ template }: { template: Pick<TaskTemplate, "autoAdd" | "autoEventTypes"> | null }) {
+export function SuggestedFor({ template }: { template: Pick<TaskTemplate, "autoAdd" | "autoEventTypes"> | null }) {
   const autoAdd = template?.autoAdd ?? "off";
   const value = autoAdd === "all" ? <T id="settings.automatic-tasks.all-events">All events</T>
     : autoAdd === "types" ? template!.autoEventTypes.join(", ")
     : <T id="settings.automatic-tasks.off">Off</T>;
   return (
     <p className="auto-added-to">
-      <T id="settings.automatic-tasks.added-to" values={{ value }}>{"Added automatically to: {value}"}</T>
-      {" "}<Link to={automaticTasksLink}><T id="settings.automatic-tasks.change">Change in Automatic tasks</T></Link>
+      <T id="settings.automatic-tasks.suggested-for" values={{ value }}>{"Suggested for: {value}"}</T>
+      {" "}<Link to={suggestedTasksLink}><T id="settings.automatic-tasks.change-suggested">Change in Suggested tasks</T></Link>
     </p>
   );
 }
 
-export function AutomaticTasksCard() {
+export function SuggestedTasksCard() {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const manage = usePermissions().can("tasks.templates");
   return (
-    <Section title={<T id="settings.automatic-tasks.title">Automatic tasks</T>}
+    <Section title={<T id="settings.automatic-tasks.suggested-title">Suggested tasks</T>}
       action={manage && <Link className="btn btn-outline" to={newTemplateLink}><T id="settings.automatic-tasks.new-template">New template</T></Link>}>
       <LayoutRow rowKey="automatic-tasks.hint"><p className="settings-hint">
-        <T id="settings.automatic-tasks.hint">{"Task templates add their tasks to an event when it is booked. Choose which events each one adds itself to and who gets each task."}</T>
+        <T id="settings.automatic-tasks.suggest-hint">{"Task templates suggest their tasks on an event. Choose which events each one is suggested for and who gets each task. Nothing is created until someone presses Generate tasks."}</T>
       </p></LayoutRow>
       {templates.error ? <ErrorText message={templates.error} />
         : !templates.data ? <LoadingSkeleton />
@@ -125,7 +125,7 @@ function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; m
   );
 }
 
-// "Add automatically to": Off, All events or These event types, with the
+// "Suggest for": Off, All events or These event types, with the
 // event types picker and the proposal condition under it.
 function AddTo({ template, draft, manage, onChange }: {
   template: TaskTemplate;
@@ -133,7 +133,7 @@ function AddTo({ template, draft, manage, onChange }: {
   manage: boolean;
   onChange: (change: Partial<AutoTasksDraft>) => void;
 }) {
-  const label = useCopy("settings.automatic-tasks.add-to", "Add automatically to");
+  const label = useCopy("settings.automatic-tasks.suggest-for", "Suggest for");
   const off = useCopy("settings.automatic-tasks.off", "Off");
   const all = useCopy("settings.automatic-tasks.all-events", "All events");
   const types = useCopy("settings.automatic-tasks.event-types", "These event types");

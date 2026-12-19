@@ -10,8 +10,8 @@ import {
   templateInput,
 } from "../../src/features/settings/automatic-tasks-draft";
 
-// Settings › Events › Automatic tasks: a template card's draft, when a save
-// asks to add the tasks to booked events, and the items' due wording.
+// Settings › Events › Suggested tasks: a template card's draft, and the
+// items' due wording.
 const itemId = "a0000000-0000-4000-8000-000000000011";
 const person = "a0000000-0000-4000-8000-000000000021";
 const template = (change: Partial<TaskTemplate> = {}): TaskTemplate => ({
@@ -29,7 +29,7 @@ const template = (change: Partial<TaskTemplate> = {}): TaskTemplate => ({
   ...change,
 });
 
-describe("automatic tasks draft", () => {
+describe("suggested tasks draft", () => {
   it("starts unchanged and notices a new choice or assignee", () => {
     const saved = template();
     const draft = draftOf(saved);

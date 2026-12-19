@@ -29,7 +29,7 @@ import { tasksApi } from "../../services/tasks";
 import { allPages, inventoryApi } from "../../services/core";
 import { sopsApi } from "../../services/sops";
 import { ListSelect } from "../common/list-fields";
-import { AddedAutomaticallyTo, AssigneeChoice } from "../settings/automatic-tasks";
+import { AssigneeChoice, SuggestedFor } from "../settings/automatic-tasks";
 import { assigneeOf, assigneeValue } from "../settings/automatic-tasks-draft";
 import { T, useCopy, LabelT, joined } from "../../app/copy";
 import "./tasks.css";
@@ -128,8 +128,8 @@ function TemplateEditor({
       sopId: sopId || null,
       matchCatalogId: matchCatalogId || null,
       matchLineKind: (matchLineKind || null) as TaskTemplate["matchLineKind"],
-      // Which events it adds itself to is set in Settings › Events ›
-      // Automatic tasks; a new template starts Off.
+      // Which events it is suggested for is set in Settings › Events ›
+      // Suggested tasks; a new template starts Off.
       autoAdd: template?.autoAdd ?? "off",
       autoEventTypes: template?.autoEventTypes ?? [],
       items: items.map((item) => ({
@@ -185,14 +185,14 @@ function TemplateEditor({
           {(sops.data ?? []).map((sop) => <option key={sop.id} value={sop.id}>{sop.title} ({sop.category})</option>)}
         </Dropdown>
       </FormField>
-      <AddedAutomaticallyTo template={template} />
-      <FormField label={<T id="task-templates.template-editor.service-offering">Service offering</T>} hint={<T id="task-templates.template-editor.automatically-apply-when-a-mapped">Added automatically only when a mapped proposal contains this offering.</T>}>
+      <SuggestedFor template={template} />
+      <FormField label={<T id="task-templates.template-editor.service-offering">Service offering</T>} hint={<T id="task-templates.template-editor.suggested-only-when-offering">Suggested only when a mapped proposal contains this offering.</T>}>
         <Dropdown value={matchCatalogId} onChange={(e) => setMatchCatalogId(e.target.value)}>
           <option value="">Any offering</option>
           {(services.data ?? []).map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
         </Dropdown>
       </FormField>
-      <FormField label={<T id="task-templates.template-editor.proposal-line-type">Proposal line type</T>} hint={<T id="task-templates.template-editor.automatically-apply-when-a-mapped-2">Added automatically only when a mapped proposal contains this line type.</T>}>
+      <FormField label={<T id="task-templates.template-editor.proposal-line-type">Proposal line type</T>} hint={<T id="task-templates.template-editor.suggested-only-when-line-type">Suggested only when a mapped proposal contains this line type.</T>}>
         <Dropdown value={matchLineKind} onChange={(e) => setMatchLineKind(e.target.value)}>
           <option value="">Any type</option>
           {taskTemplateLineKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
@@ -284,7 +284,7 @@ export function TaskTemplates() {
   const { can } = usePermissions();
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const [editing, setEditingState] = useState<TaskTemplate | "new" | null>(null);
-  // ?edit=<id> and ?new=1 (Settings › Events › Automatic tasks' Edit
+  // ?edit=<id> and ?new=1 (Settings › Events › Suggested tasks' Edit
   // template and New template) open the editor, over one already open;
   // closing it clears them.
   const [params, setParams] = useSearchParams();
@@ -354,7 +354,7 @@ export function TaskTemplates() {
               </p>
             )}
             {template.sopId && <p><Link to={`/sops/${template.sopId}`}><T id="task-templates.task-templates.library-sop">Library SOP</T></Link></p>}
-            <AddedAutomaticallyTo template={template} />
+            <SuggestedFor template={template} />
             <ul className="task-lines">
               {template.items.map((item) => (
                 <li key={item.id} className="task-line">
