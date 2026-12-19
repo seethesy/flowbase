@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronUp, ListChecks } from "lucide-react";
 import { Plural, T, useCopy } from "../../app/copy";
@@ -9,7 +9,6 @@ import { eventsApi } from "../../services/core";
 import { leadsApi } from "../../services/leads";
 import { businessToday } from "../../../shared/time";
 import { pageRecord } from "../../../shared/action-bar-pin";
-import { TaskReviewDialog } from "../tasks/task-review-list";
 import { rowKey, type ReviewRecord, type ReviewRow, type SharedValues } from "../tasks/review-rows";
 import { TASKIFY_MAX_ROWS, taskifyText } from "../tasks/taskify-split";
 import { BarButton, keepFocus } from "./action-bar-button";
@@ -17,6 +16,10 @@ import { moveInMenu, usePinnedRecord } from "./pinned-record";
 import { readSelection, type SelectedText } from "./selected-text";
 import type { VoiceCapture } from "./voice-capture";
 import { TranscriptPanel } from "./voice-panel";
+
+// The review dialog loads when it first opens, so the action bar on every
+// page stays light.
+const TaskReviewDialog = lazy(() => import("../tasks/task-review-list").then((module) => ({ default: module.TaskReviewDialog })));
 
 // Taskify: text selected on the page, or a few tasks said aloud, become task
 // rows in the review list (Review tasks), every row unticked, before
@@ -213,7 +216,7 @@ export function useTaskify(voice: VoiceCapture) {
     assigneeIds: actor && !can("tasks.delegate") ? [actor.userId] : [],
     managerIds: null,
   };
-  const dialog = review && ready ? (
+  const dialog = review && ready ? <Suspense fallback={null}>
     <TaskReviewDialog mode="entry" title={<T id="home.taskify.title">Review tasks</T>}
       rows={review.rows} shared={shared}
       lead={review.leftOut > 0 ? <Plural id="home.taskify.left-out" count={review.leftOut} values={{ limit: TASKIFY_MAX_ROWS }}
@@ -221,7 +224,7 @@ export function useTaskify(voice: VoiceCapture) {
       note={review.note}
       empty={<T id="home.taskify.empty">No tasks found in that text.</T>}
       onClose={() => setReview(null)} />
-  ) : null;
+  </Suspense> : null;
 
   return { button, panel, dialog, byKeyboard: byKeyboard && voice.purpose === TASKIFY };
 }
