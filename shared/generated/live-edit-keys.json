@@ -3,11 +3,12 @@
   "copy": {
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [],
-    "app-shell.app-shell.loading-screen": [],
     "app-shell.app-shell.skip-to-content": [],
     "app-shell.hidden-page.go-to-first-page": [],
     "app-shell.hidden-page.show-in-live-edit": [],
     "app-shell.hidden-page.title": [],
+    "app-shell.page-jump.back-to-top": [],
+    "app-shell.page-jump.jump-to-bottom": [],
     "app-shell.sidebar.flowbase": [],
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],
@@ -18,6 +19,7 @@
     "app-shell.top-header.search-anything": [],
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
+    "app-shell.top-header.sounds": [],
     "app-update.notice.new-version": [],
     "app-update.notice.reload": [],
     "app-update.notice.save-first": [],
@@ -74,7 +76,6 @@
     "associated-items.subitem": [],
     "associated-items.title": [],
     "attachments.attachments.add-files": [],
-    "attachments.attachments.loading-files": [],
     "attachments.attachments.no-files-yet": [],
     "attachments.attachments.uploading": [],
     "availability.add": [],
@@ -134,7 +135,6 @@
       "name"
     ],
     "beo-areas.beo-area-list.edit-annotation": [],
-    "beo-areas.beo-area-list.loading-the-drawing-tool": [],
     "beo-areas.beo-area-list.new-layout-area": [],
     "beo-areas.beo-area-list.new-setup-area": [],
     "beo-areas.beo-area-list.no-layout-areas-yet": [],
@@ -162,7 +162,6 @@
       "name"
     ],
     "beo-layout-editor.layout-editor.cancel": [],
-    "beo-layout-editor.layout-editor.loading-the-plan": [],
     "beo-layout-editor.layout-editor.save-annotation": [],
     "beo-layout-editor.layout-editor.saving": [],
     "beo-library.subtitle": [],
@@ -3090,7 +3089,6 @@
     "messages.conversation.no-messages": [],
     "messages.conversation.only-admins": [],
     "messages.conversation.pick-title": [],
-    "messages.emoji.loading": [],
     "messages.emoji.no-match": [],
     "messages.emoji.no-recent": [],
     "messages.emoji.recent": [],
@@ -3740,7 +3738,6 @@
     "proposal-page.lines.unpriced": [
       "count"
     ],
-    "proposal-page.loading": [],
     "proposal-page.no-pdf-yet": [],
     "proposal-page.pdf.loading-proposal": [],
     "proposal-page.percent.add": [],
@@ -4585,6 +4582,9 @@
     "settings.skills.suggested-none": [],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
+    "settings.sounds.hint": [],
+    "settings.sounds.switch": [],
+    "settings.sounds.title": [],
     "settings.staff.title": [],
     "settings.system.attempts": [
       "attempts",
@@ -5791,7 +5791,6 @@
     "users.user-list.change-email": [],
     "users.user-list.email": [],
     "users.user-list.invite-a-user": [],
-    "users.user-list.loading-users": [],
     "users.user-list.mobile-number": [],
     "users.user-list.no-users-yet": [],
     "users.user-list.role": [],
@@ -6789,7 +6788,8 @@
       "blocks": [
         "appearance",
         "email-settings",
-        "google-calendar"
+        "google-calendar",
+        "sounds"
       ],
       "fieldCards": []
     },

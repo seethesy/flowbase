@@ -7,13 +7,14 @@ import { Button } from "../ui/button";
 // The Delete column: a trash button that asks first, then deletes
 // the row through its table's own delete (archive, restorable from Settings ›
 // Archived, with the same Undo toast and skipped reasons as the bulk bar).
-// It never opens the row.
+// It never opens the row. The delete itself plays the delete sound, so neither
+// press plays Pop.
 export function RowDeleteButton({ name, onDelete }: { name: string; onDelete: () => Promise<void> }) {
   const [confirming, setConfirming] = useState(false);
   const label = useCopy("shared.row-delete.label", "Delete {name}", { name });
   return (
     <span data-row-control onClick={(event) => event.stopPropagation()}>
-      <Button variant="destructive-ghost" size="icon" className="row-delete" aria-label={label} title={label} onClick={() => setConfirming(true)}>
+      <Button variant="destructive-ghost" size="icon" className="row-delete" ownSound aria-label={label} title={label} onClick={() => setConfirming(true)}>
         <Trash2 size={16} />
       </Button>
       {confirming && (

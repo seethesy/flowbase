@@ -14,11 +14,15 @@ import { startAppearance } from "./app/appearance";
 import { dismissSplash } from "./app/entrance";
 import { startRefetchDiagnostic } from "./app/refetch-causes";
 import { queryClient } from "./app/queryClient";
+import { startSoundCues } from "./app/sound-cues";
+import "./app/sound-setting";
 initializeObservability();
 // The refetch log, when this browser has it switched on (src/app/refetch-causes.ts).
 startRefetchDiagnostic(queryClient);
 // Light, Dark or Match my device; public/theme.js painted it first.
 startAppearance();
+// The app's soft sounds (the Sounds switch is read from this browser first).
+startSoundCues(queryClient);
 // Offline BEO service worker and new-version updates.
 startAppUpdates(registerSW);
 // Nothing covers the message: not the first-load dark screen.

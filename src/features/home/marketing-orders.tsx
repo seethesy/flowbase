@@ -6,8 +6,9 @@ import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import {
+  FormPlaceholder,
   created,
-  AddField, Button, DataTable, ErrorText, FilterBar, FormDrawer, FormField, LoadingSkeleton, MissingBanner, OptionalGroup,
+  AddField, Button, DataTable, ErrorText, FilterBar, FormDrawer, FormField, MissingBanner, OptionalGroup,
   PickedBubble, RecordBubble, RequiredGroup, SearchInput, RequiredStatus, useRequiredFields,
 } from "../../components/shared";
 import { Dialog, confirmDialog } from "../../components/shared/dialog";
@@ -139,9 +140,8 @@ export function MarketingOrdersTable() {
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-orders.search.placeholder" />
       </FilterBar>
       {orders.error ? <ErrorText message={orders.error} />
-        : !orders.data ? <LoadingSkeleton />
         : (
-          <DataTable search={false} copyKey="marketing.orders-table" data={rows} columns={columns}
+          <DataTable loading={!orders.data} search={false} copyKey="marketing.orders-table" data={rows} columns={columns}
             onRow={(order) => setOpen(order)}
             label={<T id="marketing-orders.label">orders</T>}
             empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
@@ -373,7 +373,7 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
           <input type="number" step="any" min={0} aria-label="Cost" value={fields.cost} onChange={(e) => set("cost")(e.target.value)} />
         </FormField>
       </div>
-      {draft.eventLoading ? <LoadingSkeleton /> : <EventPicker optional value={draft.chosenEvent} onChange={draft.setEvent} />}
+      {draft.eventLoading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={draft.chosenEvent} onChange={draft.setEvent} />}
       <FormField label={<T id="marketing-orders.form.notes">Notes</T>}>
         <textarea aria-label="Notes" rows={3} maxLength={5000} value={fields.notes} onChange={(e) => set("notes")(e.target.value)} />
       </FormField>

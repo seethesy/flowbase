@@ -106,6 +106,10 @@ test("an Admin creates, renames, assigns, removes and restores a role", async ({
   await expect(page.getByLabel("Inventory and Bar for Event Lead", { exact: true })).toBeVisible();
 
   await page.goto("/#/settings?view=staff");
+  // Staff access shows ten people a page; a longer list is searched.
+  const search = page.locator("section.panel", { hasText: "Staff access" }).getByRole("textbox", { name: "Search", exact: true });
+  await expect(page.getByLabel(/^Role for /).first()).toBeVisible();
+  if (await search.count()) await search.fill(staff.name);
   await choose(page.getByLabel(`Role for ${staff.name}`), { label: "Event Lead" });
   await expect(page.getByLabel(`Role for ${staff.name}`)).toContainText("Event Lead");
   await page.goto(rolesTab);

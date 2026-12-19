@@ -97,6 +97,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Tables (`DataTable`: search, paging, selection, columns, CSV) | `src/components/shared/index.tsx`, `src/components/shared/table-search.ts` | [Page layouts › Tables](docs/page-layouts.md#tables), [List export](docs/features/list-export.md) |
 | Drawers and forms (`FormDrawer`, `DetailDrawer`, `ErrorText`) | `src/components/shared/index.tsx`, `src/components/shared/error-text.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement), [Page layouts](docs/page-layouts.md) |
 | Dialogs and confirmations | `src/components/shared/dialog.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement) |
+| Sounds (`playSound`, Button `ownSound`, the Sounds switch) | `src/app/sounds.ts`, `src/app/sound-cues.ts`, `src/app/sound-setting.ts`, `shared/sounds.ts` | [Design standards › Interaction and Motion](docs/design-standards.md#interaction-and-motion) |
 | Record bubbles and pickers | `src/components/shared/record-bubble.tsx`, `src/components/record-picker.tsx`, `src/features/staff/person-picker.tsx`, `src/features/events/event-picker.tsx`, `src/features/events/event-salesperson.tsx` | [Staff directory](docs/features/staff-directory.md), [Core records](docs/features/core-records.md), [Page layouts](docs/page-layouts.md) |
 | Uploads | `src/components/shared/upload-drop-zone.tsx` | [Page layouts](docs/page-layouts.md) |
 | Phone layout | `src/components/shared/use-phone.ts` | [Core records](docs/features/core-records.md) |
@@ -118,10 +119,11 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 
 ## Tooling and validation
 
-- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the live-edit keys manifest, this map's index, affected Vitest). Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
+- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the loading-line check, the live-edit keys manifest, this map's index, affected Vitest). Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
 - `npm run repo-map`: regenerates [docs/repo-index.md](docs/repo-index.md). Run it after adding, moving or removing a route file, a mounted router, a page path, an area folder or a flat `shared/` or `src/services/` file. `node scripts/repo-map.mjs --check` (part of `npm run verify` and CI) fails when the index is stale, when this map has no row for an area, or when a doc in `docs/` or `docs/features/` is not linked here.
 - `npm run docs:check-links`: every relative link and every code path written in backticks in the README, this map, the agent files and `docs/` must exist.
 - `npm run check:keys`: no FLOW issue key in code, comments, tests, docs or skills, except placeholder keys and the allowed paths in `scripts/check-tracking-keys.mjs` ([agents-workflow §4.3](docs/agents-workflow.md#43-implement)).
+- `npm run check:loading`: no screen shows a bare "Loading…" line, a `LoadingIndicator` or a spinner in place of content, except the document and print views and buttons listed in `scripts/check-loading-lines.mjs` ([Page layouts › Loading](docs/page-layouts.md)).
 - Finding an endpoint: the [repo index › API](docs/repo-index.md#api) gives the router file for a path; the handlers are the `routes.get(…)`, `routes.post(…)` calls in it.
 
 **Keeping this map current.** In the same PR: a new area, feature or doc gets its row here; a moved file is fixed wherever the docs name it (`docs:check-links` finds them); a changed rule is rewritten in its feature doc (agents-workflow §4.3). A refactor that moves nothing needs no doc change.

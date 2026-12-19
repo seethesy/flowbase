@@ -5,7 +5,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, ErrorText, FilterBar, LoadingSkeleton, RecordBubble, SearchInput } from "../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, RecordBubble, SearchInput } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
 import { StatusPill } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
@@ -106,9 +106,8 @@ export function MarketingEventsTable() {
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-events.search.placeholder" />
       </FilterBar>
       {events.error ? <ErrorText message={events.error} />
-        : !events.data ? <LoadingSkeleton />
         : (
-          <DataTable search={false} copyKey="marketing.events-table" data={rows} columns={columns}
+          <DataTable loading={!events.data} search={false} copyKey="marketing.events-table" data={rows} columns={columns}
             rowHref={(row) => `/events/${row.id}`}
             rowClassName={(row) => (events.data?.past.has(row.id) ? "marketing-events__past" : undefined)}
             phoneCard={(row) => <EventCard row={row} />}

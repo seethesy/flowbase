@@ -17,7 +17,6 @@ import {
   FilterBar,
   FormDrawer,
   FormField,
-  LoadingSkeleton,
   MissingBanner,
   OptionalGroup,
   PageHeader,
@@ -279,9 +278,8 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.influencers.search.placeholder" />
       </FilterBar>
       {list.error ? <ErrorText message={list.error} />
-        : !list.data ? <LoadingSkeleton />
         : (
-          <DataTable search={false} copyKey="marketing.influencers" data={rows} columns={columns}
+          <DataTable loading={!list.data} search={false} copyKey="marketing.influencers" data={rows} columns={columns}
             rowHref={(row) => `/marketing/influencers/${row.id}`}
             label={<T id="marketing.influencers.label">influencers</T>}
             tip={<T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>}
@@ -364,9 +362,8 @@ function SocialLeadsTable({ list, onAdd }: { list: Loaded<SocialLead[]>; onAdd: 
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.social-leads.search.placeholder" />
       </FilterBar>
       {list.error ? <ErrorText message={list.error} />
-        : !list.data ? <LoadingSkeleton />
         : (
-          <DataTable search={false} copyKey="marketing.social-leads" data={rows} columns={columns}
+          <DataTable loading={!list.data} search={false} copyKey="marketing.social-leads" data={rows} columns={columns}
             rowHref={(row) => `/events/${row.id}`}
             label={<T id="marketing.social-leads.label">social leads</T>}
             tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}

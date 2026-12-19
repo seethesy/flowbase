@@ -1,4 +1,4 @@
-import { PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { formatBusinessDateTime } from "../../../shared/time";
@@ -70,6 +70,9 @@ type ItemPageDraft = ItemDraft & { associated: AssociatedRow[] | null };
 function Fact({ label, wide = false, children }: { label: ReactNode; wide?: boolean; children: ReactNode }) {
   return <div className={wide ? "item-fact item-fact--wide" : "item-fact"}><dt className="field-label">{label}</dt><dd className="field-value">{children}</dd></div>;
 }
+
+// The page's code-default columns, for its grid and its placeholder.
+const itemColumns = { above: ["at-a-glance"], columns: [["item-facts", "stock", "planning", "movement-history"], ["purchasing", "cost-history", "included-items", "associated-items", "task-templates", "photos"]], weights: [2, 1] };
 
 export function InventoryDetail() {
   const { id = "" } = useParams();
@@ -156,7 +159,7 @@ export function InventoryDetail() {
     return <RecordLoadError load={item} backTo="/inventory" trail={back}
       title={<T id="inventory-detail.inventory-detail.no-access">You can't open this item</T>} />;
   const i = item.data;
-  if (!i) return <LoadingSkeleton />;
+  if (!i) return <RecordPlaceholder pageKey="inventory.detail" columns={itemColumns} />;
   const c = i.consumable;
   const ratio = effectiveRatio(i, settings.defaults);
   const { draft } = edit;
@@ -212,7 +215,7 @@ export function InventoryDetail() {
       <RecordPageLayout pageKey="inventory.detail">
         <RecordEditing source="inventory" editor={editor}>
         <PageGrid pageKey="inventory.detail" record={{ source: "inventory", id: i.id, row }}
-          columns={{ above: ["at-a-glance"], columns: [["item-facts", "stock", "planning", "movement-history"], ["purchasing", "cost-history", "included-items", "associated-items", "task-templates", "photos"]], weights: [2, 1] }}>
+          columns={itemColumns}>
         <Block id="at-a-glance" name="At a glance" h={4}>
           <ItemGlance item={i} />
         </Block>

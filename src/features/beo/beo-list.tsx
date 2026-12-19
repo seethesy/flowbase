@@ -14,7 +14,7 @@ import { useResource } from "../../app/useResource";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LabelT, T } from "../../app/copy";
 import { beoApi } from "../../services/beo";
-import { DataTable, DateTimeCell, FilterBar, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
+import { DataTable, DateTimeCell, FilterBar, ErrorText, RecordBubble } from "../../components/shared";
 import { rowLinkTip } from "../../components/shared/row-link";
 import { useBackState } from "../../app/back-state";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -162,11 +162,11 @@ export function BeoList() {
         /></LayoutItem>
       </FilterBar>
       <ErrorText message={beos.error} />
-      {!beos.data && !beos.error && <LoadingSkeleton />}
-      {beos.data && (
+      {!beos.error && (
         <DataTable
+          loading={!beos.data}
           copyKey="beo-list.table"
-          data={beos.data}
+          data={beos.data ?? []}
           columns={columns}
           rowHref={(row) => `/events/${row.eventId}/beo/${row.id}`}
           selection={{ rowId: (row) => row.id, ...deletable }}

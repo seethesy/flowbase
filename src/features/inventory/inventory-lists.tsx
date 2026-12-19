@@ -26,7 +26,6 @@ import {
   SearchInput,
   FilterBar,
   DataTable,
-  LoadingSkeleton,
   ErrorText,
 } from "../../components/shared";
 import { ItemForm } from "./inventory-item-form";
@@ -391,11 +390,9 @@ export function InventoryList() {
           {bulkError && <ErrorText message={<T id="inventory-lists.inventory-list.skipped" values={{ names: bulkError }}>{"Skipped: {names}"}</T>} />}
           {items.error ? (
             <ErrorText message={items.error} />
-          ) : items.loading && !items.data ? (
-            <LoadingSkeleton />
           ) : (
             <>
-              <DataTable selection={selection} copyKey="inventory-lists.inventory-list"
+              <DataTable loading={!items.data} selection={selection} copyKey="inventory-lists.inventory-list"
                 empty={{
                   title: <T id="inventory-lists.inventory-list.empty">No inventory items yet.</T>,
                   icon: Package,
@@ -634,10 +631,8 @@ export function IngredientList() {
           </FilterBar>
           {items.error ? (
             <ErrorText message={items.error} />
-          ) : items.loading && !items.data ? (
-            <LoadingSkeleton />
           ) : (
-          <DataTable search={false} copyKey="inventory-lists.ingredient-list"
+          <DataTable loading={!items.data} search={false} copyKey="inventory-lists.ingredient-list"
             empty={{
               title: <T id="inventory-lists.ingredient-list.empty">No ingredients yet.</T>,
               icon: Carrot,
@@ -893,10 +888,8 @@ export function BarList() {
           </FilterBar>
           {items.error ? (
             <ErrorText message={items.error} />
-          ) : items.loading && !items.data ? (
-            <LoadingSkeleton />
           ) : (
-          <DataTable search={false} copyKey="inventory-lists.bar-list"
+          <DataTable loading={!items.data} search={false} copyKey="inventory-lists.bar-list"
             empty={{
               title: <T id="inventory-lists.bar-list.empty">No bar items yet.</T>,
               icon: Wine,

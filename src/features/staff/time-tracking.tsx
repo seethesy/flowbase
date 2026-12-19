@@ -48,6 +48,7 @@ import {
   RecordBubble,
   Section,
   ErrorText,
+  TablePlaceholder,
   type RecordKind,
 } from "../../components/shared";
 import { useBusinessSettings } from "../../services/settings";
@@ -222,6 +223,21 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       <Download size={16} /><T id="time-tracking.time-reports.export-csv">Export CSV</T>
     </Button>
   );
+  // By date's and By event's first load: their tables' own headings over
+  // placeholder rows.
+  const dateHeads = [
+    "",
+    <T key="person" id="time-tracking.time-reports.column.person">Person</T>,
+    <T key="split" id="time-tracking.time-reports.column.split">Split</T>,
+    <T key="total" id="time-tracking.time-reports.column.total">Total</T>,
+  ];
+  const eventHeads = [
+    "",
+    <T key="event" id="time-tracking.time-reports.column.event">Event</T>,
+    <T key="people" id="time-tracking.time-reports.column.people">People</T>,
+    <T key="split" id="time-tracking.time-reports.column.split">Split</T>,
+    <T key="total" id="time-tracking.time-reports.column.total">Total</T>,
+  ];
   // A range with no time says so, naming the range.
   const noTime = (
     <EmptyState icon={Clock}
@@ -331,7 +347,11 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       <Block id="by-date" name="Time by date" h={16}>
           <Section title={<T id="time-tracking.time-reports.by-date">Time by date</T>}>
             {filterRow}
-            {state ?? (days.length ? (
+            {report.error ? (
+              <ErrorText message={report.error} />
+            ) : !data ? (
+              <TablePlaceholder tableClassName="time-report-table" rows={6} columns={dateHeads} />
+            ) : days.length ? (
               <>
                 <TableActions table="time-tracking.by-date">{exportButton(exportDates)}</TableActions>
                 <DateTable days={days.slice(0, shownDays)} opened={opened} onToggle={toggleOpened} />
@@ -340,7 +360,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
                   label={<T id="time-tracking.time-reports.show-more">Show more</T>}
                 />
               </>
-            ) : noTime)}
+            ) : noTime}
           </Section>
       </Block>
       )}
@@ -348,12 +368,16 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       <Block id="effort" name="Time by event" h={16}>
           <Section title={<T id="time-tracking.time-reports.time-by-event">Time by event</T>}>
             {filterRow}
-            {state ?? (data && jobs.length ? (
+            {report.error ? (
+              <ErrorText message={report.error} />
+            ) : !data ? (
+              <TablePlaceholder tableClassName="time-report-table" rows={6} columns={eventHeads} />
+            ) : jobs.length ? (
               <>
                 <TableActions table="time-tracking.by-event">{exportButton(exportEvents)}</TableActions>
                 <EventTable rows={jobs} records={data.records} opened={opened} onToggle={toggleOpened} />
               </>
-            ) : noTime)}
+            ) : noTime}
           </Section>
       </Block>
       )}

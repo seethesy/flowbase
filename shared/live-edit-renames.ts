@@ -174,6 +174,15 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // A first load shows a placeholder shaped like the content, not a
+      // "Loading …" line.
+      "app-shell.app-shell.loading-screen",
+      "attachments.attachments.loading-files",
+      "beo-areas.beo-area-list.loading-the-drawing-tool",
+      "beo-layout-editor.layout-editor.loading-the-plan",
+      "messages.emoji.loading",
+      "proposal-page.loading",
+      "users.user-list.loading-users",
       // Task templates only suggest their tasks: no back-fill offer on
       // Settings › Events, and no Apply template on the event's Tasks card.
       "settings.automatic-tasks.backfill.body.one",

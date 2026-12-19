@@ -5,7 +5,7 @@ import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { queryClient } from "../../app/queryClient";
 import { useResource } from "../../app/useResource";
-import { Button, EmptyState, ErrorText, FormField, LoadingSkeleton, Section } from "../../components/shared";
+import { FormPlaceholder, Button, EmptyState, ErrorText, FormField, LoadingSkeleton, Section } from "../../components/shared";
 import { Dialog, confirmDialog } from "../../components/shared/dialog";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { marketingApi } from "../../services/marketing";
@@ -401,7 +401,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
           <Dropdown aria-label="Tab" value={designTab} onValueChange={(value) => setDesignTab(value as DesignTab)}
             options={designTabs.map((key) => ({ value: key, label: designTabNames[key], text: designTabNames[key] }))} />
         </FormField>
-        {startEvent && loaded.loading ? <LoadingSkeleton /> : <EventPicker optional value={chosenEvent} onChange={setEvent} />}
+        {startEvent && loaded.loading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={chosenEvent} onChange={setEvent} />}
         <FormField label={<T id="canva-designs.form.preview">Preview picture</T>}
           hint={<T id="canva-designs.form.preview-hint">Optional. Without one, the tile shows the Canva icon.</T>}>
           <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Preview picture"

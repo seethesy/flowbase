@@ -45,7 +45,7 @@ const storeCollapsed = (userId: string, value: boolean) => {
 // bar, a drawer's or bottom sheet's buttons, anything marked
 // data-bottom-bar): the action bar sits just above the one under it.
 const BOTTOM_BARS = ".doc-phone-bar, .drawer-foot, [data-bottom-bar]";
-function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
+export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
   const [lift, setLift] = useState(0);
   useEffect(() => {
     let frame = 0;

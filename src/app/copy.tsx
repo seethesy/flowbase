@@ -33,6 +33,7 @@ import type { NavLayoutDoc } from "../../shared/navigation-layout";
 import { setNavLayoutPreview, setNavShowingEverything } from "./navigation";
 import { record, redo as redoStep, resetHistory, startHistory, undo as undoStep, type History } from "./live-edit/edit-history";
 import { editorFitsWindow } from "./live-edit/editor-width";
+import { wordingLoaded } from "./entrance";
 
 // Admin live text editing. Every built-in string on a screen is a
 // <T id="area.screen.element">Default text</T> (or useCopy for an input
@@ -259,6 +260,10 @@ export function CopyProvider({
     refetchOnWindowFocus: true,
   });
   const overrides = useMemo(() => query.data ?? {}, [query.data]);
+  // The first-load entrance waits for the saved wording (or its failure).
+  useEffect(() => {
+    if (!query.isPending) wordingLoaded();
+  }, [query.isPending]);
   const [editing, setEditingState] = useState(false);
   const [target, setTarget] = useState<EditorTarget | null>(null);
   const [previewRole, setPreviewRole] = useState<string | null>(null);

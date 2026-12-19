@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { clsx } from "clsx";
 import { T, useCopy } from "../../app/copy";
+import { OWN_SOUND } from "../../app/sounds";
 
 // The app's only dropdown. Every screen draws its menus with it, never
 // the browser's native select element: tests/core/dropdown.test.tsx and the lint rule fail
@@ -45,6 +46,9 @@ export type DropdownOption = {
   group?: string;
   // A destructive choice (a More menu's Archive or Delete), in red.
   danger?: boolean;
+  // Choosing it makes a sound of its own (a Delete), so it plays no Pop
+  // (src/app/sounds.ts). A danger choice always has its own sound.
+  ownSound?: boolean;
   // A thin rule above the option, setting it apart from the ones before it
   // (the built-in Internal at the end of the Event types).
   divider?: boolean;
@@ -516,6 +520,7 @@ export function Dropdown(props: DropdownProps) {
                       id={`${listId}-${index}`}
                       data-value={option.value}
                       role="option"
+                      {...(option.ownSound || option.danger ? { [OWN_SOUND]: "" } : {})}
                       aria-selected={isSelected}
                       aria-disabled={option.disabled || undefined}
                       title={option.hint}
